@@ -221,8 +221,12 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		Description *string    `json:"description,omitempty"`
 		Category    *string    `json:"category,omitempty"`
 		Currency    *string    `json:"currency,omitempty"`
-		Notes       *string    `json:"notes,omitempty"`
-		Date        *time.Time `json:"date,omitempty"`
+		FxRate      *float64   `json:"fx_rate,omitempty"`
+		// BaseAmount is accepted because the app sends the one it worked out,
+		// but the server computes its own from amount and rate, as on create.
+		BaseAmount *int64     `json:"base_amount,omitempty"`
+		Notes      *string    `json:"notes,omitempty"`
+		Date       *time.Time `json:"date,omitempty"`
 		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
 		// updated_at it based its edit on. If the server's row has moved on since
 		// (another member edited it), we return 409 with the current expense
@@ -269,8 +273,13 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	if req.Category != nil {
 		existing.Category = *req.Category
 	}
-	if req.Currency != nil {
+	if req.Currency != nil && *req.Currency != existing.Currency {
 		existing.Currency = *req.Currency
+		// The stored rate converted the old currency; a foreign one needs its own.
+		existing.FxRate = 0
+	}
+	if req.FxRate != nil {
+		existing.FxRate = *req.FxRate
 	}
 	if req.Notes != nil {
 		existing.Notes = *req.Notes
