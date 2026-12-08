@@ -95,6 +95,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final wasGuest = ref.read(isGuestProvider);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final ownerBefore = authService.localDataOwner;
       await authService.verifyEmail(code);
       if (!mounted) return;
       setState(() => _phase = _Phase.success);
@@ -103,7 +104,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       ref.read(isGuestProvider.notifier).state = false;
       ref.read(pendingAuthNavigationProvider.notifier).state =
           wasGuest ? '/home' : '/onboarding';
-      ref.read(authStateProvider.notifier).state = true;
+      enterSavedSession(ref, authService, ownerBefore);
     } catch (_) {
       if (!mounted) return;
       setState(() {

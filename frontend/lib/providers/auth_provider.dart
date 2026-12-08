@@ -39,6 +39,19 @@ final authStateProvider = StateProvider<bool>((ref) {
   return false;
 });
 
+/// Shows the app signed in to the session [auth] just saved. [ownerBefore]
+/// is [AuthService.localDataOwner] read before saving it. An emailed link can
+/// sign another account in over a live session: the app then passes through
+/// signed out first, so nothing it built for the previous account (the
+/// household list, the active household, sync, push) carries over.
+void enterSavedSession(WidgetRef ref, AuthService auth, String? ownerBefore) {
+  final signedIn = ref.read(authStateProvider.notifier);
+  if (signedIn.state && auth.localDataOwner != ownerBefore) {
+    signedIn.state = false;
+  }
+  signedIn.state = true;
+}
+
 /// One-shot post-auth route (e.g. `/onboarding`) consumed by [routerProvider]
 /// redirect on the next navigation refresh.
 final pendingAuthNavigationProvider = StateProvider<String?>((ref) => null);

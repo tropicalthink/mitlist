@@ -123,6 +123,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     setState(() => _isSubmitting = true);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final ownerBefore = authService.localDataOwner;
       await authService.confirmPasswordReset(code, password);
       if (!mounted) return;
       setState(() {
@@ -135,7 +136,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       // already live on this device, the parked destination alone) moves the
       // router on.
       ref.read(pendingAuthNavigationProvider.notifier).state = '/home';
-      ref.read(authStateProvider.notifier).state = true;
+      enterSavedSession(ref, authService, ownerBefore);
     } catch (e) {
       if (!mounted) return;
       setState(() {
