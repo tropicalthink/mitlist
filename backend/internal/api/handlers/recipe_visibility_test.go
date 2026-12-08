@@ -91,3 +91,52 @@ func TestActivityFeed_ListsOnlyRecipesTheReaderCanOpen(t *testing.T) {
 	assert.NotContains(t, rec.Body.String(), private.Title)
 	assert.NotContains(t, rec.Body.String(), elsewhere.Title)
 }
+
+// A cookbook lists only the recipes its reader can open now. An entry the
+// reader lost access to is hidden, not removed: it comes back with access.
+func TestCollectionRecipes_ListsOnlyRecipesTheReaderCanOpen(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	ctx := context.Background()
+	lasagne := w.recipe(t, w.alice, "Alice household lasagne", &w.flat1.ID)
+	curry := w.recipe(t, w.alice, "Alice curry, later private", &w.flat1.ID)
+	toast := w.recipe(t, w.bob, "Bob own toast", nil)
+	router, _ := newRecipeRouter(t)
+
+	rec := execRequest(t, router, http.MethodPost, "/api/v1/collections", map[string]any{"name": "Bob favourites"}, w.bobTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var cookbook models.Collection
+	parseJSONResponse(t, rec, &cookbook)
+	for _, r := range []*models.Recipe{lasagne, curry, toast} {
+		rec = execRequest(t, router, http.MethodPost, "/api/v1/collections/"+cookbook.ID.String()+"/recipes", map[string]any{"recipe_id": r.ID}, w.bobTok)
+		requireStatus(t, rec, http.StatusNoContent)
+	}
+
+	listed := func() []string {
+		t.Helper()
+		rec := execRequest(t, router, http.MethodGet, "/api/v1/collections/"+cookbook.ID.String()+"/recipes", nil, w.bobTok)
+		requireStatus(t, rec, http.StatusOK)
+		var got []models.Recipe
+		parseJSONResponse(t, rec, &got)
+		titles := make([]string, 0, len(got))
+		for _, r := range got {
+			titles = append(titles, r.Title)
+		}
+		return titles
+	}
+	require.ElementsMatch(t, []string{lasagne.Title, curry.Title, toast.Title}, listed())
+
+	// Alice makes the curry private, then Bob leaves Flat 1.
+	_, err := testDB.Exec(ctx, "UPDATE recipes SET visibility = 'private', group_id = NULL WHERE id = $1", curry.ID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, "UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2", w.flat1.ID, w.bob.ID)
+	require.NoError(t, err)
+	for _, r := range []*models.Recipe{lasagne, curry} {
+		requireStatus(t, execRequest(t, router, http.MethodGet, "/api/v1/recipes/"+r.ID.String(), nil, w.bobTok), http.StatusForbidden)
+	}
+	assert.Equal(t, []string{toast.Title}, listed())
+
+	// Back in Flat 1, the lasagne Bob filed is there again.
+	_, err = testDB.Exec(ctx, "UPDATE group_memberships SET left_at = NULL WHERE group_id = $1 AND user_id = $2", w.flat1.ID, w.bob.ID)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{lasagne.Title, toast.Title}, listed())
+}
