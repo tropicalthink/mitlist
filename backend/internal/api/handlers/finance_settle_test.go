@@ -1,13 +1,17 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/services"
 )
 
 func financeSummary(t *testing.T, router http.Handler, groupID uuid.UUID, token string) map[uuid.UUID]int64 {
@@ -91,4 +95,57 @@ func TestSettlingUpWithSomeoneWhoLeft(t *testing.T) {
 	// Someone who never belonged to the household cannot be named.
 	code, _ = recordSettlement(t, router, h.group.ID, h.stranger.ID, h.admin.ID, 1000, adminTok)
 	require.Equal(t, http.StatusBadRequest, code)
+}
+
+// settlementReadHook is the finance store with one interleaving: right after
+// the next read of a settlement, onRead runs, as if another request landed
+// between that read and whatever the reader does next.
+type settlementReadHook struct {
+	*repositories.FinanceRepo
+	onRead func()
+}
+
+func (r *settlementReadHook) GetSettlementByID(ctx context.Context, id uuid.UUID) (*models.Settlement, error) {
+	s, err := r.FinanceRepo.GetSettlementByID(ctx, id)
+	if hook := r.onRead; hook != nil {
+		r.onRead = nil
+		hook()
+	}
+	return s, err
+}
+
+// A cancel that read the settlement while it was still pending must not
+// delete it once the counterparty has confirmed it in the meantime.
+func TestCancelDoesNotDeleteASettlementConfirmedMeanwhile(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	adminTok, memberTok := generateTestToken(h.admin.ID), generateTestToken(h.member.ID)
+
+	rec := execRequest(t, router, "POST", "/api/v1/expenses", map[string]any{
+		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 10000, "currency": "USD", "description": "Dinner",
+		"split_user_ids": []uuid.UUID{h.admin.ID, h.member.ID},
+	}, adminTok)
+	requireStatus(t, rec, http.StatusCreated)
+	code, s := recordSettlement(t, router, h.group.ID, h.member.ID, h.admin.ID, 5000, memberTok)
+	require.Equal(t, http.StatusCreated, code)
+
+	store := &settlementReadHook{FinanceRepo: newTestFinanceRepo()}
+	racing := chi.NewRouter()
+	racing.Use(testAuthMiddleware)
+	racing.Route("/api/v1", NewFinanceHandler(services.NewFinanceService(store, newTestGroupRepo())).RegisterRoutes)
+	store.onRead = func() {
+		rec := execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, adminTok)
+		requireStatus(t, rec, http.StatusOK)
+	}
+
+	rec = execRequest(t, racing, "DELETE", "/api/v1/finance/settlements/"+s.ID.String(), nil, memberTok)
+	requireStatus(t, rec, http.StatusConflict)
+
+	rec = execRequest(t, router, "GET", "/api/v1/finance/settlements?group_id="+h.group.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var listed []models.Settlement
+	parseJSONResponse(t, rec, &listed)
+	require.Len(t, listed, 1)
+	require.Equal(t, models.SettlementStatusConfirmed, listed[0].Status)
+	require.Equal(t, int64(0), financeSummary(t, router, h.group.ID, adminTok)[h.member.ID])
 }
