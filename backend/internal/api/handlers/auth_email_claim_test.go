@@ -1,0 +1,133 @@
+package handlers
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Two people sign up with one address. The one who proves it owns the
+// account, with the password they chose, and the other's code stops working.
+func TestAuth_EmailProofGivesTheAccountToTheProver(t *testing.T) {
+	clearTables(t)
+	router, _, ms := newAuthRouterWithMail(t)
+	const email = "victim@example.com"
+
+	rec := execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "AttackerPass1!", "first_name": "A"}, "")
+	requireStatus(t, rec, http.StatusAccepted)
+	firstAnswer := rec.Body.String()
+	attackerCode := ms.verificationCodeFor(t, email)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "VictimPass2!", "first_name": "V"}, "")
+	requireStatus(t, rec, http.StatusAccepted)
+	require.Equal(t, firstAnswer, rec.Body.String(), "a second sign-up on an address answers like the first")
+	victimCode := ms.verificationCodeFor(t, email)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": victimCode}, "")
+	requireStatus(t, rec, http.StatusOK)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "VictimPass2!"}, "")
+	requireStatus(t, rec, http.StatusOK)
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "AttackerPass1!"}, "")
+	require.NotEqual(t, http.StatusOK, rec.Code, "the other sign-up's password must not open the proven account")
+	rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": attackerCode}, "")
+	require.NotEqual(t, http.StatusOK, rec.Code, "the other sign-up's code must not prove the address again")
+
+	// An address that already has an account answers sign-up the same way.
+	rec = execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "Another789!"}, "")
+	requireStatus(t, rec, http.StatusAccepted)
+	require.Equal(t, firstAnswer, rec.Body.String())
+}
+
+// A guest claims someone else's address and never proves it. When the owner
+// signs up and proves the address, they get an account of their own: not the
+// guest's row, none of its households, and no reach for the guest's session.
+func TestAuth_GuestClaimOnAnAddressGivesTheProverNothingOfTheGuest(t *testing.T) {
+	clearTables(t)
+	router, _, ms := newAuthRouterWithMail(t)
+	groups, _ := newGroupRouter(t)
+	const email = "victim2@example.com"
+
+	rec := execRequest(t, router, "POST", "/api/v1/auth/guest", nil, "")
+	requireStatus(t, rec, http.StatusCreated)
+	var guest map[string]any
+	parseJSONResponse(t, rec, &guest)
+	guestAccess := guest["access_token"].(string)
+	guestID := guest["user"].(map[string]any)["id"].(string)
+
+	rec = execRequest(t, groups, "POST", "/api/v1/groups", map[string]any{"name": "Guest home"}, guestAccess)
+	requireStatus(t, rec, http.StatusCreated)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/guest/convert", map[string]any{"email": email, "password": "AttackerPass1!", "first_name": "A", "last_name": "B"}, guestAccess)
+	requireStatus(t, rec, http.StatusOK)
+	var converted map[string]any
+	parseJSONResponse(t, rec, &converted)
+	guestRefresh := converted["refresh_token"].(string)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "VictimPass2!", "first_name": "V"}, "")
+	requireStatus(t, rec, http.StatusAccepted)
+	rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": ms.verificationCodeFor(t, email)}, "")
+	requireStatus(t, rec, http.StatusOK)
+	var victim map[string]any
+	parseJSONResponse(t, rec, &victim)
+	victimAccess := victim["access_token"].(string)
+	require.NotEqual(t, guestID, victim["user"].(map[string]any)["id"], "the prover must not be signed in to the guest's account")
+
+	rec = execRequest(t, groups, "GET", "/api/v1/groups", nil, victimAccess)
+	requireStatus(t, rec, http.StatusOK)
+	var visible []map[string]any
+	parseJSONResponse(t, rec, &visible)
+	require.Empty(t, visible, "the prover must not see households the guest made")
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "VictimPass2!"}, "")
+	requireStatus(t, rec, http.StatusOK)
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "AttackerPass1!"}, "")
+	require.NotEqual(t, http.StatusOK, rec.Code, "the guest's password must not open the proven account")
+
+	// Let the second of the conversion's sign-out pass, so the refreshed
+	// token's whole-second issue time is clear of it.
+	time.Sleep(1100 * time.Millisecond)
+	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", map[string]any{"refresh_token": guestRefresh}, "")
+	requireStatus(t, rec, http.StatusOK)
+	var refreshed map[string]any
+	parseJSONResponse(t, rec, &refreshed)
+	rec = execRequest(t, router, "GET", "/api/v1/auth/me", nil, refreshed["access_token"].(string))
+	requireStatus(t, rec, http.StatusOK)
+	var me map[string]any
+	parseJSONResponse(t, rec, &me)
+	require.Equal(t, guestID, me["id"], "the guest's session stays on the guest")
+	require.NotEqual(t, email, me["email"])
+}
+
+// A guest that proves its own address becomes a full account, and no session
+// issued before the proof survives it.
+func TestAuth_GuestUpgradeEndsSessionsFromBeforeTheProof(t *testing.T) {
+	clearTables(t)
+	router, _, ms := newAuthRouterWithMail(t)
+	const email = "upgrade@example.com"
+
+	rec := execRequest(t, router, "POST", "/api/v1/auth/guest", nil, "")
+	requireStatus(t, rec, http.StatusCreated)
+	var guest map[string]any
+	parseJSONResponse(t, rec, &guest)
+	guestID := guest["user"].(map[string]any)["id"].(string)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/guest/convert", map[string]any{"email": email, "password": "GuestPass1!", "first_name": "G", "last_name": "U"}, guest["access_token"].(string))
+	requireStatus(t, rec, http.StatusOK)
+	var converted map[string]any
+	parseJSONResponse(t, rec, &converted)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": ms.verificationCodeFor(t, email)}, "")
+	requireStatus(t, rec, http.StatusOK)
+	var session map[string]any
+	parseJSONResponse(t, rec, &session)
+	upgraded := session["user"].(map[string]any)
+	require.Equal(t, guestID, upgraded["id"], "the guest keeps its account")
+	require.Equal(t, email, upgraded["email"])
+	require.Equal(t, false, upgraded["is_guest"])
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", map[string]any{"refresh_token": converted["refresh_token"]}, "")
+	requireStatus(t, rec, http.StatusUnauthorized)
+}
