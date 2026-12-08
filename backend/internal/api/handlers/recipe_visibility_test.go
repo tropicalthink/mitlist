@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -139,4 +141,62 @@ func TestCollectionRecipes_ListsOnlyRecipesTheReaderCanOpen(t *testing.T) {
 	_, err = testDB.Exec(ctx, "UPDATE group_memberships SET left_at = NULL WHERE group_id = $1 AND user_id = $2", w.flat1.ID, w.bob.ID)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{lasagne.Title, toast.Title}, listed())
+}
+
+func recipeVisMealPlanRouter(dispatcher services.NotificationDispatcher) chi.Router {
+	svc := services.NewMealPlanService(repositories.NewMealPlanRepo(testDB), newTestGroupRepo(), newTestRecipeRepo(), newTestListRepo())
+	if dispatcher != nil {
+		svc.SetDispatcher(dispatcher)
+	}
+	h := NewMealPlanHandler(svc)
+	r := chi.NewRouter()
+	r.Use(testAuthMiddleware)
+	r.Route("/api/v1", h.RegisterRoutes)
+	return r
+}
+
+func (w recipeVisWorld) ingredient(t *testing.T, recipe *models.Recipe, name string) {
+	t.Helper()
+	require.NoError(t, newTestRecipeRepo().CreateIngredient(context.Background(), &models.RecipeIngredient{RecipeID: recipe.ID, Name: name, Quantity: "1", Unit: "kg"}))
+}
+
+// A meal plan belongs to the household. A member who plans their private
+// recipe does not lock the others out of the plan, and the others do not get
+// that recipe's ingredients.
+func TestMealPlan_PrivateRecipeNeitherBlocksNorLeaksToTheHousehold(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	curry := w.recipe(t, w.alice, "Alice private curry", nil)
+	w.ingredient(t, curry, "Secret basmati")
+	soup := w.recipe(t, w.alice, "Flat 1 soup", &w.flat1.ID)
+	w.ingredient(t, soup, "Carrots")
+	router := recipeVisMealPlanRouter(nil)
+	day := time.Now().UTC().Format("2006-01-02")
+
+	plan := func(recipe *models.Recipe, slot string) models.MealPlan {
+		t.Helper()
+		rec := execRequest(t, router, http.MethodPost, "/api/v1/meal-plans", map[string]any{"group_id": w.flat1.ID, "date": day, "slot": slot, "recipe_id": recipe.ID, "servings": 2}, w.aliceTok)
+		requireStatus(t, rec, http.StatusCreated)
+		var mp models.MealPlan
+		parseJSONResponse(t, rec, &mp)
+		return mp
+	}
+	curryPlan := plan(curry, "dinner")
+	soupPlan := plan(soup, "lunch")
+
+	rec := execRequest(t, router, http.MethodPatch, "/api/v1/meal-plans/"+curryPlan.ID.String(), map[string]any{"servings": 4}, w.bobTok)
+	assert.Equal(t, http.StatusOK, rec.Code, "Bob PATCH servings: %s", rec.Body.String())
+
+	generate := map[string]any{"group_id": w.flat1.ID, "from": day, "to": day}
+	rec = execRequest(t, router, http.MethodPost, "/api/v1/meal-plans/generate-shopping-list", generate, w.bobTok)
+	assert.Equal(t, http.StatusOK, rec.Code, "Bob generate: %s", rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "Carrots")
+	assert.NotContains(t, rec.Body.String(), "Secret basmati")
+
+	// Choosing a recipe for a plan still takes being able to open it.
+	rec = execRequest(t, router, http.MethodPatch, "/api/v1/meal-plans/"+soupPlan.ID.String(), map[string]any{"recipe_id": curry.ID}, w.bobTok)
+	requireStatus(t, rec, http.StatusForbidden)
+
+	rec = execRequest(t, router, http.MethodPost, "/api/v1/meal-plans/generate-shopping-list", generate, w.aliceTok)
+	requireStatus(t, rec, http.StatusOK)
+	assert.Contains(t, rec.Body.String(), "Secret basmati")
 }
