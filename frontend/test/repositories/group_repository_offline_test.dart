@@ -146,6 +146,22 @@ void main() {
     expect((await repo.getGroupsOnce()).single.name, 'Home');
   });
 
+  test(
+      'a currency change that cannot reach the server is refused, never queued',
+      () async {
+    offline = true;
+    service.updateError = ApiException('offline', cause: _offline());
+
+    await expectLater(
+      repo.updateGroupOfflineFirst(
+          'g1', const UpdateGroupRequest(currency: 'GBP')),
+      throwsA(isA<ApiException>()),
+    );
+    expect(await db.outboxCount(), 0);
+    expect((await repo.getGroupsOnce()).single.currency, 'EUR');
+    expect((await hubGroup()).currency, 'EUR');
+  });
+
   test('queued edits coalesce, and a refresh keeps them on top', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(

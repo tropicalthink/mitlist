@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +11,11 @@ import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
+import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
+import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -30,6 +33,7 @@ class _FakeGroupService implements GroupService {
   ];
   final List<(String, String)> removeCalls = [];
   int listGroupsCalls = 0;
+  Exception? updateError;
 
   Group _group(String groupId) => Group(
         id: groupId,
@@ -54,6 +58,13 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
       List.of(members);
+
+  @override
+  Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
+    final error = updateError;
+    if (error != null) throw error;
+    return _group(groupId);
+  }
 
   @override
   Future<void> removeMember(String groupId, String userId) async {
@@ -123,8 +134,46 @@ Future<ProviderContainer> _openSheetAsAdmin(
   return container;
 }
 
+/// The server's answer to a currency change once money is recorded.
+Exception _currencyRefusal() {
+  final options = RequestOptions(path: '/groups/$_groupId');
+  return apiException(DioException(
+    requestOptions: options,
+    type: DioExceptionType.badResponse,
+    response: Response(requestOptions: options, statusCode: 400, data: {
+      'error': 'validation_error',
+      'message':
+          'validation error on currency: the household currency can only change before any expense, settlement or recurring expense is recorded',
+      'field': 'currency',
+    }),
+  ));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'a refused currency change says the currency is fixed once money is recorded',
+      (tester) async {
+    final groups = _FakeGroupService()..updateError = _currencyRefusal();
+    await _openSheetAsAdmin(tester, groups);
+
+    await tester.tap(find.byType(AppCurrencyDropdown));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('EUR - Euro').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAVE'));
+    await tester.pumpAndSettle();
+
+    expect(
+        find.text(
+            "The currency can't change once the household has recorded an expense, a payment or a recurring expense."),
+        findsOneWidget);
+    expect(find.textContaining('alidation error'), findsNothing);
+    // The refused currency is not left selected as if it could be saved.
+    expect(find.text('SAVE'), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('the last admin can leave a household that has other members',
       (tester) async {
