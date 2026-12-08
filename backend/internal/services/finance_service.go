@@ -672,7 +672,11 @@ func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlemen
 			return err
 		}
 	}
-	if err := s.financeRepo.DeleteSettlement(ctx, settlementID); err != nil {
+	if err := s.financeRepo.DeleteSettlement(ctx, settlementID, settlement.Status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// A response or another delete landed since the read above.
+			return api.ErrConflict
+		}
 		return err
 	}
 	s.publishSettlement("settlement:deleted", settlement.GroupID, settlement.ID)

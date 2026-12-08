@@ -110,8 +110,8 @@ func (m *MockFinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UU
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockFinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error {
+	args := m.Called(ctx, id, status)
 	return args.Error(0)
 }
 

@@ -428,7 +428,7 @@ func TestFinanceService_DeleteSettlement_CreatorCancelsPending(t *testing.T) {
 		Status:    models.SettlementStatusPending,
 		CreatedBy: creatorID,
 	}, nil)
-	financeRepo.On("DeleteSettlement", ctx, settlementID).Return(nil)
+	financeRepo.On("DeleteSettlement", ctx, settlementID, models.SettlementStatusPending).Return(nil)
 	// A plain member, not an admin, may cancel their own pending settlement.
 	groupRepo.On("GetMembership", ctx, groupID, creatorID).Return(&models.GroupMembership{Role: "member"}, nil)
 

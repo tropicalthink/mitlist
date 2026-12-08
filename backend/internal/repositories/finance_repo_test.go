@@ -311,10 +311,10 @@ func TestFinanceRepo_DeleteSettlement(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
-		WithArgs(id).
+		WithArgs(id, models.SettlementStatusPending).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 
-	err := repo.DeleteSettlement(context.Background(), id)
+	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -325,10 +325,10 @@ func TestFinanceRepo_DeleteSettlement_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
-		WithArgs(id).
+		WithArgs(id, models.SettlementStatusPending).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 
-	err := repo.DeleteSettlement(context.Background(), id)
+	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())

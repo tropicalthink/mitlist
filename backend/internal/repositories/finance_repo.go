@@ -370,14 +370,17 @@ func (r *FinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UUID, 
 	return nil
 }
 
-// DeleteSettlement removes a settlement by ID.
-func (r *FinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID) error {
-	cmd, err := r.pool.Exec(ctx, `DELETE FROM settlements WHERE id = $1`, id)
+// DeleteSettlement removes a settlement while it still has the status the
+// caller authorized the delete against. Returns pgx.ErrNoRows (wrapped) if it
+// is gone or its status has moved on, so a cancel never removes a settlement
+// confirmed after the canceller read it.
+func (r *FinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error {
+	cmd, err := r.pool.Exec(ctx, `DELETE FROM settlements WHERE id = $1 AND status = $2`, id, status)
 	if err != nil {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("settlement not found: %w", pgx.ErrNoRows)
+		return fmt.Errorf("settlement not found in status %s: %w", status, pgx.ErrNoRows)
 	}
 	return nil
 }
