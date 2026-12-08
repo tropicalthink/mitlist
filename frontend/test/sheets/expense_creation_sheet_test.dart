@@ -425,6 +425,57 @@ void main() {
     expect(request!.splitInputs.map((s) => s.userId), [userId]);
   });
 
+  // A grouping separator is never read as a decimal point, and a number that
+  // reads both ways is questioned rather than guessed.
+  for (final (device, typed, cents) in [
+    (const Locale('en', 'US'), '1,200', 120000),
+    (const Locale('en', 'US'), '12,50', 1250),
+    (const Locale('de', 'DE'), '1.200,50', 120050),
+    (const Locale('de', 'DE'), '1.200', 120000),
+    (const Locale('de', 'DE'), '12,5', 1250),
+  ]) {
+    testWidgets('"$typed" typed on a $device device saves $cents cents',
+        (tester) async {
+      tester.platformDispatcher.localeTestValue = device;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, locale: const Locale('en'), extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), typed);
+      await tester.enterText(fields.at(1), 'Rent');
+      await tester.pump();
+      await tapSubmit(tester, 'ADD EXPENSE');
+
+      expect(finance.lastCreate?.amount, cents);
+    });
+  }
+
+  for (final (device, typed) in [
+    (const Locale('en', 'US'), '1.200'),
+    (const Locale('de', 'DE'), '1,200'),
+  ]) {
+    testWidgets('"$typed" on a $device device is questioned, not guessed',
+        (tester) async {
+      tester.platformDispatcher.localeTestValue = device;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, locale: const Locale('en'), extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), typed);
+      await tester.enterText(fields.at(1), 'Rent');
+      await tester.pump();
+      await tapSubmit(tester, 'ADD EXPENSE');
+
+      expect(finance.lastCreate, isNull);
+      expect(find.text('Did you mean 1200? Leave out the thousands separator.'),
+          findsOneWidget);
+    });
+  }
+
   testWidgets(
       'offline: opens from cached state and saves through the outbox repo',
       (tester) async {
