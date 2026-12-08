@@ -6,11 +6,14 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
 
@@ -42,6 +45,9 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
     listGroupsCalls++;
+    // Someone who left a household no longer sees it.
+    final me = members.where((m) => m.userId == _adminId);
+    if (me.isNotEmpty && !me.single.isActive) return [];
     return [_group(_groupId)];
   }
 
@@ -76,8 +82,80 @@ class _FakeAttachmentService implements AttachmentService {
       '${invocation.memberName} not implemented on _FakeAttachmentService');
 }
 
+/// Opens the household settings sheet as [_adminId], from a plain screen.
+Future<ProviderContainer> _openSheetAsAdmin(
+    WidgetTester tester, _FakeGroupService groups) async {
+  await tester.binding.setSurfaceSize(const Size(800, 1800));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
+  final db = memoryDb();
+  addTearDown(db.close);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groups),
+        groupRepositoryProvider.overrideWith(
+            (ref) async => GroupRepository(db: db, groups: groups)),
+        attachmentServiceProviderAsync
+            .overrideWith((ref) async => _FakeAttachmentService()),
+        currentUserIdProvider.overrideWith((ref) async => _adminId),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(builder: (context) {
+            return TextButton(
+              onPressed: () =>
+                  GroupSettingsSheet.show(context, groupId: _groupId),
+              child: const Text('open'),
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+  final container =
+      ProviderScope.containerOf(tester.element(find.text('open')));
+  await container.read(currentGroupIdProvider.notifier).ensureLoaded();
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  return container;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('the last admin can leave a household that has other members',
+      (tester) async {
+    final groups = _FakeGroupService();
+    final container = await _openSheetAsAdmin(tester, groups);
+
+    // Leaving is its own action; your own row offers no "remove".
+    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
+    await tester.ensureVisible(find.text('Leave household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('LEAVE'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(groups.removeCalls, [(_groupId, _adminId)]);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // The household is gone from this person's app.
+    expect(container.read(currentGroupIdProvider), isNull);
+  });
+
+  testWidgets('a sole member is not offered to leave', (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId);
+    await _openSheetAsAdmin(tester, groups);
+
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Leave household'), findsNothing);
+    expect(find.text('Delete household'), findsOneWidget);
+  });
 
   testWidgets(
       'remove member from the settings sheet inside a shell branch calls the API',

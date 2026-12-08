@@ -291,3 +291,34 @@ func TestGroupLifecycle_MigrationPassesOnFormerMembersTurns(t *testing.T) {
 	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
 	require.Equal(t, "admin", who[pendingTurn(t, choreRouter, adminTok, gid, choreID).UserID], "the rotation goes on without them")
 }
+
+// The household's last admin can leave a household that has other members:
+// the longest-standing of them runs it from then on. Leaving is not a
+// removal, so the invite codes the household has out keep working. A sole
+// member still cannot leave; deleting the household is how they go.
+func TestGroupLifecycle_LastAdminLeavesAndHandsOver(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	admin := createTestUser(t, "lc-admin4@example.com", "Password123!")
+	first := createTestUser(t, "lc-first4@example.com", "Password123!")
+	later := createTestUser(t, "lc-later4@example.com", "Password123!")
+	newcomer := createTestUser(t, "lc-new4@example.com", "Password123!")
+	adminTok, firstTok := generateTestToken(admin.ID), generateTestToken(first.ID)
+
+	gid := createGroupViaAPI(t, router, adminTok, "Flat 4")
+	code := mintInviteViaAPI(t, router, adminTok, gid)
+	requireStatus(t, joinViaAPI(t, router, firstTok, code), http.StatusOK)
+	requireStatus(t, joinViaAPI(t, router, generateTestToken(later.ID), code), http.StatusOK)
+
+	rec := execRequest(t, router, "DELETE", "/api/v1/groups/"+gid.String()+"/members/"+admin.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusNoContent)
+
+	requireStatus(t, execRequest(t, router, "GET", "/api/v1/groups/"+gid.String(), nil, adminTok), http.StatusForbidden)
+	names := map[uuid.UUID]string{admin.ID: "admin who left", first.ID: "first", later.ID: "later", newcomer.ID: "newcomer"}
+	require.Equal(t, map[string]string{"first": "admin", "later": "member"}, activeRoles(t, router, firstTok, gid, names))
+	requireStatus(t, joinViaAPI(t, router, generateTestToken(newcomer.ID), code), http.StatusOK)
+
+	solo := createGroupViaAPI(t, router, firstTok, "Just me")
+	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+solo.String()+"/members/"+first.ID.String(), nil, firstTok)
+	requireStatus(t, rec, http.StatusBadRequest)
+}
