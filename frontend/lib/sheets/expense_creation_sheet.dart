@@ -232,6 +232,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// When the first (or next) occurrence is charged. Only meaningful while
   /// [_isRecurring]; the one-off path uses [_date] instead.
   DateTime _nextDue = DateTime.now().add(const Duration(days: 1));
+
+  /// Whether the user picked a start date. An edit sends [_nextDue] only
+  /// then: the server moves a rule's next_due as occurrences post, and the
+  /// copy this sheet opened with may already be behind it.
+  bool _nextDueChanged = false;
   bool _showRepeatEditor = false;
 
   /// Whether the category chip row is unfolded.
@@ -513,7 +518,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null || !mounted) return;
-    setState(() => _nextDue = picked);
+    if (DateUtils.isSameDay(picked, _nextDue)) return;
+    setState(() {
+      _nextDue = picked;
+      _nextDueChanged = true;
+    });
     _markDirty();
   }
 
@@ -683,7 +692,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             category: _category,
             currency: _groupCurrency,
             frequency: _repeatFrequency,
-            nextDue: _nextDue,
+            nextDue: _nextDueChanged ? _nextDue : null,
             splitMode: _splitMode,
             splitInputs: _buildRecurringSplitInputs(),
           ),
