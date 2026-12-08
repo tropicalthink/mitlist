@@ -138,8 +138,24 @@ func (s *RecipeService) GetRecipe(ctx context.Context, userID, recipeID uuid.UUI
 		}
 		return nil, err
 	}
+	if err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, recipe); err != nil {
+		return nil, err
+	}
+	return recipe, nil
+}
+
+// recipeShareLookup is the explicit-share read canReadRecipe needs.
+type recipeShareLookup interface {
+	GetRecipeShareByUser(ctx context.Context, recipeID, userID uuid.UUID) (*models.RecipeShare, error)
+}
+
+// canReadRecipe is the one rule for who may open a recipe: its owner, a member
+// of the household it is shared with, or someone holding an explicit share.
+// Anyone else gets a *api.PermissionDeniedError; other repository errors are
+// returned as they are.
+func canReadRecipe(ctx context.Context, groups GroupMembershipChecker, shares recipeShareLookup, userID uuid.UUID, recipe *models.Recipe) error {
 	if recipe.UserID == userID {
-		return recipe, nil
+		return nil
 	}
 
 	// SharedWithHousehold is false for a household recipe whose group has been
@@ -147,23 +163,23 @@ func (s *RecipeService) GetRecipe(ctx context.Context, userID, recipeID uuid.UUI
 	// readable. A non-member falls through to the explicit-share check below;
 	// any other repo error aborts rather than being swallowed.
 	if recipe.SharedWithHousehold() {
-		err := s.requireMembership(ctx, userID, *recipe.GroupID)
+		err := requireGroupMember(ctx, groups, *recipe.GroupID, userID)
 		if err == nil {
-			return recipe, nil
+			return nil
 		}
 		if !errors.Is(err, api.ErrPermissionDenied) {
-			return nil, err
+			return err
 		}
 	}
 
-	_, err = s.recipeRepo.GetRecipeShareByUser(ctx, recipeID, userID)
+	_, err := shares.GetRecipeShareByUser(ctx, recipe.ID, userID)
 	if err == nil {
-		return recipe, nil
+		return nil
 	}
 	if err.Error() == "recipe share not found" {
-		return nil, &api.PermissionDeniedError{Action: "view recipe"}
+		return &api.PermissionDeniedError{Action: "view recipe"}
 	}
-	return nil, err
+	return err
 }
 
 // getRecipesForMember batches recipe enrichment for a composite household
@@ -328,7 +344,11 @@ func (s *RecipeService) ListCollections(ctx context.Context, userID uuid.UUID, g
 	return s.recipeRepo.ListCollections(ctx, userID, groupID, limit, offset)
 }
 
-// ListCollectionRecipes returns the recipes in a cookbook the caller can read.
+// ListCollectionRecipes returns the recipes in a cookbook the caller can read,
+// leaving out any the caller cannot open now. Such an entry is hidden rather
+// than removed: in a shared cookbook other readers may still open it, and the
+// reader gets it back when they rejoin the household or the owner re-shares
+// it. A page can therefore hold fewer than limit recipes.
 func (s *RecipeService) ListCollectionRecipes(ctx context.Context, userID, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error) {
 	collection, err := s.recipeRepo.GetCollectionByID(ctx, collectionID)
 	if err != nil {
@@ -340,7 +360,22 @@ func (s *RecipeService) ListCollectionRecipes(ctx context.Context, userID, colle
 	if err := s.requireCollectionReader(ctx, collection, userID); err != nil {
 		return nil, err
 	}
-	return s.recipeRepo.ListRecipesByCollection(ctx, collectionID, limit, offset)
+	filed, err := s.recipeRepo.ListRecipesByCollection(ctx, collectionID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	readable := make([]models.Recipe, 0, len(filed))
+	for i := range filed {
+		err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, &filed[i])
+		if err == nil {
+			readable = append(readable, filed[i])
+			continue
+		}
+		if !errors.Is(err, api.ErrPermissionDenied) {
+			return nil, err
+		}
+	}
+	return readable, nil
 }
 
 // UpdateCollection renames a cookbook or changes which household it is shared
