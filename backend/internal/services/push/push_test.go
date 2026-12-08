@@ -63,13 +63,13 @@ func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, er
 func (r *stubAuthRepo) CreateEmailClaim(_ context.Context, _ *models.EmailClaim, _ string, _ time.Time) error {
 	panic("not impl")
 }
-func (r *stubAuthRepo) RenewEmailClaim(_ context.Context, _, _ string, _ time.Time) (bool, error) {
+func (r *stubAuthRepo) RenewEmailClaim(_ context.Context, _ uuid.UUID, _, _ string, _ time.Time) (bool, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) PendingClaimPasswordHashes(_ context.Context, _ string) ([]string, error) {
+func (r *stubAuthRepo) PendingClaims(_ context.Context, _ string) ([]models.EmailClaim, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string) (uuid.UUID, error) {
+func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string, _ uuid.UUID) (uuid.UUID, error) {
 	panic("not impl")
 }
 func (r *stubAuthRepo) ReserveLoginAttempt(_ context.Context, _ string, _ int, _ time.Duration) (bool, error) {

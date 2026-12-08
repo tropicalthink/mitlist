@@ -36,9 +36,9 @@ type AuthRepo interface {
 	CreateUnprovenUser(ctx context.Context, user *models.User) error
 	IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error)
 	CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error
-	RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error)
-	PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error)
-	ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error)
+	RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error)
+	PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error)
+	ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error)
 	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
 	ClearLoginAttempts(ctx context.Context, identifier string) error
 	CreatePushSubscription(ctx context.Context, sub *models.PushSubscription) error

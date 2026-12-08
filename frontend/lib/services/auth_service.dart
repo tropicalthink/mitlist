@@ -146,14 +146,18 @@ class AuthService {
     }
   }
 
+  /// Proves an address with an emailed code. Pass the [claim] the sign-up or
+  /// sign-in answered with, so the code proves that
+  /// claim and no other; a code from an email link comes without one.
   Future<TokenPair> verifyEmail(
     String token, {
     bool rememberMe = true,
+    String? claim,
   }) async {
     try {
       final response = await _dio.post(
         '/auth/verify-email',
-        data: {'token': token},
+        data: {'token': token, if (claim != null) 'claim': claim},
       );
       final tokenPair = TokenPair.fromJson(response.data);
       await _saveTokens(tokenPair, persistSession: rememberMe);
@@ -164,11 +168,13 @@ class AuthService {
     }
   }
 
-  Future<void> resendEmailVerification(String email) async {
+  /// Asks for a new code for the [claim] this screen made, and no other
+  /// claim on the address.
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
     try {
       await _dio.post(
         '/auth/verify-email/resend',
-        data: {'email': email},
+        data: {'email': email, if (claim != null) 'claim': claim},
       );
     } on DioException catch (e) {
       _logFailure('Email verification resend', e);

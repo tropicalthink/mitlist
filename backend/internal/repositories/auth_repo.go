@@ -202,9 +202,10 @@ func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) 
 	return unproven, err
 }
 
-// CreateEmailClaim stores a claim on an address with its one-time code. A
-// guest claims one address at a time, so its earlier claims give way to the
-// new one; claims by different people on one address stay apart.
+// CreateEmailClaim stores a claim on an address with its one-time code and
+// sets claim.ID. A guest claims one address at a time, so its earlier claims
+// give way to the new one; claims by different people on one address stay
+// apart.
 func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -216,41 +217,50 @@ func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.Ema
 			return err
 		}
 	}
-	if _, err = tx.Exec(ctx, `
+	if err = tx.QueryRow(ctx, `
 		INSERT INTO email_verification_tokens (user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt); err != nil {
+		RETURNING id
+	`, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt).Scan(&claim.ID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
 }
 
-// RenewEmailClaim gives the newest pending claim on an address a new code and
-// reports whether there was one to renew. An address an account already owns
-// has nothing pending.
-func (r *AuthRepository) RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error) {
+// RenewEmailClaim gives one pending claim on an address a new code and
+// reports whether there was one to renew. With a claim id it renews that claim
+// and no other. Without one (apps from before claim references) it renews the
+// address's claim only when it is the only one: with two, it cannot tell whose
+// verify screen asked. An address an account already owns has nothing pending.
+func (r *AuthRepository) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
 	cmd, err := r.db.Exec(ctx, `
-		UPDATE email_verification_tokens SET token_hash = $2, expires_at = $3
-		WHERE id = (
-			SELECT id FROM email_verification_tokens
-			WHERE email = $1 AND used_at IS NULL
-			ORDER BY created_at DESC, id DESC
-			LIMIT 1
-		)
-		AND NOT EXISTS (SELECT 1 FROM users WHERE email = $1 AND is_verified AND deleted_at IS NULL)
-	`, email, tokenHash, expiresAt)
+		UPDATE email_verification_tokens t SET token_hash = $3, expires_at = $4
+		WHERE t.email = $2 AND t.used_at IS NULL
+		AND CASE WHEN $1::uuid IS NULL
+			THEN (SELECT count(*) FROM email_verification_tokens p WHERE p.email = $2 AND p.used_at IS NULL) = 1
+			ELSE t.id = $1
+		END
+		AND NOT EXISTS (SELECT 1 FROM users WHERE email = $2 AND is_verified AND deleted_at IS NULL)
+	`, nilIfZero(claimID), email, tokenHash, expiresAt)
 	if err != nil {
 		return false, err
 	}
 	return cmd.RowsAffected() == 1, nil
 }
 
-// PendingClaimPasswordHashes returns the passwords chosen on the newest claims
-// still waiting on an address, so sign-in can tell someone whose address is
-// not proven yet from a wrong password.
-func (r *AuthRepository) PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error) {
+func nilIfZero(id uuid.UUID) *uuid.UUID {
+	if id == uuid.Nil {
+		return nil
+	}
+	return &id
+}
+
+// PendingClaims returns the newest claims still waiting on an address, each
+// with its ID and chosen password hash, so sign-in can tell someone whose
+// address is not proven yet from a wrong password, and name their claim.
+func (r *AuthRepository) PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT password_hash FROM email_verification_tokens
+		SELECT id, password_hash FROM email_verification_tokens
 		WHERE email = $1 AND used_at IS NULL
 		ORDER BY created_at DESC, id DESC
 		LIMIT 3
@@ -258,7 +268,11 @@ func (r *AuthRepository) PendingClaimPasswordHashes(ctx context.Context, email s
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.EmailClaim, error) {
+		var c models.EmailClaim
+		err := row.Scan(&c.ID, &c.PasswordHash)
+		return c, err
+	})
 }
 
 // errEmailOwned means a claim's address already belongs to an account.
@@ -266,10 +280,12 @@ var errEmailOwned = errors.New("email address already belongs to an account")
 
 // ConsumeEmailVerification proves the claim a code belongs to and returns the
 // account that now owns its address: a new account for a sign-up, the guest
-// itself for an upgrade. The first proof of an address wins. Ownership changes
+// itself for an upgrade. With a claim id the code proves that claim or
+// nothing; without one (a code from an email link) it proves whichever claim
+// it was issued for. The first proof of an address wins. Ownership changes
 // hands here, so an upgraded guest loses every session issued before the
 // proof, and every other claim pending on the address dies with it.
-func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {
+func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash string, onlyClaim uuid.UUID) (uuid.UUID, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, err
@@ -281,8 +297,9 @@ func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash
 		SELECT id, email, password_hash, first_name, last_name, user_id
 		FROM email_verification_tokens
 		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+		AND ($2::uuid IS NULL OR id = $2)
 		FOR UPDATE
-	`, tokenHash).Scan(&claimID, &claim.Email, &claim.PasswordHash, &claim.FirstName, &claim.LastName, &claim.GuestID); err != nil {
+	`, tokenHash, nilIfZero(onlyClaim)).Scan(&claimID, &claim.Email, &claim.PasswordHash, &claim.FirstName, &claim.LastName, &claim.GuestID); err != nil {
 		return uuid.Nil, err
 	}
 	if err = releaseUnprovenHolder(ctx, tx, &claim); err != nil {

@@ -128,6 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           context: context,
           ref: ref,
           email: email,
+          claim: e.claim,
           rememberMe: _rememberMe,
           sendCodeOnOpen: true,
         );

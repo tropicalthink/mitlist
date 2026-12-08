@@ -18,11 +18,14 @@ import '../widgets/app_input.dart';
 ///
 /// Resolves true once the server accepted the code, false if the sheet was
 /// dismissed. With [sendCodeOnOpen] a fresh code is requested as the sheet
-/// opens, for the case where the old one is likely expired.
+/// opens, for the case where the old one is likely expired. [claim] names
+/// the pending claim the code belongs to, when the caller knows it, so the
+/// sheet's resend and code apply to it alone.
 Future<bool> showEmailVerificationSheet({
   required BuildContext context,
   required WidgetRef ref,
   required String email,
+  String? claim,
   bool rememberMe = true,
   bool sendCodeOnOpen = false,
 }) async {
@@ -32,6 +35,7 @@ Future<bool> showEmailVerificationSheet({
     title: l10n.authVerifyTitle,
     body: _EmailVerificationBody(
       email: email,
+      claim: claim,
       rememberMe: rememberMe,
       sendCodeOnOpen: sendCodeOnOpen,
     ),
@@ -44,11 +48,13 @@ Future<bool> showEmailVerificationSheet({
 class _EmailVerificationBody extends ConsumerStatefulWidget {
   const _EmailVerificationBody({
     required this.email,
+    required this.claim,
     required this.rememberMe,
     required this.sendCodeOnOpen,
   });
 
   final String email;
+  final String? claim;
   final bool rememberMe;
   final bool sendCodeOnOpen;
 
@@ -93,7 +99,10 @@ class _EmailVerificationBodyState
     });
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.resendEmailVerification(widget.email);
+      await authService.resendEmailVerification(
+        widget.email,
+        claim: widget.claim,
+      );
       if (!mounted) return;
       setState(() {
         _isSending = false;
@@ -122,7 +131,11 @@ class _EmailVerificationBodyState
     });
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.verifyEmail(code, rememberMe: widget.rememberMe);
+      await authService.verifyEmail(
+        code,
+        rememberMe: widget.rememberMe,
+        claim: widget.claim,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {

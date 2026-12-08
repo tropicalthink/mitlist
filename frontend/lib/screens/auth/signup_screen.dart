@@ -45,6 +45,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   bool _isLoading = false;
   bool _isSuccess = false;
   bool _awaitingVerification = false;
+
+  /// The claim [register] made, sent back with the code and any resend.
+  String? _claim;
   bool _redirectedToLogin = false;
 
   /// Whether the name + email + password form is unfolded. It starts
@@ -175,6 +178,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       setState(() {
         _isLoading = false;
         _awaitingVerification = true;
+        _claim = result.claim;
         _errorMessage = null;
       });
       _verificationFocus.requestFocus();
@@ -205,7 +209,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     });
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.verifyEmail(code);
+      await authService.verifyEmail(code, claim: _claim);
       _trackSignupCompleted();
       if (!mounted) return;
       await _completeSignup();
@@ -247,7 +251,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     setState(() => _errorMessage = null);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.resendEmailVerification(_emailController.text.trim());
+      await authService.resendEmailVerification(
+        _emailController.text.trim(),
+        claim: _claim,
+      );
       if (mounted) {
         setState(() => _errorMessage = l10n.authVerifySent);
       }

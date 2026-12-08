@@ -41,7 +41,11 @@ func (e *EmailUnavailableError) Unwrap() error { return ErrEmailUnavailable }
 // EmailUnverifiedError is the one refusal a client should act on rather than
 // display: the credentials were right, the address just has not been proven
 // yet. Clients open the verification step instead of showing an error.
-type EmailUnverifiedError struct{}
+// Claim names the pending sign-up the credentials matched, so that step's
+// resend and code apply to it alone.
+type EmailUnverifiedError struct {
+	Claim string
+}
 
 func (e *EmailUnverifiedError) Error() string { return "account is not verified" }
 
@@ -149,6 +153,7 @@ type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message,omitempty"`
 	Field   string `json:"field,omitempty"`
+	Claim   string `json:"claim,omitempty"`
 }
 
 // CodeForError maps domain errors to stable error codes.
@@ -233,6 +238,10 @@ func WriteError(w http.ResponseWriter, err error) {
 		captureServerError(err)
 	}
 	resp := ErrorResponse{Error: CodeForError(err)}
+	var unverified *EmailUnverifiedError
+	if errors.As(err, &unverified) {
+		resp.Claim = unverified.Claim
+	}
 	var ve *ValidationError
 	if errors.As(err, &ve) {
 		resp.Message = ve.Error()

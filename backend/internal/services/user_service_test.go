@@ -37,7 +37,7 @@ func TestUserService_Register(t *testing.T) {
 		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
 		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 
-		user, err := svc.Register(ctx, RegisterInput{Email: "new@example.com", Password: "Password123!", FirstName: "New", LastName: "User"})
+		user, _, err := svc.Register(ctx, RegisterInput{Email: "new@example.com", Password: "Password123!", FirstName: "New", LastName: "User"})
 		require.NoError(t, err)
 		assert.Nil(t, user, "no account exists until the code is proven")
 		authRepo.AssertExpectations(t)
@@ -58,7 +58,7 @@ func TestUserService_Register(t *testing.T) {
 			return u.IsVerified && u.IsActive && !u.IsGuest && u.Email == "new@example.com"
 		})).Return(nil)
 
-		user, err := svc.Register(ctx, RegisterInput{Email: "New@Example.com", Password: "Password123!", FirstName: "New"})
+		user, _, err := svc.Register(ctx, RegisterInput{Email: "New@Example.com", Password: "Password123!", FirstName: "New"})
 		require.NoError(t, err)
 		assert.True(t, user.IsVerified)
 		authRepo.AssertNotCalled(t, "CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
@@ -68,14 +68,14 @@ func TestUserService_Register(t *testing.T) {
 
 	t.Run("missing email or password", func(t *testing.T) {
 		svc := NewUserService(nil, nil, nil, nil, nil)
-		_, err := svc.Register(ctx, RegisterInput{Email: "", Password: ""})
+		_, _, err := svc.Register(ctx, RegisterInput{Email: "", Password: ""})
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 
 	t.Run("password too short", func(t *testing.T) {
 		svc := NewUserService(nil, nil, nil, nil, nil)
-		_, err := svc.Register(ctx, RegisterInput{Email: "a@b.com", Password: "123"})
+		_, _, err := svc.Register(ctx, RegisterInput{Email: "a@b.com", Password: "123"})
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
@@ -87,7 +87,7 @@ func TestUserService_Register(t *testing.T) {
 		existing := &models.User{Email: "existing@example.com", IsVerified: true}
 		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
 
-		user, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
+		user, _, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
 		require.NoError(t, err)
 		assert.Nil(t, user)
 	})
@@ -100,7 +100,7 @@ func TestUserService_Register(t *testing.T) {
 		existing := &models.User{Email: "existing@example.com", IsVerified: true}
 		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
 
-		_, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
+		_, _, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
 		require.Error(t, err)
 		assert.IsType(t, &api.ConflictError{}, err)
 	})
@@ -180,7 +180,7 @@ func TestUserService_Login(t *testing.T) {
 
 		authRepo.On("ReserveLoginAttempt", ctx, "test@example.com", 5, 5*time.Minute).Return(true, nil)
 		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
-		authRepo.On("PendingClaimPasswordHashes", ctx, "test@example.com").Return([]string{"other", "hash"}, nil)
+		authRepo.On("PendingClaims", ctx, "test@example.com").Return([]models.EmailClaim{{ID: uuid.New(), PasswordHash: "other"}, {ID: uuid.New(), PasswordHash: "hash"}}, nil)
 		passSvc.On("Compare", "other", "Password123!").Return(false)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
@@ -228,10 +228,10 @@ func TestUserService_VerifyEmail(t *testing.T) {
 	userRepo := new(mocks.MockUserRepo)
 	svc := NewUserService(userRepo, authRepo, nil, nil, nil)
 
-	authRepo.On("ConsumeEmailVerification", ctx, resetTokenHash("verification-code")).Return(userID, nil)
+	authRepo.On("ConsumeEmailVerification", ctx, resetTokenHash("verification-code"), uuid.Nil).Return(userID, nil)
 	userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, Email: "verified@example.com", IsVerified: true}, nil)
 
-	user, err := svc.VerifyEmail(ctx, "verification-code")
+	user, err := svc.VerifyEmail(ctx, "verification-code", "")
 	require.NoError(t, err)
 	assert.True(t, user.IsVerified)
 }
@@ -679,7 +679,7 @@ func TestUserService_NoEmailProvider(t *testing.T) {
 	t.Run("verification resend is a quiet no-op", func(t *testing.T) {
 		svc := NewUserService(new(mocks.MockUserRepo), new(mocks.MockAuthRepo), nil, nil, new(mocks.MockMailService))
 		svc.SetEmailConfigured(false)
-		require.NoError(t, svc.ResendEmailVerification(ctx, "someone@example.com"))
+		require.NoError(t, svc.ResendEmailVerification(ctx, "someone@example.com", ""))
 	})
 
 	t.Run("email is assumed configured unless told otherwise", func(t *testing.T) {

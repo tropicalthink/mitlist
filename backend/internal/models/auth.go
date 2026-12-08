@@ -29,6 +29,9 @@ type PasswordResetToken struct {
 // GuestID is set when a guest is upgrading itself; otherwise the proof
 // creates a new account.
 type EmailClaim struct {
+	// ID is the claim's reference: the claimant's app sends it back with a
+	// resend or a code, so neither can reach another claim on the address.
+	ID           uuid.UUID
 	Email        string
 	PasswordHash string
 	FirstName    string

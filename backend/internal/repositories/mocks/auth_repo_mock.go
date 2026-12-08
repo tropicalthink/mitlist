@@ -29,19 +29,19 @@ func (m *MockAuthRepo) CreateEmailClaim(ctx context.Context, claim *models.Email
 	return args.Error(0)
 }
 
-func (m *MockAuthRepo) RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error) {
-	args := m.Called(ctx, email, tokenHash, expiresAt)
+func (m *MockAuthRepo) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
+	args := m.Called(ctx, claimID, email, tokenHash, expiresAt)
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockAuthRepo) PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error) {
+func (m *MockAuthRepo) PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error) {
 	args := m.Called(ctx, email)
-	hashes, _ := args.Get(0).([]string)
-	return hashes, args.Error(1)
+	claims, _ := args.Get(0).([]models.EmailClaim)
+	return claims, args.Error(1)
 }
 
-func (m *MockAuthRepo) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {
-	args := m.Called(ctx, tokenHash)
+func (m *MockAuthRepo) ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error) {
+	args := m.Called(ctx, tokenHash, claimID)
 	return args.Get(0).(uuid.UUID), args.Error(1)
 }
 

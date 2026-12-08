@@ -186,12 +186,18 @@ type passwordResetReq struct {
 	Email string `json:"email"`
 }
 
+// Claim, on verify and resend, is the reference the sign-up or the sign-in to
+// a pending sign-up answered with. An app sends it so
+// its resend and its code apply to that claim alone; a code from an email
+// link comes without one.
 type verifyEmailReq struct {
 	Token string `json:"token"`
+	Claim string `json:"claim"`
 }
 
 type resendVerificationReq struct {
 	Email string `json:"email"`
+	Claim string `json:"claim"`
 }
 
 type passwordResetConfirmReq struct {
@@ -340,7 +346,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, err := h.userService.Register(r.Context(), services.RegisterInput{
+	user, claim, err := h.userService.Register(r.Context(), services.RegisterInput{
 		Email:     req.Email,
 		Password:  req.Password,
 		FirstName: req.FirstName,
@@ -368,6 +374,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusAccepted, map[string]any{
 		"verification_required": true,
 		"message":               "if the address can be registered, a verification code has been sent",
+		"claim":                 claim,
 	})
 }
 
@@ -377,7 +384,7 @@ func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, err := h.userService.VerifyEmail(r.Context(), req.Token)
+	user, err := h.userService.VerifyEmail(r.Context(), req.Token, req.Claim)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -397,7 +404,7 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 		return
 	}
 	// Deliberately return the same response for every address.
-	if err := h.userService.ResendEmailVerification(r.Context(), req.Email); err != nil {
+	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim); err != nil {
 		log.Error().Err(err).Msg("email verification resend failed")
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]string{"message": "if the account is pending verification, a new code has been sent"})

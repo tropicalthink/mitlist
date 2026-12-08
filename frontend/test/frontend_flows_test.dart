@@ -2449,7 +2449,11 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<TokenPair> verifyEmail(String token, {bool rememberMe = true}) async {
+  Future<TokenPair> verifyEmail(
+    String token, {
+    bool rememberMe = true,
+    String? claim,
+  }) async {
     lastVerifyToken = token;
     lastVerifyRememberMe = rememberMe;
     return TokenPair(
@@ -2460,7 +2464,7 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> resendEmailVerification(String email) async {
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
     lastResendEmail = email;
   }
 

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/google/uuid"
@@ -20,12 +21,12 @@ func TestAuth_EmailProofGivesTheAccountToTheProver(t *testing.T) {
 
 	rec := execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "AttackerPass1!", "first_name": "A"}, "")
 	requireStatus(t, rec, http.StatusAccepted)
-	firstAnswer := rec.Body.String()
+	firstAnswer := signUpAnswer(t, rec)
 	attackerCode := ms.verificationCodeFor(t, email)
 
 	rec = execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "VictimPass2!", "first_name": "V"}, "")
 	requireStatus(t, rec, http.StatusAccepted)
-	require.Equal(t, firstAnswer, rec.Body.String(), "a second sign-up on an address answers like the first")
+	require.Equal(t, firstAnswer, signUpAnswer(t, rec), "a second sign-up on an address answers like the first")
 	victimCode := ms.verificationCodeFor(t, email)
 
 	rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": victimCode}, "")
@@ -41,7 +42,20 @@ func TestAuth_EmailProofGivesTheAccountToTheProver(t *testing.T) {
 	// An address that already has an account answers sign-up the same way.
 	rec = execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "Another789!"}, "")
 	requireStatus(t, rec, http.StatusAccepted)
-	require.Equal(t, firstAnswer, rec.Body.String())
+	require.Equal(t, firstAnswer, signUpAnswer(t, rec))
+}
+
+// signUpAnswer is a sign-up's 202 with its claim reference reduced to its
+// shape: every sign-up gets a fresh one, taken address or not.
+func signUpAnswer(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	var body map[string]any
+	parseJSONResponse(t, rec, &body)
+	ref, _ := body["claim"].(string)
+	_, err := uuid.Parse(ref)
+	require.NoError(t, err, "a sign-up answers with a claim reference")
+	body["claim"] = "<uuid>"
+	return body
 }
 
 // A guest claims someone else's address and never proves it. When the owner

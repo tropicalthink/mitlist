@@ -109,9 +109,15 @@ class RegistrationResult {
   final bool verificationRequired;
   final TokenPair? session;
 
+  /// The reference to the claim this sign-up made. The code step sends it
+  /// back with a resend and with the code, so neither can reach another
+  /// sign-up on the same address.
+  final String? claim;
+
   const RegistrationResult({
     required this.verificationRequired,
     this.session,
+    this.claim,
   });
 
   factory RegistrationResult.fromJson(Map<String, dynamic> json) {
@@ -123,6 +129,7 @@ class RegistrationResult {
     }
     return RegistrationResult(
       verificationRequired: json['verification_required'] as bool? ?? true,
+      claim: json['claim'] as String?,
     );
   }
 }
