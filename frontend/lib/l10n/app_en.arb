@@ -6240,6 +6240,15 @@
   "@sheetGroupSettingsLeaveAction": {
     "description": "Confirm leave action"
   },
+  "sheetGroupSettingsLeftHousehold": "You left {name}",
+  "@sheetGroupSettingsLeftHousehold": {
+    "description": "Toast after you leave a household",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sheetGroupSettingsDelete": "Delete household",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"

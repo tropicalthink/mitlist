@@ -5667,6 +5667,15 @@
   "@sheetGroupSettingsLeaveAction": {
     "description": "Confirm leave action"
   },
+  "sheetGroupSettingsLeftHousehold": "Tu as quitté {name}",
+  "@sheetGroupSettingsLeftHousehold": {
+    "description": "Toast after you leave a household",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sheetGroupSettingsLeaveConfirm": "Es-tu sûr de vouloir quitter ce foyer ? Toutes tes données resteront dans le foyer.",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"

@@ -8313,6 +8313,12 @@ abstract class AppLocalizations {
   /// **'Leave'**
   String get sheetGroupSettingsLeaveAction;
 
+  /// Toast after you leave a household
+  ///
+  /// In en, this message translates to:
+  /// **'You left {name}'**
+  String sheetGroupSettingsLeftHousehold(String name);
+
   /// Button to delete household
   ///
   /// In en, this message translates to:

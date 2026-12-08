@@ -1292,6 +1292,7 @@
   "sheetGroupSettingsLeave": "Haushalt verlassen",
   "sheetGroupSettingsLeaveConfirm": "Bist du sicher, dass du diesen Haushalt verlassen möchtest? Alle deine Daten bleiben im Haushalt erhalten.",
   "sheetGroupSettingsLeaveAction": "Verlassen",
+  "sheetGroupSettingsLeftHousehold": "Du hast {name} verlassen",
   "sheetGroupSettingsDelete": "Haushalt löschen",
   "sheetGroupSettingsDeleteConfirm": "Dies löscht diesen Haushalt und alle zugehörigen Daten dauerhaft. Dies kann nicht rückgängig gemacht werden.",
   "sheetRecipeAddToListTitle": "Zur Liste hinzufügen",

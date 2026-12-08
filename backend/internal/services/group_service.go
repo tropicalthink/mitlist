@@ -461,7 +461,10 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 	return s.groupRepo.GetGroupByID(ctx, invite.GroupID)
 }
 
-// LeaveGroup removes the user's membership. The last admin cannot leave.
+// LeaveGroup ends the user's membership. The last admin may leave a
+// household that has other members: the longest-standing of them runs it
+// from then on (see GroupRepository.EndMembership). The only member cannot
+// leave; deleting the household is how they go.
 func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID) error {
 	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
@@ -475,12 +478,12 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 			return err
 		}
 		if membership.Role == "admin" {
-			isLast, err := isLastAdmin(ctx, repo, groupID, userID)
+			members, err := repo.ListMembershipsByGroup(ctx, groupID)
 			if err != nil {
 				return err
 			}
-			if isLast {
-				return &api.ValidationError{Message: "cannot leave group as the last admin"}
+			if len(members) <= 1 {
+				return &api.ValidationError{Message: "cannot leave a household you are the only member of; delete it instead"}
 			}
 		}
 		return repo.EndMembership(ctx, membership.ID)
@@ -540,8 +543,11 @@ func (s *GroupService) UpdateMemberRole(ctx context.Context, userID, groupID, ta
 // Removal also expires every invite code the household has out, since any of
 // them (one the person minted themselves, or one still in their messages)
 // would let them straight back in. Members mint a fresh code to invite anyone
-// after that.
+// after that. Removing yourself is leaving (LeaveGroup), which expires nothing.
 func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, targetUserID uuid.UUID) error {
+	if targetUserID == userID {
+		return s.LeaveGroup(ctx, userID, groupID)
+	}
 	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err

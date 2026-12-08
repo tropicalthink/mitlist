@@ -4787,6 +4787,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetGroupSettingsLeaveAction => 'Quitter';
 
   @override
+  String sheetGroupSettingsLeftHousehold(String name) {
+    return 'Tu as quitté $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Supprimer le foyer';
 
   @override

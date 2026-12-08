@@ -4803,6 +4803,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sheetGroupSettingsLeaveAction => 'Verlassen';
 
   @override
+  String sheetGroupSettingsLeftHousehold(String name) {
+    return 'Du hast $name verlassen';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Haushalt löschen';
 
   @override

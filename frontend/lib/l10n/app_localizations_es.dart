@@ -4759,6 +4759,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetGroupSettingsLeaveAction => 'Abandonar';
 
   @override
+  String sheetGroupSettingsLeftHousehold(String name) {
+    return 'Saliste de $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Eliminar hogar';
 
   @override

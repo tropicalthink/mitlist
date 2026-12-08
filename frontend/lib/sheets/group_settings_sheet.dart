@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
 import '../providers/attachment_provider.dart';
+import '../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../providers/group_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
@@ -20,8 +22,10 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
+import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
+import '../router.dart' show currentGroupIdProvider;
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
@@ -48,7 +52,9 @@ class GroupSettingsSheet extends ConsumerStatefulWidget {
 class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   bool _isLoading = true;
   bool _isDeleting = false;
+  bool _isLeaving = false;
   String? _error;
+  String? _meId;
 
   Group? _group;
   List<GroupMemberProfile> _members = [];
@@ -112,6 +118,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final results = await Future.wait<Object?>([
         loadGroup(),
         loadMembers(),
+        ref
+            .read(currentUserIdProvider.future)
+            .then<String?>((id) => id)
+            .catchError((_) => null),
         attachmentSvc
             .getStorageUsage(groupId: widget.groupId)
             .then<StorageUsage?>((value) => value)
@@ -122,13 +132,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final group = await repo.applyPendingEdits(results[0] as Group);
       if (!mounted) return;
       final members = results[1] as List<GroupMemberProfile>;
-      final storageUsage = results[2] as StorageUsage?;
+      final meId = results[2] as String?;
+      final storageUsage = results[3] as StorageUsage?;
       _nameController.text = group.name;
       _descriptionController.text = group.description ?? '';
       setState(() {
         _group = group;
         _groupCurrency = group.currency;
         _members = members;
+        _meId = meId;
         _storageUsage = storageUsage;
         _isLoading = false;
         _nameChanged = false;
@@ -239,6 +251,61 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           context, l10n.sheetGroupSettingsMemberRemoved(member.displayName));
     } catch (e) {
       if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// Leaving needs someone to stay: a household with nobody else in it is
+  /// deleted instead. A last admin may leave; the server hands the household
+  /// to its longest-standing remaining member.
+  bool get _canLeave =>
+      _meId != null &&
+      _members.any((m) => m.isActive && m.userId == _meId) &&
+      _members.any((m) => m.isActive && m.userId != _meId);
+
+  Future<void> _confirmLeaveGroup() async {
+    final l10n = AppLocalizations.of(context)!;
+    final meId = _meId;
+    if (meId == null) return;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      title: l10n.sheetGroupSettingsLeave,
+      body: Text(l10n.sheetGroupSettingsLeaveConfirm),
+      actions: [
+        AppButton(
+          text: l10n.commonCancel,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        AppButton(
+          text: l10n.sheetGroupSettingsLeaveAction,
+          color: AppButtonColor.error,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isLeaving = true);
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.removeMember(widget.groupId, meId);
+      // The household is no longer this person's: move the app to another
+      // one, or to none.
+      await refreshCachedGroups(ref);
+      final groups = await ref.read(cachedGroupsProvider.future);
+      await ref
+          .read(currentGroupIdProvider.notifier)
+          .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppToast.success(
+          context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLeaving = false);
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
@@ -584,7 +651,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: member.isActive
+      trailing: member.isActive && member.userId != _meId
           ? IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
@@ -597,16 +664,30 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   Widget _buildDangerZone() {
     final l10n = AppLocalizations.of(context)!;
-    return SizedBox(
-      width: double.infinity,
-      child: AppButton(
-        text: _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
-        variant: AppButtonVariant.soft,
-        color: AppButtonColor.error,
-        size: AppButtonSize.lg,
-        isLoading: _isDeleting,
-        onPressed: _isDeleting ? null : _confirmDeleteGroup,
-      ),
+    final busy = _isDeleting || _isLeaving;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_canLeave) ...[
+          AppButton(
+            text: l10n.sheetGroupSettingsLeave,
+            variant: AppButtonVariant.soft,
+            size: AppButtonSize.lg,
+            isLoading: _isLeaving,
+            onPressed: busy ? null : _confirmLeaveGroup,
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
+        AppButton(
+          text:
+              _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
+          variant: AppButtonVariant.soft,
+          color: AppButtonColor.error,
+          size: AppButtonSize.lg,
+          isLoading: _isDeleting,
+          onPressed: busy ? null : _confirmDeleteGroup,
+        ),
+      ],
     );
   }
 }

@@ -4731,6 +4731,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsLeaveAction => 'Leave';
 
   @override
+  String sheetGroupSettingsLeftHousehold(String name) {
+    return 'You left $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Delete household';
 
   @override
