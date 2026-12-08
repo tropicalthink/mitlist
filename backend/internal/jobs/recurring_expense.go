@@ -268,7 +268,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 
 	res, err := tx.Exec(ctx, `
 		UPDATE recurring_expenses
-		SET next_due = $1, updated_at = NOW()
+		SET next_due = $1
 		WHERE id = $2 AND is_active = true AND next_due = $3
 	`, nextDue, reID, oldNextDue)
 	if err != nil {
