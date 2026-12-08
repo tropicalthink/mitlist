@@ -535,6 +535,65 @@ void main() {
     expect(finance.lastCreate?.fxRate, 1.5);
   });
 
+  // The server moves next_due when an occurrence posts; an edit that resends
+  // the date the sheet opened with would undo that move.
+  RecurringExpense rule(DateTime nextDue) => RecurringExpense(
+        id: 'rule-1',
+        groupId: groupId,
+        payerId: userId,
+        amount: 5000,
+        description: 'Internet',
+        category: 'utilities',
+        currency: 'USD',
+        frequency: 'monthly',
+        nextDue: nextDue,
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        splitMode: 'equal',
+      );
+
+  testWidgets('editing a rule without touching its date sends no next_due',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        initialRecurring: rule(DateTime.now().add(const Duration(days: 40))),
+        recurringOnly: true,
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await tester.enterText(find.byType(TextField).at(1), 'Fibre');
+    await tester.pump();
+    await tapSubmit(tester, 'SAVE');
+
+    final update = finance.lastRecurringUpdate;
+    expect(update, isNotNull);
+    expect(update!.description, 'Fibre');
+    expect(update.toJson().containsKey('next_due'), isFalse);
+  });
+
+  testWidgets('a start date the user picks is sent', (tester) async {
+    final finance = FakeFinanceRepository();
+    final opened = DateTime.now().add(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialRecurring: rule(opened),
+        recurringOnly: true,
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    final startsOn = find.textContaining('Starts');
+    await tester.ensureVisible(startsOn);
+    await tester.tap(startsOn);
+    await tester.pumpAndSettle();
+    final day = opened.day == 1 ? 2 : 1;
+    await tester.tap(find.text('$day').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tapSubmit(tester, 'SAVE');
+
+    expect(finance.lastRecurringUpdate?.nextDue,
+        DateTime(opened.year, opened.month, day));
+  });
+
   testWidgets(
       'offline: opens from cached state and saves through the outbox repo',
       (tester) async {
