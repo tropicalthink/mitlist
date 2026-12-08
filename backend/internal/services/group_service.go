@@ -224,7 +224,18 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		}
 		group.Description = input.Description
 	}
-	if input.Currency != nil {
+	if input.Currency != nil && *input.Currency != group.Currency {
+		// Stored amounts carry no currency of their own: every expense,
+		// settlement and recurring expense counts in the household's. A new
+		// currency would relabel what everyone owes, so it is chosen before
+		// any money is recorded.
+		recorded, err := s.groupRepo.HasMoneyRecords(ctx, groupID)
+		if err != nil {
+			return nil, err
+		}
+		if recorded {
+			return nil, &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
+		}
 		group.Currency = *input.Currency
 	}
 	if input.ChoreZones != nil {

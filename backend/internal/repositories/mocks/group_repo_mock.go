@@ -61,6 +61,11 @@ func (m *MockGroupRepo) UpdateGroup(ctx context.Context, group *models.Group) er
 	return args.Error(0)
 }
 
+func (m *MockGroupRepo) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error) {
+	args := m.Called(ctx, groupID)
+	return args.Bool(0), args.Error(1)
+}
+
 func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
 	return args.Error(0)

@@ -808,6 +808,9 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.validateRecurringSplitConfig(ctx, re); err != nil {
 		return err
 	}
+	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
+		return err
+	}
 	if err := s.financeRepo.CreateRecurringExpense(ctx, re); err != nil {
 		return err
 	}
@@ -862,10 +865,30 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.validateRecurringSplitConfig(ctx, re); err != nil {
 		return err
 	}
+	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
+		return err
+	}
 	if err := s.financeRepo.UpdateRecurringExpense(ctx, re); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("recurring_expense:updated", existing.GroupID, re.ID, "recurring_expense_id")
+	return nil
+}
+
+// requireHouseholdCurrency keeps a recurring expense in its household's
+// currency, filling it in when absent: the recurring job writes each
+// expense at rate 1, which is right only in that currency.
+func (s *FinanceService) requireHouseholdCurrency(ctx context.Context, re *models.RecurringExpense) error {
+	group, err := s.groupRepo.GetGroupByID(ctx, re.GroupID)
+	if err != nil {
+		return err
+	}
+	if re.Currency == "" {
+		re.Currency = group.Currency
+	}
+	if re.Currency != group.Currency {
+		return &api.ValidationError{Field: "currency", Message: "a recurring expense is kept in the household currency (" + group.Currency + ")"}
+	}
 	return nil
 }
 

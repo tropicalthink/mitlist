@@ -165,6 +165,18 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, group *models.Group) 
 	return nil
 }
 
+// HasMoneyRecords reports whether a household has recorded any expense,
+// settlement or recurring expense, all of which count in its currency.
+func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error) {
+	var recorded bool
+	err := r.pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM expenses WHERE group_id = $1)
+		    OR EXISTS (SELECT 1 FROM settlements WHERE group_id = $1)
+		    OR EXISTS (SELECT 1 FROM recurring_expenses WHERE group_id = $1)
+	`, groupID).Scan(&recorded)
+	return recorded, err
+}
+
 // DeleteGroup hard-deletes a group by ID.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) error {
 	query := `DELETE FROM groups WHERE id = $1`

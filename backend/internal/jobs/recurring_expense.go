@@ -125,9 +125,8 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 		}
 		splits := j.buildSplitsForRecurring(re.RecurringExpense, expenseID, now)
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
-			if errors.Is(err, errRecurringPartyLeft) {
-				j.log.Warn().Str("recurring_expense_id", re.ID.String()).
-					Msg("recurring expense paused: its payer or someone it splits with left the household")
+			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
+				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
 				break
 			}
 			return fmt.Errorf("process recurring expense: %w", err)
@@ -282,6 +281,12 @@ func addMonths(t time.Time, months, day int) time.Time {
 // it and an admin can name a current member and resume it.
 var errRecurringPartyLeft = errors.New("recurring expense names someone who left the household")
 
+// errRecurringForeignCurrency reports a due recurring expense kept in a
+// currency other than its household's, left from before such rules were
+// refused. Written at rate 1 it would count as the household's own money,
+// so it is paused for an admin to move to the household currency.
+var errRecurringForeignCurrency = errors.New("recurring expense is not in its household's currency")
+
 type recurringExpenseRepoImpl struct {
 	db repositories.DBTX
 }
@@ -346,7 +351,21 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 	`, expense.GroupID, parties).Scan(&partyLeft); err != nil {
 		return fmt.Errorf("check members: %w", err)
 	}
-	if partyLeft {
+	var householdCurrency string
+	if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1`, expense.GroupID).Scan(&householdCurrency); err != nil {
+		return fmt.Errorf("household currency: %w", err)
+	}
+	if expense.Currency == "" {
+		expense.Currency = householdCurrency
+	}
+	var pauseReason error
+	switch {
+	case partyLeft:
+		pauseReason = errRecurringPartyLeft
+	case expense.Currency != householdCurrency:
+		pauseReason = errRecurringForeignCurrency
+	}
+	if pauseReason != nil {
 		if _, err := tx.Exec(ctx, `
 			UPDATE recurring_expenses SET is_active = false
 			WHERE id = $1 AND is_active = true AND next_due = $2
@@ -356,7 +375,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		if err := tx.Commit(ctx); err != nil {
 			return fmt.Errorf("commit tx: %w", err)
 		}
-		return errRecurringPartyLeft
+		return pauseReason
 	}
 
 	_, err = tx.Exec(ctx, `

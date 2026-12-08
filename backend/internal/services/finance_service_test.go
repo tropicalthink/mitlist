@@ -881,6 +881,7 @@ func TestFinanceService_CreateRecurringExpense(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{GroupID: groupID, PayerID: userID, Amount: 100}
 		err := svc.CreateRecurringExpense(ctx, userID, re)
@@ -1064,6 +1065,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: userID, Amount: 200}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1120,6 +1122,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1142,6 +1145,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{GroupID: groupID, PayerID: userID, Amount: 100}
 		err := svc.CreateRecurringExpense(ctx, userID, re)
@@ -1157,6 +1161,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, member1).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, member2).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{
 			GroupID:   groupID,

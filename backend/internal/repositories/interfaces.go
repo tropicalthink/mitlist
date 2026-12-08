@@ -93,6 +93,9 @@ type GroupRepo interface {
 	GetGroupByIDForUser(ctx context.Context, id, userID uuid.UUID) (*models.Group, error)
 	ListGroupsByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Group, error)
 	UpdateGroup(ctx context.Context, group *models.Group) error
+	// HasMoneyRecords reports whether a household has recorded any expense,
+	// settlement or recurring expense, all of which count in its currency.
+	HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error)
 	DeleteGroup(ctx context.Context, id uuid.UUID) error
 	CreateMembership(ctx context.Context, m *models.GroupMembership) error
 	GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error)
