@@ -266,3 +266,32 @@ func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
 		assert.Equal(t, wantActive, re.IsActive, "%s active", re.Description)
 	}
 }
+
+// Only current members act on a household's settlements: someone who left
+// cannot cancel the settlement they recorded before leaving.
+func TestSettlementCancelNeedsCurrentMembership(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	adminTok, memberTok := generateTestToken(h.admin.ID), generateTestToken(h.member.ID)
+
+	rec := execRequest(t, router, "POST", "/api/v1/finance/settlements", map[string]any{
+		"group_id": h.group.ID, "from_user_id": h.member.ID, "to_user_id": h.admin.ID, "amount": 2500,
+	}, memberTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var settlement models.Settlement
+	parseJSONResponse(t, rec, &settlement)
+
+	m, err := newTestGroupRepo().GetMembership(context.Background(), h.group.ID, h.member.ID)
+	require.NoError(t, err)
+	require.NoError(t, newTestGroupRepo().EndMembership(context.Background(), m.ID))
+
+	rec = execRequest(t, router, "DELETE", "/api/v1/finance/settlements/"+settlement.ID.String(), nil, memberTok)
+	assert.Equal(t, http.StatusForbidden, rec.Code, "a former member cancels a settlement: %s", rec.Body.String())
+
+	rec = execRequest(t, router, "GET", "/api/v1/finance/settlements?group_id="+h.group.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var settlements []models.Settlement
+	parseJSONResponse(t, rec, &settlements)
+	require.Len(t, settlements, 1, "the settlement is still there for the household")
+	assert.Equal(t, models.SettlementStatusPending, settlements[0].Status)
+}
