@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
-import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
