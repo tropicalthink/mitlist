@@ -210,6 +210,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// Reset to false the moment the user edits the field.
   bool _rateAutoFilled = false;
 
+  /// Bumped by every live-rate lookup and every typed rate. A lookup applies
+  /// its answer only while it is still the latest thing to touch the rate, so
+  /// a slow answer can't land on another currency or over a typed rate.
+  int _rateEdits = 0;
+
   /// Frequencies the backend accepts as presets (it also parses raw cron, which
   /// the UI deliberately doesn't expose).
   static const List<String> _repeatFrequencies = [
@@ -443,11 +448,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// On any failure (feature disabled, network error, provider down) this is a
   /// no-op and the field stays empty for manual entry — never blocking the form.
   Future<void> _fetchAndPrefillRate(String from, String to) async {
+    final lookup = ++_rateEdits;
     try {
       final financeService = await ref.read(financeServiceProviderAsync.future);
       if (!mounted) return;
       final rate = await financeService.fetchAdvisoryFxRate(from, to);
       if (!mounted || rate == null || rate <= 0) return;
+      if (lookup != _rateEdits || _currency != from) return;
       setState(() {
         _fxRate = rate;
         _fxRateController.text = rate
@@ -1123,6 +1130,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                     parseTypedNumber(value, maxFractionDigits: 8).value ?? 0;
                 _fxRateError = null;
                 _rateAutoFilled = false; // user overrode the prefilled value
+                _rateEdits++;
               });
             },
           ),
