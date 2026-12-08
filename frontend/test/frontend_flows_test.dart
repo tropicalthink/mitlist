@@ -1272,9 +1272,11 @@ void main() {
     );
     await _pumpUi(tester);
 
-    // The handoff was cashed in, the guest flag dropped, and the person is
-    // back on their account rather than in onboarding.
-    expect(authService.lastHandoffCode, 'one-time-code');
+    // The link was completed with the guest's own session (never cashed in
+    // as a sign-in), the guest flag dropped, and the person is back on their
+    // account rather than in onboarding.
+    expect(authService.lastLinkHandoffCode, 'one-time-code');
+    expect(authService.lastHandoffCode, isNull);
     expect(container.read(isGuestProvider), isFalse);
     expect(container.read(pendingAuthNavigationProvider), isNull);
     expect(find.text('account page'), findsOneWidget);
@@ -2357,6 +2359,17 @@ class FakeAuthService implements AuthService {
 
   String? lastHandoffCode;
   bool? lastHandoffRememberMe;
+  String? lastLinkHandoffCode;
+
+  @override
+  Future<TokenPair> completeOAuthLink(String code) async {
+    lastLinkHandoffCode = code;
+    return TokenPair(
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      user: currentUser,
+    );
+  }
 
   @override
   Future<TokenPair> exchangeOAuthHandoff(

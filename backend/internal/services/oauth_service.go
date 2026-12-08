@@ -6,7 +6,9 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -46,8 +48,15 @@ func NewOAuthService(
 
 // providerIdentity is what a provider vouches for once its code has been
 // exchanged: a stable id, a verified address, and whatever name it shares.
+// A guest link carries it from the provider callback to the app, which
+// finishes the link with the guest's own session.
 type providerIdentity struct {
-	provider, providerUserID, email, firstName, lastName, avatarURL string
+	Provider       string `json:"provider"`
+	ProviderUserID string `json:"provider_user_id"`
+	Email          string `json:"email"`
+	FirstName      string `json:"first_name,omitempty"`
+	LastName       string `json:"last_name,omitempty"`
+	AvatarURL      string `json:"avatar_url,omitempty"`
 }
 
 // googleProfile exchanges the code and returns Google's verified identity
@@ -73,12 +82,12 @@ func (s *OAuthService) googleProfile(code, redirectURI string, pkceVerifier ...s
 		return nil, &api.ValidationError{Field: "email", Message: "provider email is not verified"}
 	}
 	return &providerIdentity{
-		provider:       "google",
-		providerUserID: googleUser.ID,
-		email:          googleUser.Email,
-		firstName:      googleUser.GivenName,
-		lastName:       googleUser.FamilyName,
-		avatarURL:      googleUser.Picture,
+		Provider:       "google",
+		ProviderUserID: googleUser.ID,
+		Email:          googleUser.Email,
+		FirstName:      googleUser.GivenName,
+		LastName:       googleUser.FamilyName,
+		AvatarURL:      googleUser.Picture,
 	}, nil
 }
 
@@ -89,16 +98,17 @@ func (s *OAuthService) GoogleIdentity(ctx context.Context, code, redirectURI str
 	if err != nil {
 		return nil, err
 	}
-	return s.processOAuthUser(ctx, id.provider, id.providerUserID, id.email, id.firstName, id.lastName, id.avatarURL)
+	return s.processOAuthUser(ctx, id.Provider, id.ProviderUserID, id.Email, id.FirstName, id.LastName, id.AvatarURL)
 }
 
-// LinkGuestGoogle turns the guest [guestID] into a Google-backed account.
-func (s *OAuthService) LinkGuestGoogle(ctx context.Context, guestID uuid.UUID, code, redirectURI string, pkceVerifier ...string) (*models.User, error) {
+// GoogleLinkHandoff verifies the Google account the guest [guestID] chose
+// and returns the handoff the guest's app completes the link with.
+func (s *OAuthService) GoogleLinkHandoff(ctx context.Context, guestID uuid.UUID, code, redirectURI string, pkceVerifier ...string) (string, error) {
 	id, err := s.googleProfile(code, redirectURI, pkceVerifier...)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return s.linkGuest(ctx, guestID, id)
+	return s.createLinkHandoff(ctx, guestID, id)
 }
 
 func (s *OAuthService) GoogleLogin(ctx context.Context, code, redirectURI string, pkceVerifier ...string) (*models.User, string, string, error) {
@@ -141,11 +151,11 @@ func (s *OAuthService) appleProfile(code, redirectURI, idToken string, pkceVerif
 		return nil, &api.ValidationError{Field: "email", Message: "provider email is not verified"}
 	}
 	return &providerIdentity{
-		provider:       "apple",
-		providerUserID: appleUser.ID,
-		email:          appleUser.Email,
-		firstName:      appleUser.GivenName,
-		lastName:       appleUser.FamilyName,
+		Provider:       "apple",
+		ProviderUserID: appleUser.ID,
+		Email:          appleUser.Email,
+		FirstName:      appleUser.GivenName,
+		LastName:       appleUser.FamilyName,
 	}, nil
 }
 
@@ -156,16 +166,17 @@ func (s *OAuthService) AppleIdentity(ctx context.Context, code, redirectURI, idT
 	if err != nil {
 		return nil, err
 	}
-	return s.processOAuthUser(ctx, id.provider, id.providerUserID, id.email, id.firstName, id.lastName, id.avatarURL)
+	return s.processOAuthUser(ctx, id.Provider, id.ProviderUserID, id.Email, id.FirstName, id.LastName, id.AvatarURL)
 }
 
-// LinkGuestApple turns the guest [guestID] into an Apple-backed account.
-func (s *OAuthService) LinkGuestApple(ctx context.Context, guestID uuid.UUID, code, redirectURI, idToken string, pkceVerifier ...string) (*models.User, error) {
+// AppleLinkHandoff verifies the Apple account the guest [guestID] chose and
+// returns the handoff the guest's app completes the link with.
+func (s *OAuthService) AppleLinkHandoff(ctx context.Context, guestID uuid.UUID, code, redirectURI, idToken string, pkceVerifier ...string) (string, error) {
 	id, err := s.appleProfile(code, redirectURI, idToken, pkceVerifier...)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return s.linkGuest(ctx, guestID, id)
+	return s.createLinkHandoff(ctx, guestID, id)
 }
 
 // linkGuest upgrades a guest in place: the provider's verified address and
@@ -185,13 +196,13 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 		return nil, &api.ValidationError{Message: "guest account is locked; refresh the app session to reactivate it"}
 	}
 
-	if _, err := s.authRepo.GetOAuthByProviderID(ctx, id.provider, id.providerUserID); err == nil {
-		return nil, &api.ConflictError{Message: "that " + id.provider + " account already signs in to another mitlist account"}
+	if _, err := s.authRepo.GetOAuthByProviderID(ctx, id.Provider, id.ProviderUserID); err == nil {
+		return nil, &api.ConflictError{Message: "that " + id.Provider + " account already signs in to another mitlist account"}
 	} else if !isNotFound(err) {
 		return nil, fmt.Errorf("get oauth account: %w", err)
 	}
 
-	email := validation.NormalizeEmail(id.email)
+	email := validation.NormalizeEmail(id.Email)
 	if email == "" {
 		return nil, &api.ValidationError{Field: "email", Message: "provider did not share an email address"}
 	}
@@ -204,12 +215,12 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 	guest.Email = email
 	// A guest keeps a name they typed themselves; the generated "<adjective>
 	// <noun> Guest" placeholder gives way to what the provider knows.
-	if guest.LastName == "Guest" && (id.firstName != "" || id.lastName != "") {
-		guest.FirstName = id.firstName
-		guest.LastName = id.lastName
+	if guest.LastName == "Guest" && (id.FirstName != "" || id.LastName != "") {
+		guest.FirstName = id.FirstName
+		guest.LastName = id.LastName
 	}
-	if guest.AvatarURL == nil && id.avatarURL != "" {
-		avatar := id.avatarURL
+	if guest.AvatarURL == nil && id.AvatarURL != "" {
+		avatar := id.AvatarURL
 		guest.AvatarURL = &avatar
 	}
 	guest.IsGuest = false
@@ -220,8 +231,8 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 	}
 	if err := s.authRepo.CreateOAuthAccount(ctx, &models.OAuthAccount{
 		UserID:         guest.ID,
-		Provider:       id.provider,
-		ProviderUserID: id.providerUserID,
+		Provider:       id.Provider,
+		ProviderUserID: id.ProviderUserID,
 	}); err != nil {
 		return nil, fmt.Errorf("link oauth account: %w", err)
 	}
@@ -252,6 +263,60 @@ func (s *OAuthService) CreateLinkToken(ctx context.Context, guestID uuid.UUID) (
 		return "", err
 	}
 	return code, nil
+}
+
+// linkHandoffDigest keys link handoffs apart from sign-in handoffs and link
+// tokens, so a link handoff can only be completed with the guest's session.
+func linkHandoffDigest(code string) string {
+	digest := sha256.Sum256([]byte("link-handoff:" + code))
+	return hex.EncodeToString(digest[:])
+}
+
+// createLinkHandoff parks a verified provider identity for the guest
+// [guestID]. Nothing changes on the guest's account yet: the browser that
+// finished the provider round-trip may not be the guest's, since anyone can
+// open a link URL. The handoff carries the identity, and the stored digest
+// of the whole handoff proves the server issued it.
+func (s *OAuthService) createLinkHandoff(ctx context.Context, guestID uuid.UUID, id *providerIdentity) (string, error) {
+	payload, err := json.Marshal(id)
+	if err != nil {
+		return "", err
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	code := base64.RawURLEncoding.EncodeToString(payload) + "." + base64.RawURLEncoding.EncodeToString(raw)
+	if err := s.authRepo.CreateOAuthHandoff(ctx, linkHandoffDigest(code), guestID, time.Now().UTC().Add(2*time.Minute)); err != nil {
+		return "", err
+	}
+	return code, nil
+}
+
+// CompleteGuestLink finishes a link for the signed-in guest [callerID]: the
+// handoff must have been issued for that same guest, so a link URL opened by
+// anyone else never attaches their provider account to the guest.
+func (s *OAuthService) CompleteGuestLink(ctx context.Context, callerID uuid.UUID, code string) (*models.User, string, string, error) {
+	invalid := &api.ValidationError{Message: "invalid or expired link request"}
+	guestID, err := s.authRepo.ConsumeOAuthHandoff(ctx, linkHandoffDigest(code))
+	if err != nil || guestID != callerID {
+		return nil, "", "", invalid
+	}
+	encoded, _, _ := strings.Cut(code, ".")
+	payload, err := base64.RawURLEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, "", "", invalid
+	}
+	var id providerIdentity
+	if err := json.Unmarshal(payload, &id); err != nil {
+		return nil, "", "", invalid
+	}
+	user, err := s.linkGuest(ctx, guestID, &id)
+	if err != nil {
+		return nil, "", "", err
+	}
+	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), nil)
+	return user, access, refresh, err
 }
 
 // ConsumeLinkToken returns the guest a link token was minted for, once.

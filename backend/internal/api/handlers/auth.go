@@ -138,6 +138,7 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 			r.With(h.requirePasswordAuth).Post("/guest/convert", h.ConvertGuest)
 			r.With(h.requirePasswordAuth).Post("/claim-account", h.ClaimAccount)
 			r.Post("/oauth-link", h.CreateOAuthLink)
+			r.Post("/oauth-link/complete", h.CompleteOAuthLink)
 
 			// Push subscriptions (web push)
 			r.Post("/push-subscriptions", h.CreatePushSubscription)
@@ -684,6 +685,31 @@ func (h *AuthHandler) CreateOAuthLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusCreated, map[string]any{"link_token": token, "expires_in": 600})
+}
+
+// CompleteOAuthLink upgrades the signed-in guest with the provider account
+// the link's round-trip verified. Only the guest the link was minted for can
+// complete it, so a link URL opened in someone else's browser attaches
+// nothing.
+func (h *AuthHandler) CompleteOAuthLink(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	var req struct {
+		Code string `json:"code"`
+	}
+	if err := decodeJSON(r, &req); err != nil || req.Code == "" {
+		api.RespondError(w, &api.ValidationError{Field: "code", Message: "link handoff code is required"})
+		return
+	}
+	user, access, refresh, err := h.oauthService.CompleteGuestLink(r.Context(), userID, req.Code)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	tokenResponse(w, r, http.StatusOK, user, access, refresh)
 }
 
 func (h *AuthHandler) ClaimAccount(w http.ResponseWriter, r *http.Request) {

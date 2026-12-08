@@ -218,17 +218,12 @@ func (h *OAuthHandler) GetGoogleCallback(w http.ResponseWriter, r *http.Request)
 			return nil, verifierErr
 		}
 		code := r.URL.Query().Get("code")
-		var user *models.User
-		var err error
 		if linkGuestID != nil {
-			user, err = h.service.LinkGuestGoogle(r.Context(), *linkGuestID, code, "", verifier)
-		} else {
-			user, err = h.service.GoogleIdentity(r.Context(), code, "", verifier)
+			handoff, err := h.service.GoogleLinkHandoff(r.Context(), *linkGuestID, code, "", verifier)
+			return &servicesOAuthResult{linkHandoff: handoff}, err
 		}
-		if err != nil {
-			return nil, err
-		}
-		return &servicesOAuthResult{user: user}, nil
+		user, err := h.service.GoogleIdentity(r.Context(), code, "", verifier)
+		return &servicesOAuthResult{user: user}, err
 	})
 }
 
@@ -277,11 +272,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 			if verifierErr != nil {
 				return nil, verifierErr
 			}
-			user, err := h.appleIdentityOrLink(r, linkGuestID, r.FormValue("code"), r.FormValue("id_token"), verifier)
-			if err != nil {
-				return nil, err
-			}
-			return &servicesOAuthResult{user: user}, nil
+			return h.appleIdentityOrLink(r, linkGuestID, r.FormValue("code"), r.FormValue("id_token"), verifier)
 		})
 		return
 	}
@@ -329,19 +320,17 @@ func (h *OAuthHandler) GetAppleCallback(w http.ResponseWriter, r *http.Request) 
 		if verifierErr != nil {
 			return nil, verifierErr
 		}
-		user, err := h.appleIdentityOrLink(r, linkGuestID, r.URL.Query().Get("code"), r.URL.Query().Get("id_token"), verifier)
-		if err != nil {
-			return nil, err
-		}
-		return &servicesOAuthResult{user: user}, nil
+		return h.appleIdentityOrLink(r, linkGuestID, r.URL.Query().Get("code"), r.URL.Query().Get("id_token"), verifier)
 	})
 }
 
-func (h *OAuthHandler) appleIdentityOrLink(r *http.Request, linkGuestID *uuid.UUID, code, idToken, verifier string) (*models.User, error) {
+func (h *OAuthHandler) appleIdentityOrLink(r *http.Request, linkGuestID *uuid.UUID, code, idToken, verifier string) (*servicesOAuthResult, error) {
 	if linkGuestID != nil {
-		return h.service.LinkGuestApple(r.Context(), *linkGuestID, code, "", idToken, verifier)
+		handoff, err := h.service.AppleLinkHandoff(r.Context(), *linkGuestID, code, "", idToken, verifier)
+		return &servicesOAuthResult{linkHandoff: handoff}, err
 	}
-	return h.service.AppleIdentity(r.Context(), code, "", idToken, verifier)
+	user, err := h.service.AppleIdentity(r.Context(), code, "", idToken, verifier)
+	return &servicesOAuthResult{user: user}, err
 }
 
 func (h *OAuthHandler) pkceVerifier(r *http.Request) (string, error) {
@@ -352,8 +341,12 @@ func (h *OAuthHandler) pkceVerifier(r *http.Request) (string, error) {
 	return cookie.Value, nil
 }
 
+// servicesOAuthResult is a finished provider round-trip: the user a sign-in
+// resolved to, or for a guest link the handoff the guest's app completes it
+// with.
 type servicesOAuthResult struct {
-	user *models.User
+	user        *models.User
+	linkHandoff string
 }
 
 func (h *OAuthHandler) completeRedirectFlow(
@@ -415,7 +408,10 @@ func (h *OAuthHandler) completeRedirectFlow(
 		return
 	}
 
-	handoff, err := h.service.CreateHandoff(r.Context(), result.user.ID)
+	handoff := result.linkHandoff
+	if handoff == "" {
+		handoff, err = h.service.CreateHandoff(r.Context(), result.user.ID)
+	}
 	if err != nil {
 		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "oauth handoff failed", linked), http.StatusFound)
 		return

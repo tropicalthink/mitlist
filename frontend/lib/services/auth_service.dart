@@ -354,6 +354,22 @@ class AuthService {
     }
   }
 
+  /// Finishes upgrading the signed-in guest with the provider account a link
+  /// round-trip verified. The server accepts [code] only from the guest who
+  /// started the link, and answers with the upgraded account's first pair.
+  Future<TokenPair> completeOAuthLink(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/oauth-link/complete', data: {'code': code});
+      final pair = TokenPair.fromJson(response.data);
+      await _saveTokens(pair, persistSession: true);
+      return pair;
+    } on DioException catch (e) {
+      _logFailure('OAuth link completion', e);
+      throw apiException(e);
+    }
+  }
+
   /// Mints the one-time token that turns a provider round-trip into an
   /// upgrade of the current guest account rather than a fresh sign-in.
   Future<String> createOAuthLinkToken() async {

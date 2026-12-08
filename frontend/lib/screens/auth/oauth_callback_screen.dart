@@ -85,7 +85,9 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
       }
       final rememberMe = _rememberMe;
       final parkedNavigation = _parkedNavigation;
-      if (handoff != null && handoff.isNotEmpty) {
+      if (handoff != null && handoff.isNotEmpty && _isLink) {
+        await authService.completeOAuthLink(handoff);
+      } else if (handoff != null && handoff.isNotEmpty) {
         await authService.exchangeOAuthHandoff(
           handoff,
           rememberMe: rememberMe,
@@ -108,7 +110,7 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
         );
       }
       if (_isLink) {
-        // The handoff already saved the upgraded account's tokens. Auth state
+        // The link completion saved the upgraded account's tokens. Auth state
         // is unchanged (a guest was signed in all along), so navigate by hand.
         ref.read(isGuestProvider.notifier).state = false;
         if (!mounted) return;
