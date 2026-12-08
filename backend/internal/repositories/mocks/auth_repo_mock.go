@@ -14,11 +14,6 @@ type MockAuthRepo struct {
 	mock.Mock
 }
 
-func (m *MockAuthRepo) CreateUnverifiedUser(ctx context.Context, user *models.User, tokenHash string, expiresAt time.Time) error {
-	args := m.Called(ctx, user, tokenHash, expiresAt)
-	return args.Error(0)
-}
-
 func (m *MockAuthRepo) CreateUnprovenUser(ctx context.Context, user *models.User) error {
 	args := m.Called(ctx, user)
 	return args.Error(0)
@@ -29,9 +24,20 @@ func (m *MockAuthRepo) IsEmailUnproven(ctx context.Context, userID uuid.UUID) (b
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockAuthRepo) CreateEmailVerification(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error {
-	args := m.Called(ctx, userID, tokenHash, expiresAt)
+func (m *MockAuthRepo) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
+	args := m.Called(ctx, claim, tokenHash, expiresAt)
 	return args.Error(0)
+}
+
+func (m *MockAuthRepo) RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error) {
+	args := m.Called(ctx, email, tokenHash, expiresAt)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *MockAuthRepo) PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error) {
+	args := m.Called(ctx, email)
+	hashes, _ := args.Get(0).([]string)
+	return hashes, args.Error(1)
 }
 
 func (m *MockAuthRepo) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {

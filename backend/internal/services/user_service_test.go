@@ -31,15 +31,17 @@ func TestUserService_Register(t *testing.T) {
 
 		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, errors.New("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
-		authRepo.On("CreateUnverifiedUser", ctx, mock.AnythingOfType("*models.User"), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
+		authRepo.On("ReserveLoginAttempt", ctx, "verify-resend:new@example.com", 3, 15*time.Minute).Return(true, nil)
+		authRepo.On("CreateEmailClaim", ctx, mock.MatchedBy(func(c *models.EmailClaim) bool {
+			return c.Email == "new@example.com" && c.PasswordHash == "hashed" && c.FirstName == "New" && c.GuestID == nil
+		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
 		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 
 		user, err := svc.Register(ctx, RegisterInput{Email: "new@example.com", Password: "Password123!", FirstName: "New", LastName: "User"})
 		require.NoError(t, err)
-		assert.Equal(t, "new@example.com", user.Email)
-		assert.Equal(t, "hashed", user.PasswordHash)
-		assert.True(t, user.IsActive)
-		assert.False(t, user.IsVerified)
+		assert.Nil(t, user, "no account exists until the code is proven")
+		authRepo.AssertExpectations(t)
+		mailSvc.AssertExpectations(t)
 	})
 
 	t.Run("no email provider creates a verified, unproven account and sends nothing", func(t *testing.T) {
@@ -59,7 +61,7 @@ func TestUserService_Register(t *testing.T) {
 		user, err := svc.Register(ctx, RegisterInput{Email: "New@Example.com", Password: "Password123!", FirstName: "New"})
 		require.NoError(t, err)
 		assert.True(t, user.IsVerified)
-		authRepo.AssertNotCalled(t, "CreateUnverifiedUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		authRepo.AssertNotCalled(t, "CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		authRepo.AssertExpectations(t)
 	})
@@ -78,11 +80,24 @@ func TestUserService_Register(t *testing.T) {
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 
-	t.Run("email already registered", func(t *testing.T) {
+	t.Run("email already registered sends nothing and says nothing", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		svc := NewUserService(userRepo, nil, nil, nil, nil)
 
-		existing := &models.User{Email: "existing@example.com"}
+		existing := &models.User{Email: "existing@example.com", IsVerified: true}
+		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
+
+		user, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
+		require.NoError(t, err)
+		assert.Nil(t, user)
+	})
+
+	t.Run("email already registered without an email provider is a conflict", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepo)
+		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc.SetEmailConfigured(false)
+
+		existing := &models.User{Email: "existing@example.com", IsVerified: true}
 		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
 
 		_, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
@@ -157,13 +172,16 @@ func TestUserService_Login(t *testing.T) {
 		assert.Equal(t, "account is inactive", err.Error())
 	})
 
-	t.Run("unverified user", func(t *testing.T) {
+	t.Run("sign-up waiting for its code", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
+		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, nil, passSvc, nil)
+		svc := NewUserService(userRepo, authRepo, nil, passSvc, nil)
 
-		user := &models.User{ID: userID, Email: "test@example.com", PasswordHash: "hash", IsActive: true, IsVerified: false}
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
+		authRepo.On("ReserveLoginAttempt", ctx, "test@example.com", 5, 5*time.Minute).Return(true, nil)
+		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
+		authRepo.On("PendingClaimPasswordHashes", ctx, "test@example.com").Return([]string{"other", "hash"}, nil)
+		passSvc.On("Compare", "other", "Password123!").Return(false)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
 		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!")

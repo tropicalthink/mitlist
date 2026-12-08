@@ -23,6 +23,19 @@ type PasswordResetToken struct {
 	UsedAt    *time.Time `json:"used_at,omitempty"`
 }
 
+// EmailClaim is a request to own an email address, waiting for its emailed
+// code. It carries what the claimant chose, so proving the code applies this
+// claim and no other: a second claim on the same address has its own code.
+// GuestID is set when a guest is upgrading itself; otherwise the proof
+// creates a new account.
+type EmailClaim struct {
+	Email        string
+	PasswordHash string
+	FirstName    string
+	LastName     string
+	GuestID      *uuid.UUID
+}
+
 // PushSubscription stores a web push subscription for a user.
 type PushSubscription struct {
 	ID        uuid.UUID `json:"id"`

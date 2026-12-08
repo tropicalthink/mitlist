@@ -173,36 +173,6 @@ func (r *AuthRepository) UpdatePasswordAndRevokeSessions(ctx context.Context, us
 	return tx.Commit(ctx)
 }
 
-// CreateUnverifiedUser atomically creates an account and its first verification
-// credential, so an account can never be stranded without a verification path.
-func (r *AuthRepository) CreateUnverifiedUser(ctx context.Context, user *models.User, tokenHash string, expiresAt time.Time) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if user.ID == uuid.Nil {
-		user.ID = uuid.New()
-	}
-	now := time.Now().UTC()
-	user.CreatedAt, user.UpdatedAt = now, now
-	if err = tx.QueryRow(ctx, `
-		INSERT INTO users (id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE,$8,$9,$10,$11)
-		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
-	`, user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.AvatarURL,
-		user.IsActive, user.IsGuest, user.TipsEmailsEnabled, user.CreatedAt, user.UpdatedAt).Scan(
-		&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName,
-		&user.AvatarURL, &user.IsActive, &user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt,
-	); err != nil {
-		return err
-	}
-	if _, err = tx.Exec(ctx, `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)`, user.ID, tokenHash, expiresAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
 // CreateUnprovenUser creates an account that can sign in at once although
 // its address was never proven: the path for a server with no email provider,
 // where a verification code could not be delivered. email_unproven keeps the
@@ -232,51 +202,172 @@ func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) 
 	return unproven, err
 }
 
-func (r *AuthRepository) CreateEmailVerification(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error {
+// CreateEmailClaim stores a claim on an address with its one-time code. A
+// guest claims one address at a time, so its earlier claims give way to the
+// new one; claims by different people on one address stay apart.
+func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
-		return err
+	if claim.GuestID != nil {
+		if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, *claim.GuestID); err != nil {
+			return err
+		}
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)`, userID, tokenHash, expiresAt); err != nil {
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO email_verification_tokens (user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	`, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
 }
 
+// RenewEmailClaim gives the newest pending claim on an address a new code and
+// reports whether there was one to renew. An address an account already owns
+// has nothing pending.
+func (r *AuthRepository) RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error) {
+	cmd, err := r.db.Exec(ctx, `
+		UPDATE email_verification_tokens SET token_hash = $2, expires_at = $3
+		WHERE id = (
+			SELECT id FROM email_verification_tokens
+			WHERE email = $1 AND used_at IS NULL
+			ORDER BY created_at DESC, id DESC
+			LIMIT 1
+		)
+		AND NOT EXISTS (SELECT 1 FROM users WHERE email = $1 AND is_verified AND deleted_at IS NULL)
+	`, email, tokenHash, expiresAt)
+	if err != nil {
+		return false, err
+	}
+	return cmd.RowsAffected() == 1, nil
+}
+
+// PendingClaimPasswordHashes returns the passwords chosen on the newest claims
+// still waiting on an address, so sign-in can tell someone whose address is
+// not proven yet from a wrong password.
+func (r *AuthRepository) PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT password_hash FROM email_verification_tokens
+		WHERE email = $1 AND used_at IS NULL
+		ORDER BY created_at DESC, id DESC
+		LIMIT 3
+	`, email)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// errEmailOwned means a claim's address already belongs to an account.
+var errEmailOwned = errors.New("email address already belongs to an account")
+
+// ConsumeEmailVerification proves the claim a code belongs to and returns the
+// account that now owns its address: a new account for a sign-up, the guest
+// itself for an upgrade. The first proof of an address wins. Ownership changes
+// hands here, so an upgraded guest loses every session issued before the
+// proof, and every other claim pending on the address dies with it.
 func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback(ctx)
-	var userID uuid.UUID
+	var claimID uuid.UUID
+	var claim models.EmailClaim
 	if err = tx.QueryRow(ctx, `
-		UPDATE email_verification_tokens SET used_at = NOW()
+		SELECT id, email, password_hash, first_name, last_name, user_id
+		FROM email_verification_tokens
 		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
-		RETURNING user_id
-	`, tokenHash).Scan(&userID); err != nil {
+		FOR UPDATE
+	`, tokenHash).Scan(&claimID, &claim.Email, &claim.PasswordHash, &claim.FirstName, &claim.LastName, &claim.GuestID); err != nil {
 		return uuid.Nil, err
 	}
-	// Verification is also the point at which a converted guest becomes a
-	// durable account. Ordinary registrations already have is_guest = FALSE.
-	cmd, err := tx.Exec(ctx, `UPDATE users SET is_verified = TRUE, is_guest = FALSE, email_unproven = FALSE, updated_at = NOW() WHERE id = $1 AND is_active AND deleted_at IS NULL`, userID)
-	if err != nil || cmd.RowsAffected() != 1 {
+	if err = releaseUnprovenHolder(ctx, tx, &claim); err != nil {
+		return uuid.Nil, err
+	}
+
+	var userID uuid.UUID
+	if claim.GuestID == nil {
+		userID = uuid.New()
+		if _, err = tx.Exec(ctx, `
+			INSERT INTO users (id, email, password_hash, first_name, last_name, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, TRUE, TRUE, FALSE, TRUE, NOW(), NOW())
+		`, userID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName); err != nil {
+			return uuid.Nil, err
+		}
+	} else {
+		userID = *claim.GuestID
+		cmd, err := tx.Exec(ctx, `
+			UPDATE users
+			SET email = $2, password_hash = $3, first_name = $4, last_name = $5,
+			    is_guest = FALSE, is_verified = TRUE, email_unproven = FALSE,
+			    auth_valid_after = NOW(), updated_at = NOW()
+			WHERE id = $1 AND is_guest AND is_active AND deleted_at IS NULL
+		`, userID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName)
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return uuid.Nil, pgx.ErrNoRows
+		if cmd.RowsAffected() != 1 {
+			return uuid.Nil, pgx.ErrNoRows
+		}
+		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
+			return uuid.Nil, err
+		}
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
+
+	if _, err = tx.Exec(ctx, `UPDATE email_verification_tokens SET used_at = NOW(), user_id = $2, password_hash = NULL WHERE id = $1`, claimID, userID); err != nil {
+		return uuid.Nil, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE used_at IS NULL AND (email = $1 OR user_id = $2)`, claim.Email, userID); err != nil {
 		return uuid.Nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return uuid.Nil, err
 	}
 	return userID, nil
+}
+
+// releaseUnprovenHolder clears the way for a claim's proof. An address
+// belongs to whoever proves it, so a row holding it unproven (a sign-up or a
+// guest conversion from before claims carried their own address) gives it
+// up: a guest goes back to being a plain guest, a pending sign-up, which can
+// never have been signed in to, is retired. An account that proved the
+// address keeps it, and the claim fails.
+func releaseUnprovenHolder(ctx context.Context, tx pgx.Tx, claim *models.EmailClaim) error {
+	var holderID uuid.UUID
+	var verified, guest bool
+	err := tx.QueryRow(ctx, `
+		SELECT id, is_verified, is_guest FROM users WHERE email = $1 AND deleted_at IS NULL FOR UPDATE
+	`, claim.Email).Scan(&holderID, &verified, &guest)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if claim.GuestID != nil && holderID == *claim.GuestID {
+		return nil
+	}
+	if verified {
+		return errEmailOwned
+	}
+	if guest {
+		_, err = tx.Exec(ctx, `
+			UPDATE users SET email = 'guest_' || gen_random_uuid()::text || '@mitlist.local',
+			    password_hash = '', is_verified = TRUE, updated_at = NOW()
+			WHERE id = $1
+		`, holderID)
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET email = 'deleted+' || id::text || '@deleted.invalid', password_hash = '',
+		    is_active = FALSE, auth_valid_after = NOW(), deleted_at = NOW(), updated_at = NOW()
+		WHERE id = $1
+	`, holderID)
+	return err
 }
 
 // ReserveLoginAttempt atomically consumes one attempt from a database-backed

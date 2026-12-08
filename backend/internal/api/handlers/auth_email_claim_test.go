@@ -1,11 +1,15 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 // Two people sign up with one address. The one who proves it owns the
@@ -130,4 +134,43 @@ func TestAuth_GuestUpgradeEndsSessionsFromBeforeTheProof(t *testing.T) {
 
 	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", map[string]any{"refresh_token": converted["refresh_token"]}, "")
 	requireStatus(t, rec, http.StatusUnauthorized)
+}
+
+// Before claims carried their own address, a sign-up or guest conversion
+// wrote the address onto a row before it was proven. Such a row gives the
+// address up to whoever proves it; a guest stays a guest with its own data.
+func TestAuth_EmailProofReleasesAnUnprovenHolder(t *testing.T) {
+	for _, guest := range []bool{false, true} {
+		clearTables(t)
+		router, _, ms := newAuthRouterWithMail(t)
+		const email = "held@example.com"
+		ctx := context.Background()
+		holder := &models.User{ID: uuid.New(), Email: email, FirstName: "H", IsActive: true, IsGuest: guest}
+		holder.PasswordHash, _ = newTestPasswordService().Hash("HolderPass1!")
+		require.NoError(t, newTestUserRepo().Create(ctx, holder))
+
+		rec := execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": email, "password": "OwnerPass2!"}, "")
+		requireStatus(t, rec, http.StatusAccepted)
+		rec = execRequest(t, router, "POST", "/api/v1/auth/verify-email", map[string]any{"token": ms.verificationCodeFor(t, email)}, "")
+		requireStatus(t, rec, http.StatusOK)
+		var owner map[string]any
+		parseJSONResponse(t, rec, &owner)
+		require.NotEqual(t, holder.ID.String(), owner["user"].(map[string]any)["id"])
+
+		rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "OwnerPass2!"}, "")
+		requireStatus(t, rec, http.StatusOK)
+		rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "HolderPass1!"}, "")
+		require.NotEqual(t, http.StatusOK, rec.Code)
+
+		rec = execRequest(t, router, "GET", "/api/v1/auth/me", nil, generateTestToken(holder.ID))
+		if guest {
+			requireStatus(t, rec, http.StatusOK)
+			var me map[string]any
+			parseJSONResponse(t, rec, &me)
+			require.Equal(t, true, me["is_guest"])
+			require.NotEqual(t, email, me["email"])
+		} else {
+			requireStatus(t, rec, http.StatusUnauthorized)
+		}
+	}
 }

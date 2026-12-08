@@ -33,10 +33,11 @@ type AuthRepo interface {
 	ConsumeToken(ctx context.Context, id uuid.UUID) error
 	ConsumePasswordReset(ctx context.Context, tokenHash, passwordHash string) (uuid.UUID, error)
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID uuid.UUID, passwordHash string) error
-	CreateUnverifiedUser(ctx context.Context, user *models.User, tokenHash string, expiresAt time.Time) error
 	CreateUnprovenUser(ctx context.Context, user *models.User) error
 	IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error)
-	CreateEmailVerification(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error
+	CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error
+	RenewEmailClaim(ctx context.Context, email, tokenHash string, expiresAt time.Time) (bool, error)
+	PendingClaimPasswordHashes(ctx context.Context, email string) ([]string, error)
 	ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error)
 	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
 	ClearLoginAttempts(ctx context.Context, identifier string) error

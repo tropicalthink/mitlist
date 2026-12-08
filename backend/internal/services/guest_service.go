@@ -149,9 +149,11 @@ func (s *GuestService) GetGuest(ctx context.Context, userID uuid.UUID) (*models.
 	return user, nil
 }
 
-// ConvertGuest converts a guest user to a normal user.
-// For data integrity and FK safety, the existing user record is updated in-place
-// rather than deleted and recreated.
+// ConvertGuest starts turning a guest into a normal account: it mails a code
+// to the address and stores the address and password on a claim, leaving the
+// guest's row exactly as it is. Proving the code (UserService.VerifyEmail)
+// upgrades the row in place, so the guest keeps its data; an address the
+// guest cannot prove never reaches its row.
 func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, email, password, firstName, lastName string) (*models.User, string, string, error) {
 	email = validation.NormalizeEmail(email)
 	if err := validation.Email(email); err != nil {
@@ -179,7 +181,7 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if s.authRepo == nil || s.mailService == nil {
 		return nil, "", "", fmt.Errorf("guest conversion verification is not configured")
 	}
-	if existing, lookupErr := s.userRepo.GetByEmail(ctx, email); lookupErr == nil && existing.ID != guestID {
+	if existing, lookupErr := s.userRepo.GetByEmail(ctx, email); lookupErr == nil && existing.ID != guestID && existing.IsVerified {
 		return nil, "", "", &api.ConflictError{Message: "email is not available"}
 	}
 
@@ -188,26 +190,15 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 		return nil, "", "", fmt.Errorf("hash password: %w", err)
 	}
 
-	user.Email = email
-	user.PasswordHash = hash
-	user.FirstName = firstName
-	user.LastName = lastName
-	// Keep the guest session alive while the user enters the emailed code. The
-	// verification transaction flips is_guest off atomically with is_verified.
-	user.IsGuest = true
-	user.IsVerified = false
-
-	if err := s.userRepo.Update(ctx, user); err != nil {
-		return nil, "", "", fmt.Errorf("convert guest: %w", err)
-	}
 	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
 	if err != nil {
 		return nil, "", "", err
 	}
-	if err := s.authRepo.CreateEmailVerification(ctx, user.ID, tokenHash, expiresAt); err != nil {
+	claim := &models.EmailClaim{Email: email, PasswordHash: hash, FirstName: firstName, LastName: lastName, GuestID: &guestID}
+	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
 		return nil, "", "", fmt.Errorf("create guest verification: %w", err)
 	}
-	if err := sendVerificationEmail(s.mailService, user.Email, rawToken, s.frontendURL); err != nil {
+	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL); err != nil {
 		return nil, "", "", fmt.Errorf("send guest verification email: %w", err)
 	}
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {

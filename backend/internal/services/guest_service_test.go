@@ -90,18 +90,20 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 		userRepo.On("GetByID", ctx, guestID).Return(&models.User{ID: guestID, IsGuest: true, IsActive: true}, nil)
 		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, fmt.Errorf("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hash", nil)
-		userRepo.On("Update", ctx, mock.AnythingOfType("*models.User")).Return(nil)
-		authRepo.On("CreateEmailVerification", ctx, guestID, mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
+		authRepo.On("CreateEmailClaim", ctx, mock.MatchedBy(func(c *models.EmailClaim) bool {
+			return c.Email == "new@example.com" && c.PasswordHash == "hash" && c.GuestID != nil && *c.GuestID == guestID
+		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
 		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 		jwtSvc.On("RevokeUserSessions", guestID).Return(nil)
 		jwtSvc.On("GenerateTokenPair", guestID.String(), mock.Anything).Return("access", "refresh", nil)
 
 		user, access, _, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User")
 		require.NoError(t, err)
-		assert.True(t, user.IsGuest)
-		assert.False(t, user.IsVerified)
-		assert.Equal(t, "new@example.com", user.Email)
+		assert.True(t, user.IsGuest, "the guest stays a guest until the code is proven")
+		assert.NotEqual(t, "new@example.com", user.Email)
 		assert.Equal(t, "access", access)
+		userRepo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
+		authRepo.AssertExpectations(t)
 	})
 
 	t.Run("not a guest", func(t *testing.T) {

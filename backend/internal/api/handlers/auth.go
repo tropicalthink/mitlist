@@ -319,33 +319,14 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		LastName:  req.LastName,
 	})
 	if err != nil {
-		// Do not turn registration into an account-enumeration oracle. The
-		// address may already belong to an active account, a pending account,
-		// or a deleted tombstone; callers receive the same acknowledgement.
-		//
-		// That only works where a code goes out by email. With no email
-		// provider the acknowledgement would strand the person on a code
-		// that never arrives, so the conflict is reported as one (409) and
-		// they can sign in instead. Such a server already lets anyone create
-		// an account for any address, so the existence signal adds little.
-		if errors.Is(err, api.ErrConflict) && h.userService.EmailConfigured() {
-			// A previous provider failure may have left a legitimate pending
-			// registration without its code. Retry delivery without exposing
-			// whether the address exists or is already verified.
-			if resendErr := h.userService.ResendEmailVerification(r.Context(), req.Email); resendErr != nil {
-				api.RespondError(w, resendErr)
-				return
-			}
-			api.RespondJSON(w, http.StatusAccepted, map[string]any{
-				"verification_required": true,
-				"message":               "if the address can be registered, a verification code has been sent",
-			})
-			return
-		}
+		// With no email provider a taken address is a 409, so the person can
+		// sign in instead of waiting on a code that never arrives. Such a
+		// server already lets anyone create an account for any address, so
+		// the existence signal adds little.
 		api.RespondError(w, err)
 		return
 	}
-	if user.IsVerified {
+	if user != nil {
 		// No email provider: the account was created verified, so sign it in
 		// exactly as Login would (201, same body, same web refresh cookie).
 		access, refresh, err := h.jwtService.GenerateTokenPair(user.ID.String(), nil)

@@ -91,14 +91,20 @@ type RegisterInput struct {
 	LastName  string
 }
 
-// Register creates an inactive-login account and sends a one-time email
-// verification credential. Sessions are issued only after verification.
+// Register mails a one-time code to the address and returns no account: the
+// account exists only once the code comes back (VerifyEmail), so an address
+// belongs to whoever proves it. Until then the claim holds the password this
+// person chose; another sign-up on the same address is a separate claim with
+// its own code and cannot change this one. An address an account already
+// owns gets no code, and the caller answers exactly as it does for a fresh
+// address, so sign-up never says whether an address is registered.
 //
 // On a server with no email provider the code could never arrive, so the
-// account is created verified instead and the caller signs it in at once.
-// Such an account is marked email_unproven: the address was claimed, not
-// shown to belong to the person, and OAuth sign-in will not link to it by
-// matching email (see OAuthService.processOAuthUser).
+// account is created verified instead and returned for the caller to sign in
+// at once; a taken address is a conflict. Such an account is marked
+// email_unproven: the address was claimed, not shown to belong to the
+// person, and OAuth sign-in will not link to it by matching email (see
+// OAuthService.processOAuthUser).
 func (s *UserService) Register(ctx context.Context, input RegisterInput) (*models.User, error) {
 	input.Email = validation.NormalizeEmail(input.Email)
 	if err := validation.Email(input.Email); err != nil {
@@ -119,57 +125,60 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 	}
 
 	existing, err := s.userRepo.GetByEmail(ctx, input.Email)
-	if err != nil {
-		if !isNotFound(err) {
-			return nil, err
-		}
-	} else if existing != nil {
-		return nil, &api.ConflictError{Message: "email already registered"}
-	}
-
-	hash, err := s.password.Hash(input.Password)
-	if err != nil {
+	if err != nil && !isNotFound(err) {
 		return nil, err
 	}
-
-	user := &models.User{
-		Email:        input.Email,
-		PasswordHash: hash,
-		FirstName:    input.FirstName,
-		LastName:     input.LastName,
-		IsActive:     true,
-		IsVerified:   false,
-		IsGuest:      false,
-		// The tips series is opt-out; every email carries the way out.
-		TipsEmailsEnabled: true,
-	}
+	taken := err == nil
 
 	if s.emailDisabled {
-		user.IsVerified = true
+		if taken {
+			return nil, &api.ConflictError{Message: "email already registered"}
+		}
+		hash, err := s.password.Hash(input.Password)
+		if err != nil {
+			return nil, err
+		}
+		user := &models.User{
+			Email:        input.Email,
+			PasswordHash: hash,
+			FirstName:    input.FirstName,
+			LastName:     input.LastName,
+			IsActive:     true,
+			IsVerified:   true,
+			// The tips series is opt-out; every email carries the way out.
+			TipsEmailsEnabled: true,
+		}
 		if err := s.authRepo.CreateUnprovenUser(ctx, user); err != nil {
 			return nil, err
 		}
 		return user, nil
 	}
 
+	if taken && existing.IsVerified {
+		return nil, nil
+	}
+	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email); err != nil || !allowed {
+		return nil, err
+	}
+	hash, err := s.password.Hash(input.Password)
+	if err != nil {
+		return nil, err
+	}
 	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
 	if err != nil {
 		return nil, err
 	}
-	if err := s.authRepo.CreateUnverifiedUser(ctx, user, tokenHash, expiresAt); err != nil {
+	claim := &models.EmailClaim{Email: input.Email, PasswordHash: hash, FirstName: input.FirstName, LastName: input.LastName}
+	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
 		return nil, err
 	}
-	if err := sendVerificationEmail(s.mail, user.Email, rawToken, s.frontendURL); err != nil {
-		// Deliberately not fatal. The account is already persisted above, so
-		// failing here told the caller registration failed while leaving a real
-		// pending account behind — and the retry then looked like a duplicate.
-		// Registration answers 202 either way; the caller recovers through
-		// verify-email/resend, which the register handler already routes a
-		// repeat attempt into.
-		log.Error().Err(err).Str("user_id", user.ID.String()).Msg("registration verification delivery failed")
+	if err := sendVerificationEmail(s.mail, input.Email, rawToken, s.frontendURL); err != nil {
+		// Deliberately not fatal: the claim is stored, and the caller
+		// recovers through verify-email/resend. Failing here would only make
+		// the retry look like a duplicate.
+		log.Error().Err(err).Msg("registration verification delivery failed")
 	}
-
-	return user, nil
+	return nil, nil
 }
 
 func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err error) {
@@ -212,6 +221,9 @@ func (s *UserService) VerifyEmail(ctx context.Context, token string) (*models.Us
 const (
 	emailCodeSendLimit  = 3
 	emailCodeSendWindow = 15 * time.Minute
+	// verificationCodePurpose is the budget sign-up and resend share: both
+	// mail the same kind of code to the same inbox.
+	verificationCodePurpose = "verify-resend"
 )
 
 // allowEmailCodeSend reserves one send for the address under the given
@@ -238,27 +250,23 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email string)
 		return nil
 	}
 	email = validation.NormalizeEmail(email)
-	if allowed, err := s.allowEmailCodeSend(ctx, "verify-resend", email); err != nil || !allowed {
+	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, email); err != nil || !allowed {
 		return err
-	}
-	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil || user.IsVerified || !user.IsActive {
-		return nil
 	}
 	raw, hash, expiresAt, err := newEmailVerificationToken()
 	if err != nil {
 		return err
 	}
-	if err = s.authRepo.CreateEmailVerification(ctx, user.ID, hash, expiresAt); err != nil {
+	renewed, err := s.authRepo.RenewEmailClaim(ctx, email, hash, expiresAt)
+	if err != nil || !renewed {
 		return err
 	}
-	if err = sendVerificationEmail(s.mail, user.Email, raw, s.frontendURL); err != nil {
+	if err = sendVerificationEmail(s.mail, email, raw, s.frontendURL); err != nil {
 		// Same reasoning as Register, plus an enumeration one: this call only
-		// reaches a send for an address that exists and is unverified, so
-		// surfacing the failure would answer 500 for real addresses and nil for
-		// unknown ones — the account-existence signal this function promises
-		// not to give.
-		log.Error().Err(err).Str("user_id", user.ID.String()).Msg("verification resend delivery failed")
+		// reaches a send for an address with a pending claim, so surfacing the
+		// failure would answer 500 for those and nil for the rest, which is
+		// the signal this function promises not to give.
+		log.Error().Err(err).Msg("verification resend delivery failed")
 	}
 	return nil
 }
@@ -276,12 +284,22 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 		}
 	}
 	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil {
-		if isNotFound(err) {
-			s.password.Compare(dummyPasswordHash, password)
-			return nil, "", "", &api.ValidationError{Message: "invalid email or password"}
-		}
+	if err != nil && !isNotFound(err) {
 		return nil, "", "", err
+	}
+	if err != nil || !user.IsVerified {
+		// No account owns the address yet. The password may be the one chosen
+		// on a sign-up still waiting for its code: say so, distinct from a bad
+		// credential, so the client opens the verification step instead of a
+		// dead end.
+		pending, err := s.matchesPendingClaim(ctx, email, password)
+		if err != nil {
+			return nil, "", "", err
+		}
+		if pending {
+			return nil, "", "", &api.EmailUnverifiedError{}
+		}
+		return nil, "", "", &api.ValidationError{Message: "invalid email or password"}
 	}
 
 	if !s.password.Compare(user.PasswordHash, password) {
@@ -289,11 +307,6 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 	}
 	if !user.IsActive {
 		return nil, "", "", &api.ValidationError{Message: "account is inactive"}
-	}
-	if !user.IsVerified {
-		// Right password, unproven address. Distinct from a bad credential so
-		// the client can open the verification step instead of a dead end.
-		return nil, "", "", &api.EmailUnverifiedError{}
 	}
 
 	if s.authRepo != nil {
@@ -307,6 +320,29 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 	}
 
 	return user, access, refresh, nil
+}
+
+// matchesPendingClaim reports whether password is the one chosen on a claim
+// still waiting on the address. With no claim it still pays for one
+// comparison, so an unknown address answers no faster than a known one.
+func (s *UserService) matchesPendingClaim(ctx context.Context, email, password string) (bool, error) {
+	var hashes []string
+	if s.authRepo != nil {
+		var err error
+		if hashes, err = s.authRepo.PendingClaimPasswordHashes(ctx, email); err != nil {
+			return false, err
+		}
+	}
+	if len(hashes) == 0 {
+		s.password.Compare(dummyPasswordHash, password)
+		return false, nil
+	}
+	for _, hash := range hashes {
+		if s.password.Compare(hash, password) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // GetMe returns the authenticated user's profile from PostgreSQL.
