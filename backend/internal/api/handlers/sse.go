@@ -28,6 +28,8 @@ type SSEHandler struct {
 	userSvc           *userservice.UserService
 	groupRepo         repositories.GroupRepo
 	credentialService *userservice.IntegrationCredentialService
+	// keepAlive is how often an open stream sends a keep-alive comment.
+	keepAlive time.Duration
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -42,6 +44,7 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		userSvc:           userSvc,
 		groupRepo:         groupRepo,
 		credentialService: credentials,
+		keepAlive:         25 * time.Second,
 	}
 }
 
@@ -180,7 +183,7 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// delivers the current roster to the just-connected viewer.
 	h.hub.BroadcastPresence(groupID)
 
-	ticker := time.NewTicker(25 * time.Second)
+	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
 
 	// recheckEveryNTicks controls how often we re-validate group membership on a
