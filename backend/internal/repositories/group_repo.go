@@ -90,6 +90,9 @@ func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*mode
 // membership. Combining the lookup with the membership proof saves a database
 // round trip on every authenticated group read.
 func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uuid.UUID) (*models.Group, error) {
+	if !inGroupScope(ctx, id) {
+		return nil, pgx.ErrNoRows
+	}
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at
 		FROM groups g
@@ -116,10 +119,11 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 		FROM groups g
 		JOIN group_memberships gm ON g.id = gm.group_id
 		WHERE gm.user_id = $1 AND gm.left_at IS NULL
+		  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
 		ORDER BY g.created_at DESC, g.id DESC
 		LIMIT $2 OFFSET $3
 	`
-	rows, err := r.pool.Query(ctx, query, userID, limit, offset)
+	rows, err := r.pool.Query(ctx, query, userID, limit, offset, groupScopeArg(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -203,6 +207,9 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 
 // GetMembership retrieves a membership by group and user ID.
 func (r *GroupRepository) GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error) {
+	if !inGroupScope(ctx, groupID) {
+		return nil, pgx.ErrNoRows
+	}
 	query := `
 		SELECT id, group_id, user_id, role, joined_at
 		FROM group_memberships

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -152,6 +153,9 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 					return
 				}
 				ctx := WithIntegrationCredential(r.Context(), identity)
+				// The credential's households are the only ones its user
+				// counts as a member of for this request.
+				ctx = repositories.WithGroupScope(ctx, identity.GroupIDs)
 				ctx = WithUserID(ctx, userID.String())
 				ctx = api.WithUser(ctx, user)
 				next.ServeHTTP(w, r.WithContext(ctx))

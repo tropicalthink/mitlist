@@ -427,7 +427,7 @@ func TestListRepository_BulkMarkItemsChecked(t *testing.T) {
 	groupID := uuid.New()
 
 	mock.ExpectQuery("UPDATE list_items li").
-		WithArgs(userID, []uuid.UUID{itemID}).
+		WithArgs(userID, []uuid.UUID{itemID}, nil).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "list_id", "group_id"}).AddRow(itemID, listID, groupID))
 
 	refs, err := repo.BulkMarkItemsChecked(context.Background(), userID, []uuid.UUID{itemID})

@@ -162,8 +162,9 @@ func (r *ExternalCalendarRepository) listCalendars(ctx context.Context, userID u
 		FROM external_calendar_shares s
 		JOIN group_memberships gm ON gm.group_id = s.group_id AND gm.user_id = $2
 		     AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+		     AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3))
 		WHERE s.calendar_id = ANY($1)
-		ORDER BY s.created_at, s.group_id`, ids, userID)
+		ORDER BY s.created_at, s.group_id`, ids, userID, groupScopeArg(ctx))
 	if err != nil {
 		return nil, err
 	}

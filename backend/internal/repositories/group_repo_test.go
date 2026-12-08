@@ -95,7 +95,7 @@ func TestGroupRepository_ListGroupsByUser(t *testing.T) {
 		AddRow(fixedUUID(), "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime())
 
 	mock.ExpectQuery("SELECT .* FROM groups g JOIN group_memberships gm").
-		WithArgs(userID, 50, 0).
+		WithArgs(userID, 50, 0, nil).
 		WillReturnRows(rows)
 
 	groups, err := repo.ListGroupsByUser(context.Background(), userID, 0, 0)

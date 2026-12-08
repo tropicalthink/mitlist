@@ -214,11 +214,11 @@ func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) error
 func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error {
 	var query string
 	if archived {
-		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)`
+		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	} else {
-		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)`
+		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	}
-	res, err := r.pool.Exec(ctx, query, id, actorID)
+	res, err := r.pool.Exec(ctx, query, id, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
 		return fmt.Errorf("list not found or access denied")
 	}
@@ -313,9 +313,10 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 		SET checked = true, updated_at = NOW()
 		FROM lists l
 		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $1 AND gm.left_at IS NULL
+		     AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3))
 		WHERE li.id = ANY($2) AND li.list_id = l.id AND li.deleted_at IS NULL
 		RETURNING li.id, li.list_id, l.group_id
-	`, userID, itemIDs)
+	`, userID, itemIDs, groupScopeArg(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -510,8 +511,9 @@ func (r *ListRepository) ClaimItem(ctx context.Context, listID, id, userID uuid.
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
 			WHERE l.id = li.list_id AND gm.user_id = $1 AND gm.left_at IS NULL
+			  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
 		)
-	`, userID, id, listID)
+	`, userID, id, listID, groupScopeArg(ctx))
 	if err != nil {
 		return err
 	}
@@ -529,8 +531,9 @@ func (r *ListRepository) UnclaimItem(ctx context.Context, listID, id, actorID uu
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
 			WHERE l.id = li.list_id AND gm.user_id = $3 AND gm.left_at IS NULL
+			  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
 		)
-	`, id, listID, actorID)
+	`, id, listID, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
 		return fmt.Errorf("item not found or access denied")
 	}
