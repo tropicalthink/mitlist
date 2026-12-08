@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -90,9 +89,6 @@ func TestAuth_GuestClaimOnAnAddressGivesTheProverNothingOfTheGuest(t *testing.T)
 	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{"email": email, "password": "AttackerPass1!"}, "")
 	require.NotEqual(t, http.StatusOK, rec.Code, "the guest's password must not open the proven account")
 
-	// Let the second of the conversion's sign-out pass, so the refreshed
-	// token's whole-second issue time is clear of it.
-	time.Sleep(1100 * time.Millisecond)
 	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", map[string]any{"refresh_token": guestRefresh}, "")
 	requireStatus(t, rec, http.StatusOK)
 	var refreshed map[string]any

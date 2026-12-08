@@ -157,9 +157,6 @@ func TestWidgetCredentialEndToEnd(t *testing.T) {
 	requireStatus(t, rec, http.StatusUnauthorized)
 
 	// A credential issued after the cutoff works, and sign-out revokes it.
-	// Access tokens carry whole-second issue times, so sign in again only
-	// once the cutoff's second has passed.
-	time.Sleep(1100 * time.Millisecond)
 	session = generateTestToken(user.ID)
 	rec = execRequest(t, router, http.MethodPost, "/api/v1/auth/widget-credential", map[string]any{"device_id": "install-0001"}, session)
 	requireStatus(t, rec, http.StatusCreated)

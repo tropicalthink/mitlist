@@ -128,11 +128,11 @@ func newMemorySessionStore() *memorySessionStore {
 	}
 }
 
-func (s *memorySessionStore) Store(_ context.Context, session RefreshSession) error {
+func (s *memorySessionStore) Store(_ context.Context, session RefreshSession) (time.Time, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sessions[session.JTI] = session
-	return nil
+	return time.Now(), nil
 }
 
 func (s *memorySessionStore) IsActive(_ context.Context, jti string) (bool, error) {
@@ -149,7 +149,7 @@ func (s *memorySessionStore) Revoke(_ context.Context, jti string) error {
 	return nil
 }
 
-func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacement RefreshSession) error {
+func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacement RefreshSession) (time.Time, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	old, exists := s.sessions[oldJTI]
@@ -161,12 +161,12 @@ func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacemen
 				}
 			}
 		}
-		return ErrRevokedToken
+		return time.Time{}, ErrRevokedToken
 	}
 	s.revoked[oldJTI] = true
 	replacement.FamilyID = old.FamilyID
 	s.sessions[replacement.JTI] = replacement
-	return nil
+	return time.Now(), nil
 }
 
 func (s *memorySessionStore) RevokeUser(_ context.Context, userID uuid.UUID) error {

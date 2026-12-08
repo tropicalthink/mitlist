@@ -173,13 +173,13 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 				api.WriteError(w, fmt.Errorf("invalid session: %w", api.ErrUnauthorized))
 				return
 			}
-			issuedAt, err := claims.GetIssuedAt()
-			if err != nil || issuedAt == nil {
+			issuedAt, err := claims.RevocationTime()
+			if err != nil {
 				api.WriteError(w, fmt.Errorf("invalid session: %w", api.ErrUnauthorized))
 				return
 			}
 
-			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt.Time)
+			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt)
 			if err != nil {
 				if errors.Is(err, services.ErrAccessRevoked) {
 					api.WriteError(w, fmt.Errorf("session revoked: %w", api.ErrUnauthorized))
@@ -340,12 +340,12 @@ func OptionalAuth(jwt *jwtservice.Service, userSvc *services.UserService) func(n
 				next.ServeHTTP(w, r)
 				return
 			}
-			issuedAt, err := claims.GetIssuedAt()
-			if err != nil || issuedAt == nil {
+			issuedAt, err := claims.RevocationTime()
+			if err != nil {
 				next.ServeHTTP(w, r)
 				return
 			}
-			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt.Time)
+			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt)
 			if err != nil {
 				next.ServeHTTP(w, r)
 				return

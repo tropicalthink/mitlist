@@ -33,7 +33,26 @@ var (
 type Claims struct {
 	Roles     []string `json:"roles,omitempty"`
 	TokenType string   `json:"typ"`
+	// IssuedAtMicros is when the session store recorded the session behind an
+	// access token, in Unix microseconds on the database clock. Revocation
+	// cutoffs (users.auth_valid_after) are written on that clock to the
+	// microsecond, while iat holds whole seconds, so only this can tell a
+	// token issued just after a sign-out from one issued just before it.
+	IssuedAtMicros int64 `json:"iat_us,omitempty"`
 	golangjwt.RegisteredClaims
+}
+
+// RevocationTime is the issue time to compare with a revocation cutoff.
+// Tokens minted before IssuedAtMicros existed fall back to iat.
+func (c *Claims) RevocationTime() (time.Time, error) {
+	if c.IssuedAtMicros != 0 {
+		return time.UnixMicro(c.IssuedAtMicros), nil
+	}
+	issuedAt, err := c.GetIssuedAt()
+	if err != nil || issuedAt == nil {
+		return time.Time{}, ErrInvalidToken
+	}
+	return issuedAt.Time, nil
 }
 
 type RefreshSession struct {
@@ -44,11 +63,13 @@ type RefreshSession struct {
 	ExpiresAt time.Time
 }
 
+// RefreshSessionStore persists refresh sessions. Store and Rotate return when
+// the store recorded the new session, on the clock revocation cutoffs use.
 type RefreshSessionStore interface {
-	Store(ctx context.Context, session RefreshSession) error
+	Store(ctx context.Context, session RefreshSession) (time.Time, error)
 	IsActive(ctx context.Context, jti string) (bool, error)
 	Revoke(ctx context.Context, jti string) error
-	Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) error
+	Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error)
 	RevokeUser(ctx context.Context, userID uuid.UUID) error
 	RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error
 	IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error)
@@ -56,21 +77,23 @@ type RefreshSessionStore interface {
 
 type postgresSessionStore struct{ db *pgxpool.Pool }
 
-func (s *postgresSessionStore) Store(ctx context.Context, session RefreshSession) error {
+func (s *postgresSessionStore) Store(ctx context.Context, session RefreshSession) (time.Time, error) {
 	roles, err := json.Marshal(session.Roles)
 	if err != nil {
-		return fmt.Errorf("marshal refresh session roles: %w", err)
+		return time.Time{}, fmt.Errorf("marshal refresh session roles: %w", err)
 	}
 	// Opportunistic cleanup keeps the table bounded without another service.
 	_, _ = s.db.Exec(ctx, `DELETE FROM auth_sessions WHERE expires_at <= NOW()`)
-	_, err = s.db.Exec(ctx, `
+	var recordedAt time.Time
+	err = s.db.QueryRow(ctx, `
 		INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
 		VALUES ($1, $2, $3, $4, $5)
-	`, session.JTI, session.FamilyID, session.UserID, roles, session.ExpiresAt)
+		RETURNING clock_timestamp()
+	`, session.JTI, session.FamilyID, session.UserID, roles, session.ExpiresAt).Scan(&recordedAt)
 	if err != nil {
-		return fmt.Errorf("store refresh session: %w", err)
+		return time.Time{}, fmt.Errorf("store refresh session: %w", err)
 	}
-	return nil
+	return recordedAt, nil
 }
 
 func (s *postgresSessionStore) IsActive(ctx context.Context, jti string) (bool, error) {
@@ -96,10 +119,10 @@ func (s *postgresSessionStore) Revoke(ctx context.Context, jti string) error {
 	return nil
 }
 
-func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) error {
+func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("begin refresh rotation: %w", err)
+		return time.Time{}, fmt.Errorf("begin refresh rotation: %w", err)
 	}
 	defer tx.Rollback(ctx)
 	var userID uuid.UUID
@@ -110,39 +133,41 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 		FROM auth_sessions WHERE jti = $1 FOR UPDATE
 	`, oldJTI).Scan(&userID, &familyID, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrRevokedToken
+		return time.Time{}, ErrRevokedToken
 	}
 	if err != nil {
-		return fmt.Errorf("lock refresh session: %w", err)
+		return time.Time{}, fmt.Errorf("lock refresh session: %w", err)
 	}
 	if !active {
 		_, _ = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE family_id = $1`, familyID)
 		if err := tx.Commit(ctx); err != nil {
-			return fmt.Errorf("commit replay revocation: %w", err)
+			return time.Time{}, fmt.Errorf("commit replay revocation: %w", err)
 		}
-		return ErrRevokedToken
+		return time.Time{}, ErrRevokedToken
 	}
 	if replacement.UserID != userID {
-		return ErrInvalidToken
+		return time.Time{}, ErrInvalidToken
 	}
 	replacement.FamilyID = familyID
 	roles, err := json.Marshal(replacement.Roles)
 	if err != nil {
-		return fmt.Errorf("marshal replacement roles: %w", err)
+		return time.Time{}, fmt.Errorf("marshal replacement roles: %w", err)
 	}
 	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1 AND revoked_at IS NULL`, oldJTI); err != nil {
-		return fmt.Errorf("consume refresh session: %w", err)
+		return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
 	}
-	if _, err = tx.Exec(ctx, `
+	var recordedAt time.Time
+	if err = tx.QueryRow(ctx, `
 		INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
 		VALUES ($1, $2, $3, $4, $5)
-	`, replacement.JTI, familyID, replacement.UserID, roles, replacement.ExpiresAt); err != nil {
-		return fmt.Errorf("store rotated refresh session: %w", err)
+		RETURNING clock_timestamp()
+	`, replacement.JTI, familyID, replacement.UserID, roles, replacement.ExpiresAt).Scan(&recordedAt); err != nil {
+		return time.Time{}, fmt.Errorf("store rotated refresh session: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit refresh rotation: %w", err)
+		return time.Time{}, fmt.Errorf("commit refresh rotation: %w", err)
 	}
-	return nil
+	return recordedAt, nil
 }
 
 func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID) error {
@@ -203,19 +228,19 @@ func NewWithStore(cfg *config.Config, store RefreshSessionStore) *Service {
 
 func (s *Service) GenerateTokenPair(userID string, roles []string) (access, refresh string, err error) {
 	now := time.Now().UTC()
-	accessTTL := s.accessTokenLifetime()
-	accessClaims := s.newClaims(userID, roles, TokenTypeAccess, now, now.Add(accessTTL))
 	refreshClaims := s.newClaims(userID, roles, TokenTypeRefresh, now, now.Add(refreshLifetime(roles)))
-
-	access, err = s.sign(accessClaims)
-	if err != nil {
-		return "", "", err
-	}
 	refresh, err = s.sign(refreshClaims)
 	if err != nil {
 		return "", "", err
 	}
-	if err := s.storeRefreshSession(refreshClaims); err != nil {
+	recordedAt, err := s.storeRefreshSession(refreshClaims)
+	if err != nil {
+		return "", "", err
+	}
+	accessClaims := s.newClaims(userID, roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
+	accessClaims.IssuedAtMicros = recordedAt.UnixMicro()
+	access, err = s.sign(accessClaims)
+	if err != nil {
 		return "", "", err
 	}
 	return access, refresh, nil
@@ -229,12 +254,7 @@ func (s *Service) RotateRefreshToken(token string) (access, refresh string, err 
 		return "", "", ErrInvalidToken
 	}
 	now := time.Now().UTC()
-	accessClaims := s.newClaims(claims.Subject, claims.Roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
 	refreshClaims := s.newClaims(claims.Subject, claims.Roles, TokenTypeRefresh, now, now.Add(refreshLifetime(claims.Roles)))
-	access, err = s.sign(accessClaims)
-	if err != nil {
-		return "", "", err
-	}
 	refresh, err = s.sign(refreshClaims)
 	if err != nil {
 		return "", "", err
@@ -249,9 +269,15 @@ func (s *Service) RotateRefreshToken(token string) (access, refresh string, err 
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 	defer cancel()
-	err = s.sessions.Rotate(ctx, claims.ID, RefreshSession{
+	recordedAt, err := s.sessions.Rotate(ctx, claims.ID, RefreshSession{
 		JTI: refreshClaims.ID, UserID: userID, Roles: claims.Roles, ExpiresAt: expiresAt.Time,
 	})
+	if err != nil {
+		return "", "", err
+	}
+	accessClaims := s.newClaims(claims.Subject, claims.Roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
+	accessClaims.IssuedAtMicros = recordedAt.UnixMicro()
+	access, err = s.sign(accessClaims)
 	if err != nil {
 		return "", "", err
 	}
@@ -274,13 +300,13 @@ func (s *Service) ValidateAccessToken(token string) (*Claims, error) {
 	}
 	if s.sessions != nil {
 		userID, parseErr := uuid.Parse(claims.Subject)
-		issuedAt, issuedErr := claims.GetIssuedAt()
-		if parseErr != nil || issuedErr != nil || issuedAt == nil {
+		issuedAt, issuedErr := claims.RevocationTime()
+		if parseErr != nil || issuedErr != nil {
 			return nil, ErrInvalidToken
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 		defer cancel()
-		active, checkErr := s.sessions.IsAccessActive(ctx, claims.ID, userID, issuedAt.Time)
+		active, checkErr := s.sessions.IsAccessActive(ctx, claims.ID, userID, issuedAt)
 		if checkErr != nil {
 			return nil, fmt.Errorf("check access session: %w", checkErr)
 		}
@@ -444,17 +470,17 @@ func (s *Service) tokenAudience() string {
 	return s.cfg.TokenAudience
 }
 
-func (s *Service) storeRefreshSession(claims *Claims) error {
+func (s *Service) storeRefreshSession(claims *Claims) (time.Time, error) {
 	if s.sessions == nil {
-		return errors.New("refresh session store is not configured")
+		return time.Time{}, errors.New("refresh session store is not configured")
 	}
 	userID, err := uuid.Parse(claims.Subject)
 	if err != nil {
-		return ErrInvalidToken
+		return time.Time{}, ErrInvalidToken
 	}
 	expiresAt, err := claims.GetExpirationTime()
 	if err != nil || expiresAt == nil {
-		return ErrInvalidToken
+		return time.Time{}, ErrInvalidToken
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 	defer cancel()
