@@ -282,8 +282,9 @@ showAppDialog<bool>(
 | 000081 | `store_aisles.store_key` (a shipped store layout's slug) and a unique index that treats a missing store as one value, so aisle feedback updates in place; dedupes the NULL-store rows that piled up |
 | 000082 | Shared calendars: `calendar_connections`, `external_calendars`, `external_calendar_shares`, `external_events`, `external_event_overrides` |
 | 000083 | Email claims: a sign-up or guest conversion is a row in `email_verification_tokens` carrying its own email and password hash; the account is created (or the guest upgraded) only when that claim's code is proven, so an address belongs to whoever proves it (plans/049) |
+| 000084 | `auth_sessions.replaced_by`: the session a refresh rotation replaced this one with, so a retry of the just-rotated token within 60 s gets a sibling session instead of revoking the family (plans/049) |
 
-Latest migration: `000083_email_claims`.
+Latest migration: `000084_auth_session_successor`.
 
 ## Key API Endpoints Added
 

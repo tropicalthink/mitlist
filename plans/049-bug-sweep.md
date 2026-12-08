@@ -1,0 +1,66 @@
+# 049: Bug sweep, most critical first
+
+A standing backlog for working through every mitlist feature with `/poteto-mode`, one area per run,
+top to bottom. An area is critical when a bug in it loses or leaks data, gets money wrong, or locks
+people out, and when most households touch it every day.
+
+Each run: pick the first area not marked done, find bugs (read the code, the tests, the recent
+commits), fix each at its root with a test that fails before the fix, keep `dart analyze lib/`,
+`flutter test`, `go build ./...` and `go test ./...` green, then mark the area here with the date and
+what was found.
+
+## Tier 1: data loss, security, money
+
+| # | Area | Where | Status |
+|---|------|-------|--------|
+| 1 | Auth and sessions (sign-up, login, OAuth, refresh tokens, email verification, account deletion) | `backend/.../handlers/auth.go`, `oauth.go`, `screens/auth/` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
+| 2 | Household membership and access control (invites, join, leave, roles, every handler's group check) | `handlers/group.go`, `share.go`, invite preview | todo |
+| 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
+| 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
+| 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | todo |
+| 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | todo |
+
+## Tier 2: daily core
+
+| # | Area | Where | Status |
+|---|------|-------|--------|
+| 7 | Shopping trips and grocery resolution (suggestions, canonical ids, purchases, aisles) | `screens/shopping/`, `handlers/grocery.go`, grocery reference DB | todo |
+| 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | todo |
+| 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | todo |
+| 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | todo |
+| 11 | Calendar and shared calendars (aggregation, iCal import, recurrence, time zones, device sync) | `screens/calendar/`, `handlers/calendar.go`, `external_calendar.go`, `services/ical/` | todo |
+
+## Tier 3: the rest
+
+| # | Area | Where | Status |
+|---|------|-------|--------|
+| 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | todo |
+| 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | todo |
+| 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | todo |
+| 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
+| 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | todo |
+| 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | todo |
+| 18 | You/account, settings, localization, feedback (reqtrack), product events | `screens/you/`, `lib/l10n/`, `handlers/product_event.go` | todo |
+| 19 | Self-hosting and ops (setup script, compose, config checks, health, metrics, admin/debug guards) | `scripts/selfhost-setup.sh`, `docker-compose.yml`, `handlers/health.go`, `debug.go`, `pprof.go` | todo |
+
+## Area 1 log: auth and sessions (2026-12-08)
+
+Three hunters (backend sessions, OAuth, Flutter session client) reported 20 bugs, most reproduced against a real Postgres. Five fixers landed 37 commits on `new-main-fr`, each fix after a test that failed. Backend `go test -p 1 ./...` with a database and `flutter test` (1543 pass) are green at the end.
+
+Fixed:
+- Pre-registering an address took over the account of whoever later verified it, and a guest that converted to an unproven address kept a live session in the prover's account. A sign-up or conversion is now a claim carrying its own password (migration 000083); the account exists only once that claim's code is proven, and verify and resend name the claim the person's app made.
+- A guest's OAuth link URL attached whoever opened it to the guest's account; the app cashed in any handoff it was sent. The guest's own app now completes a link (`POST /auth/oauth-link/complete`), and the app accepts only a callback carrying back the `app_state` it sent. A plain sign-in clears an abandoned link cookie.
+- Integration credentials survived password change, reset, claim and guest upgrade.
+- The token returned right after any sign-out-everywhere got 401 (iat in whole seconds against a microsecond cutoff): access tokens carry `iat_us`.
+- A retried or concurrent refresh revoked the token family and signed the person out: 60 s retry grace (migration 000084). Replay after the rotation had finished was never detected before.
+- Strangers could lock an address out of password login; sign-up and reset timing revealed registered addresses.
+- On the device: a refused refresh, Remember me off, or an emailed link for another account left the previous account's households, queued writes and cached responses for the next account. Local data now records its owner and a different account's session wipes it first. Refresh used the server the app launched with; account deletion left widgets; a refused session kept push; an iOS reinstall opened signed in; web Remember me did nothing.
+
+Open follow-ups (not fixed):
+- Guest conversion's verify-by-code is not bound to the guest's claim: return `claim` from `/auth/guest/convert` and pass it through `account_screen.dart`.
+- The per-address code budget (3 per 15 min) can be spent by a stranger, delaying the owner's sign-up or reset code by 15 minutes.
+- Resend still stores and mails inside the request, which reveals a pending sign-up (not an account).
+- `UserService.Drain()` is not called on shutdown, so a code being mailed during shutdown can be lost.
+- On web, a session restored from the cookie does not record the local-data owner; its first token save (a password change) wipes its own queued writes once.
+- Web Remember me applies to password login only, not OAuth, register or verify.
+- Deploy order: the server must ship before an app build with the OAuth `app_state` check, or app sign-in with Google/Apple fails against the old server.
