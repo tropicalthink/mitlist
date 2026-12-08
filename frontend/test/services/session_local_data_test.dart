@@ -1,0 +1,258 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/config/api_config.dart';
+import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/repositories/group_repository.dart';
+import 'package:mitlist/services/api_client.dart' show dioProvider;
+import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
+import 'package:mitlist/services/token_store.dart';
+import 'package:mitlist/storage/app_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Local data (cached households, queued writes, cached HTTP answers) belongs
+/// to the account that wrote it. Whatever way a session ends, the next account
+/// to sign in on the device must see none of it and send none of it.
+
+Group _group(String id, String name) => Group(
+      id: id,
+      name: name,
+      currency: 'EUR',
+      memberCount: 2,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+
+class _GroupService implements GroupService {
+  _GroupService(this.groups);
+  final List<Group> groups;
+
+  @override
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
+      List.of(groups);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// An access token shaped like the server's: a JWT whose subject is the user.
+String _jwt(String userId) {
+  String part(Map<String, Object?> json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return '${part({'alg': 'HS256'})}.${part({'sub': userId})}.sig';
+}
+
+/// The API, answering a sign-in for `<user>@example.com` with a session for
+/// that user.
+class _Server implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path.endsWith('/auth/login')) {
+      final email = (options.data as Map)['email'] as String;
+      final userId = email.split('@').first;
+      return ResponseBody.fromString(
+        jsonEncode({
+          'access_token': _jwt(userId),
+          'refresh_token': 'refresh-$userId',
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    throw DioException.connectionError(
+        requestOptions: options, reason: 'offline');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Never reaches a server: every request fails as if the device is offline.
+class _Offline implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    throw DioException.connectionError(
+        requestOptions: options, reason: 'offline');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+AppDatabase _memoryDb() => AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+
+String get _apiBase => '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}';
+
+/// One run of the app against [db] (the on-disk database survives restarts).
+Future<AuthService> _launch(AppDatabase db) async {
+  final dio = Dio(BaseOptions(baseUrl: _apiBase))
+    ..httpClientAdapter = _Server();
+  final container = ProviderContainer(overrides: [
+    appDatabaseProvider.overrideWithValue(db),
+    dioProvider.overrideWithValue(dio),
+  ]);
+  addTearDown(container.dispose);
+  return container.read(authServiceProviderAsync.future);
+}
+
+Future<void> _signIn(AuthService auth, String userId,
+        {bool rememberMe = true}) =>
+    auth.login(
+      LoginRequest(email: '$userId@example.com', password: 'pw'),
+      rememberMe: rememberMe,
+    );
+
+/// What the household screens show [userId]'s session: the cached list,
+/// else what the server says (only [serverGroups]).
+Future<List<String>> _householdsShown(
+        AppDatabase db, List<Group> serverGroups) async =>
+    (await GroupRepository(db: db, groups: _GroupService(serverGroups))
+            .loadGroups())
+        .map((g) => g.id)
+        .toList();
+
+/// An offline `GET /groups`, answered from the HTTP response cache if at all.
+Future<Object?> _offlineGroupsAnswer(AppDatabase db) async {
+  final dio = Dio(BaseOptions(baseUrl: _apiBase))
+    ..httpClientAdapter = _Offline();
+  dio.interceptors.add(
+    ResponseCacheInterceptor(store: () => DriftResponseCacheStore(db)),
+  );
+  try {
+    return (await dio.get<dynamic>('/groups')).data;
+  } on DioException catch (e) {
+    return e.type;
+  }
+}
+
+/// A's session leaves behind: a cached household, a queued write and a
+/// cached HTTP answer.
+Future<void> _useAppAsA(AppDatabase db) async {
+  await GroupRepository(
+    db: db,
+    groups: _GroupService([_group('gA', "A's flat")]),
+  ).refreshGroups();
+  await db.enqueueOutbox(
+    id: 'op-a',
+    type: 'createListItem',
+    payload: {'list_id': 'list-a', 'name': 'milk'},
+  );
+  await db.upsertResponseCache(
+    cacheKey: ResponseCacheInterceptor.cacheKey(
+        RequestOptions(baseUrl: _apiBase, path: '/groups')),
+    statusCode: 200,
+    bodyJson: jsonEncode([
+      {'id': 'gA', 'name': "A's flat"}
+    ]),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await SecureTokenStore.shared.clear();
+  });
+
+  tearDown(() => ApiConfig.setRuntimeBaseUrl(null));
+
+  test(
+      'a session the server refused, with a write still queued: '
+      'the next account sees none of it and sends none of it', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+
+    await _signIn(auth, 'alice');
+    await _useAppAsA(db);
+    // The server refuses the refresh token: the refresh interceptor ends the
+    // session locally.
+    await auth.clearLocalSession();
+
+    await _signIn(auth, 'bob');
+
+    expect(await _householdsShown(db, [_group('gB', "B's house")]), ['gB']);
+    expect(await db.outboxCount(), 0,
+        reason: "A's queued write must not drain under B's token");
+    expect(await _offlineGroupsAnswer(db), DioExceptionType.connectionError,
+        reason: "B offline must not be served A's cached answer");
+  });
+
+  test(
+      'a session that was not to be remembered: after a restart the next '
+      'account sees none of it', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final first = await _launch(db);
+    await _signIn(first, 'alice', rememberMe: false);
+    await _useAppAsA(db);
+
+    // The app process ends; a session not to be remembered lived only in
+    // memory, so the next launch finds no token.
+    await SecureTokenStore.shared.clear();
+    final next = await _launch(db);
+    expect(await next.bootstrapSession(), isFalse);
+
+    await _signIn(next, 'bob');
+
+    expect(await _householdsShown(db, [_group('gB', "B's house")]), ['gB']);
+    expect(await db.outboxCount(), 0);
+    expect(await _offlineGroupsAnswer(db), DioExceptionType.connectionError);
+  });
+
+  test(
+      'switching server: an account on the new server sees nothing from the '
+      'old one, even with the same user id', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+    await _signIn(auth, 'alice');
+    await _useAppAsA(db);
+
+    // The login screen's server sheet.
+    await auth.clearLocalSession();
+    ApiConfig.setRuntimeBaseUrl('https://other.example.org');
+
+    await _signIn(auth, 'alice');
+
+    expect(await _householdsShown(db, [_group('gB', 'Elsewhere')]), ['gB']);
+    expect(await db.outboxCount(), 0);
+  });
+
+  test(
+      'the same person signing back in after a refused refresh keeps their '
+      'cached households and queued writes', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+    await _signIn(auth, 'alice');
+    await _useAppAsA(db);
+    await auth.clearLocalSession();
+
+    await _signIn(auth, 'alice');
+
+    expect(await _householdsShown(db, const []), ['gA']);
+    expect(await db.outboxCount(), 1);
+  });
+}
