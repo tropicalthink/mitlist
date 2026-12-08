@@ -24,6 +24,7 @@ import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/widgets/app_switch.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/widgets/chip.dart';
@@ -476,6 +477,64 @@ void main() {
     });
   }
 
+  /// Picks [code] in the currency dropdown next to the amount.
+  Future<void> pickCurrency(WidgetTester tester, String code) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final label = switch (code) {
+      'EUR' => l10n.currencyEur,
+      'GBP' => l10n.currencyGbp,
+      _ => l10n.currencyUsd,
+    };
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// The conversion-rate field's text (the field under the amount row).
+  String rateText(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text;
+
+  // A slow rate lookup lands after the user moved on: it may only fill the
+  // rate for the currency it was asked about, and never over a typed rate.
+  testWidgets('a late rate lookup for a currency left behind is ignored',
+      (tester) async {
+    final fx = _FxService();
+    await pumpSheet(tester, extraOverrides: [
+      financeServiceProviderAsync.overrideWith((ref) async => fx),
+    ]);
+    await pickCurrency(tester, 'EUR');
+    await pickCurrency(tester, 'GBP');
+    fx.answer('GBP', 0.8);
+    await tester.pump();
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    expect(rateText(tester), '0.8');
+  });
+
+  testWidgets('a late rate lookup never replaces a rate the user typed',
+      (tester) async {
+    final fx = _FxService();
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, extraOverrides: [
+      financeServiceProviderAsync.overrideWith((ref) async => fx),
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    await pickCurrency(tester, 'EUR');
+    await tester.enterText(find.byType(TextField).at(1), '1.5');
+    await tester.pump();
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    expect(rateText(tester), '1.5');
+    await tester.enterText(find.byType(TextField).at(0), '10.00');
+    await tester.enterText(find.byType(TextField).at(2), 'Museum');
+    await tester.pump();
+    await tapSubmit(tester, 'ADD EXPENSE');
+    expect(finance.lastCreate?.fxRate, 1.5);
+  });
+
   testWidgets(
       'offline: opens from cached state and saves through the outbox repo',
       (tester) async {
@@ -585,6 +644,26 @@ class FakeAuthService implements AuthService {
 
   @override
   User? get cachedMe => currentUser;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Answers each live-rate lookup only when the test says so, so a lookup can
+/// be held in flight while the user keeps editing.
+class _FxService implements FinanceService {
+  final Map<String, Completer<double?>> _pending = {};
+  final List<DateTime?> dates = [];
+
+  @override
+  Future<double?> fetchAdvisoryFxRate(String from, String to,
+      {DateTime? date}) {
+    dates.add(date);
+    return (_pending[from] = Completer<double?>()).future;
+  }
+
+  void answer(String from, double rate) =>
+      _pending.remove(from)!.complete(rate);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
