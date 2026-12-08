@@ -267,6 +267,10 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
 		WithArgs([]uuid.UUID{groupID}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
+	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
+		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	}
 
 	err := repo.EndMembership(context.Background(), id)
 	require.NoError(t, err)

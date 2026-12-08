@@ -257,10 +257,11 @@ func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) er
 
 // endMemberships ends the active memberships that match (a condition on
 // group_memberships with one parameter) and the calendar shares that went
-// with them, then hands every household left without an admin to its
-// longest-standing remaining member: the person most likely to be running it
-// already, chosen without anyone having to act. Rejoining resets joined_at,
-// so the clock counts from someone's current stay.
+// with them, then settles the households they leave: one left without an
+// admin goes to its longest-standing remaining member (the person most likely
+// to be running it already, chosen without anyone having to act; rejoining
+// resets joined_at, so the clock counts from someone's current stay), and
+// the leavers' chore turns pass on (see passOnFormerMembersChoreTurns).
 //
 // The households are locked first, in id order, so two admins leaving one
 // household at once cannot each count the other as the admin who stays.
@@ -302,6 +303,71 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) error {
 			WHERE a.group_id = heir.group_id AND a.left_at IS NULL AND a.role = 'admin'
 		  )`, groupIDs); err != nil {
 		return fmt.Errorf("hand households to a new admin: %w", err)
+	}
+	return passOnFormerMembersChoreTurns(ctx, db, groupIDs)
+}
+
+// passOnFormerMembersChoreTurns takes people who are no longer members out of
+// the households' chore rotations, keeping whoever was due next due next, and
+// gives each turn they still held to that next person, due when it was due.
+// A turn with nobody left to take it is dropped, leaving the chore
+// unassigned. Migration 000085 runs the same statements over every household.
+func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid.UUID) error {
+	for _, query := range []string{
+		`
+		WITH pruned AS (
+			SELECT s.id,
+			       COALESCE(array_agg(o.uid ORDER BY o.pos) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS kept,
+			       count(*) FILTER (WHERE gm.user_id IS NOT NULL AND o.pos <= s.current_index) AS before
+			FROM chore_rotation_states s
+			JOIN chores c ON c.id = s.chore_id
+			CROSS JOIN LATERAL unnest(s.member_order) WITH ORDINALITY AS o(uid, pos)
+			LEFT JOIN group_memberships gm
+			       ON gm.group_id = c.group_id AND gm.user_id = o.uid AND gm.left_at IS NULL
+			WHERE c.group_id = ANY($1)
+			GROUP BY s.id
+			HAVING bool_or(gm.user_id IS NULL)
+		)
+		UPDATE chore_rotation_states s
+		SET member_order = p.kept,
+		    current_index = CASE WHEN cardinality(p.kept) = 0 THEN 0 ELSE p.before % cardinality(p.kept) END
+		FROM pruned p
+		WHERE s.id = p.id`,
+		`
+		WITH turn AS (
+			SELECT a.id AS assignment_id, s.id AS state_id, s.member_order[s.current_index + 1] AS heir
+			FROM chore_assignments a
+			JOIN chores c ON c.id = a.chore_id
+			JOIN chore_rotation_states s ON s.chore_id = c.id
+			WHERE c.group_id = ANY($1) AND a.status = 'pending'
+			  AND c.assignment_type <> 'no-assignment' AND cardinality(s.member_order) > 0
+			  AND NOT EXISTS (
+				SELECT 1 FROM group_memberships gm
+				WHERE gm.group_id = c.group_id AND gm.user_id = a.user_id AND gm.left_at IS NULL
+			  )
+		), handed AS (
+			UPDATE chore_assignments a
+			SET user_id = t.heir, assigned_at = now(), reminder_sent_at = NULL, reminder_claimed_at = NULL
+			FROM turn t
+			WHERE a.id = t.assignment_id
+			RETURNING t.state_id
+		)
+		UPDATE chore_rotation_states s
+		SET current_index = (s.current_index + 1) % cardinality(s.member_order)
+		FROM handed h
+		WHERE s.id = h.state_id`,
+		`
+		DELETE FROM chore_assignments a
+		USING chores c
+		WHERE a.chore_id = c.id AND c.group_id = ANY($1) AND a.status = 'pending'
+		  AND NOT EXISTS (
+			SELECT 1 FROM group_memberships gm
+			WHERE gm.group_id = c.group_id AND gm.user_id = a.user_id AND gm.left_at IS NULL
+		  )`,
+	} {
+		if _, err := db.Exec(ctx, query, groupIDs); err != nil {
+			return fmt.Errorf("pass on former members' chore turns: %w", err)
+		}
 	}
 	return nil
 }
