@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/pending_oauth.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/auth_service.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -31,16 +33,19 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
   /// so the one-time code is still good and trying again is honest.
   bool _canRetry = false;
 
-  /// Choices parked before the browser round-trip. Read once: the stored
-  /// copies are cleared on read, and a retry must still honour them.
-  bool _pendingConsumed = false;
-  bool _rememberMe = true;
+  /// The round-trip this device started, and whether this callback is its
+  /// own: it carries back that round-trip's app state, rather than being a
+  /// finished one replayed or someone else's callback link. Read once, with
+  /// the parked destination, so a retry still finds them.
+  PendingOAuth? _pending;
+  bool _own = false;
+  bool _pendingRead = false;
   String? _parkedNavigation;
 
-  /// True when this round-trip upgraded a guest rather than signing someone
-  /// in: the backend marks it with `link=1`. The person is already signed in
-  /// and belongs back on their account page, not in onboarding.
-  bool get _isLink => _callbackParams(widget.uri)['link'] == '1';
+  /// True when this round-trip upgrades the signed-in guest rather than
+  /// signing someone in. The person belongs back on their account page, not
+  /// in onboarding.
+  bool get _isLink => _own && _pending!.link;
 
   @override
   void initState() {
@@ -59,38 +64,47 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
     final refreshToken = params['refresh_token'];
     final handoff = params['handoff'];
     final oauthError = params['error'];
+    final hasHandoff = handoff != null && handoff.isNotEmpty;
 
-    if (oauthError != null && oauthError.isNotEmpty) {
-      setState(() => _error = oauthError);
-      return;
-    }
+    AuthService? service;
+    try {
+      final authService = await ref.read(authServiceProviderAsync.future);
+      service = authService;
+      if (!_pendingRead) {
+        _pending = authService.pendingOAuth;
+        _own = _pending?.isFinishedBy(params['app_state']) ?? false;
+        _parkedNavigation = await authService.consumePendingOAuthNavigation();
+        _pendingRead = true;
+      }
+      final pending = _pending;
+      final parkedNavigation = _parkedNavigation;
 
-    if (accessToken != null || refreshToken != null) {
-      setState(() => _error = l10n.oauthMissingParams);
-      return;
-    }
-    if (provider == null || code == null || state == null) {
-      if (handoff == null || handoff.isEmpty) {
+      if (oauthError != null && oauthError.isNotEmpty) {
+        if (_own) await authService.clearPendingOAuth();
+        if (!mounted) return;
+        setState(() => _error = oauthError);
+        return;
+      }
+      // A handoff signs in whoever cashes it in, so only this device's own is
+      // taken. A provider code needs no such check: the server only accepts
+      // it from the browser holding the state cookie of the round-trip.
+      final missing = accessToken != null ||
+          refreshToken != null ||
+          (hasHandoff
+              ? !_own
+              : provider == null || code == null || state == null);
+      if (missing) {
+        if (!mounted) return;
         setState(() => _error = l10n.oauthMissingParams);
         return;
       }
-    }
 
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      if (!_pendingConsumed) {
-        _rememberMe = await authService.consumePendingOAuthRememberMe();
-        _parkedNavigation = await authService.consumePendingOAuthNavigation();
-        _pendingConsumed = true;
-      }
-      final rememberMe = _rememberMe;
-      final parkedNavigation = _parkedNavigation;
-      if (handoff != null && handoff.isNotEmpty && _isLink) {
+      if (hasHandoff && _isLink) {
         await authService.completeOAuthLink(handoff);
-      } else if (handoff != null && handoff.isNotEmpty) {
+      } else if (hasHandoff) {
         await authService.exchangeOAuthHandoff(
           handoff,
-          rememberMe: rememberMe,
+          rememberMe: pending!.rememberMe,
         );
       } else {
         final redirectUri = Uri(
@@ -106,9 +120,12 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
           redirectUri: redirectUri,
           state: state!,
           idToken: idToken,
-          rememberMe: rememberMe,
+          rememberMe: pending?.rememberMe ?? true,
         );
       }
+      // Finished: a replay of this callback is no longer this device's own.
+      // Cleared before auth state flips, so the router lets it go.
+      await authService.clearPendingOAuth();
       if (_isLink) {
         // The link completion saved the upgraded account's tokens. Auth state
         // is unchanged (a guest was signed in all along), so navigate by hand.
@@ -130,9 +147,13 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
       final message = friendlyErrorMessage(e, l10n);
+      final canRetry = message == l10n.commonCheckConnection;
+      // Only a retry still needs the round-trip; any other failure ends it.
+      if (!canRetry) await service?.clearPendingOAuth();
+      if (!mounted) return;
       setState(() {
         _error = message;
-        _canRetry = message == l10n.commonCheckConnection;
+        _canRetry = canRetry;
       });
     }
   }

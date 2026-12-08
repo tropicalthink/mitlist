@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../config/api_config.dart';
 import '../models/auth_models.dart';
+import '../models/pending_oauth.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'app_check_service.dart';
@@ -382,17 +384,38 @@ class AuthService {
     }
   }
 
-  /// Persists the remember-me choice before handing off to a browser OAuth flow.
-  Future<void> setPendingOAuthRememberMe(bool rememberMe) async {
-    await _prefs.setBool(ApiConfig.pendingOAuthRememberMeKey, rememberMe);
+  /// Records the provider round-trip this device is starting and returns the
+  /// app state to send with it. Only a callback that carries it back is this
+  /// device's own. A newer start replaces an abandoned one.
+  Future<String> startPendingOAuth({
+    required bool link,
+    required bool rememberMe,
+  }) async {
+    final random = Random.secure();
+    final appState = base64Url
+        .encode(List<int>.generate(24, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+    final pending =
+        PendingOAuth(appState: appState, link: link, rememberMe: rememberMe);
+    await _prefs.setString(
+        ApiConfig.pendingOAuthKey, jsonEncode(pending.toJson()));
+    return appState;
   }
 
-  /// Returns and clears the pending browser OAuth remember-me choice.
-  Future<bool> consumePendingOAuthRememberMe() async {
-    final rememberMe =
-        _prefs.getBool(ApiConfig.pendingOAuthRememberMeKey) ?? true;
-    await _prefs.remove(ApiConfig.pendingOAuthRememberMeKey);
-    return rememberMe;
+  /// The round-trip this device started and has not finished, if any.
+  PendingOAuth? get pendingOAuth {
+    final raw = _prefs.getString(ApiConfig.pendingOAuthKey);
+    if (raw == null) return null;
+    try {
+      return PendingOAuth.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Forgets the round-trip this device was waiting on once it has ended.
+  Future<void> clearPendingOAuth() async {
+    await _prefs.remove(ApiConfig.pendingOAuthKey);
   }
 
   /// Parks the post-sign-in destination before handing off to a browser
@@ -631,7 +654,7 @@ class AuthService {
     await _tokenStore.clear();
     await _prefs.remove(ApiConfig.userDataKey);
     await _prefs.remove(ApiConfig.persistSessionKey);
-    await _prefs.remove(ApiConfig.pendingOAuthRememberMeKey);
+    await _prefs.remove(ApiConfig.pendingOAuthKey);
     // The quick start's per-household state and the old global dismiss
     // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
     for (final key in _prefs.getKeys()) {

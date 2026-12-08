@@ -13,6 +13,7 @@ import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/pending_oauth.dart';
 import 'package:mitlist/models/home_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/notification_models.dart';
@@ -1138,7 +1139,11 @@ void main() {
       (tester) async {
     await _setLargeSurface(tester);
     final authService = FakeAuthService(currentUser: user)
-      ..pendingOAuthRememberMe = false;
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: false,
+        rememberMe: false,
+      );
     final router = GoRouter(
       initialLocation: '/auth/callback',
       routes: [
@@ -1230,7 +1235,11 @@ void main() {
       (tester) async {
     await _setLargeSurface(tester);
     final authService = FakeAuthService(currentUser: user)
-      ..pendingOAuthRememberMe = true;
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: true,
+        rememberMe: true,
+      );
     final router = GoRouter(
       initialLocation: '/auth/callback',
       routes: [
@@ -1243,6 +1252,7 @@ void main() {
                 'provider': 'google',
                 'handoff': 'one-time-code',
                 'link': '1',
+                'app_state': 'this-device',
               },
             ),
           ),
@@ -1277,9 +1287,61 @@ void main() {
     // account rather than in onboarding.
     expect(authService.lastLinkHandoffCode, 'one-time-code');
     expect(authService.lastHandoffCode, isNull);
+    // The round-trip is over: a replay of this callback is not this
+    // device's own any more.
+    expect(authService.pendingOAuth, isNull);
     expect(container.read(isGuestProvider), isFalse);
     expect(container.read(pendingAuthNavigationProvider), isNull);
     expect(find.text('account page'), findsOneWidget);
+  });
+
+  testWidgets('oauth callback cashes in the handoff of its own sign-in',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user)
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: false,
+        rememberMe: false,
+      );
+    final router = GoRouter(
+      initialLocation: '/auth/callback',
+      routes: [
+        GoRoute(
+          path: '/auth/callback',
+          builder: (context, state) => OAuthCallbackScreen(
+            uri: Uri(
+              path: '/auth/callback',
+              queryParameters: const {
+                'provider': 'google',
+                'handoff': 'own-code',
+                'app_state': 'this-device',
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+
+    late ProviderContainer container;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerProvider.overrideWith((ref) => router),
+          authServiceProviderAsync.overrideWith((ref) async => authService),
+        ],
+        child: Builder(builder: (context) {
+          container = ProviderScope.containerOf(context);
+          return _testMaterialAppRouter(router);
+        }),
+      ),
+    );
+    await _pumpUi(tester);
+
+    expect(authService.lastHandoffCode, 'own-code');
+    expect(authService.lastHandoffRememberMe, isFalse);
+    expect(authService.pendingOAuth, isNull);
+    expect(container.read(authStateProvider), isTrue);
   });
 
   // Someone finished their own sign-in and sent the callback link on. A
@@ -2351,7 +2413,8 @@ class FakeAuthService implements AuthService {
   String? lastOAuthState;
   String? lastOAuthIdToken;
   bool? lastOAuthRememberMe;
-  bool pendingOAuthRememberMe = true;
+  @override
+  PendingOAuth? pendingOAuth;
 
   @override
   Future<User> getMe() async => currentUser;
@@ -2450,12 +2513,22 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> setPendingOAuthRememberMe(bool rememberMe) async {
-    pendingOAuthRememberMe = rememberMe;
+  Future<String> startPendingOAuth({
+    required bool link,
+    required bool rememberMe,
+  }) async {
+    pendingOAuth = PendingOAuth(
+      appState: 'started-here',
+      link: link,
+      rememberMe: rememberMe,
+    );
+    return 'started-here';
   }
 
   @override
-  Future<bool> consumePendingOAuthRememberMe() async => pendingOAuthRememberMe;
+  Future<void> clearPendingOAuth() async {
+    pendingOAuth = null;
+  }
 
   String? pendingOAuthNavigation;
 

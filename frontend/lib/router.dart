@@ -199,6 +199,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final authBootstrap = ref.read(authBootstrapProvider);
+      // The backend returns the app state next to an OAuth handoff: in the
+      // query for deep links, in the fragment for web.
+      final callbackAppState = state.uri.queryParameters['app_state'] ??
+          Uri.splitQueryString(state.uri.fragment)['app_state'];
+      final pendingOAuth =
+          ref.read(authServiceProviderAsync).valueOrNull?.pendingOAuth;
       final result = resolveAppRedirect(
         AppRedirectInput(
           location: state.uri.path,
@@ -208,10 +214,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           pendingAuthNavigation: ref.read(pendingAuthNavigationProvider),
           requestedPathWithQuery:
               '${state.uri.path}${state.uri.hasQuery ? '?${state.uri.query}' : ''}',
-          // The backend puts the upgrade marker next to the handoff: in the
-          // query for deep links, in the fragment for web.
-          isOAuthLinkCallback: state.uri.queryParameters['link'] == '1' ||
-              Uri.splitQueryString(state.uri.fragment)['link'] == '1',
+          isOwnOAuthCallback:
+              pendingOAuth?.isFinishedBy(callbackAppState) ?? false,
         ),
       );
       if (result.clearPendingAuth) {

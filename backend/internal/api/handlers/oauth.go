@@ -35,6 +35,10 @@ const (
 	// oauthLinkCookieName carries a guest's one-time link token through the
 	// provider round-trip; its presence turns a sign-in into an upgrade.
 	oauthLinkCookieName = "oauth_link"
+	// oauthAppStateCookieName carries the app's own state through the
+	// round-trip and back to it, so the app can tell its callback from one
+	// someone else sent it.
+	oauthAppStateCookieName = "oauth_app_state"
 )
 
 // NewOAuthHandler creates a new OAuthHandler.
@@ -96,7 +100,7 @@ func (h *OAuthHandler) GetGoogle(w http.ResponseWriter, r *http.Request) {
 	h.setOAuthCookie(w, oauthStateCookieName, state, 600, r)
 	h.setOAuthCookie(w, oauthRedirectCookieName, base64.URLEncoding.EncodeToString([]byte(redirectURI)), 600, r)
 	h.setOAuthCookie(w, oauthPKCECookieName, verifier, 600, r)
-	h.stashLinkToken(w, r)
+	h.stashRoundTrip(w, r)
 	http.Redirect(w, r, authURL, http.StatusFound)
 }
 
@@ -201,15 +205,18 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 	tokenResponse(w, r, http.StatusOK, user, access, refresh)
 }
 
-// stashLinkToken keeps a guest's link token (the `link` query parameter of
-// the initiation request) for the callback. A plain sign-in clears any token
-// left by a link round-trip abandoned in this browser, so it stays a sign-in.
-func (h *OAuthHandler) stashLinkToken(w http.ResponseWriter, r *http.Request) {
-	if token := r.URL.Query().Get("link"); token != "" {
-		h.setOAuthCookie(w, oauthLinkCookieName, token, 600, r)
-		return
+// stashRoundTrip keeps what the app sent with the initiation request for the
+// callback: a guest's link token (`link`) and the app's own state
+// (`app_state`). One absent from this start clears what a round-trip
+// abandoned in this browser left, so a plain sign-in stays a sign-in.
+func (h *OAuthHandler) stashRoundTrip(w http.ResponseWriter, r *http.Request) {
+	for param, cookie := range map[string]string{"link": oauthLinkCookieName, "app_state": oauthAppStateCookieName} {
+		if value := r.URL.Query().Get(param); value != "" {
+			h.setOAuthCookie(w, cookie, value, 600, r)
+		} else {
+			h.clearOAuthCookie(w, cookie, r)
+		}
 	}
-	h.clearOAuthCookie(w, oauthLinkCookieName, r)
 }
 
 // GetGoogleCallback handles a provider redirect, completes login server-side,
@@ -257,7 +264,7 @@ func (h *OAuthHandler) GetApple(w http.ResponseWriter, r *http.Request) {
 	h.setOAuthCookie(w, oauthStateCookieName, state, 600, r)
 	h.setOAuthCookie(w, oauthRedirectCookieName, base64.URLEncoding.EncodeToString([]byte(redirectURI)), 600, r)
 	h.setOAuthCookie(w, oauthPKCECookieName, verifier, 600, r)
-	h.stashLinkToken(w, r)
+	h.stashRoundTrip(w, r)
 	http.Redirect(w, r, authURL, http.StatusFound)
 }
 
@@ -366,11 +373,16 @@ func (h *OAuthHandler) completeRedirectFlow(
 		linkToken = cookie.Value
 	}
 	linked := linkToken != ""
+	back := callbackMarks{linked: linked}
+	if cookie, err := r.Cookie(oauthAppStateCookieName); err == nil {
+		back.appState = cookie.Value
+	}
 	clearAll := func() {
 		h.clearOAuthCookie(w, oauthStateCookieName, r)
 		h.clearOAuthCookie(w, oauthRedirectCookieName, r)
 		h.clearOAuthCookie(w, oauthPKCECookieName, r)
 		h.clearOAuthCookie(w, oauthLinkCookieName, r)
+		h.clearOAuthCookie(w, oauthAppStateCookieName, r)
 	}
 
 	finalRedirectURI, err := h.finalRedirectURI(r)
@@ -384,14 +396,14 @@ func (h *OAuthHandler) completeRedirectFlow(
 	cookie, err := r.Cookie(oauthStateCookieName)
 	if err != nil || cookie.Value == "" || cookie.Value != requestState {
 		clearAll()
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "invalid oauth state", linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "invalid oauth state", back), http.StatusFound)
 		return
 	}
 
 	clearAll()
 
 	if providerError := r.FormValue("error"); providerError != "" {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, back), http.StatusFound)
 		return
 	}
 
@@ -399,7 +411,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 	if linked {
 		guestID, err := h.service.ConsumeLinkToken(r.Context(), linkToken)
 		if err != nil {
-			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), linked), http.StatusFound)
+			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
 			return
 		}
 		linkGuestID = &guestID
@@ -407,7 +419,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 
 	result, err := login(linkGuestID)
 	if err != nil {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
 		return
 	}
 
@@ -416,13 +428,13 @@ func (h *OAuthHandler) completeRedirectFlow(
 		handoff, err = h.service.CreateHandoff(r.Context(), result.user.ID)
 	}
 	if err != nil {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "oauth handoff failed", linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "oauth handoff failed", back), http.StatusFound)
 		return
 	}
 	http.Redirect(
 		w,
 		r,
-		h.redirectWithHandoff(finalRedirectURI, provider, handoff, linked),
+		h.redirectWithHandoff(finalRedirectURI, provider, handoff, back),
 		http.StatusFound,
 	)
 }
@@ -440,10 +452,26 @@ func (h *OAuthHandler) finalRedirectURI(r *http.Request) (string, error) {
 	return string(raw), nil
 }
 
-// redirectWithHandoff sends the client its one-time handoff code. `linked`
-// marks an upgrade rather than a sign-in, so the app returns to the account
-// page instead of starting onboarding.
-func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff string, linked bool) string {
+// callbackMarks is what the app gets back with the outcome of a round-trip:
+// whether it was a guest upgrade rather than a sign-in, and the state the
+// app sent when it started it.
+type callbackMarks struct {
+	linked   bool
+	appState string
+}
+
+func (m callbackMarks) addTo(values url.Values) {
+	if m.linked {
+		values.Set("link", "1")
+	}
+	if m.appState != "" {
+		values.Set("app_state", m.appState)
+	}
+}
+
+// redirectWithHandoff sends the client its one-time handoff code, marked
+// with [back].
+func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff string, back callbackMarks) string {
 	redirectURL, err := url.Parse(finalRedirectURI)
 	if err != nil {
 		return finalRedirectURI
@@ -451,9 +479,7 @@ func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff s
 	tokens := url.Values{}
 	tokens.Set("provider", provider)
 	tokens.Set("handoff", handoff)
-	if linked {
-		tokens.Set("link", "1")
-	}
+	back.addTo(tokens)
 	redirectURL.RawQuery = ""
 	redirectURL.Fragment = ""
 	// Custom-scheme deep links (mitlist://) must use the query string: mobile
@@ -482,7 +508,7 @@ func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 	tokenResponse(w, r, http.StatusOK, user, access, refresh)
 }
 
-func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, linked bool) string {
+func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, back callbackMarks) string {
 	redirectURL, err := url.Parse(finalRedirectURI)
 	if err != nil {
 		return finalRedirectURI
@@ -490,9 +516,7 @@ func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message str
 	query := redirectURL.Query()
 	query.Set("provider", provider)
 	query.Set("error", message)
-	if linked {
-		query.Set("link", "1")
-	}
+	back.addTo(query)
 	redirectURL.RawQuery = query.Encode()
 	redirectURL.Fragment = ""
 	return redirectURL.String()

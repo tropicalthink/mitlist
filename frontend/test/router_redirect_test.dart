@@ -7,13 +7,18 @@ void main() {
         () {
       const input = AppRedirectInput(
         location: '/auth/callback',
-        queryParameters: {'provider': 'google', 'handoff': 'h', 'link': '1'},
+        queryParameters: {
+          'provider': 'google',
+          'handoff': 'h',
+          'link': '1',
+          'app_state': 'this-device',
+        },
         authBootstrapLoading: false,
         authState: true,
-        isOAuthLinkCallback: true,
+        isOwnOAuthCallback: true,
       );
-      // Without the marker an authenticated callback is bounced home; with
-      // it the callback screen must be allowed to run.
+      // An authenticated callback this device is not waiting on is bounced
+      // home; its own upgrade must reach the callback screen.
       expect(resolveAppRedirect(input).redirect, isNull);
       expect(
         resolveAppRedirect(const AppRedirectInput(
@@ -40,7 +45,6 @@ void main() {
           },
           authBootstrapLoading: false,
           authState: true,
-          isOAuthLinkCallback: true,
         ),
       );
 
@@ -61,7 +65,6 @@ void main() {
           },
           authBootstrapLoading: false,
           authState: true,
-          isOAuthLinkCallback: true,
         ),
       );
 

@@ -104,8 +104,9 @@ class ApiConfig {
   /// Whether the current session should survive app restarts.
   static const String persistSessionKey = 'persist_session';
 
-  /// Temporary remember-me choice saved across browser OAuth redirects.
-  static const String pendingOAuthRememberMeKey = 'pending_oauth_remember_me';
+  /// The provider round-trip this device started and has not finished, kept
+  /// across the browser redirect.
+  static const String pendingOAuthKey = 'pending_oauth';
 
   /// Where to land after a browser OAuth redirect (an invite accept page, a
   /// shared recipe). On web the round-trip is a full page load, so the
