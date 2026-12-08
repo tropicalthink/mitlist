@@ -277,7 +277,7 @@ func TestFinanceRepo_CreateSettlement(t *testing.T) {
 		WithArgs(s.GroupID).
 		WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("INSERT INTO settlements").
-		WithArgs(pgxmock.AnyArg(), s.GroupID, s.FromUserID, s.ToUserID, s.Amount, models.SettlementStatusPending, s.CreatedBy, pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), s.GroupID, s.FromUserID, s.ToUserID, s.Amount, models.SettlementStatusPending, s.CreatedBy, pgxmock.AnyArg(), s.RespondedAt).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	mock.ExpectCommit()
 
