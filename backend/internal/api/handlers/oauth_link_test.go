@@ -236,6 +236,33 @@ func TestOAuthLink_LinkURLOpenedByAnotherPersonDoesNotUpgradeTheGuest(t *testing
 	assert.True(t, meIsGuest(t, router, attackerToken), "the guest must not be upgraded by someone else's sign-in")
 }
 
+// A guest who backs out of "Link Google" and then taps "Continue with
+// Google" in the same browser gets a sign-in: starting a plain sign-in drops
+// the abandoned link.
+func TestOAuthLink_PlainSignInAfterAnAbandonedLinkIsASignIn(t *testing.T) {
+	clearTables(t)
+	router := newOAuthFlowRouter(t, map[string]oauthclient.GoogleUser{
+		"person": {ID: "google-person", Email: "person@example.com", VerifiedEmail: true, GivenName: "Per", FamilyName: "Son"},
+	})
+
+	guestToken, guestID := createGuestSession(t, router)
+	b := newBrowser()
+	// The link round-trip starts and is abandoned at Google's consent screen.
+	rec := b.get(t, router, googleStart(mintLinkToken(t, router, guestToken)))
+	require.Equal(t, http.StatusFound, rec.Code, rec.Body.String())
+
+	back := b.googleRoundTrip(t, router, googleStart(""), "person")
+	require.Empty(t, back.Get("error"))
+	assert.Empty(t, back.Get("link"), "a plain sign-in must not come back as a guest upgrade")
+	rec = execRequest(t, router, "POST", "/api/v1/oauth/handoff/exchange", map[string]string{"code": back.Get("handoff")}, "")
+	requireStatus(t, rec, http.StatusOK)
+	var signedIn sessionResp
+	parseJSONResponse(t, rec, &signedIn)
+	assert.NotEqual(t, guestID, signedIn.User.ID)
+	assert.Equal(t, "person@example.com", signedIn.User.Email)
+	assert.True(t, meIsGuest(t, router, guestToken), "the guest is left as it was")
+}
+
 // The guest who started the link finishes it from the app, with their own
 // session; nobody else's session can finish it for them.
 func TestOAuthLink_TheGuestWhoStartedItCompletesTheUpgrade(t *testing.T) {
