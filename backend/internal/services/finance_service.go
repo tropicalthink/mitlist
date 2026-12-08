@@ -292,8 +292,8 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 		return err
 	}
 
-	// base_amount unchanged → splits already consistent, plain update is enough.
-	if expense.BaseAmount == existing.BaseAmount {
+	// Same amount and payer → splits already consistent, plain update is enough.
+	if expense.BaseAmount == existing.BaseAmount && expense.PayerID == existing.PayerID {
 		if err := s.financeRepo.UpdateExpense(ctx, expense); err != nil {
 			return err
 		}
@@ -301,17 +301,29 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 		return nil
 	}
 
-	// base_amount changed → rescale existing splits proportionally so their
-	// sum stays equal to base_amount (the invariant all balance math relies on).
-	existingSplits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
+	// A new base_amount rescales the splits so their sum stays equal to it
+	// (the invariant all balance math relies on). A new payer takes over the
+	// settled split: the payer's own share is the settled one.
+	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
 	if err != nil {
 		return err
 	}
-	rescaled, err := rescaleSplits(existingSplits, expense.BaseAmount)
-	if err != nil {
-		return err
+	if expense.BaseAmount != existing.BaseAmount {
+		if splits, err = rescaleSplits(splits, expense.BaseAmount); err != nil {
+			return err
+		}
 	}
-	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, rescaled); err != nil {
+	if expense.PayerID != existing.PayerID {
+		for i := range splits {
+			switch splits[i].UserID {
+			case existing.PayerID:
+				splits[i].IsSettled = false
+			case expense.PayerID:
+				splits[i].IsSettled = true
+			}
+		}
+	}
+	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, splits); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")

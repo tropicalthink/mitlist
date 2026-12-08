@@ -949,7 +949,8 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		// requireMember call for new payer (otherUserID)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
-		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense")).Return(nil)
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{}, nil)
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).Return(nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
