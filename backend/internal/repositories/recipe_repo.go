@@ -64,6 +64,14 @@ type RecipeFilter struct {
 	Offset int
 }
 
+// recipeSharedWithGroup is the SQL form of models.Recipe.SharedWithHousehold
+// for one household: the recipes every member of that household may open.
+// alias qualifies the recipes table; group is the SQL expression naming the
+// household, a placeholder or a column.
+func recipeSharedWithGroup(alias, group string) string {
+	return fmt.Sprintf("(%[1]s.visibility = '%[3]s' AND %[1]s.group_id = %[2]s)", alias, group, models.RecipeVisibilityHousehold)
+}
+
 // recipeColumns is the SELECT list every recipe query shares. `alias` is the
 // table alias to qualify each column with, or "" for an unaliased query.
 func recipeColumns(alias string) string {
@@ -209,13 +217,13 @@ func (r *RecipeRepo) GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUI
 		WHERE r.id = ANY($1)
 		  AND (
 			r.user_id = $2
-			OR (r.group_id = $3 AND r.visibility = $4)
+			OR `+recipeSharedWithGroup("r", "$3")+`
 			OR EXISTS (
 				SELECT 1 FROM recipe_shares rs
 				WHERE rs.recipe_id = r.id AND rs.shared_with_user_id = $2
 			)
 		  )
-	`, ids, userID, groupID, models.RecipeVisibilityHousehold)
+	`, ids, userID, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("get readable recipes by ids: %w", err)
 	}
@@ -303,8 +311,7 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 	scope := "user_id = $1"
 	if filter.GroupID != nil {
 		args = append(args, *filter.GroupID)
-		scope = fmt.Sprintf("(user_id = $1 OR (group_id = $%d AND visibility = '%s'))",
-			len(args), models.RecipeVisibilityHousehold)
+		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 
 	where := []string{scope}
@@ -345,8 +352,7 @@ func (r *RecipeRepo) ListDistinctTags(ctx context.Context, userID uuid.UUID, gro
 	scope := "user_id = $1"
 	if groupID != nil {
 		args = append(args, *groupID)
-		scope = fmt.Sprintf("(user_id = $1 OR (group_id = $%d AND visibility = '%s'))",
-			len(args), models.RecipeVisibilityHousehold)
+		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 	args = append(args, clampLimit(limit))
 

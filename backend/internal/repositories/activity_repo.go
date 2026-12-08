@@ -23,6 +23,8 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 // ListRecentActivity returns the most recent household events across lists,
 // expenses, chores, meal plans, recipes, and members joining. The creator's
 // own membership from the moment the household was made is not a "joined".
+// A recipe is a household event only once it is shared with the household,
+// so every member can open what the feed lists.
 func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error) {
 	if limit <= 0 {
 		limit = 10
@@ -52,10 +54,9 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			JOIN recipes r ON r.id = mp.recipe_id
 			WHERE mp.group_id = $1
 			UNION ALL
-			SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, gm.group_id, 'recipe', rcp.id::text, NULL::text
+			SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text
 			FROM recipes rcp
-			JOIN group_memberships gm ON gm.user_id = rcp.user_id
-			WHERE gm.group_id = $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at)
+			WHERE ` + recipeSharedWithGroup("rcp", "$1") + `
 			UNION ALL
 			SELECT jm.id::text, 'member_joined', COALESCE(NULLIF(TRIM(ju.first_name), ''), ''), jm.joined_at, jm.user_id, jm.group_id, 'member', jm.user_id::text, NULL::text
 			FROM group_memberships jm
@@ -102,7 +103,7 @@ func (r *ActivityRepository) CountWeeklyActivity(ctx context.Context, groupID uu
 			(SELECT COUNT(*) FROM expenses WHERE group_id = $1 AND created_at >= $2) AS expenses,
 			(SELECT COUNT(*) FROM chore_completions cc JOIN chore_assignments ca ON ca.id = cc.assignment_id JOIN chores ch ON ch.id = ca.chore_id WHERE ch.group_id = $1 AND cc.completed_at >= $2) AS chores,
 			(SELECT COUNT(*) FROM meal_plans WHERE group_id = $1 AND created_at >= $2) AS meal_plans,
-			(SELECT COUNT(*) FROM recipes rcp JOIN group_memberships gm ON gm.user_id = rcp.user_id WHERE gm.group_id = $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at) AND rcp.created_at >= $2) AS recipes
+			(SELECT COUNT(*) FROM recipes rcp WHERE ` + recipeSharedWithGroup("rcp", "$1") + ` AND rcp.created_at >= $2) AS recipes
 	`
 	var lists, expenses, chores, mealPlans, recipes int
 	if err := r.pool.QueryRow(ctx, query, groupID, cutoff).Scan(&lists, &expenses, &chores, &mealPlans, &recipes); err != nil {
