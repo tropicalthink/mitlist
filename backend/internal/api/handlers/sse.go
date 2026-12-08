@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,6 +81,11 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
 		api.RespondError(w, api.ErrPermissionDenied)
+		return
+	}
+	signedIn, err := h.sessionCheck(r, user.ID)
+	if err != nil {
+		api.RespondError(w, api.ErrUnauthorized)
 		return
 	}
 
@@ -186,16 +192,21 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
 
-	// recheckEveryNTicks controls how often we re-validate group membership on a
-	// live stream. ticker is 25s → every 4th tick ≈ every 100s.
-	const recheckEveryNTicks = 4
-	tickCount := 0
-
 	for {
 		select {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
+			// Each keep-alive re-proves the stream's access, so a revoked
+			// session or credential, a deleted account or a membership that
+			// ended without an event loses the stream within one interval.
+			// A failed lookup keeps it; the next tick asks again.
+			if !signedIn(r.Context()) {
+				return
+			}
+			if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); errors.Is(err, pgx.ErrNoRows) {
+				return
+			}
 			// Keep-alive comment to prevent proxy timeouts.
 			if !write(": keep-alive\n\n") {
 				return
@@ -207,24 +218,28 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
-			tickCount++
-			if tickCount%recheckEveryNTicks == 0 {
-				if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
-					if errors.Is(err, pgx.ErrNoRows) {
-						return // membership revoked — close the stream
-					}
-					// transient error: keep the connection, try again next cycle
-				}
-			}
 		case event, open := <-ch:
 			if !open {
 				return
 			}
 			var envelope struct {
-				ID   string `json:"id"`
-				Type string `json:"type"`
+				ID      string `json:"id"`
+				Type    string `json:"type"`
+				Payload struct {
+					UserID string `json:"user_id"`
+				} `json:"payload"`
 			}
 			_ = json.Unmarshal(event, &envelope)
+			// The household's own events say when this person stops being a
+			// member, so the stream ends then rather than at the next tick.
+			switch envelope.Type {
+			case "group:deleted":
+				return
+			case "member:removed", "member:left":
+				if envelope.Payload.UserID == user.ID.String() {
+					return
+				}
+			}
 			if !integrationMayReceiveEvent(r, envelope.Type) {
 				continue
 			}
@@ -239,6 +254,35 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// sessionCheck returns a check that the session or credential that opened
+// the stream still stands: not signed out or revoked, and its account not
+// deleted or deactivated. Only a definite refusal fails it.
+func (h *SSEHandler) sessionCheck(r *http.Request, userID uuid.UUID) (func(context.Context) bool, error) {
+	token := middleware.ExtractToken(r)
+	if middleware.IsIntegrationCredential(r.Context()) {
+		ip, agent := middleware.ExtractIP(r), r.UserAgent()
+		return func(ctx context.Context) bool {
+			_, err := h.credentialService.Authenticate(ctx, token, ip, agent)
+			return !errors.Is(err, repositories.ErrIntegrationCredentialNotFound)
+		}, nil
+	}
+	// The middleware has just accepted this token. Its expiry does not end
+	// the stream; revocation does.
+	claims, err := h.jwtService.ValidateAccessTokenClaims(token)
+	if err != nil {
+		return nil, err
+	}
+	issuedAt, err := claims.RevocationTime()
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) bool {
+		_, err := h.userSvc.GetMeForAccessToken(ctx, userID, claims.ID, issuedAt)
+		var inactive *api.ValidationError
+		return !errors.Is(err, userservice.ErrAccessRevoked) && !errors.As(err, &inactive)
+	}, nil
 }
 
 // integrationMayReceiveEvent applies the same least-privilege domain scopes
