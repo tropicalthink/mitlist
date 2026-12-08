@@ -78,6 +78,9 @@ void main() {
     List<Override> extraOverrides = const [],
     GroupService? groupService,
     AuthService? authService,
+    RecurringExpense? initialRecurring,
+    bool recurringOnly = false,
+    Locale? locale,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -99,11 +102,14 @@ void main() {
           ...extraOverrides,
         ],
         child: MaterialApp(
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: ExpenseCreationSheet(
+                initialRecurring: initialRecurring,
+                recurringOnly: recurringOnly,
                 initialDescription: initialDescription,
                 initialDate: initialDate,
                 initialNotes: initialNotes,
@@ -343,6 +349,82 @@ void main() {
     expect(points..sort(), [3333, 6667]);
   });
 
+  /// Types an amount and a description, opens the split editor in [modeChip]
+  /// mode and gives the two members [mine] and [theirs].
+  Future<void> enterCustomSplit(
+    WidgetTester tester, {
+    required String modeChip,
+    required String mine,
+    required String theirs,
+  }) async {
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30.00');
+    await tester.enterText(fields.at(1), 'Dinner');
+    await tester.pump();
+    await tester.tap(find.text('Paid by you · split equally'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.text(modeChip));
+    await tester.tap(find.text(modeChip));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(2), mine);
+    await tester.enterText(find.byType(TextField).at(3), theirs);
+    await tester.pump();
+  }
+
+  Future<void> tapSubmit(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.pump();
+    await tester.tap(find.text(label));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // The server refuses a split weight of 0, so a member left at 0 must never
+  // be sent: 0 reads as "pays nothing", which is the same as not taking part.
+  for (final (modeChip, mine, theirs) in [
+    ('Exact', '30.00', '0'),
+    ('Shares', '1', '0'),
+    ('Percent', '100', '0'),
+  ]) {
+    testWidgets('$modeChip split: a member left at 0 is not sent as a 0 weight',
+        (tester) async {
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      await enterCustomSplit(tester,
+          modeChip: modeChip, mine: mine, theirs: theirs);
+      await tapSubmit(tester, 'ADD EXPENSE');
+
+      final request = finance.lastCreate;
+      expect(request, isNotNull, reason: 'a balanced split saves');
+      expect(request!.splits.map((s) => s.userId), [userId]);
+      for (final split in request.splits) {
+        expect(
+            (split.amount ?? 0) + (split.shares ?? 0) + (split.percentage ?? 0),
+            greaterThan(0));
+      }
+    });
+  }
+
+  testWidgets('recurring Exact split: a member left at 0 is not sent',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, recurringOnly: true, extraOverrides: [
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    await enterCustomSplit(tester,
+        modeChip: 'Exact', mine: '30.00', theirs: '0');
+    await tapSubmit(tester, 'SAVE');
+
+    final request = finance.lastRecurringCreate;
+    expect(request, isNotNull, reason: 'a balanced split saves');
+    expect(request!.splitInputs.map((s) => s.userId), [userId]);
+  });
+
   testWidgets(
       'offline: opens from cached state and saves through the outbox repo',
       (tester) async {
@@ -463,6 +545,33 @@ class FakeFinanceRepository implements FinanceRepository {
 
   final FinanceSummary? summary;
   CreateExpenseRequest? lastCreate;
+  CreateRecurringExpenseRequest? lastRecurringCreate;
+  UpdateRecurringExpenseRequest? lastRecurringUpdate;
+
+  @override
+  Future<RecurringExpense> createRecurringExpenseOfflineFirst(
+      CreateRecurringExpenseRequest req) async {
+    lastRecurringCreate = req;
+    return RecurringExpense(
+      id: 'local-recurring',
+      groupId: req.groupId,
+      payerId: req.payerId,
+      amount: req.amount,
+      description: req.description,
+      category: req.category,
+      currency: req.currency ?? 'USD',
+      frequency: req.frequency,
+      nextDue: req.nextDue,
+      isActive: req.isActive,
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  Future<void> updateRecurringExpenseOfflineFirst(String groupId,
+      String recurringId, UpdateRecurringExpenseRequest req) async {
+    lastRecurringUpdate = req;
+  }
 
   @override
   Future<FinanceSummary?> getSummaryOnce(String groupId) async => summary;
