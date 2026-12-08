@@ -155,6 +155,18 @@ class FinanceRepository {
     return expenses.length;
   }
 
+  /// How many of [groupId]'s cached expenses came from the server, which is
+  /// where the next page starts. An expense whose create is still queued
+  /// exists only on this device and holds no place in the server's list.
+  Future<int> serverExpenseCount(String groupId) async {
+    final queued = {
+      for (final op in await _db.getOutboxOpsByType('createExpense'))
+        if (op.entityId != null) op.entityId!,
+    };
+    final rows = await _db.getExpensesByGroupOnce(groupId);
+    return rows.where((row) => !queued.contains(row.id)).length;
+  }
+
   /// Server rows with the still-queued local writes laid back over them:
   /// queued creates are added, queued edits re-applied (on the fresh server
   /// version where there is one), and queued deletes filtered out.

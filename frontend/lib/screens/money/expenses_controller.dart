@@ -585,7 +585,7 @@ class ExpensesController extends ChangeNotifier {
       final fetchedCount = await repo.refreshGroup(
         groupId,
         limit: pageLimit,
-        offset: _timelineExpenses.length,
+        offset: await repo.serverExpenseCount(groupId),
       );
 
       if (_disposed) return;
