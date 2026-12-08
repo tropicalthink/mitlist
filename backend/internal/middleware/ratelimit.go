@@ -157,6 +157,12 @@ func RateLimit(apiPrefix string) func(next http.Handler) http.Handler {
 			if isAuthEndpoint(r.URL.Path, apiPrefix) {
 				if identifier := authIdentifier(r); identifier != "" {
 					identifierKey := "ratelimit:auth:identifier:" + endpointName(r.URL.Path, apiPrefix) + ":" + identifier
+					if endpointName(r.URL.Path, apiPrefix) == "login" {
+						// Per address and client: a stranger's guesses
+						// must not spend the owner's sign-ins. The service
+						// caps guessing on the address across clients.
+						identifierKey += ":" + ip
+					}
 					if !defaultLimiter.Allow(identifierKey, authIdentifierCapacity, authIdentifierRefillRate, now) {
 						writeRateLimitError(w)
 						return

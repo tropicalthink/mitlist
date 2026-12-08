@@ -417,7 +417,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password)
+	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password, middleware.ExtractIP(r))
 	if err != nil {
 		api.RespondError(w, err)
 		return

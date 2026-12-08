@@ -121,7 +121,7 @@ func TestUserService_Login(t *testing.T) {
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 		jwtSvc.On("GenerateTokenPair", userID.String(), []string{}).Return("access", "refresh", nil)
 
-		u, access, refresh, err := svc.Login(ctx, "test@example.com", "Password123!")
+		u, access, refresh, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
 		require.NoError(t, err)
 		assert.Equal(t, userID, u.ID)
 		assert.Equal(t, "access", access)
@@ -136,7 +136,7 @@ func TestUserService_Login(t *testing.T) {
 		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
 		passSvc.On("Compare", dummyPasswordHash, "Password123!").Return(false)
 
-		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!")
+		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 		assert.Equal(t, "invalid email or password", err.Error())
@@ -151,7 +151,7 @@ func TestUserService_Login(t *testing.T) {
 		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
 		passSvc.On("Compare", "hash", "wrongpassword").Return(false)
 
-		_, _, _, err := svc.Login(ctx, "test@example.com", "wrongpassword")
+		_, _, _, err := svc.Login(ctx, "test@example.com", "wrongpassword", "203.0.113.1")
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 		assert.Equal(t, "invalid email or password", err.Error())
@@ -166,10 +166,24 @@ func TestUserService_Login(t *testing.T) {
 		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
-		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!")
+		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 		assert.Equal(t, "account is inactive", err.Error())
+	})
+
+	t.Run("guessing spread over many clients meets the address cap", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepo)
+		authRepo := new(mocks.MockAuthRepo)
+		svc := NewUserService(userRepo, authRepo, nil, new(mocks.MockPasswordService), nil)
+
+		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com|198.51.100.7", 5, 5*time.Minute).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com", 30, 15*time.Minute).Return(false, nil)
+
+		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "198.51.100.7")
+		require.Error(t, err)
+		assert.Equal(t, "too many attempts, please wait and try again", err.Error())
+		userRepo.AssertNotCalled(t, "GetByEmail", mock.Anything, mock.Anything)
 	})
 
 	t.Run("sign-up waiting for its code", func(t *testing.T) {
@@ -178,13 +192,14 @@ func TestUserService_Login(t *testing.T) {
 		passSvc := new(mocks.MockPasswordService)
 		svc := NewUserService(userRepo, authRepo, nil, passSvc, nil)
 
-		authRepo.On("ReserveLoginAttempt", ctx, "test@example.com", 5, 5*time.Minute).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com|203.0.113.1", 5, 5*time.Minute).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com", 30, 15*time.Minute).Return(true, nil)
 		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
 		authRepo.On("PendingClaims", ctx, "test@example.com").Return([]models.EmailClaim{{ID: uuid.New(), PasswordHash: "other"}, {ID: uuid.New(), PasswordHash: "hash"}}, nil)
 		passSvc.On("Compare", "other", "Password123!").Return(false)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
-		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!")
+		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
 		require.Error(t, err)
 		// Actionable, not a plain validation failure: the client opens the
 		// verification step on this.

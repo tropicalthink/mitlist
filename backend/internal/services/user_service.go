@@ -300,11 +300,28 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim 
 	return nil
 }
 
-// Login validates credentials and returns the user with an access/refresh token pair.
-func (s *UserService) Login(ctx context.Context, email, password string) (*models.User, string, string, error) {
+// Sign-in budgets. Guessing one address from one client gets a few tries;
+// spending them throttles only that client, so a stranger cannot lock the
+// owner out of signing in from their own connection. Guessing spread over
+// many clients meets the looser cap on the address itself.
+const (
+	loginAttemptsPerClient  = 5
+	loginClientWindow       = 5 * time.Minute
+	loginAttemptsPerAddress = 30
+	loginAddressWindow      = 15 * time.Minute
+)
+
+// Login validates credentials and returns the user with an access/refresh
+// token pair. clientIP is the caller's address, which scopes the sign-in
+// budget it spends.
+func (s *UserService) Login(ctx context.Context, email, password, clientIP string) (*models.User, string, string, error) {
 	email = validation.NormalizeEmail(email)
+	clientKey, addressKey := "login:"+email+"|"+clientIP, "login:"+email
 	if s.authRepo != nil {
-		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, email, 5, 5*time.Minute)
+		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, clientKey, loginAttemptsPerClient, loginClientWindow)
+		if err == nil && allowed {
+			allowed, err = s.authRepo.ReserveLoginAttempt(ctx, addressKey, loginAttemptsPerAddress, loginAddressWindow)
+		}
 		if err != nil {
 			return nil, "", "", err
 		}
@@ -339,8 +356,10 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 	}
 
 	if s.authRepo != nil {
-		if err := s.authRepo.ClearLoginAttempts(ctx, email); err != nil {
-			return nil, "", "", err
+		for _, key := range []string{clientKey, addressKey} {
+			if err := s.authRepo.ClearLoginAttempts(ctx, key); err != nil {
+				return nil, "", "", err
+			}
 		}
 	}
 	access, refresh, err := s.jwt.GenerateTokenPair(user.ID.String(), []string{})
