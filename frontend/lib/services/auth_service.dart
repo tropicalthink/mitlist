@@ -633,8 +633,10 @@ class AuthService {
       return false;
     }
 
-    final persistSession = _prefs.getBool(ApiConfig.persistSessionKey);
-    if (persistSession == false) {
+    // Every saved session records whether to remember it. No record means
+    // the tokens outlived the install that saved them: the iOS Keychain
+    // survives an uninstall, the preferences do not.
+    if (_prefs.getBool(ApiConfig.persistSessionKey) != true) {
       await _clearTokens();
       return false;
     }
