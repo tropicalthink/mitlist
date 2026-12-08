@@ -120,6 +120,36 @@ class _FakeAuthService implements AuthService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// Records what the code step sends back: the sign-up it resends and the
+/// sign-up it proves.
+class _CodeStepAuthService extends _FakeAuthService {
+  _CodeStepAuthService()
+      : super(
+          result: RegistrationResult.fromJson({
+            'verification_required': true,
+            'claim': 'claim-of-this-sign-up',
+          }),
+        );
+
+  String? resentClaim;
+  String? verifiedClaim;
+
+  @override
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
+    resentClaim = claim;
+  }
+
+  @override
+  Future<TokenPair> verifyEmail(
+    String token, {
+    bool rememberMe = true,
+    String? claim,
+  }) async {
+    verifiedClaim = claim;
+    return const TokenPair(accessToken: 'access', refreshToken: 'refresh');
+  }
+}
+
 void main() {
   testWidgets(
       'one password field, with a show/hide button instead of a '
@@ -196,6 +226,28 @@ void main() {
     expect(find.text('Enter the code we emailed to ada@example.com.'),
         findsOneWidget);
     expect(auth.loginCalled, isFalse);
+  });
+
+  testWidgets(
+      'the code step resends and proves only the sign-up this screen '
+      'made', (tester) async {
+    final auth = _CodeStepAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'Passw0rd!');
+    await _submit(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(
+        find.textContaining(RegExp('send a new code', caseSensitive: false)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(auth.resentClaim, 'claim-of-this-sign-up',
+        reason: 'a resend must name this sign-up, not just the address');
+
+    await tester.enterText(find.byType(TextField).last, 'ABCD2345');
+    await tester.tap(find.text('VERIFY'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(auth.verifiedClaim, 'claim-of-this-sign-up',
+        reason: 'a code typed here must only prove this sign-up');
   });
 
   testWidgets(
