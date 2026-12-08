@@ -202,11 +202,14 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 }
 
 // stashLinkToken keeps a guest's link token (the `link` query parameter of
-// the initiation request) for the callback. Absent for a plain sign-in.
+// the initiation request) for the callback. A plain sign-in clears any token
+// left by a link round-trip abandoned in this browser, so it stays a sign-in.
 func (h *OAuthHandler) stashLinkToken(w http.ResponseWriter, r *http.Request) {
 	if token := r.URL.Query().Get("link"); token != "" {
 		h.setOAuthCookie(w, oauthLinkCookieName, token, 600, r)
+		return
 	}
+	h.clearOAuthCookie(w, oauthLinkCookieName, r)
 }
 
 // GetGoogleCallback handles a provider redirect, completes login server-side,
