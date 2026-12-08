@@ -99,3 +99,33 @@ func TestChangingAnExpenseAmountKeepsEachShare(t *testing.T) {
 	requireStatus(t, rec, http.StatusOK)
 	assert.Equal(t, original, splitMathAmounts(t, router, tok, exp.ID), "back to 100.00 gives back the original splits")
 }
+
+// However large the weights or amounts, nobody's split goes negative and the
+// splits keep adding up to the expense.
+func TestLargeWeightsAndAmountsStillSplitExactly(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	tok := generateTestToken(h.admin.ID)
+	people := []uuid.UUID{h.admin.ID, h.member.ID, h.other.ID}
+
+	var huge []map[string]any
+	for _, p := range people {
+		huge = append(huge, map[string]any{"user_id": p, "shares": int64(1_000_000_000_000_000)})
+	}
+	shares := splitMathCreate(t, router, tok, h, map[string]any{"amount": 10000, "split_mode": "shares", "splits": huge})
+	got := splitMathAmounts(t, router, tok, shares.ID)
+	var sum int64
+	for _, p := range people {
+		assert.Contains(t, []int64{3333, 3334}, got[p], "equal huge shares of 100.00, got %v", got)
+		sum += got[p]
+	}
+	assert.Equal(t, int64(10000), sum)
+
+	exact := splitMathCreate(t, router, tok, h, map[string]any{"amount": int64(20_000_000_000), "split_mode": "amount", "splits": []map[string]any{
+		{"user_id": h.admin.ID, "amount": int64(15_000_000_000)}, {"user_id": h.member.ID, "amount": int64(5_000_000_000)},
+	}})
+	rec := execRequest(t, router, "PATCH", "/api/v1/expenses/"+exact.ID.String(), map[string]any{"amount": int64(40_000_000_000)}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	assert.Equal(t, map[uuid.UUID]int64{h.admin.ID: 30_000_000_000, h.member.ID: 10_000_000_000}, splitMathAmounts(t, router, tok, exact.ID),
+		"3:1 of 400,000,000.00 after doubling 200,000,000.00")
+}
