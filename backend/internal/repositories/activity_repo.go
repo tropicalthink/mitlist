@@ -24,7 +24,8 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 // expenses, chores, meal plans, recipes, and members joining. The creator's
 // own membership from the moment the household was made is not a "joined".
 // A recipe is a household event only once it is shared with the household,
-// so every member can open what the feed lists.
+// so every member can open what the feed lists; a planned meal whose recipe
+// is not shared with it carries no title.
 func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error) {
 	if limit <= 0 {
 		limit = 10
@@ -49,7 +50,7 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			JOIN chores ch ON ch.id = a.chore_id
 			WHERE ch.group_id = $1
 			UNION ALL
-			SELECT mp.id::text, 'meal_plan_created', r.title, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot
+			SELECT mp.id::text, 'meal_plan_created', CASE WHEN ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot
 			FROM meal_plans mp
 			JOIN recipes r ON r.id = mp.recipe_id
 			WHERE mp.group_id = $1

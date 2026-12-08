@@ -39,7 +39,7 @@ func TestCalendarService_GetCalendar_BatchesRecipeAndChoreLookups(t *testing.T) 
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
 		ID: planID, GroupID: groupID, Date: from, RecipeID: recipeID,
 	}}, nil)
-	recipeRepo.On("GetRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}).Return(map[uuid.UUID]*models.Recipe{
+	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{
 		recipeID: {ID: recipeID, Title: "Pasta"},
 	}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, to).Return([]models.ChoreAssignment{{
@@ -95,7 +95,7 @@ func TestCalendarService_RunsIndependentQueriesConcurrently(t *testing.T) {
 	}
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).
 		Run(block("meals")).Return([]models.MealPlan{}, nil)
-	recipeRepo.On("GetRecipesByIDs", mock.Anything, []uuid.UUID{}).
+	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{}, mock.Anything, mock.Anything).
 		Return(map[uuid.UUID]*models.Recipe{}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, to).
 		Run(block("chores")).Return([]models.ChoreAssignment{}, nil)
@@ -160,7 +160,7 @@ func TestCalendarService_GetCalendar_IncludesListReminders(t *testing.T) {
 
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return(nil, nil)
-	recipeRepo.On("GetRecipesByIDs", mock.Anything, []uuid.UUID{}).Return(map[uuid.UUID]*models.Recipe{}, nil)
+	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{}, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, to).Return(nil, nil)
 	financeRepo.On("ListRecurringExpensesByDateRange", mock.Anything, groupID, from, to).Return(nil, nil)
 	pinwallRepo.On("ListPostsByGroupAndRemindAtRange", mock.Anything, groupID, from, to).Return(nil, nil)

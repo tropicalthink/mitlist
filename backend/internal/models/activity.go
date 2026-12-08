@@ -25,7 +25,7 @@ const (
 type ActivityEvent struct {
 	ID         string       `json:"id"`
 	Type       ActivityType `json:"type"`
-	Title      string       `json:"title"`
+	Title      string       `json:"title,omitempty"`
 	CreatedAt  time.Time    `json:"created_at"`
 	UserID     *uuid.UUID   `json:"user_id,omitempty"`
 	UserName   *string      `json:"user_name,omitempty"`

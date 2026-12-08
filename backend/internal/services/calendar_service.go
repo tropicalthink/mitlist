@@ -128,7 +128,9 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 				recipeIDs = append(recipeIDs, p.RecipeID)
 			}
 		}
-		recipeTitles, err = s.recipeRepo.GetRecipesByIDs(queryCtx, recipeIDs)
+		// A plan is the household's; its recipe title shows only to a
+		// reader who may open the recipe.
+		recipeTitles, err = s.recipeRepo.GetReadableRecipesByIDs(queryCtx, recipeIDs, user.ID, groupID)
 		return err
 	})
 	run(func() error {
