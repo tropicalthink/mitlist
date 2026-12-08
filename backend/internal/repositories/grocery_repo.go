@@ -355,8 +355,9 @@ func keepUpTo[T any](rows []T, cursor int64, version func(T) int64) []T {
 // Corrections — append-only write + alias materialisation
 // ---------------------------------------------------------------------------
 
-// UpsertCanonicalItem inserts a household canonical item if the server does not
-// already know the deterministic client bridge id.
+// UpsertCanonicalItem gives the household its own row for a canonical id. Catalog
+// ids are the same in every household, so the row is keyed by household and id.
+// A row created bare by aisle feedback takes the names the first stub brings.
 func (r *GroceryRepository) UpsertCanonicalItem(
 	ctx context.Context,
 	id uuid.UUID,
@@ -372,7 +373,15 @@ func (r *GroceryRepository) UpsertCanonicalItem(
 		INSERT INTO canonical_items
 			(id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, false, $7, $8, $8)
-		ON CONFLICT (id) DO NOTHING`
+		ON CONFLICT (group_id, id) DO UPDATE
+			SET name_de      = EXCLUDED.name_de,
+			    name_en      = EXCLUDED.name_en,
+			    category     = EXCLUDED.category,
+			    default_unit = EXCLUDED.default_unit,
+			    version      = EXCLUDED.version,
+			    updated_at   = EXCLUDED.updated_at
+			WHERE canonical_items.name_de = '' AND canonical_items.name_en = ''
+			  AND (EXCLUDED.name_de <> '' OR EXCLUDED.name_en <> '')`
 	_, err := r.pool.Exec(ctx, query, id, groupID, nameDe, nameEn, category, defaultUnit, version, now)
 	return err
 }
@@ -480,6 +489,14 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 		canonicalIDs[i] = item.CanonicalItemID
 		aisles[i] = item.Aisle
 		sortOrders[i] = int32(item.SortOrder)
+	}
+	// Feedback carries only the canonical id; the household still needs its own
+	// row for it, which a later correction or purchase names.
+	if _, err := r.pool.Exec(ctx, `
+		INSERT INTO canonical_items (id, group_id, version, created_at, updated_at)
+		SELECT DISTINCT id, $1::uuid, $2::bigint, $3::timestamptz, $3::timestamptz FROM unnest($4::uuid[]) AS t(id)
+		ON CONFLICT (group_id, id) DO NOTHING`, groupID, version, now, canonicalIDs); err != nil {
+		return err
 	}
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO store_aisles
