@@ -47,6 +47,27 @@ void main() {
       expect(result.redirect, '/home');
     });
 
+    test('a replayed upgrade callback while signed in goes home', () {
+      // Android re-delivers the last OAuth deep link on every cold start.
+      // After a guest upgrade that link carries link=1; the upgrade is long
+      // done, and the spent handoff would only show an error.
+      final result = resolveAppRedirect(
+        const AppRedirectInput(
+          location: '/auth/callback',
+          queryParameters: {
+            'provider': 'google',
+            'handoff': 'spent-code',
+            'link': '1',
+          },
+          authBootstrapLoading: false,
+          authState: true,
+          isOAuthLinkCallback: true,
+        ),
+      );
+
+      expect(result.redirect, '/home');
+    });
+
     test('a replayed callback while signed in goes home, not to onboarding',
         () {
       // Android relaunches the app with the OAuth deep link as its launch
