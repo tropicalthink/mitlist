@@ -190,6 +190,22 @@ class FcmService {
     _tapSub = null;
   }
 
+  /// Ends push for a session that is over: [reset], then retires this
+  /// install's FCM token. Signing out also deletes the server's row for it,
+  /// but a session the server refused leaves no credentials to do that, and
+  /// the row would keep sending the old account's notifications here. A
+  /// retired token stops them (the server drops a token FCM reports
+  /// unregistered); the next sign-in registers a fresh one.
+  static Future<void> endSession() async {
+    await reset();
+    if (!isSupported || Firebase.apps.isEmpty) return;
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (e) {
+      _log.w('FCM token delete failed (${e.runtimeType})');
+    }
+  }
+
   /// Returns the notification that launched the app from a killed state, or
   /// null if the app was opened normally.  Call after [init] completes.
   static Future<RemoteMessage?> checkInitialMessage() async {

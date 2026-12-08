@@ -66,7 +66,7 @@ class AuthService {
       TurnstileTokenProvider? turnstile,
       Future<void> Function()? endDevicePush})
       : _wipeLocalData = wipeLocalData,
-        _endDevicePush = endDevicePush ?? FcmService.reset,
+        _endDevicePush = endDevicePush ?? FcmService.endSession,
         _appCheck = appCheck ?? FirebaseAppCheckService.instance,
         _turnstile = turnstile ?? TurnstileService.instance;
 
@@ -226,12 +226,6 @@ class AuthService {
   Future<void> logout() async {
     final accessToken = await _tokenStore.getAccessToken();
     final refreshToken = await _tokenStore.getRefreshToken();
-    try {
-      await _endDevicePush().timeout(const Duration(seconds: 2));
-    } catch (e) {
-      if (kDebugMode) _logger.e('FCM reset failed (${e.runtimeType})');
-    }
-
     final cleanupDio = Dio(BaseOptions(
       baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}',
       connectTimeout: const Duration(seconds: 3),
@@ -272,6 +266,11 @@ class AuthService {
   Future<void> clearLocalSession() => _endSession(keepQueuedWrites: true);
 
   Future<void> _endSession({required bool keepQueuedWrites}) async {
+    try {
+      await _endDevicePush().timeout(const Duration(seconds: 2));
+    } catch (e) {
+      if (kDebugMode) _logger.e('Ending push failed (${e.runtimeType})');
+    }
     await _clearTokens();
     if (_wipeLocalData != null) {
       try {
