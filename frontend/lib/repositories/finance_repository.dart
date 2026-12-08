@@ -105,6 +105,12 @@ class FinanceRepository {
 
   Future<int> refreshGroup(String groupId,
       {int limit = 50, int offset = 0}) async {
+    // Rows that reach this device while the GET is in flight (a queued create
+    // that syncs meanwhile) are newer than the server's answer, so only rows
+    // already here when it was sent can be dropped for being absent from it.
+    final before = offset == 0
+        ? {for (final row in await _db.getExpensesByGroupOnce(groupId)) row.id}
+        : const <String>{};
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final expenses = await ResponseCacheInterceptor.liveOnly(
@@ -124,8 +130,14 @@ class FinanceRepository {
           server: expenses,
           previous: previous.map(_toExpense).toList(growable: false),
         );
+        final mergedIds = {for (final expense in merged) expense.id};
+        final arrivedSince = previous.where(
+            (row) => !before.contains(row.id) && !mergedIds.contains(row.id));
         await _db.clearExpensesForGroup(groupId);
-        await _db.upsertExpensesRows(merged.map(_toExpensesRow));
+        await _db.upsertExpensesRows([
+          ...merged.map(_toExpensesRow),
+          ...arrivedSince.map((row) => row.toCompanion(false)),
+        ]);
       });
     } else {
       final previous = await _db.getExpensesByGroupOnce(groupId);
