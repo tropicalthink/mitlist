@@ -23,6 +23,14 @@ const (
 	refreshTokenLifetime = 7 * 24 * time.Hour
 	guestRefreshLifetime = 365 * 24 * time.Hour
 	sessionTimeout       = 5 * time.Second
+
+	// refreshRetryGrace is how long the token a rotation just consumed still
+	// refreshes. A refresh can commit while its response is lost, and the app
+	// retries with the token it still holds once its 30 s receive timeout
+	// fires; two browser tabs sharing one cookie can refresh at the same
+	// moment. Later reuse, or reuse once the successor has itself rotated or
+	// been revoked, is a replay and revokes the family.
+	refreshRetryGrace = 60 * time.Second
 )
 
 var (
@@ -128,17 +136,24 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	var userID uuid.UUID
 	var familyID uuid.UUID
 	var active bool
+	var successor *string
 	err = tx.QueryRow(ctx, `
-		SELECT user_id, family_id, revoked_at IS NULL AND expires_at > NOW()
+		SELECT user_id, family_id, revoked_at IS NULL AND expires_at > NOW(), replaced_by
 		FROM auth_sessions WHERE jti = $1 FOR UPDATE
-	`, oldJTI).Scan(&userID, &familyID, &active)
+	`, oldJTI).Scan(&userID, &familyID, &active, &successor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, ErrRevokedToken
 	}
 	if err != nil {
 		return time.Time{}, fmt.Errorf("lock refresh session: %w", err)
 	}
+	retry := false
 	if !active {
+		if retry, err = rotatedMomentsAgo(ctx, tx, successor); err != nil {
+			return time.Time{}, err
+		}
+	}
+	if !active && !retry {
 		_, _ = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE family_id = $1`, familyID)
 		if err := tx.Commit(ctx); err != nil {
 			return time.Time{}, fmt.Errorf("commit replay revocation: %w", err)
@@ -153,8 +168,13 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	if err != nil {
 		return time.Time{}, fmt.Errorf("marshal replacement roles: %w", err)
 	}
-	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1 AND revoked_at IS NULL`, oldJTI); err != nil {
-		return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
+	// A retry leaves the consumed session pointing at its first successor and
+	// gets a sibling: the server keeps no token strings to hand the successor
+	// out again, and a sibling leaves each racer holding a token of its own.
+	if active {
+		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
+			return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
+		}
 	}
 	var recordedAt time.Time
 	if err = tx.QueryRow(ctx, `
@@ -168,6 +188,29 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 		return time.Time{}, fmt.Errorf("commit refresh rotation: %w", err)
 	}
 	return recordedAt, nil
+}
+
+// rotatedMomentsAgo reports whether a consumed session's successor is still
+// live and was created within refreshRetryGrace, which makes presenting the
+// consumed token a retry rather than a replay. It runs as its own statement
+// after the row lock: a concurrent rotation the lock waited on committed the
+// successor after the locking statement took its snapshot.
+func rotatedMomentsAgo(ctx context.Context, tx pgx.Tx, successor *string) (bool, error) {
+	if successor == nil {
+		return false, nil
+	}
+	var fresh bool
+	err := tx.QueryRow(ctx, `
+		SELECT revoked_at IS NULL AND expires_at > NOW() AND created_at > NOW() - make_interval(secs => $2)
+		FROM auth_sessions WHERE jti = $1
+	`, *successor, refreshRetryGrace.Seconds()).Scan(&fresh)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("check refresh successor: %w", err)
+	}
+	return fresh, nil
 }
 
 func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID) error {
@@ -247,7 +290,9 @@ func (s *Service) GenerateTokenPair(userID string, roles []string) (access, refr
 }
 
 // RotateRefreshToken atomically consumes a refresh session and creates its
-// replacement. Exactly one concurrent caller can win.
+// replacement. Presenting the token a rotation consumed within
+// refreshRetryGrace yields a sibling session; any other reuse revokes the
+// whole family.
 func (s *Service) RotateRefreshToken(token string) (access, refresh string, err error) {
 	claims, err := s.parse(token, TokenTypeRefresh)
 	if err != nil || s.sessions == nil {
@@ -385,6 +430,12 @@ func (s *Service) RevokeUserSessions(userID uuid.UUID) error {
 
 func (s *Service) ParseAccessToken(token string) (*Claims, error) {
 	return s.parse(token, TokenTypeAccess)
+}
+
+// ParseRefreshToken checks a refresh token's signature and lifetime without
+// consulting the session store.
+func (s *Service) ParseRefreshToken(token string) (*Claims, error) {
+	return s.parse(token, TokenTypeRefresh)
 }
 
 func (s *Service) accessTokenLifetime() time.Duration {

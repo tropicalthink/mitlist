@@ -397,24 +397,27 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	credential := refreshCredential(r, req.RefreshToken)
-	claims, err := h.jwtService.ValidateRefreshToken(credential)
+	// The rotation alone decides whether the token refreshes: under the
+	// session's row lock it tells a retry from a replay and revokes the family
+	// on a replay, which a check in front of it would answer 401 first.
+	access, refresh, err := h.jwtService.RotateRefreshToken(refreshCredential(r, req.RefreshToken))
+	if err != nil {
+		respondRefreshError(w, err)
+		return
+	}
+	claims, err := h.jwtService.ParseRefreshToken(refresh)
 	if err != nil {
 		respondRefreshError(w, err)
 		return
 	}
 	// A locked guest may return only by presenting a still-valid refresh
-	// session. Normal inactive accounts are not reactivated here.
+	// session, which the rotation just proved. Normal inactive accounts are
+	// not reactivated here.
 	if userID, parseErr := uuid.Parse(claims.Subject); parseErr == nil {
 		if err := h.userService.ReactivateGuestForRefresh(r.Context(), userID); err != nil {
 			respondRefreshError(w, err)
 			return
 		}
-	}
-	access, refresh, err := h.jwtService.RotateRefreshToken(credential)
-	if err != nil {
-		respondRefreshError(w, err)
-		return
 	}
 	tokenResponse(w, r, http.StatusOK, nil, access, refresh)
 }
