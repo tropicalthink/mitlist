@@ -68,3 +68,34 @@ func TestSharesSplitRoundsLikeAnEqualSplit(t *testing.T) {
 	assert.Equal(t, map[uuid.UUID]int64{h.admin.ID: 67, h.member.ID: 33}, splitMathAmounts(t, router, tok, twoToOne.ID),
 		"2:1 of 1.00 is 0.6667/0.3333, so 0.67/0.33")
 }
+
+// Changing an expense's amount keeps everyone's share of it: an equal split
+// stays equal, an amount too small to give everyone a cent is refused, and
+// going back to the old amount gives back the old splits.
+func TestChangingAnExpenseAmountKeepsEachShare(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	tok := generateTestToken(h.admin.ID)
+	people := []uuid.UUID{h.admin.ID, h.member.ID, h.other.ID}
+	exp := splitMathCreate(t, router, tok, h, map[string]any{"amount": 10000, "split_user_ids": people})
+	original := splitMathAmounts(t, router, tok, exp.ID)
+	path := "/api/v1/expenses/" + exp.ID.String()
+
+	rec := execRequest(t, router, "PATCH", path, map[string]any{"amount": 20000}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	doubled := splitMathAmounts(t, router, tok, exp.ID)
+	var sum int64
+	for _, p := range people {
+		assert.Contains(t, []int64{6666, 6667}, doubled[p], "200.00 three ways is 66.67/66.67/66.66, got %v", doubled)
+		sum += doubled[p]
+	}
+	assert.Equal(t, int64(20000), sum)
+
+	rec = execRequest(t, router, "PATCH", path, map[string]any{"amount": 1}, tok)
+	requireStatus(t, rec, http.StatusBadRequest)
+	assert.Equal(t, doubled, splitMathAmounts(t, router, tok, exp.ID), "a refused change leaves the splits alone")
+
+	rec = execRequest(t, router, "PATCH", path, map[string]any{"amount": 10000}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	assert.Equal(t, original, splitMathAmounts(t, router, tok, exp.ID), "back to 100.00 gives back the original splits")
+}

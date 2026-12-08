@@ -189,6 +189,39 @@
         "00000000-0000-0000-0000-00000000000a": 501,
         "00000000-0000-0000-0000-00000000000b": 500
       }
+    },
+    {
+      "name": "equal 0.02 three ways is refused: someone would owe nothing",
+      "total": 2,
+      "mode": "equal",
+      "inputs": [
+        {
+          "user_id": "00000000-0000-0000-0000-00000000000a"
+        },
+        {
+          "user_id": "00000000-0000-0000-0000-00000000000b"
+        },
+        {
+          "user_id": "00000000-0000-0000-0000-00000000000c"
+        }
+      ],
+      "refused": true
+    },
+    {
+      "name": "shares 1:1000 of 1.00 is refused: the one share rounds to nothing",
+      "total": 100,
+      "mode": "shares",
+      "inputs": [
+        {
+          "user_id": "00000000-0000-0000-0000-00000000000a",
+          "shares": 1
+        },
+        {
+          "user_id": "00000000-0000-0000-0000-00000000000b",
+          "shares": 1000
+        }
+      ],
+      "refused": true
     }
   ]
 }
