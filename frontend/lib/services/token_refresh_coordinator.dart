@@ -71,10 +71,12 @@ class TokenRefreshCoordinator {
     _createRefreshDio(),
   );
 
+  /// The server is read per request, not at launch: the login screen can
+  /// switch servers, and a session must be refreshed by the one that issued
+  /// it.
   static Dio _createRefreshDio() {
     final dio = Dio(
       BaseOptions(
-        baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}',
         connectTimeout: ApiConfig.connectTimeout,
         receiveTimeout: ApiConfig.requestTimeout,
         sendTimeout: ApiConfig.requestTimeout,
@@ -86,6 +88,10 @@ class TokenRefreshCoordinator {
       ),
     );
     configureDioForPlatform(dio);
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      options.baseUrl = '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}';
+      handler.next(options);
+    }));
     return dio;
   }
 
