@@ -2013,7 +2013,7 @@ void main() {
       Dio(),
       prefs,
       _MemoryTokenStore(),
-      wipeLocalData: db.clearAllUserData,
+      wipeLocalData: ({required keepQueuedWrites}) => db.clearAllUserData(),
     );
 
     // Call logout — FCM/network calls will fail, but logout must complete.

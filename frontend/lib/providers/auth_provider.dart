@@ -17,10 +17,11 @@ final authServiceProviderAsync = FutureProvider<AuthService>((ref) async {
   final db = ref.read(appDatabaseProvider);
   return await AuthService.createWithWipe(
       ref: ref,
-      // Logout is also called by non-UI entry points. Never erase a database
-      // that still contains queued writes; the account screen additionally
-      // blocks logout and asks the user to sync first.
-      wipeLocalData: () async {
+      // A session that ends with writes still queued keeps the database for
+      // the same account to send them after signing back in (the account
+      // screen also blocks logout until they sync); another account's
+      // sign-in wipes it whole first.
+      wipeLocalData: ({required bool keepQueuedWrites}) async {
         // Widgets on this device must not keep showing the household once
         // signed out. Their queue goes too: the app imports it on every
         // resume, so anything left is from a session that is over.
@@ -28,7 +29,7 @@ final authServiceProviderAsync = FutureProvider<AuthService>((ref) async {
         // The UI language is queued per account; the next sign-in reports
         // it again.
         await AccountRepository.discardQueued(db);
-        if (await db.outboxCount() != 0) return;
+        if (keepQueuedWrites && await db.outboxCount() != 0) return;
         await db.clearAllUserData();
       });
 });

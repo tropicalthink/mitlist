@@ -20,6 +20,12 @@ import 'widgets/widget_credential_provisioner.dart';
 import 'dio_platform.dart';
 import 'token_refresh_coordinator.dart';
 
+/// Wipes this device's local data: the Drift caches, queued writes, cached
+/// HTTP answers and home screen widgets. With [keepQueuedWrites], a database
+/// that still holds queued writes is kept whole, for the same account to send
+/// after signing back in.
+typedef LocalDataWipe = Future<void> Function({required bool keepQueuedWrites});
+
 /// Authentication service for managing user authentication.
 ///
 /// This service handles:
@@ -31,6 +37,10 @@ import 'token_refresh_coordinator.dart';
 /// - User profile management
 class AuthService {
   static const _installIdKey = 'mitlist_install_id';
+
+  /// Whose local data this device holds: the server and user id of the
+  /// session that wrote it. A session for anyone else wipes it first.
+  static const _localDataOwnerKey = 'local_data_owner';
   final Dio _dio;
   final Logger _logger = Logger();
   final SharedPreferences _prefs;
@@ -44,12 +54,11 @@ class AuthService {
         '$operation failed (status: ${error.response?.statusCode}, type: ${error.type})');
   }
 
-  /// Optional callback invoked during logout to wipe the local Drift database.
-  /// Wrapped in try/catch so a wipe failure never blocks token clearance.
-  final Future<void> Function()? _wipeLocalData;
+  /// Wipes the local data when a session ends or another account's starts.
+  final LocalDataWipe? _wipeLocalData;
 
   AuthService._(this._dio, this._prefs, this._tokenStore,
-      {Future<void> Function()? wipeLocalData,
+      {LocalDataWipe? wipeLocalData,
       AppCheckTokenProvider? appCheck,
       TurnstileTokenProvider? turnstile})
       : _wipeLocalData = wipeLocalData,
@@ -62,7 +71,7 @@ class AuthService {
     Dio dio,
     SharedPreferences prefs,
     TokenStore tokenStore, {
-    Future<void> Function()? wipeLocalData,
+    LocalDataWipe? wipeLocalData,
     AppCheckTokenProvider? appCheck,
     TurnstileTokenProvider? turnstile,
   }) : this._(dio, prefs, tokenStore,
@@ -82,7 +91,7 @@ class AuthService {
   /// Creates an [AuthService] wired to wipe the local Drift database on logout.
   static Future<AuthService> createWithWipe({
     Ref? ref,
-    required Future<void> Function() wipeLocalData,
+    required LocalDataWipe wipeLocalData,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final dio = resolveDio(ref);
@@ -250,11 +259,14 @@ class AuthService {
     }
   }
 
+  /// Ends this device's session locally. A database that still holds queued
+  /// writes stays, so the same person signing back in still sends them;
+  /// anyone else's sign-in wipes it first ([_claimLocalData]).
   Future<void> clearLocalSession() async {
     await _clearTokens();
     if (_wipeLocalData != null) {
       try {
-        await _wipeLocalData();
+        await _wipeLocalData(keepQueuedWrites: true);
       } catch (e) {
         if (kDebugMode) {
           _logger.e('Failed to wipe local database (${e.runtimeType})');
@@ -617,7 +629,41 @@ class AuthService {
       return false;
     }
 
+    // A session from before local data had an owner owns what it wrote.
+    if (!_prefs.containsKey(_localDataOwnerKey)) {
+      await _prefs.setString(_localDataOwnerKey, _ownerOf(token));
+    }
     return true;
+  }
+
+  /// Who the local data belongs to while [_localDataOwnerKey]'s session is
+  /// live, or belonged to when it ended.
+  String? get localDataOwner => _prefs.getString(_localDataOwnerKey);
+
+  /// The server and user a session's [accessToken] (a JWT whose subject is
+  /// the user id) belongs to.
+  static String _ownerOf(String accessToken) {
+    String? subject;
+    final parts = accessToken.split('.');
+    if (parts.length == 3) {
+      try {
+        final claims = jsonDecode(
+            utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+        if (claims is Map && claims['sub'] is String) subject = claims['sub'];
+      } catch (_) {}
+    }
+    return '${ApiConfig.baseUrl} ${subject ?? ''}';
+  }
+
+  /// Hands the local data to [owner] before their session is saved. Whatever
+  /// another account (or an unknown one) left on this device goes first,
+  /// queued writes included: they must never be shown to, or sent as,
+  /// someone else.
+  Future<void> _claimLocalData(String owner) async {
+    if (_prefs.getString(_localDataOwnerKey) == owner) return;
+    await _clearAccountPrefs();
+    await _wipeLocalData?.call(keepQueuedWrites: false);
+    await _prefs.setString(_localDataOwnerKey, owner);
   }
 
   /// Gets the stored access token.
@@ -629,6 +675,7 @@ class AuthService {
     TokenPair tokenPair, {
     required bool persistSession,
   }) async {
+    await _claimLocalData(_ownerOf(tokenPair.accessToken));
     if ((kIsWeb || !persistSession) && _tokenStore is SecureTokenStore) {
       await _tokenStore.saveEphemeral(
         accessToken: tokenPair.accessToken,
@@ -652,9 +699,14 @@ class AuthService {
   /// Clears all stored tokens, user data, and user-specific UI preferences.
   Future<void> _clearTokens() async {
     await _tokenStore.clear();
-    await _prefs.remove(ApiConfig.userDataKey);
     await _prefs.remove(ApiConfig.persistSessionKey);
     await _prefs.remove(ApiConfig.pendingOAuthKey);
+    await _clearAccountPrefs();
+  }
+
+  /// The signed-in user's profile and their UI preferences.
+  Future<void> _clearAccountPrefs() async {
+    await _prefs.remove(ApiConfig.userDataKey);
     // The quick start's per-household state and the old global dismiss
     // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
     for (final key in _prefs.getKeys()) {
