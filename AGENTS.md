@@ -281,8 +281,9 @@ showAppDialog<bool>(
 | 000080 | `users.email_unproven`: password account created verified on a server with no email provider; never linked to an OAuth identity by email until an emailed code proves the address |
 | 000081 | `store_aisles.store_key` (a shipped store layout's slug) and a unique index that treats a missing store as one value, so aisle feedback updates in place; dedupes the NULL-store rows that piled up |
 | 000082 | Shared calendars: `calendar_connections`, `external_calendars`, `external_calendar_shares`, `external_events`, `external_event_overrides` |
+| 000083 | Email claims: a sign-up or guest conversion is a row in `email_verification_tokens` carrying its own email and password hash; the account is created (or the guest upgraded) only when that claim's code is proven, so an address belongs to whoever proves it (plans/049) |
 
-Latest migration: `000082_external_calendars`.
+Latest migration: `000083_email_claims`.
 
 ## Key API Endpoints Added
 
@@ -293,6 +294,7 @@ Latest migration: `000082_external_calendars`.
 | `GET` | (via pinwall) `ListPostsByGroupAndRemindAtRange` | Pinwall reminders in calendar |
 | `POST` | `/testing/signups` (Staffroom/reqtrack, not this API) | Public Turnstile-attested mobile-beta signups; see the staffroom repo's `apps/api` |
 | `POST`/`DELETE` | `/auth/widget-credential` | Home screen widgets — issue/revoke this install's widget credential (session auth only) |
+| `POST` | `/auth/oauth-link/complete` | Guest → Google/Apple upgrade (plans/049): the provider callback only returns a link handoff; the guest's own signed-in app completes the link. The app sends `app_state` with every OAuth start and accepts only a callback carrying it back, so deploy the server before an app release that has this |
 | `GET` | `/widget/snapshot` | Home screen widgets — households, open list items, due chores, tonight's meal, balance (plans/047) |
 | `PUT` | `/widget/push-token` | Home screen widgets — an iOS widget extension registers its WidgetKit push token (widget credential only) |
 | `GET` | `/invites/{code}/preview` | Signed-out invite preview (plans/048 stage 7): `household_name`, `inviter_name` (first name, omitted if unknown or gone), `member_count`, `status`; no ids or emails; public, 20/min per IP |
