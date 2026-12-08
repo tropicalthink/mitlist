@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -171,6 +172,10 @@ type registerReq struct {
 type loginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	// RememberMe keeps a web session's refresh cookie across browser
+	// restarts. Apps that do not send it get a cookie that ends with the
+	// browser, as before.
+	RememberMe bool `json:"remember_me"`
 }
 
 type refreshReq struct {
@@ -232,7 +237,9 @@ const refreshCookieName = "mitlist_refresh"
 
 func isWebClient(r *http.Request) bool { return r.Header.Get("X-Mitlist-Client") == "web" }
 
-func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh string) {
+// setBrowserRefreshCookie sets the web refresh cookie. A zero until makes it
+// a session cookie that ends with the browser; otherwise it lasts until then.
+func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh string, until time.Time) {
 	if !isWebClient(r) {
 		return
 	}
@@ -241,10 +248,25 @@ func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh str
 	if secure {
 		sameSite = http.SameSiteNoneMode
 	}
-	http.SetCookie(w, &http.Cookie{
+	cookie := &http.Cookie{
 		Name: refreshCookieName, Value: refresh, Path: "/", HttpOnly: true,
 		Secure: secure, SameSite: sameSite,
-	})
+	}
+	if !until.IsZero() {
+		cookie.Expires = until
+		cookie.MaxAge = int(time.Until(until).Seconds())
+	}
+	http.SetCookie(w, cookie)
+}
+
+// rememberedUntil is when the web cookie for a refresh token expires: the
+// token's own expiry if it carries Remember me, else zero (a session cookie).
+func (h *AuthHandler) rememberedUntil(refresh string) time.Time {
+	claims, err := h.jwtService.ParseRefreshToken(refresh)
+	if err != nil || !claims.Remember || claims.ExpiresAt == nil {
+		return time.Time{}
+	}
+	return claims.ExpiresAt.Time
 }
 
 func clearBrowserRefreshCookie(w http.ResponseWriter, r *http.Request) {
@@ -277,7 +299,13 @@ func refreshCredential(r *http.Request, bodyToken string) string {
 }
 
 func tokenResponse(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string) {
-	setBrowserRefreshCookie(w, r, refresh)
+	tokenResponseUntil(w, r, status, user, access, refresh, time.Time{})
+}
+
+// tokenResponseUntil is tokenResponse with a web refresh cookie that lasts
+// until the given time (see setBrowserRefreshCookie).
+func tokenResponseUntil(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string, until time.Time) {
+	setBrowserRefreshCookie(w, r, refresh, until)
 	if isWebClient(r) {
 		refresh = ""
 	}
@@ -387,8 +415,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if req.RememberMe {
+		if refresh, err = h.jwtService.RememberRefreshToken(refresh); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	tokenResponseUntil(w, r, http.StatusOK, user, access, refresh, h.rememberedUntil(refresh))
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
@@ -419,7 +453,7 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	tokenResponse(w, r, http.StatusOK, nil, access, refresh)
+	tokenResponseUntil(w, r, http.StatusOK, nil, access, refresh, h.rememberedUntil(refresh))
 }
 
 // respondRefreshError answers 401 only when the session itself is over: the

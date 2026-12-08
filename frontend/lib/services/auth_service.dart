@@ -186,7 +186,13 @@ class AuthService {
     try {
       final response = await _dio.post(
         '/auth/login',
-        data: request.toJson(),
+        data: {
+          ...request.toJson(),
+          // Only a web session lives in a cookie the server sets, so only the
+          // web asks the server to remember it. An older self-hosted server
+          // answers a field it does not know with a 400.
+          if (kIsWeb) 'remember_me': rememberMe,
+        },
       );
 
       final tokenPair = TokenPair.fromJson(response.data);

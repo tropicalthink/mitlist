@@ -47,6 +47,9 @@ type Claims struct {
 	// microsecond, while iat holds whole seconds, so only this can tell a
 	// token issued just after a sign-out from one issued just before it.
 	IssuedAtMicros int64 `json:"iat_us,omitempty"`
+	// Remember marks a refresh token whose web cookie outlives the browser
+	// (Remember me at sign-in). Rotation carries it to the successor.
+	Remember bool `json:"rem,omitempty"`
 	golangjwt.RegisteredClaims
 }
 
@@ -300,6 +303,7 @@ func (s *Service) RotateRefreshToken(token string) (access, refresh string, err 
 	}
 	now := time.Now().UTC()
 	refreshClaims := s.newClaims(claims.Subject, claims.Roles, TokenTypeRefresh, now, now.Add(refreshLifetime(claims.Roles)))
+	refreshClaims.Remember = claims.Remember
 	refresh, err = s.sign(refreshClaims)
 	if err != nil {
 		return "", "", err
@@ -436,6 +440,17 @@ func (s *Service) ParseAccessToken(token string) (*Claims, error) {
 // consulting the session store.
 func (s *Service) ParseRefreshToken(token string) (*Claims, error) {
 	return s.parse(token, TokenTypeRefresh)
+}
+
+// RememberRefreshToken re-signs a refresh token with Remember set. The jti is
+// unchanged, so the token still names the same session.
+func (s *Service) RememberRefreshToken(token string) (string, error) {
+	claims, err := s.parse(token, TokenTypeRefresh)
+	if err != nil {
+		return "", err
+	}
+	claims.Remember = true
+	return s.sign(claims)
 }
 
 func (s *Service) accessTokenLifetime() time.Duration {
