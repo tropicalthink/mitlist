@@ -668,6 +668,22 @@ void _offlineGroups() {
       expect(byId['edited-by-me']!.amount, 4200);
     });
 
+    test('a refresh racing the sync keeps the expense that just synced',
+        () async {
+      final local = await repo.createExpenseOfflineFirst(_req());
+      // The GET reads the server before the queued POST lands, and the sync
+      // finishes while that response is still on its way back.
+      remote.onList = () => repo.drainOutboxOnce();
+
+      await repo.refreshGroup(groupId);
+
+      final ids = (await repo.getExpensesByGroupOnce(groupId)).map((e) => e.id);
+      expect(remote.createCalls, hasLength(1), reason: 'the server has it');
+      expect(ids, [remote.serverExpenseId],
+          reason: 'a refresh must never remove a row the server has');
+      expect(ids, isNot(contains(local.id)));
+    });
+
     test('a refresh that cannot reach the server leaves the cache alone',
         () async {
       final local = await repo.createExpenseOfflineFirst(_req());
@@ -926,6 +942,11 @@ class _OfflineFinanceService extends FakeFinanceService {
   bool deleteRecurringNotFound = false;
   Future<void> Function()? onCreate;
 
+  /// Runs once after the next [listExpenses] has read the server's rows and
+  /// before its response arrives, like a write landing while a GET is in
+  /// flight.
+  Future<void> Function()? onList;
+
   final List<String> splitCalls = [];
   final List<String> summaryCalls = [];
   final List<CreateRecurringExpenseRequest> recurringCreates = [];
@@ -956,7 +977,11 @@ class _OfflineFinanceService extends FakeFinanceService {
   Future<List<Expense>> listExpenses(String groupId,
       {int limit = 50, int offset = 0}) async {
     _check();
-    return expenses;
+    final snapshot = List<Expense>.of(expenses);
+    final hook = onList;
+    onList = null;
+    if (hook != null) await hook();
+    return snapshot;
   }
 
   @override
