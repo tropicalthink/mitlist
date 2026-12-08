@@ -17,7 +17,7 @@ what was found.
 | 2 | Household membership and access control (invites, join, leave, roles, every handler's group check) | `handlers/group.go`, `share.go`, invite preview | done 2026-12-08: 13 bugs found, all fixed with a failing test first (see below) |
 | 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
 | 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
-| 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | todo |
+| 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
 | 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | todo |
 
 ## Tier 2: daily core
@@ -87,3 +87,26 @@ Open follow-ups (not fixed):
 - `UpdateExpense` lets any member change any expense's amount; only payer reassignment needs an admin. Product decision.
 - Account deletion and guest retirement publish no `member:left` event, so other members' open apps see the roster change on refresh.
 - Paused recurring expenses send no notice.
+
+## Area 5 log: money (2026-12-08)
+
+Three hunters (server money math, the app's money client, settlements/FX/receipts) reported 18 bugs, most reproduced against Postgres or in widget tests; 2 more surfaced where the fixes met. Six fixers landed 47 commits. Backend `go test -p 1 ./...` with a database and `flutter test` green (one known load flake, `resolution_baseline_test`, passes alone); whole-frontend `dart analyze` has no warnings.
+
+Fixed:
+- Recurring expenses: a monthly rule on the 29th-31st skipped a month (Jan 31 jumped to Mar 3) and downtime dropped periods. Each missed period is now written once on the rule's own day (migration 000087 `anchor_day`), capped at the 31 most recent. Editing a rule from a stale copy moved `next_due` back and charged a period twice: an edit now moves it only forward, and the app sends it only when the start date was changed. Resuming a paused rule starts at the next period and charges none of the paused ones.
+- Changing the household currency relabelled every balance (1000 USD owed became 1000 JPY) and recurring rules in another currency were written at rate 1. The currency is fixed once money is recorded (400 on `currency`); the change is online-only in the app with a clear message; rules must use the household currency.
+- Split math: shares gave the whole rounding remainder to the highest UUID every month; changing an amount drifted splits (100 -> 0.01 -> 100 left one person owing everything); huge share weights overflowed into negative splits; a new payer left the old payer's split marked settled. One largest-remainder function on both sides, in big integers, checked against shared vectors (`contracts/splits/split_vectors_v1.json`); amounts too small to split are refused.
+- Editing an expense's currency kept rate 1, and the app's body (with `fx_rate`) got 400.
+- A debt with someone who had left could never be settled. Now it can; the receiver or an admin confirms in their place.
+- Cancelling a settlement as it was confirmed deleted the confirmed payment.
+- Deleting an expense left its receipt files stored and counted against the quota.
+- FX: the documented Frankfurter URL never returned a rate (now `/v1`, and a bad URL is logged once at start); the rate is now the expense day's, not today's; a slow lookup no longer overwrites a newer currency or a typed rate.
+- App: a member left at 0 passed the sheet, then the server refused the expense after "Expense added" (a 0 now leaves them out); a refresh during a sync wiped the just-synced expense; "Load more" skipped a server expense while one was queued; "1,200" saved 12.00 (amounts follow the device locale and ask when ambiguous).
+
+Open follow-ups (not fixed):
+- The sheet does not refuse an amount too small to split (0.02 three ways); the server's 400 then dead-letters the expense. Expense rows have no per-row "failed to save" mark (list rows do).
+- A queued edit or delete that syncs while a refresh's GET is in flight is undone until the next refresh.
+- Recurring days match in UTC; east of UTC a rule on the 29th-31st can land on the 1st locally. Needs a household time zone.
+- A currency change racing the household's first expense is not locked. The FX day cache grows until restart.
+- The API server does not exit on SIGTERM (area 19).
+- Handler tests sign in through a helper that times out under heavy load and then fail with 401; they pass alone.

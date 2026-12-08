@@ -285,8 +285,9 @@ showAppDialog<bool>(
 | 000084 | `auth_sessions.replaced_by`: the session a refresh rotation replaced this one with, so a retry of the just-rotated token within 60 s gets a sibling session instead of revoking the family (plans/049) |
 | 000085 | Ends memberships of deleted accounts and retired guests, promotes the longest-standing member in households left without an admin, and passes former members' chore turns on (plans/049) |
 | 000086 | `canonical_items` keyed by `(group_id, id)`: each household keeps its own row per canonical id (catalog ids are shared v5 UUIDs), so deleting one household no longer cascades another's aliases, aisles and pairs (plans/049) |
+| 000087 | `recurring_expenses.anchor_day`: the day of the month a monthly rule is due on, so a rule on the 31st falls on a short month's last day and returns to the 31st (plans/049) |
 
-Latest migration: `000086_grocery_canonicals_per_household`.
+Latest migration: `000087_recurring_expense_anchor_day`.
 
 ## Key API Endpoints Added
 
