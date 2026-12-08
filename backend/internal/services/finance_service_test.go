@@ -881,7 +881,7 @@ func TestFinanceService_CreateRecurringExpense(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
 
-		re := &models.RecurringExpense{GroupID: groupID, Amount: 100}
+		re := &models.RecurringExpense{GroupID: groupID, PayerID: userID, Amount: 100}
 		err := svc.CreateRecurringExpense(ctx, userID, re)
 		require.NoError(t, err)
 	})
@@ -1117,6 +1117,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}

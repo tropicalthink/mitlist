@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -96,6 +97,11 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re mo
 	}
 
 	if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, re.NextDue, nextDue); err != nil {
+		if errors.Is(err, errRecurringPartyLeft) {
+			j.log.Warn().Str("recurring_expense_id", re.ID.String()).
+				Msg("recurring expense paused: its payer or someone it splits with left the household")
+			return nil
+		}
 		return fmt.Errorf("process recurring expense: %w", err)
 	}
 
@@ -200,6 +206,12 @@ func (j *RecurringExpenseJob) nextDueFromCron(freq string, from time.Time) (time
 	return sched.Next(from), nil
 }
 
+// errRecurringPartyLeft reports a due recurring expense whose payer or split
+// user is no longer a member of its household. Writing it would leave a debt
+// to or from someone gone, so it is paused instead, where the household sees
+// it and an admin can name a current member and resume it.
+var errRecurringPartyLeft = errors.New("recurring expense names someone who left the household")
+
 type recurringExpenseRepoImpl struct {
 	db repositories.DBTX
 }
@@ -246,6 +258,36 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	parties := []uuid.UUID{expense.PayerID}
+	for _, s := range splits {
+		parties = append(parties, s.UserID)
+	}
+	var partyLeft bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM unnest($2::uuid[]) AS p(user_id)
+			WHERE NOT EXISTS (
+				SELECT 1 FROM group_memberships gm
+				WHERE gm.group_id = $1 AND gm.user_id = p.user_id
+				  AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+			)
+		)
+	`, expense.GroupID, parties).Scan(&partyLeft); err != nil {
+		return fmt.Errorf("check members: %w", err)
+	}
+	if partyLeft {
+		if _, err := tx.Exec(ctx, `
+			UPDATE recurring_expenses SET is_active = false
+			WHERE id = $1 AND is_active = true AND next_due = $2
+		`, reID, oldNextDue); err != nil {
+			return fmt.Errorf("pause recurring expense: %w", err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return fmt.Errorf("commit tx: %w", err)
+		}
+		return errRecurringPartyLeft
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at)

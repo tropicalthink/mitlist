@@ -79,14 +79,8 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
 		return err
 	}
-	// Only allow setting a different payer if the user is an admin.
-	if expense.PayerID != userID {
-		if err := s.requireAdmin(ctx, expense.GroupID, userID); err != nil {
-			return &api.ValidationError{Message: "payer must be the current user or you must be an admin"}
-		}
-	}
-	if err := s.requireMember(ctx, expense.GroupID, expense.PayerID); err != nil {
-		return &api.ValidationError{Message: "payer must be a member of this group"}
+	if err := s.checkPayer(ctx, expense.GroupID, userID, expense.PayerID); err != nil {
+		return err
 	}
 	if expense.Amount <= 0 {
 		return api.ErrValidation
@@ -129,6 +123,20 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 		}
 		_ = s.dispatcher.DispatchToGroup(ctx, expense.GroupID, userID, models.NotificationTypeExpenseCreated,
 			"Expense added", actorName+" added "+expense.Description+" in "+householdName+".", notifPayload)
+	}
+	return nil
+}
+
+// checkPayer applies the payer rule of one-off and recurring expenses alike:
+// a member pays their own, and an admin may name another member.
+func (s *FinanceService) checkPayer(ctx context.Context, groupID, userID, payerID uuid.UUID) error {
+	if payerID != userID {
+		if err := s.requireAdmin(ctx, groupID, userID); err != nil {
+			return &api.ValidationError{Message: "payer must be the current user or you must be an admin"}
+		}
+	}
+	if err := s.requireMember(ctx, groupID, payerID); err != nil {
+		return &api.ValidationError{Message: "payer must be a member of this group"}
 	}
 	return nil
 }
@@ -720,6 +728,9 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.requireMember(ctx, re.GroupID, userID); err != nil {
 		return err
 	}
+	if err := s.checkPayer(ctx, re.GroupID, userID, re.PayerID); err != nil {
+		return err
+	}
 	if re.Amount <= 0 {
 		return api.ErrValidation
 	}
@@ -771,10 +782,9 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 	if re.Amount <= 0 {
 		return api.ErrValidation
 	}
-	// Only allow reassigning the payer if the user is an admin.
-	if re.PayerID != existing.PayerID && re.PayerID != userID {
-		if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
-			return &api.ValidationError{Message: "payer must be the current user or you must be an admin"}
+	if re.PayerID != existing.PayerID {
+		if err := s.checkPayer(ctx, existing.GroupID, userID, re.PayerID); err != nil {
+			return err
 		}
 	}
 	re.GroupID = existing.GroupID
