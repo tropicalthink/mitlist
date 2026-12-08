@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -522,7 +523,12 @@ func (r *FinanceRepo) ListRecurringExpensesByDateRange(ctx context.Context, grou
 	return result, nil
 }
 
-// UpdateRecurringExpense updates an existing recurring expense.
+// UpdateRecurringExpense updates an existing recurring expense. next_due
+// changes only to a time still to come: the job charges a period once
+// next_due has passed and then moves it on, so an earlier next_due (the app
+// sends the one from the copy it opened on every edit) would charge that
+// period again. Comparing in the statement keeps a charge that lands between
+// the caller's read and this write. re.NextDue is set to the stored value.
 func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error {
 	if re.SplitMode == "" {
 		re.SplitMode = "payer_only"
@@ -535,18 +541,18 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	cmd, err := r.pool.Exec(ctx, `
+	err = r.pool.QueryRow(ctx, `
 		UPDATE recurring_expenses
-		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6, next_due = $7, is_active = $8, split_mode = $9, split_inputs = $10::jsonb
+		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
+		    next_due = CASE WHEN $7::timestamptz > NOW() THEN $7::timestamptz ELSE next_due END,
+		    is_active = $8, split_mode = $9, split_inputs = $10::jsonb
 		WHERE id = $11
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.SplitMode, splitInputsJSON, re.ID)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
+		RETURNING next_due
+	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.SplitMode, splitInputsJSON, re.ID).Scan(&re.NextDue)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
 	}
-	return nil
+	return err
 }
 
 // DeleteRecurringExpense removes a recurring expense by ID.

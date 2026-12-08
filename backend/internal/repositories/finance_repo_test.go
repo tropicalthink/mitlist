@@ -422,9 +422,9 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE recurring_expenses SET").
+	mock.ExpectQuery("UPDATE recurring_expenses SET").
 		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"next_due"}).AddRow(fixedTime()))
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
@@ -437,9 +437,9 @@ func TestFinanceRepo_UpdateRecurringExpense_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE recurring_expenses SET").
+	mock.ExpectQuery("UPDATE recurring_expenses SET").
 		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+		WillReturnRows(pgxmock.NewRows([]string{"next_due"}))
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
