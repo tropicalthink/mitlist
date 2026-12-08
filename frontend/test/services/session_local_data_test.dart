@@ -60,6 +60,15 @@ class _Server implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path.endsWith('/auth/change-password')) {
+      return ResponseBody.fromString(
+        jsonEncode({'access_token': _jwt('alice'), 'refresh_token': 'r2'}),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (options.path.endsWith('/auth/login')) {
       final email = (options.data as Map)['email'] as String;
       final userId = email.split('@').first;
@@ -251,6 +260,28 @@ void main() {
     await auth.clearLocalSession();
 
     await _signIn(auth, 'alice');
+
+    expect(await _householdsShown(db, const []), ['gA']);
+    expect(await db.outboxCount(), 1);
+  });
+
+  test(
+      'a session signed in before local data had an owner keeps its queued '
+      'writes when it saves new tokens', () async {
+    // Signed in by an older build: tokens and data, no owner recorded.
+    SharedPreferences.setMockInitialValues({'persist_session': true});
+    FlutterSecureStorage.setMockInitialValues({
+      'access_token': _jwt('alice'),
+      'refresh_token': 'r1',
+    });
+    final db = _memoryDb();
+    addTearDown(db.close);
+    await _useAppAsA(db);
+
+    final auth = await _launch(db);
+    expect(await auth.bootstrapSession(), isTrue);
+    await auth.changePassword(const ChangePasswordRequest(
+        oldPassword: 'old', newPassword: 'Correct-horse-battery-9'));
 
     expect(await _householdsShown(db, const []), ['gA']);
     expect(await db.outboxCount(), 1);
