@@ -100,6 +100,8 @@ type GroupRepo interface {
 	// EndMembership retires a membership, keeping the row for history.
 	EndMembership(ctx context.Context, id uuid.UUID) error
 	CreateInvite(ctx context.Context, invite *models.GroupInvite) error
+	// ExpireInvites ends every invite code of a household that still works.
+	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
 	CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error
 	GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error)

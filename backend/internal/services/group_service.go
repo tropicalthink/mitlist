@@ -536,6 +536,11 @@ func (s *GroupService) UpdateMemberRole(ctx context.Context, userID, groupID, ta
 // never ends up without one. The membership is retired, not deleted, so the
 // person's expenses, chores and posts keep their name and balances still add
 // up; accepting a new invite reactivates it.
+//
+// Removal also expires every invite code the household has out, since any of
+// them (one the person minted themselves, or one still in their messages)
+// would let them straight back in. Members mint a fresh code to invite anyone
+// after that.
 func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, targetUserID uuid.UUID) error {
 	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
@@ -560,7 +565,10 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 				return &api.ValidationError{Message: "cannot remove the last admin"}
 			}
 		}
-		return repo.EndMembership(ctx, membership.ID)
+		if err := repo.EndMembership(ctx, membership.ID); err != nil {
+			return err
+		}
+		return repo.ExpireInvites(ctx, groupID)
 	})
 	if err == nil {
 		s.syncMemberOrders(ctx, groupID)

@@ -89,6 +89,11 @@ func (m *MockGroupRepo) EndMembership(ctx context.Context, id uuid.UUID) error {
 	return args.Error(0)
 }
 
+func (m *MockGroupRepo) ExpireInvites(ctx context.Context, groupID uuid.UUID) error {
+	args := m.Called(ctx, groupID)
+	return args.Error(0)
+}
+
 func (m *MockGroupRepo) CreateInvite(ctx context.Context, invite *models.GroupInvite) error {
 	args := m.Called(ctx, invite)
 	return args.Error(0)

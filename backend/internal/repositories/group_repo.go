@@ -273,6 +273,14 @@ func (r *GroupRepository) CreateInvite(ctx context.Context, invite *models.Group
 	return err
 }
 
+// ExpireInvites ends every invite code of the household that still works.
+// The codes stay, so a preview of one still names the household and says it
+// has expired.
+func (r *GroupRepository) ExpireInvites(ctx context.Context, groupID uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `UPDATE group_invites SET expires_at = now() WHERE group_id = $1 AND expires_at > now()`, groupID)
+	return err
+}
+
 // GetInviteByCode retrieves an invite by its code.
 func (r *GroupRepository) GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error) {
 	query := `

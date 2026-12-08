@@ -573,6 +573,7 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
 		require.NoError(t, err)
@@ -587,6 +588,7 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
 		require.NoError(t, err)
@@ -803,6 +805,7 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, founder, groupID, flatmate)
 		require.NoError(t, err)
@@ -923,6 +926,7 @@ func TestGroupService_EndingAMembershipRefreshesSharedCalendars(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{ID: uuid.New(), Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		require.NoError(t, svc.RemoveMember(ctx, adminID, groupID, userID))
 		calendarEvent(t, *seen, userID)
