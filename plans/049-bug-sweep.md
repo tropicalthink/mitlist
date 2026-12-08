@@ -14,7 +14,7 @@ what was found.
 | # | Area | Where | Status |
 |---|------|-------|--------|
 | 1 | Auth and sessions (sign-up, login, OAuth, refresh tokens, email verification, account deletion) | `backend/.../handlers/auth.go`, `oauth.go`, `screens/auth/` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
-| 2 | Household membership and access control (invites, join, leave, roles, every handler's group check) | `handlers/group.go`, `share.go`, invite preview | todo |
+| 2 | Household membership and access control (invites, join, leave, roles, every handler's group check) | `handlers/group.go`, `share.go`, invite preview | done 2026-12-08: 13 bugs found, all fixed with a failing test first (see below) |
 | 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
 | 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
 | 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | todo |
@@ -64,3 +64,26 @@ Open follow-ups (not fixed):
 - On web, a session restored from the cookie does not record the local-data owner; its first token save (a password change) wipes its own queued writes once.
 - Web Remember me applies to password login only, not OAuth, register or verify.
 - Deploy order: the server must ship before an app build with the OAuth `app_state` check, or app sign-in with Google/Apple fails against the old server.
+
+## Area 2 log: household membership and access control (2026-12-08)
+
+Three hunters (household lifecycle, access checks across two halves of the handlers) reported 13 bugs, all reproduced against Postgres; fixers found 2 more. Five fixes landed (41 commits). Backend suite with a database and `flutter test` (1545 pass) green; whole-frontend `dart analyze` has no warnings.
+
+Fixed:
+- A credential scoped to one household reached every household of its owner (read, change, delete) by naming its own household in the header. The credential's households now narrow membership where it is decided (`repositories.WithGroupScope`), so new routes are covered.
+- Any member could add splits of any amount, negative too, for anyone, including non-members, corrupting balances; recurring expenses skipped the payer rules. Split writes now need the payer or an admin and keep the expense whole.
+- The recurring-expense job never wrote an expense (it updated a column that does not exist). On the first run after deploy each overdue recurring expense writes one expense dated that day.
+- A removed member rejoined with an old invite code: removal now expires the household's codes.
+- A deleted account or retired guest stayed an active member; a sole admin deleting their account left the household with no usable admin. Memberships end, the longest-standing member is promoted, chore turns pass on (migration 000085 repairs existing data).
+- The creator could not leave without deleting the household: "Leave household" in household settings.
+- A removed member's live stream ran on up to about 100 s, and sign-out never closed one: streams end at removal at once and at revocation within 25 s.
+- The activity feed showed titles of private and other-household recipes; cookbooks kept recipes their reader can no longer open; a private planned recipe blocked other members and leaked its title in notifications and the calendar.
+- Deleting one household wiped other households' grocery aliases, aisles and pairs (migration 000086 gives each household its own canonical rows).
+
+Open follow-ups (not fixed):
+- The widget snapshot names tonight's meal with no reader check (widgets area, passed to the teammate in Heed T-9); the weekly summary still counts recipes through the author's membership (counts only).
+- Any member can remove any other member, including a non-last admin. Documented as intended; a product decision.
+- A credential with `groups:write` can join a household by invite code or create one (it still cannot read it).
+- `UpdateExpense` lets any member change any expense's amount; only payer reassignment needs an admin. Product decision.
+- Account deletion and guest retirement publish no `member:left` event, so other members' open apps see the roster change on refresh.
+- Paused recurring expenses send no notice.

@@ -283,8 +283,10 @@ showAppDialog<bool>(
 | 000082 | Shared calendars: `calendar_connections`, `external_calendars`, `external_calendar_shares`, `external_events`, `external_event_overrides` |
 | 000083 | Email claims: a sign-up or guest conversion is a row in `email_verification_tokens` carrying its own email and password hash; the account is created (or the guest upgraded) only when that claim's code is proven, so an address belongs to whoever proves it (plans/049) |
 | 000084 | `auth_sessions.replaced_by`: the session a refresh rotation replaced this one with, so a retry of the just-rotated token within 60 s gets a sibling session instead of revoking the family (plans/049) |
+| 000085 | Ends memberships of deleted accounts and retired guests, promotes the longest-standing member in households left without an admin, and passes former members' chore turns on (plans/049) |
+| 000086 | `canonical_items` keyed by `(group_id, id)`: each household keeps its own row per canonical id (catalog ids are shared v5 UUIDs), so deleting one household no longer cascades another's aliases, aisles and pairs (plans/049) |
 
-Latest migration: `000084_auth_session_successor`.
+Latest migration: `000086_grocery_canonicals_per_household`.
 
 ## Key API Endpoints Added
 
