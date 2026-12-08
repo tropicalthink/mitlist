@@ -262,11 +262,13 @@ class AuthService {
   /// Ends this device's session locally. A database that still holds queued
   /// writes stays, so the same person signing back in still sends them;
   /// anyone else's sign-in wipes it first ([_claimLocalData]).
-  Future<void> clearLocalSession() async {
+  Future<void> clearLocalSession() => _endSession(keepQueuedWrites: true);
+
+  Future<void> _endSession({required bool keepQueuedWrites}) async {
     await _clearTokens();
     if (_wipeLocalData != null) {
       try {
-        await _wipeLocalData(keepQueuedWrites: true);
+        await _wipeLocalData(keepQueuedWrites: keepQueuedWrites);
       } catch (e) {
         if (kDebugMode) {
           _logger.e('Failed to wipe local database (${e.runtimeType})');
@@ -529,11 +531,13 @@ class AuthService {
   Future<void> deleteMe() async {
     try {
       await _dio.delete('/auth/me');
-      await _clearTokens();
     } on DioException catch (e) {
       _logFailure('Delete user', e);
       throw apiException(e);
     }
+    // Everything signing out clears; queued writes too, since the account
+    // they were for is gone.
+    await _endSession(keepQueuedWrites: false);
   }
 
   /// Changes the current user's password.
