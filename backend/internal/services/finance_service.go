@@ -306,7 +306,10 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 	if err != nil {
 		return err
 	}
-	rescaled := rescaleSplits(existingSplits, existing.BaseAmount, expense.BaseAmount)
+	rescaled, err := rescaleSplits(existingSplits, expense.BaseAmount)
+	if err != nil {
+		return err
+	}
 	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, rescaled); err != nil {
 		return err
 	}
@@ -314,32 +317,47 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 	return nil
 }
 
-// rescaleSplits proportionally rescales splits from oldTotal to newTotal,
-// preserving each split's share and guaranteeing the new amounts sum to
-// newTotal. is_settled and user are preserved. Safe when oldTotal == 0.
-func rescaleSplits(splits []models.Split, oldTotal, newTotal int64) []models.Split {
-	out := make([]models.Split, len(splits))
-	copy(out, splits)
+// rescaleSplits divides newTotal between the people the splits name, each in
+// proportion to their split, the way buildSplits divides a new expense. The
+// mode and weights a split was made with are not stored, so the current
+// amounts stand in for them, except that splits no more than a cent apart are
+// an equal split and divide like one: that keeps an equal split equal and
+// makes a change of amount and back return the original splits. A split that
+// owes nothing stays out. is_settled and user are preserved.
+func rescaleSplits(splits []models.Split, newTotal int64) ([]models.Split, error) {
+	out := make([]models.Split, 0, len(splits))
+	for _, sp := range splits {
+		if sp.Amount > 0 {
+			out = append(out, sp)
+		}
+	}
 	if len(out) == 0 {
-		return out
+		return out, nil
 	}
-	var assigned int64
-	largest := 0
-	for i := range out {
-		var amt int64
-		if oldTotal > 0 {
-			amt = int64(math.Round(float64(out[i].Amount) * float64(newTotal) / float64(oldTotal)))
-		} else {
-			amt = newTotal / int64(len(out))
+	sort.Slice(out, func(i, j int) bool { return out[i].UserID.String() < out[j].UserID.String() })
+	lo, hi := out[0].Amount, out[0].Amount
+	for _, sp := range out {
+		if sp.Amount < lo {
+			lo = sp.Amount
 		}
-		out[i].Amount = amt
-		assigned += amt
-		if out[i].Amount > out[largest].Amount {
-			largest = i
+		if sp.Amount > hi {
+			hi = sp.Amount
 		}
 	}
-	out[largest].Amount += newTotal - assigned
-	return out
+	weights := make([]int64, len(out))
+	for i, sp := range out {
+		weights[i] = sp.Amount
+		if hi-lo <= 1 {
+			weights[i] = 1
+		}
+	}
+	for i, amount := range apportion(newTotal, weights) {
+		if amount <= 0 {
+			return nil, errTooSmallToSplit
+		}
+		out[i].Amount = amount
+	}
+	return out, nil
 }
 
 // DeleteExpense removes an expense (admin only), and with it the receipts no
@@ -1059,6 +1077,10 @@ func suggestReimbursements(balances []models.BalanceEntry) []models.Reimbursemen
 	return reimbursements
 }
 
+// errTooSmallToSplit refuses a split that would leave someone owing nothing:
+// fewer cents than people, or a weight too small to earn a cent.
+var errTooSmallToSplit = &api.ValidationError{Message: "the amount is too small to split between these people"}
+
 func buildSplits(total int64, payerID uuid.UUID, splitMode string, inputs []ExpenseSplitInput) ([]models.Split, error) {
 	if len(inputs) == 0 {
 		return nil, nil
@@ -1131,6 +1153,9 @@ func buildSplits(total int64, payerID uuid.UUID, splitMode string, inputs []Expe
 
 	splits := make([]models.Split, 0, len(inputs))
 	for i, input := range inputs {
+		if amounts[i] <= 0 {
+			return nil, errTooSmallToSplit
+		}
 		split := models.Split{UserID: input.UserID, Amount: amounts[i]}
 		if input.UserID == payerID {
 			split.IsSettled = true

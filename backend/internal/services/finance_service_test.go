@@ -523,23 +523,12 @@ func TestBuildSplitsEqualMode(t *testing.T) {
 		assert.Equal(t, int64(100), total)
 	})
 
-	t.Run("1/2 — one participant gets 0 cent (finding: zero split produced)", func(t *testing.T) {
-		splits, err := buildSplits(1, payerID, "equal", []ExpenseSplitInput{
+	t.Run("1/2 is refused: nobody owes a zero split", func(t *testing.T) {
+		_, err := buildSplits(1, payerID, "equal", []ExpenseSplitInput{
 			{UserID: payerID},
 			{UserID: secondID},
 		})
-		require.NoError(t, err)
-		require.Len(t, splits, 2)
-		var total int64
-		for _, s := range splits {
-			total += s.Amount
-		}
-		assert.Equal(t, int64(1), total, "amounts must sum to 1")
-		// One split will be 0. Record this as a known behavior (not necessarily a bug,
-		// but callers should filter zero-amount splits before display).
-		amounts := []int64{splits[0].Amount, splits[1].Amount}
-		assert.Contains(t, amounts, int64(0), "a zero-amount split is produced for 1/2")
-		assert.Contains(t, amounts, int64(1))
+		require.Error(t, err)
 	})
 
 	t.Run("single participant gets 100%", func(t *testing.T) {
@@ -1323,23 +1312,9 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 }
 
 func TestRescaleSplits(t *testing.T) {
-	t.Run("oldTotal zero distributes newTotal evenly with exact sum", func(t *testing.T) {
-		splits := []models.Split{
-			{UserID: uuid.New(), Amount: 0},
-			{UserID: uuid.New(), Amount: 0},
-			{UserID: uuid.New(), Amount: 0},
-		}
-		out := rescaleSplits(splits, 0, 100)
-		require.Len(t, out, 3)
-		var sum int64
-		for _, s := range out {
-			sum += s.Amount
-		}
-		assert.Equal(t, int64(100), sum)
-	})
-
 	t.Run("empty splits returns empty", func(t *testing.T) {
-		out := rescaleSplits(nil, 100, 200)
+		out, err := rescaleSplits(nil, 200)
+		require.NoError(t, err)
 		assert.Empty(t, out)
 	})
 }

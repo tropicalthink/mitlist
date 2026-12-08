@@ -362,6 +362,7 @@ class FinanceRepository {
       default:
         amounts = _apportion(total, List.filled(inputs.length, 1));
     }
+    if (amounts.any((a) => a <= 0)) return const [];
 
     return [
       for (var i = 0; i < inputs.length; i++)
