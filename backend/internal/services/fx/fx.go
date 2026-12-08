@@ -27,12 +27,14 @@ var validCurrency = regexp.MustCompile(`^[A-Z]{3}$`)
 // failed (unreachable, refused, unreadable), and is nil when the response
 // simply carried no rate for the pair.
 type Provider interface {
-	FetchRate(ctx context.Context, from, to string) (float64, bool, error)
+	// FetchRate returns the rate on day (YYYY-MM-DD), or the latest rate
+	// when day is empty.
+	FetchRate(ctx context.Context, from, to, day string) (float64, bool, error)
 }
 
 // frankfurterProvider fetches from a Frankfurter-compatible endpoint
 // (https://api.frankfurter.dev/v1 or a compatible self-hosted mirror). The
-// base URL is the one /latest hangs off.
+// base URL is the one /latest and /YYYY-MM-DD hang off.
 type frankfurterProvider struct {
 	baseURL string
 	apiKey  string
@@ -57,9 +59,12 @@ func NewFrankfurterProvider(baseURL, apiKey string) Provider {
 	}
 }
 
-// FetchRate fetches the current exchange rate from → to.
-func (p *frankfurterProvider) FetchRate(ctx context.Context, from, to string) (float64, bool, error) {
-	url := fmt.Sprintf("%s/latest?from=%s&to=%s", p.baseURL, from, to)
+// FetchRate fetches the exchange rate from → to on day, or the latest one.
+func (p *frankfurterProvider) FetchRate(ctx context.Context, from, to, day string) (float64, bool, error) {
+	if day == "" {
+		day = "latest"
+	}
+	url := fmt.Sprintf("%s/%s?from=%s&to=%s", p.baseURL, day, from, to)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return 0, false, err
@@ -123,7 +128,7 @@ func (s *RateService) CheckProvider(ctx context.Context) error {
 	if !s.enabled {
 		return nil
 	}
-	_, available, err := s.provider.FetchRate(ctx, "EUR", "USD")
+	_, available, err := s.provider.FetchRate(ctx, "EUR", "USD", "")
 	if err != nil {
 		return err
 	}
@@ -133,11 +138,12 @@ func (s *RateService) CheckProvider(ctx context.Context) error {
 	return nil
 }
 
-// GetRate returns the exchange rate from → to.
+// GetRate returns the exchange rate from → to on the UTC day of on; a day
+// after today reads today's rate.
 // Returns (rate, true, nil) on a hit, (0, false, nil) when unavailable or
 // disabled, and (0, false, err) only for non-recoverable provider errors
 // (callers must still degrade gracefully).
-func (s *RateService) GetRate(ctx context.Context, from, to string) (float64, bool, error) {
+func (s *RateService) GetRate(ctx context.Context, from, to string, on time.Time) (float64, bool, error) {
 	// Feature disabled — no outbound call ever.
 	if !s.enabled {
 		return 0, false, nil
@@ -154,8 +160,12 @@ func (s *RateService) GetRate(ctx context.Context, from, to string) (float64, bo
 	}
 
 	// Daily cache key: fx:rate:<FROM>:<TO>:<YYYY-MM-DD>
-	today := time.Now().UTC().Format("2006-01-02")
-	cacheKey := fmt.Sprintf("fx:rate:%s:%s:%s", from, to, today)
+	day := on.UTC().Format(time.DateOnly)
+	asked := day
+	if today := time.Now().UTC().Format(time.DateOnly); day >= today {
+		day, asked = today, ""
+	}
+	cacheKey := fmt.Sprintf("fx:rate:%s:%s:%s", from, to, day)
 
 	s.mu.RLock()
 	cached, ok := s.cache[cacheKey]
@@ -165,7 +175,7 @@ func (s *RateService) GetRate(ctx context.Context, from, to string) (float64, bo
 	}
 
 	// Provider fetch.
-	rate, available, err := s.provider.FetchRate(ctx, from, to)
+	rate, available, err := s.provider.FetchRate(ctx, from, to, asked)
 	if err != nil || !available || rate <= 0 {
 		return 0, false, nil // fail-soft
 	}
