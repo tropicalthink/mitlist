@@ -52,8 +52,8 @@ type choreReminderRepo interface {
 }
 
 type recurringExpenseRepo interface {
-	ListDueRecurringExpenses(ctx context.Context) ([]models.RecurringExpense, error)
-	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue time.Time, nextDue time.Time) error
+	ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error)
+	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error
 }
 
 type groupActivity struct {

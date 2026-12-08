@@ -545,6 +545,7 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		UPDATE recurring_expenses
 		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
 		    next_due = CASE WHEN $7::timestamptz > NOW() THEN $7::timestamptz ELSE next_due END,
+		    anchor_day = CASE WHEN $7::timestamptz > NOW() AND next_due <> $7::timestamptz THEN NULL ELSE anchor_day END,
 		    is_active = $8, split_mode = $9, split_inputs = $10::jsonb
 		WHERE id = $11
 		RETURNING next_due

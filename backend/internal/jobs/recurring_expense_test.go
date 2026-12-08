@@ -19,16 +19,16 @@ type mockRecurringExpenseRepo struct {
 	mock.Mock
 }
 
-func (m *mockRecurringExpenseRepo) ListDueRecurringExpenses(ctx context.Context) ([]models.RecurringExpense, error) {
-	args := m.Called(ctx)
+func (m *mockRecurringExpenseRepo) ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error) {
+	args := m.Called(ctx, now)
 	if v := args.Get(0); v != nil {
-		return v.([]models.RecurringExpense), args.Error(1)
+		return v.([]dueRecurringExpense), args.Error(1)
 	}
 	return nil, args.Error(1)
 }
 
-func (m *mockRecurringExpenseRepo) ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue time.Time, nextDue time.Time) error {
-	args := m.Called(ctx, expense, splits, reID, oldNextDue, nextDue)
+func (m *mockRecurringExpenseRepo) ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error {
+	args := m.Called(ctx, expense, splits, reID, oldNextDue, nextDue, anchorDay)
 	return args.Error(0)
 }
 
@@ -56,7 +56,7 @@ func TestRecurringExpenseJob_PayerOnlyMode(t *testing.T) {
 		SplitInputs: nil,
 	}
 
-	repo.On("ListDueRecurringExpenses", mock.Anything).Return([]models.RecurringExpense{re}, nil)
+	repo.On("ListDueRecurringExpenses", mock.Anything, mock.Anything).Return([]dueRecurringExpense{{RecurringExpense: re}}, nil)
 	repo.On("ProcessRecurringExpense",
 		mock.Anything,
 		mock.MatchedBy(func(e *models.Expense) bool {
@@ -70,6 +70,7 @@ func TestRecurringExpenseJob_PayerOnlyMode(t *testing.T) {
 		}),
 		reID,
 		nextDue,
+		mock.Anything,
 		mock.Anything,
 	).Return(nil)
 	push.On("BroadcastToGroup", groupID, mock.AnythingOfType("string")).Return(nil)
@@ -110,7 +111,7 @@ func TestRecurringExpenseJob_EqualSplitMode(t *testing.T) {
 		},
 	}
 
-	repo.On("ListDueRecurringExpenses", mock.Anything).Return([]models.RecurringExpense{re}, nil)
+	repo.On("ListDueRecurringExpenses", mock.Anything, mock.Anything).Return([]dueRecurringExpense{{RecurringExpense: re}}, nil)
 	repo.On("ProcessRecurringExpense",
 		mock.Anything,
 		mock.MatchedBy(func(e *models.Expense) bool {
@@ -132,6 +133,7 @@ func TestRecurringExpenseJob_EqualSplitMode(t *testing.T) {
 		}),
 		reID,
 		nextDue,
+		mock.Anything,
 		mock.Anything,
 	).Return(nil)
 	push.On("BroadcastToGroup", groupID, mock.AnythingOfType("string")).Return(nil)
@@ -169,7 +171,7 @@ func TestRecurringExpenseJob_InvalidSplitConfigFallsBackToPayerOnly(t *testing.T
 		},
 	}
 
-	repo.On("ListDueRecurringExpenses", mock.Anything).Return([]models.RecurringExpense{re}, nil)
+	repo.On("ListDueRecurringExpenses", mock.Anything, mock.Anything).Return([]dueRecurringExpense{{RecurringExpense: re}}, nil)
 	// Should fall back to payer-only single split
 	repo.On("ProcessRecurringExpense",
 		mock.Anything,
@@ -182,6 +184,7 @@ func TestRecurringExpenseJob_InvalidSplitConfigFallsBackToPayerOnly(t *testing.T
 		}),
 		reID,
 		nextDue,
+		mock.Anything,
 		mock.Anything,
 	).Return(nil)
 	push.On("BroadcastToGroup", groupID, mock.AnythingOfType("string")).Return(nil)
@@ -217,7 +220,7 @@ func TestRecurringExpenseJob_LegacyEmptySplitMode(t *testing.T) {
 		SplitInputs: nil,
 	}
 
-	repo.On("ListDueRecurringExpenses", mock.Anything).Return([]models.RecurringExpense{re}, nil)
+	repo.On("ListDueRecurringExpenses", mock.Anything, mock.Anything).Return([]dueRecurringExpense{{RecurringExpense: re}}, nil)
 	repo.On("ProcessRecurringExpense",
 		mock.Anything,
 		mock.AnythingOfType("*models.Expense"),
@@ -229,6 +232,7 @@ func TestRecurringExpenseJob_LegacyEmptySplitMode(t *testing.T) {
 		}),
 		reID,
 		nextDue,
+		mock.Anything,
 		mock.Anything,
 	).Return(nil)
 	push.On("BroadcastToGroup", groupID, mock.AnythingOfType("string")).Return(nil)
