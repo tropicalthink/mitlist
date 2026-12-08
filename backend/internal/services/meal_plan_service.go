@@ -97,30 +97,17 @@ func (s *MealPlanService) requireMembership(ctx context.Context, userID, groupID
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
 
-// requireRecipeAccess mirrors RecipeService.GetRecipe: the owner, a member of
-// the household the recipe is shared with, or someone holding an explicit
-// share. Keep the two in step — a recipe you can see is one you can plan.
-func (s *MealPlanService) requireRecipeAccess(ctx context.Context, userID, recipeID uuid.UUID) error {
+// readableRecipe returns the recipe when userID may open it, by the same rule
+// as GET /recipes/{id}: a recipe you can see is one you can plan.
+func (s *MealPlanService) readableRecipe(ctx context.Context, userID, recipeID uuid.UUID) (*models.Recipe, error) {
 	recipe, err := s.recipeRepo.GetRecipeByID(ctx, recipeID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if recipe.UserID == userID {
-		return nil
+	if err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, recipe); err != nil {
+		return nil, err
 	}
-	if recipe.SharedWithHousehold() {
-		err := s.requireMembership(ctx, userID, *recipe.GroupID)
-		if err == nil {
-			return nil
-		}
-		if !errors.Is(err, api.ErrPermissionDenied) {
-			return err
-		}
-	}
-	if _, err := s.recipeRepo.GetRecipeShareByUser(ctx, recipeID, userID); err == nil {
-		return nil
-	}
-	return &api.PermissionDeniedError{Action: "use recipe"}
+	return recipe, nil
 }
 
 // CreateMealPlan creates a new meal plan.
@@ -128,7 +115,7 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if err := s.requireMembership(ctx, user.ID, mp.GroupID); err != nil {
 		return err
 	}
-	if err := s.requireRecipeAccess(ctx, user.ID, mp.RecipeID); err != nil {
+	if _, err := s.readableRecipe(ctx, user.ID, mp.RecipeID); err != nil {
 		return err
 	}
 	if mp.Slot == "" {
@@ -174,7 +161,9 @@ func (s *MealPlanService) listMealPlansForMember(ctx context.Context, groupID uu
 	return s.mealPlanRepo.ListMealPlansByGroup(ctx, groupID, from, to)
 }
 
-// UpdateMealPlan updates a meal plan.
+// UpdateMealPlan updates a meal plan. A plan is the household's, so any member
+// may move it or change its servings; only choosing a different recipe asks
+// whether the caller can open that recipe.
 func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User, mp *models.MealPlan) error {
 	existing, err := s.mealPlanRepo.GetMealPlanByID(ctx, mp.ID)
 	if err != nil {
@@ -189,8 +178,10 @@ func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User,
 	if mp.GroupID != existing.GroupID {
 		return &api.ValidationError{Field: "group_id", Message: "group cannot be changed"}
 	}
-	if err := s.requireRecipeAccess(ctx, user.ID, mp.RecipeID); err != nil {
-		return err
+	if mp.RecipeID != existing.RecipeID {
+		if _, err := s.readableRecipe(ctx, user.ID, mp.RecipeID); err != nil {
+			return err
+		}
 	}
 	if err := s.mealPlanRepo.UpdateMealPlan(ctx, mp); err != nil {
 		return err
@@ -221,6 +212,8 @@ func (s *MealPlanService) DeleteMealPlan(ctx context.Context, user *models.User,
 }
 
 // GenerateShoppingList creates a shopping list from meal plans in a date range.
+// A recipe's ingredients are its content, so a plan whose recipe the caller
+// cannot open adds nothing to their list; it does not stop the rest.
 func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time, listID *uuid.UUID) (*models.List, []models.ListItem, error) {
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, nil, err
@@ -245,19 +238,22 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	displayNames := make(map[ingredientKey]ingredientKey)
 
 	recipeIDs := make([]uuid.UUID, 0, len(plans))
+	recipes := make(map[uuid.UUID]*models.Recipe, len(plans))
 	seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
 	for _, plan := range plans {
-		if err := s.requireRecipeAccess(ctx, user.ID, plan.RecipeID); err != nil {
+		if _, ok := seenRecipes[plan.RecipeID]; ok {
+			continue
+		}
+		seenRecipes[plan.RecipeID] = struct{}{}
+		recipe, err := s.readableRecipe(ctx, user.ID, plan.RecipeID)
+		if errors.Is(err, api.ErrPermissionDenied) {
+			continue
+		}
+		if err != nil {
 			return nil, nil, err
 		}
-		if _, ok := seenRecipes[plan.RecipeID]; !ok {
-			seenRecipes[plan.RecipeID] = struct{}{}
-			recipeIDs = append(recipeIDs, plan.RecipeID)
-		}
-	}
-	recipes, err := s.recipeRepo.GetRecipesByIDs(ctx, recipeIDs)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to get recipes: %w", err)
+		recipes[plan.RecipeID] = recipe
+		recipeIDs = append(recipeIDs, plan.RecipeID)
 	}
 	ingredientsByRecipe, err := s.recipeRepo.ListIngredientsByRecipeIDs(ctx, recipeIDs)
 	if err != nil {
