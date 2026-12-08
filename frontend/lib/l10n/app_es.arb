@@ -3932,6 +3932,7 @@
   "@expenseCreationValidationAmount": {
     "description": "Validation: invalid amount"
   },
+  "expenseCreationAmountAmbiguous": "¿Quieres decir {whole}? Escríbelo sin separador de miles.",
   "expenseCreationValidationRate": "Introduce una tasa de conversión mayor que cero.",
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"

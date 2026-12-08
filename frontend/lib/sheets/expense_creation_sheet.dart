@@ -7,6 +7,8 @@ import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
+import 'package:intl/number_symbols.dart' show NumberSymbols;
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
 import '../models/group_models.dart';
@@ -451,7 +453,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _fxRateController.text = rate
             .toStringAsFixed(6)
             .replaceAll(RegExp(r'0+$'), '')
-            .replaceAll(RegExp(r'\.$'), '');
+            .replaceAll(RegExp(r'\.$'), '')
+            .replaceAll('.', _deviceNumberSymbols().DECIMAL_SEP);
         _rateAutoFilled = true;
         _fxRateError = null;
       });
@@ -625,7 +628,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
     final amount = _parseAmountToCents(_amountController.text);
     if (amount == null) {
-      setState(() => _amountError = l10n.expenseCreationValidationAmount);
+      setState(() => _amountError = _amountErrorText(l10n));
       return;
     }
 
@@ -720,7 +723,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
     final amount = _parseAmountToCents(_amountController.text);
     if (amount == null) {
-      setState(() => _amountError = l10n.expenseCreationValidationAmount);
+      setState(() => _amountError = _amountErrorText(l10n));
       return;
     }
 
@@ -861,8 +864,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 
   int? _parseAmountToCents(String value) {
-    final normalized = value.replaceAll(',', '.').trim();
-    final parsed = double.tryParse(normalized);
+    final parsed = parseTypedNumber(value).value;
     if (parsed == null || parsed <= 0) {
       return null;
     }
@@ -870,6 +872,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       return null; // Reject unrealistically large values.
     }
     return (parsed * 100).round();
+  }
+
+  /// Why the amount field was refused: a number that reads two ways is asked
+  /// about by name, anything else gets the plain "enter a valid amount".
+  String _amountErrorText(AppLocalizations l10n) {
+    final whole = parseTypedNumber(_amountController.text).ambiguousWhole;
+    return whole == null
+        ? l10n.expenseCreationValidationAmount
+        : l10n.expenseCreationAmountAmbiguous(whole);
   }
 
   /// Percent shares that can't be written exactly — three ways at 33.33% each —
@@ -886,7 +897,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     var assigned = 0;
     for (final userId in _selectedMemberIds) {
       final raw = _splitControllers[userId]?.text.trim() ?? '';
-      final value = double.tryParse(raw.replaceAll(',', '.')) ?? 0;
+      final value = parseTypedNumber(raw).value ?? 0;
       final basisPoints = (value * 100).round();
       points[userId] = basisPoints;
       assigned += basisPoints;
@@ -1109,7 +1120,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               _markDirty();
               setState(() {
                 _fxRate =
-                    double.tryParse(value.replaceAll(',', '.').trim()) ?? 0;
+                    parseTypedNumber(value, maxFractionDigits: 8).value ?? 0;
                 _fxRateError = null;
                 _rateAutoFilled = false; // user overrode the prefilled value
               });
@@ -1417,6 +1428,86 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 }
 
+/// A number typed into a money field: [value] is null when the text is not a
+/// number the sheet accepts. [ambiguousWhole] is set instead when the text
+/// reads both as a whole number with a thousands separator and as a decimal
+/// ("1,200" where a comma is the decimal point), so the sheet can ask rather
+/// than guess; it holds the whole-number reading.
+typedef TypedNumber = ({double? value, String? ambiguousWhole});
+
+/// The device's number symbols: the device locale sets which separator the
+/// keyboard offers as the decimal point, whatever language the app shows.
+NumberSymbols _deviceNumberSymbols() {
+  try {
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    return NumberFormat.decimalPattern(locale.toString()).symbols;
+  } catch (_) {
+    return NumberFormat.decimalPattern('en').symbols;
+  }
+}
+
+/// Reads [text] with the device locale's separators. A form only one reading
+/// fits is accepted whatever the locale ("12,50" can only be a decimal, and
+/// "1.234,56" only groups with the dot); the locale settles a lone separator
+/// followed by exactly three digits, and anything it cannot settle is
+/// ambiguous. At most [maxFractionDigits] decimals are accepted.
+TypedNumber parseTypedNumber(String text, {int maxFractionDigits = 2}) {
+  const TypedNumber invalid = (value: null, ambiguousWhole: null);
+  // Spaces (\s covers the no-break ones) and apostrophes only ever group.
+  final s = text.trim().replaceAll(RegExp(r"[\s'’]"), '');
+  if (!RegExp(r'^[0-9.,]*[0-9][0-9.,]*$').hasMatch(s)) return invalid;
+
+  final marks = s.replaceAll(RegExp('[0-9]'), '');
+  var whole = s;
+  var fraction = '';
+  if (marks.isNotEmpty) {
+    final first = marks[0];
+    final last = marks[marks.length - 1];
+    if (first != last) {
+      // Both marks: the last one is the decimal point, the other groups.
+      if (marks.indexOf(last) != marks.length - 1) return invalid;
+      final at = s.lastIndexOf(last);
+      whole = s.substring(0, at);
+      fraction = s.substring(at + 1);
+      if (!_isGrouped(whole, first)) return invalid;
+    } else if (marks.length > 1) {
+      // One mark, several times: only grouping fits.
+      if (!_isGrouped(s, last)) return invalid;
+    } else {
+      final at = s.indexOf(last);
+      final before = s.substring(0, at);
+      final after = s.substring(at + 1);
+      final symbols = _deviceNumberSymbols();
+      if (after.length != 3 || !_isGrouped(s, last)) {
+        whole = before;
+        fraction = after;
+      } else if (last == symbols.GROUP_SEP) {
+        // Grouping, the way this locale writes it.
+      } else if (last == symbols.DECIMAL_SEP && maxFractionDigits >= 3) {
+        whole = before;
+        fraction = after;
+      } else {
+        return (value: null, ambiguousWhole: '$before$after');
+      }
+    }
+  }
+  if (fraction.length > maxFractionDigits) return invalid;
+  final digits = whole.replaceAll(RegExp('[.,]'), '');
+  final value = double.tryParse(
+      '${digits.isEmpty ? '0' : digits}.${fraction.isEmpty ? '0' : fraction}');
+  return (value: value, ambiguousWhole: null);
+}
+
+/// True when [mark] groups [number]'s digits in threes: "1,234,567", not
+/// "12,34" or "0,500".
+bool _isGrouped(String number, String mark) {
+  final groups = number.split(mark);
+  final head = groups.first;
+  if (head.isEmpty || head.length > 3) return false;
+  if (groups.length > 1 && head.startsWith('0')) return false;
+  return groups.skip(1).every((g) => RegExp(r'^[0-9]{3}$').hasMatch(g));
+}
+
 /// Result of reconciling the split inputs against the expense total.
 class SplitSummary {
   final String text;
@@ -1444,8 +1535,18 @@ SplitSummary computeSplitSummary({
   }
 
   double parseValue(String userId) =>
-      double.tryParse((controllers[userId]?.text ?? '').replaceAll(',', '.')) ??
-      0;
+      parseTypedNumber(controllers[userId]?.text ?? '').value ?? 0;
+
+  // A value typed but unreadable ("1,200" where that could mean 1.20) must
+  // not pass as 0, which would leave that member out of the split.
+  if (mode == 'amount' || mode == 'percentage') {
+    for (final id in selectedIds) {
+      final text = controllers[id]?.text.trim() ?? '';
+      if (text.isNotEmpty && parseTypedNumber(text).value == null) {
+        return SplitSummary(l10n.expenseCreationValidationAmount, false);
+      }
+    }
+  }
 
   switch (mode) {
     case 'amount':

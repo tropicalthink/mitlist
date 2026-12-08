@@ -3932,6 +3932,7 @@
   "@expenseCreationValidationAmount": {
     "description": "Validation: invalid amount"
   },
+  "expenseCreationAmountAmbiguous": "Tu veux dire {whole} ? Retire le séparateur de milliers.",
   "expenseCreationValidationRate": "Saisis un taux de conversion supérieur à zéro.",
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"

@@ -3532,6 +3532,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Saisis un montant valide supérieur à zéro.';
 
   @override
+  String expenseCreationAmountAmbiguous(String whole) {
+    return 'Tu veux dire $whole ? Retire le séparateur de milliers.';
+  }
+
+  @override
   String get expenseCreationValidationRate =>
       'Saisis un taux de conversion supérieur à zéro.';
 

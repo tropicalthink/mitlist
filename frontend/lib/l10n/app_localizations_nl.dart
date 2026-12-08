@@ -3522,6 +3522,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Voer een geldig bedrag groter dan nul in.';
 
   @override
+  String expenseCreationAmountAmbiguous(String whole) {
+    return 'Bedoel je $whole? Laat het scheidingsteken voor duizendtallen weg.';
+  }
+
+  @override
   String get expenseCreationValidationRate =>
       'Voer een wisselkoers groter dan nul in.';
 

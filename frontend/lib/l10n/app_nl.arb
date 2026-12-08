@@ -3932,6 +3932,7 @@
   "@expenseCreationValidationAmount": {
     "description": "Validation: invalid amount"
   },
+  "expenseCreationAmountAmbiguous": "Bedoel je {whole}? Laat het scheidingsteken voor duizendtallen weg.",
   "expenseCreationValidationRate": "Voer een wisselkoers groter dan nul in.",
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"

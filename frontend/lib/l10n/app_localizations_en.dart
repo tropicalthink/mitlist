@@ -3490,6 +3490,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter a valid amount greater than zero.';
 
   @override
+  String expenseCreationAmountAmbiguous(String whole) {
+    return 'Did you mean $whole? Leave out the thousands separator.';
+  }
+
+  @override
   String get expenseCreationValidationRate =>
       'Enter a conversion rate greater than zero.';
 

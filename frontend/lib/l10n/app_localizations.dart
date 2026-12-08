@@ -6117,6 +6117,12 @@ abstract class AppLocalizations {
   /// **'Enter a valid amount greater than zero.'**
   String get expenseCreationValidationAmount;
 
+  /// Validation: an amount that reads both as thousands and as a decimal
+  ///
+  /// In en, this message translates to:
+  /// **'Did you mean {whole}? Leave out the thousands separator.'**
+  String expenseCreationAmountAmbiguous(String whole);
+
   /// Validation: invalid FX rate
   ///
   /// In en, this message translates to:

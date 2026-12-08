@@ -3549,6 +3549,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gib einen gültigen Betrag größer als null ein.';
 
   @override
+  String expenseCreationAmountAmbiguous(String whole) {
+    return 'Meinst du $whole? Lass das Tausendertrennzeichen weg.';
+  }
+
+  @override
   String get expenseCreationValidationRate =>
       'Gib einen Umrechnungskurs größer als null ein.';
 

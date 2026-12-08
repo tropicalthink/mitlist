@@ -4649,6 +4649,15 @@
   "@expenseCreationValidationAmount": {
     "description": "Validation: invalid amount"
   },
+  "expenseCreationAmountAmbiguous": "Did you mean {whole}? Leave out the thousands separator.",
+  "@expenseCreationAmountAmbiguous": {
+    "description": "Validation: an amount that reads both as thousands and as a decimal",
+    "placeholders": {
+      "whole": {
+        "type": "String"
+      }
+    }
+  },
   "expenseCreationValidationRate": "Enter a conversion rate greater than zero.",
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"

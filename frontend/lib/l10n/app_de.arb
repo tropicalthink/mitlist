@@ -962,6 +962,7 @@
   "expenseCreationSelectSplitter": "Wähle mindestens eine Person zum Aufteilen aus.",
   "expenseCreationEnterAmount": "Gib oben einen Betrag ein, um die Anteile zu sehen.",
   "expenseCreationValidationAmount": "Gib einen gültigen Betrag größer als null ein.",
+  "expenseCreationAmountAmbiguous": "Meinst du {whole}? Lass das Tausendertrennzeichen weg.",
   "expenseCreationValidationRate": "Gib einen Umrechnungskurs größer als null ein.",
   "expenseCreationRateAutoFilled": "Kurs automatisch ausgefüllt – du kannst ihn ändern.",
   "expenseCreationReceiptUploadFailed": "Ausgabe gespeichert, aber Beleg-Upload fehlgeschlagen.",
