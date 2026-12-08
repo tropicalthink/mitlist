@@ -170,3 +170,99 @@ func TestRecurringExpenseJobWritesDueExpense(t *testing.T) {
 	parseJSONResponse(t, rec, &re)
 	assert.True(t, re.NextDue.After(time.Now()), "next due moves into the future, got %s", re.NextDue)
 }
+
+// A recurring expense follows the payer rules of a one-off expense: a member
+// pays their own, an admin may name another member, and nobody names someone
+// outside the household.
+func TestRecurringExpensePayerFollowsExpenseRules(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	adminTok, memberTok := generateTestToken(h.admin.ID), generateTestToken(h.member.ID)
+	recurring := func(payer uuid.UUID) map[string]any {
+		return map[string]any{
+			"group_id": h.group.ID, "payer_id": payer, "amount": 5000, "currency": "USD", "description": "Rent",
+			"frequency": "monthly", "next_due": time.Now().UTC().Add(time.Hour).Format(time.RFC3339), "is_active": true,
+		}
+	}
+
+	rec := execRequest(t, router, "POST", "/api/v1/expenses", map[string]any{
+		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 5000, "currency": "USD", "description": "Rent",
+		"split_user_ids": []uuid.UUID{h.admin.ID, h.member.ID},
+	}, memberTok)
+	require.Equal(t, http.StatusBadRequest, rec.Code, "baseline: a member cannot name the admin as payer of a one-off expense")
+
+	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.admin.ID), memberTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "member names the admin as payer: %s", rec.Body.String())
+	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.stranger.ID), memberTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "member names a stranger as payer: %s", rec.Body.String())
+	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.stranger.ID), adminTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "admin names a stranger as payer: %s", rec.Body.String())
+
+	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.member.ID), adminTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var re models.RecurringExpense
+	parseJSONResponse(t, rec, &re)
+	rec = execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(),
+		map[string]any{"payer_id": h.stranger.ID}, adminTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code, "admin moves the payer to a stranger: %s", rec.Body.String())
+
+	rec = execRequest(t, router, "GET", "/api/v1/recurring-expenses?group_id="+h.group.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var all []models.RecurringExpense
+	parseJSONResponse(t, rec, &all)
+	members := map[uuid.UUID]bool{h.admin.ID: true, h.member.ID: true, h.other.ID: true}
+	for _, r := range all {
+		assert.True(t, members[r.PayerID], "recurring expense %s is paid by a non-member", r.ID)
+	}
+}
+
+// When someone a recurring expense names has left the household by the time
+// it falls due, the job writes no expense and pauses it, so the household
+// sees it paused instead of a new debt to or from someone gone.
+func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	adminTok := generateTestToken(h.admin.ID)
+	due := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
+	create := func(description string, payer uuid.UUID, splitMode string, splitUsers ...uuid.UUID) uuid.UUID {
+		inputs := make([]map[string]any, 0, len(splitUsers))
+		for _, u := range splitUsers {
+			inputs = append(inputs, map[string]any{"user_id": u})
+		}
+		rec := execRequest(t, router, "POST", "/api/v1/recurring-expenses", map[string]any{
+			"group_id": h.group.ID, "payer_id": payer, "amount": 6000, "currency": "USD", "description": description,
+			"frequency": "monthly", "next_due": due, "is_active": true, "split_mode": splitMode, "split_inputs": inputs,
+		}, adminTok)
+		requireStatus(t, rec, http.StatusCreated)
+		var re models.RecurringExpense
+		parseJSONResponse(t, rec, &re)
+		return re.ID
+	}
+	sharedWithLeaver := create("Internet", h.admin.ID, "equal", h.admin.ID, h.member.ID)
+	paidByLeaver := create("Gym", h.member.ID, "payer_only")
+	untouched := create("Rent", h.admin.ID, "equal", h.admin.ID, h.other.ID)
+
+	m, err := newTestGroupRepo().GetMembership(context.Background(), h.group.ID, h.member.ID)
+	require.NoError(t, err)
+	require.NoError(t, newTestGroupRepo().EndMembership(context.Background(), m.ID))
+
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+
+	rec := execRequest(t, router, "GET", "/api/v1/expenses?group_id="+h.group.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var expenses []models.Expense
+	parseJSONResponse(t, rec, &expenses)
+	written := []string{}
+	for _, e := range expenses {
+		written = append(written, e.Description)
+	}
+	assert.Equal(t, []string{"Rent"}, written, "only the recurring expense whose people are all still members is written")
+
+	for id, wantActive := range map[uuid.UUID]bool{sharedWithLeaver: false, paidByLeaver: false, untouched: true} {
+		rec := execRequest(t, router, "GET", "/api/v1/recurring-expenses/"+id.String(), nil, adminTok)
+		requireStatus(t, rec, http.StatusOK)
+		var re models.RecurringExpense
+		parseJSONResponse(t, rec, &re)
+		assert.Equal(t, wantActive, re.IsActive, "%s active", re.Description)
+	}
+}
