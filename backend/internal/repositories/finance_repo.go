@@ -307,9 +307,9 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 		s.Status = models.SettlementStatusPending
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt)
+		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at, responded_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt, s.RespondedAt)
 	if err != nil {
 		return err
 	}

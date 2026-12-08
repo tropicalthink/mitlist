@@ -521,7 +521,9 @@ func checkSplitSet(expense *models.Expense, splits []models.Split) error {
 
 // CreateSettlement records a pending settlement. Only a participant (payer or
 // receiver) may record it, and the counterparty must confirm it before it
-// affects balances. The repository uses SELECT FOR UPDATE to prevent races.
+// affects balances. The counterparty may be someone who has left the
+// household, whose balance stays in it; see confirmsForFormerMember for who
+// confirms then. The repository uses SELECT FOR UPDATE to prevent races.
 func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID, settlement *models.Settlement) error {
 	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
 		return err
@@ -535,19 +537,22 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if userID != settlement.FromUserID && userID != settlement.ToUserID {
 		return &api.ValidationError{Message: "only the payer or the receiver can record a settlement"}
 	}
-	if err := s.requireMember(ctx, settlement.GroupID, settlement.FromUserID); err != nil {
-		return &api.ValidationError{Message: "from user must be a group member"}
-	}
-	if err := s.requireMember(ctx, settlement.GroupID, settlement.ToUserID); err != nil {
-		return &api.ValidationError{Message: "to user must be a group member"}
-	}
 	settlement.CreatedBy = userID
+	counterpartyLeft, err := s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
+	if err != nil {
+		return err
+	}
 	settlement.Status = models.SettlementStatusPending
+	if counterpartyLeft && s.confirmsForFormerMember(ctx, settlement, userID) {
+		now := time.Now().UTC()
+		settlement.Status = models.SettlementStatusConfirmed
+		settlement.RespondedAt = &now
+	}
 	if err := s.financeRepo.CreateSettlement(ctx, settlement); err != nil {
 		return err
 	}
 
-	if s.dispatcher != nil {
+	if s.dispatcher != nil && !counterpartyLeft {
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName := s.householdName(ctx, settlement.GroupID)
 		amount := s.formatGroupAmount(ctx, settlement.GroupID, settlement.Amount)
@@ -595,7 +600,13 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		return nil, err
 	}
 	if userID != settlement.Counterparty() {
-		return nil, &api.PermissionDeniedError{}
+		counterpartyLeft, err := s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
+		if err != nil {
+			return nil, err
+		}
+		if !counterpartyLeft || !s.confirmsForFormerMember(ctx, settlement, userID) {
+			return nil, &api.PermissionDeniedError{}
+		}
 	}
 	if settlement.Status != models.SettlementStatusPending {
 		return nil, api.ErrConflict
@@ -616,7 +627,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	settlement.Status = status
 	settlement.RespondedAt = &now
 
-	if s.dispatcher != nil {
+	if s.dispatcher != nil && settlement.CreatedBy != userID {
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName := s.householdName(ctx, settlement.GroupID)
 		amount := s.formatGroupAmount(ctx, settlement.GroupID, settlement.Amount)
@@ -666,6 +677,38 @@ func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlemen
 	}
 	s.publishSettlement("settlement:deleted", settlement.GroupID, settlement.ID)
 	return nil
+}
+
+// hasLeft reports whether userID is a former member of the household, and
+// fails with a validation error for someone who never belonged to it: a
+// settlement can only name people with a balance there.
+func (s *FinanceService) hasLeft(ctx context.Context, groupID, userID uuid.UUID) (bool, error) {
+	err := s.requireMember(ctx, groupID, userID)
+	if err == nil {
+		return false, nil
+	}
+	if !errors.Is(err, api.ErrPermissionDenied) {
+		return false, err
+	}
+	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+	if err != nil {
+		return false, err
+	}
+	for _, p := range profiles {
+		if p.UserID == userID && p.LeftAt != nil {
+			return true, nil
+		}
+	}
+	return false, &api.ValidationError{Message: "settlement must be between members of this household"}
+}
+
+// confirmsForFormerMember reports whether userID may confirm a settlement in
+// place of a counterparty who has left and can no longer answer. The receiver
+// may: confirming only lowers what they are owed. So may an admin, who can
+// already delete expenses and settlements. Anyone else's claim waits for one
+// of them, so a member cannot clear their own debt to someone who is gone.
+func (s *FinanceService) confirmsForFormerMember(ctx context.Context, settlement *models.Settlement, userID uuid.UUID) bool {
+	return userID == settlement.ToUserID || s.requireAdmin(ctx, settlement.GroupID, userID) == nil
 }
 
 // settlementPayload builds the deep-link payload for settlement notifications.

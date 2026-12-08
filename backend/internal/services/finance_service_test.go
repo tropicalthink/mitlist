@@ -389,6 +389,7 @@ func TestFinanceService_RespondToSettlement(t *testing.T) {
 
 		financeRepo.On("GetSettlementByID", ctx, settlementID).Return(pending(), nil)
 		groupRepo.On("GetMembership", ctx, groupID, creatorID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, counterpartyID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		_, err := svc.RespondToSettlement(ctx, creatorID, settlementID, true)
 		require.Error(t, err)
