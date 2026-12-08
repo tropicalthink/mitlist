@@ -113,34 +113,46 @@ func TestRecurringCatchUpIsCapped(t *testing.T) {
 	assert.Equal(t, day(start.AddDate(0, 0, 60)), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
 }
 
-// Moving a rule's due date moves the day of the month it keeps to.
+// A due date moved to a later day of the month moves the day the rule
+// keeps to, and the periods after it follow. A due date in the past is
+// ignored, as an app editing a stale copy sends one: the rule keeps its day
+// and charges nothing again.
 func TestRecurringNewDueDateMovesItsDay(t *testing.T) {
 	router, _ := newFinanceRouter(t)
 	h := newFinanceHousehold(t)
 	tok := generateTestToken(h.admin.ID)
 	now := time.Now().UTC()
+	// A day of the month that is not today's, so moving to today moves it.
+	oldDay := now.Day()%28 + 1
 	re := createRecurringExpense(t, router, tok, map[string]any{
 		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 3000, "currency": "USD", "description": "Gym",
-		"frequency": "monthly", "next_due": time.Date(now.Year()-1, time.January, 31, 9, 0, 0, 0, time.UTC).Format(time.RFC3339),
+		"frequency": "monthly", "next_due": time.Date(now.Year()-1, time.January, oldDay, 9, 0, 0, 0, time.UTC).Format(time.RFC3339),
 		"is_active": true,
 	})
 	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
-	before := len(expenseDates(t, router, tok, h.group.ID))
+	written := expenseDates(t, router, tok, h.group.ID)
+	due := getRecurringExpense(t, router, tok, re.ID).NextDue
+	require.Equal(t, oldDay, due.UTC().Day())
 
-	moved := time.Date(now.Year(), now.Month()-2, 15, 9, 0, 0, 0, time.UTC)
+	past := time.Date(now.Year(), now.Month()-2, oldDay%28+1, 9, 0, 0, 0, time.UTC)
 	rec := execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(),
-		map[string]any{"next_due": moved.Format(time.RFC3339)}, tok)
+		map[string]any{"next_due": past.Format(time.RFC3339)}, tok)
 	requireStatus(t, rec, http.StatusOK)
 	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	assert.Equal(t, written, expenseDates(t, router, tok, h.group.ID), "a past due date charges nothing again")
+	assert.Equal(t, day(due), day(getRecurringExpense(t, router, tok, re.ID).NextDue), "a past due date keeps the rule's day")
 
-	dates := expenseDates(t, router, tok, h.group.ID)
-	require.Greater(t, len(dates), before+1, "the moved months are written")
-	for i := 0; ; i++ {
-		due := time.Date(moved.Year(), moved.Month()+time.Month(i), 15, 9, 0, 0, 0, time.UTC)
-		if due.After(now) {
-			assert.Equal(t, day(due), day(getRecurringExpense(t, router, tok, re.ID).NextDue), "next due stays on the 15th")
-			break
-		}
-		assert.Contains(t, dates, day(due))
-	}
+	moved := time.Now().UTC().Add(2 * time.Second).Truncate(time.Second)
+	rec = execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(),
+		map[string]any{"next_due": moved.Format(time.RFC3339)}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	require.Equal(t, day(moved), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
+	time.Sleep(time.Until(moved.Add(time.Second)))
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+
+	assert.Equal(t, append(written, day(moved)), expenseDates(t, router, tok, h.group.ID), "the moved period is written once")
+	// The month after, on the new day, or on the last day of a shorter month.
+	lastDay := time.Date(moved.Year(), moved.Month()+2, 0, 0, 0, 0, 0, time.UTC).Day()
+	next := time.Date(moved.Year(), moved.Month()+1, min(moved.Day(), lastDay), moved.Hour(), moved.Minute(), moved.Second(), 0, time.UTC)
+	assert.Equal(t, day(next), day(getRecurringExpense(t, router, tok, re.ID).NextDue), "the next period keeps the new day")
 }
