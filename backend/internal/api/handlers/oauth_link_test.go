@@ -263,6 +263,28 @@ func TestOAuthLink_PlainSignInAfterAnAbandonedLinkIsASignIn(t *testing.T) {
 	assert.True(t, meIsGuest(t, router, guestToken), "the guest is left as it was")
 }
 
+// The app tells its own callback from a forged one by a value only it knows:
+// whatever it passed as app_state when it started comes back with the
+// handoff, and with an error.
+func TestOAuth_CallbackCarriesBackTheAppState(t *testing.T) {
+	clearTables(t)
+	router := newOAuthFlowRouter(t, map[string]oauthclient.GoogleUser{
+		"person": {ID: "google-person", Email: "person@example.com", VerifiedEmail: true},
+	})
+	start := "/api/v1/oauth/google?" + url.Values{
+		"redirect_uri": {"mitlist:///auth/callback"},
+		"app_state":    {"device-nonce-1"},
+	}.Encode()
+
+	back := newBrowser().googleRoundTrip(t, router, start, "person")
+	require.NotEmpty(t, back.Get("handoff"))
+	assert.Equal(t, "device-nonce-1", back.Get("app_state"))
+
+	failed := newBrowser().googleRoundTrip(t, router, start, "unknown-account")
+	require.NotEmpty(t, failed.Get("error"))
+	assert.Equal(t, "device-nonce-1", failed.Get("app_state"))
+}
+
 // The guest who started the link finishes it from the app, with their own
 // session; nobody else's session can finish it for them.
 func TestOAuthLink_TheGuestWhoStartedItCompletesTheUpgrade(t *testing.T) {

@@ -26,6 +26,27 @@ void main() {
       );
     });
 
+    test('a forged upgrade callback while signed in goes home', () {
+      // Someone else's handoff, marked as a guest upgrade so it would slip
+      // past the replay guard. This device started no upgrade, so it must
+      // not reach the callback screen and replace the session.
+      final result = resolveAppRedirect(
+        const AppRedirectInput(
+          location: '/auth/callback',
+          queryParameters: {
+            'provider': 'google',
+            'handoff': 'someone-elses-code',
+            'link': '1',
+          },
+          authBootstrapLoading: false,
+          authState: true,
+          isOAuthLinkCallback: true,
+        ),
+      );
+
+      expect(result.redirect, '/home');
+    });
+
     test('a replayed callback while signed in goes home, not to onboarding',
         () {
       // Android relaunches the app with the OAuth deep link as its launch

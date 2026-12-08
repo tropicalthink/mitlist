@@ -1282,6 +1282,55 @@ void main() {
     expect(find.text('account page'), findsOneWidget);
   });
 
+  // Someone finished their own sign-in and sent the callback link on. A
+  // handoff is good for two minutes, so cashing it in here would sign this
+  // device in to their account, or replace the session it already has.
+  for (final link in [false, true]) {
+    testWidgets(
+        'oauth callback ignores a handoff this device never asked for'
+        '${link ? ' (marked as an upgrade)' : ''}', (tester) async {
+      await _setLargeSurface(tester);
+      final authService = FakeAuthService(currentUser: user);
+      final router = GoRouter(
+        initialLocation: '/auth/callback',
+        routes: [
+          GoRoute(
+            path: '/auth/callback',
+            builder: (context, state) => OAuthCallbackScreen(
+              uri: Uri(
+                path: '/auth/callback',
+                queryParameters: {
+                  'provider': 'google',
+                  'handoff': 'someone-elses-code',
+                  if (link) 'link': '1',
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            routerProvider.overrideWith((ref) => router),
+            authServiceProviderAsync.overrideWith((ref) async => authService),
+          ],
+          child: Builder(builder: (context) {
+            container = ProviderScope.containerOf(context);
+            return _testMaterialAppRouter(router);
+          }),
+        ),
+      );
+      await _pumpUi(tester);
+
+      expect(authService.lastHandoffCode, isNull);
+      expect(authService.lastLinkHandoffCode, isNull);
+      expect(container.read(authStateProvider), isFalse);
+    });
+  }
+
   testWidgets('signup screen leads with OAuth and folds the form away',
       (tester) async {
     await _setLargeSurface(tester);
