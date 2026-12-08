@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -199,4 +200,67 @@ func TestMealPlan_PrivateRecipeNeitherBlocksNorLeaksToTheHousehold(t *testing.T)
 	rec = execRequest(t, router, http.MethodPost, "/api/v1/meal-plans/generate-shopping-list", generate, w.aliceTok)
 	requireStatus(t, rec, http.StatusOK)
 	assert.Contains(t, rec.Body.String(), "Secret basmati")
+}
+
+type recipeVisDispatcher struct{ payloads []models.NotificationPayload }
+
+func (d *recipeVisDispatcher) DispatchToGroup(_ context.Context, _, _ uuid.UUID, _, _, _ string, p models.NotificationPayload) error {
+	d.payloads = append(d.payloads, p)
+	return nil
+}
+
+func (d *recipeVisDispatcher) DispatchToUsers(_ context.Context, _ []uuid.UUID, _ uuid.UUID, _, _, _ string, p models.NotificationPayload) error {
+	d.payloads = append(d.payloads, p)
+	return nil
+}
+
+// The household sees every plan, but a recipe's title is the recipe's
+// content: whoever cannot open the recipe sees the plan without it.
+func TestMealPlan_HouseholdSurfacesShowOnlyRecipesTheReaderCanOpen(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	curry := w.recipe(t, w.alice, "Alice private curry", nil)
+	soup := w.recipe(t, w.alice, "Flat 1 soup", &w.flat1.ID)
+	sent := &recipeVisDispatcher{}
+	plans := recipeVisMealPlanRouter(sent)
+	day := time.Now().UTC().Format("2006-01-02")
+	for slot, recipe := range map[string]*models.Recipe{"dinner": curry, "lunch": soup} {
+		rec := execRequest(t, plans, http.MethodPost, "/api/v1/meal-plans", map[string]any{"group_id": w.flat1.ID, "date": day, "slot": slot, "recipe_id": recipe.ID, "servings": 2}, w.aliceTok)
+		requireStatus(t, rec, http.StatusCreated)
+	}
+
+	t.Run("notifications to the household", func(t *testing.T) {
+		var named []string
+		for _, p := range sent.payloads {
+			named = append(named, p.ItemName)
+		}
+		assert.Contains(t, named, soup.Title)
+		assert.NotContains(t, named, curry.Title)
+	})
+
+	t.Run("activity feed", func(t *testing.T) {
+		rec := execRequest(t, recipeVisActivityRouter(), http.MethodGet, "/api/v1/activity?group_id="+w.flat1.ID.String()+"&limit=50", nil, w.bobTok)
+		requireStatus(t, rec, http.StatusOK)
+		assert.Equal(t, 2, strings.Count(rec.Body.String(), "meal_plan_created"))
+		assert.Contains(t, rec.Body.String(), soup.Title)
+		assert.NotContains(t, rec.Body.String(), curry.Title)
+	})
+
+	t.Run("calendar", func(t *testing.T) {
+		svc := services.NewCalendarService(repositories.NewMealPlanRepo(testDB), newTestRecipeRepo(), newTestChoreRepo(), newTestFinanceRepo(), newTestGroupRepo(), repositories.NewPinwallRepository(testDB), newTestListRepo())
+		h := NewCalendarHandler(svc)
+		calendar := chi.NewRouter()
+		calendar.Use(testAuthMiddleware)
+		calendar.Route("/api/v1", h.RegisterRoutes)
+		path := "/api/v1/calendar?group_id=" + w.flat1.ID.String() + "&from=" + day + "&to=" + day
+
+		rec := execRequest(t, calendar, http.MethodGet, path, nil, w.bobTok)
+		requireStatus(t, rec, http.StatusOK)
+		assert.Equal(t, 2, strings.Count(rec.Body.String(), "\"meal_plan_id\""))
+		assert.Contains(t, rec.Body.String(), soup.Title)
+		assert.NotContains(t, rec.Body.String(), curry.Title)
+
+		rec = execRequest(t, calendar, http.MethodGet, path, nil, w.aliceTok)
+		requireStatus(t, rec, http.StatusOK)
+		assert.Contains(t, rec.Body.String(), curry.Title)
+	})
 }
