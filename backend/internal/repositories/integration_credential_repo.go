@@ -121,9 +121,9 @@ func (r *IntegrationCredentialRepository) ListCredentialsByUser(ctx context.Cont
 
 // GetActiveByHash returns only live credentials, making revoked tokens
 // indistinguishable from random invalid tokens at the authentication boundary.
-// A widget credential is also dead once it has expired or once the owner's
-// auth cutoff (users.auth_valid_after) has moved past its creation, which
-// every "sign out everywhere" path advances.
+// A credential of any kind is also dead once it has expired or once the
+// owner's auth cutoff (users.auth_valid_after) has moved past its creation,
+// which every "sign out everywhere" path advances.
 func (r *IntegrationCredentialRepository) GetActiveByHash(ctx context.Context, tokenHash string) (*models.IntegrationCredential, error) {
 	var c models.IntegrationCredential
 	err := scanIntegrationCredential(r.db.QueryRow(ctx, `
@@ -131,8 +131,7 @@ func (r *IntegrationCredentialRepository) GetActiveByHash(ctx context.Context, t
 		FROM integration_credentials ic
 		WHERE ic.token_hash = $1 AND ic.revoked_at IS NULL
 		  AND (ic.expires_at IS NULL OR ic.expires_at > NOW())
-		  AND (ic.kind <> 'widget' OR ic.created_at > (
-		        SELECT u.auth_valid_after FROM users u WHERE u.id = ic.user_id))
+		  AND ic.created_at > (SELECT u.auth_valid_after FROM users u WHERE u.id = ic.user_id)
 	`, tokenHash), &c)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrIntegrationCredentialNotFound
