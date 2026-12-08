@@ -129,3 +129,28 @@ func TestLargeWeightsAndAmountsStillSplitExactly(t *testing.T) {
 	assert.Equal(t, map[uuid.UUID]int64{h.admin.ID: 30_000_000_000, h.member.ID: 10_000_000_000}, splitMathAmounts(t, router, tok, exact.ID),
 		"3:1 of 400,000,000.00 after doubling 200,000,000.00")
 }
+
+// The payer's own split is the settled one. Handing the expense to another
+// payer, with or without a new amount, moves that mark to the new payer.
+func TestChangingThePayerMovesTheSettledSplit(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	tok := generateTestToken(h.admin.ID)
+	exp := splitMathCreate(t, router, tok, h, map[string]any{"amount": 10000, "split_user_ids": []uuid.UUID{h.admin.ID, h.member.ID}})
+	path := "/api/v1/expenses/" + exp.ID.String()
+	settled := func() map[uuid.UUID]bool {
+		out := map[uuid.UUID]bool{}
+		for _, s := range splitMathSplits(t, router, tok, exp.ID) {
+			out[s.UserID] = s.IsSettled
+		}
+		return out
+	}
+
+	rec := execRequest(t, router, "PATCH", path, map[string]any{"payer_id": h.member.ID}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	assert.Equal(t, map[uuid.UUID]bool{h.admin.ID: false, h.member.ID: true}, settled(), "the member paid: their split is settled, the admin's is not")
+
+	rec = execRequest(t, router, "PATCH", path, map[string]any{"payer_id": h.admin.ID, "amount": 20000}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	assert.Equal(t, map[uuid.UUID]bool{h.admin.ID: true, h.member.ID: false}, settled(), "the admin paid again, for a new amount")
+}
