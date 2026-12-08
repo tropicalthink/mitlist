@@ -175,28 +175,45 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 	return tx.Commit(ctx)
 }
 
-// DeleteExpense removes an expense and its dependent splits.
-func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) error {
+// DeleteExpense removes an expense and its dependent splits. It returns the
+// expense's receipt attachments that nothing else links to, which the caller
+// deletes with their files: the cascade only removes the links.
+func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
+	rows, err := tx.Query(ctx, `
+		SELECT ea.attachment_id FROM expense_attachments ea
+		WHERE ea.expense_id = $1
+		  AND NOT EXISTS (SELECT 1 FROM expense_attachments o WHERE o.attachment_id = ea.attachment_id AND o.expense_id <> $1)
+		  AND NOT EXISTS (SELECT 1 FROM list_item_attachments l WHERE l.attachment_id = ea.attachment_id)
+		  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments p WHERE p.attachment_id = ea.attachment_id)
+	`, id)
+	if err != nil {
+		return nil, err
+	}
+	receipts, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+
 	_, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM expenses WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
+		return nil, fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
 
-	return tx.Commit(ctx)
+	return receipts, tx.Commit(ctx)
 }
 
 // ------------------------------------------------------------------

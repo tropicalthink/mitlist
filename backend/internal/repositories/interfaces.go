@@ -230,7 +230,7 @@ type FinanceRepoIface interface {
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error)
 	UpdateExpense(ctx context.Context, e *models.Expense) error
-	DeleteExpense(ctx context.Context, id uuid.UUID) error
+	DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	CreateSplit(ctx context.Context, s *models.Split) error
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
 	UpdateSplit(ctx context.Context, s *models.Split) error

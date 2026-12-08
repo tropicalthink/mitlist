@@ -600,6 +600,7 @@ func (c *Container) FinanceService() *services.FinanceService {
 		c.financeService = services.NewFinanceService(c.FinanceRepo(), c.GroupRepo())
 		c.financeService.SetDispatcher(c.NotificationService())
 		c.financeService.SetHub(c.SSEHub())
+		c.financeService.SetAttachments(c.AttachmentService())
 	})
 	return c.financeService
 }

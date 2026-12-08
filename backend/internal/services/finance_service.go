@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -25,6 +26,13 @@ type FinanceService struct {
 	groupRepo   repositories.GroupRepo
 	dispatcher  NotificationDispatcher // optional; nil disables persist+push dispatch
 	hub         *sse.Hub               // optional; nil disables SSE broadcasts
+	attachments attachmentDeleter      // optional; nil leaves a deleted expense's receipts stored
+}
+
+// attachmentDeleter deletes attachments with their files and their share of
+// the household's storage (AttachmentService).
+type attachmentDeleter interface {
+	DeleteOrphaned(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) error
 }
 
 // ExpenseSplitInput describes one requested participant share for an expense.
@@ -48,6 +56,10 @@ func (s *FinanceService) SetDispatcher(d NotificationDispatcher) { s.dispatcher 
 
 // SetHub injects the SSE hub for real-time event broadcasts.
 func (s *FinanceService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetAttachments injects the attachment service that deletes the receipts a
+// deleted expense leaves behind.
+func (s *FinanceService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 
 func (s *FinanceService) requireMember(ctx context.Context, groupID, userID uuid.UUID) error {
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
@@ -330,7 +342,8 @@ func rescaleSplits(splits []models.Split, oldTotal, newTotal int64) []models.Spl
 	return out
 }
 
-// DeleteExpense removes an expense (admin only).
+// DeleteExpense removes an expense (admin only), and with it the receipts no
+// other expense, list item or note still shows.
 func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uuid.UUID) error {
 	existing, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
 	if err != nil {
@@ -342,10 +355,18 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 	if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	if err := s.financeRepo.DeleteExpense(ctx, expenseID); err != nil {
+	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID)
+	if err != nil {
 		return err
 	}
 	s.publishFinanceEvent("expense:deleted", existing.GroupID, expenseID, "expense_id")
+	if s.attachments != nil && len(receipts) > 0 {
+		if err := s.attachments.DeleteOrphaned(ctx, existing.GroupID, receipts); err != nil {
+			// The expense is gone; failing the request now would only make the
+			// app retry a delete that 404s.
+			log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("delete receipts of a deleted expense")
+		}
+	}
 	return nil
 }
 

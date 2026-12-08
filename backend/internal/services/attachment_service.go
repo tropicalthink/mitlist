@@ -456,20 +456,49 @@ func (s *AttachmentService) DeleteAttachment(ctx context.Context, user *models.U
 		return &api.PermissionDeniedError{Message: "attachment does not belong to this group"}
 	}
 
-	// Best-effort delete of backing object.
-	if a.ObjectKey != "" && a.ObjectKey != "pending" {
-		if err := s.storage.Delete(a.ObjectKey); err != nil {
-			return err
-		}
-	}
-
-	if err := s.repo.Delete(ctx, attachmentID); err != nil {
+	if err := s.deleteStored(ctx, a); err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "attachment", ID: attachmentID.String()}
 		}
 		return err
 	}
-	publishDomainEvent(s.hub, "attachment:deleted", groupID, map[string]string{"attachment_id": attachmentID.String()})
+	return nil
+}
+
+// DeleteOrphaned deletes attachments of groupID that nothing links to any
+// more, such as the receipts of a deleted expense. Ones already gone are
+// skipped.
+func (s *AttachmentService) DeleteOrphaned(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) error {
+	for _, id := range ids {
+		a, err := s.repo.GetByID(ctx, id)
+		if err == pgx.ErrNoRows {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if a.GroupID != groupID {
+			continue
+		}
+		if err := s.deleteStored(ctx, a); err != nil && err != pgx.ErrNoRows {
+			return err
+		}
+	}
+	return nil
+}
+
+// deleteStored deletes an attachment's file, then its row, which gives its
+// bytes back to the household's storage quota.
+func (s *AttachmentService) deleteStored(ctx context.Context, a *models.Attachment) error {
+	if a.ObjectKey != "" && a.ObjectKey != "pending" {
+		if err := s.storage.Delete(a.ObjectKey); err != nil {
+			return err
+		}
+	}
+	if err := s.repo.Delete(ctx, a.ID); err != nil {
+		return err
+	}
+	publishDomainEvent(s.hub, "attachment:deleted", a.GroupID, map[string]string{"attachment_id": a.ID.String()})
 	return nil
 }
 

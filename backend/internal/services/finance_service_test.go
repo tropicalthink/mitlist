@@ -242,7 +242,7 @@ func TestFinanceService_DeleteExpense(t *testing.T) {
 
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		financeRepo.On("DeleteExpense", ctx, expenseID).Return(nil)
+		financeRepo.On("DeleteExpense", ctx, expenseID).Return(nil, nil)
 
 		err := svc.DeleteExpense(ctx, userID, expenseID)
 		require.NoError(t, err)

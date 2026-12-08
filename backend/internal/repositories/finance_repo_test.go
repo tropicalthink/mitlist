@@ -128,6 +128,9 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT ea.attachment_id FROM expense_attachments ea").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -136,7 +139,7 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 	mock.ExpectCommit()
 
-	err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -147,6 +150,9 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT ea.attachment_id FROM expense_attachments ea").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
@@ -155,7 +161,7 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	mock.ExpectRollback()
 
-	err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())

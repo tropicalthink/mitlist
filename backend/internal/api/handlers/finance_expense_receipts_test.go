@@ -34,6 +34,7 @@ func newReceiptRouters(t *testing.T) receiptRouters {
 	attRepo := repositories.NewAttachmentRepository(testDB)
 	attachments := services.NewAttachmentService(cfg, attRepo, newTestGroupRepo(), storage)
 	finance := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	finance.SetAttachments(attachments)
 	receipts := services.NewExpenseReceiptService(newTestFinanceRepo(), newTestGroupRepo(), attRepo,
 		repositories.NewExpenseAttachmentRepository(testDB), storage)
 

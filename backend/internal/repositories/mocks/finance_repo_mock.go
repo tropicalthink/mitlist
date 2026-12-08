@@ -48,9 +48,10 @@ func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) 
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) error {
+func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	receipts, _ := args.Get(0).([]uuid.UUID)
+	return receipts, args.Error(1)
 }
 
 func (m *MockFinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
