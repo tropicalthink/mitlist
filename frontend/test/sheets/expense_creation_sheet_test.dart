@@ -594,6 +594,48 @@ void main() {
         DateTime(opened.year, opened.month, day));
   });
 
+  // A backdated expense converts at that day's rate.
+  testWidgets('the rate lookup asks for the expense date', (tester) async {
+    final fx = _FxService();
+    final day = DateTime.now().subtract(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialDate: DateTime(day.year, day.month, day.day),
+        extraOverrides: [
+          financeServiceProviderAsync.overrideWith((ref) async => fx),
+        ]);
+    await pickCurrency(tester, 'EUR');
+
+    expect(fx.dates, [DateTime(day.year, day.month, day.day)]);
+  });
+
+  testWidgets('moving the date asks again for the new day\'s rate',
+      (tester) async {
+    final fx = _FxService();
+    final day = DateTime.now().subtract(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialDate: DateTime(day.year, day.month, day.day),
+        extraOverrides: [
+          financeServiceProviderAsync.overrideWith((ref) async => fx),
+        ]);
+    await pickCurrency(tester, 'EUR');
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    final dateLine = find.textContaining('Date ·');
+    await tester.ensureVisible(dateLine);
+    await tester.tap(dateLine);
+    await tester.pumpAndSettle();
+    final other = day.day == 1 ? 2 : 1;
+    await tester.tap(find.text('$other').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(fx.dates.last, DateTime(day.year, day.month, other));
+    fx.answer('EUR', 1.2);
+    await tester.pump();
+
+    expect(rateText(tester), '1.2');
+  });
+
   testWidgets(
       'offline: opens from cached state and saves through the outbox repo',
       (tester) async {
