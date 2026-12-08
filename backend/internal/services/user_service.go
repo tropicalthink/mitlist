@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,6 +30,8 @@ type UserService struct {
 	password    PasswordService
 	mail        MailService
 	frontendURL string
+	// background tracks work started after a response (afterResponse).
+	background sync.WaitGroup
 	// emailDisabled is set on a server with no email provider: sign-up then
 	// cannot deliver a verification code, so it skips verification, and
 	// password reset is refused instead of pretending a code was sent.
@@ -157,34 +160,57 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		return user, uuid.Nil, nil
 	}
 
-	// A reference to no claim, shaped like a real one, for every answer that
-	// makes none.
-	noClaim := uuid.New()
-	if taken && existing.IsVerified {
-		return nil, noClaim, nil
-	}
-	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email); err != nil || !allowed {
-		return nil, noClaim, err
+	// Up to the answer every address costs the same: the send budget and the
+	// password hash are paid whether or not a claim follows. Storing the claim
+	// and mailing its code happen only for an address that can be claimed,
+	// so they run after the answer, where their time cannot be measured.
+	allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email)
+	if err != nil {
+		return nil, uuid.Nil, err
 	}
 	hash, err := s.password.Hash(input.Password)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
-	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
-		return nil, uuid.Nil, err
+	claim := &models.EmailClaim{ID: uuid.New(), Email: input.Email, PasswordHash: hash, FirstName: input.FirstName, LastName: input.LastName}
+	if !allowed || (taken && existing.IsVerified) {
+		// claim.ID then names no claim; it only looks like one.
+		return nil, claim.ID, nil
 	}
-	claim := &models.EmailClaim{Email: input.Email, PasswordHash: hash, FirstName: input.FirstName, LastName: input.LastName}
-	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
-		return nil, uuid.Nil, err
-	}
-	if err := sendVerificationEmail(s.mail, input.Email, rawToken, s.frontendURL); err != nil {
-		// Deliberately not fatal: the claim is stored, and the caller
-		// recovers through verify-email/resend. Failing here would only make
-		// the retry look like a duplicate.
-		log.Error().Err(err).Msg("registration verification delivery failed")
-	}
+	s.afterResponse(ctx, "registration verification failed", func(ctx context.Context) error {
+		rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
+			return err
+		}
+		// A failed send leaves the claim stored; the person recovers through
+		// resend.
+		return sendVerificationEmail(s.mail, claim.Email, rawToken, s.frontendURL)
+	})
 	return nil, claim.ID, nil
+}
+
+// afterResponse runs work only some addresses need (storing a claim or a
+// reset token, mailing a code) after the caller has its answer, so the
+// answer's timing cannot tell those addresses from the rest. The work outlives
+// the request's context and logs its own failure.
+func (s *UserService) afterResponse(ctx context.Context, failure string, work func(context.Context) error) {
+	ctx = context.WithoutCancel(ctx)
+	s.background.Add(1)
+	go func() {
+		defer s.background.Done()
+		if err := work(ctx); err != nil {
+			log.Error().Err(err).Msg(failure)
+		}
+	}()
+}
+
+// Drain waits for work started after a response, such as a code being
+// mailed, to finish.
+func (s *UserService) Drain() {
+	s.background.Wait()
 }
 
 func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err error) {
@@ -625,31 +651,25 @@ func (s *UserService) RequestPasswordReset(ctx context.Context, email string) er
 		return err
 	}
 	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil {
+	if err != nil || !user.IsActive || !user.IsVerified {
 		return nil
 	}
-	if !user.IsActive || !user.IsVerified {
+	// Only a real account gets a token and an email, so both happen after the
+	// answer: an unknown address must not answer measurably faster.
+	s.afterResponse(ctx, "password reset delivery failed", func(ctx context.Context) error {
+		tokenStr, tokenHash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		resetToken := &models.PasswordResetToken{UserID: user.ID, Token: tokenHash, ExpiresAt: expiresAt}
+		if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
+			return err
+		}
+		if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL); err != nil {
+			return fmt.Errorf("send password reset email: %w", err)
+		}
 		return nil
-	}
-
-	tokenStr, tokenHash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
-		return err
-	}
-
-	resetToken := &models.PasswordResetToken{
-		UserID:    user.ID,
-		Token:     tokenHash,
-		ExpiresAt: expiresAt,
-	}
-
-	if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
-		return err
-	}
-
-	if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL); err != nil {
-		return fmt.Errorf("send password reset email: %w", err)
-	}
+	})
 	return nil
 }
 

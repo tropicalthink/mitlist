@@ -202,8 +202,8 @@ func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) 
 	return unproven, err
 }
 
-// CreateEmailClaim stores a claim on an address with its one-time code and
-// sets claim.ID. A guest claims one address at a time, so its earlier claims
+// CreateEmailClaim stores a claim on an address with its one-time code, under
+// claim.ID (a new one when unset). A guest claims one address at a time, so its earlier claims
 // give way to the new one; claims by different people on one address stay
 // apart.
 func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
@@ -212,16 +212,18 @@ func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.Ema
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if claim.ID == uuid.Nil {
+		claim.ID = uuid.New()
+	}
 	if claim.GuestID != nil {
 		if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, *claim.GuestID); err != nil {
 			return err
 		}
 	}
-	if err = tx.QueryRow(ctx, `
-		INSERT INTO email_verification_tokens (user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		RETURNING id
-	`, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt).Scan(&claim.ID); err != nil {
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO email_verification_tokens (id, user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, claim.ID, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

@@ -397,6 +397,14 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 	// PASSWORD_AUTH_ENABLED, and registration hands back no tokens, so a test
 	// that needs an authenticated user has to complete verification.
 	r := chi.NewRouter()
+	// Codes are mailed after the response; finish that before the test
+	// reads the mailbox.
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			next.ServeHTTP(w, req)
+			userSvc.Drain()
+		})
+	})
 	r.Route("/api/v1", h.RegisterRoutes)
 	return r, h, ms
 }
