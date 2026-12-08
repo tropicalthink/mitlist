@@ -457,7 +457,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     try {
       final financeService = await ref.read(financeServiceProviderAsync.future);
       if (!mounted) return;
-      final rate = await financeService.fetchAdvisoryFxRate(from, to);
+      final rate =
+          await financeService.fetchAdvisoryFxRate(from, to, date: _date);
       if (!mounted || rate == null || rate <= 0) return;
       if (lookup != _rateEdits || _currency != from) return;
       setState(() {
@@ -504,6 +505,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (picked == null || !mounted) return;
     setState(() => _date = picked);
     _markDirty();
+    // A looked-up rate was for the old day; a typed one stays the user's.
+    if (_isForeignCurrency &&
+        (_rateAutoFilled || _fxRateController.text.isEmpty)) {
+      unawaited(_fetchAndPrefillRate(_currency, _groupCurrency));
+    }
   }
 
   /// Unlike the expense date, a schedule only points forward.

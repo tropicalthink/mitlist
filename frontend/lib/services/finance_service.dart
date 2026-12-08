@@ -413,11 +413,21 @@ class FinanceService {
   /// disabled, the provider is unreachable, or any error occurs. The caller
   /// must treat null as "no rate available — let the user enter it manually."
   /// This method never throws; errors are swallowed and null is returned.
-  Future<double?> fetchAdvisoryFxRate(String from, String to) async {
+  /// [date] is the expense's calendar day, so a backdated expense gets that
+  /// day's rate; servers that predate it ignore the parameter.
+  Future<double?> fetchAdvisoryFxRate(String from, String to,
+      {DateTime? date}) async {
     try {
       final r = await _dio.get(
         '/fx/rate',
-        queryParameters: {'from': from, 'to': to},
+        queryParameters: {
+          'from': from,
+          'to': to,
+          if (date != null)
+            'date': '${date.year.toString().padLeft(4, '0')}-'
+                '${date.month.toString().padLeft(2, '0')}-'
+                '${date.day.toString().padLeft(2, '0')}',
+        },
       );
       final data = r.data;
       if (data is! Map) return null;
