@@ -1,0 +1,199 @@
+package handlers
+
+import (
+	"bufio"
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
+)
+
+// streamServer serves the event stream next to the routes that end someone's
+// access to it: removing a member, changing a password, signing out,
+// deleting the account and revoking a credential.
+type streamServer struct {
+	*httptest.Server
+	credentials *services.IntegrationCredentialService
+}
+
+// newStreamServer keeps the production keep-alive interval when keepAlive
+// is zero.
+func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
+	t.Helper()
+	hub := sse.New()
+	groupRepo, userRepo, authRepo := newTestGroupRepo(), newTestUserRepo(), newTestAuthRepo()
+	mail := &captureMailService{}
+	userSvc := services.NewUserService(userRepo, authRepo, testJWT, newTestPasswordService(), mail)
+	credentials := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
+	groupSvc := services.NewGroupService(groupRepo, userRepo)
+	groupSvc.SetHub(hub)
+	stream := NewSSEHandler(hub, testJWT, userSvc, groupRepo, credentials)
+	if keepAlive > 0 {
+		stream.keepAlive = keepAlive
+	}
+	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, newTestPasswordService(), authRepo, mail)
+	auth := NewAuthHandler(testCfg, userSvc, guestSvc, services.NewOAuthService(userRepo, authRepo, testJWT, nil, nil), testJWT)
+	auth.SetIntegrationCredentialService(credentials)
+
+	r := chi.NewRouter()
+	r.Route("/api/v1", func(r chi.Router) {
+		stream.RegisterRoutes(r)
+		auth.RegisterRoutes(r)
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.AuthWithCredentials(testJWT, userSvc, credentials))
+			NewGroupHandler(groupSvc).RegisterRoutes(r)
+		})
+	})
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+	return &streamServer{Server: srv, credentials: credentials}
+}
+
+// openStream opens the household's event stream and returns a channel that
+// closes when the server ends it.
+func (s *streamServer) openStream(t *testing.T, groupID uuid.UUID, token string) <-chan struct{} {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, s.URL+"/api/v1/events?group_id="+groupID.String(), nil)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := s.Client().Do(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	body := bufio.NewReader(resp.Body)
+	first, err := body.ReadString('\n')
+	require.NoError(t, err)
+	require.Equal(t, ": ping\n", first, "the stream is live")
+	ended := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(io.Discard, body)
+		close(ended)
+	}()
+	return ended
+}
+
+func (s *streamServer) do(t *testing.T, method, path, body, token string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(method, s.URL+path, strings.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := s.Client().Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	return resp.StatusCode, string(raw)
+}
+
+func requireStreamEnds(t *testing.T, ended <-chan struct{}, within time.Duration) {
+	t.Helper()
+	select {
+	case <-ended:
+	case <-time.After(within):
+		t.Fatalf("the event stream was still open %s later", within)
+	}
+}
+
+func requireStreamOpen(t *testing.T, ended <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-ended:
+		t.Fatal("the event stream ended")
+	default:
+	}
+}
+
+func newStreamHousehold(t *testing.T, admin *models.User) *models.Group {
+	t.Helper()
+	g := &models.Group{ID: uuid.New(), Name: "Flat", CreatedBy: admin.ID, Currency: "EUR"}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), g))
+	addTestMembership(t, g.ID, admin.ID, "admin")
+	return g
+}
+
+// A removed member's stream ends the moment they are removed, well before
+// the stream's own periodic checks come round.
+func TestEventStream_EndsWhenMemberRemoved(t *testing.T) {
+	clearTables(t)
+	srv := newStreamServer(t, 0)
+	admin := createTestUser(t, "stream-admin@example.com", "Password123!")
+	member := createTestUser(t, "stream-member@example.com", "Password123!")
+	group := newStreamHousehold(t, admin)
+	addTestMembership(t, group.ID, member.ID, "member")
+	adminToken := generateTestToken(admin.ID)
+
+	adminStream := srv.openStream(t, group.ID, adminToken)
+	memberStream := srv.openStream(t, group.ID, generateTestToken(member.ID))
+
+	code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String()+"/members/"+member.ID.String(), "", adminToken)
+	require.Equal(t, http.StatusNoContent, code, body)
+	requireStreamEnds(t, memberStream, 2*time.Second)
+	requireStreamOpen(t, adminStream)
+}
+
+// A stream ends at its next keep-alive once the session or credential that
+// opened it is revoked or its account is deleted; a housemate's stream goes on.
+func TestEventStream_EndsWhenAccessRevoked(t *testing.T) {
+	clearTables(t)
+	ctx := context.Background()
+	_, _ = testDB.Exec(ctx, "DELETE FROM integration_credentials")
+	t.Cleanup(func() { _, _ = testDB.Exec(context.Background(), "DELETE FROM integration_credentials") })
+	srv := newStreamServer(t, 100*time.Millisecond)
+	admin := createTestUser(t, "stream-owner@example.com", "Password123!")
+	group := newStreamHousehold(t, admin)
+	housemate := srv.openStream(t, group.ID, generateTestToken(admin.ID))
+
+	member := func(t *testing.T, name string) (*models.User, string) {
+		u := createTestUser(t, "stream-"+name+"@example.com", "Password123!")
+		addTestMembership(t, group.ID, u.ID, "member")
+		return u, generateTestToken(u.ID)
+	}
+
+	t.Run("password changed", func(t *testing.T) {
+		_, token := member(t, "password")
+		ended := srv.openStream(t, group.ID, token)
+		code, body := srv.do(t, http.MethodPost, "/api/v1/auth/change-password", `{"old_password":"Password123!","new_password":"Another-Passw0rd!"}`, token)
+		require.Equal(t, http.StatusOK, code, body)
+		requireStreamEnds(t, ended, 2*time.Second)
+	})
+	t.Run("signed out", func(t *testing.T) {
+		_, token := member(t, "logout")
+		ended := srv.openStream(t, group.ID, token)
+		code, body := srv.do(t, http.MethodPost, "/api/v1/auth/logout", `{}`, token)
+		require.Equal(t, http.StatusNoContent, code, body)
+		requireStreamEnds(t, ended, 2*time.Second)
+	})
+	t.Run("account deleted", func(t *testing.T) {
+		_, token := member(t, "deleted")
+		ended := srv.openStream(t, group.ID, token)
+		code, body := srv.do(t, http.MethodDelete, "/api/v1/auth/me", "", token)
+		require.Equal(t, http.StatusNoContent, code, body)
+		requireStreamEnds(t, ended, 2*time.Second)
+	})
+	t.Run("credential revoked", func(t *testing.T) {
+		u, session := member(t, "integration")
+		credential, token, err := srv.credentials.Create(ctx, u.ID, services.CreateIntegrationCredentialInput{
+			Name: "home assistant", GroupIDs: []uuid.UUID{group.ID}, Scopes: []string{"read"},
+		})
+		require.NoError(t, err)
+		ended := srv.openStream(t, group.ID, token)
+		code, body := srv.do(t, http.MethodDelete, "/api/v1/auth/integration-credentials/"+credential.ID.String(), "", session)
+		require.Equal(t, http.StatusNoContent, code, body)
+		requireStreamEnds(t, ended, 2*time.Second)
+	})
+	requireStreamOpen(t, housemate)
+}
