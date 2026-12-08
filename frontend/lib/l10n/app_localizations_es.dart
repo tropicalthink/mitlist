@@ -4750,6 +4750,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetGroupSettingsSaved => 'Ajustes guardados';
 
   @override
+  String get sheetGroupSettingsCurrencyLocked =>
+      'La moneda no se puede cambiar una vez que el hogar ha registrado un gasto, un pago o un gasto recurrente.';
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'No se pudieron guardar los ajustes.';
 

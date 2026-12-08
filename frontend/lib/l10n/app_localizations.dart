@@ -8295,6 +8295,12 @@ abstract class AppLocalizations {
   /// **'Settings saved'**
   String get sheetGroupSettingsSaved;
 
+  /// Shown when the server refuses a household currency change because money is already recorded
+  ///
+  /// In en, this message translates to:
+  /// **'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.'**
+  String get sheetGroupSettingsCurrencyLocked;
+
   /// Error when saving fails
   ///
   /// In en, this message translates to:

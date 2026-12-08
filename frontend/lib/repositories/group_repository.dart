@@ -158,18 +158,25 @@ class GroupRepository {
   /// the household is patched and the write is queued; the returned group is
   /// the patched one. Server refusals are rethrown untouched.
   ///
+  /// A currency change is sent now or not at all, and a failure to reach the
+  /// server is rethrown: only the server knows whether the household has
+  /// recorded money, which fixes its currency, and a queued change would show
+  /// the new currency on this device until the drain gave up on it.
+  ///
   /// Returns the household as it now stands, and whether it was queued.
   Future<({Group? group, bool queued})> updateGroupOfflineFirst(
     String groupId,
     UpdateGroupRequest request,
   ) async {
-    if (!_isKnownOffline()) {
+    final onlineOnly = request.currency != null;
+    if (onlineOnly || !_isKnownOffline()) {
       try {
         final updated = await _groups.updateGroup(groupId, request);
         await _cacheServerGroup(updated);
         return (group: await withPendingEdits(_db, updated), queued: false);
       } catch (e) {
-        if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
+        if (onlineOnly ||
+            classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
           rethrow;
         }
       }

@@ -5730,6 +5730,10 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
+  "sheetGroupSettingsCurrencyLocked": "La devise ne peut plus changer une fois que le foyer a enregistré une dépense, un paiement ou une dépense récurrente.",
+  "@sheetGroupSettingsCurrencyLocked": {
+    "description": "Shown when the server refuses a household currency change because money is already recorded"
+  },
   "sheetGroupSettingsTitle": "Paramètres du foyer",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"

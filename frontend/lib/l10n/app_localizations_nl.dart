@@ -4765,6 +4765,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetGroupSettingsSaved => 'Instellingen opgeslagen';
 
   @override
+  String get sheetGroupSettingsCurrencyLocked =>
+      'De valuta kan niet meer veranderen zodra het huishouden een uitgave, een betaling of een terugkerende uitgave heeft vastgelegd.';
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Instellingen konden niet worden opgeslagen.';
 

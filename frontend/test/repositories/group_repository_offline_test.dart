@@ -167,18 +167,18 @@ void main() {
     await repo.updateGroupOfflineFirst(
         'g1', const UpdateGroupRequest(name: 'Flat'));
     await repo.updateGroupOfflineFirst(
-        'g1', const UpdateGroupRequest(currency: 'GBP'));
+        'g1', const UpdateGroupRequest(description: 'Ours'));
 
     final ops = await db.getOutboxOpsByType(GroupRepository.updateGroupOp);
     expect(ops, hasLength(1));
     expect(jsonDecode(ops.single.payloadJson)['patch'],
-        {'name': 'Flat', 'currency': 'GBP'});
+        {'name': 'Flat', 'description': 'Ours'});
 
     // The server still has the old details.
     await repo.refreshGroups();
     final cached = (await repo.getGroupsOnce()).single;
     expect(cached.name, 'Flat');
-    expect(cached.currency, 'GBP');
+    expect(cached.description, 'Ours');
     expect(
         (await GroupRepository.withPendingEdits(db, _group('g1', 'Home'))).name,
         'Flat');
@@ -200,13 +200,13 @@ void main() {
   test('the drain sends the queued patch and caches the answer', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(
-        'g1', const UpdateGroupRequest(name: 'Flat', currency: 'GBP'));
+        'g1', const UpdateGroupRequest(name: 'Flat', description: 'Ours'));
 
     await repo.drainOutboxOnce();
 
     expect(service.updates.single.$2.name, 'Flat');
-    expect(service.updates.single.$2.currency, 'GBP');
-    expect(service.updates.single.$2.description, isNull);
+    expect(service.updates.single.$2.description, 'Ours');
+    expect(service.updates.single.$2.currency, isNull);
     expect(await db.outboxCount(), 0);
     expect((await repo.getGroupsOnce()).single.name, 'Flat');
     expect((await hubGroup()).name, 'Flat');

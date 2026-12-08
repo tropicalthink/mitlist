@@ -5730,6 +5730,10 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
+  "sheetGroupSettingsCurrencyLocked": "De valuta kan niet meer veranderen zodra het huishouden een uitgave, een betaling of een terugkerende uitgave heeft vastgelegd.",
+  "@sheetGroupSettingsCurrencyLocked": {
+    "description": "Shown when the server refuses a household currency change because money is already recorded"
+  },
   "sheetGroupSettingsTitle": "Huishoudinstellingen",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"

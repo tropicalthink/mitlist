@@ -1289,6 +1289,7 @@
   "sheetGroupSettingsTitle": "Haushaltseinstellungen",
   "sheetGroupSettingsName": "Haushaltsname",
   "sheetGroupSettingsSaved": "Einstellungen gespeichert",
+  "sheetGroupSettingsCurrencyLocked": "Die Währung lässt sich nicht mehr ändern, sobald der Haushalt eine Ausgabe, eine Zahlung oder eine wiederkehrende Ausgabe erfasst hat.",
   "sheetGroupSettingsCouldNotSave": "Einstellungen konnten nicht gespeichert werden.",
   "sheetGroupSettingsLeave": "Haushalt verlassen",
   "sheetGroupSettingsLeaveConfirm": "Bist du sicher, dass du diesen Haushalt verlassen möchtest? Alle deine Daten bleiben im Haushalt erhalten.",

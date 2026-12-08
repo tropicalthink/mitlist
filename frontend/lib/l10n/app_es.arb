@@ -5730,6 +5730,10 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
+  "sheetGroupSettingsCurrencyLocked": "La moneda no se puede cambiar una vez que el hogar ha registrado un gasto, un pago o un gasto recurrente.",
+  "@sheetGroupSettingsCurrencyLocked": {
+    "description": "Shown when the server refuses a household currency change because money is already recorded"
+  },
   "sheetGroupSettingsTitle": "Ajustes del hogar",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"

@@ -26,6 +26,7 @@ import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../services/api_error_mapper.dart' show ApiException;
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
@@ -201,10 +202,32 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.success(context, l10n.sheetGroupSettingsSaved);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isSaving = false);
+      final currencyLocked = _isCurrencyRefusal(e);
+      setState(() {
+        _isSaving = false;
+        // A recorded expense fixes the currency for good, so the refused
+        // choice is put back rather than left ready to save again.
+        if (currencyLocked) {
+          _groupCurrency = _group?.currency ?? _groupCurrency;
+          _currencyChanged = false;
+        }
+      });
       AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+          context,
+          currencyLocked
+              ? l10n.sheetGroupSettingsCurrencyLocked
+              : friendlyErrorMessage(e, l10n));
     }
+  }
+
+  /// Whether [error] is the server refusing the currency field: it does once
+  /// the household has recorded money.
+  static bool _isCurrencyRefusal(Object error) {
+    final response = error is ApiException ? error.cause?.response : null;
+    final data = response?.data;
+    return response?.statusCode == 400 &&
+        data is Map &&
+        data['field'] == 'currency';
   }
 
   Future<void> _confirmRemoveMember(GroupMemberProfile member) async {

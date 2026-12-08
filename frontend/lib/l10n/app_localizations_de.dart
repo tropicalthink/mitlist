@@ -4794,6 +4794,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sheetGroupSettingsSaved => 'Einstellungen gespeichert';
 
   @override
+  String get sheetGroupSettingsCurrencyLocked =>
+      'Die Währung lässt sich nicht mehr ändern, sobald der Haushalt eine Ausgabe, eine Zahlung oder eine wiederkehrende Ausgabe erfasst hat.';
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Einstellungen konnten nicht gespeichert werden.';
 

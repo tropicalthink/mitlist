@@ -4778,6 +4778,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetGroupSettingsSaved => 'Paramètres enregistrés';
 
   @override
+  String get sheetGroupSettingsCurrencyLocked =>
+      'La devise ne peut plus changer une fois que le foyer a enregistré une dépense, un paiement ou une dépense récurrente.';
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Impossible d\'enregistrer les paramètres.';
 

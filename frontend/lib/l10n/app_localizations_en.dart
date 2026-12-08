@@ -4723,6 +4723,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsSaved => 'Settings saved';
 
   @override
+  String get sheetGroupSettingsCurrencyLocked =>
+      'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.';
+
+  @override
   String get sheetGroupSettingsCouldNotSave => 'Couldn\'t save settings.';
 
   @override

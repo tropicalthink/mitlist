@@ -6233,6 +6233,10 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
+  "sheetGroupSettingsCurrencyLocked": "The currency can't change once the household has recorded an expense, a payment or a recurring expense.",
+  "@sheetGroupSettingsCurrencyLocked": {
+    "description": "Shown when the server refuses a household currency change because money is already recorded"
+  },
   "sheetGroupSettingsCouldNotSave": "Couldn't save settings.",
   "@sheetGroupSettingsCouldNotSave": {
     "description": "Error when saving fails"
