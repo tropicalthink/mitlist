@@ -2424,6 +2424,11 @@ class FakeAuthService implements AuthService {
   @override
   User? get cachedMe => currentUser;
 
+  // The reset and verify screens compare it around saving a session; this
+  // fake signs no other account in.
+  @override
+  String? get localDataOwner => currentUser.id;
+
   @override
   Future<TokenPair> login(
     LoginRequest request, {
