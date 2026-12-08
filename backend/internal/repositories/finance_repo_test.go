@@ -422,9 +422,14 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectQuery("UPDATE recurring_expenses SET").
-		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnRows(pgxmock.NewRows([]string{"next_due"}).AddRow(fixedTime()))
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active FROM recurring_expenses").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active"}).AddRow(fixedTime(), nil, true))
+	mock.ExpectExec("UPDATE recurring_expenses").
+		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectCommit()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
@@ -437,9 +442,11 @@ func TestFinanceRepo_UpdateRecurringExpense_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectQuery("UPDATE recurring_expenses SET").
-		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnRows(pgxmock.NewRows([]string{"next_due"}))
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active FROM recurring_expenses").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active"}))
+	mock.ExpectRollback()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)

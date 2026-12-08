@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 )
 
 // FinanceRepo handles raw SQL operations for financial domain entities.
@@ -523,12 +524,19 @@ func (r *FinanceRepo) ListRecurringExpensesByDateRange(ctx context.Context, grou
 	return result, nil
 }
 
-// UpdateRecurringExpense updates an existing recurring expense. next_due
-// changes only to a time still to come: the job charges a period once
-// next_due has passed and then moves it on, so an earlier next_due (the app
-// sends the one from the copy it opened on every edit) would charge that
-// period again. Comparing in the statement keeps a charge that lands between
-// the caller's read and this write. re.NextDue is set to the stored value.
+// UpdateRecurringExpense updates an existing recurring expense.
+//
+// next_due changes only to a time still to come: the job charges a period
+// once next_due has passed and then moves it on, so an earlier next_due (the
+// app sends the one from the copy it opened on every edit) would charge that
+// period again. A new day clears anchor_day, so the rule keeps the new one.
+//
+// Resuming a paused rule charges nothing for the periods it was paused: a
+// next_due left in the past moves to the first period at or after now, on
+// the rule's own day.
+//
+// The row is locked while deciding, so a charge by the job lands wholly
+// before or after. re.NextDue is set to the stored value.
 func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error {
 	if re.SplitMode == "" {
 		re.SplitMode = "payer_only"
@@ -541,19 +549,56 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	err = r.pool.QueryRow(ctx, `
-		UPDATE recurring_expenses
-		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
-		    next_due = CASE WHEN $7::timestamptz > NOW() THEN $7::timestamptz ELSE next_due END,
-		    anchor_day = CASE WHEN $7::timestamptz > NOW() AND next_due <> $7::timestamptz THEN NULL ELSE anchor_day END,
-		    is_active = $8, split_mode = $9, split_inputs = $10::jsonb
-		WHERE id = $11
-		RETURNING next_due
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.SplitMode, splitInputsJSON, re.ID).Scan(&re.NextDue)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	var stored time.Time
+	var anchorDay *int
+	var wasActive bool
+	err = tx.QueryRow(ctx, `
+		SELECT next_due, anchor_day, is_active FROM recurring_expenses WHERE id = $1 FOR UPDATE
+	`, re.ID).Scan(&stored, &anchorDay, &wasActive)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+
+	now := time.Now()
+	nextDue := stored.UTC()
+	switch {
+	case re.NextDue.After(now) && !re.NextDue.Equal(stored):
+		nextDue, anchorDay = re.NextDue, nil
+	case re.IsActive && !wasActive && nextDue.Before(now):
+		day := nextDue.Day()
+		if anchorDay != nil {
+			day = *anchorDay
+		}
+		for nextDue.Before(now) {
+			if nextDue, err = recurringschedule.Next(re.Frequency, nextDue, day); err != nil {
+				return err
+			}
+		}
+		anchorDay = &day
+	}
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE recurring_expenses
+		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
+		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb
+		WHERE id = $12
+	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	re.NextDue = nextDue
+	return nil
 }
 
 // DeleteRecurringExpense removes a recurring expense by ID.
