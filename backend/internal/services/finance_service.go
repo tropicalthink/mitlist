@@ -365,15 +365,17 @@ func (s *FinanceService) GetSplit(ctx context.Context, userID uuid.UUID, splitID
 }
 
 // CreateSplit adds a split to an expense. The payer's split is auto-settled.
+// An expense's splits always add up to its amount, so a split is only
+// accepted where the existing splits leave room for it.
 func (s *FinanceService) CreateSplit(ctx context.Context, userID uuid.UUID, split *models.Split) error {
-	expense, err := s.financeRepo.GetExpenseByID(ctx, split.ExpenseID)
+	expense, splits, err := s.splitsForWrite(ctx, userID, split.ExpenseID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return api.ErrNotFound
-		}
 		return err
 	}
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
+	if err := s.checkSplit(ctx, expense, *split); err != nil {
+		return err
+	}
+	if err := checkSplitSet(expense, append(splits, *split)); err != nil {
 		return err
 	}
 	if split.UserID == expense.PayerID {
@@ -395,26 +397,24 @@ func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, spli
 		}
 		return err
 	}
-	expense, err := s.financeRepo.GetExpenseByID(ctx, existing.ExpenseID)
+	expense, splits, err := s.splitsForWrite(ctx, userID, existing.ExpenseID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return api.ErrNotFound
-		}
 		return err
-	}
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
-		return err
-	}
-	if split.Amount <= 0 {
-		return &api.ValidationError{Message: "split amount must be positive"}
-	}
-	// Only allow reassigning the split to another user if the actor is an admin.
-	if split.UserID != existing.UserID {
-		if err := s.requireAdmin(ctx, expense.GroupID, userID); err != nil {
-			return err
-		}
 	}
 	split.ExpenseID = existing.ExpenseID
+	if err := s.checkSplit(ctx, expense, *split); err != nil {
+		return err
+	}
+	next := make([]models.Split, 0, len(splits))
+	for _, sp := range splits {
+		if sp.ID == split.ID {
+			sp = *split
+		}
+		next = append(next, sp)
+	}
+	if err := checkSplitSet(expense, next); err != nil {
+		return err
+	}
 	if err := s.financeRepo.UpdateSplit(ctx, split); err != nil {
 		return err
 	}
@@ -422,7 +422,7 @@ func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, spli
 	return nil
 }
 
-// DeleteSplit removes a split (admin only).
+// DeleteSplit removes a split.
 func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.UUID) error {
 	existing, err := s.financeRepo.GetSplitByID(ctx, splitID)
 	if err != nil {
@@ -431,20 +431,79 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 		}
 		return err
 	}
-	expense, err := s.financeRepo.GetExpenseByID(ctx, existing.ExpenseID)
+	expense, splits, err := s.splitsForWrite(ctx, userID, existing.ExpenseID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return api.ErrNotFound
-		}
 		return err
 	}
-	if err := s.requireAdmin(ctx, expense.GroupID, userID); err != nil {
+	next := make([]models.Split, 0, len(splits))
+	for _, sp := range splits {
+		if sp.ID != splitID {
+			next = append(next, sp)
+		}
+	}
+	if err := checkSplitSet(expense, next); err != nil {
 		return err
 	}
 	if err := s.financeRepo.DeleteSplit(ctx, splitID); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("expense:split_deleted", expense.GroupID, splitID, "split_id")
+	return nil
+}
+
+// splitsForWrite loads an expense and its splits for a caller about to change
+// them. Like reassigning the payer, changing who owes what takes the payer or
+// a household admin.
+func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, []models.Split, error) {
+	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil, api.ErrNotFound
+		}
+		return nil, nil, err
+	}
+	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
+		return nil, nil, err
+	}
+	if userID != expense.PayerID {
+		if err := s.requireAdmin(ctx, expense.GroupID, userID); err != nil {
+			return nil, nil, err
+		}
+	}
+	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expenseID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return expense, splits, nil
+}
+
+// checkSplit validates the split being written: a positive share owed by a
+// member of the expense's household.
+func (s *FinanceService) checkSplit(ctx context.Context, expense *models.Expense, split models.Split) error {
+	if split.Amount <= 0 {
+		return &api.ValidationError{Message: "split amount must be positive"}
+	}
+	if err := s.requireMember(ctx, expense.GroupID, split.UserID); err != nil {
+		return &api.ValidationError{Message: "split user must be a member of this group"}
+	}
+	return nil
+}
+
+// checkSplitSet validates the splits an expense would have after a write:
+// one per person, adding up to the expense's base amount.
+func checkSplitSet(expense *models.Expense, splits []models.Split) error {
+	seen := make(map[uuid.UUID]bool, len(splits))
+	var sum int64
+	for _, sp := range splits {
+		if seen[sp.UserID] {
+			return &api.ValidationError{Message: "this person already has a split on this expense"}
+		}
+		seen[sp.UserID] = true
+		sum += sp.Amount
+	}
+	if sum != expense.BaseAmount {
+		return &api.ValidationError{Message: "splits must add up to the expense amount"}
+	}
 	return nil
 }
 

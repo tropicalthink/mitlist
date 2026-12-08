@@ -425,6 +425,8 @@ func TestFinance_CreateSplit(t *testing.T) {
 		GroupID:     group.ID,
 		PayerID:     user.ID,
 		Amount:      10000,
+		BaseAmount:  10000,
+		FxRate:      1,
 		Description: "Dinner",
 		Category:    "Food",
 		Currency:    "USD",
@@ -434,7 +436,8 @@ func TestFinance_CreateSplit(t *testing.T) {
 	}
 	require.NoError(t, financeRepo.CreateExpense(context.Background(), expense))
 
-	body := map[string]any{"user_id": user.ID.String(), "amount": 5000}
+	// The expense has no splits yet, so its whole amount is the one split that fits.
+	body := map[string]any{"user_id": user.ID.String(), "amount": 10000}
 	rec := execRequest(t, router, "POST", "/api/v1/expenses/"+expense.ID.String()+"/splits", body, token)
 	requireStatus(t, rec, http.StatusCreated)
 }
