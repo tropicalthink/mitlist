@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"sort"
 	"sync"
@@ -155,4 +156,83 @@ func TestRecurringNewDueDateMovesItsDay(t *testing.T) {
 	lastDay := time.Date(moved.Year(), moved.Month()+2, 0, 0, 0, 0, 0, time.UTC).Day()
 	next := time.Date(moved.Year(), moved.Month()+1, min(moved.Day(), lastDay), moved.Hour(), moved.Minute(), moved.Second(), 0, time.UTC)
 	assert.Equal(t, day(next), day(getRecurringExpense(t, router, tok, re.ID).NextDue), "the next period keeps the new day")
+}
+
+// firstMonthlyFrom is the first period of a monthly rule kept to day d,
+// counting from first, that falls on or after now. A month too short for d
+// takes its last day.
+func firstMonthlyFrom(first time.Time, d int, now time.Time) time.Time {
+	for i := 0; ; i++ {
+		lastDay := time.Date(first.Year(), first.Month()+time.Month(i)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+		due := time.Date(first.Year(), first.Month()+time.Month(i), min(d, lastDay), first.Hour(), first.Minute(), first.Second(), 0, time.UTC)
+		if !due.Before(now) {
+			return due
+		}
+	}
+}
+
+// Pausing a rule means charging nothing while it is paused. Resumed after
+// three months, it starts at the first period still to come, on its own
+// day, and writes nothing for the paused months, also when the app resumes
+// it from a copy that still carries the old due date.
+func TestRecurringResumeChargesNoPausedPeriod(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	tok := generateTestToken(h.admin.ID)
+	now := time.Now().UTC()
+	// The last day of the month three months ago.
+	first := time.Date(now.Year(), now.Month()-2, 0, 9, 0, 0, 0, time.UTC)
+	re := createRecurringExpense(t, router, tok, map[string]any{
+		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 4500, "currency": "USD", "description": "Streaming",
+		"frequency": "monthly", "next_due": first.Format(time.RFC3339), "is_active": true,
+	})
+	rec := execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(), map[string]any{"is_active": false}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	require.Empty(t, expenseDates(t, router, tok, h.group.ID), "nothing is charged while paused")
+
+	rec = execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(),
+		map[string]any{"is_active": true, "next_due": first.Format(time.RFC3339)}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	var resumed models.RecurringExpense
+	parseJSONResponse(t, rec, &resumed)
+	want := firstMonthlyFrom(first, first.Day(), now)
+	assert.Equal(t, day(want), day(resumed.NextDue), "resuming starts at the next period")
+
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	assert.Empty(t, expenseDates(t, router, tok, h.group.ID), "the paused months are not charged")
+	assert.Equal(t, day(want), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
+}
+
+// A rule the job paused because its payer left, then given a current payer
+// and resumed, charges nothing for the paused months either, and its next
+// period keeps the 31st past the shorter months in between.
+func TestRecurringResumeAfterJobPauseChargesNoPausedPeriod(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	tok := generateTestToken(h.admin.ID)
+	now := time.Now().UTC()
+	m := now.Month() - 3
+	for time.Date(now.Year(), m, 31, 0, 0, 0, 0, time.UTC).Day() != 31 {
+		m--
+	}
+	first := time.Date(now.Year(), m, 31, 9, 0, 0, 0, time.UTC)
+	re := createRecurringExpense(t, router, tok, map[string]any{
+		"group_id": h.group.ID, "payer_id": h.member.ID, "amount": 2000, "currency": "USD", "description": "Gym",
+		"frequency": "monthly", "next_due": first.Format(time.RFC3339), "is_active": true,
+	})
+	membership, err := newTestGroupRepo().GetMembership(context.Background(), h.group.ID, h.member.ID)
+	require.NoError(t, err)
+	require.NoError(t, newTestGroupRepo().EndMembership(context.Background(), membership.ID))
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	require.False(t, getRecurringExpense(t, router, tok, re.ID).IsActive, "the job paused the rule")
+
+	rec := execRequest(t, router, "PATCH", "/api/v1/recurring-expenses/"+re.ID.String(),
+		map[string]any{"payer_id": h.admin.ID, "is_active": true}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+
+	assert.Empty(t, expenseDates(t, router, tok, h.group.ID), "the paused months are not charged")
+	assert.Equal(t, day(firstMonthlyFrom(first, 31, now)), day(getRecurringExpense(t, router, tok, re.ID).NextDue),
+		"the next period, on the 31st or the last day of a shorter month")
 }
