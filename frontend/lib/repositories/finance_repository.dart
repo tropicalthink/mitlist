@@ -381,10 +381,15 @@ class FinanceRepository {
   /// [weights] by largest remainder, each part its exact share rounded down
   /// and the cents left over going to the parts rounding cut the most, the
   /// earlier part first on a tie.
+  /// The products and the sum of weights can pass 64 bits, so they are
+  /// [BigInt]s.
   static List<int> _apportion(int total, List<int> weights) {
-    final sum = weights.fold<int>(0, (acc, w) => acc + w);
-    final parts = [for (final w in weights) total * w ~/ sum];
-    final rems = [for (final w in weights) total * w % sum];
+    final sum = weights.fold(BigInt.zero, (acc, w) => acc + BigInt.from(w));
+    final products = [
+      for (final w in weights) BigInt.from(total) * BigInt.from(w)
+    ];
+    final parts = [for (final p in products) (p ~/ sum).toInt()];
+    final rems = [for (final p in products) p % sum];
     final left = total - parts.fold<int>(0, (acc, p) => acc + p);
     final order = List.generate(weights.length, (i) => i)
       ..sort((a, b) {

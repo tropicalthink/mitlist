@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"math/big"
 	"sort"
 	"strconv"
 	"strings"
@@ -1176,24 +1177,25 @@ func BuildExpenseSplits(total int64, payerID uuid.UUID, splitMode string, inputs
 // first on a tie. No part is a cent or more away from its exact share, and
 // equal weights split like an equal split. The app mirrors this in
 // FinanceRepository.localExpenseSplits (contracts/splits).
+// The products and the sum of weights can pass int64, so they are big.Ints.
 func apportion(total int64, weights []int64) []int64 {
-	var sum int64
+	sum := new(big.Int)
 	for _, w := range weights {
-		sum += w
+		sum.Add(sum, big.NewInt(w))
 	}
 	parts := make([]int64, len(weights))
-	rems := make([]int64, len(weights))
+	rems := make([]*big.Int, len(weights))
 	left := total
 	for i, w := range weights {
-		parts[i] = total * w / sum
-		rems[i] = total * w % sum
+		part, rem := new(big.Int).QuoRem(new(big.Int).Mul(big.NewInt(total), big.NewInt(w)), sum, new(big.Int))
+		parts[i], rems[i] = part.Int64(), rem
 		left -= parts[i]
 	}
 	order := make([]int, len(weights))
 	for i := range order {
 		order[i] = i
 	}
-	sort.SliceStable(order, func(a, b int) bool { return rems[order[a]] > rems[order[b]] })
+	sort.SliceStable(order, func(a, b int) bool { return rems[order[a]].Cmp(rems[order[b]]) > 0 })
 	for _, i := range order[:left] {
 		parts[i]++
 	}
