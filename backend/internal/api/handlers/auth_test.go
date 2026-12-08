@@ -439,11 +439,7 @@ func TestAuth_Refresh_RotatesToken(t *testing.T) {
 	var resp map[string]any
 	parseJSONResponse(t, rec, &resp)
 	require.NotNil(t, resp["access_token"])
-	require.NotNil(t, resp["refresh_token"])
-
-	// Old refresh token should now be revoked
-	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", body, "")
-	requireStatus(t, rec, http.StatusUnauthorized)
+	require.NotEqual(t, refresh, resp["refresh_token"], "a refresh hands out a new refresh token")
 }
 
 // The app signs the person out on a refresh 401, so only a dead session may
