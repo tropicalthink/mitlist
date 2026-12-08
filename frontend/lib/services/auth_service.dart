@@ -48,6 +48,9 @@ class AuthService {
   final AppCheckTokenProvider _appCheck;
   final TurnstileTokenProvider _turnstile;
 
+  /// Stops this device's push for the session that is ending.
+  final Future<void> Function() _endDevicePush;
+
   void _logFailure(String operation, DioException error) {
     if (!kDebugMode) return;
     _logger.e(
@@ -60,8 +63,10 @@ class AuthService {
   AuthService._(this._dio, this._prefs, this._tokenStore,
       {LocalDataWipe? wipeLocalData,
       AppCheckTokenProvider? appCheck,
-      TurnstileTokenProvider? turnstile})
+      TurnstileTokenProvider? turnstile,
+      Future<void> Function()? endDevicePush})
       : _wipeLocalData = wipeLocalData,
+        _endDevicePush = endDevicePush ?? FcmService.reset,
         _appCheck = appCheck ?? FirebaseAppCheckService.instance,
         _turnstile = turnstile ?? TurnstileService.instance;
 
@@ -74,10 +79,12 @@ class AuthService {
     LocalDataWipe? wipeLocalData,
     AppCheckTokenProvider? appCheck,
     TurnstileTokenProvider? turnstile,
+    Future<void> Function()? endDevicePush,
   }) : this._(dio, prefs, tokenStore,
             wipeLocalData: wipeLocalData,
             appCheck: appCheck,
-            turnstile: turnstile);
+            turnstile: turnstile,
+            endDevicePush: endDevicePush);
 
   static Future<AuthService> create([Ref? ref]) async {
     final prefs = await SharedPreferences.getInstance();
@@ -220,7 +227,7 @@ class AuthService {
     final accessToken = await _tokenStore.getAccessToken();
     final refreshToken = await _tokenStore.getRefreshToken();
     try {
-      await FcmService.reset().timeout(const Duration(seconds: 2));
+      await _endDevicePush().timeout(const Duration(seconds: 2));
     } catch (e) {
       if (kDebugMode) _logger.e('FCM reset failed (${e.runtimeType})');
     }
