@@ -652,6 +652,9 @@ func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlemen
 		}
 		return err
 	}
+	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
+		return err
+	}
 	creatorCancel := settlement.Status == models.SettlementStatusPending && settlement.CreatedBy == userID
 	if !creatorCancel {
 		if err := s.requireAdmin(ctx, settlement.GroupID, userID); err != nil {

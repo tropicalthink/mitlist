@@ -428,11 +428,11 @@ func TestFinanceService_DeleteSettlement_CreatorCancelsPending(t *testing.T) {
 		CreatedBy: creatorID,
 	}, nil)
 	financeRepo.On("DeleteSettlement", ctx, settlementID).Return(nil)
+	// A plain member, not an admin, may cancel their own pending settlement.
+	groupRepo.On("GetMembership", ctx, groupID, creatorID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 	err := svc.DeleteSettlement(ctx, creatorID, settlementID)
 	require.NoError(t, err)
-	// No admin check needed for own pending settlement.
-	groupRepo.AssertNotCalled(t, "GetMembership", mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestFinanceService_GetFinanceSummary(t *testing.T) {
