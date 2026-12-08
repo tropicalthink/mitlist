@@ -21,12 +21,15 @@ import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/screens/money/expenses_controller.dart';
 import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+
+import '../../support/fakes.dart' as fakes;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -185,6 +188,94 @@ void main() {
   });
 
   testWidgets(
+      'load more asks for the server rows after the ones it has, '
+      'not counting an expense still queued on the device', (tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+
+    final server = _PagedFinanceService([
+      for (var i = 0; i < 60; i++)
+        Expense(
+          id: 'server-$i',
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000,
+          baseAmount: 1000,
+          description: 'Server $i',
+          category: 'dining',
+          currency: 'USD',
+          date: DateTime.utc(2026, 3, 1).subtract(Duration(days: i)),
+          createdAt: DateTime.utc(2026, 3, 1),
+        ),
+    ]);
+    final repo = FinanceRepository(db: db, remote: server, autoSync: false);
+    // Recorded offline: its create is still queued.
+    await tester.runAsync(() => repo.createExpenseOfflineFirst(
+          CreateExpenseRequest(
+            groupId: groupId,
+            payerId: userId,
+            amount: 3000,
+            baseAmount: 3000,
+            description: 'Offline dinner',
+            date: DateTime.utc(2026, 3, 2),
+          ),
+        ));
+
+    ExpensesController? controller;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync.overrideWith((ref) async => server),
+          financeRepositoryProvider.overrideWith((ref) async => repo),
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Consumer(builder: (context, ref, _) {
+            controller ??= ExpensesController(ref: ref);
+            return const SizedBox();
+          }),
+        ),
+      ),
+    );
+    addTearDown(() => controller?.dispose());
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.runAsync(() async {
+      await controller!.load(l10n);
+      // Let the background first-page refresh land.
+      while (server.offsets.isEmpty || controller!.isRefreshing) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await controller!.loadMoreExpenses();
+    });
+
+    expect(server.offsets, [0, 50]);
+    final shown = await tester
+        .runAsync(() => repo.getExpensesByGroupOnce(groupId))
+        .then((rows) => rows!.map((e) => e.id).toSet());
+    expect(
+      [
+        for (var i = 0; i < 60; i++)
+          if (!shown.contains('server-$i')) 'server-$i'
+      ],
+      isEmpty,
+      reason: 'no server expense may be skipped',
+    );
+  });
+
+  testWidgets(
       'no expenses: no balance card or Settlements tab, '
       'and the empty state is the only add action', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1800));
@@ -259,6 +350,25 @@ class FakeGroupService implements GroupService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Serves [rows] a page at a time and records each page's offset.
+class _PagedFinanceService extends fakes.FakeFinanceService {
+  _PagedFinanceService(this.rows);
+
+  final List<Expense> rows;
+  final List<int> offsets = [];
+
+  @override
+  Future<List<Expense>> listExpenses(String groupId,
+      {int limit = 50, int offset = 0}) async {
+    offsets.add(offset);
+    return rows.skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<FinanceSummary> getFinanceSummary(String groupId) async =>
+      const FinanceSummary(balances: [], reimbursements: []);
 }
 
 class FakeAuthService implements AuthService {
