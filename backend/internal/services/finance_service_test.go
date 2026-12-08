@@ -184,7 +184,7 @@ func TestBuildSplitsAdvancedModes(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.Len(t, splits, 3)
-		assert.Equal(t, []int64{33, 33, 34}, []int64{splits[0].Amount, splits[1].Amount, splits[2].Amount})
+		assert.Equal(t, []int64{34, 33, 33}, []int64{splits[0].Amount, splits[1].Amount, splits[2].Amount}, "the cent goes to the first id, as in an equal split")
 		assert.Equal(t, payerID, splits[0].UserID)
 		assert.True(t, splits[0].IsSettled)
 	})

@@ -1085,14 +1085,11 @@ func buildSplits(total int64, payerID uuid.UUID, splitMode string, inputs []Expe
 	amounts := make([]int64, len(inputs))
 	switch mode {
 	case "equal", "evenly":
-		base := total / int64(len(inputs))
-		rem := total % int64(len(inputs))
-		for i := range inputs {
-			amounts[i] = base
-			if int64(i) < rem {
-				amounts[i]++
-			}
+		weights := make([]int64, len(inputs))
+		for i := range weights {
+			weights[i] = 1
 		}
+		amounts = apportion(total, weights)
 	case "amount", "exact":
 		var sum int64
 		for i, input := range inputs {
@@ -1106,26 +1103,28 @@ func buildSplits(total int64, payerID uuid.UUID, splitMode string, inputs []Expe
 			return nil, &api.ValidationError{Message: "split amounts must equal expense amount"}
 		}
 	case "shares":
-		var shareSum int64
-		for _, input := range inputs {
+		weights := make([]int64, len(inputs))
+		for i, input := range inputs {
 			if input.Shares <= 0 {
 				return nil, &api.ValidationError{Message: "shares must be positive"}
 			}
-			shareSum += input.Shares
+			weights[i] = input.Shares
 		}
-		distributeByWeight(total, inputs, amounts, func(input ExpenseSplitInput) int64 { return input.Shares }, shareSum)
+		amounts = apportion(total, weights)
 	case "percentage":
 		var percentageSum int64
-		for _, input := range inputs {
+		weights := make([]int64, len(inputs))
+		for i, input := range inputs {
 			if input.Percentage <= 0 {
 				return nil, &api.ValidationError{Message: "percentages must be positive basis points"}
 			}
 			percentageSum += input.Percentage
+			weights[i] = input.Percentage
 		}
 		if percentageSum != 10000 {
 			return nil, &api.ValidationError{Message: "percentages must total 100% (basis points: 10000)"}
 		}
-		distributeByWeight(total, inputs, amounts, func(input ExpenseSplitInput) int64 { return input.Percentage }, percentageSum)
+		amounts = apportion(total, weights)
 	default:
 		return nil, &api.ValidationError{Message: "unsupported split mode"}
 	}
@@ -1146,15 +1145,32 @@ func BuildExpenseSplits(total int64, payerID uuid.UUID, splitMode string, inputs
 	return buildSplits(total, payerID, splitMode, inputs)
 }
 
-func distributeByWeight(total int64, inputs []ExpenseSplitInput, amounts []int64, weight func(ExpenseSplitInput) int64, weightSum int64) {
-	var assigned int64
-	for i, input := range inputs {
-		if i == len(inputs)-1 {
-			amounts[i] = total - assigned
-			break
-		}
-		amount := total * weight(input) / weightSum
-		amounts[i] = amount
-		assigned += amount
+// apportion divides total in proportion to positive weights by largest
+// remainder: each part is its exact share rounded down, then the cents left
+// over go one each to the parts that rounding cut the most, the earlier part
+// first on a tie. No part is a cent or more away from its exact share, and
+// equal weights split like an equal split. The app mirrors this in
+// FinanceRepository.localExpenseSplits (contracts/splits).
+func apportion(total int64, weights []int64) []int64 {
+	var sum int64
+	for _, w := range weights {
+		sum += w
 	}
+	parts := make([]int64, len(weights))
+	rems := make([]int64, len(weights))
+	left := total
+	for i, w := range weights {
+		parts[i] = total * w / sum
+		rems[i] = total * w % sum
+		left -= parts[i]
+	}
+	order := make([]int, len(weights))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool { return rems[order[a]] > rems[order[b]] })
+	for _, i := range order[:left] {
+		parts[i]++
+	}
+	return parts
 }

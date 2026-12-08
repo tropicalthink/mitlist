@@ -319,10 +319,10 @@ class FinanceRepository {
     return id == expenseId ? null : id;
   }
 
-  /// Mirrors the server's `buildSplits`: participants sorted by id, equal
-  /// splits hand the remainder to the first ones, weighted splits give the
-  /// last participant whatever rounding left over, and the payer's own share
-  /// is born settled.
+  /// Mirrors the server's `buildSplits` (both check contracts/splits):
+  /// participants sorted by id, equal, share and percentage splits divided by
+  /// [_apportion], and the payer's own share born settled. A split the server
+  /// would refuse has no splits.
   static List<api.Split> localExpenseSplits({
     required String expenseId,
     required Map<String, dynamic> request,
@@ -349,36 +349,18 @@ class FinanceRepository {
 
     int weightOf(Map<String, dynamic> input, String key) =>
         (input[key] as num?)?.toInt() ?? 0;
-    final amounts = List<int>.filled(inputs.length, 0);
-    void byWeight(String key) {
-      final sum = inputs.fold<int>(0, (acc, i) => acc + weightOf(i, key));
-      var assigned = 0;
-      for (var i = 0; i < inputs.length; i++) {
-        if (i == inputs.length - 1 || sum == 0) {
-          amounts[i] = total - assigned;
-          break;
-        }
-        amounts[i] = total * weightOf(inputs[i], key) ~/ sum;
-        assigned += amounts[i];
-      }
-    }
-
+    final List<int> amounts;
     switch (mode) {
       case 'amount':
       case 'exact':
-        for (var i = 0; i < inputs.length; i++) {
-          amounts[i] = weightOf(inputs[i], 'amount');
-        }
+        amounts = [for (final i in inputs) weightOf(i, 'amount')];
       case 'shares':
-        byWeight('shares');
       case 'percentage':
-        byWeight('percentage');
+        final weights = [for (final i in inputs) weightOf(i, mode)];
+        if (weights.any((w) => w <= 0)) return const [];
+        amounts = _apportion(total, weights);
       default:
-        final base = total ~/ inputs.length;
-        final rem = total % inputs.length;
-        for (var i = 0; i < inputs.length; i++) {
-          amounts[i] = base + (i < rem ? 1 : 0);
-        }
+        amounts = _apportion(total, List.filled(inputs.length, 1));
     }
 
     return [
@@ -392,6 +374,26 @@ class FinanceRepository {
           createdAt: createdAt,
         ),
     ];
+  }
+
+  /// The server's `apportion`: [total] divided in proportion to positive
+  /// [weights] by largest remainder, each part its exact share rounded down
+  /// and the cents left over going to the parts rounding cut the most, the
+  /// earlier part first on a tie.
+  static List<int> _apportion(int total, List<int> weights) {
+    final sum = weights.fold<int>(0, (acc, w) => acc + w);
+    final parts = [for (final w in weights) total * w ~/ sum];
+    final rems = [for (final w in weights) total * w % sum];
+    final left = total - parts.fold<int>(0, (acc, p) => acc + p);
+    final order = List.generate(weights.length, (i) => i)
+      ..sort((a, b) {
+        final byRem = rems[b].compareTo(rems[a]);
+        return byRem != 0 ? byRem : a - b;
+      });
+    for (final i in order.take(left)) {
+      parts[i]++;
+    }
+    return parts;
   }
 
   // ---------------------------------------------------------------------------
