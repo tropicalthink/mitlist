@@ -899,7 +899,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     var remainder = 10000 - assigned;
     if (remainder == 0) return points;
 
-    final byDescendingShare = points.keys.toList()
+    // A member at 0 is not taking part (see [_buildSplitRequests]), so the
+    // leftover never lands on them.
+    final byDescendingShare = points.keys
+        .where((id) => points[id]! > 0)
+        .toList()
       ..sort((a, b) => points[b]!.compareTo(points[a]!));
     final step = remainder > 0 ? 1 : -1;
     // Repeat the sweep in case a single pass can't absorb it — with the ±0.05%
@@ -931,6 +935,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return group?.memberCount == 1;
   }
 
+  /// A member left at 0 pays nothing, which is the same as not taking part,
+  /// and the server refuses a 0 weight, so such members are left out of the
+  /// request rather than sent and rejected after the sheet said "added".
   List<CreateExpenseSplitRequest> _buildSplitRequests() {
     final percentages = _splitMode == 'percentage'
         ? _percentageBasisPoints()
@@ -956,6 +963,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         default:
           return CreateExpenseSplitRequest(userId: userId);
       }
+    }).where((split) {
+      if (_splitMode == 'equal') return true;
+      final weight =
+          (split.amount ?? 0) + (split.shares ?? 0) + (split.percentage ?? 0);
+      return weight > 0;
     }).toList();
   }
 
@@ -987,6 +999,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         default:
           return RecurringSplitInput(userId: userId);
       }
+    }).where((split) {
+      if (_splitMode == 'equal') return true;
+      return split.amount + split.shares + split.percentage > 0;
     }).toList();
   }
 
