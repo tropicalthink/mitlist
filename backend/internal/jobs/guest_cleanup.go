@@ -119,6 +119,10 @@ func (j *GuestCleanup) Run() {
 		j.log.WithError(err).Error().Msg("retire expired guests failed")
 		return
 	}
+	if err := repositories.EndAccountMemberships(ctx, tx, retiredIDs); err != nil {
+		j.log.WithError(err).Error().Msg("end retired guests' memberships failed")
+		return
+	}
 	for _, table := range []string{
 		"auth_sessions", "password_reset_tokens", "email_verification_tokens",
 		"push_subscriptions", "device_tokens", "oauth_accounts",

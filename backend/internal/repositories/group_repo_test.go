@@ -254,12 +254,19 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
+	groupID := uuid.New()
+
 	// Soft removal: the row is stamped, never deleted, so the person's
 	// history in the group keeps its name. The same statement drops their
-	// calendar shares with the household.
-	mock.ExpectExec("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE id = .* AND left_at IS NULL.*DELETE FROM external_calendar_shares").
+	// calendar shares with the household, and a household left without an
+	// admin gets one.
+	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
+	mock.ExpectQuery("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND id = .*DELETE FROM external_calendar_shares").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id"}).AddRow(groupID))
+	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
+		WithArgs([]uuid.UUID{groupID}).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 
 	err := repo.EndMembership(context.Background(), id)
 	require.NoError(t, err)

@@ -245,16 +245,65 @@ func (r *GroupRepository) UpdateMembership(ctx context.Context, m *models.GroupM
 // calendars again; they choose afresh. (Calendar reads also check
 // membership at query time.)
 func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error {
-	query := `
+	return endMemberships(ctx, r.pool, "id = $1", id)
+}
+
+// EndAccountMemberships ends every household membership of accounts that are
+// being deleted or retired, in the caller's transaction. A household they
+// leave keeps an admin (see endMemberships).
+func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) error {
+	return endMemberships(ctx, db, "user_id = ANY($1)", userIDs)
+}
+
+// endMemberships ends the active memberships that match (a condition on
+// group_memberships with one parameter) and the calendar shares that went
+// with them, then hands every household left without an admin to its
+// longest-standing remaining member: the person most likely to be running it
+// already, chosen without anyone having to act. Rejoining resets joined_at,
+// so the clock counts from someone's current stay.
+//
+// The households are locked first, in id order, so two admins leaving one
+// household at once cannot each count the other as the admin who stays.
+func endMemberships(ctx context.Context, db DBTX, match string, arg any) error {
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM groups
+		WHERE id IN (SELECT group_id FROM group_memberships WHERE left_at IS NULL AND `+match+`)
+		ORDER BY id FOR UPDATE`, arg); err != nil {
+		return fmt.Errorf("lock households: %w", err)
+	}
+	rows, err := db.Query(ctx, `
 		WITH ended AS (
-			UPDATE group_memberships SET left_at = now() WHERE id = $1 AND left_at IS NULL
+			UPDATE group_memberships SET left_at = now() WHERE left_at IS NULL AND `+match+`
 			RETURNING group_id, user_id
+		), unshared AS (
+			DELETE FROM external_calendar_shares s
+			USING ended, external_calendars c
+			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
 		)
-		DELETE FROM external_calendar_shares s
-		USING ended, external_calendars c
-		WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id`
-	_, err := r.pool.Exec(ctx, query, id)
-	return err
+		SELECT DISTINCT group_id FROM ended`, arg)
+	if err != nil {
+		return fmt.Errorf("end memberships: %w", err)
+	}
+	groupIDs, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil || len(groupIDs) == 0 {
+		return err
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE group_memberships gm SET role = 'admin'
+		FROM (
+			SELECT DISTINCT ON (group_id) id, group_id
+			FROM group_memberships
+			WHERE group_id = ANY($1) AND left_at IS NULL
+			ORDER BY group_id, joined_at, user_id
+		) heir
+		WHERE gm.id = heir.id
+		  AND NOT EXISTS (
+			SELECT 1 FROM group_memberships a
+			WHERE a.group_id = heir.group_id AND a.left_at IS NULL AND a.role = 'admin'
+		  )`, groupIDs); err != nil {
+		return fmt.Errorf("hand households to a new admin: %w", err)
+	}
+	return nil
 }
 
 // CreateInvite inserts a new group invite.

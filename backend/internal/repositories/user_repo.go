@@ -271,7 +271,8 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // retaining the user row as an anonymized tombstone for shared-household
 // foreign keys. It also advances auth_valid_after so already-issued access
 // tokens stop working immediately, and revokes refresh sessions and recovery
-// credentials in the same transaction.
+// credentials in the same transaction. The account leaves every household it
+// was in, and a household it ran keeps an admin.
 func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -309,6 +310,9 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 		if _, err := tx.Exec(ctx, query, id); err != nil {
 			return err
 		}
+	}
+	if err := EndAccountMemberships(ctx, tx, []uuid.UUID{id}); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
