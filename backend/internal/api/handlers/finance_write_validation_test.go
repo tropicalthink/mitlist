@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // financeHousehold is a household with an admin and two plain members, plus a
@@ -126,4 +128,45 @@ func TestSplitWritesKeepTheExpenseWhole(t *testing.T) {
 		net += b.Total
 	}
 	assert.Equal(t, int64(0), net, "balances must net to zero")
+}
+
+// A recurring expense that has fallen due becomes a real expense, shared as
+// configured, and its next due date moves into the future.
+func TestRecurringExpenseJobWritesDueExpense(t *testing.T) {
+	router, _ := newFinanceRouter(t)
+	h := newFinanceHousehold(t)
+	adminTok := generateTestToken(h.admin.ID)
+	rec := execRequest(t, router, "POST", "/api/v1/recurring-expenses", map[string]any{
+		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 6000, "currency": "USD", "description": "Rent",
+		"frequency": "monthly", "next_due": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "is_active": true,
+		"split_mode": "equal", "split_inputs": []map[string]any{{"user_id": h.admin.ID}, {"user_id": h.other.ID}},
+	}, adminTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var re models.RecurringExpense
+	parseJSONResponse(t, rec, &re)
+
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+
+	rec = execRequest(t, router, "GET", "/api/v1/expenses?group_id="+h.group.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var expenses []models.Expense
+	parseJSONResponse(t, rec, &expenses)
+	require.Len(t, expenses, 1, "the due recurring expense is written once")
+	assert.Equal(t, "Rent", expenses[0].Description)
+	assert.Equal(t, int64(6000), expenses[0].Amount)
+
+	rec = execRequest(t, router, "GET", "/api/v1/expenses/"+expenses[0].ID.String()+"/splits", nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	var splits []models.Split
+	parseJSONResponse(t, rec, &splits)
+	owed := map[uuid.UUID]int64{}
+	for _, s := range splits {
+		owed[s.UserID] = s.Amount
+	}
+	assert.Equal(t, map[uuid.UUID]int64{h.admin.ID: 3000, h.other.ID: 3000}, owed)
+
+	rec = execRequest(t, router, "GET", "/api/v1/recurring-expenses/"+re.ID.String(), nil, adminTok)
+	requireStatus(t, rec, http.StatusOK)
+	parseJSONResponse(t, rec, &re)
+	assert.True(t, re.NextDue.After(time.Now()), "next due moves into the future, got %s", re.NextDue)
 }
