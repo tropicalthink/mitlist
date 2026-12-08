@@ -10,6 +10,7 @@ package fx
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -21,15 +22,17 @@ import (
 var validCurrency = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // Provider is the interface satisfied by any FX-rate data source.
-// FetchRate returns (rate, available, error).
-// When available is false the caller treats the result as "no data" — this is
-// the fail-soft path (provider down, timeout, parse failure, etc.).
+// FetchRate returns (rate, available, error). When available is false the
+// caller treats the result as "no data"; err then says why the request
+// failed (unreachable, refused, unreadable), and is nil when the response
+// simply carried no rate for the pair.
 type Provider interface {
 	FetchRate(ctx context.Context, from, to string) (float64, bool, error)
 }
 
 // frankfurterProvider fetches from a Frankfurter-compatible endpoint
-// (https://api.frankfurter.dev or a compatible self-hosted mirror).
+// (https://api.frankfurter.dev/v1 or a compatible self-hosted mirror). The
+// base URL is the one /latest hangs off.
 type frankfurterProvider struct {
 	baseURL string
 	apiKey  string
@@ -55,13 +58,11 @@ func NewFrankfurterProvider(baseURL, apiKey string) Provider {
 }
 
 // FetchRate fetches the current exchange rate from → to.
-// Any network, HTTP, or parse failure is silently swallowed and returns
-// (0, false, nil) — the caller degrades to manual entry.
 func (p *frankfurterProvider) FetchRate(ctx context.Context, from, to string) (float64, bool, error) {
 	url := fmt.Sprintf("%s/latest?from=%s&to=%s", p.baseURL, from, to)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return 0, false, nil // fail-soft
+		return 0, false, err
 	}
 	if p.apiKey != "" {
 		req.Header.Set("Authorization", "Bearer "+p.apiKey)
@@ -70,22 +71,22 @@ func (p *frankfurterProvider) FetchRate(ctx context.Context, from, to string) (f
 
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return 0, false, nil // network / timeout — fail-soft
+		return 0, false, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0, false, nil // non-200 — fail-soft
+		return 0, false, fmt.Errorf("GET %s: %s", url, resp.Status)
 	}
 
 	var body frankfurterResponse
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return 0, false, nil // parse failure — fail-soft
+		return 0, false, fmt.Errorf("GET %s: unreadable response: %w", url, err)
 	}
 
 	rate, ok := body.Rates[to]
 	if !ok || rate <= 0 {
-		return 0, false, nil // missing rate in response — fail-soft
+		return 0, false, nil
 	}
 	return rate, true, nil
 }
@@ -112,6 +113,24 @@ func NewRateService(provider Provider, enabled bool) *RateService {
 		enabled:  enabled,
 		cache:    make(map[string]cachedRate),
 	}
+}
+
+// CheckProvider asks the feed for EUR→USD, a pair every Frankfurter-compatible
+// feed serves, and returns why it could not answer. Requests degrade to
+// "unavailable" without a word, so a wrong FX_RATE_API_URL is otherwise
+// invisible.
+func (s *RateService) CheckProvider(ctx context.Context) error {
+	if !s.enabled {
+		return nil
+	}
+	_, available, err := s.provider.FetchRate(ctx, "EUR", "USD")
+	if err != nil {
+		return err
+	}
+	if !available {
+		return errors.New("the response carries no EUR to USD rate")
+	}
+	return nil
 }
 
 // GetRate returns the exchange rate from → to.

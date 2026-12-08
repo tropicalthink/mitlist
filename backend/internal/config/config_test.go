@@ -44,7 +44,7 @@ func TestLogIntegrationStatus(t *testing.T) {
 			GoogleClientID:               "google-client-id.apps.googleusercontent.com",
 			PasswordAuthEnabled:          true,
 			SentryDSN:                    "https://abc@o123.ingest.sentry.io/456",
-			FxRateAPIURL:                 "https://api.frankfurter.dev",
+			FxRateAPIURL:                 "https://api.frankfurter.dev/v1",
 			PolarAccessToken:             "polar_at_test",
 			PolarWebhookSecret:           "whsec_test",
 			AppleIAPBundleID:             "dev.mohamad.mitlist",

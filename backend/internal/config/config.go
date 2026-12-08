@@ -184,7 +184,7 @@ type Config struct {
 	EnableContentScanning bool   `env:"ENABLE_CONTENT_SCANNING" default:"true"`
 
 	// FX Rate (opt-in). Set FX_RATE_API_URL to enable live exchange-rate suggestions.
-	// Recommended value: https://api.frankfurter.dev (free, no key required).
+	// Recommended value: https://api.frankfurter.dev/v1 (free, no key required).
 	// Leave empty to keep the feature disabled (default — users enter rates manually).
 	// If your provider requires authentication, set FX_RATE_API_KEY as well.
 	FxRateAPIURL string `env:"FX_RATE_API_URL"`

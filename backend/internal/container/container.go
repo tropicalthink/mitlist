@@ -1,6 +1,7 @@
 package container
 
 import (
+	"context"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -843,7 +844,8 @@ func (c *Container) GroceryService() *services.GroceryService {
 
 // FxService returns the singleton FX-rate advisory service.
 // The feature is opt-in: when FX_RATE_API_URL is empty the service is created
-// in "disabled" mode and no outbound calls are ever made.
+// in "disabled" mode and no outbound calls are ever made. When it is set, the
+// feed is checked once at startup and a URL that serves no rates is logged.
 func (c *Container) FxService() *fxsvc.RateService {
 	c.fxServiceOnce.Do(func() {
 		enabled := c.cfg.FxRateAPIURL != ""
@@ -852,6 +854,14 @@ func (c *Container) FxService() *fxsvc.RateService {
 			provider = fxsvc.NewFrankfurterProvider(c.cfg.FxRateAPIURL, c.cfg.FxRateAPIKey)
 		}
 		c.fxService = fxsvc.NewRateService(provider, enabled)
+		if enabled {
+			go func() {
+				if err := c.fxService.CheckProvider(context.Background()); err != nil {
+					c.logger.Error().Err(err).Str("fx_rate_api_url", c.cfg.FxRateAPIURL).
+						Msg("FX_RATE_API_URL serves no exchange rates, so every live rate reads as unavailable (for Frankfurter use https://api.frankfurter.dev/v1)")
+				}
+			}()
+		}
 	})
 	return c.fxService
 }
