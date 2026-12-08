@@ -6,12 +6,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -157,4 +159,135 @@ func TestGroupLifecycle_MigrationEndsGhostMemberships(t *testing.T) {
 
 	names := map[uuid.UUID]string{ghost.ID: "ghost", first.ID: "first", later.ID: "later"}
 	require.Equal(t, map[string]string{"first": "admin", "later": "member"}, activeRoles(t, router, firstTok, gid, names))
+}
+
+// choreTurnHeldBy files a weekly chore in the household and hands its
+// current turn to holder, due in two hours.
+func choreTurnHeldBy(t *testing.T, choreRouter http.Handler, token string, groupID, holder uuid.UUID) (uuid.UUID, time.Time) {
+	t.Helper()
+	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores", map[string]any{
+		"group_id": groupID.String(), "name": "Take out the bins", "rotation_type": "round_robin", "frequency": "weekly", "is_active": true,
+	}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var chore models.Chore
+	parseJSONResponse(t, rec, &chore)
+	due := time.Now().UTC().Add(2 * time.Hour).Truncate(time.Second)
+	rec = execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+chore.ID.String()+"/pending", map[string]any{
+		"due_date": due, "assignee_id": holder,
+	}, token)
+	requireStatus(t, rec, http.StatusNoContent)
+	return chore.ID, due
+}
+
+// pendingTurn is the chore's current turn as the household's chore list shows it.
+func pendingTurn(t *testing.T, choreRouter http.Handler, token string, groupID, choreID uuid.UUID) *models.ChoreAssignment {
+	t.Helper()
+	rec := execRequest(t, choreRouter, "GET", "/api/v1/chores/current?group_id="+groupID.String(), nil, token)
+	requireStatus(t, rec, http.StatusOK)
+	var current []models.CurrentChore
+	parseJSONResponse(t, rec, &current)
+	for _, c := range current {
+		if c.Chore.ID == choreID {
+			return c.PendingAssignment
+		}
+	}
+	t.Fatalf("chore %s not in the household's current chores", choreID)
+	return nil
+}
+
+func householdNotifications(t *testing.T, userID, groupID uuid.UUID) int {
+	t.Helper()
+	var n int
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT count(*) FROM notifications WHERE user_id = $1 AND group_id = $2`, userID, groupID).Scan(&n))
+	return n
+}
+
+// A removed member's chore turn passes to the next person in the rotation,
+// due when it was due, and the reminder for it reaches that person, not the
+// one who is gone.
+func TestGroupLifecycle_RemovedMembersChoreTurnPassesOn(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "lc-admin3@example.com", "Password123!")
+	ex := createTestUser(t, "lc-ex3@example.com", "Password123!")
+	adminTok, exTok := generateTestToken(admin.ID), generateTestToken(ex.ID)
+
+	gid := createGroupViaAPI(t, router, adminTok, "Chore House")
+	requireStatus(t, joinViaAPI(t, router, exTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, due := choreTurnHeldBy(t, choreRouter, adminTok, gid, ex.ID)
+
+	requireStatus(t, execRequest(t, router, "DELETE", "/api/v1/groups/"+gid.String()+"/members/"+ex.ID.String(), nil, adminTok), http.StatusNoContent)
+
+	who := map[uuid.UUID]string{admin.ID: "admin", ex.ID: "removed member"}
+	turn := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, turn, "the chore still has a turn")
+	require.Equal(t, "admin", who[turn.UserID], "the turn passes to the next person in the rotation")
+	require.NotNil(t, turn.DueDate)
+	require.True(t, due.Equal(*turn.DueDate), "the turn keeps its due date: want %s, got %s", due, turn.DueDate)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+	require.Zero(t, householdNotifications(t, ex.ID, gid), "nothing about the household reaches someone who left it")
+	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the reminder reaches whoever holds the turn now")
+}
+
+// A deleted account's chore turn passes on too, and the rotation goes on
+// without it.
+func TestGroupLifecycle_DeletedAccountsChoreTurnPassesOn(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	authRouter, _ := newAuthRouter(t)
+	admin := createTestUser(t, "lc-admin3d@example.com", "Password123!")
+	gone := createTestUser(t, "lc-gone3d@example.com", "Password123!")
+	adminTok, goneTok := generateTestToken(admin.ID), generateTestToken(gone.ID)
+
+	gid := createGroupViaAPI(t, router, adminTok, "Chore House")
+	requireStatus(t, joinViaAPI(t, router, goneTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, gone.ID)
+
+	requireStatus(t, execRequest(t, authRouter, "DELETE", "/api/v1/auth/me", nil, goneTok), http.StatusNoContent)
+
+	who := map[uuid.UUID]string{admin.ID: "admin", gone.ID: "deleted account"}
+	turn := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, turn, "the chore still has a turn")
+	require.Equal(t, "admin", who[turn.UserID], "the turn passes to the next person in the rotation")
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.Equal(t, "admin", who[next.UserID], "the next turn skips the deleted account")
+}
+
+// Turns that already sat with former members (people removed, or accounts
+// deleted, before the fix) pass on when the migration runs.
+func TestGroupLifecycle_MigrationPassesOnFormerMembersTurns(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "lc-admin3m@example.com", "Password123!")
+	ex := createTestUser(t, "lc-ex3m@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+
+	gid := createGroupViaAPI(t, router, adminTok, "Old House")
+	requireStatus(t, joinViaAPI(t, router, generateTestToken(ex.ID), mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, ex.ID)
+	// What removal used to leave: the membership ended, the turn and the
+	// place in the rotation still the removed member's.
+	_, err := testDB.Exec(context.Background(), `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, gid, ex.ID)
+	require.NoError(t, err)
+
+	up, err := os.ReadFile("../../../migrations/000085_settle_former_members.up.sql")
+	require.NoError(t, err)
+	_, err = testDB.Exec(context.Background(), string(up))
+	require.NoError(t, err)
+
+	who := map[uuid.UUID]string{admin.ID: "admin", ex.ID: "removed member"}
+	turn := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, turn)
+	require.Equal(t, "admin", who[turn.UserID])
+	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
+	require.Equal(t, "admin", who[pendingTurn(t, choreRouter, adminTok, gid, choreID).UserID], "the rotation goes on without them")
 }
