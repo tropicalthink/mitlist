@@ -85,6 +85,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   StreamSubscription<SseEvent>? _groupEventsSub;
   bool _filterMe = true;
 
+  /// True once the person picked Me or Everyone on this visit. Until then a
+  /// "Me" with nothing on it opens on the whole house instead (plans/051).
+  bool _filterChosen = false;
+
   /// Household zone the queue is narrowed to, on top of Me/Everyone.
   /// Session-only: a zone is a momentary "what's left in the kitchen"
   /// question, not a standing preference like whose queue to show.
@@ -609,11 +613,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     };
   }
 
+  /// A member's name for the detail sheet. Without the roster (offline on a
+  /// cold start) it is "You" or "Someone", never an id.
   String _shortUserLabel(String userId) {
     final name = _memberNames[userId];
     if (name != null && name.isNotEmpty) return name;
-    if (userId.length <= 8) return userId;
-    return userId.substring(0, 8);
+    if (userId == _myUserId) return _l10n.activityYou;
+    return _l10n.choreLedgerSomeone;
   }
 
   /// Quiet sync: pulls fresh data without resetting the stream subscription
@@ -935,10 +941,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     AppToast.error(context, message);
   }
 
+  /// Whether the queue shows only my chores: the saved choice, except that a
+  /// "Me" with nothing open on it shows everyone's until the person picks.
+  bool get _showMine =>
+      _filterMe &&
+      (_filterChosen || _chores.any((c) => c.isMine && !c.completed));
+
   List<_Chore> get _filteredChores {
     final zone = _zoneFilter;
     return _chores
-        .where((c) => !_filterMe || c.isMine)
+        .where((c) => !_showMine || c.isMine)
         .where((c) => zone == null || c.category == zone)
         .toList();
   }
@@ -964,6 +976,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // An automatic widening (see _addChore) is a transient view change, not a
     // preference the user expressed.
     if (!persist) return;
+    setState(() => _filterChosen = true);
     SharedPreferences.getInstance()
         .then((p) => p.setBool('chores_filter_me', value));
   }
@@ -1315,13 +1328,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                           children: [
                             AppChip(
                               label: l10n.choreMeLabel(myActive),
-                              selected: _filterMe,
+                              selected: _showMine,
                               onSelected: (_) => _setFilterMe(true),
                             ),
                             const SizedBox(width: MitlistSpacing.sm),
                             AppChip(
                               label: l10n.choreEveryoneLabel(totalActive),
-                              selected: !_filterMe,
+                              selected: !_showMine,
                               onSelected: (_) => _setFilterMe(false),
                             ),
                           ],
@@ -1387,22 +1400,29 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     ),
                   ),
                 )
-              else if (filtered.isEmpty && _filterMe)
+              else if (filtered.isEmpty && _showMine)
+                // One line: the Everyone chip right above is the way out.
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.md),
-                    // Compact and without an icon (the status above already
-                    // shows the tick), so its button sits above the add
-                    // button on a small phone.
-                    child: AppEmptyState(
-                      paddingPreset: AppEmptyStatePadding.sm,
-                      title: l10n.choreNothingOnYou,
-                      description: l10n.choreNothingOnYouDesc,
-                      actions: [
-                        AppButton(
-                          text: l10n.choreSeeEveryonesChores,
-                          variant: AppButtonVariant.outline,
-                          onPressed: () => _setFilterMe(false),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MitlistSpacing.md,
+                      vertical: MitlistSpacing.lg,
+                    ),
+                    child: Row(
+                      children: [
+                        AppIcon(
+                          name: 'checkCircle',
+                          size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            l10n.choreNothingOnYou,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
                         ),
                       ],
                     ),

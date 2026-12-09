@@ -327,6 +327,51 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
+        // The one thing people open the sheet for, first and never below the
+        // fold (plans/051); Skip and Move to tomorrow share the row under it.
+        if (widget.onMarkDone != null) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              variant: AppButtonVariant.solid,
+              color: AppButtonColor.success,
+              size: AppButtonSize.lg,
+              icon: const AppIcon(name: 'check'),
+              text: l10n.choreDetailMarkDone,
+              onPressed: widget.onMarkDone,
+            ),
+          ),
+        ],
+        if (widget.onSkip != null || widget.onRescheduleTomorrow != null) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Row(
+            children: [
+              if (widget.onSkip != null)
+                Expanded(
+                  child: AppButton(
+                    variant: AppButtonVariant.outline,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.md,
+                    text: l10n.commonSkip,
+                    onPressed: _handleSkip,
+                  ),
+                ),
+              if (widget.onSkip != null && widget.onRescheduleTomorrow != null)
+                const SizedBox(width: MitlistSpacing.sm),
+              if (widget.onRescheduleTomorrow != null)
+                Expanded(
+                  child: AppButton(
+                    variant: AppButtonVariant.outline,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.md,
+                    text: l10n.choreDetailMoveToTomorrow,
+                    onPressed: widget.onRescheduleTomorrow,
+                  ),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         AppCard(
           variant: AppCardVariant.outlined,
@@ -452,77 +497,33 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
             ),
           ],
         ],
-        if (widget.onMarkDone != null ||
-            widget.onSkip != null ||
-            widget.onRescheduleTomorrow != null ||
-            widget.onUndo != null ||
+        if (widget.onUndo != null ||
             widget.onEdit != null ||
             widget.onDelete != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          if (widget.onMarkDone != null)
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.success,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailMarkDone,
-                onPressed: widget.onMarkDone,
-              ),
-            ),
-          if (widget.onSkip != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.commonSkip,
-                onPressed: _handleSkip,
-              ),
-            ),
-          ],
-          if (widget.onRescheduleTomorrow != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailMoveToTomorrow,
-                onPressed: widget.onRescheduleTomorrow,
-              ),
-            ),
-          ],
-          if (widget.onUndo != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailUndoLast,
-                onPressed: widget.onUndo,
-              ),
-            ),
-          ],
-          if (widget.onEdit != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.choreEditTitle,
-                icon: const AppIcon(name: 'pencil'),
-                onPressed: widget.onEdit,
-              ),
-            ),
-          ],
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
+            children: [
+              if (widget.onUndo != null)
+                AppButton(
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.md,
+                  text: l10n.choreDetailUndoLast,
+                  onPressed: widget.onUndo,
+                ),
+              if (widget.onEdit != null)
+                AppButton(
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.md,
+                  text: l10n.choreEditTitle,
+                  icon: const AppIcon(name: 'pencil'),
+                  onPressed: widget.onEdit,
+                ),
+            ],
+          ),
           if (widget.onDelete != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
             SizedBox(

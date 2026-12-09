@@ -41,10 +41,10 @@ class ChoreLoadSheet extends StatelessWidget {
     );
   }
 
-  String _nameFor(String userId) {
+  String _nameFor(String userId, AppLocalizations l10n) {
     final name = memberNames[userId];
     if (name != null && name.isNotEmpty) return name;
-    return userId.length <= 8 ? userId : userId.substring(0, 8);
+    return l10n.choreLedgerSomeone;
   }
 
   @override
@@ -65,7 +65,7 @@ class ChoreLoadSheet extends StatelessWidget {
         final byCount = b.value.compareTo(a.value);
         return byCount != 0
             ? byCount
-            : _nameFor(a.key).compareTo(_nameFor(b.key));
+            : _nameFor(a.key, l10n).compareTo(_nameFor(b.key, l10n));
       });
 
     final total = rows.fold<int>(0, (sum, r) => sum + r.value);
@@ -96,7 +96,7 @@ class ChoreLoadSheet extends StatelessWidget {
         const SizedBox(height: MitlistSpacing.lg),
         for (final row in rows) ...[
           _LoadBar(
-            name: _nameFor(row.key),
+            name: _nameFor(row.key, l10n),
             count: row.value,
             maxCount: maxCount,
             share: total == 0 ? 0 : row.value / total,
