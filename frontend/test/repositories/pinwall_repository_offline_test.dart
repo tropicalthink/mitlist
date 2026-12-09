@@ -349,7 +349,10 @@ void main() {
     test(
         'an edit or move of a note a housemate deleted meanwhile is dropped '
         'with the note, not left failing', () async {
-      remote.posts = [_post('s1', groupId, 'edited'), _post('s2', groupId, 'moved')];
+      remote.posts = [
+        _post('s1', groupId, 'edited'),
+        _post('s2', groupId, 'moved')
+      ];
       await repo.refreshPosts(groupId);
       await repo.updatePostOfflineFirst(groupId, 's1',
           content: 'edited again', color: '', size: '');

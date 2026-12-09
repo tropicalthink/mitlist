@@ -33,8 +33,8 @@ void main() {
   testWidgets('a Google Play subscriber is told to cancel in Google Play',
       (tester) async {
     await _pump(tester, _sub('google'));
-    expect(find.textContaining('cancel it in Google Play first'),
-        findsOneWidget);
+    expect(
+        find.textContaining('cancel it in Google Play first'), findsOneWidget);
   });
 
   testWidgets('no store warning for web, ending or no subscriptions',
