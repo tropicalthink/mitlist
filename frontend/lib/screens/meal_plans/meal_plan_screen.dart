@@ -465,7 +465,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           actionLabel: l10n.mealPlanTrackCosts,
           onAction: () {
             messenger.hideCurrentSnackBar();
-            router.pushNamed('money');
+            router.goNamed('money');
           },
         );
         if (listId != null) {

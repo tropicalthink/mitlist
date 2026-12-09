@@ -85,11 +85,11 @@ class _WallItem extends StatelessWidget {
       case 'list':
         context.pushNamed('listDetail', pathParameters: {'listId': entityId});
       case 'expense':
-        context.pushNamed('money');
+        context.goNamed('money');
       case 'chore':
-        context.pushNamed('chores');
+        context.goNamed('chores');
       case 'recipe':
-        context.pushNamed('recipes');
+        context.goNamed('recipes');
       case 'meal_plan':
         context.pushNamed('mealPlan', extra: item.groupId);
     }

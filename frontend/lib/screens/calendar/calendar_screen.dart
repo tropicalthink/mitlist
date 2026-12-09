@@ -1336,7 +1336,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       case CalendarEventType.recurringExpense:
         context.pushNamed('recurringExpenses');
       case CalendarEventType.expense:
-        context.pushNamed('money');
+        context.goNamed('money');
       case CalendarEventType.pinwallReminder:
         // The board, on the note: Home shows only the newest two notes.
         final postId = event.pinwallReminder?.postId;

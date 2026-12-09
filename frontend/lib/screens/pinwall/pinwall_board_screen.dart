@@ -1423,9 +1423,9 @@ void _openLinkedEntity(BuildContext context, PinwallPost post) {
         context.goNamed('lists');
       }
     case 'chore':
-      context.pushNamed('chores');
+      context.goNamed('chores');
     case 'expense':
-      context.pushNamed('money');
+      context.goNamed('money');
   }
 }
 
