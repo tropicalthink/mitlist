@@ -11,6 +11,7 @@ import (
 
 	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/container"
@@ -51,6 +52,10 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	r.Use(middleware.RateLimit(cfg.APIPrefix))
 	r.Use(middleware.LoggingMiddleware())
 	r.Use(sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle)
+	// Compress JSON for clients that accept it (self-hosts have no proxy doing
+	// it). Event streams are not JSON, so they pass through unbuffered, and a
+	// response that already carries a Content-Encoding is left alone.
+	r.Use(chimw.Compress(5, "application/json"))
 
 	port := cfg.Port
 	srv := &http.Server{
