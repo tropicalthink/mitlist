@@ -1799,6 +1799,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get expenseAddExpense => 'Ausgabe hinzufügen';
 
   @override
+  String get expenseSettleUp => 'Ausgleichen';
+
+  @override
   String get expenseYouAreOwed => 'Dir steht Geld zu';
 
   @override
@@ -3693,6 +3696,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pinwallPinned => 'An die Wand gepinnt';
+
+  @override
+  String get pinwallAllNotes => 'Alle Notizen';
 
   @override
   String get pinwallOpenBoardBtn => 'Board öffnen';

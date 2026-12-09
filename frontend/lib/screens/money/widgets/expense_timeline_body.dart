@@ -4,11 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/background_uploads.dart';
 import '../../../theme/spacing.dart';
-import '../../../theme/typography.dart';
 import '../../../utils/expense_categories.dart';
 import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
-import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/list_entrance.dart';
@@ -16,7 +14,7 @@ import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 
-/// The Timeline tab: day-bucketed sticky-header list of expenses, with
+/// The Timeline tab: a flat list of expense rows under sticky day headers, with
 /// pull-to-refresh and infinite scroll (via [controller]).
 class ExpenseTimelineBody extends StatelessWidget {
   final List<ExpenseGroupDisplay> groups;
@@ -65,49 +63,30 @@ class ExpenseTimelineBody extends StatelessWidget {
                     horizontal: MitlistSpacing.md,
                   ),
                   alignment: Alignment.centerLeft,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                          width: 2,
+                  child: Text(
+                    group.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        group.label,
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ),
                   ),
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.md,
-              ),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final expense = group.expenses[index];
-                    return ListEntrance(
-                      index: index,
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: MitlistSpacing.sm,
-                        ),
-                        child: _ExpenseCard(
-                          expense: expense,
-                          onTap: () => onOpenExpense(expense),
-                        ),
-                      ),
-                    );
-                  },
-                  childCount: group.expenses.length,
-                ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final expense = group.expenses[index];
+                  return ListEntrance(
+                    index: index,
+                    child: _ExpenseRow(
+                      expense: expense,
+                      onTap: () => onOpenExpense(expense),
+                    ),
+                  );
+                },
+                childCount: group.expenses.length,
               ),
             ),
           ],
@@ -178,11 +157,7 @@ class _PayerBadge extends StatelessWidget {
     return Container(
       width: MitlistSpacing.space10,
       height: MitlistSpacing.space10,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant, width: 2),
-      ),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
       child: Text(
         _initials,
@@ -194,86 +169,91 @@ class _PayerBadge extends StatelessWidget {
   }
 }
 
-class _ExpenseCard extends ConsumerWidget {
+/// One expense as a flat row: payer initials, description, who paid and
+/// the category, and the amount.
+class _ExpenseRow extends ConsumerWidget {
   final ExpenseDisplay expense;
   final VoidCallback onTap;
 
-  const _ExpenseCard({required this.expense, required this.onTap});
+  const _ExpenseRow({required this.expense, required this.onTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final uploads = ref.watch(backgroundUploadsProvider);
     final receipt = uploads.of(expense.id).firstOrNull;
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      interactive: true,
-      onTap: onTap,
-      semanticLabel:
+    const amountFigures = [FontFeature.tabularFigures()];
+    return Semantics(
+      button: true,
+      label:
           '${expense.description}, ${formatExpenseCurrency(expense.amount, currency: expense.currency)}',
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          _PayerBadge(label: expense.payer),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  expenseCategoryLabel(l10n, expense.category),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  expense.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  l10n.expensePaidBy(expense.payer),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (receipt != null)
-                  _ReceiptUploadLine(
-                    failed: receipt.failed,
-                    onRetry: () => uploads.retry(receipt),
-                  ),
-              ],
-            ),
+      excludeSemantics: receipt == null || !receipt.failed,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: MitlistSpacing.md,
+            vertical: MitlistSpacing.sm,
           ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Row(
             children: [
-              Text(
-                formatExpenseCurrency(expense.amount,
-                    currency: expense.currency),
-                style: MitlistTypography.money(
-                    color: Theme.of(context).colorScheme.onSurface),
-              ),
-              if (expense.isConverted) ...[
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  l10n.expenseConvertedAmount(formatExpenseCurrency(
-                      expense.baseAmount,
-                      currency: expense.baseCurrency)),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+              _PayerBadge(label: expense.payer),
+              const SizedBox(width: MitlistSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      expense.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall,
+                    ),
+                    Text(
+                      '${l10n.expensePaidBy(expense.payer)} · '
+                      '${expenseCategoryLabel(l10n, expense.category)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                    if (receipt != null)
+                      _ReceiptUploadLine(
+                        failed: receipt.failed,
+                        onRetry: () => uploads.retry(receipt),
                       ),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatExpenseCurrency(expense.amount,
+                        currency: expense.currency),
+                    maxLines: 1,
+                    style: textTheme.titleSmall
+                        ?.copyWith(fontFeatures: amountFigures),
+                  ),
+                  if (expense.isConverted)
+                    Text(
+                      l10n.expenseConvertedAmount(formatExpenseCurrency(
+                          expense.baseAmount,
+                          currency: expense.baseCurrency)),
+                      maxLines: 1,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: amountFigures,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
+import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -204,7 +206,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Color get _balanceColor {
     final balance = _controller.balance;
-    if (balance > 0) return Theme.of(context).colorScheme.tertiary;
+    if (balance > 0) {
+      return Theme.of(context).brightness == Brightness.dark
+          ? MitlistColors.success400
+          : MitlistColors.success600;
+    }
     if (balance < 0) return Theme.of(context).colorScheme.error;
     return Theme.of(context).colorScheme.onSurface;
   }
@@ -364,6 +370,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final showBalance = _controller.errorMessage == null &&
         (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
+    // "Settle up" records the largest suggested payment the current user is
+    // part of; payments between housemates stay on the Settlements tab.
+    final me = _controller.currentUserId;
+    final mySuggestion = !canSettle || me == null
+        ? null
+        : _controller.suggestions
+            .where((s) => s.from == me || s.to == me)
+            .sortedBy<num>((s) => -s.amount)
+            .firstOrNull;
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
@@ -388,28 +403,32 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Sticky top section
-          if (showBalance)
+          if (showBalance) ...[
+            ExpenseBalanceCard(
+              balance: _controller.balance,
+              currency: _controller.groupCurrency,
+              balanceColor: _balanceColor,
+              isLoading: _controller.isLoading,
+              openBalanceCount: _controller.openBalanceCount,
+              suggestionCount: _controller.suggestions.length,
+              onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
+              onSettleUp: mySuggestion == null
+                  ? null
+                  : () => _recordSettlement(mySuggestion),
+            ),
             Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: Column(
-                children: [
-                  ExpenseBalanceCard(
-                    balance: _controller.balance,
-                    currency: _controller.groupCurrency,
-                    balanceColor: _balanceColor,
-                    isLoading: _controller.isLoading,
-                    openBalanceCount: _controller.openBalanceCount,
-                    suggestionCount: _controller.suggestions.length,
-                    onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-                  ),
-                  const SizedBox(height: MitlistSpacing.md),
-                  ExpenseChipBar(
-                    selectedTab: _selectedTab,
-                    onTabChanged: _onTabChanged,
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                0,
+                MitlistSpacing.md,
+                MitlistSpacing.sm,
+              ),
+              child: ExpenseChipBar(
+                selectedTab: _selectedTab,
+                onTabChanged: _onTabChanged,
               ),
             ),
+          ],
           // Body
           Expanded(
             child: _controller.isLoading

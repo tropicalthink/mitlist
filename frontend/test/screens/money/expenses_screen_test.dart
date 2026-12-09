@@ -35,6 +35,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/widgets/app_card.dart';
 
@@ -582,6 +583,159 @@ void main() {
     expect(controller!.timelineGroups, isNotEmpty);
   });
 
+  // plans/051 finding 7: the balance header settles up in one tap, with the
+  // suggested housemate and amount already filled in.
+  testWidgets('Settle up records the suggested payment to the housemate',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    const jonas = '44444444-4444-4444-4444-444444444444';
+    final financeService = FakeFinanceService(expenses: [expense]);
+    final financeRepo = FakeFinanceRepository(
+      financeService,
+      summary: const FinanceSummary(
+        balances: [
+          BalanceEntry(
+              userId: userId,
+              displayName: 'Test User',
+              paid: 0,
+              owed: 1609,
+              total: -1609),
+          BalanceEntry(
+              userId: jonas,
+              displayName: 'Jonas Becker',
+              paid: 1609,
+              owed: 0,
+              total: 1609),
+        ],
+        reimbursements: [
+          ReimbursementSuggestion(
+            fromUserId: userId,
+            fromDisplayName: 'Test User',
+            toUserId: jonas,
+            toDisplayName: 'Jonas Becker',
+            amount: 1609,
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith((ref) async => financeRepo),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    await tester.tap(
+        find.byWidgetPredicate((w) => w is AppButton && w.text == 'Settle up'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text(r'$16.09'), findsWidgets);
+    expect(find.text('Jonas Becker'), findsWidgets);
+
+    await tester.tap(
+        find.byWidgetPredicate((w) => w is AppButton && w.text == 'Confirm'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(financeRepo.settlements, hasLength(1));
+    final recorded = financeRepo.settlements.single;
+    expect(recorded.fromUserId, userId);
+    expect(recorded.toUserId, jonas);
+    expect(recorded.amount, 1609);
+  });
+
+  // plans/051 finding 7: one boxed card per expense fit about 3.5 on a
+  // phone; a flat day list fits most of a busy day.
+  testWidgets('a phone screen shows at least eight expenses of one day',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: [
+      for (var i = 0; i < 12; i++)
+        Expense(
+          id: 'day-$i',
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000 + i,
+          baseAmount: 1000 + i,
+          description: 'Shop $i',
+          category: 'dining',
+          currency: 'USD',
+          date: DateTime.utc(2026, 1, 15),
+          createdAt: DateTime.utc(2026, 1, 15),
+        ),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    final visible = find
+        .textContaining(RegExp(r'^Shop \d+$'))
+        .evaluate()
+        .where((e) => tester.getRect(find.byWidget(e.widget)).bottom <= 844)
+        .length;
+    expect(visible, greaterThanOrEqualTo(8));
+  });
+
   testWidgets(
       'a hidden Money tab reloads after a household switch only when shown',
       (tester) async {
@@ -784,9 +938,12 @@ class FakeFinanceService implements FinanceService {
 }
 
 class FakeFinanceRepository implements FinanceRepository {
-  FakeFinanceRepository(this._service);
+  FakeFinanceRepository(this._service, {this.summary});
 
   final FinanceService _service;
+
+  /// The household's balances; none unless a test gives some.
+  final FinanceSummary? summary;
 
   @override
   Stream<List<Expense>> watchExpensesByGroup(String groupId) async* {
@@ -804,7 +961,7 @@ class FakeFinanceRepository implements FinanceRepository {
 
   @override
   Stream<FinanceSummary?> watchSummaryByGroup(String groupId) => Stream.value(
-        const FinanceSummary(balances: [], reimbursements: []),
+        summary ?? const FinanceSummary(balances: [], reimbursements: []),
       ).asBroadcastStream();
 
   // Settlements are cache-backed; this fake just proxies the service so the

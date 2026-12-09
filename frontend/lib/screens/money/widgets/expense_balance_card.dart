@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
-import '../../../theme/typography.dart';
-import '../../../widgets/app_card.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/skeleton.dart';
 import '../expense_format.dart';
 
-/// The sticky top balance summary: "you owe" / "you are owed" headline, the
-/// amount, and a tap-through to the settlements tab when suggestions exist.
+/// The full-width balance header: "you owe" / "you are owed", the amount, and
+/// a "Settle up" button when a suggested payment involves the current user.
+/// Tapping the header opens the settlements tab when other suggestions exist.
 class ExpenseBalanceCard extends StatelessWidget {
   final double balance;
   final String currency;
@@ -17,6 +17,7 @@ class ExpenseBalanceCard extends StatelessWidget {
   final int openBalanceCount;
   final int suggestionCount;
   final VoidCallback? onTap;
+  final VoidCallback? onSettleUp;
 
   const ExpenseBalanceCard({
     super.key,
@@ -27,6 +28,7 @@ class ExpenseBalanceCard extends StatelessWidget {
     required this.openBalanceCount,
     required this.suggestionCount,
     this.onTap,
+    this.onSettleUp,
   });
 
   String _headline(AppLocalizations l10n) {
@@ -48,99 +50,75 @@ class ExpenseBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
     if (isLoading) {
-      return AppCard(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      return const Padding(
+        padding: EdgeInsets.all(MitlistSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppSkeleton(
-                  width: MitlistSpacing.space14 * 2,
-                  height: MitlistSpacing.space3,
-                ),
-                const SizedBox(height: MitlistSpacing.sm),
-                const AppSkeleton(
-                  width: MitlistSpacing.space16 * 2,
-                  height: MitlistSpacing.space8,
-                ),
-              ],
-            ),
-            const AppSkeleton(
+            AppSkeleton(
               width: MitlistSpacing.space14 * 2,
-              height: MitlistSpacing.space6,
+              height: MitlistSpacing.space3,
+            ),
+            SizedBox(height: MitlistSpacing.sm),
+            AppSkeleton(
+              width: MitlistSpacing.space16 * 2,
+              height: MitlistSpacing.space8,
             ),
           ],
         ),
       );
     }
 
-    final balanceStyle = Theme.of(context).textTheme.headlineLarge?.copyWith(
-          fontFamily: MitlistTypography.monoFamily,
-          color: balanceColor,
-        );
-
-    return AppCard(
-      variant: AppCardVariant.soft,
-      interactive: onTap != null,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 340;
-              final details = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_headline(l10n),
-                      style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: MitlistSpacing.xs),
-                  Text(
-                    _description(l10n),
-                    maxLines: compact ? 3 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              );
-              final amount = Text(
-                formatExpenseCurrency(balance.abs(), currency: currency),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: compact ? TextAlign.start : TextAlign.end,
-                style: balanceStyle,
-              );
-
-              if (compact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    details,
-                    const SizedBox(height: MitlistSpacing.sm),
-                    amount,
-                  ],
-                );
-              }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(child: details),
-                  const SizedBox(width: MitlistSpacing.md),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: amount,
-                    ),
-                  ),
-                ],
-              );
-            },
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _headline(l10n),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleSmall,
+        ),
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          formatExpenseCurrency(balance.abs(), currency: currency),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.headlineMedium?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: balanceColor,
           ),
-          // Settle-up action lives in the Settlements tab for now.
-        ],
+        ),
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          _description(l10n),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(MitlistSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: details),
+            if (onSettleUp != null) ...[
+              const SizedBox(width: MitlistSpacing.md),
+              AppButton(
+                text: l10n.expenseSettleUp,
+                onPressed: onSettleUp,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

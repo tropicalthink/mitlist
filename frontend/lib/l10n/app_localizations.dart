@@ -3111,6 +3111,12 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get expenseAddExpense;
 
+  /// Balance header button that records the suggested payment between you and a housemate
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up'**
+  String get expenseSettleUp;
+
   /// Balance headline when user is owed money
   ///
   /// In en, this message translates to:
@@ -6362,6 +6368,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pinned to the wall'**
   String get pinwallPinned;
+
+  /// Home pinwall header action that opens the board with every note
+  ///
+  /// In en, this message translates to:
+  /// **'All notes'**
+  String get pinwallAllNotes;
 
   /// Button/semantics to open full pinwall board
   ///

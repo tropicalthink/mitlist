@@ -4837,6 +4837,10 @@
   "@pinwallPinned": {
     "description": "Snackbar when post is created"
   },
+  "pinwallAllNotes": "All notes",
+  "@pinwallAllNotes": {
+    "description": "Home pinwall header action that opens the board with every note"
+  },
   "pinwallOpenBoardBtn": "Open board",
   "@pinwallOpenBoardBtn": {
     "description": "Button/semantics to open full pinwall board"
