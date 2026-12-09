@@ -14,7 +14,6 @@ import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
 import '../../theme/list_tile_accent.dart';
-import '../../theme/shadows.dart';
 import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
@@ -721,9 +720,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   // loading state.
   static const double _minTileWidth = 190.0;
 
-  /// Extra bottom inset so the floating "New list" button never covers the
-  /// last row's actions.
-
+  /// The bottom inset keeps the floating "New list" button off the last row.
   static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(
     MitlistSpacing.md,
     MitlistSpacing.md,
@@ -1428,13 +1425,9 @@ class _SkeletonCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 2,
-        ),
-        // Matches AppCard's resting shadow so loaded cards don't pop in with
+        // Matches AppCard's resting border so loaded cards don't pop in with
         // a different silhouette.
-        boxShadow: MitlistShadows.shadowSoft,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       padding: const EdgeInsets.all(MitlistSpacing.md),
       child: Column(
