@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/connectivity_service.dart';
@@ -178,6 +180,79 @@ void main() {
       addTearDown(svc.dispose);
 
       expect(await svc.isOnline(), isTrue);
+    });
+
+    test('callers that arrive while a probe runs share it', () async {
+      var probeCount = 0;
+      final answer = Completer<bool>();
+      final svc = ConnectivityService(
+        connectivity: _FakeConnectivity([ConnectivityResult.wifi]),
+        reachabilityProbe: () {
+          probeCount++;
+          return answer.future;
+        },
+        cacheTtl: Duration.zero,
+      );
+      addTearDown(svc.dispose);
+
+      final calls = [for (var i = 0; i < 5; i++) svc.isOnline()];
+      await pumpEventQueue();
+      answer.complete(true);
+      expect(await Future.wait(calls), everyElement(isTrue));
+      expect(probeCount, 1);
+    });
+
+    test('a real response stands in for a probe', () async {
+      var probeCount = 0;
+      final svc = ConnectivityService(
+        connectivity: _FakeConnectivity([ConnectivityResult.wifi]),
+        reachabilityProbe: () async {
+          probeCount++;
+          return true;
+        },
+      );
+      addTearDown(svc.dispose);
+
+      svc.reportRequestOutcome(reachable: true);
+      expect(await svc.isOnline(), isTrue);
+      expect(probeCount, 0);
+    });
+
+    test(
+        'requests that cannot connect flip it offline, and a recovery probe '
+        'brings it back', () async {
+      var reachable = false;
+      var probeCount = 0;
+      final svc = ConnectivityService(
+        connectivity: _FakeConnectivity([ConnectivityResult.wifi]),
+        reachabilityProbe: () async {
+          probeCount++;
+          return reachable;
+        },
+        recoveryInterval: const Duration(milliseconds: 20),
+      );
+      addTearDown(svc.dispose);
+      final events = <bool>[];
+      svc.onStatusChange.listen(events.add);
+
+      svc.reportRequestOutcome(reachable: true);
+      svc.reportRequestOutcome(reachable: false);
+      svc.reportRequestOutcome(reachable: false);
+      await pumpEventQueue();
+      expect(events, [false]);
+      expect(svc.isKnownOffline, isTrue);
+
+      reachable = true;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(events, [false, true],
+          reason: 'with the interface up nothing else would notice the '
+              'server coming back');
+      expect(svc.isKnownOffline, isFalse);
+
+      final probesWhileOnline = probeCount;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(probeCount, probesWhileOnline,
+          reason: 'no probing while the server is reachable');
     });
 
     test('probe result is cached within the TTL (one ping for rapid callers)',

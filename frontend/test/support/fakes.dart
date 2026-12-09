@@ -49,6 +49,10 @@ class FakeConnectivityService implements ConnectivityService {
   @override
   void reset() {}
 
+  /// No-op for the same reason.
+  @override
+  void reportRequestOutcome({required bool reachable}) {}
+
   @override
   void dispose() {
     _controller.close();

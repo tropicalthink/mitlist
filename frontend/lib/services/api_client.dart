@@ -83,6 +83,36 @@ class AuthInterceptor extends Interceptor {
   }
 }
 
+/// Reports each request's outcome to the connectivity service, so whether the
+/// server is reachable is learned from traffic the app sends anyway instead
+/// of from a timer pinging `/healthz`. Any HTTP response proves the server
+/// answered; only a failure to connect counts against it (a slow response or
+/// a cancelled request says nothing about reachability).
+class ReachabilityInterceptor extends Interceptor {
+  ReachabilityInterceptor(this._report);
+
+  final void Function({required bool reachable}) _report;
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (response.extra[ResponseCacheInterceptor.fromCacheExtra] != true) {
+      _report(reachable: true);
+    }
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.response != null) {
+      _report(reachable: true);
+    } else if (err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout) {
+      _report(reachable: false);
+    }
+    handler.next(err);
+  }
+}
+
 /// Custom Dio interceptor for token refresh.
 ///
 /// On a 401, delegates to the shared [TokenRefreshCoordinator] (single-flight,
@@ -236,6 +266,13 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   // and so a known-offline GET never reaches the wire at all. Standalone
   // clients built without a [Ref] have no database to cache into.
   if (ref != null) {
+    // Ahead of the cache so it sees the wire's own outcome, not a cached
+    // answer standing in for a failure.
+    dio.interceptors.add(ReachabilityInterceptor(
+      ({required bool reachable}) => ref
+          .read(connectivityServiceProvider)
+          .reportRequestOutcome(reachable: reachable),
+    ));
     dio.interceptors.add(ResponseCacheInterceptor(
       store: () => DriftResponseCacheStore(ref.read(appDatabaseProvider)),
       isKnownOffline: () =>

@@ -1207,6 +1207,25 @@ FROM recipes_table;
     return (result.data['c'] as int?) ?? 0;
   }
 
+  /// Queued ops, dead-lettered ops and unresolved conflicts, in one reactive
+  /// query: it re-runs only when those tables change, so the sync banner
+  /// follows the outbox without polling it.
+  Stream<({int pending, int failed, int conflicts})> watchOutboxCounts(
+      {int maxAttempts = 10}) {
+    return customSelect(
+      'SELECT '
+      '(SELECT COUNT(*) FROM outbox_ops WHERE attempt_count < ?1) AS p, '
+      '(SELECT COUNT(*) FROM outbox_ops WHERE attempt_count >= ?1) AS f, '
+      '(SELECT COUNT(*) FROM conflicts WHERE resolved_at IS NULL) AS c',
+      variables: [Variable.withInt(maxAttempts)],
+      readsFrom: {outboxOps, conflicts},
+    ).watchSingle().map((row) => (
+          pending: row.read<int>('p'),
+          failed: row.read<int>('f'),
+          conflicts: row.read<int>('c'),
+        ));
+  }
+
   Future<int> outboxPendingCount({int maxAttempts = 10}) async {
     final result = await customSelect(
       'SELECT COUNT(*) AS c FROM outbox_ops WHERE attempt_count < ?',

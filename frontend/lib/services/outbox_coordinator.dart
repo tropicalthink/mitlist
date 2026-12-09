@@ -82,6 +82,7 @@ class OutboxCoordinator {
   Timer? _retryTimer;
   Timer? _sessionTimer;
   bool _isDraining = false;
+  final _drainingChanges = StreamController<bool>.broadcast();
   StreamSubscription<bool>? _connectivitySub;
   String? _lastLocation;
 
@@ -174,6 +175,14 @@ class OutboxCoordinator {
   /// Whether a drain pass is running right now.
   bool get isDraining => _isDraining;
 
+  /// Emits [isDraining] each time a drain pass starts or ends.
+  Stream<bool> get drainingChanges => _drainingChanges.stream;
+
+  void _setDraining(bool draining) {
+    _isDraining = draining;
+    if (!_drainingChanges.isClosed) _drainingChanges.add(draining);
+  }
+
   /// Records that a repository queued an op. Opens (or extends) the sync
   /// session by re-arming the idle fallback; never drains by itself, so it is
   /// safe to call from anywhere, including inside a Drift transaction.
@@ -234,7 +243,7 @@ class OutboxCoordinator {
     }
     // Set the flag BEFORE the first await so concurrent synchronous callers
     // are blocked even while isOnline() is still resolving.
-    _isDraining = true;
+    _setDraining(true);
     try {
       // [force] is used by an explicit user "Retry" — attempt even if the
       // reachability probe is being conservative; the user knows they're online.
@@ -270,7 +279,7 @@ class OutboxCoordinator {
       _logger.e('Outbox drain failed: $e');
       _scheduleRetry(const Duration(seconds: 10));
     } finally {
-      _isDraining = false;
+      _setDraining(false);
     }
   }
 
@@ -356,5 +365,6 @@ class OutboxCoordinator {
     _retryTimer?.cancel();
     _sessionTimer?.cancel();
     _sessionTimer = null;
+    _drainingChanges.close();
   }
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/connectivity_service.dart';
@@ -126,90 +125,120 @@ class OutboxState {
   bool get hasConflicts => status == OutboxStatus.conflict || conflictCount > 0;
 }
 
-/// Watches connectivity and outbox queue to produce a unified sync status.
-final outboxStateProvider = StreamProvider<OutboxState>((ref) async* {
+/// The banner status for these outbox counts, reachability and drain state.
+OutboxState outboxStateFor(
+  ({int pending, int failed, int conflicts}) counts, {
+  required bool online,
+  required bool draining,
+}) {
+  final (:pending, :failed, :conflicts) = counts;
+  if (conflicts > 0) {
+    return OutboxState(
+      status: OutboxStatus.conflict,
+      pendingCount: pending,
+      failedCount: failed,
+      conflictCount: conflicts,
+    );
+  }
+  if (!online) {
+    return OutboxState(
+      status: OutboxStatus.offline,
+      pendingCount: pending + failed,
+      failedCount: failed,
+    );
+  }
+  if (failed > 0) {
+    return OutboxState(
+      status: OutboxStatus.error,
+      pendingCount: pending,
+      failedCount: failed,
+    );
+  }
+  // Queued ops wait for the sync session to flush (leaving the screen,
+  // pausing the app, the idle window), so "pending" alone is normal and
+  // silent. Only an actual drain in flight shows "Syncing"; the deferred ops
+  // still count in pendingCount for the sync-status sheet.
+  if (pending > 0 && draining) {
+    return OutboxState(
+      status: OutboxStatus.syncing,
+      pendingCount: pending,
+      failedCount: 0,
+    );
+  }
+  return OutboxState(status: OutboxStatus.online, pendingCount: pending);
+}
+
+/// Watches connectivity and the outbox queue to produce a unified sync status.
+///
+/// Driven by events, never a timer: the counts come from one Drift watch
+/// query (it re-runs only when the outbox or the conflicts change),
+/// reachability from the connectivity service's verdict changes, and "a
+/// drain is running" from the coordinator. An idle app runs no query and
+/// sends no request for the banner.
+final outboxStateProvider = StreamProvider<OutboxState>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final connectivity = ref.watch(connectivityServiceProvider);
+  final controller = StreamController<OutboxState>();
 
-  // Read lazily: the banner must not wait for (or rebuild with) the
-  // coordinator, which only exists once the user is signed in.
-  OutboxCoordinator? coordinator() =>
-      ref.read(outboxCoordinatorProvider).valueOrNull;
+  ({int pending, int failed, int conflicts})? counts;
+  bool? online;
+  var draining = false;
+  StreamSubscription<bool>? drainingSub;
+  var watchingDrains = false;
 
-  Future<OutboxState> computeState() async {
-    final online = await connectivity.isOnline();
-    final pending = await db.outboxPendingCount();
-    final failed = await db.outboxFailedCount();
-    final conflicts = await db.conflictCount();
-
-    if (conflicts > 0) {
-      return OutboxState(
-        status: OutboxStatus.conflict,
-        pendingCount: pending,
-        failedCount: failed,
-        conflictCount: conflicts,
-      );
-    }
-    if (!online) {
-      return OutboxState(
-        status: OutboxStatus.offline,
-        pendingCount: pending + failed,
-        failedCount: failed,
-      );
-    }
-    if (failed > 0) {
-      return OutboxState(
-        status: OutboxStatus.error,
-        pendingCount: pending,
-        failedCount: failed,
-      );
-    }
-    // Queued ops wait for the sync session to flush (leaving the screen,
-    // pausing the app, the idle window), so "pending" alone is normal and
-    // silent. Only an actual drain in flight shows "Syncing"; the deferred ops
-    // still count in pendingCount for the sync-status sheet.
-    if (pending > 0 && (coordinator()?.isDraining ?? false)) {
-      return OutboxState(
-        status: OutboxStatus.syncing,
-        pendingCount: pending,
-        failedCount: 0,
-      );
-    }
-    return OutboxState(status: OutboxStatus.online, pendingCount: pending);
+  void emit() {
+    final c = counts;
+    final o = online;
+    if (c == null || o == null || controller.isClosed) return;
+    controller.add(outboxStateFor(c, online: o, draining: draining));
   }
 
-  // Yield immediately, then poll every 3 seconds.
-  // This is lightweight (a COUNT query) and keeps the banner responsive
-  // as the outbox drains or fails.
-  yield await computeState();
-
-  await for (final _ in Stream.periodic(const Duration(seconds: 3))) {
-    if (ref.state.hasError) break;
-    // Skip while backgrounded. The OS can suspend our network without touching
-    // the interface state (Xiaomi's HyperOS is aggressive about this), so a
-    // probe run now would fail for reasons that say nothing about real
-    // connectivity — and that false "offline" would be the state still on
-    // screen when the user comes back. Holding the last foreground verdict is
-    // strictly better than sampling something we cannot trust.
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) continue;
-    final state = await computeState();
-    // Fallback for a drain that died without re-arming itself (timeout, 5xx,
-    // 409-with-Retry-After): ops pending while online, no drain running and no
-    // sync session waiting to flush means nothing else will pick them up
-    // before the next write, resume or connectivity flip. Never nudge while a
-    // session is armed — that would turn every write back into an immediate
-    // sync. Idempotent, and the per-op 5s backoff makes repeats cheap. Nor
-    // while the outbox is held: a list being edited sends on leaving it.
-    final c = coordinator();
-    if (c != null &&
-        !c.isHeld &&
-        state.status == OutboxStatus.online &&
-        state.pendingCount > 0 &&
-        !c.isDraining &&
-        !c.hasPendingSession) {
-      unawaited(c.drain());
-    }
-    yield state;
+  // The drain state only matters with ops queued, and the coordinator exists
+  // only once someone is signed in: follow it from the first pending op, so
+  // the banner never waits for (or builds) the coordinator before that.
+  void watchDrains() {
+    if (watchingDrains) return;
+    watchingDrains = true;
+    ref.read(outboxCoordinatorProvider.future).then((coordinator) {
+      if (controller.isClosed) return;
+      draining = coordinator.isDraining;
+      drainingSub = coordinator.drainingChanges.listen(
+        (value) {
+          draining = value;
+          emit();
+        },
+        onDone: () {
+          // A rebuilt coordinator: follow the new one from the next change.
+          drainingSub = null;
+          watchingDrains = false;
+          draining = false;
+        },
+      );
+      emit();
+    }, onError: (Object _) {
+      watchingDrains = false;
+    });
   }
+
+  final countsSub = db.watchOutboxCounts().listen((value) {
+    counts = value;
+    if (value.pending > 0) watchDrains();
+    emit();
+  }, onError: controller.addError);
+  final statusSub = connectivity.onStatusChange.listen((value) {
+    online = value;
+    emit();
+  });
+  unawaited(connectivity.isOnline().then((value) {
+    online ??= value;
+    emit();
+  }));
+
+  ref.onDispose(() {
+    countsSub.cancel();
+    statusSub.cancel();
+    drainingSub?.cancel();
+    controller.close();
+  });
+  return controller.stream;
 });
