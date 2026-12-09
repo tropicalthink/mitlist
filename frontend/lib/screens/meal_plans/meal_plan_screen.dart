@@ -22,6 +22,7 @@ import '../../theme/typography.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
@@ -72,7 +73,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   @override
   void initState() {
     super.initState();
-    _weekStart = _startOfWeek(DateTime.now());
+    _weekStart = startOfSundayWeek(DateTime.now());
     _resolveAndLoad();
   }
 
@@ -154,12 +155,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  DateTime _startOfWeek(DateTime date) {
-    final wd = date.weekday % 7;
-    return DateTime(date.year, date.month, date.day)
-        .subtract(Duration(days: wd));
-  }
-
   /// Fetches the shown week. [quiet] is a refresh nobody asked for (a
   /// housemate's change): its failure leaves the week as shown, unannounced.
   Future<void> _load({bool quiet = false}) async {
@@ -181,7 +176,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       // launch into a full-page error.
       final repo = await ref.read(mealPlanRepositoryProvider.future);
       final from = _formatDate(weekStart);
-      final to = _formatDate(weekStart.add(const Duration(days: 6)));
+      final to = _formatDate(addDays(weekStart, 6));
       if (!hadContent) {
         unawaited(_paintSaved(repo, groupId, from, to, request));
       }
@@ -299,12 +294,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   String _formatDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   void _prevWeek() {
-    setState(() => _weekStart = _weekStart.subtract(const Duration(days: 7)));
+    setState(() => _weekStart = addDays(_weekStart, -7));
     _load();
   }
 
   void _nextWeek() {
-    setState(() => _weekStart = _weekStart.add(const Duration(days: 7)));
+    setState(() => _weekStart = addDays(_weekStart, 7));
     _load();
   }
 
@@ -424,7 +419,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     unawaited(Haptics.light());
     try {
       final from = _formatDate(_weekStart);
-      final to = _formatDate(_weekStart.add(const Duration(days: 6)));
+      final to = _formatDate(addDays(_weekStart, 6));
       final (:listId, :itemCount) =
           await _generate(_resolvedGroupId!, from: from, to: to);
       if (mounted) {
@@ -531,7 +526,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final weekEnd = _weekStart.add(const Duration(days: 6));
+    final weekEnd = addDays(_weekStart, 6);
 
     return Scaffold(
       appBar: MitlistAppBar(
@@ -611,7 +606,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
                   itemCount: 7,
                   itemBuilder: (context, index) {
-                    final date = _weekStart.add(Duration(days: index));
+                    final date = addDays(_weekStart, index);
                     return _DayCard(
                       date: date,
                       plans: _plansFor(date),
