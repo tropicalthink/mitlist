@@ -1,5 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/services/server_language_sync.dart';
 
@@ -42,6 +43,23 @@ void main() {
         'en',
       );
     });
+  });
+
+  testWidgets('the app shows English to a device in an unshipped language',
+      (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('it', 'IT')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    Locale? shown;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
+      home: Builder(builder: (context) {
+        shown = Localizations.localeOf(context);
+        return const SizedBox.shrink();
+      }),
+    ));
+    expect(shown, const Locale('en'));
   });
 
   group('languageToQueueMarker', () {

@@ -429,6 +429,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
         final showBanner = ref.watch(outboxStateProvider).maybeWhen(
               data: (state) => state.status != OutboxStatus.online,
