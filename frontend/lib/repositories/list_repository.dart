@@ -383,21 +383,30 @@ class ListRepository {
   /// has not been fetched this session, so counts summed across lists (Home's
   /// "items left") are not limited to the preview lines a list nobody opened
   /// on this device has cached. Once per list per session; a failure is left
-  /// for the next call.
+  /// for the next call. A few lists at a time: one by one, Home's count
+  /// waited a round trip per list.
   Future<void> fetchUnsyncedItems(String groupId) async {
     final lists = await getListsByGroupOnce(groupId);
-    for (final list in lists) {
-      if (list.isArchived ||
-          isLocalListId(list.id) ||
-          _itemsFetched.contains(list.id)) {
-        continue;
-      }
-      try {
-        await refreshItems(list.id);
-      } catch (_) {
-        // Offline or a transient failure: the cached preview stands.
+    final pending = [
+      for (final list in lists)
+        if (!list.isArchived &&
+            !isLocalListId(list.id) &&
+            !_itemsFetched.contains(list.id))
+          list.id,
+    ];
+    var next = 0;
+    Future<void> worker() async {
+      while (next < pending.length) {
+        final listId = pending[next++];
+        try {
+          await refreshItems(listId);
+        } catch (_) {
+          // Offline or a transient failure: the cached preview stands.
+        }
       }
     }
+
+    await Future.wait([for (var i = 0; i < 3; i++) worker()]);
   }
 
   Future<void> refreshListDetail(String listId) async {

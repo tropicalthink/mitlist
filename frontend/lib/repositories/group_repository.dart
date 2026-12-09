@@ -99,11 +99,8 @@ class GroupRepository {
 
     // Fire-and-forget refresh. Failures are swallowed: we already have an
     // answer, and the outbox/connectivity layer owns retrying.
-    unawaited(() async {
-      try {
-        await _persist(await _fetchLive(limit));
-      } catch (_) {}
-    }());
+    unawaited(refreshGroups(limit: limit, joinRunning: true)
+        .then((_) {}, onError: (Object _) {}));
 
     return cached;
   }
@@ -126,11 +123,30 @@ class GroupRepository {
   }
 
   /// Forces a network refresh and updates the cache. Returns the fresh list.
-  Future<List<Group>> refreshGroups({int limit = 50}) async {
-    final fresh = await _fetchLive(limit);
-    await _persist(fresh);
-    return fresh;
+  ///
+  /// With [joinRunning], a refresh already on its way answers instead: at a
+  /// cold start every screen reads the household list and the initial sync
+  /// pulls it at once, and one answer serves them all. A refresh after a
+  /// change to membership must not join (the running one may predate it).
+  Future<List<Group>> refreshGroups(
+      {int limit = 50, bool joinRunning = false}) {
+    final running = _refreshing;
+    if (joinRunning && running != null && running.limit == limit) {
+      return running.result;
+    }
+    final result = () async {
+      final fresh = await _fetchLive(limit);
+      await _persist(fresh);
+      return fresh;
+    }();
+    _refreshing = (limit: limit, result: result);
+    result.whenComplete(() {
+      if (identical(_refreshing?.result, result)) _refreshing = null;
+    }).ignore();
+    return result;
   }
+
+  ({int limit, Future<List<Group>> result})? _refreshing;
 
   /// The server's household list, never a stale HTTP-cache body: this one
   /// replaces the cached list wholesale, so a stale answer would drop a

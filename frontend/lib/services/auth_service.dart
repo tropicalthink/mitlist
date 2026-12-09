@@ -502,13 +502,39 @@ class AuthService {
   }
 
   /// Gets the current user's profile.
-  Future<User> getMe() async {
+  ///
+  /// One request serves everyone who asks within [_meFreshFor]: at a cold
+  /// start the session bootstrap, Home and the first visit to each tab all
+  /// want the profile, and callers that arrive while it is in flight share
+  /// that request.
+  Future<User> getMe() {
+    final fetched = _fetchedMe;
+    if (fetched != null &&
+        DateTime.now().difference(fetched.at) < _meFreshFor) {
+      return Future.value(fetched.user);
+    }
+    final running = _meInFlight;
+    if (running != null) return running;
+    final request = _fetchMe();
+    _meInFlight = request;
+    request.whenComplete(() {
+      if (identical(_meInFlight, request)) _meInFlight = null;
+    }).ignore();
+    return request;
+  }
+
+  static const _meFreshFor = Duration(minutes: 1);
+  ({User user, DateTime at})? _fetchedMe;
+  Future<User>? _meInFlight;
+
+  Future<User> _fetchMe() async {
     try {
       final response = await _dio.get('/auth/me');
       final user = User.fromJson(response.data);
       // Keep the offline copy current so [cachedMe] never lags a rename or
       // verification the server already knows about.
       await _prefs.setString(ApiConfig.userDataKey, jsonEncode(user.toJson()));
+      _fetchedMe = (user: user, at: DateTime.now());
       return user;
     } on DioException catch (e) {
       _logFailure('Get user', e);
@@ -538,6 +564,7 @@ class AuthService {
         '/auth/me',
         data: request.toJson(),
       );
+      _fetchedMe = null;
       return User.fromJson(response.data);
     } on DioException catch (e) {
       _logFailure('Update user', e);
@@ -699,6 +726,7 @@ class AuthService {
     TokenPair tokenPair, {
     required bool persistSession,
   }) async {
+    _fetchedMe = null;
     await _claimLocalData(_ownerOf(tokenPair.accessToken));
     if ((kIsWeb || !persistSession) && _tokenStore is SecureTokenStore) {
       await _tokenStore.saveEphemeral(
@@ -722,6 +750,7 @@ class AuthService {
 
   /// Clears all stored tokens, user data, and user-specific UI preferences.
   Future<void> _clearTokens() async {
+    _fetchedMe = null;
     await _tokenStore.clear();
     await _prefs.remove(ApiConfig.persistSessionKey);
     await _prefs.remove(ApiConfig.pendingOAuthKey);

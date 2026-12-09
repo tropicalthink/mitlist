@@ -74,7 +74,8 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
       final groupNotifier = _ref.read(currentGroupIdProvider.notifier);
       await groupNotifier.ensureLoaded();
       if (!await _guard(() async =>
-          (await _ref.read(groupRepositoryProvider.future)).refreshGroups())) {
+          (await _ref.read(groupRepositoryProvider.future))
+              .refreshGroups(joinRunning: true))) {
         failures++;
       }
 
@@ -87,8 +88,13 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
               .refreshCurrentChores(groupId)),
           _guard(() async => (await _ref.read(financeRepositoryProvider.future))
               .refreshGroup(groupId)),
-          _guard(() async => (await _ref.read(pinwallRepositoryProvider.future))
-              .refreshPosts(groupId)),
+          _guard(() async {
+            final repo = await _ref.read(pinwallRepositoryProvider.future);
+            // Home's wall refreshes its notes as it opens, usually just
+            // before this; a second pull moments later adds nothing.
+            if (await repo.getFreshPosts(groupId) != null) return null;
+            return repo.refreshPosts(groupId);
+          }),
         ]);
         failures += results.where((ok) => !ok).length;
       }

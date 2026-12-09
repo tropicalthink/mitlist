@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -36,10 +37,17 @@ class _GroupService implements GroupService {
   List<Group> groups = [];
   Object? updateError;
   final updates = <(String, UpdateGroupRequest)>[];
+  int listCalls = 0;
+
+  /// When set, [listGroups] answers only once this completes.
+  Future<void>? listGate;
 
   @override
-  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
-      List.of(groups);
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
+    listCalls++;
+    await listGate;
+    return List.of(groups);
+  }
 
   @override
   Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
@@ -98,6 +106,38 @@ void main() {
   Future<Group> hubGroup() async => Group.fromJson(
       (jsonDecode((await db.getHubGroupOnce('g1'))!.groupJson) as Map)
           .cast<String, dynamic>());
+
+  test('reads and the initial sync at a cold start share one request',
+      () async {
+    final gate = Completer<void>();
+    service
+      ..listGate = gate.future
+      ..listCalls = 0;
+
+    await repo.loadGroups(); // answers from the cache, refreshes behind it
+    await repo.loadGroups(); // a second screen reading the households
+    final sync = repo.refreshGroups(joinRunning: true);
+    gate.complete();
+    await sync;
+
+    expect(service.listCalls, 1);
+  });
+
+  test('a refresh after a membership change never reuses a running one',
+      () async {
+    final gate = Completer<void>();
+    service
+      ..listGate = gate.future
+      ..listCalls = 0;
+    await repo.loadGroups();
+
+    service.groups = [...service.groups, _group('g2', 'Cabin')];
+    final after = repo.refreshGroups();
+    gate.complete();
+
+    expect((await after).map((g) => g.id), contains('g2'));
+    expect(service.listCalls, 2);
+  });
 
   test('offline, a rename is applied to every cached copy and queued',
       () async {
