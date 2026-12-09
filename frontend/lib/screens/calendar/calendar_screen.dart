@@ -169,6 +169,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // Who is who, for housemates' shared events (refreshed every build).
   Map<String, String> _memberNames = const {};
+  bool _rangePending = false;
   String? _meId;
 
   String _personName(String userId, AppLocalizations l10n) {
@@ -585,6 +586,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     if (data != null) _prefetchNeighbours(range);
     if (eventsAsync.hasError) _maybeShowErrorSnack(l10n, eventsAsync.error);
 
+    // The range on screen has not answered yet; the last one's events stand
+    // in, but an empty week must not claim "nothing planned" meanwhile.
+    _rangePending = data == null && eventsAsync.isLoading;
     final hasData = _lastEvents != null;
     if (!hasData) {
       if (eventsAsync.hasError) return _errorState(l10n, eventsAsync.error);
@@ -806,17 +810,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         children: [
           _weekHeader(l10n),
           Expanded(
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: MitlistSpacing.xl),
-                _EmptyRange(
-                  title: l10n.calendarNothingAhead,
-                  description: l10n.calendarNothingAheadDesc,
-                  onAddChore: _addChore,
-                ),
-              ],
-            ),
+            child: _rangePending
+                ? _skeletonFor(_CalendarView.week)
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: MitlistSpacing.xl),
+                      _EmptyRange(
+                        title: l10n.calendarNothingAhead,
+                        description: l10n.calendarNothingAheadDesc,
+                        onAddChore: _addChore,
+                      ),
+                    ],
+                  ),
           ),
         ],
       );
@@ -1332,8 +1338,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       case CalendarEventType.expense:
         context.pushNamed('money');
       case CalendarEventType.pinwallReminder:
-        // Reminders live on the pinwall (home tab); take the user there.
-        context.goNamed('home');
+        // The board, on the note: Home shows only the newest two notes.
+        final postId = event.pinwallReminder?.postId;
+        context.goNamed(
+          'pinwallBoard',
+          queryParameters: {
+            if (postId != null && postId.isNotEmpty) 'note': postId,
+          },
+        );
       case CalendarEventType.listReminder:
         final listId = event.listReminder?.listId;
         if (listId != null && listId.isNotEmpty) {
