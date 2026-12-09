@@ -74,6 +74,7 @@ func (s *PinwallService) CreatePost(
 	groupID uuid.UUID,
 	content string,
 	remindAt *time.Time,
+	link *models.PinwallLink,
 ) (*models.PinwallPost, error) {
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
@@ -90,12 +91,12 @@ func (s *PinwallService) CreatePost(
 		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
 
+	// A reminder time already past is kept: a note pinned offline reaches
+	// the server after its reminder time (or comes from a phone whose clock
+	// runs behind), and then its reminder goes out at once. Refusing it lost
+	// the whole note in the app's outbox.
 	if remindAt != nil {
 		t := remindAt.UTC()
-		now := time.Now().UTC()
-		if !t.After(now) {
-			return nil, &api.ValidationError{Field: "remind_at", Message: "must be in the future"}
-		}
 		remindAt = &t
 	}
 
@@ -104,6 +105,10 @@ func (s *PinwallService) CreatePost(
 		UserID:   user.ID,
 		Content:  content,
 		RemindAt: remindAt,
+	}
+	if link != nil {
+		p.LinkedEntityType = &link.Type
+		p.LinkedEntityID = &link.ID
 	}
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err

@@ -34,6 +34,14 @@ type PinwallPost struct {
 	Media *[]PinwallPostMedia `json:"media,omitempty"`
 }
 
+// PinwallLink is what a new note asks to link to: a chore, list or expense
+// of the note's household. The repository stores it only when it names one,
+// and the reads leave out a link whose entity is gone.
+type PinwallLink struct {
+	Type string
+	ID   uuid.UUID
+}
+
 // PinwallPostMedia is one photo on a note, with a URL signed for this
 // response.
 type PinwallPostMedia struct {

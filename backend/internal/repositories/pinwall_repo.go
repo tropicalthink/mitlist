@@ -20,10 +20,36 @@ func NewPinwallRepository(db *pgxpool.Pool) *PinwallRepository {
 	return &PinwallRepository{db: db}
 }
 
+// pinwallLinkLive is the SQL test that a note's link names a chore, list or
+// expense of the note's own household that still exists. A link to anything
+// else (another household's entity, an unknown kind, a deleted entity) is
+// never stored or shown.
+func pinwallLinkLive(kind, id, group string) string {
+	return fmt.Sprintf(`CASE %[1]s
+		WHEN 'chore' THEN EXISTS (SELECT 1 FROM chores e WHERE e.id = %[2]s AND e.group_id = %[3]s)
+		WHEN 'list' THEN EXISTS (SELECT 1 FROM lists e WHERE e.id = %[2]s AND e.group_id = %[3]s)
+		WHEN 'expense' THEN EXISTS (SELECT 1 FROM expenses e WHERE e.id = %[2]s AND e.group_id = %[3]s)
+		ELSE false END`, kind, id, group)
+}
+
+// pinwallPostSelect reads posts as p, with the link left out once its entity
+// is gone.
+var pinwallPostSelect = `
+	SELECT p.id, p.group_id, p.user_id, p.content, p.created_at, p.remind_at, p.reminder_sent_at,
+	       CASE WHEN link.live THEN p.linked_entity_type END,
+	       CASE WHEN link.live THEN p.linked_entity_id END,
+	       p.pos_x, p.pos_y, p.color, p.size
+	FROM pinwall_posts p
+	CROSS JOIN LATERAL (SELECT ` + pinwallLinkLive("p.linked_entity_type", "p.linked_entity_id", "p.group_id") + ` AS live) link
+`
+
+// CreatePost stores a post. Its link is kept only when it names a chore,
+// list or expense of the post's household (see pinwallLinkLive).
 func (r *PinwallRepository) CreatePost(ctx context.Context, p *models.PinwallPost) error {
-	const q = `
+	q := `
 		INSERT INTO pinwall_posts (group_id, user_id, content, remind_at, linked_entity_type, linked_entity_id)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		SELECT $1, $2, $3, $4, CASE WHEN link.live THEN $5::varchar END, CASE WHEN link.live THEN $6::uuid END
+		FROM (SELECT ` + pinwallLinkLive("$5::varchar", "$6::uuid", "$1::uuid") + ` AS live) link
 		RETURNING id, created_at, remind_at, reminder_sent_at, linked_entity_type, linked_entity_id, pos_x, pos_y, color, size
 	`
 	if err := r.db.QueryRow(ctx, q, p.GroupID, p.UserID, p.Content, p.RemindAt, p.LinkedEntityType, p.LinkedEntityID).
@@ -34,11 +60,9 @@ func (r *PinwallRepository) CreatePost(ctx context.Context, p *models.PinwallPos
 }
 
 func (r *PinwallRepository) ListPostsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
-	const q = `
-		SELECT id, group_id, user_id, content, created_at, remind_at, reminder_sent_at, linked_entity_type, linked_entity_id, pos_x, pos_y, color, size
-		FROM pinwall_posts
-		WHERE group_id = $1
-		ORDER BY created_at DESC
+	q := pinwallPostSelect + `
+		WHERE p.group_id = $1
+		ORDER BY p.created_at DESC
 		LIMIT $2 OFFSET $3
 	`
 	rows, err := r.db.Query(ctx, q, groupID, limit, offset)
@@ -73,11 +97,7 @@ func (r *PinwallRepository) ListPostsByGroup(ctx context.Context, groupID uuid.U
 }
 
 func (r *PinwallRepository) GetPostByID(ctx context.Context, id uuid.UUID) (*models.PinwallPost, error) {
-	const q = `
-		SELECT id, group_id, user_id, content, created_at, remind_at, reminder_sent_at, linked_entity_type, linked_entity_id, pos_x, pos_y, color, size
-		FROM pinwall_posts
-		WHERE id = $1
-	`
+	q := pinwallPostSelect + `WHERE p.id = $1`
 	var p models.PinwallPost
 	if err := r.db.QueryRow(ctx, q, id).Scan(
 		&p.ID,

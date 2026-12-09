@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -32,6 +33,10 @@ type createPinwallPostRequest struct {
 	GroupID  uuid.UUID `json:"group_id"`
 	Content  string    `json:"content"`
 	RemindAt *string   `json:"remind_at,omitempty"`
+	// The id stays a string: a link the server cannot resolve is dropped,
+	// never a reason to refuse the note.
+	LinkedEntityType *string `json:"linked_entity_type,omitempty"`
+	LinkedEntityID   *string `json:"linked_entity_id,omitempty"`
 }
 
 func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -59,7 +64,14 @@ func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		remindAt = &parsed
 	}
 
-	post, err := h.service.CreatePost(r.Context(), user, req.GroupID, req.Content, remindAt)
+	var link *models.PinwallLink
+	if req.LinkedEntityType != nil && req.LinkedEntityID != nil {
+		if id, err := uuid.Parse(*req.LinkedEntityID); err == nil {
+			link = &models.PinwallLink{Type: *req.LinkedEntityType, ID: id}
+		}
+	}
+
+	post, err := h.service.CreatePost(r.Context(), user, req.GroupID, req.Content, remindAt, link)
 	if err != nil {
 		api.RespondError(w, err)
 		return

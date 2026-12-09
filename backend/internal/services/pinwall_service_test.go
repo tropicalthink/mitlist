@@ -4,7 +4,6 @@ import (
 	"context"
 	"math"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -38,7 +37,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 			Content: "Hello household!",
 		}).Return(nil)
 
-		post, err := svc.CreatePost(ctx, user, groupID, "Hello household!", nil)
+		post, err := svc.CreatePost(ctx, user, groupID, "Hello household!", nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, post)
 		assert.Equal(t, "Hello household!", post.Content)
@@ -52,7 +51,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		inactiveUser := &models.User{ID: userID, IsActive: false, IsVerified: true}
-		_, err := svc.CreatePost(ctx, inactiveUser, groupID, "Hi", nil)
+		_, err := svc.CreatePost(ctx, inactiveUser, groupID, "Hi", nil, nil)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
 		assert.ErrorAs(t, err, &pe)
@@ -64,7 +63,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		unverifiedUser := &models.User{ID: userID, IsActive: true, IsVerified: false}
-		_, err := svc.CreatePost(ctx, unverifiedUser, groupID, "Hi", nil)
+		_, err := svc.CreatePost(ctx, unverifiedUser, groupID, "Hi", nil, nil)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
 		assert.ErrorAs(t, err, &pe)
@@ -77,7 +76,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
-		_, err := svc.CreatePost(ctx, user, groupID, "Hi", nil)
+		_, err := svc.CreatePost(ctx, user, groupID, "Hi", nil, nil)
 		require.Error(t, err)
 	})
 
@@ -88,21 +87,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 
-		_, err := svc.CreatePost(ctx, user, groupID, "   ", nil)
-		require.Error(t, err)
-		var ve *api.ValidationError
-		assert.ErrorAs(t, err, &ve)
-	})
-
-	t.Run("remind_at in past is rejected", func(t *testing.T) {
-		pinwallRepo := new(mocks.MockPinwallRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewPinwallService(pinwallRepo, groupRepo)
-
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-
-		past := time.Now().Add(-1 * time.Hour)
-		_, err := svc.CreatePost(ctx, user, groupID, "Reminder", &past)
+		_, err := svc.CreatePost(ctx, user, groupID, "   ", nil, nil)
 		require.Error(t, err)
 		var ve *api.ValidationError
 		assert.ErrorAs(t, err, &ve)
