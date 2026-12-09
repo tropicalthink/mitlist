@@ -89,10 +89,15 @@ func (s *Server) Run() error {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	s.log.Info().Msg("shutting down http server")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	return s.Shutdown(ctx)
+}
 
+// Shutdown stops the job runner and the HTTP server, waiting for in-flight
+// requests until ctx ends.
+func (s *Server) Shutdown(ctx context.Context) error {
+	s.log.Info().Msg("shutting down http server")
 	if s.runner != nil {
 		s.runner.Stop(ctx)
 	}
