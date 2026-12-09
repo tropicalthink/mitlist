@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/list_item_photo_models.dart';
 import '../app_icon.dart';
+import '../attachment_image.dart';
 
 /// Fullscreen, pinch-to-zoom viewer for a list item photo.
 class ListItemPhotoViewer {
   const ListItemPhotoViewer._();
 
-  static Future<void> show(BuildContext context, String url) {
+  static Future<void> show(BuildContext context, ListItemPhoto photo) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
@@ -20,7 +22,9 @@ class ListItemPhotoViewer {
                 maxScale: 4,
                 child: Semantics(
                   label: AppLocalizations.of(ctx)!.listDetailListImage,
-                  child: Image.network(url,
+                  child: AttachmentImage(
+                      cacheKey: photo.attachmentId,
+                      url: photo.url,
                       fit: BoxFit.contain,
                       cacheWidth: (MediaQuery.sizeOf(ctx).width *
                               MediaQuery.devicePixelRatioOf(ctx) *

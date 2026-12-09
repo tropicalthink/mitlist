@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/outbox_provider.dart';
 import '../../theme/spacing.dart';
@@ -12,6 +13,7 @@ import '../animated_check_toggle.dart';
 import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
+import '../attachment_image.dart';
 import '../spinner.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
@@ -41,7 +43,7 @@ class ListItemLine extends ConsumerWidget {
     this.showNoteField = false,
     this.onSubmitNote,
     this.editTapRegionGroupId,
-    this.photoUrl,
+    this.photo,
     this.photoBytes,
     this.onPhotoTap,
     this.currencySymbol = '\$',
@@ -81,7 +83,9 @@ class ListItemLine extends ConsumerWidget {
   /// as inside this line's fields.
   final Object? editTapRegionGroupId;
 
-  final String? photoUrl;
+  /// The item's photo on the server, painted from this device once it has
+  /// been seen, whatever URL the server signed this time.
+  final ListItemPhoto? photo;
 
   /// A photo just picked for this item, shown from the device with a ring
   /// until its upload lands, instead of nothing.
@@ -116,8 +120,13 @@ class ListItemLine extends ConsumerWidget {
       return Image.memory(bytes,
           fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: broken);
     }
-    return Image.network(photoUrl!,
-        fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: broken);
+    final shown = photo!;
+    return AttachmentImage(
+        cacheKey: shown.attachmentId,
+        url: shown.url,
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        errorBuilder: broken);
   }
 
   /// The character of [text] under [position] when laid out like the
@@ -301,12 +310,12 @@ class ListItemLine extends ConsumerWidget {
               ),
             ),
           ),
-          if (photoUrl != null || photoBytes != null)
+          if (photo != null || photoBytes != null)
             Semantics(
               button: true,
               label: l10n.listItemViewPhotoFor(item.name),
               child: GestureDetector(
-                onTap: photoUrl == null ? null : onPhotoTap,
+                onTap: photo == null ? null : onPhotoTap,
                 child: SizedBox(
                   width: 44,
                   height: 44,

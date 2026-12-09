@@ -1644,8 +1644,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   Widget _buildItemRow(ListItem item, {int? reorderIndex, int openCount = 0}) {
     final photos = _controller.photosFor(item.id);
-    final thumbUrl =
-        (photos != null && photos.isNotEmpty) ? photos.first.url : null;
+    final photo = (photos != null && photos.isNotEmpty) ? photos.first : null;
     final editing = _editingItemId == item.id;
     final index = reorderIndex;
 
@@ -1663,9 +1662,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onEditAt: (offset) => _startEdit(item, caret: offset),
       onSubmitEdit: () => _commitEdit(thenAddNext: true),
       onSubmitNote: _commitEdit,
-      photoUrl: thumbUrl,
+      photo: photo,
       photoBytes: _controller.pendingPhotoFor(item.id),
-      onPhotoTap: thumbUrl != null ? () => _viewEditPhoto(item) : null,
+      onPhotoTap: photo != null ? () => _viewEditPhoto(item) : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
       addedByName: _addedByName(item),
@@ -1869,7 +1868,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (photos == null || photos.isEmpty) return;
     await _whileEditPaused(
       item,
-      () => ListItemPhotoViewer.show(context, photos.first.url),
+      () => ListItemPhotoViewer.show(context, photos.first),
     );
   }
 
