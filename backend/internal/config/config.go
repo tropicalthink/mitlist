@@ -174,9 +174,10 @@ type Config struct {
 	// Limits
 	MaxActiveListsPerGroup int `env:"MAX_ACTIVE_LISTS_PER_GROUP" default:"100"`
 	MaxItemsPerList        int `env:"MAX_ITEMS_PER_LIST" default:"1000"`
-	MaxFileSizeMB          int `env:"MAX_FILE_SIZE_MB" default:"10"`
-	MaxFileSizeBytes       int `env:"MAX_FILE_SIZE_BYTES" default:"10485760"`
-	MaxStoragePerGroupGB   int `env:"MAX_STORAGE_PER_GROUP_GB" default:"1"`
+	// MaxFileSizeBytes caps one upload. Set by MAX_FILE_SIZE_BYTES or, when
+	// that is unset, MAX_FILE_SIZE_MB (see Load); 10 MiB by default.
+	MaxFileSizeBytes     int `env:"MAX_FILE_SIZE_BYTES" default:"10485760"`
+	MaxStoragePerGroupGB int `env:"MAX_STORAGE_PER_GROUP_GB" default:"1"`
 
 	// Feature Flags
 	EnableVirusScanning   bool   `env:"ENABLE_VIRUS_SCANNING" default:"false"`
@@ -281,6 +282,16 @@ func Load() (*Config, error) {
 
 	if len(missing) > 0 {
 		return nil, fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))
+	}
+
+	// The example env file offers MAX_FILE_SIZE_MB; MAX_FILE_SIZE_BYTES wins
+	// when both are set.
+	if mb := os.Getenv("MAX_FILE_SIZE_MB"); mb != "" && os.Getenv("MAX_FILE_SIZE_BYTES") == "" {
+		n, err := strconv.Atoi(mb)
+		if err != nil || n <= 0 {
+			return nil, fmt.Errorf("failed to parse MAX_FILE_SIZE_MB: want a positive number of MiB, got %q", mb)
+		}
+		cfg.MaxFileSizeBytes = n << 20
 	}
 
 	if err := cfg.Validate(); err != nil {

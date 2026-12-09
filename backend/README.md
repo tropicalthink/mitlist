@@ -49,6 +49,7 @@ All config via environment variables (see `.env.example`):
 | `STORAGE_LOCAL_PATH` | No | — (compose prod profile: `/app/data/uploads`) | Self-host without S3: store attachments on local disk under this directory, served by the API through signed URLs. Ignored when `S3_BUCKET_NAME` is set; requires `PUBLIC_API_URL` |
 | `PUBLIC_API_URL` | For local file storage and onboarding/re-engagement emails | — | Public origin of this API (e.g. `https://api.example.com`), used to build absolute links back to it |
 | `MAX_FILE_SIZE_BYTES` | No | `10485760` | Maximum attachment size (10 MiB) |
+| `MAX_FILE_SIZE_MB` | No | — | The same limit in MiB, used when `MAX_FILE_SIZE_BYTES` is unset |
 | `MAX_STORAGE_PER_GROUP_GB` | No | `1` | Storage quota per household; `0` disables it for self-hosters |
 | `PASSWORD_AUTH_ENABLED` | No | `false` | Offer email + password sign-in (register, login, reset, change-password). Self-hosts without Google/Apple OAuth need this on; `.env.example` sets it |
 | `SMTP_HOST` | No | — | Your own SMTP server or provider (Fastmail, Mailcow, Gmail app password, a local relay). Tried before SendGrid/Brevo; setting it turns email on. **With no email provider at all** (`SMTP_HOST`, `AWS_SES_REGION`, `SENDGRID_SMTP_USER` and `BREVO_SMTP_USER` all empty), password sign-up skips address verification and signs the person in at once, password reset is refused and hidden in the app, and a startup warning says so |

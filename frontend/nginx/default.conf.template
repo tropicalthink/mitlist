@@ -33,7 +33,8 @@ server {
     set $mitlist_api ${MITLIST_API_UPSTREAM};
 
     # Attachments go up through the API on a self-host without S3; leave room
-    # above MAX_FILE_SIZE_MB.
+    # above the API's upload limit (MAX_FILE_SIZE_MB, 10 by default). Raise
+    # this too to allow uploads over 32 MiB.
     client_max_body_size 32m;
 
     location /api/ {
