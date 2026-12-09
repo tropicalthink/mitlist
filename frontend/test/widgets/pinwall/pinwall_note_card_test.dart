@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/pinwall_media_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_note_card.dart';
@@ -39,6 +41,7 @@ final _me = User(
 
 PinwallPost _post({
   String id = '33333333-3333-3333-3333-333333333333',
+  String userId = _userId,
   String content = 'Remember the milk',
   DateTime? remindAt,
   DateTime? reminderSentAt,
@@ -48,7 +51,7 @@ PinwallPost _post({
     PinwallPost(
       id: id,
       groupId: _groupId,
-      userId: _userId,
+      userId: userId,
       content: content,
       createdAt: _now,
       remindAt: remindAt,
@@ -66,12 +69,14 @@ Future<void> _pumpCard(
   List<PinwallMediaItem> media = const [],
   void Function(BuildContext)? onOpenLinkedEntity,
   double? width,
+  List<GroupMemberProfile> roster = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
             .overrideWith((ref) async => media),
+        boardMembersProvider(_groupId).overrideWith((ref) async => roster),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -208,6 +213,8 @@ void main() {
             pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
                 .overrideWith((ref) async => const <PinwallMediaItem>[]),
             pinwallRepositoryProvider.overrideWith((ref) async => repo),
+            boardMembersProvider(_groupId)
+                .overrideWith((ref) async => const <GroupMemberProfile>[]),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -270,6 +277,8 @@ void main() {
             pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
                 .overrideWith((ref) async => const <PinwallMediaItem>[]),
             pinwallRepositoryProvider.overrideWith((ref) async => repo),
+            boardMembersProvider(_groupId)
+                .overrideWith((ref) async => const <GroupMemberProfile>[]),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -306,6 +315,64 @@ void main() {
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       expect(await repo.getPostsOnce(_groupId), hasLength(1));
       expect(await db.outboxCount(), 0);
+    });
+  });
+
+  group('PinwallNoteCard author', () {
+    const jonasId = '55555555-5555-5555-5555-555555555555';
+    const samBId = '66666666-6666-6666-6666-666666666666';
+    const samOId = '77777777-7777-7777-7777-777777777777';
+
+    testWidgets("names a housemate's note by their first name", (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(userId: jonasId),
+        roster: const [
+          GroupMemberProfile(
+              userId: _userId, displayName: 'Test User', role: 'admin'),
+          GroupMemberProfile(
+              userId: jonasId, displayName: 'Jonas Weber', role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining('Jonas'), findsOneWidget);
+      expect(find.textContaining('Weber'), findsNothing);
+      expect(find.textContaining('Member'), findsNothing);
+    });
+
+    testWidgets('housemates who share a first name get a last initial',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(userId: samOId),
+        roster: const [
+          GroupMemberProfile(
+              userId: samBId, displayName: 'Sam Becker', role: 'member'),
+          GroupMemberProfile(
+              userId: samOId, displayName: 'Sam Ortiz', role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining('Sam O.'), findsOneWidget);
+    });
+
+    testWidgets('never shows a raw id when the roster has no name',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(userId: jonasId),
+        // What GroupMemberProfile.fromJson makes of a row without a name.
+        roster: const [
+          GroupMemberProfile(
+              userId: jonasId, displayName: jonasId, role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining(jonasId), findsNothing);
+      expect(find.textContaining('Member'), findsOneWidget);
     });
   });
 

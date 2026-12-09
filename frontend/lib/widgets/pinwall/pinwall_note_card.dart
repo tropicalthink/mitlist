@@ -283,7 +283,8 @@ class PinwallNoteCard extends ConsumerWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     final content = post.content.trim();
-    final userLabel = formatUserLabel(post.userId, me?.id, l10n);
+    final userLabel = formatUserLabel(post.userId, me?.id, l10n,
+        name: ref.watch(pinwallAuthorNamesProvider(groupId))[post.userId]);
     final when = relativeDay(post.createdAt);
 
     final idHash = post.id.hashCode;

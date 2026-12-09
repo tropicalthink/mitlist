@@ -18,6 +18,7 @@ import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/attachment_repository.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/services/pinwall_service.dart';
@@ -211,6 +212,7 @@ void main() {
       overrides: [
         pinwallServiceProviderAsync.overrideWith((ref) async => server),
         pinwallRepositoryProvider.overrideWith((ref) async => repo),
+        boardMembersProvider(_groupId).overrideWith((ref) async => const []),
         attachmentRepositoryProvider.overrideWith((ref) async => attachments),
         connectivityServiceProvider
             .overrideWithValue(fakes.FakeConnectivityService()),

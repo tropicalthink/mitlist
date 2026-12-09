@@ -7,7 +7,7 @@ import '../../models/auth_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../providers/onboarding_provider.dart';
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../repositories/pinwall_repository.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/pinwall_note_editor_sheet.dart';
@@ -16,7 +16,6 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
-import '../pinwall/pinwall_composer.dart';
 import '../pinwall/pinwall_note_card.dart';
 
 /// Column count and card width for the hub pinwall at [availableWidth].
@@ -57,6 +56,11 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     // Open the realtime stream for the household so pins from flatmates land
     // live on the hub wall (and, by extension, the full-screen board).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // The roster names the notes' authors. A failed fetch (offline with
+      // nothing saved yet) would otherwise stick for the whole session;
+      // coming back to Home asks again.
+      final roster = boardMembersProvider(widget.groupId);
+      if (ref.read(roster).hasError) ref.invalidate(roster);
       final repo = await ref.read(pinwallRepositoryProvider.future);
       if (!mounted) return;
       _repo = repo;
@@ -98,16 +102,10 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     final boardShadow =
         MitlistColors.neutral950.withValues(alpha: dark ? 0.38 : 0.16);
 
-    // A household with nothing in it yet sees the board, not a note box to
-    // fill: the quick start above is the one thing to do. The composer
-    // arrives with the first list, chore, expense or note.
-    final hasPosts = ref
-            .watch(pinwallPostsByGroupProvider(widget.groupId))
-            .valueOrNull
-            ?.isNotEmpty ??
-        false;
-    final showComposer =
-        hasPosts || ref.watch(householdInUseProvider(widget.groupId)) != false;
+    // Home previews the newest notes; the board holds them all. Notes are
+    // pinned from Quick add or the board, so Home carries no composer.
+    final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
+    final hasPosts = posts.valueOrNull?.isNotEmpty ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,13 +118,24 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                 child:
                     Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
               ),
-              _PinwallOpenBoardButton(
-                groupId: widget.groupId,
-                me: widget.me,
-                boardBg: boardBg,
-                boardBorder: boardBorder,
-                dark: dark,
-                textTheme: textTheme,
+              AppButton(
+                text:
+                    hasPosts ? l10n.pinwallAllNotes : l10n.pinwallOpenBoardBtn,
+                semanticLabel: l10n.pinwallOpenBoard,
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.sm,
+                onPressed: () {
+                  Haptics.light();
+                  PinwallBoardScreen.show(
+                    context,
+                    groupId: widget.groupId,
+                    me: widget.me,
+                    // Still loading (or failed): open on an empty board; it
+                    // follows the same provider and fills in when the posts
+                    // arrive.
+                    posts: posts.valueOrNull ?? const [],
+                  );
+                },
               ),
             ],
           ),
@@ -161,27 +170,14 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                 ),
               ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showComposer) ...[
-                  const SizedBox(height: MitlistSpacing.sm),
-                  PinwallComposer(groupId: widget.groupId, me: widget.me),
-                  const SizedBox(height: MitlistSpacing.lg),
-                ],
-                RepaintBoundary(
-                  child: _PinwallPostsList(
-                    groupId: widget.groupId,
-                    me: widget.me,
-                    boardBorder: boardBorder,
-                    dark: dark,
-                    textTheme: textTheme,
-                    // With the composer right above, the board needs no
-                    // "pin a note" line of its own.
-                    showEmptyHint: !showComposer,
-                  ),
-                ),
-              ],
+            child: RepaintBoundary(
+              child: _PinwallPostsList(
+                groupId: widget.groupId,
+                me: widget.me,
+                boardBorder: boardBorder,
+                dark: dark,
+                textTheme: textTheme,
+              ),
             ),
           ),
         ),
@@ -190,82 +186,9 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
   }
 }
 
-class _PinwallOpenBoardButton extends ConsumerWidget {
-  const _PinwallOpenBoardButton({
-    required this.groupId,
-    required this.me,
-    required this.boardBg,
-    required this.boardBorder,
-    required this.dark,
-    required this.textTheme,
-  });
-
-  final String groupId;
-  final User? me;
-  final Color boardBg;
-  final Color boardBorder;
-  final bool dark;
-  final TextTheme textTheme;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final posts = ref.watch(pinwallPostsByGroupProvider(groupId));
-
-    return Semantics(
-      label: l10n.pinwallOpenBoard,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.light();
-          PinwallBoardScreen.show(
-            context,
-            groupId: groupId,
-            me: me,
-            // Still loading (or failed): open on an empty board; it follows
-            // the same provider and fills in when the posts arrive.
-            posts: posts.valueOrNull ?? const [],
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.sm,
-            vertical: MitlistSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: boardBg,
-            borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
-            border: Border.all(color: boardBorder, width: 1.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.open_in_full_rounded,
-                size: 13,
-                color: dark
-                    ? MitlistColors.pinwallNoteTextDark
-                    : MitlistColors.pinwallNoteTextLight,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                l10n.pinwallOpenBoardBtn,
-                style: textTheme.labelSmall?.copyWith(
-                  color: dark
-                      ? MitlistColors.pinwallNoteTextDark
-                      : MitlistColors.pinwallNoteTextLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// How many notes the hub preview shows before the rest is left to the board.
+/// How many notes Home shows before the rest is left to the board.
 @visibleForTesting
-const int kPinwallHubMaxNotes = 6;
+const int kPinwallHubMaxNotes = 2;
 
 /// The [limit] most recently created posts, newest first. The cache is
 /// normally already newest-first (server order plus offline creates at the
@@ -284,7 +207,6 @@ class _PinwallPostsList extends ConsumerWidget {
     required this.boardBorder,
     required this.dark,
     required this.textTheme,
-    required this.showEmptyHint,
   });
 
   final String groupId;
@@ -292,7 +214,6 @@ class _PinwallPostsList extends ConsumerWidget {
   final Color boardBorder;
   final bool dark;
   final TextTheme textTheme;
-  final bool showEmptyHint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -335,7 +256,6 @@ class _PinwallPostsList extends ConsumerWidget {
       ),
       data: (rows) {
         if (rows.isEmpty) {
-          if (!showEmptyHint) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
             child: Text(
@@ -349,9 +269,9 @@ class _PinwallPostsList extends ConsumerWidget {
             ),
           );
         }
-        // The hub is a preview, not the whole board: only the newest few
-        // notes, so a busy household doesn't push the rest of the home screen
-        // off the bottom. The full set lives on the board (header button).
+        // Home is a preview, not the whole board: the newest two notes, so
+        // a busy household doesn't push the rest of Home off the bottom. The
+        // full set lives on the board ("All notes").
         final show = latestPinwallPosts(rows, kPinwallHubMaxNotes);
         return LayoutBuilder(
           builder: (context, constraints) {

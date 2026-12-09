@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -55,6 +56,15 @@ const double _kSummaryStatsW = 600;
 const double _kSummaryTonightW = 420;
 const double _kSummaryGap = 40;
 const double _kSummaryBandH = 300;
+
+/// Below this shortest side (a phone, either way up) the notes are a
+/// readable column on the cork instead of the free board, which at a phone's
+/// width opens zoomed out with notes cut off at the edges.
+const double _kFreeBoardMinShortestSide = 600;
+
+/// A column note never grows wider than this, so a large phone in landscape
+/// keeps a note-shaped note.
+const double _kColumnNoteMaxW = 480;
 
 /// The board's zoom out of its hub card, in and out.
 const Duration _kZoomDuration = Duration(milliseconds: 250);
@@ -491,6 +501,85 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     );
   }
 
+  /// One note as the board shows it. A note that arrived live (after the
+  /// first paint) pins on by itself.
+  Widget _noteCard(
+    BuildContext context,
+    PinwallPost post,
+    int index, {
+    required double width,
+  }) {
+    final Widget card = PinwallNoteCard(
+      variant: PinwallNoteCardVariant.board,
+      index: index,
+      groupId: widget.groupId,
+      me: widget.me,
+      post: post,
+      width: width,
+      onOpenLinkedEntity: (ctx) => _openLinkedEntity(ctx, post),
+      onEdit: () {
+        unawaited(Haptics.light());
+        showPinwallNoteEditorSheet(
+          context,
+          groupId: widget.groupId,
+          post: post,
+        );
+      },
+    );
+    final isLive =
+        _initialEntranceById[post.id] == null && _enteringIds.contains(post.id);
+    return isLive ? _PinOnEntrance(child: card) : card;
+  }
+
+  /// The phone layout: every note at full size in one column on the cork,
+  /// newest first. Notes are read here, not arranged; arranging is the free
+  /// board's job on a bigger screen.
+  Widget _buildNoteColumn(BuildContext context, {required bool dark}) {
+    final newestFirst = List<PinwallPost>.of(_posts)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final insets = MediaQuery.paddingOf(context);
+    // Clear of the top controls and the add-note button (44 high each).
+    const chrome = 44 + MitlistSpacing.md * 2;
+    return ColoredBox(
+      color: dark ? MitlistColors.pinwallBoardDark : MitlistColors.pinwallBoard,
+      child: CustomPaint(
+        painter: _CorkGrainPainter(dark: dark),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = math.min(
+              constraints.maxWidth - MitlistSpacing.md * 2,
+              _kColumnNoteMaxW,
+            );
+            return ListView(
+              padding: EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                insets.top + chrome,
+                MitlistSpacing.md,
+                insets.bottom + chrome,
+              ),
+              children: [
+                if (_posts.isEmpty) _EmptyBoardHint(dark: dark),
+                for (var i = 0; i < newestFirst.length; i++)
+                  Padding(
+                    key: ValueKey(newestFirst[i].id),
+                    padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+                    child: Center(
+                      child: _noteCard(
+                        context,
+                        newestFirst[i],
+                        i,
+                        width: width,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   /// All draggable cork items, sorted so the lifted card paints last.
   List<Widget> _buildBoardItems(BuildContext context, {required bool dark}) {
     final layers = <({String id, int order, Widget child})>[
@@ -533,28 +622,10 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
           // Initial batch keeps its staggered entrance (keyed by id so it
           // survives reordering); notes that arrive live pin on individually.
           final initial = _initialEntranceById[id];
-          final isLive = initial == null && _enteringIds.contains(id);
-          Widget card = PinwallNoteCard(
-            variant: PinwallNoteCardVariant.board,
-            index: i,
-            groupId: widget.groupId,
-            me: widget.me,
-            post: post,
-            // Grow the card with the viewer's text size so bigger note text
-            // gets a bigger sticky note instead of a tighter one. Matches the
-            // width the board clamps and measures with.
-            width: _noteWidth(post),
-            onOpenLinkedEntity: (ctx) => _openLinkedEntity(ctx, post),
-            onEdit: () {
-              unawaited(Haptics.light());
-              showPinwallNoteEditorSheet(
-                context,
-                groupId: widget.groupId,
-                post: post,
-              );
-            },
-          );
-          if (isLive) card = _PinOnEntrance(child: card);
+          // Grow the card with the viewer's text size so bigger note text
+          // gets a bigger sticky note instead of a tighter one. Matches the
+          // width the board clamps and measures with.
+          final card = _noteCard(context, post, i, width: _noteWidth(post));
           return (
             id: id,
             order: 2 + i,
@@ -592,6 +663,9 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         ? MitlistColors.pinwallBoardBorderDark
         : MitlistColors.pinwallBoardBorder;
 
+    final phone =
+        MediaQuery.sizeOf(context).shortestSide < _kFreeBoardMinShortestSide;
+
     // Keep the board in sync with the realtime stream while it's open, so a
     // flatmate pinning or removing a note repaints here without a reopen.
     ref.listen<AsyncValue<List<PinwallPost>>>(
@@ -622,44 +696,48 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
           // so the board never collapses if the parent hands loose constraints.
           fit: StackFit.expand,
           children: [
-            // The wall the board hangs on — static behind the pannable cork, so
-            // panning/zooming reveals a framed board floating in space rather
-            // than an infinite sea of cork.
-            Positioned.fill(
-              child: CustomPaint(painter: _WallPainter(dark: dark)),
-            ),
-            // Board surface + notes (free pan/zoom over the static wall).
-            Positioned.fill(
-              child: InteractiveViewer(
-                transformationController: _transformCtrl,
-                minScale: 0.2,
-                maxScale: 2.0,
-                constrained: false,
-                // Free-pan a canvas larger than the viewport; without this the
-                // initial centered transform is clamped and snaps on first touch.
-                boundaryMargin: const EdgeInsets.all(double.infinity),
-                child: SizedBox(
-                  width: _kBoardW,
-                  height: _kBoardH,
-                  child: _CorkCanvas(
-                    dark: dark,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        ..._buildBoardItems(context, dark: dark),
-                        if (_posts.isEmpty)
-                          Positioned(
-                            left: _kMargin,
-                            top: _kMargin + _kSummaryBandH,
-                            width: _kSummaryRight - _kMargin,
-                            child: _EmptyBoardHint(dark: dark),
-                          ),
-                      ],
+            if (phone)
+              Positioned.fill(child: _buildNoteColumn(context, dark: dark))
+            else ...[
+              // The wall the board hangs on — static behind the pannable cork, so
+              // panning/zooming reveals a framed board floating in space rather
+              // than an infinite sea of cork.
+              Positioned.fill(
+                child: CustomPaint(painter: _WallPainter(dark: dark)),
+              ),
+              // Board surface + notes (free pan/zoom over the static wall).
+              Positioned.fill(
+                child: InteractiveViewer(
+                  transformationController: _transformCtrl,
+                  minScale: 0.2,
+                  maxScale: 2.0,
+                  constrained: false,
+                  // Free-pan a canvas larger than the viewport; without this the
+                  // initial centered transform is clamped and snaps on first touch.
+                  boundaryMargin: const EdgeInsets.all(double.infinity),
+                  child: SizedBox(
+                    width: _kBoardW,
+                    height: _kBoardH,
+                    child: _CorkCanvas(
+                      dark: dark,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ..._buildBoardItems(context, dark: dark),
+                          if (_posts.isEmpty)
+                            Positioned(
+                              left: _kMargin,
+                              top: _kMargin + _kSummaryBandH,
+                              width: _kSummaryRight - _kMargin,
+                              child: _EmptyBoardHint(dark: dark),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
 
             // Top controls
             SafeArea(
@@ -711,7 +789,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
             ),
 
             // Pan/zoom hint
-            if (_posts.isNotEmpty)
+            if (_posts.isNotEmpty && !phone)
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 400),
                 curve: Curves.easeOut,
