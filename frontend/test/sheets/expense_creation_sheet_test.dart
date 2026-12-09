@@ -146,6 +146,32 @@ void main() {
     expect(find.text('Sam'), findsNothing);
   });
 
+  testWidgets('fills from the cached household before the server answers',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(
+      tester,
+      groupService: _SlowGroupService(members),
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ],
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '12.00');
+    await tester.enterText(fields.at(1), 'Bread');
+    await tester.pump();
+    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.pump();
+    await tester.tap(find.text('ADD EXPENSE'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastCreate, isNotNull,
+        reason: 'Save works with the cached household');
+  });
+
   testWidgets('a scanned receipt fills in its date and lines', (tester) async {
     await pumpSheet(
       tester,
@@ -745,6 +771,27 @@ class FakeGroupService implements GroupService {
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async => members;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// The device has the member list from an earlier visit (the first call,
+/// made for the cache, answers) while the network never answers.
+class _SlowGroupService implements GroupService {
+  _SlowGroupService(this.members);
+
+  final List<GroupMemberProfile> members;
+  int _memberCalls = 0;
+
+  @override
+  Future<Group> getGroup(String groupId) => Completer<Group>().future;
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async {
+    if (_memberCalls++ == 0) return members;
+    return Completer<List<GroupMemberProfile>>().future;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

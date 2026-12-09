@@ -25,6 +25,7 @@ import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
+import '../services/response_cache_interceptor.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -316,15 +317,32 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         setState(() => _membersLoading = false);
         return;
       }
-      // Offline-first: each lookup falls back to what the device already
-      // knows (the user saved at sign-in, the cached household), and they run
-      // side by side so an offline open never waits out three timeouts.
+      // Cache first: the person saved at sign-in, the cached household and
+      // the member list the server last sent fill the form at once, so Save
+      // works before the network answers. The live lookups run side by side
+      // (an offline open never waits out three timeouts) and correct it.
       final cachedGroup = groups.where((g) => g.id == groupId).firstOrNull;
+      List<GroupMemberProfile>? cachedMembers;
+      try {
+        cachedMembers = await ResponseCacheInterceptor.cachedOnly(
+            () => groupService.listMembers(groupId));
+      } catch (_) {}
+      if (!mounted) return;
+      final cachedMe = authService.cachedMe;
+      var appliedFromCache = false;
+      if (cachedMe != null &&
+          cachedGroup != null &&
+          cachedMembers != null &&
+          cachedMembers.isNotEmpty) {
+        _applyGroupContext(groupId, cachedMe, cachedGroup, cachedMembers,
+            rosterFromCache: false);
+        appliedFromCache = true;
+      }
       final lookups = await Future.wait<Object?>([
         authService
             .getMe()
             .then<Object?>((u) => u)
-            .catchError((Object _) => authService.cachedMe),
+            .catchError((Object _) => cachedMe),
         groupService
             .getGroup(groupId)
             .then<Object?>((g) => g)
@@ -334,46 +352,23 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             .then<Object?>((m) => m)
             .catchError((Object _) => null),
       ]);
+      if (!mounted) return;
       final me = lookups[0] as User?;
       final group = lookups[1] as Group?;
-      if (me == null || group == null) throw StateError('no household context');
+      if (me == null || group == null) {
+        if (appliedFromCache) return;
+        throw StateError('no household context');
+      }
       final fetchedMembers = lookups[2] as List<GroupMemberProfile>?;
+      if (appliedFromCache && fetchedMembers == null) return;
       // Never fetched online: fall back to everyone the cached balances know.
       // The split editor opens so the participants are visible, never a
       // silent split among a possibly partial roster.
       final rosterFromCache = fetchedMembers == null;
       final members = fetchedMembers ?? await _membersFromCache(groupId, me);
       if (!mounted) return;
-      setState(() {
-        if (rosterFromCache) _showSplitEditor = true;
-        _groupId = groupId;
-        _groupCurrency = group.currency;
-        _currency = group.currency;
-        // Former members stay in the roster for history; a new split only
-        // goes between people who are still in the household.
-        _members = members.where((m) => m.isActive).toList();
-        _membersLoading = false;
-        _membersFailed = false;
-        _myId = me.id;
-        _payerId ??= me.id;
-        // Editing a rule restores its own participants; everything else starts
-        // with the whole household selected.
-        final restored = _initialSplitInputs.keys
-            .where((id) => members.any((m) => m.userId == id))
-            .toSet();
-        _selectedMemberIds
-          ..clear()
-          ..addAll(
-              restored.isNotEmpty ? restored : members.map((m) => m.userId));
-        for (final member in members) {
-          _splitControllers.putIfAbsent(
-            member.userId,
-            () => TextEditingController(
-              text: _initialSplitText(_initialSplitInputs[member.userId]),
-            ),
-          );
-        }
-      });
+      _applyGroupContext(groupId, me, group, members,
+          rosterFromCache: rosterFromCache);
       _scheduleCategorySuggestion(_descriptionController.text);
     } catch (_) {
       if (!mounted) return;
@@ -382,6 +377,61 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _membersFailed = true;
       });
     }
+  }
+
+  /// Fills the household part of the form. Applied a second time (the live
+  /// answer after the cached one), it keeps what the person chose: someone
+  /// they left out stays out, a currency they picked stays, and only people
+  /// new to the roster join the split.
+  void _applyGroupContext(
+    String groupId,
+    User me,
+    Group group,
+    List<GroupMemberProfile> members, {
+    required bool rosterFromCache,
+  }) {
+    final firstApply = _groupId == null;
+    final previousRoster = {for (final m in _members) m.userId};
+    final previousGroupCurrency = _groupCurrency;
+    setState(() {
+      if (rosterFromCache) _showSplitEditor = true;
+      _groupId = groupId;
+      _groupCurrency = group.currency;
+      if (firstApply || _currency == previousGroupCurrency) {
+        _currency = group.currency;
+      }
+      // Former members stay in the roster for history; a new split only
+      // goes between people who are still in the household.
+      _members = members.where((m) => m.isActive).toList();
+      _membersLoading = false;
+      _membersFailed = false;
+      _myId = me.id;
+      _payerId ??= me.id;
+      if (firstApply) {
+        // Editing a rule restores its own participants; everything else
+        // starts with the whole household selected.
+        final restored = _initialSplitInputs.keys
+            .where((id) => members.any((m) => m.userId == id))
+            .toSet();
+        _selectedMemberIds
+          ..clear()
+          ..addAll(
+              restored.isNotEmpty ? restored : members.map((m) => m.userId));
+      } else {
+        final ids = {for (final m in members) m.userId};
+        _selectedMemberIds
+          ..retainWhere(ids.contains)
+          ..addAll(ids.difference(previousRoster));
+      }
+      for (final member in members) {
+        _splitControllers.putIfAbsent(
+          member.userId,
+          () => TextEditingController(
+            text: _initialSplitText(_initialSplitInputs[member.userId]),
+          ),
+        );
+      }
+    });
   }
 
   /// Members the device can name without the server: everyone in the cached
