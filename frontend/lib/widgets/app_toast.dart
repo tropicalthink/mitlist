@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
+import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
@@ -216,8 +217,8 @@ class _ToastBody extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    // The offset stands in for a shadow, so it is the ink of the current mode.
-    // A hardcoded black one disappears against a dark surface.
+    // A control-strength border keeps the toast distinct from the screen it
+    // floats over, in both modes.
     final ink = colorScheme.outline;
     final surface =
         isDark ? MitlistColors.neutral900 : MitlistColors.surfacePrimary;
@@ -228,10 +229,8 @@ class _ToastBody extends StatelessWidget {
     return Container(
         decoration: BoxDecoration(
           color: surface,
-          border: Border.all(color: ink, width: 2),
-          boxShadow: [
-            BoxShadow(color: ink, offset: const Offset(4, 4)),
-          ],
+          border: Border.all(color: ink),
+          boxShadow: MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.space3),
         child: Row(
@@ -291,7 +290,6 @@ class _ToneSwatch extends StatelessWidget {
       height: MitlistSpacing.space6,
       decoration: BoxDecoration(
         color: color,
-        border: Border.all(color: ink, width: 2),
       ),
       child: Center(
         child: AppIcon(
@@ -304,11 +302,9 @@ class _ToneSwatch extends StatelessWidget {
   }
 }
 
-/// Presses into its shadow like every other button in the app.
-///
 /// Deliberately not the primary orange: in this system orange means commit,
 /// and the only action a toast offers is taking something back. A neutral key
-/// with the same physics stays legible without claiming to be the main thing
+/// stays legible without claiming to be the main thing
 /// on screen.
 class _ToastAction extends StatefulWidget {
   const _ToastAction({
@@ -333,9 +329,12 @@ class _ToastActionState extends State<_ToastAction> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final disableAnimations = MediaQuery.of(context).disableAnimations;
-    final shift = _pressed && !disableAnimations ? 2.0 : 0.0;
-    final fill =
+    final rest =
         isDark ? MitlistColors.neutral800 : MitlistColors.surfaceSecondary;
+    final fill = _pressed
+        ? Color.alphaBlend(
+            theme.colorScheme.onSurface.withValues(alpha: 0.12), rest)
+        : rest;
 
     return InkWell(
       onTap: widget.onPressed,
@@ -350,7 +349,6 @@ class _ToastActionState extends State<_ToastAction> {
       child: AnimatedContainer(
         duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
         curve: MitlistAnimations.easeExit,
-        transform: Matrix4.translationValues(shift, shift, 0),
         constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
         padding: const EdgeInsets.symmetric(
           horizontal: MitlistSpacing.space3,
@@ -358,10 +356,7 @@ class _ToastActionState extends State<_ToastAction> {
         ),
         decoration: BoxDecoration(
           color: fill,
-          border: Border.all(color: widget.ink, width: 2),
-          boxShadow: _pressed
-              ? const []
-              : [BoxShadow(color: widget.ink, offset: const Offset(2, 2))],
+          border: Border.all(color: widget.ink),
         ),
         alignment: Alignment.center,
         child: Text(

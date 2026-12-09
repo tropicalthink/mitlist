@@ -4022,9 +4022,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appDialogClose => 'Sluiten';
 
   @override
-  String get appDialogPressBack => 'Druk op terug om te sluiten';
-
-  @override
   String get shellNotifications => 'Meldingen';
 
   @override

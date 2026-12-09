@@ -152,7 +152,7 @@ class _Banner extends ConsumerWidget {
           else
             Text(
               '$value',
-              style: MitlistTypography.monoBody(
+              style: MitlistTypography.figure(
                   color: Theme.of(context).colorScheme.onSurface),
             ),
         ],

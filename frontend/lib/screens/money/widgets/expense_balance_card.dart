@@ -77,7 +77,7 @@ class ExpenseBalanceCard extends StatelessWidget {
     }
 
     final balanceStyle = Theme.of(context).textTheme.headlineLarge?.copyWith(
-          fontFamily: MitlistTypography.monoBody().fontFamily,
+          fontFamily: MitlistTypography.monoFamily,
           color: balanceColor,
         );
 

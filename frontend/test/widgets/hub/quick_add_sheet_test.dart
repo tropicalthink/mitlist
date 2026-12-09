@@ -127,38 +127,38 @@ void main() {
 
   testWidgets('"Add expense" opens the expense sheet', (tester) async {
     await pumpHome(tester, const []);
-    await choose(tester, 'ADD EXPENSE');
+    await choose(tester, 'Add expense');
     expect(find.byType(ExpenseCreationSheet), findsOneWidget);
   });
 
   testWidgets('"Add chore" opens the chore sheet', (tester) async {
     await pumpHome(tester, const []);
-    await choose(tester, 'ADD CHORE');
+    await choose(tester, 'Add chore');
     expect(find.byType(ChoreCreationSheet), findsOneWidget);
   });
 
   testWidgets('"Pin a note" opens the note composer', (tester) async {
     await pumpHome(tester, const []);
-    await choose(tester, 'PIN A NOTE');
+    await choose(tester, 'Pin a note');
     expect(find.byType(PinwallComposer), findsOneWidget);
   });
 
   testWidgets('"Scan a receipt or list" opens the scanner', (tester) async {
     await pumpHome(tester, const []);
-    await choose(tester, 'SCAN A RECEIPT OR LIST');
+    await choose(tester, 'Scan a receipt or list');
     expect(find.text('scanner screen'), findsOneWidget);
   });
 
   group('"Add to a list"', () {
     testWidgets('with no lists opens the new-list sheet', (tester) async {
       await pumpHome(tester, const []);
-      await choose(tester, 'ADD TO A LIST');
+      await choose(tester, 'Add to a list');
       expect(find.byType(CreateListSheet), findsOneWidget);
     });
 
     testWidgets('with one list goes straight into it', (tester) async {
       await pumpHome(tester, [_list('list-1', 'Groceries')]);
-      await choose(tester, 'ADD TO A LIST');
+      await choose(tester, 'Add to a list');
       expect(find.text('list list-1'), findsOneWidget);
     });
 
@@ -167,7 +167,7 @@ void main() {
         _list('list-1', 'Groceries'),
         _list('list-2', 'Hardware'),
       ]);
-      await choose(tester, 'ADD TO A LIST');
+      await choose(tester, 'Add to a list');
       expect(find.text('Add to which list?'), findsOneWidget);
 
       await choose(tester, 'Hardware');
@@ -178,12 +178,12 @@ void main() {
   group('"Start shopping trip"', () {
     testWidgets('is hidden with no lists to shop from', (tester) async {
       await pumpHome(tester, const []);
-      expect(find.text('START SHOPPING TRIP'), findsNothing);
+      expect(find.text('Start shopping trip'), findsNothing);
     });
 
     testWidgets('opens the trip once there is a list', (tester) async {
       await pumpHome(tester, [_list('list-1', 'Groceries')]);
-      await choose(tester, 'START SHOPPING TRIP');
+      await choose(tester, 'Start shopping trip');
       expect(find.text('trip screen'), findsOneWidget);
     });
   });

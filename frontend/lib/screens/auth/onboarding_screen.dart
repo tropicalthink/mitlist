@@ -973,7 +973,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                                         ),
                                         child: Text(
                                           part.toUpperCase(),
-                                          style: MitlistTypography.monoBody(
+                                          style: MitlistTypography.figure(
                                             color: MitlistColors.textPrimary,
                                           ),
                                         ),

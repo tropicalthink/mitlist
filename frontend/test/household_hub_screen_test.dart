@@ -51,7 +51,7 @@ void main() {
     }
 
     expect(find.byType(AppAlert), findsOneWidget);
-    expect(find.text('RETRY'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
     expect(find.text('Create or join a household'), findsNothing);
   });
 }

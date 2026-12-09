@@ -204,7 +204,7 @@ class BoardEyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: MitlistTypography.monoBody(color: MitlistColors.primary600)
+      style: MitlistTypography.figure(color: MitlistColors.primary600)
           .copyWith(fontSize: 12, letterSpacing: 1.4, height: 1.2),
     );
   }

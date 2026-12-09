@@ -162,7 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('EUR - Euro').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(
@@ -171,7 +171,7 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('alidation error'), findsNothing);
     // The refused currency is not left selected as if it could be saved.
-    expect(find.text('SAVE'), findsNothing);
+    expect(find.text('Save'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -186,7 +186,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave household'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('LEAVE'));
+    await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -265,9 +265,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove Bob Member'));
     await tester.pumpAndSettle();
-    expect(find.text('REMOVE MEMBER'), findsOneWidget);
+    expect(find.text('Remove member'), findsOneWidget);
 
-    await tester.tap(find.text('REMOVE'));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

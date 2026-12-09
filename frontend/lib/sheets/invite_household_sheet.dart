@@ -432,7 +432,7 @@ class _AnimatedSegment extends StatelessWidget {
           ),
           child: Text(
             text,
-            style: MitlistTypography.monoBody(color: colorScheme.onSurface),
+            style: MitlistTypography.figure(color: colorScheme.onSurface),
           ),
         ),
       ),

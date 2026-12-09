@@ -25,10 +25,8 @@ class AppFilterPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius:
-            const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
-        border: Border.fromBorderSide(
-          BorderSide(color: colorScheme.outline, width: 2),
-        ),
+            const BorderRadius.all(Radius.circular(MitlistTheme.radiusFull)),
+        border: Border.fromBorderSide(BorderSide(color: colorScheme.outline)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

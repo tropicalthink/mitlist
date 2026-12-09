@@ -316,7 +316,13 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     return ListView.separated(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
+      // Two stacked floating buttons (join with a code, create).
+      padding: const EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.fabClearance + MitlistSpacing.xl,
+      ),
       itemCount:
           sorted.length + (_isLoadingMore || _errorMessage != null ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.md),

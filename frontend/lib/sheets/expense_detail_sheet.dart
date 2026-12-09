@@ -319,7 +319,7 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.monoBody(
+          style: MitlistTypography.money(
               color: Theme.of(context).colorScheme.onSurface),
         ),
         if (widget.convertedLabel != null) ...[
@@ -507,7 +507,7 @@ class _SplitRow extends StatelessWidget {
             ),
           Text(
             formatCurrency(split.amount < 0 ? 0 : split.amount, currency),
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.money(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

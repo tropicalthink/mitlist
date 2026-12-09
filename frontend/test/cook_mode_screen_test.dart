@@ -98,7 +98,7 @@ void main() {
       await tester.pumpWidget(_buildScreen());
       await tester.pump();
       // AppButton with solid variant uppercases text.
-      expect(find.text('START COOKING'), findsOneWidget);
+      expect(find.text('Start cooking'), findsOneWidget);
     });
 
     testWidgets('ingredients listed in mise en place', (tester) async {
@@ -148,7 +148,7 @@ void main() {
     Future<void> startCooking(WidgetTester tester) async {
       await tester.pumpWidget(_buildScreen());
       await tester.pump();
-      await tester.tap(find.text('START COOKING'));
+      await tester.tap(find.text('Start cooking'));
       await tester.pump();
     }
 

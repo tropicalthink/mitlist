@@ -26,21 +26,23 @@ class MitlistTheme {
   /// primary colours is identical across accents.
   static ThemeData lightWith(MitlistAccent accent, {bool boldText = false}) {
     final p = accent.palette;
+    final primary = _readableFill([p.s500, p.s600, p.s700]);
     final colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: p.s500,
-      onPrimary: MitlistColors.textOnPrimary,
+      primary: primary,
+      onPrimary: _labelOn(primary),
       primaryContainer: p.s100,
       onPrimaryContainer: p.s950,
       secondary: MitlistColors.neutral700,
       onSecondary: MitlistColors.textOnPrimary,
       secondaryContainer: MitlistColors.surfaceSecondary,
       onSecondaryContainer: MitlistColors.textPrimary,
-      tertiary: MitlistColors.neutral500,
-      onTertiary: MitlistColors.textOnPrimary,
-      tertiaryContainer: MitlistColors.neutral200,
-      onTertiaryContainer: MitlistColors.neutral900,
-      error: MitlistColors.error500,
+      // Tertiary is the success colour: done, settled, online, you're owed.
+      tertiary: MitlistColors.success700,
+      onTertiary: MitlistColors.textOnSuccess,
+      tertiaryContainer: MitlistColors.success50,
+      onTertiaryContainer: MitlistColors.success900,
+      error: MitlistColors.error700,
       onError: MitlistColors.textOnError,
       errorContainer: MitlistColors.error50,
       onErrorContainer: MitlistColors.error900,
@@ -52,193 +54,25 @@ class MitlistTheme {
       surfaceContainerLow: MitlistColors.surfaceSecondary,
       surfaceContainerHighest: MitlistColors.surfaceSecondary,
       onSurfaceVariant: MitlistColors.textSecondary,
-      outline: MitlistColors.borderPrimary,
-      outlineVariant: MitlistColors.borderSecondary,
+      // Two border colours: `outline` for controls a person operates
+      // (checkboxes, inputs, chips, switches, outline buttons; 3:1 or more on
+      // every surface) and `outlineVariant` for containers and dividers.
+      outline: MitlistColors.borderControl,
+      outlineVariant: MitlistColors.borderSoft,
       shadow: MitlistColors.neutral950,
       scrim: MitlistColors.scrimLight,
       inverseSurface: MitlistColors.neutral950,
       onInverseSurface: MitlistColors.surfaceSoft,
       inversePrimary: p.s100,
-      surfaceTint: p.s500,
+      surfaceTint: primary,
     );
 
-    final textTheme = MitlistTypography.lightTextThemeWith(bold: boldText);
-
-    return ThemeData(
-      useMaterial3: true,
-      pageTransitionsTheme: mitlistPageTransitions,
-      brightness: Brightness.light,
-      colorScheme: colorScheme,
-      textTheme: textTheme,
-      scaffoldBackgroundColor: MitlistColors.surfaceSoft,
-      appBarTheme: AppBarTheme(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: MitlistColors.surfaceSoft,
-        foregroundColor: MitlistColors.textPrimary,
-        titleTextStyle: textTheme.headlineSmall,
-        shape: const Border(
-          bottom: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-      ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: MitlistColors.surfacePrimary,
-        selectedItemColor: p.s700,
-        unselectedItemColor: MitlistColors.textTertiary,
-        type: BottomNavigationBarType.fixed,
-        elevation: 0,
-        selectedLabelStyle: textTheme.labelSmall,
-        unselectedLabelStyle: textTheme.labelSmall,
-      ),
-      cardTheme: CardThemeData(
-        color: MitlistColors.surfacePrimary,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        margin: EdgeInsets.zero,
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: p.s500,
-          foregroundColor: MitlistColors.neutral950,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          side: const BorderSide(color: MitlistColors.borderPrimary, width: 2),
-          textStyle: textTheme.labelLarge,
-        ).copyWith(
-          overlayColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.pressed)) {
-              return p.s600;
-            }
-            return null;
-          }),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: p.s700,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          side: const BorderSide(color: MitlistColors.borderPrimary, width: 2),
-          backgroundColor: MitlistColors.surfacePrimary,
-          textStyle: textTheme.labelLarge,
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: p.s700,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          textStyle: textTheme.labelLarge,
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: MitlistColors.surfacePrimary,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        border: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: p.s500, width: 2),
-        ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.error500, width: 2),
-        ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.error500, width: 2),
-        ),
-        labelStyle: textTheme.labelMedium,
-        hintStyle:
-            textTheme.bodyMedium?.copyWith(color: MitlistColors.textTertiary),
-        errorStyle: textTheme.bodySmall?.copyWith(
-          color: MitlistColors.error600,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: MitlistColors.surfacePrimary,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        titleTextStyle: textTheme.titleLarge,
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: MitlistColors.surfacePrimary,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-      ),
-      dividerTheme: const DividerThemeData(
-        color: MitlistColors.borderSecondary,
-        thickness: 2,
-        space: 0,
-      ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: MitlistColors.neutral950,
-        contentTextStyle:
-            textTheme.bodyMedium?.copyWith(color: MitlistColors.textOnPrimary),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: MitlistColors.surfacePrimary,
-        selectedColor: MitlistColors.neutral950,
-        secondarySelectedColor: MitlistColors.neutral950,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-        labelStyle: textTheme.labelSmall,
-        secondaryLabelStyle:
-            textTheme.labelSmall?.copyWith(color: MitlistColors.textOnPrimary),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        side: const BorderSide(color: MitlistColors.borderPrimary, width: 2),
-      ),
-      checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return p.s500;
-          }
-          return MitlistColors.surfacePrimary;
-        }),
-        side: const BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: p.s500,
-        foregroundColor: MitlistColors.neutral950,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.borderPrimary, width: 2),
-        ),
-        extendedPadding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      ),
+    return _build(
+      colorScheme,
+      MitlistTypography.lightTextThemeWith(bold: boldText),
+      tones: MitlistTones(primaryText: p.s700),
+      raised: MitlistColors.surfacePrimary,
+      hint: MitlistColors.textTertiary,
     );
   }
 
@@ -248,17 +82,17 @@ class MitlistTheme {
     final colorScheme = ColorScheme(
       brightness: Brightness.dark,
       primary: p.s400,
-      onPrimary: MitlistColors.neutral950,
+      onPrimary: _labelOn(p.s400),
       primaryContainer: p.s900,
       onPrimaryContainer: p.s100,
       secondary: MitlistColors.neutral300,
       onSecondary: MitlistColors.neutral950,
       secondaryContainer: MitlistColors.neutral800,
       onSecondaryContainer: MitlistColors.surfaceSoft,
-      tertiary: MitlistColors.neutral500,
+      tertiary: MitlistColors.success500,
       onTertiary: MitlistColors.neutral950,
-      tertiaryContainer: MitlistColors.neutral700,
-      onTertiaryContainer: MitlistColors.surfaceSoft,
+      tertiaryContainer: MitlistColors.success950,
+      onTertiaryContainer: MitlistColors.success100,
       error: MitlistColors.error400,
       onError: MitlistColors.neutral950,
       errorContainer: MitlistColors.error900,
@@ -270,8 +104,8 @@ class MitlistTheme {
       surfaceContainerLow: MitlistColors.neutral900,
       surfaceContainerHighest: MitlistColors.neutral900,
       onSurfaceVariant: MitlistColors.neutral300,
-      outline: MitlistColors.surfaceSoft,
-      outlineVariant: MitlistColors.neutral800,
+      outline: MitlistColors.borderControlDark,
+      outlineVariant: MitlistColors.borderSoftDark,
       shadow: MitlistColors.neutral950,
       scrim: MitlistColors.scrimDark,
       inverseSurface: MitlistColors.surfaceSoft,
@@ -280,176 +114,237 @@ class MitlistTheme {
       surfaceTint: p.s400,
     );
 
-    final textTheme = MitlistTypography.darkTextThemeWith(bold: boldText);
+    return _build(
+      colorScheme,
+      MitlistTypography.darkTextThemeWith(bold: boldText),
+      tones: MitlistTones(primaryText: p.s400),
+      raised: MitlistColors.neutral900,
+      hint: MitlistColors.neutral400,
+    );
+  }
+
+  /// The first shade in [shades] that carries a 4.5:1 label in ink or white.
+  static Color _readableFill(List<Color> shades) {
+    for (final shade in shades) {
+      if (_contrast(_labelOn(shade), shade) >= 4.5) return shade;
+    }
+    return shades.last;
+  }
+
+  /// Ink or white, whichever reads better on [fill].
+  static Color _labelOn(Color fill) {
+    const ink = MitlistColors.neutral950;
+    const white = MitlistColors.textOnPrimary;
+    return _contrast(ink, fill) >= _contrast(white, fill) ? ink : white;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
+  }
+
+  /// The component themes, read from the scheme so light and dark cannot
+  /// drift apart. [raised] fills cards, sheets, dialogs and fields.
+  static ThemeData _build(
+    ColorScheme cs,
+    TextTheme textTheme, {
+    required MitlistTones tones,
+    required Color raised,
+    required Color hint,
+  }) {
+    final control = BorderSide(color: cs.outline);
+    final hairline = BorderSide(color: cs.outlineVariant);
+    // The heavy border is reserved for primary buttons and one highlight card
+    // per screen.
+    final heavy = BorderSide(color: cs.onSurface, width: 2);
+    const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
+
+    OutlineInputBorder field(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return ThemeData(
       useMaterial3: true,
       pageTransitionsTheme: mitlistPageTransitions,
-      brightness: Brightness.dark,
-      colorScheme: colorScheme,
+      brightness: cs.brightness,
+      colorScheme: cs,
       textTheme: textTheme,
-      scaffoldBackgroundColor: MitlistColors.neutral950,
+      extensions: [tones],
+      scaffoldBackgroundColor: cs.surface,
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: MitlistColors.neutral950,
-        foregroundColor: MitlistColors.surfaceSoft,
-        titleTextStyle: textTheme.headlineSmall,
-        shape: const Border(
-          bottom: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        ),
+        backgroundColor: cs.surface,
+        foregroundColor: cs.onSurface,
+        titleTextStyle: textTheme.titleLarge,
+        shape: Border(bottom: hairline),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: MitlistColors.neutral900,
-        selectedItemColor: p.s400,
-        unselectedItemColor: MitlistColors.neutral400,
+        backgroundColor: raised,
+        selectedItemColor: tones.primaryText,
+        unselectedItemColor: textTheme.labelSmall?.color,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         selectedLabelStyle: textTheme.labelSmall,
         unselectedLabelStyle: textTheme.labelSmall,
       ),
       cardTheme: CardThemeData(
-        color: MitlistColors.neutral900,
+        color: raised,
         elevation: 0,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+          side: hairline,
         ),
         margin: EdgeInsets.zero,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: p.s400,
-          foregroundColor: MitlistColors.neutral950,
+          backgroundColor: cs.primary,
+          foregroundColor: cs.onPrimary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          side: const BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+          shape: square,
+          side: heavy,
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: p.s300,
+          foregroundColor: tones.primaryText,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          side: const BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-          backgroundColor: MitlistColors.neutral900,
+          shape: square,
+          side: control,
+          backgroundColor: raised,
           textStyle: textTheme.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: p.s300,
+          foregroundColor: tones.primaryText,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          shape: square,
           textStyle: textTheme.labelLarge,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: MitlistColors.neutral900,
+        fillColor: raised,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        border: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: p.s400, width: 2),
-        ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.error400, width: 2),
-        ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: MitlistColors.error400, width: 2),
-        ),
+        border: field(cs.outline, 1),
+        enabledBorder: field(cs.outline, 1),
+        focusedBorder: field(cs.primary, 2),
+        errorBorder: field(cs.error, 1),
+        focusedErrorBorder: field(cs.error, 2),
         labelStyle: textTheme.labelMedium,
-        hintStyle:
-            textTheme.bodyMedium?.copyWith(color: MitlistColors.neutral500),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: hint),
         errorStyle: textTheme.bodySmall?.copyWith(
-          color: MitlistColors.error400,
-          fontWeight: FontWeight.w700,
+          color: cs.error,
+          fontWeight: FontWeight.w600,
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: MitlistColors.neutral900,
+        backgroundColor: raised,
         elevation: 0,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+          side: hairline,
         ),
         titleTextStyle: textTheme.titleLarge,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: MitlistColors.neutral900,
+        backgroundColor: raised,
         elevation: 0,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+          side: hairline,
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: MitlistColors.neutral800,
-        thickness: 2,
+      dividerTheme: DividerThemeData(
+        color: cs.outlineVariant,
+        thickness: 1,
         space: 0,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: MitlistColors.surfaceSoft,
+        backgroundColor: cs.inverseSurface,
         contentTextStyle:
-            textTheme.bodyMedium?.copyWith(color: MitlistColors.neutral950),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        ),
+            textTheme.bodyMedium?.copyWith(color: cs.onInverseSurface),
+        shape: square,
         behavior: SnackBarBehavior.floating,
       ),
+      // Chips and toggles are the rounded things; containers stay square.
       chipTheme: ChipThemeData(
-        backgroundColor: MitlistColors.neutral900,
-        selectedColor: MitlistColors.surfaceSoft,
-        secondarySelectedColor: MitlistColors.surfaceSoft,
+        backgroundColor: raised,
+        selectedColor: cs.onSurface,
+        secondarySelectedColor: cs.onSurface,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-        labelStyle: textTheme.labelSmall,
-        secondaryLabelStyle:
-            textTheme.labelSmall?.copyWith(color: MitlistColors.neutral950),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        ),
-        side: const BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+        labelStyle: textTheme.labelMedium?.copyWith(color: cs.onSurface),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: cs.surface),
+        shape: StadiumBorder(side: control),
+        side: control,
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return p.s400;
-          }
-          return MitlistColors.neutral900;
+          if (states.contains(WidgetState.selected)) return cs.primary;
+          return raised;
         }),
-        side: const BorderSide(color: MitlistColors.surfaceSoft, width: 2),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        checkColor: WidgetStatePropertyAll(cs.onPrimary),
+        side: BorderSide(color: cs.outline, width: 2),
+        shape: square,
+      ),
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return cs.primary;
+          return cs.outline;
+        }),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: p.s400,
-        foregroundColor: MitlistColors.neutral950,
+        backgroundColor: cs.primary,
+        foregroundColor: cs.onPrimary,
         elevation: 0,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
-          side: BorderSide(color: MitlistColors.surfaceSoft, width: 2),
+          side: heavy,
         ),
         extendedPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       ),
+    );
+  }
+}
+
+/// Colours the Material [ColorScheme] has no role for.
+@immutable
+class MitlistTones extends ThemeExtension<MitlistTones> {
+  const MitlistTones({required this.primaryText});
+
+  /// The accent as text or an icon on a surface: 4.5:1 or more. The fill
+  /// shade, `primary`, is too light for small text in light mode.
+  final Color primaryText;
+
+  /// The tones of the nearest theme. A bare [ThemeData] (a test harness, a
+  /// preview) has none; the scheme's primary stands in.
+  static MitlistTones of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<MitlistTones>() ??
+        MitlistTones(primaryText: theme.colorScheme.primary);
+  }
+
+  @override
+  MitlistTones copyWith({Color? primaryText}) =>
+      MitlistTones(primaryText: primaryText ?? this.primaryText);
+
+  @override
+  MitlistTones lerp(MitlistTones? other, double t) {
+    if (other == null) return this;
+    return MitlistTones(
+      primaryText: Color.lerp(primaryText, other.primaryText, t)!,
     );
   }
 }

@@ -717,6 +717,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 },
               ),
             ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: MitlistSpacing.fabClearance),
+          ),
         ],
       ),
     );

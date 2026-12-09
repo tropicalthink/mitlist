@@ -249,7 +249,7 @@ class ReceiptScrap extends StatelessWidget {
   final String label;
   final bool ghost;
 
-  TextStyle _mono(double alpha) => MitlistTypography.monoBody(
+  TextStyle _mono(double alpha) => MitlistTypography.money(
         color: MitlistColors.textPrimary.withValues(alpha: alpha),
         weight: FontWeight.w700,
       ).copyWith(fontSize: 11, height: 1.0);
@@ -294,7 +294,7 @@ class ReceiptScrap extends StatelessWidget {
                 ghost ? '–.––' : '12.00',
                 style: ghost
                     ? _mono(0.30).copyWith(fontSize: 12)
-                    : MitlistTypography.monoBody(
+                    : MitlistTypography.money(
                         color: MitlistColors.primary600,
                       ).copyWith(fontSize: 12, height: 1.0),
               ),

@@ -356,7 +356,7 @@ void main() {
       choreRepo: repo,
     );
 
-    await tester.tap(find.text('DONE'));
+    await tester.tap(find.text('Done'));
     await _settle(tester);
 
     expect(repo.completed, ['c1']);
@@ -367,11 +367,11 @@ void main() {
     final repo = _FakeFinanceRepository();
     await _pump(tester, finance: _iOweSam, financeRepo: repo);
 
-    await tester.tap(find.text('SETTLE'));
+    await tester.tap(find.text('Settle'));
     await _settle(tester);
     expect(find.text('You’ll pay Sam €12.50'), findsOneWidget);
 
-    await tester.tap(find.text('CONFIRM'));
+    await tester.tap(find.text('Confirm'));
     await _settle(tester);
 
     expect(repo.recorded, hasLength(1));
@@ -434,7 +434,7 @@ void main() {
       expect(find.text('Water plants'), findsNothing);
       expect(find.text('Defrost freezer'), findsNothing);
       // Nothing to do on someone else's turn.
-      expect(find.text('DONE'), findsNothing);
+      expect(find.text('Done'), findsNothing);
       // The house's open list still shows.
       expect(find.text('Groceries'), findsOneWidget);
     });
@@ -450,7 +450,7 @@ void main() {
 
       expect(find.text('Nothing on you yet'), findsNothing);
       expect(find.text('Take out bins'), findsOneWidget);
-      expect(find.text('DONE'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
       expect(_rows('house-chore'), findsNothing);
     });
 

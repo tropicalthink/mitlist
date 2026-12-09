@@ -121,7 +121,7 @@ void main() {
     final finance = _FakeRecurringFinanceService(groupId, userId);
     await pumpScreen(tester, finance);
 
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     await tester.pumpAndSettle();
 
     // The shared editor opened locked to a schedule.
@@ -134,7 +134,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.text('Save'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -167,7 +167,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextField);
@@ -199,7 +199,7 @@ void main() {
     await tester.pump();
     expect(chip('Transport').selected, isTrue);
 
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.text('Save'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -240,9 +240,9 @@ void main() {
     // hiding that behind "split equally" — which pushes the button down.
     expect(find.text('Sam'), findsWidgets);
 
-    await tester.ensureVisible(find.text('SAVE'));
+    await tester.ensureVisible(find.text('Save'));
     await tester.pump();
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.text('Save'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

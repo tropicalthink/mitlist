@@ -1,32 +1,39 @@
 import 'package:flutter/material.dart';
 import 'colors.dart';
 
+/// Space Grotesk carries the brand in titles; Inter, a neutral text face,
+/// sets everything a person reads or operates; JetBrains Mono is for money
+/// amounts only. Body text has no extra tracking.
 class MitlistTypography {
-  /// Bundled brand display/heading face. See pubspec `fonts:`.
+  /// Bundled brand face for titles and headings. See pubspec `fonts:`.
   static const String groteskFamily = 'Space Grotesk';
 
-  /// Bundled monospace face used for numerals and code-like values.
+  /// Bundled neutral text face for body copy, labels and controls.
+  static const String bodyFamily = 'Inter';
+
+  /// Bundled monospace face, for money amounts only.
   static const String monoFamily = 'JetBrains Mono';
 
-  static TextStyle _grotesk({
+  static TextStyle _style(
+    String family, {
     required double size,
     required FontWeight weight,
     required double height,
     double spacing = 0,
-    Color? color,
+    required Color color,
   }) {
     return TextStyle(
-      fontFamily: groteskFamily,
+      fontFamily: family,
       fontSize: size,
       fontWeight: weight,
       height: height,
       letterSpacing: spacing,
-      color: color ?? MitlistColors.textPrimary,
+      color: color,
     );
   }
 
   /// One step heavier, for the "bold text" readability setting: w400/w500 →
-  /// w600, w600 → w700, w700 stays put. Both bundled faces are variable fonts,
+  /// w600, w600 → w700, w700 stays put. The bundled faces are variable fonts,
   /// so the in-between weights render as real weights rather than a synthetic
   /// smear.
   static TextStyle? _heavier(TextStyle? style) {
@@ -61,14 +68,22 @@ class MitlistTypography {
   /// The light text theme, optionally in the heavier weights the readability
   /// setting asks for.
   static TextTheme lightTextThemeWith({bool bold = false}) {
-    final base = _lightTextTheme;
+    final base = _textTheme(
+      ink: MitlistColors.textPrimary,
+      muted: MitlistColors.textSecondary,
+      faint: MitlistColors.textTertiary,
+    );
     return bold ? _bolder(base) : base;
   }
 
   /// The dark text theme, optionally in the heavier weights the readability
   /// setting asks for.
   static TextTheme darkTextThemeWith({bool bold = false}) {
-    final base = _darkTextTheme;
+    final base = _textTheme(
+      ink: MitlistColors.surfaceSoft,
+      muted: MitlistColors.neutral300,
+      faint: MitlistColors.neutral400,
+    );
     return bold ? _bolder(base) : base;
   }
 
@@ -76,156 +91,69 @@ class MitlistTypography {
 
   static TextTheme get darkTextTheme => darkTextThemeWith();
 
-  static TextTheme get _lightTextTheme => TextTheme(
-        displayLarge: _grotesk(
-            size: 57, weight: FontWeight.w700, height: 64 / 57, spacing: -0.25),
-        displayMedium: _grotesk(
-            size: 45, weight: FontWeight.w700, height: 52 / 45, spacing: 0),
-        displaySmall: _grotesk(
-            size: 36, weight: FontWeight.w700, height: 44 / 36, spacing: 0),
-        headlineLarge: _grotesk(
-            size: 32, weight: FontWeight.w700, height: 40 / 32, spacing: 0),
-        headlineMedium: _grotesk(
-            size: 28, weight: FontWeight.w700, height: 36 / 28, spacing: 0),
-        headlineSmall: _grotesk(
-            size: 24, weight: FontWeight.w700, height: 32 / 24, spacing: 0),
-        titleLarge: _grotesk(
-            size: 22, weight: FontWeight.w700, height: 28 / 22, spacing: 0),
-        titleMedium: _grotesk(
-            size: 16, weight: FontWeight.w600, height: 24 / 16, spacing: 0.15),
-        titleSmall: _grotesk(
-            size: 14, weight: FontWeight.w600, height: 20 / 14, spacing: 0.1),
-        bodyLarge: _grotesk(
-            size: 16, weight: FontWeight.w400, height: 24 / 16, spacing: 0.5),
-        bodyMedium: _grotesk(
-            size: 14, weight: FontWeight.w400, height: 20 / 14, spacing: 0.25),
-        bodySmall: _grotesk(
-            size: 12,
-            weight: FontWeight.w400,
-            height: 16 / 12,
-            spacing: 0.4,
-            color: MitlistColors.textSecondary),
-        labelLarge: _grotesk(
-            size: 14, weight: FontWeight.w600, height: 20 / 14, spacing: 0.1),
-        labelMedium: _grotesk(
-            size: 12,
-            weight: FontWeight.w500,
-            height: 16 / 12,
-            spacing: 0.5,
-            color: MitlistColors.textSecondary),
-        labelSmall: _grotesk(
-            size: 11,
-            weight: FontWeight.w500,
-            height: 16 / 11,
-            spacing: 0.5,
-            color: MitlistColors.textTertiary),
-      );
+  static TextTheme _textTheme({
+    required Color ink,
+    required Color muted,
+    required Color faint,
+  }) {
+    TextStyle title(double size, double height, {double spacing = 0}) =>
+        _style(groteskFamily,
+            size: size,
+            weight: FontWeight.w700,
+            height: height,
+            spacing: spacing,
+            color: ink);
+    TextStyle text(double size, FontWeight weight, double height,
+            {Color? color}) =>
+        _style(bodyFamily,
+            size: size, weight: weight, height: height, color: color ?? ink);
+    return TextTheme(
+      displayLarge: title(57, 64 / 57, spacing: -0.25),
+      displayMedium: title(45, 52 / 45),
+      displaySmall: title(36, 44 / 36),
+      headlineLarge: title(32, 40 / 32),
+      headlineMedium: title(28, 36 / 28),
+      headlineSmall: title(24, 32 / 24),
+      titleLarge: title(22, 28 / 22),
+      titleMedium: text(16, FontWeight.w600, 24 / 16),
+      titleSmall: text(14, FontWeight.w600, 20 / 14),
+      bodyLarge: text(16, FontWeight.w400, 24 / 16),
+      bodyMedium: text(14, FontWeight.w400, 20 / 14),
+      bodySmall: text(12, FontWeight.w400, 16 / 12, color: muted),
+      labelLarge: text(14, FontWeight.w600, 20 / 14),
+      labelMedium: text(12, FontWeight.w500, 16 / 12, color: muted),
+      labelSmall: text(11, FontWeight.w500, 16 / 11, color: faint),
+    );
+  }
 
-  static TextTheme get _darkTextTheme => TextTheme(
-        displayLarge: _grotesk(
-            size: 57,
-            weight: FontWeight.w700,
-            height: 64 / 57,
-            spacing: -0.25,
-            color: MitlistColors.surfaceSoft),
-        displayMedium: _grotesk(
-            size: 45,
-            weight: FontWeight.w700,
-            height: 52 / 45,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        displaySmall: _grotesk(
-            size: 36,
-            weight: FontWeight.w700,
-            height: 44 / 36,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        headlineLarge: _grotesk(
-            size: 32,
-            weight: FontWeight.w700,
-            height: 40 / 32,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        headlineMedium: _grotesk(
-            size: 28,
-            weight: FontWeight.w700,
-            height: 36 / 28,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        headlineSmall: _grotesk(
-            size: 24,
-            weight: FontWeight.w700,
-            height: 32 / 24,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        titleLarge: _grotesk(
-            size: 22,
-            weight: FontWeight.w700,
-            height: 28 / 22,
-            spacing: 0,
-            color: MitlistColors.surfaceSoft),
-        titleMedium: _grotesk(
-            size: 16,
-            weight: FontWeight.w600,
-            height: 24 / 16,
-            spacing: 0.15,
-            color: MitlistColors.surfaceSoft),
-        titleSmall: _grotesk(
-            size: 14,
-            weight: FontWeight.w600,
-            height: 20 / 14,
-            spacing: 0.1,
-            color: MitlistColors.surfaceSoft),
-        bodyLarge: _grotesk(
-            size: 16,
-            weight: FontWeight.w400,
-            height: 24 / 16,
-            spacing: 0.5,
-            color: MitlistColors.surfaceSoft),
-        bodyMedium: _grotesk(
-            size: 14,
-            weight: FontWeight.w400,
-            height: 20 / 14,
-            spacing: 0.25,
-            color: MitlistColors.surfaceSoft),
-        bodySmall: _grotesk(
-            size: 12,
-            weight: FontWeight.w400,
-            height: 16 / 12,
-            spacing: 0.4,
-            color: MitlistColors.neutral300),
-        labelLarge: _grotesk(
-            size: 14,
-            weight: FontWeight.w600,
-            height: 20 / 14,
-            spacing: 0.1,
-            color: MitlistColors.surfaceSoft),
-        labelMedium: _grotesk(
-            size: 12,
-            weight: FontWeight.w500,
-            height: 16 / 12,
-            spacing: 0.5,
-            color: MitlistColors.neutral300),
-        labelSmall: _grotesk(
-            size: 11,
-            weight: FontWeight.w500,
-            height: 16 / 11,
-            spacing: 0.5,
-            color: MitlistColors.neutral400),
-      );
-
-  static TextStyle labelXSmall({Color? color}) => _grotesk(
+  static TextStyle labelXSmall({Color? color}) => _style(
+        bodyFamily,
         size: 10,
         weight: FontWeight.w500,
         height: 1.2,
-        spacing: 0.6,
         color: color ?? MitlistColors.textTertiary,
       );
 
-  static TextStyle monoBody(
-          {Color? color, FontWeight weight = FontWeight.w700}) =>
+  /// A money amount: monospace with tabular figures, so amounts line up in a
+  /// column. Nothing else is set in mono.
+  static TextStyle money({Color? color, FontWeight weight = FontWeight.w700}) =>
       TextStyle(
         fontFamily: monoFamily,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        fontSize: 14,
+        fontWeight: weight,
+        height: 1.43,
+        letterSpacing: 0,
+        color: color ?? MitlistColors.textPrimary,
+      );
+
+  /// A value that is not money (a count, a quantity, a step number, a code):
+  /// the text face with tabular figures.
+  static TextStyle figure(
+          {Color? color, FontWeight weight = FontWeight.w700}) =>
+      TextStyle(
+        fontFamily: bodyFamily,
+        fontFeatures: const [FontFeature.tabularFigures()],
         fontSize: 14,
         fontWeight: weight,
         height: 1.43,
@@ -234,7 +162,8 @@ class MitlistTypography {
       );
 
   // Logo uses Space Grotesk, the brand display face.
-  static TextStyle logo({Color? color}) => _grotesk(
+  static TextStyle logo({Color? color}) => _style(
+        groteskFamily,
         size: 48,
         weight: FontWeight.w700,
         height: 1.0,

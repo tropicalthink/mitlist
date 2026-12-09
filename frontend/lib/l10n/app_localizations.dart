@@ -6975,12 +6975,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get appDialogClose;
 
-  /// Hint text to close the dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Press back to close'**
-  String get appDialogPressBack;
-
   /// Tooltip for notification bell in shell
   ///
   /// In en, this message translates to:

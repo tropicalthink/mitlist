@@ -778,7 +778,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
         label: l10n.navChores,
         badgeCount: badgeData.choreCount,
       ),
-      MitlistNavItem(iconName: 'queueList', label: l10n.navKitchen),
+      MitlistNavItem(iconName: 'restaurant', label: l10n.navKitchen),
       MitlistNavItem(
         iconName: 'banknotes',
         label: l10n.navMoney,

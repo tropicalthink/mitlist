@@ -128,8 +128,8 @@ class ExpenseTimelineBody extends StatelessWidget {
                       ),
               ),
             ),
-          SliverPadding(
-            padding: const EdgeInsets.only(bottom: MitlistSpacing.space12),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: MitlistSpacing.fabClearance),
           ),
         ],
       ),
@@ -257,7 +257,7 @@ class _ExpenseCard extends ConsumerWidget {
               Text(
                 formatExpenseCurrency(expense.amount,
                     currency: expense.currency),
-                style: MitlistTypography.monoBody(
+                style: MitlistTypography.money(
                     color: Theme.of(context).colorScheme.onSurface),
               ),
               if (expense.isConverted) ...[

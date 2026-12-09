@@ -274,7 +274,7 @@ void main() {
     await tester.enterText(fields.at(0), '12.00');
     await tester.enterText(fields.at(1), 'Weekly shop');
     await tester.pump();
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
   }
 
@@ -287,7 +287,7 @@ void main() {
     await openReceiptSheet(tester,
         finance: finance, attachments: attachments, server: server, pops: pops);
 
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     final closedAfter = await pumpUntil(tester, () => pops.count > 0);
     // ignore: avoid_print
     print('P2 receipt save: sheet closed after $closedAfter ms '
@@ -315,7 +315,7 @@ void main() {
     await openReceiptSheet(tester,
         finance: finance, attachments: attachments, server: server, pops: pops);
 
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     await pumpUntil(tester, () => pops.count > 0);
     await pumpUntil(
         tester, () => find.text("Receipt didn't upload").evaluate().isNotEmpty);

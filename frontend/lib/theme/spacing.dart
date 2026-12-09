@@ -24,4 +24,10 @@ class MitlistSpacing {
   static const double lg = space6;
   static const double xl = space8;
   static const double xxl = space12;
+
+  /// Room a scroll view under a floating action button leaves after its last
+  /// item: the button (with a long translation or large text), its margin and
+  /// a gap, so the button never covers the last row or an empty state's
+  /// button.
+  static const double fabClearance = 96;
 }

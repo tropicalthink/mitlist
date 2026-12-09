@@ -1390,18 +1390,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               else if (filtered.isEmpty && _filterMe)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.md,
-                      MitlistSpacing.xl,
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                    ),
+                    padding: const EdgeInsets.all(MitlistSpacing.md),
+                    // Compact and without an icon (the status above already
+                    // shows the tick), so its button sits above the add
+                    // button on a small phone.
                     child: AppEmptyState(
-                      icon: AppIcon(
-                        name: 'checkCircle',
-                        size: 48,
-                        color: Theme.of(context).colorScheme.tertiary,
-                      ),
+                      paddingPreset: AppEmptyStatePadding.sm,
                       title: l10n.choreNothingOnYou,
                       description: l10n.choreNothingOnYouDesc,
                       actions: [
@@ -1537,10 +1531,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     ),
                   ),
               ],
-              const SliverToBoxAdapter(
-                child: SizedBox(height: MitlistSpacing.space20),
-              ),
             ],
+            const SliverToBoxAdapter(
+              child: SizedBox(height: MitlistSpacing.fabClearance),
+            ),
           ],
         ),
       ),

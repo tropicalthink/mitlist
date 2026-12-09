@@ -257,7 +257,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         0,
         0,
         0,
-        MitlistSpacing.xxl + MitlistSpacing.xl,
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _recipes.length + 1,
       separatorBuilder: (_, index) => index == 0

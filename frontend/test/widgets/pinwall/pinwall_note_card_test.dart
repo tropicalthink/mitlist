@@ -238,11 +238,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Confirm.
-      await tester.tap(find.text('DELETE'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       // The dialog closed and the hub page is still on its branch.
-      expect(find.text('DELETE PIN'), findsNothing);
+      expect(find.text('Delete pin'), findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       // ...and the note is gone from the cache, with the delete queued.
       expect(await repo.getPostsOnce(_groupId), isEmpty);
@@ -299,10 +299,10 @@ void main() {
       await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('CANCEL'));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('DELETE PIN'), findsNothing);
+      expect(find.text('Delete pin'), findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       expect(await repo.getPostsOnce(_groupId), hasLength(1));
       expect(await db.outboxCount(), 0);

@@ -62,22 +62,6 @@ Rect _slabRect(WidgetTester tester) {
   return tester.getRect(finder);
 }
 
-/// Translation applied to a cell's content — the press-into-shadow move.
-Vector3Like _cellShift(WidgetTester tester, String label) {
-  final container = tester.widget<AnimatedContainer>(
-    find
-        .ancestor(
-          of: find.text(label).first,
-          matching: find.byType(AnimatedContainer),
-        )
-        .first,
-  );
-  final t = container.transform!.getTranslation();
-  return (x: t.x, y: t.y);
-}
-
-typedef Vector3Like = ({double x, double y});
-
 void main() {
   testWidgets('reports the tapped tab', (tester) async {
     final taps = <int>[];
@@ -140,23 +124,6 @@ void main() {
     expect(badges, findsNWidgets(4));
   });
 
-  testWidgets('presses the touched tab into its shadow and releases',
-      (tester) async {
-    await tester.pumpWidget(_harness(index: 0, onTap: (_) {}));
-    await tester.pumpAndSettle();
-
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.text('Money').first));
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 2.0, y: 2.0));
-
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-  });
-
   testWidgets('slides the slab to the selected tab', (tester) async {
     await tester.pumpWidget(_harness(index: 0, onTap: (_) {}));
     await tester.pumpAndSettle();
@@ -188,19 +155,6 @@ void main() {
 
     final width = tester.getSize(find.byType(MitlistBottomNav)).width;
     expect(_slabRect(tester).left, closeTo(width * 4 / 5, 6));
-  });
-
-  testWidgets('with reduced motion a press does not translate the cell',
-      (tester) async {
-    await tester
-        .pumpWidget(_harness(index: 0, onTap: (_) {}, reducedMotion: true));
-    await tester.pumpAndSettle();
-
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.text('Money').first));
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-    await gesture.up();
   });
 
   testWidgets('does not slide while the shell is restoring the last tab',
@@ -276,23 +230,5 @@ void main() {
 
     expect(scaled, greaterThan(base));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('keeps the ink offset visible in dark mode', (tester) async {
-    // The offset stands in for a shadow; in dark mode the ink is the light
-    // outline, and a hardcoded black one would vanish against the bar.
-    await tester.pumpWidget(
-        _harness(index: 0, onTap: (_) {}, theme: MitlistTheme.dark));
-    await tester.pumpAndSettle();
-
-    final slab = tester.widget<DecoratedBox>(
-      find.byWidgetPredicate((w) =>
-          w is DecoratedBox &&
-          w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == MitlistColors.primary400),
-    );
-    final decoration = slab.decoration as BoxDecoration;
-    expect(decoration.boxShadow!.single.color, MitlistColors.surfaceSoft);
-    expect(decoration.boxShadow!.single.blurRadius, 0);
   });
 }

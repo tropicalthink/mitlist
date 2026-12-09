@@ -82,7 +82,7 @@ Future<void> _fillForm(WidgetTester tester, {required String password}) async {
 
 Future<void> _submit(WidgetTester tester) async {
   // The solid button variant renders its label uppercased.
-  await tester.tap(find.text('CREATE ACCOUNT'));
+  await tester.tap(find.text('Create account'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -244,7 +244,7 @@ void main() {
         reason: 'a resend must name this sign-up, not just the address');
 
     await tester.enterText(find.byType(TextField).last, 'ABCD2345');
-    await tester.tap(find.text('VERIFY'));
+    await tester.tap(find.text('Verify'));
     await tester.pump(const Duration(seconds: 1));
     expect(auth.verifiedClaim, 'claim-of-this-sign-up',
         reason: 'a code typed here must only prove this sign-up');

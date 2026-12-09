@@ -5285,10 +5285,6 @@
   "@appDialogClose": {
     "description": "Tooltip for dialog close button"
   },
-  "appDialogPressBack": "Press back to close",
-  "@appDialogPressBack": {
-    "description": "Hint text to close the dialog"
-  },
   "shellNotifications": "Notifications",
   "@shellNotifications": {
     "description": "Tooltip for notification bell in shell"

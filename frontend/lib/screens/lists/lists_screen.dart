@@ -723,13 +723,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   /// Extra bottom inset so the floating "New list" button never covers the
   /// last row's actions.
-  static const double _fabClearance = 72.0;
 
   static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(
     MitlistSpacing.md,
     MitlistSpacing.md,
     MitlistSpacing.md,
-    MitlistSpacing.md + _fabClearance,
+    MitlistSpacing.fabClearance,
   );
 
   static int _gridColumns(double maxWidth) =>

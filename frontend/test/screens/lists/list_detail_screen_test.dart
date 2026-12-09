@@ -852,7 +852,7 @@ void main() {
       ]);
 
       await _menu(tester, 'Clear list');
-      await tester.tap(find.widgetWithText(AppButton, 'CLEAR LIST').last);
+      await tester.tap(find.widgetWithText(AppButton, 'Clear list').last);
       await _settle(tester);
       expect(await repo.getItemsByListOnce(_lid), isEmpty);
 

@@ -164,30 +164,6 @@ void main() {
     expect(find.text('first'), findsNothing);
   });
 
-  testWidgets('the ink offset follows the theme so it survives dark mode',
-      (tester) async {
-    for (final (theme, expected) in [
-      (MitlistTheme.light, MitlistColors.borderPrimary),
-      (MitlistTheme.dark, MitlistColors.surfaceSoft),
-    ]) {
-      await _fire(tester, (c) => AppToast.success(c, 'Saved'), theme: theme);
-      await tester.pumpAndSettle();
-
-      final body = tester
-          .widgetList<Container>(find.byType(Container))
-          .firstWhere(
-            (w) =>
-                w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).boxShadow?.isNotEmpty == true &&
-                (w.decoration as BoxDecoration).color !=
-                    MitlistColors.success700,
-          );
-      final decoration = body.decoration as BoxDecoration;
-      expect(decoration.boxShadow!.single.color, expected);
-      expect(decoration.boxShadow!.single.blurRadius, 0);
-    }
-  });
-
   testWidgets('an action fires and the toast announces itself', (tester) async {
     final handle = tester.ensureSemantics();
     var tapped = false;

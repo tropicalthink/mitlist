@@ -284,7 +284,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                       color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),

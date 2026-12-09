@@ -214,8 +214,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Skip'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('GET PREMIUM'));
-        await tester.tap(find.text('GET PREMIUM'));
+        await tester.ensureVisible(find.text('Get premium'));
+        await tester.tap(find.text('Get premium'));
         for (var i = 0; i < 3; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -234,7 +234,7 @@ void main() {
           expect(launcher.url, 'https://checkout.polar.sh/test');
           expect(launcher.options?.webOnlyWindowName, '_self');
           if (scenario == 'launch failure') {
-            expect(find.text('GET PREMIUM'), findsOneWidget);
+            expect(find.text('Get premium'), findsOneWidget);
             expect(find.byTooltip('Close'), findsOneWidget);
           } else if (!kIsWeb) {
             expect(find.text('Household home'), findsOneWidget);
@@ -260,23 +260,23 @@ void main() {
         (tester) async {
       await _pumpScreen(tester, _entitlement());
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Nobody buys the milk twice'), findsOneWidget);
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('One more person, one smaller bill'), findsOneWidget);
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Your turn comes round slower'), findsOneWidget);
 
       // The last step names where it is going rather than saying "next".
-      await tester.tap(find.text('SEE THE PLAN'));
+      await tester.tap(find.text('See the plan'));
       await tester.pumpAndSettle();
       expect(find.text('Open the household'), findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsOneWidget);
+      expect(find.text('Get premium'), findsOneWidget);
     });
 
     testWidgets('skip jumps straight to the plan', (tester) async {
@@ -300,7 +300,7 @@ void main() {
       expect(find.text('Premium is active here'), findsOneWidget);
       expect(find.text('Premium on this household, paid by Ines.'),
           findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsNothing);
+      expect(find.text('Get premium'), findsNothing);
       expect(find.text('Skip'), findsNothing);
     });
 
@@ -316,8 +316,8 @@ void main() {
       );
 
       expect(find.text('Move your premium here'), findsOneWidget);
-      expect(find.text('MOVE PREMIUM HERE'), findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsNothing);
+      expect(find.text('Move premium here'), findsOneWidget);
+      expect(find.text('Get premium'), findsNothing);
     });
   });
 

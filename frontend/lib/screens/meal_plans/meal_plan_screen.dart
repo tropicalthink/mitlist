@@ -720,7 +720,7 @@ class _DayCard extends StatelessWidget {
                   DateFormat.MMMd().format(date),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                       color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
               ],

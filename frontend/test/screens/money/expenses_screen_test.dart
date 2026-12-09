@@ -36,6 +36,7 @@ import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+import 'package:mitlist/widgets/app_card.dart';
 
 import '../../support/fakes.dart' as fakes;
 
@@ -150,7 +151,7 @@ void main() {
 
     // Key state 2: the create action is present. AppButton's solid variant
     // (the FAB's default) uppercases its label — see AppButton._displayText.
-    expect(find.text('ADD EXPENSE'), findsOneWidget);
+    expect(find.text('Add expense'), findsOneWidget);
 
     // Key state 3: the camera reads a receipt into an expense; it used to
     // open the grocery-list scanner.
@@ -160,6 +161,91 @@ void main() {
     }
     expect(find.text('Photograph the receipt'), findsOneWidget);
     expect(find.text('Take a photo'), findsOneWidget);
+  });
+
+  testWidgets(
+      'the add button never covers the last expense '
+      '(German, 360 wide, scrolled to the end)', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+
+    final expenses = [
+      for (var i = 0; i < 12; i++)
+        Expense(
+          id: 'expense-$i',
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000 + i,
+          baseAmount: 1000 + i,
+          fxRate: 1.0,
+          description: 'Ausgabe $i',
+          category: 'dining',
+          currency: 'EUR',
+          notes: '',
+          date: DateTime.utc(2026, 1, 28 - i),
+          createdAt: DateTime.utc(2026, 1, 28 - i),
+        ),
+    ];
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final authService = FakeAuthService(currentUser: user);
+    final financeService = FakeFinanceService(expenses: expenses);
+    final financeRepo = FakeFinanceRepository(financeService);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async => groupService),
+          authServiceProviderAsync.overrideWith((ref) async => authService),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith((ref) async => financeRepo),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    final timeline = tester.state<ScrollableState>(
+      find
+          .ancestor(
+            of: find.text('Ausgabe 0'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    timeline.position.jumpTo(timeline.position.maxScrollExtent);
+    for (var j = 0; j < 4; j++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('de'));
+    final fab = tester.getRect(find.byTooltip(l10n.expenseAddExpense));
+    // The whole last card, edge to edge: its amount sits on the right, under
+    // the button's usual spot, and its payer line below the description.
+    final last = tester.getRect(find
+        .ancestor(of: find.text('Ausgabe 11'), matching: find.byType(AppCard))
+        .first);
+    final row = Rect.fromLTRB(0, last.top, 360, last.bottom);
+    expect(row.overlaps(fab), isFalse,
+        reason: 'last row $row is under the add button $fab');
   });
 
   testWidgets('offline: the cached timeline renders when /auth/me fails',
@@ -207,7 +293,7 @@ void main() {
     }
 
     expect(find.text('Groceries'), findsOneWidget);
-    expect(find.text('ADD EXPENSE'), findsOneWidget);
+    expect(find.text('Add expense'), findsOneWidget);
   });
 
   testWidgets(
@@ -343,8 +429,8 @@ void main() {
     }
 
     expect(find.text('No expenses yet'), findsOneWidget);
-    expect(find.text('ADD FIRST EXPENSE'), findsOneWidget);
-    expect(find.text('ADD EXPENSE'), findsNothing);
+    expect(find.text('Add first expense'), findsOneWidget);
+    expect(find.text('Add expense'), findsNothing);
     // Nothing to settle and nothing to balance yet: neither is offered, so
     // "All settled up!" can't greet a household that never spent anything.
     expect(find.text('Settlements'), findsNothing);

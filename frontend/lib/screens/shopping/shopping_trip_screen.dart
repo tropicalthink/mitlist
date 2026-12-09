@@ -879,7 +879,8 @@ class _BasketBar extends StatelessWidget {
     final fraction =
         totalCount == 0 ? 0.0 : (checkedCount / totalCount).clamp(0.0, 1.0);
     final countStyle = TextStyle(
-      fontFamily: MitlistTypography.monoFamily,
+      fontFamily: MitlistTypography.bodyFamily,
+      fontFeatures: const [FontFeature.tabularFigures()],
       fontSize: 20,
       fontWeight: FontWeight.w700,
       height: 1.0,

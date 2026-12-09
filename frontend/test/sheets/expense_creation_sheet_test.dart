@@ -161,9 +161,9 @@ void main() {
     await tester.enterText(fields.at(0), '12.00');
     await tester.enterText(fields.at(1), 'Bread');
     await tester.pump();
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -392,9 +392,9 @@ void main() {
     await tester.enterText(percentFields.at(3), '66.66');
     await tester.pump();
 
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -456,7 +456,7 @@ void main() {
       ]);
       await enterCustomSplit(tester,
           modeChip: modeChip, mine: mine, theirs: theirs);
-      await tapSubmit(tester, 'ADD EXPENSE');
+      await tapSubmit(tester, 'Add expense');
 
       final request = finance.lastCreate;
       expect(request, isNotNull, reason: 'a balanced split saves');
@@ -477,7 +477,7 @@ void main() {
     ]);
     await enterCustomSplit(tester,
         modeChip: 'Exact', mine: '30.00', theirs: '0');
-    await tapSubmit(tester, 'SAVE');
+    await tapSubmit(tester, 'Save');
 
     final request = finance.lastRecurringCreate;
     expect(request, isNotNull, reason: 'a balanced split saves');
@@ -505,7 +505,7 @@ void main() {
       await tester.enterText(fields.at(0), typed);
       await tester.enterText(fields.at(1), 'Rent');
       await tester.pump();
-      await tapSubmit(tester, 'ADD EXPENSE');
+      await tapSubmit(tester, 'Add expense');
 
       expect(finance.lastCreate?.amount, cents);
     });
@@ -527,7 +527,7 @@ void main() {
       await tester.enterText(fields.at(0), typed);
       await tester.enterText(fields.at(1), 'Rent');
       await tester.pump();
-      await tapSubmit(tester, 'ADD EXPENSE');
+      await tapSubmit(tester, 'Add expense');
 
       expect(finance.lastCreate, isNull);
       expect(find.text('Did you mean 1200? Leave out the thousands separator.'),
@@ -589,7 +589,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '10.00');
     await tester.enterText(find.byType(TextField).at(2), 'Museum');
     await tester.pump();
-    await tapSubmit(tester, 'ADD EXPENSE');
+    await tapSubmit(tester, 'Add expense');
     expect(finance.lastCreate?.fxRate, 1.5);
   });
 
@@ -621,7 +621,7 @@ void main() {
         ]);
     await tester.enterText(find.byType(TextField).at(1), 'Fibre');
     await tester.pump();
-    await tapSubmit(tester, 'SAVE');
+    await tapSubmit(tester, 'Save');
 
     final update = finance.lastRecurringUpdate;
     expect(update, isNotNull);
@@ -646,7 +646,7 @@ void main() {
     await tester.tap(find.text('$day').last);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    await tapSubmit(tester, 'SAVE');
+    await tapSubmit(tester, 'Save');
 
     expect(finance.lastRecurringUpdate?.nextDue,
         DateTime(opened.year, opened.month, day));
@@ -732,9 +732,9 @@ void main() {
     await tester.enterText(fields.at(1), 'Pizza');
     await tester.pump();
 
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

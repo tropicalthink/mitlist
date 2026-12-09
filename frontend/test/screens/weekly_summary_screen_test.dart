@@ -185,6 +185,6 @@ void main() {
 
     expect(find.text("Couldn't load your week"), findsOneWidget);
     // AppButton uppercases its label.
-    expect(find.text('RETRY'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
   });
 }

@@ -95,7 +95,12 @@ void main() {
       for (final accent in MitlistAccent.values) {
         final light = MitlistTheme.lightWith(accent);
         final dark = MitlistTheme.darkWith(accent);
-        expect(light.colorScheme.primary, accent.palette.s500);
+        // Light mode steps the fill darker until it carries a readable
+        // label (theme_contrast_test holds the contrast itself).
+        expect(
+          [accent.palette.s500, accent.palette.s600, accent.palette.s700],
+          contains(light.colorScheme.primary),
+        );
         expect(dark.colorScheme.primary, accent.palette.s400);
         expect(light.brightness, Brightness.light);
         expect(dark.brightness, Brightness.dark);

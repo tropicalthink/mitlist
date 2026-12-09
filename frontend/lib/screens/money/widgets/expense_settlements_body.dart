@@ -70,7 +70,12 @@ class ExpenseSettlementsBody extends StatelessWidget {
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(MitlistSpacing.md),
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.md,
+          MitlistSpacing.md,
+          MitlistSpacing.fabClearance,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -210,7 +215,7 @@ class _SuggestionCard extends StatelessWidget {
                 formatExpenseCurrency(suggestion.amount, currency: currency),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MitlistTypography.monoBody(
+                style: MitlistTypography.money(
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
@@ -370,7 +375,7 @@ class _PendingApprovalCard extends StatelessWidget {
                 formatExpenseCurrency(settlement.amount, currency: currency),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MitlistTypography.monoBody(
+                style: MitlistTypography.money(
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
@@ -438,7 +443,7 @@ class _WaitingSettlementRow extends StatelessWidget {
                 const SizedBox(height: MitlistSpacing.xs),
                 Text(
                   formatExpenseCurrency(settlement.amount, currency: currency),
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.money(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -518,7 +523,7 @@ class _ResolvedSettlementRow extends StatelessWidget {
             formatExpenseCurrency(settlement.amount, currency: currency),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.money(
               color: confirmed
                   ? Theme.of(context).colorScheme.onSurface
                   : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -685,7 +690,7 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
                                     currency: widget.currency),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: MitlistTypography.monoBody(
+                                style: MitlistTypography.money(
                                   color: widget.balanceColor(context, b.amount),
                                 ),
                               ),

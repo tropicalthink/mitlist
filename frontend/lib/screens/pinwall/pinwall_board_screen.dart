@@ -1580,7 +1580,7 @@ class _BoardTonightTicket extends ConsumerWidget {
                       const SizedBox(height: MitlistSpacing.xs),
                       Text(
                         l10n.recipeServesLabel(selected.plan.servings),
-                        style: MitlistTypography.monoBody(color: muted),
+                        style: MitlistTypography.figure(color: muted),
                       ),
                     ],
                   ],

@@ -35,8 +35,8 @@ void main() {
 
       expect(find.text('Your household, organized.'), findsOneWidget);
       // Solid and outline buttons are uppercased.
-      expect(find.text('GET STARTED'), findsOneWidget);
-      expect(find.text('I HAVE AN ACCOUNT'), findsOneWidget);
+      expect(find.text('Get started'), findsOneWidget);
+      expect(find.text('I have an account'), findsOneWidget);
       // The guest door lives at the end of the tour now, not here.
       expect(find.text('Continue as guest'), findsNothing);
     });
@@ -46,8 +46,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dein Haushalt, organisiert.'), findsOneWidget);
-      expect(find.text('LOSLEGEN'), findsOneWidget);
-      expect(find.text('ICH HABE EIN KONTO'), findsOneWidget);
+      expect(find.text('Loslegen'), findsOneWidget);
+      expect(find.text('Ich habe ein Konto'), findsOneWidget);
     });
   });
 }

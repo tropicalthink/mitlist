@@ -208,7 +208,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.xxl + MitlistSpacing.xl,
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _items.length,
       separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.sm),

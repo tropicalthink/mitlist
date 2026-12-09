@@ -132,7 +132,7 @@ void main() {
     await tap(tester, 'Create a household');
     await tester.enterText(find.byType(TextField).first, 'Flat 4B');
     await tester.pumpAndSettle();
-    await tap(tester, 'PIN IT TO THE BOARD');
+    await tap(tester, 'Pin it to the board');
     return service;
   }
 
@@ -239,7 +239,7 @@ void main() {
         'https://app.mitlist.me/join/sunny-taco',
       );
       await tester.pumpAndSettle();
-      await tap(tester, 'JOIN');
+      await tap(tester, 'Join');
 
       expect(service.joinedWith, 'SUNNY-TACO');
       expect(find.text('HOME'), findsOneWidget);
@@ -258,7 +258,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Flat 4B');
       await tester.pumpAndSettle();
-      await tap(tester, 'PIN IT TO THE BOARD');
+      await tap(tester, 'Pin it to the board');
 
       expect(service.created?.name, 'Flat 4B');
       expect(find.text('Bring in your flatmates'), findsOneWidget);
@@ -266,17 +266,17 @@ void main() {
       expect(find.text('TACO'), findsOneWidget);
 
       // Inviting can wait: Home's checklist asks again.
-      await tap(tester, 'LATER');
+      await tap(tester, 'Later');
 
       // The old "three things to know" recap is gone; one question instead:
       // which parts of mitlist this person will use.
       expect(find.text('Your household is ready'), findsNothing);
       expect(find.text('What will you use mitlist for?'), findsOneWidget);
       for (final option in [
-        'SHOPPING LISTS',
-        'CHORES',
-        'SPLITTING COSTS',
-        'RECIPES AND MEALS',
+        'Shopping lists',
+        'Chores',
+        'Splitting costs',
+        'Recipes and meals',
       ]) {
         expect(find.text(option), findsOneWidget);
       }
@@ -286,8 +286,8 @@ void main() {
       final cont = find.byKey(const ValueKey('onboarding-areas-continue'));
       expect(tester.widget<AppButton>(cont).onPressed, isNull);
 
-      await tap(tester, 'SPLITTING COSTS');
-      await tap(tester, 'SHOPPING LISTS');
+      await tap(tester, 'Splitting costs');
+      await tap(tester, 'Shopping lists');
       await tester.ensureVisible(cont);
       await tester.tap(cont);
       await tester.pumpAndSettle();
@@ -313,11 +313,11 @@ void main() {
             .setMockMethodCallHandler(SystemChannels.platform, null),
       );
       await createHousehold(tester);
-      expect(find.text('LATER'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
 
       await tap(tester, 'Copy link');
 
-      expect(find.text('CONTINUE'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isTrue);
     });
@@ -325,7 +325,7 @@ void main() {
     testWidgets('"Show me everything" keeps every area and stores no intent',
         (tester) async {
       await createHousehold(tester);
-      await tap(tester, 'LATER');
+      await tap(tester, 'Later');
       await tap(tester, 'Show me everything');
 
       final prefs = await SharedPreferences.getInstance();

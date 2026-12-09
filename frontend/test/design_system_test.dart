@@ -22,7 +22,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: AppButton(text: 'Tap me', onPressed: () {}),
       ));
-      expect(find.text('TAP ME'), findsOneWidget);
+      expect(find.text('Tap me'), findsOneWidget);
     });
 
     testWidgets('fires onPressed when tapped', (tester) async {
@@ -30,7 +30,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: AppButton(text: 'Tap', onPressed: () => tapped = true),
       ));
-      await tester.tap(find.text('TAP'));
+      await tester.tap(find.text('Tap'));
       expect(tapped, isTrue);
     });
 
@@ -38,7 +38,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: AppButton(text: 'Disabled'),
       ));
-      await tester.tap(find.text('DISABLED'));
+      await tester.tap(find.text('Disabled'));
     });
 
     testWidgets('shows loading indicator when isLoading', (tester) async {
@@ -57,7 +57,7 @@ void main() {
         ),
       ));
       expect(find.byIcon(Icons.add), findsOneWidget);
-      expect(find.text('WITH ICON'), findsOneWidget);
+      expect(find.text('With icon'), findsOneWidget);
     });
 
     testWidgets('a long label wraps inside a narrow button', (tester) async {
@@ -87,7 +87,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
           home: AppButton(text: size.name, size: size, onPressed: () {}),
         ));
-        expect(find.text(size.name.toUpperCase()), findsOneWidget);
+        expect(find.text(size.name), findsOneWidget);
       }
     });
 
@@ -99,7 +99,7 @@ void main() {
           onPressed: () {},
         ),
       ));
-      expect(find.text('INFO'), findsOneWidget);
+      expect(find.text('Info'), findsOneWidget);
     });
 
     testWidgets('renders all color variants', (tester) async {
@@ -111,7 +111,7 @@ void main() {
             onPressed: () {},
           ),
         ));
-        expect(find.text(color.name.toUpperCase()), findsOneWidget);
+        expect(find.text(color.name), findsOneWidget);
       }
     });
 
@@ -124,11 +124,7 @@ void main() {
             onPressed: () {},
           ),
         ));
-        final expectedText = variant == AppButtonVariant.solid ||
-                variant == AppButtonVariant.outline
-            ? variant.name.toUpperCase()
-            : variant.name;
-        expect(find.text(expectedText), findsOneWidget);
+        expect(find.text(variant.name), findsOneWidget);
       }
     });
   });
@@ -229,7 +225,7 @@ void main() {
       await tester.tap(find.text('Show'));
       await tester.pump();
 
-      expect(find.text('TEST DIALOG'), findsOneWidget);
+      expect(find.text('Test Dialog'), findsOneWidget);
       expect(find.text('Dialog body'), findsOneWidget);
     });
 
@@ -302,9 +298,9 @@ void main() {
       await tester.tap(find.text('Show'));
       await tester.pump();
 
-      expect(find.text('CONFIRM'), findsOneWidget);
-      expect(find.text('CANCEL'), findsOneWidget);
-      expect(find.text('DELETE'), findsOneWidget);
+      expect(find.text('Confirm'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
     });
 
     testWidgets('actions wrap on narrow screens with large text',
@@ -348,8 +344,8 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('KEEP EDITING'), findsOneWidget);
-      expect(find.text('DISCARD CHANGES'), findsOneWidget);
+      expect(find.text('Keep editing'), findsOneWidget);
+      expect(find.text('Discard changes'), findsOneWidget);
     });
 
     testWidgets('Cancel action pops with false', (tester) async {
@@ -382,7 +378,7 @@ void main() {
 
       await tester.tap(find.text('Show'));
       await tester.pump();
-      await tester.tap(find.text('CANCEL'));
+      await tester.tap(find.text('Cancel'));
       await tester.pump();
 
       expect(result, isFalse);
@@ -408,11 +404,37 @@ void main() {
 
       await tester.tap(find.text('Show'));
       await tester.pump();
-      expect(find.text('DISMISS'), findsOneWidget);
+      expect(find.text('Dismiss'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
-      expect(find.text('DISMISS'), findsNothing);
+      expect(find.text('Dismiss'), findsNothing);
+    });
+
+    testWidgets('keeps the title as written and shows no back-button hint',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showAppDialog(
+                context: context,
+                title: 'Record settlement',
+                body: const Text('Body'),
+              ),
+              child: const Text('Show'),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      expect(find.text('Record settlement'), findsOneWidget);
+      // A touch user cannot act on "press back"; the close button is there.
+      expect(find.text('Press back to close'), findsNothing);
     });
   });
 
@@ -434,7 +456,7 @@ void main() {
           hint: 'Enter your name',
         ),
       ));
-      expect(find.text('NAME'), findsOneWidget);
+      expect(find.text('Name'), findsOneWidget);
       expect(find.text('Enter your name'), findsOneWidget);
     });
 
@@ -630,7 +652,7 @@ void main() {
       await tester.drag(find.text('Sheet Title'), const Offset(0, 500));
       await tester.pumpAndSettle();
 
-      expect(find.text('DISCARD CHANGES?'), findsOneWidget);
+      expect(find.text('Discard changes?'), findsOneWidget);
       expect(find.text('Sheet body'), findsOneWidget);
     });
 

@@ -72,6 +72,7 @@ import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -132,14 +133,14 @@ void main() {
     // An empty chores tab has one way in: its empty state's button, not the
     // FAB (plans/048, one primary action per screen).
     expect(find.byTooltip('Add chore'), findsNothing);
-    await tester.tap(find.text('ADD A CHORE'));
+    await tester.tap(find.text('Add a chore'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).first, 'Vacuum living room');
     await tester.pump();
     expect(find.byType(BottomSheet), findsOneWidget);
     final submitChore = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.text('ADD CHORE'),
+      matching: find.widgetWithText(AppButton, 'Add chore'),
     );
     await tester.ensureVisible(submitChore);
     await tester.pump();
@@ -419,7 +420,7 @@ void main() {
     await tester.enterText(
         find.byType(TextField).first, 'clever-notebook-x7wm2k9pq6r8s');
     await _pumpAfter(tester);
-    await tester.tap(find.widgetWithText(AppButton, 'JOIN'));
+    await tester.tap(find.widgetWithText(AppButton, 'Join'));
     await _pumpAfter(tester);
 
     expect(groupService.lastJoinRequest, isNotNull);
@@ -668,6 +669,9 @@ void main() {
 
     expect(find.text('My Households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
+    // Kitchen and Lists once shared near-identical list icons (plans/051).
+    expect(
+        _navIconName(tester, 'Kitchen'), isNot(_navIconName(tester, 'Lists')));
 
     await tester.tap(_navTab('Lists'));
     await _pumpUi(tester);
@@ -720,8 +724,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'oldpassword');
     await tester.enterText(find.byType(TextField).at(1), 'Newpassword123!');
     await tester.enterText(find.byType(TextField).at(2), 'Newpassword123!');
-    await tester
-        .tap(find.text('CHANGE PASSWORD')); // solid variant renders uppercase
+    await tester.tap(find.widgetWithText(AppButton, 'Change password'));
     await _pumpAfter(tester);
 
     expect(authService.lastChangePasswordRequest, isNotNull);
@@ -767,9 +770,9 @@ void main() {
       ],
     );
 
-    expect(find.text('CONTINUE WITH GOOGLE'),
+    expect(find.text('Continue with Google'),
         findsOneWidget); // outline variant renders uppercase
-    expect(find.text('CONTINUE WITH APPLE'),
+    expect(find.text('Continue with Apple'),
         findsOneWidget); // outline variant renders uppercase
     expect(find.text('Remember me'), findsOneWidget);
 
@@ -782,8 +785,7 @@ void main() {
     await tester.tap(find.text('Forgot password?'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(2), 'reset@example.com');
-    await tester
-        .tap(find.text('SEND RESET CODE')); // solid variant renders uppercase
+    await tester.tap(find.text('Send reset code'));
     await _pumpAfter(tester);
 
     expect(authService.lastPasswordResetEmail, 'reset@example.com');
@@ -795,11 +797,11 @@ void main() {
     await tester.enterText(find.byType(TextField).at(3), 'reset-code-123');
     await tester.enterText(find.byType(TextField).at(4), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(5), 'Freshpassword1!');
-    await tester.ensureVisible(find.widgetWithText(
-        AppButton, 'RESET PASSWORD')); // solid variant renders uppercase
+    await tester
+        .ensureVisible(find.widgetWithText(AppButton, 'Reset password'));
     // The harness starts signed in; this flow begins signed out.
     container.read(authStateProvider.notifier).state = false;
-    await tester.tap(find.widgetWithText(AppButton, 'RESET PASSWORD'));
+    await tester.tap(find.widgetWithText(AppButton, 'Reset password'));
     await _pumpAfter(tester);
 
     expect(authService.lastConfirmPasswordResetToken, 'reset-code-123');
@@ -855,7 +857,7 @@ void main() {
     expect(authService.lastVerifyToken, isNull);
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'WXYZ5678');
-    await tester.tap(find.text('VERIFY')); // solid variant renders uppercase
+    await tester.tap(find.text('Verify'));
     await _pumpAfter(tester);
     expect(authService.lastVerifyToken, 'WXYZ5678');
   });
@@ -884,7 +886,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(1), 'Freshpassword1!');
     await tester.tap(find.widgetWithText(
-        AppButton, 'SAVE PASSWORD AND SIGN IN')); // solid renders uppercase
+        AppButton, 'Save password and sign in')); // solid renders uppercase
     await _pumpAfter(tester);
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -910,7 +912,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(1), 'Different1!');
     await tester
-        .tap(find.widgetWithText(AppButton, 'SAVE PASSWORD AND SIGN IN'));
+        .tap(find.widgetWithText(AppButton, 'Save password and sign in'));
     await _pumpAfter(tester);
 
     expect(authService.lastConfirmPasswordResetToken, isNull);
@@ -940,14 +942,14 @@ void main() {
     );
 
     // Unconfigured providers must not render sign-in buttons.
-    expect(find.text('CONTINUE WITH GOOGLE'), findsNothing);
-    expect(find.text('CONTINUE WITH APPLE'), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Apple'), findsNothing);
 
     await tester.tap(find.text('Remember me'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(0), 'user@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret123');
-    await tester.tap(find.text('SIGN IN')); // solid variant renders uppercase
+    await tester.tap(find.text('Sign in'));
     await _pumpAfter(tester);
 
     expect(authService.lastLoginRequest, isNotNull);
@@ -990,7 +992,7 @@ void main() {
     container.read(authStateProvider.notifier).state = false;
     await tester.enterText(find.byType(TextField).at(0), 'new@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'Password123!');
-    await tester.tap(find.text('SIGN IN'));
+    await tester.tap(find.text('Sign in'));
     await _pumpAfter(tester);
 
     // Not an error: the verification sheet opens and a fresh code goes out.
@@ -999,7 +1001,7 @@ void main() {
     expect(container.read(authStateProvider), isFalse);
 
     await tester.enterText(find.byType(TextField).last, 'ABCD2345');
-    await tester.tap(find.text('VERIFY')); // solid variant renders uppercase
+    await tester.tap(find.text('Verify'));
     await _pumpAfter(tester);
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -1032,9 +1034,9 @@ void main() {
 
     // OAuth is the whole panel: no fields, no sign-in button, no links that
     // would dead-end at a 403.
-    expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('SIGN IN'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
     expect(find.text('Forgot password?'), findsNothing);
     expect(find.text('Create account'), findsNothing);
     expect(find.text('Sign in with email'), findsNothing);
@@ -1066,7 +1068,7 @@ void main() {
     );
 
     // Signing in and creating an account still work; only reset is gone.
-    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
     expect(find.text('Forgot password?'), findsNothing);
   });
@@ -1094,7 +1096,7 @@ void main() {
     );
 
     // Folded: a button at the bottom, no fields yet.
-    final googleY = tester.getTopLeft(find.text('CONTINUE WITH GOOGLE')).dy;
+    final googleY = tester.getTopLeft(find.text('Continue with Google')).dy;
     final buttonY = tester.getTopLeft(find.text('Sign in with email')).dy;
     expect(googleY, lessThan(buttonY));
     expect(find.byType(TextField), findsNothing);
@@ -1416,9 +1418,9 @@ void main() {
     );
 
     // Reached from "create a household", so the providers have to be here.
-    expect(find.text('CONTINUE WITH GOOGLE'),
+    expect(find.text('Continue with Google'),
         findsOneWidget); // outline variant renders uppercase
-    expect(find.text('CONTINUE WITH APPLE'),
+    expect(find.text('Continue with Apple'),
         findsOneWidget); // outline variant renders uppercase
 
     // Registration waits behind a button while OAuth is on offer.
@@ -1427,7 +1429,7 @@ void main() {
     await _pumpAfter(tester);
     // Name, email, password: no confirm-password field (plans/048).
     expect(find.byType(TextField), findsNWidgets(3));
-    expect(find.text('CREATE ACCOUNT'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
   });
 
   testWidgets('signup screen exposes actionable terms and privacy',
@@ -1584,6 +1586,48 @@ void main() {
         reason: 'what the hidden tab shows is left alone');
   });
 
+  testWidgets(
+      'with nothing on you, the add button never covers "see everyone\'s" '
+      '(German, 360 wide)', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Bad putzen',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ], assignedToMe: false);
+    final choreRepo = FakeChoreRepository(choreService, assignedToMe: false);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      locale: const Locale('de'),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('de'));
+    final seeAll = tester.getRect(
+      find.widgetWithText(AppButton, l10n.choreSeeEveryonesChores),
+    );
+    final add = tester.getRect(
+      find.widgetWithText(AppButton, l10n.choreAddChore),
+    );
+    expect(seeAll.overlaps(add), isFalse,
+        reason: '"see everyone\'s" $seeAll is under the add button $add');
+  });
+
   testWidgets('chores screen shows empty state when no chores exist',
       (tester) async {
     await _setLargeSurface(tester);
@@ -1736,8 +1780,7 @@ void main() {
     await _pumpUi(tester);
 
     expect(find.textContaining("Couldn't load expenses"), findsOneWidget);
-    expect(
-        find.text('RETRY'), findsOneWidget); // solid variant renders uppercase
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('chores screen shows error state on API failure', (tester) async {
@@ -1756,8 +1799,7 @@ void main() {
     );
 
     expect(find.text('Failed to load. Please try again.'), findsOneWidget);
-    expect(
-        find.text('RETRY'), findsOneWidget); // solid variant renders uppercase
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('chore creation prevents submitting with empty name',
@@ -1777,11 +1819,10 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('ADD A CHORE'));
+    await tester.tap(find.text('Add a chore'));
     await _pumpAfter(tester);
 
-    final createButtons = find.widgetWithText(
-        AppButton, 'ADD CHORE'); // solid variant renders uppercase
+    final createButtons = find.widgetWithText(AppButton, 'Add chore');
     expect(createButtons, findsAtLeast(1));
     final button = tester.widget<AppButton>(createButtons.last);
     expect(button.onPressed, isNull);
@@ -1806,11 +1847,10 @@ void main() {
 
     // No lists yet: the empty state's button replaces the FAB.
     expect(find.byTooltip('New list'), findsNothing);
-    await tester.tap(find.text('CREATE YOUR FIRST LIST'));
+    await tester.tap(find.text('Create your first list'));
     await _pumpAfter(tester);
 
-    final createButton = find.widgetWithText(
-        AppButton, 'CREATE'); // solid variant renders uppercase
+    final createButton = find.widgetWithText(AppButton, 'Create');
     expect(createButton, findsOneWidget);
     final button = tester.widget<AppButton>(createButton);
     expect(button.onPressed, isNull);
@@ -1907,7 +1947,7 @@ void main() {
     );
 
     // Alone in the household: the quick start asks for the invite.
-    expect(find.text('INVITE SOMEONE'), findsOneWidget);
+    expect(find.text('Invite someone'), findsOneWidget);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -1947,7 +1987,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival ticks the invite step and starts the activity feed.
-    expect(find.text('INVITE SOMEONE'), findsNothing);
+    expect(find.text('Invite someone'), findsNothing);
     expect(find.text('Sam joined \u00b7 today'), findsOneWidget);
   });
 
@@ -2110,7 +2150,7 @@ void main() {
     // 1. The link, signed out: who invited them, and where to.
     expect(find.text('SAM INVITED YOU'), findsOneWidget);
     expect(find.text('to Flat 3B \u00b7 3 people'), findsOneWidget);
-    await tester.tap(find.text('CREATE ACCOUNT TO JOIN'));
+    await tester.tap(find.text('Create account to join'));
     await _pumpUi(tester);
 
     // 2. Sign-up, then the emailed code on the same screen.
@@ -2118,20 +2158,20 @@ void main() {
     await tester.enterText(fields.at(0), 'Ada Lovelace');
     await tester.enterText(fields.at(1), 'ada@example.com');
     await tester.enterText(fields.at(2), 'Passw0rd!');
-    await tester.tap(find.text('CREATE ACCOUNT'));
+    await tester.tap(find.text('Create account'));
     await _pumpUi(tester);
     expect(authService.registered?.email, 'ada@example.com');
     expect(find.text('Enter the code we emailed to ada@example.com.'),
         findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'ABCD2345');
-    await tester.tap(find.text('VERIFY'));
+    await tester.tap(find.text('Verify'));
     await _pumpUi(tester);
     expect(authService.lastVerifyToken, 'ABCD2345');
 
     // 3. Straight to the invite, never household setup.
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Flat 3B'), findsOneWidget);
-    await tester.tap(find.text('ACCEPT INVITE'));
+    await tester.tap(find.text('Accept invite'));
     await _pumpUi(tester);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
     expect(find.text("You're in."), findsOneWidget);
@@ -2140,17 +2180,17 @@ void main() {
     expect(find.text('AL'), findsOneWidget);
 
     // 4. Into the household: Home with the joiner's own checklist.
-    await tester.tap(find.text('OPEN FLAT 3B'));
+    await tester.tap(find.text('Open Flat 3B'));
     await _pumpUi(tester);
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Nothing on you yet'), findsOneWidget);
     // One next step, the other two as small buttons under it.
-    expect(find.text('TICK SOMETHING OFF A LIST'), findsOneWidget);
+    expect(find.text('Tick something off a list'), findsOneWidget);
     expect(find.text('Take or complete a chore'), findsOneWidget);
     expect(find.text('Check your balance'), findsOneWidget);
     expect(find.text('1 of 4 done'), findsOneWidget);
-    expect(find.text('INVITE SOMEONE'), findsNothing);
+    expect(find.text('Invite someone'), findsNothing);
   });
 
   test('logout wipes expenses and lists tables from local database', () async {
@@ -2235,6 +2275,7 @@ Future<AppDatabase> _pumpScreen(
   required List<Override> overrides,
   AppDatabase? database,
   Future<void> Function(AppDatabase db)? seed,
+  Locale? locale,
 }) async {
   final db = database ??
       AppDatabase(
@@ -2253,7 +2294,7 @@ Future<AppDatabase> _pumpScreen(
         ...overrides,
         appDatabaseProvider.overrideWithValue(db),
       ],
-      child: _testMaterialApp(child),
+      child: _testMaterialApp(child, locale: locale),
     ),
   );
   await tester.pump();
@@ -2265,8 +2306,9 @@ Future<AppDatabase> _pumpScreen(
   return db;
 }
 
-Widget _testMaterialApp(Widget child) {
+Widget _testMaterialApp(Widget child, {Locale? locale}) {
   return MaterialApp(
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: child,
@@ -2302,6 +2344,16 @@ Finder _navTab(String label) => find
       matching: find.text(label),
     )
     .first;
+
+/// The icon drawn above a tab's label.
+String _navIconName(WidgetTester tester, String label) {
+  final cell =
+      find.ancestor(of: _navTab(label), matching: find.byType(Expanded)).first;
+  return tester
+      .widget<AppIcon>(
+          find.descendant(of: cell, matching: find.byType(AppIcon)).first)
+      .name;
+}
 
 Future<void> _pumpUi(WidgetTester tester) async {
   await tester.pump();

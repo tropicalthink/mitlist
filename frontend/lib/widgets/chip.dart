@@ -27,7 +27,7 @@ class AppChip extends StatelessWidget {
     final backgroundColor =
         selected ? colorScheme.onSurface : colorScheme.surface;
     final foregroundColor =
-        selected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+        selected ? colorScheme.surface : colorScheme.onSurfaceVariant;
 
     return GestureDetector(
       onTap: onSelected != null ? () => onSelected!(!selected) : null,
@@ -37,10 +37,13 @@ class AppChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
         decoration: BoxDecoration(
           color: backgroundColor,
+          // Chips are rounded; containers are square.
           borderRadius:
-              const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
+              const BorderRadius.all(Radius.circular(MitlistTheme.radiusFull)),
           border: Border.fromBorderSide(
-            BorderSide(color: colorScheme.outline, width: 2),
+            BorderSide(
+              color: selected ? colorScheme.onSurface : colorScheme.outline,
+            ),
           ),
         ),
         child: Row(
@@ -66,7 +69,7 @@ class AppChip extends StatelessWidget {
               label,
               style: Theme.of(context)
                   .textTheme
-                  .labelSmall
+                  .labelMedium
                   ?.copyWith(color: foregroundColor),
             ),
           ],

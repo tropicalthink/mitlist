@@ -254,7 +254,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     MitlistSpacing.md,
                     0,
                     MitlistSpacing.md,
-                    MitlistSpacing.md,
+                    MitlistSpacing.fabClearance,
                   ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {

@@ -128,7 +128,7 @@ void main() {
           findsOneWidget);
       await tester.tap(find.text('Coffee beans'));
       await tester.pumpAndSettle();
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
 
       // 2 — money: leaving Ines out moves the balance.
       expect(find.text('Overall, you are owed \$8.00'), findsOneWidget);
@@ -136,7 +136,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sam owes you \$21.00'), findsOneWidget);
       expect(find.text('Overall, you are owed \$1.00'), findsOneWidget);
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
 
       // 3 — chores: ticking mine shows who gets it next.
       await tester.tap(find.text('Clean bathroom'));
@@ -147,7 +147,7 @@ void main() {
       // Next and no Skip left.
       expect(find.text('Now do it with the people you actually live with.'),
           findsOneWidget);
-      expect(find.text('NEXT'), findsNothing);
+      expect(find.text('Next'), findsNothing);
       expect(find.text('Skip'), findsNothing);
       await tester.ensureVisible(find.text('Continue as guest'));
       await tester.tap(find.text('Continue as guest'));
@@ -182,11 +182,11 @@ void main() {
 
       final authService = _GuestAuthService(user: guestUser);
       await pumpTour(tester, authService: authService);
-      await next(tester, 'NEXT');
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
+      await next(tester, 'Next');
 
-      expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
-      expect(find.text('CONTINUE WITH APPLE'), findsNothing);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsNothing);
       expect(find.text('Continue with email'), findsOneWidget);
       expect(find.text('Continue as guest'), findsNothing);
       expect(authService.guestCreated, isFalse);

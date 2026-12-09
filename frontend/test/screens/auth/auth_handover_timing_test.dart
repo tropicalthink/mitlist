@@ -73,7 +73,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'me@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret123');
-    await tester.tap(find.text('SIGN IN'));
+    await tester.tap(find.text('Sign in'));
     final ms = await pumpUntil(tester, () => container.read(authStateProvider));
     // ignore: avoid_print
     print('A3 sign-in to signed-in state: $ms ms');

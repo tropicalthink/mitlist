@@ -563,7 +563,7 @@ class _MiseEnPlaceView extends StatelessWidget {
                     child: Center(
                       child: Text(
                         '$selectedServings',
-                        style: MitlistTypography.monoBody(
+                        style: MitlistTypography.figure(
                           color: colorScheme.onSurface,
                         ),
                       ),
@@ -921,7 +921,7 @@ class _GlanceBar extends StatelessWidget {
         children: [
           Text(
             l10n.cookModeStepOf(stepIndex + 1, stepCount),
-            style: MitlistTypography.monoBody(color: colorScheme.onSurface),
+            style: MitlistTypography.figure(color: colorScheme.onSurface),
           ),
           if (activeTimers.isNotEmpty) ...[
             const SizedBox(width: MitlistSpacing.md),
@@ -947,7 +947,7 @@ class _GlanceBar extends StatelessWidget {
                         ),
                         child: Text(
                           'S${t.step} · ${_durationLabel(t.remaining)}',
-                          style: MitlistTypography.monoBody(
+                          style: MitlistTypography.figure(
                             color: colorScheme.onPrimaryContainer,
                           ).copyWith(fontSize: 11),
                         ),
@@ -1078,7 +1078,7 @@ class _StepRow extends StatelessWidget {
               children: [
                 Text(
                   l10n.cookModeStepLabel(stepNumber),
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                     color: colorScheme.primary,
                   ),
                 ),
@@ -1135,7 +1135,7 @@ class _StepRow extends StatelessWidget {
                                 const SizedBox(width: MitlistSpacing.xs),
                                 Text(
                                   label,
-                                  style: MitlistTypography.monoBody(
+                                  style: MitlistTypography.figure(
                                     color: isDoneTimer
                                         ? colorScheme.onPrimaryContainer
                                         : isRunning
@@ -1176,7 +1176,7 @@ class _StepRow extends StatelessWidget {
                 width: 28,
                 child: Text(
                   '$stepNumber.',
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                     color: colorScheme.onSurfaceVariant,
                   ).copyWith(fontSize: 13),
                 ),
@@ -1227,7 +1227,7 @@ class _StepRow extends StatelessWidget {
         final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
         spans.add(TextSpan(
           text: ' · $qty$unit',
-          style: MitlistTypography.monoBody(
+          style: MitlistTypography.figure(
             color: colorScheme.primary,
           ).copyWith(
             fontSize: 22,

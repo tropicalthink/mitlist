@@ -573,7 +573,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               const SizedBox(width: MitlistSpacing.sm),
                               Text(
                                 amount,
-                                style: MitlistTypography.monoBody(
+                                style: MitlistTypography.figure(
                                   color: colorScheme.primary,
                                 ),
                               ),
@@ -627,7 +627,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               width: 28,
                               child: Text(
                                 '${idx + 1}.',
-                                style: MitlistTypography.monoBody(
+                                style: MitlistTypography.figure(
                                   color: colorScheme.primary,
                                 ),
                               ),
@@ -766,7 +766,7 @@ class _DetailRow extends StatelessWidget {
           ),
           Text(
             value,
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.figure(
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),

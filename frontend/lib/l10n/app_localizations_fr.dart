@@ -4035,9 +4035,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appDialogClose => 'Fermer';
 
   @override
-  String get appDialogPressBack => 'Appuyez sur retour pour fermer';
-
-  @override
   String get shellNotifications => 'Notifications';
 
   @override

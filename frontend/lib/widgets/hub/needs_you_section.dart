@@ -463,8 +463,10 @@ class _NeedsYouCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Home leads with what needs you: its one highlight card.
     return AppCard(
       variant: AppCardVariant.outlined,
+      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

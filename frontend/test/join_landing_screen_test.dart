@@ -143,8 +143,8 @@ void main() {
       expect(find.text('3 members'), findsOneWidget);
       expect(find.text('ABCD-1234'), findsOneWidget);
       // Both choices are offered. AppButton uppercases its label.
-      expect(find.text('ACCEPT INVITE'), findsOneWidget);
-      expect(find.text('DECLINE'), findsOneWidget);
+      expect(find.text('Accept invite'), findsOneWidget);
+      expect(find.text('Decline'), findsOneWidget);
     });
 
     testWidgets('accepting calls joinGroup with the uppercased code',
@@ -158,7 +158,7 @@ void main() {
 
       await _pumpApp(tester, 'sunny-taco', fake);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       expect(fake.joinCalls, hasLength(1));
@@ -175,12 +175,12 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       expect(find.text('My House'), findsOneWidget);
       expect(find.text("You're in."), findsOneWidget);
-      expect(find.text('OPEN MY HOUSE'), findsOneWidget);
+      expect(find.text('Open My House'), findsOneWidget);
     });
 
     testWidgets('accepting puts the household in the shared cache',
@@ -197,7 +197,7 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       final groups = await _container.read(cachedGroupsProvider.future);
@@ -211,12 +211,12 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('household switcher'), findsOneWidget);
       expect(find.text("You're in."), findsNothing);
-      expect(find.text('ACCEPT INVITE'), findsOneWidget);
+      expect(find.text('Accept invite'), findsOneWidget);
     });
 
     testWidgets('declining navigates home without joining', (tester) async {
@@ -224,7 +224,7 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      await tester.tap(find.text('DECLINE'));
+      await tester.tap(find.text('Decline'));
       await tester.pumpAndSettle();
 
       expect(find.text('HOME'), findsOneWidget);
@@ -243,10 +243,10 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('OPEN MY HOUSE'));
+      await tester.tap(find.text('Open My House'));
       await tester.pumpAndSettle();
 
       expect(find.text('HOME'), findsOneWidget);
@@ -274,7 +274,7 @@ void main() {
       // Nobody is shown before the person has joined.
       expect(fake.rosterCalls, isEmpty);
 
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       expect(fake.rosterCalls, ['g1']);
@@ -285,7 +285,7 @@ void main() {
       expect(find.text('TG'), findsNothing);
       expect(find.bySemanticsLabel('Sam Rivera, Ines Ortiz, Ada Lovelace'),
           findsOneWidget);
-      expect(find.text('OPEN FLAT 3B'), findsOneWidget);
+      expect(find.text('Open Flat 3B'), findsOneWidget);
     });
 
     testWidgets('a big household shows five faces and counts the rest',
@@ -309,7 +309,7 @@ void main() {
           updatedAt: DateTime.utc(2026, 1, 1));
 
       await _pumpApp(tester, 'ABCD-1234', fake);
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       for (final initials in ['AA', 'BB', 'CC', 'DD', 'EE']) {
@@ -330,11 +330,11 @@ void main() {
           updatedAt: DateTime.utc(2026, 1, 1));
 
       await _pumpApp(tester, 'ABCD-1234', fake);
-      await tester.tap(find.text('ACCEPT INVITE'));
+      await tester.tap(find.text('Accept invite'));
       await tester.pumpAndSettle();
 
       expect(find.text("You're in."), findsOneWidget);
-      expect(find.text('OPEN MY HOUSE'), findsOneWidget);
+      expect(find.text('Open My House'), findsOneWidget);
     });
 
     testWidgets('an expired invite cannot be accepted', (tester) async {
@@ -344,8 +344,8 @@ void main() {
       await _pumpApp(tester, 'ABCD-1234', fake);
 
       expect(find.textContaining('has expired'), findsOneWidget);
-      expect(find.text('ACCEPT INVITE'), findsNothing);
-      expect(find.text('DISMISS'), findsOneWidget);
+      expect(find.text('Accept invite'), findsNothing);
+      expect(find.text('Dismiss'), findsOneWidget);
     });
 
     testWidgets('an existing member is offered the household instead',
@@ -358,9 +358,9 @@ void main() {
 
       expect(find.textContaining('already a member of Casa Verde'),
           findsOneWidget);
-      expect(find.text('ACCEPT INVITE'), findsNothing);
+      expect(find.text('Accept invite'), findsNothing);
 
-      await tester.tap(find.text('GO TO HOUSEHOLD'));
+      await tester.tap(find.text('Go to household'));
       await tester.pumpAndSettle();
 
       expect(find.text('HOME'), findsOneWidget);
@@ -377,8 +377,8 @@ void main() {
       expect(
           find.textContaining("Couldn't load invite details"), findsOneWidget);
       expect(find.text('ABCD-1234'), findsOneWidget);
-      expect(find.text('ACCEPT INVITE'), findsOneWidget);
-      expect(find.text('DECLINE'), findsOneWidget);
+      expect(find.text('Accept invite'), findsOneWidget);
+      expect(find.text('Decline'), findsOneWidget);
     });
   });
 }

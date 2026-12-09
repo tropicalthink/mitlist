@@ -66,10 +66,6 @@ class HouseholdHubScreen extends ConsumerStatefulWidget {
   ConsumerState<HouseholdHubScreen> createState() => _HouseholdHubScreenState();
 }
 
-/// Space under the last Home section: the Quick add FAB's height plus a
-/// gap, so the FAB never covers the last activity row.
-const double _kFabClearance = MitlistSpacing.xxl + MitlistSpacing.lg;
-
 /// Live events that change who is in the household.
 const Set<String> _kMembershipEvents = {
   'member:joined',
@@ -909,7 +905,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
                                   const SizedBox(
-                                    height: _kFabClearance,
+                                    height: MitlistSpacing.fabClearance,
                                   ),
                                 ]),
                               ),

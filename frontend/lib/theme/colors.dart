@@ -81,6 +81,14 @@ class MitlistColors {
   static const Color borderSecondary = Color(0xFFEDE8DC);
   static const Color borderSubtle = Color(0xFFDCD6C7);
 
+  // Two border colours. Controls (checkboxes, inputs, chips, switches, outline
+  // buttons) need 3:1 against every surface to read as operable; containers
+  // and dividers stay soft so a screen of rows does not turn into a grid.
+  static const Color borderControl = neutral600;
+  static const Color borderSoft = neutral300;
+  static const Color borderControlDark = neutral500;
+  static const Color borderSoftDark = neutral800;
+
   static const Color noteYellow = Color(0xFFFFF9C4);
   static const Color notePeach = Color(0xFFFFE0B2);
   static const Color noteMint = Color(0xFFC8E6C9);

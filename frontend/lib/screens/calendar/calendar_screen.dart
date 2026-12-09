@@ -1276,7 +1276,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     e.recurringExpense != null)
                   Text(
                     (e.recurringExpense!.amount / 100).toStringAsFixed(2),
-                    style: MitlistTypography.monoBody(
+                    style: MitlistTypography.money(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

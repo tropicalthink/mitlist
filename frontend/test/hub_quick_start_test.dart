@@ -98,7 +98,7 @@ void main() {
       expect(find.text('1 of 5 done'), findsOneWidget);
       expect(find.text('Household created'), findsNothing);
       expect(next('Invite someone'), findsOneWidget);
-      expect(find.text('INVITE SOMEONE'), findsOneWidget);
+      expect(find.text('Invite someone'), findsOneWidget);
       for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
         expect(later(step), findsOneWidget);
       }
@@ -319,8 +319,8 @@ void main() {
       // The checklist is finished, the house is still empty.
       expect(find.text('Get the house going'), findsNothing);
       expect(find.text('You\'re the only one here'), findsOneWidget);
-      expect(find.text('SHARE INVITE LINK'), findsOneWidget);
-      expect(find.text('SHOW CODE'), findsOneWidget);
+      expect(find.text('Share invite link'), findsOneWidget);
+      expect(find.text('Show code'), findsOneWidget);
     });
 
     testWidgets('goes once a second member joins', (tester) async {

@@ -511,7 +511,7 @@ class _CodeLine extends StatelessWidget {
       label: l10n.authJoinInviteCodeSemantic(code),
       child: Text(
         code,
-        style: MitlistTypography.monoBody(color: colorScheme.onSurfaceVariant),
+        style: MitlistTypography.figure(color: colorScheme.onSurfaceVariant),
         textAlign: TextAlign.center,
       ),
     );

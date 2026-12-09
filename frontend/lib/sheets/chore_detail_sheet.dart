@@ -609,7 +609,7 @@ class _DetailRow extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.figure(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

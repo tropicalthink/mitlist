@@ -307,7 +307,12 @@ class _RecurringExpensesScreenState
     }
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.fabClearance,
+      ),
       itemCount: _items.length,
       itemBuilder: (context, index) {
         final item = _items[index];

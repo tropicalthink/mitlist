@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import 'bobbing_icon.dart';
 
@@ -77,9 +76,8 @@ class AppEmptyState extends StatelessWidget {
       decoration: BoxDecoration(
         color: isError ? colorScheme.errorContainer : colorScheme.surface,
         border: Border.fromBorderSide(
-          BorderSide(color: colorScheme.outline, width: 2),
+          BorderSide(color: colorScheme.outlineVariant),
         ),
-        boxShadow: MitlistShadows.shadowSoft,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

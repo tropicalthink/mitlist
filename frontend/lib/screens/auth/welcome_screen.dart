@@ -484,7 +484,7 @@ class _InvitePinnedNote extends ConsumerWidget {
                       ),
                       child: Text(
                         part,
-                        style: MitlistTypography.monoBody(
+                        style: MitlistTypography.figure(
                           color: MitlistColors.textPrimary,
                         ),
                       ),

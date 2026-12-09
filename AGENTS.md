@@ -76,12 +76,16 @@ docker compose up -d        # Start postgres
 
 ## Design System
 
-Brand: warm, punchy, organized. Orange primary (`mitlistColors.primary500` = `#F97316`).
-- Typography: Space Grotesk (headings) + JetBrains Mono (mono)
-- Borders: 2px outlines, square geometry (`BorderRadius.zero`)
-- Components: `AppCard`, `AppButton`, `AppIcon`, `mitlistAppBar` — use these instead of raw Material widgets
+Direction: calm (plans/051). Warm, quiet, organized: the household's content is the loudest thing on screen. Tokens live in `frontend/lib/theme/`; `test/theme/theme_contrast_test.dart` holds every accent, light and dark, to WCAG AA.
+- Colour: one strong orange (`colorScheme.primary`, clementine `primary500` = `#F97316`, ink label) for the one solid button per screen; everything else outline or ghost. The accent as text or an icon on a surface is `MitlistTones.of(context).primaryText` (`primary` itself is too light for small text). Success is green: `colorScheme.tertiary`, never a neutral. Use `mitlistColors`, never `Color(0x...)`.
+- Borders: two colours. `colorScheme.outline` for controls (checkboxes, inputs, chips, switches, outline buttons; 3:1 on every surface), `colorScheme.outlineVariant` 1px hairlines for containers and dividers. The heavy 2px ink border only on solid buttons and at most one highlight card per screen (`AppCard(highlight: true)`; Home's is "Needs you"). Repeated things are plain rows in one surface, not a box each. No offset shadows; `MitlistShadows.lifted` only for what floats over the screen (toasts).
+- Shape: square containers (cards, fields, buttons, dialogs' content); rounded chips, pills, toggles and the nav selection.
+- Type: Space Grotesk for titles (`titleLarge` and up, the app bar title is `titleLarge`); Inter for everything a person reads or operates, no extra tracking. Monospace (`MitlistTypography.money`) only for money amounts; other numbers use `MitlistTypography.figure`.
+- Case: sentence case everywhere (buttons, dialog titles, field labels, chips, nav). Components show text as written, so tests find the authored string.
+- Floating buttons: a scroll view under a FAB ends with `MitlistSpacing.fabClearance` of room, so the button never covers the last row or an empty state's button. Check German at 360 wide.
+- Components: `AppCard`, `AppButton`, `AppIcon`, `mitlistAppBar`, `showAppDialog` — use these instead of raw Material widgets
 - Spacing: Use `mitlistSpacing` tokens (xs=4, sm=8, md=16, lg=24, xl=32, xxl=48)
-- Colors: Use `mitlistColors` — never hardcode `Color(0x...)`
+- Decoration (cork, tape, pins) only on the pinwall board
 - Both light and dark mode must be supported
 
 ## Anti-Patterns to Avoid
@@ -94,6 +98,7 @@ Brand: warm, punchy, organized. Orange primary (`mitlistColors.primary500` = `#F
 - Text widgets without `maxLines`/`overflow` in constrained layouts
 - Raw `AlertDialog` — use `showAppDialog()` with optional `actions` parameter
 - Raw error strings (`e.toString()`) in user-facing SnackBars — use friendly messages instead
+- `toUpperCase()` on UI labels, 2px borders or offset shadows on rows and cards, monospace for anything but money
 - Semicolons after Go final-clause block types
 
 ## Key Routes

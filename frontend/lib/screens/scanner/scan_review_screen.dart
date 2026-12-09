@@ -895,7 +895,7 @@ class _PredictionTile extends StatelessWidget {
                               prediction.unit.isNotEmpty)
                             Text(
                               _qtyLabel(),
-                              style: MitlistTypography.monoBody(
+                              style: MitlistTypography.figure(
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurfaceVariant,
