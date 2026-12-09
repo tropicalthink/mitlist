@@ -8245,4 +8245,41 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accountLogoutNeedsSync =>
       'Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis déconnecte-toi.';
+
+  @override
+  String get choreNothingOnYouDesc =>
+      'Votre foyer a des tâches, mais aucune ne t\'est attribuée.';
+
+  @override
+  String get choreSeeEveryonesChores => 'Voir les tâches de tout le monde';
+
+  @override
+  String get pinwallCouldNotMoveNote => 'Impossible de déplacer la note.';
+
+  @override
+  String get pinwallDeleteNote => 'Supprimer la note';
+
+  @override
+  String pinwallPhotosAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos ajoutées',
+      one: '1 photo ajoutée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinwallNothingToLink(String type) {
+    String _temp0 = intl.Intl.selectLogic(
+      type,
+      {
+        'chore': 'Aucune tâche à lier pour le moment.',
+        'list': 'Aucune liste à lier pour le moment.',
+        'other': 'Aucune dépense à lier pour le moment.',
+      },
+    );
+    return '$_temp0';
+  }
 }

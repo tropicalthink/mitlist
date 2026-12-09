@@ -114,7 +114,7 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    await tester.tap(find.text('3 items'));
+    await tester.tap(find.text('Add 3 items'));
     await tester.pump();
     await tester.pump();
 

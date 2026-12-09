@@ -508,7 +508,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        AppToast.error(context, _needsConnection(e)
+        AppToast.error(
+            context,
+            _needsConnection(e)
                 ? l10n.commonCheckConnection
                 : l10n.listDetailCouldNotAddPhoto);
       }
@@ -525,7 +527,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        AppToast.error(context, _needsConnection(e)
+        AppToast.error(
+            context,
+            _needsConnection(e)
                 ? l10n.commonCheckConnection
                 : l10n.listDetailCouldNotRemovePhoto);
       }
@@ -721,7 +725,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         unawaited(Haptics.failure());
-        AppToast.error(context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       }
     } finally {
       _finishOperation(operation);
@@ -1010,9 +1015,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 } catch (e) {
                   if (mounted) {
                     final l10n = AppLocalizations.of(context)!;
-                    AppToast.error(context, _needsConnection(e)
-                              ? l10n.commonCheckConnection
-                              : friendlyErrorMessage(e, l10n));
+                    AppToast.error(
+                        context,
+                        _needsConnection(e)
+                            ? l10n.commonCheckConnection
+                            : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);
