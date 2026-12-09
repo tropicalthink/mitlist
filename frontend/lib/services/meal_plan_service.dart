@@ -148,7 +148,10 @@ class MealPlanService {
     }
   }
 
-  Future<Map<String, dynamic>> generateShoppingList(
+  /// Fills a shopping list on the server from the meals planned in
+  /// [from]..[to]. The server answers with the list and the items it added
+  /// or brought back (`{"list": {...}, "items": [...]}`).
+  Future<({String listId, int itemCount})> generateShoppingList(
     String groupId, {
     required String from,
     required String to,
@@ -164,7 +167,11 @@ class MealPlanService {
       if (listId != null) data['list_id'] = listId;
       final r =
           await _dio.post('/meal-plans/generate-shopping-list', data: data);
-      return Map<String, dynamic>.from(r.data as Map);
+      final body = r.data as Map;
+      return (
+        listId: (body['list'] as Map)['id'] as String,
+        itemCount: (body['items'] as List?)?.length ?? 0,
+      );
     } on DioException catch (e) {
       _logger.e('Generate shopping list failed: ${e.response?.data}');
       throw apiException(e);

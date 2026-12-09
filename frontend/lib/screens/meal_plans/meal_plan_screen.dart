@@ -491,14 +491,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (!await mealRepo.hasPendingChanges(groupId)) {
         try {
           final svc = await ref.read(mealPlanServiceProviderAsync.future);
-          final result = await svc.generateShoppingList(
+          return await svc.generateShoppingList(
             groupId,
             from: from,
             to: to,
-          );
-          return (
-            listId: result['list_id'] as String?,
-            itemCount: (result['item_count'] as int?) ?? 0,
           );
         } catch (e) {
           // Only a request that never reached the server falls back: any
