@@ -12,8 +12,8 @@ const _tabRoots = ['home', 'chores', 'recipes', 'money', 'lists'];
 
 void main() {
   test('no screen pushes a tab root; it goes to it', () {
-    final pattern = RegExp(
-        "pushNamed\\(\\s*'(${_tabRoots.join('|')})'\\s*[,)]");
+    final pattern =
+        RegExp("pushNamed\\(\\s*'(${_tabRoots.join('|')})'\\s*[,)]");
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
