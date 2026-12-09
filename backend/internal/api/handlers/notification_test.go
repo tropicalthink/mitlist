@@ -137,6 +137,32 @@ func TestNotification_MarkAllAsRead(t *testing.T) {
 	requireStatus(t, rec, http.StatusNoContent)
 }
 
+// A read-all the app queued offline carries the moment it was tapped: what
+// arrived after that stays unread when the request finally lands.
+func TestNotification_MarkAllAsReadLeavesLaterArrivalsUnread(t *testing.T) {
+	clearTables(t)
+	router, _ := newNotificationRouter(t)
+	user := createTestUser(t, "readall-before@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+
+	tapped := time.Now().UTC().Add(-time.Hour)
+	notificationRepo := newTestNotificationRepo()
+	seen := &models.Notification{ID: uuid.New(), UserID: user.ID, Type: "test", Title: "Seen", Body: "before the tap", CreatedAt: tapped.Add(-time.Minute)}
+	later := &models.Notification{ID: uuid.New(), UserID: user.ID, Type: "test", Title: "Later", Body: "after the tap", CreatedAt: tapped.Add(time.Minute)}
+	require.NoError(t, notificationRepo.CreateNotification(context.Background(), seen))
+	require.NoError(t, notificationRepo.CreateNotification(context.Background(), later))
+
+	rec := execRequest(t, router, "PATCH", "/notifications/read-all", map[string]any{"before": tapped.Format(time.RFC3339Nano)}, token)
+	requireStatus(t, rec, http.StatusNoContent)
+
+	stored, err := notificationRepo.GetNotificationByID(context.Background(), seen.ID)
+	require.NoError(t, err)
+	assert.True(t, stored.IsRead, "the notification shown when read-all was tapped is read")
+	stored, err = notificationRepo.GetNotificationByID(context.Background(), later.ID)
+	require.NoError(t, err)
+	assert.False(t, stored.IsRead, "a notification that arrived after the tap stays unread")
+}
+
 func TestNotification_DeleteNotification(t *testing.T) {
 	clearTables(t)
 	router, _ := newNotificationRouter(t)
