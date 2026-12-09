@@ -159,6 +159,21 @@ void main() {
       expect(container.read(pendingAuthNavigationProvider), '/onboarding');
     });
 
+    testWidgets('the sample household speaks the language the tour is shown in',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+      await pumpTour(tester, authService: _GuestAuthService(user: guestUser));
+
+      expect(find.text('Wochenendeinkauf'), findsOneWidget);
+      expect(find.text('Hafermilch'), findsOneWidget);
+      expect(find.text('Oat milk'), findsNothing);
+    });
+
     testWidgets('the guest door is closed unless the server offers it',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
