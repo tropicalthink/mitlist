@@ -242,7 +242,7 @@ void main() {
     // The whole last card, edge to edge: its amount sits on the right, under
     // the button's usual spot, and its payer line below the description.
     final last = tester.getRect(find
-        .ancestor(of: find.text('Ausgabe 11'), matching: find.byType(AppCard))
+        .ancestor(of: find.text('Ausgabe 11'), matching: find.byType(InkWell))
         .first);
     final row = Rect.fromLTRB(0, last.top, 360, last.bottom);
     expect(row.overlaps(fab), isFalse,

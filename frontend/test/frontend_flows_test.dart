@@ -1660,8 +1660,8 @@ void main() {
   });
 
   testWidgets(
-      'with nothing on you, the add button never covers "see everyone\'s" '
-      '(German, 360 wide)', (tester) async {
+      'with nothing on you it opens on everyone, and the add button never '
+      'covers a chore (German, 360 wide)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -1691,14 +1691,16 @@ void main() {
     );
 
     final l10n = await AppLocalizations.delegate.load(const Locale('de'));
-    final seeAll = tester.getRect(
-      find.widgetWithText(AppButton, l10n.choreSeeEveryonesChores),
+    final row = tester.getRect(
+      find
+          .ancestor(of: find.text('Bad putzen'), matching: find.byType(InkWell))
+          .first,
     );
     final add = tester.getRect(
       find.widgetWithText(AppButton, l10n.choreAddChore),
     );
-    expect(seeAll.overlaps(add), isFalse,
-        reason: '"see everyone\'s" $seeAll is under the add button $add');
+    expect(row.overlaps(add), isFalse,
+        reason: 'the chore row $row is under the add button $add');
   });
 
   testWidgets('chores screen shows empty state when no chores exist',

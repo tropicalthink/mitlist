@@ -201,7 +201,7 @@ void main() {
       expectCalm();
       await tester.enterText(find.byType(TextField).first, 'Flat 4B');
       await tester.pumpAndSettle();
-      await tap(tester, 'PIN IT TO THE BOARD');
+      await tap(tester, 'Pin it to the board');
       expectCalm();
     });
 
