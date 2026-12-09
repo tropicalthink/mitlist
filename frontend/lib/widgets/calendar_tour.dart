@@ -34,6 +34,8 @@ Future<bool> maybeStartCalendarTour(
   required GlobalKey calendarButton,
   required bool onboardingDone,
   required bool otherPromoThisVisit,
+  required int? memberCount,
+  required DateTime? householdSince,
 }) async {
   final signedIn = ref.read(authStateProvider);
   if (!signedIn || otherPromoThisVisit) return false;
@@ -65,6 +67,8 @@ Future<bool> maybeStartCalendarTour(
     onboardingDone: onboardingDone,
     otherPromoThisVisit: otherPromoThisVisit,
     somethingOnTop: !_onTop(context),
+    memberCount: memberCount,
+    householdSince: householdSince,
   );
   if (!show) return false;
   // Recorded before it opens: an app killed mid-tour has shown it.

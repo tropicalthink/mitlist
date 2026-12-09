@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../models/activity_models.dart';
 import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
@@ -376,12 +377,29 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         } catch (_) {}
         if (!mounted) return;
         try {
+          final groupId = _resolvedGroupId;
+          final groups = await ref.read(cachedGroupsProvider.future);
+          final group = groups.where((g) => g.id == groupId).firstOrNull;
+          int? memberCount;
+          if (groupId != null) {
+            memberCount = ref.read(householdMemberCountProvider(groupId));
+            // An older server sends no count: the roster answers instead.
+            if (memberCount == null) {
+              await ref
+                  .read(boardMembersProvider(groupId).future)
+                  .catchError((_) => const <GroupMemberProfile>[]);
+              memberCount = ref.read(householdMemberCountProvider(groupId));
+            }
+          }
+          if (!mounted) return;
           await maybeStartCalendarTour(
             context,
             ref,
             calendarButton: _calendarButtonKey,
             onboardingDone: true,
             otherPromoThisVisit: shown,
+            memberCount: memberCount,
+            householdSince: group?.createdAt,
           );
         } catch (_) {}
       }());

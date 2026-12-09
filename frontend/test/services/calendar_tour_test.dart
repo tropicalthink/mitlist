@@ -13,6 +13,8 @@ void main() {
     bool onboardingDone = true,
     bool otherPromoThisVisit = false,
     bool somethingOnTop = false,
+    int? memberCount = 2,
+    Duration? householdAge = const Duration(days: 30),
   }) =>
       CalendarTourDecision.shouldShow(
         now: now,
@@ -23,6 +25,9 @@ void main() {
         onboardingDone: onboardingDone,
         otherPromoThisVisit: otherPromoThisVisit,
         somethingOnTop: somethingOnTop,
+        memberCount: memberCount,
+        householdSince:
+            householdAge == null ? null : now.subtract(householdAge),
       );
 
   group('CalendarTourDecision', () {
@@ -36,6 +41,16 @@ void main() {
       expect(decide(signedIn: false), isFalse);
       expect(decide(hasHousehold: false), isFalse);
       expect(decide(onboardingDone: false), isFalse);
+    });
+
+    test('held until someone else lives there and the house has settled in',
+        () {
+      // plans/051 finding 16: no "see when everyone's around" for one person.
+      expect(decide(memberCount: 1), isFalse);
+      expect(decide(memberCount: null), isFalse);
+      expect(decide(householdAge: const Duration(days: 1)), isFalse);
+      expect(decide(householdAge: null), isFalse);
+      expect(decide(householdAge: CalendarTourDecision.settleIn), isTrue);
     });
 
     test('never on a visit that already showed another promo', () {
