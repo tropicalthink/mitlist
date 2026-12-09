@@ -287,8 +287,9 @@ showAppDialog<bool>(
 | 000086 | `canonical_items` keyed by `(group_id, id)`: each household keeps its own row per canonical id (catalog ids are shared v5 UUIDs), so deleting one household no longer cascades another's aliases, aisles and pairs (plans/049) |
 | 000087 | `recurring_expenses.anchor_day`: the day of the month a monthly rule is due on, so a rule on the 31st falls on a short month's last day and returns to the 31st (plans/049) |
 | 000088 | `chore_completions.group_id` (backfilled, written by the completion inserts) and household-by-time indexes on chore completions, list items, expenses and meal plans, plus a chore's latest finished turn, so the Home feed, the weekly summary and GET /chores/current read only the household's newest rows |
+| 000089 | Partial index on global canonical items' version, so a grocery delta page reads the household's and the global items from two index scans |
 
-Latest migration: `000088_household_activity_indexes`.
+Latest migration: `000089_canonical_items_global_version`.
 
 ## Key API Endpoints Added
 
