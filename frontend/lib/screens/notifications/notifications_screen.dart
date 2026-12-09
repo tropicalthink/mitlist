@@ -44,12 +44,27 @@ class NotificationsScreen extends ConsumerStatefulWidget {
       _NotificationsScreenState();
 }
 
-/// A flattened feed row: either a day-section header or a notification.
+/// A flattened feed row: a section header, or one row standing for one or
+/// more notifications (a run of updates to the same list reads as one row).
 class _FeedEntry {
-  const _FeedEntry.header(this.header) : notification = null;
-  const _FeedEntry.item(this.notification) : header = null;
+  const _FeedEntry.header(this.header) : notifications = const [];
+  const _FeedEntry.row(this.notifications) : header = null;
   final String? header;
-  final NotificationModel? notification;
+  final List<NotificationModel> notifications;
+}
+
+/// Notifications that ask the reader to do something; they lead the inbox
+/// while unread (plans/051).
+bool _needsAction(NotificationModel n) =>
+    !n.isRead && n.type == 'settlement_requested';
+
+/// The list a list-update notification is about, or null for other kinds.
+String? _listKey(NotificationModel n) {
+  if (n.type != 'list_item_added' && n.type != 'list_items_added_digest') {
+    return null;
+  }
+  final data = n.data;
+  return data is Map ? data['id'] as String? : null;
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
@@ -381,16 +396,34 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return DateFormat.MMMd(l10n.localeName).format(t);
   }
 
+  /// Unread notifications that need an answer first, under "Needs you";
+  /// then the rest by day, with back-to-back updates to one list folded into
+  /// a single row.
   List<_FeedEntry> _buildEntries(AppLocalizations l10n) {
     final entries = <_FeedEntry>[];
+    final actionable = _items.where(_needsAction).toList();
+    if (actionable.isNotEmpty) {
+      entries.add(_FeedEntry.header(l10n.needsYouTitle));
+      for (final n in actionable) {
+        entries.add(_FeedEntry.row([n]));
+      }
+    }
     String? section;
     for (final n in _items) {
+      if (_needsAction(n)) continue;
       final s = _sectionFor(n.createdAt, l10n);
       if (s != section) {
         section = s;
         entries.add(_FeedEntry.header(s));
+      } else {
+        final last = entries.last.notifications;
+        final key = _listKey(n);
+        if (key != null && last.isNotEmpty && _listKey(last.first) == key) {
+          last.add(n);
+          continue;
+        }
       }
-      entries.add(_FeedEntry.item(n));
+      entries.add(_FeedEntry.row([n]));
     }
     return entries;
   }
@@ -546,42 +579,62 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
             );
           }
-          final n = entry.notification!;
+          final group = entry.notifications;
+          final n = group.first;
           final text = resolveNotificationText(
             l10n: l10n,
             fallbackTitle: n.title,
             fallbackBody: n.body,
             data: n.data,
           );
-          return Padding(
-            padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-            child: Dismissible(
-              key: ValueKey(n.id),
-              direction: DismissDirection.endToStart,
-              background: Semantics(
-                label: l10n.commonDelete,
-                child: Container(
-                  alignment: Alignment.centerRight,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-                  color: Theme.of(context).colorScheme.error,
-                  child: AppIcon(
-                    name: 'trashOutline',
-                    color: Theme.of(context).colorScheme.onError,
-                  ),
+          // A folded run of list updates says who added things.
+          final actors = group.length < 2
+              ? const <String>[]
+              : {
+                  for (final g in group)
+                    if (g.data is Map &&
+                        (g.data as Map)['actor_name'] is String)
+                      (g.data as Map)['actor_name'] as String,
+                }.toList();
+          final body = actors.isEmpty ? text.body : actors.join(', ');
+          final unread = group.any((g) => !g.isRead);
+          return Dismissible(
+            key: ValueKey(n.id),
+            direction: DismissDirection.endToStart,
+            background: Semantics(
+              label: l10n.commonDelete,
+              child: Container(
+                alignment: Alignment.centerRight,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                color: Theme.of(context).colorScheme.error,
+                child: AppIcon(
+                  name: 'trashOutline',
+                  color: Theme.of(context).colorScheme.onError,
                 ),
               ),
-              onDismissed: (_) => _delete(n),
-              child: _NotificationTile(
-                notification: n,
-                title: text.title,
-                body: text.body,
-                timeLabel: _relativeTime(n.createdAt, l10n),
-                semanticLabel: n.isRead
-                    ? text.title
-                    : l10n.notificationsUnreadLabel(text.title),
-                onTap: () => _handleNotificationTap(n),
-              ),
+            ),
+            onDismissed: (_) {
+              for (final g in group) {
+                _delete(g);
+              }
+            },
+            child: _NotificationTile(
+              notification: n,
+              title: text.title,
+              body: body,
+              count: group.length,
+              unread: unread,
+              timeLabel: _relativeTime(n.createdAt, l10n),
+              semanticLabel: unread
+                  ? l10n.notificationsUnreadLabel(text.title)
+                  : text.title,
+              onTap: () {
+                for (final g in group.skip(1)) {
+                  unawaited(_markRead(g));
+                }
+                _handleNotificationTap(n);
+              },
             ),
           );
         },
@@ -664,11 +717,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
+/// One compact inbox row: type plate, title and time on the first line, one
+/// line of detail under it, a hairline between rows.
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
     required this.notification,
     required this.title,
     required this.body,
+    required this.count,
+    required this.unread,
     required this.timeLabel,
     required this.semanticLabel,
     required this.onTap,
@@ -677,6 +734,10 @@ class _NotificationTile extends StatelessWidget {
   final NotificationModel notification;
   final String title;
   final String body;
+
+  /// How many notifications the row stands for.
+  final int count;
+  final bool unread;
   final String timeLabel;
   final String semanticLabel;
   final VoidCallback onTap;
@@ -689,76 +750,91 @@ class _NotificationTile extends StatelessWidget {
     final visual = _typeVisual(n.type, theme.brightness);
     final subtitle = body.isNotEmpty ? body : n.type;
 
-    return AppCard(
-      interactive: true,
-      onTap: onTap,
-      semanticLabel: semanticLabel,
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              color: visual.background,
-              alignment: Alignment.center,
-              child: AppIcon(
-                name: visual.icon,
-                size: 20,
-                color: visual.foreground,
-              ),
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: colorScheme.outlineVariant),
             ),
-            const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight:
-                                n.isRead ? FontWeight.w500 : FontWeight.w700,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                color: visual.background,
+                alignment: Alignment.center,
+                child: AppIcon(
+                  name: visual.icon,
+                  size: 18,
+                  color: visual.foreground,
+                ),
+              ),
+              const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight:
+                                  unread ? FontWeight.w700 : FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(
-                        timeLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (!n.isRead) ...[
+                        if (count > 1) ...[
+                          const SizedBox(width: MitlistSpacing.xs),
+                          Text(
+                            '$count',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: MitlistSpacing.sm),
-                        // Square, not round: the app's hard-edged vocabulary.
-                        Container(
-                          width: 8,
-                          height: 8,
-                          color: colorScheme.primary,
+                        Text(
+                          timeLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
+                        if (unread) ...[
+                          const SizedBox(width: MitlistSpacing.sm),
+                          // Square, not round: the app's hard-edged vocabulary.
+                          Container(
+                            width: 8,
+                            height: 8,
+                            color: colorScheme.primary,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: MitlistSpacing.xs),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
