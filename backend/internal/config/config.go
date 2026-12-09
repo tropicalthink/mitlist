@@ -19,9 +19,9 @@ import (
 // Values are populated from a .env file (if present) and the process environment.
 type Config struct {
 	// Required
-	DatabaseURL      string `env:"DATABASE_URL" required:"true"`
-	SecretKey        string `env:"SECRET_KEY" required:"true"`
-	SessionSecretKey string `env:"SESSION_SECRET_KEY" required:"true"`
+	DatabaseURL      string `env:"DATABASE_URL" required:"true" secret:"true"`
+	SecretKey        string `env:"SECRET_KEY" required:"true" secret:"true"`
+	SessionSecretKey string `env:"SESSION_SECRET_KEY" required:"true" secret:"true"`
 
 	// Application
 	Environment              string `env:"ENVIRONMENT" default:"development"`
@@ -36,14 +36,14 @@ type Config struct {
 
 	// OAuth — Google
 	GoogleClientID     string `env:"GOOGLE_CLIENT_ID"`
-	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET"`
+	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET" secret:"true"`
 	GoogleRedirectURI  string `env:"GOOGLE_REDIRECT_URI"`
 
 	// OAuth — Apple
 	AppleClientID    string `env:"APPLE_CLIENT_ID"`
 	AppleTeamID      string `env:"APPLE_TEAM_ID"`
 	AppleKeyID       string `env:"APPLE_KEY_ID"`
-	ApplePrivateKey  string `env:"APPLE_PRIVATE_KEY"`
+	ApplePrivateKey  string `env:"APPLE_PRIVATE_KEY" secret:"true"`
 	AppleRedirectURI string `env:"APPLE_REDIRECT_URI" default:"https://mitlistbe.mohamad.dev/api/v1/auth/apple/callback"`
 
 	// OAuth — Allowlist
@@ -65,7 +65,7 @@ type Config struct {
 	GuestAuthEnabled bool `env:"GUEST_AUTH_ENABLED" default:"false"`
 
 	// Web Push
-	VapidPrivateKey string `env:"VAPID_PRIVATE_KEY"`
+	VapidPrivateKey string `env:"VAPID_PRIVATE_KEY" secret:"true"`
 	VapidPublicKey  string `env:"VAPID_PUBLIC_KEY"`
 	VapidSubject    string `env:"VAPID_SUBJECT" default:"mailto:noreply@mitlist.me"`
 
@@ -79,13 +79,13 @@ type Config struct {
 	FirebaseProjectNumber         string `env:"FIREBASE_PROJECT_NUMBER"`
 	FirebaseAppCheckRequired      bool   `env:"FIREBASE_APP_CHECK_REQUIRED" default:"false"`
 	FirebaseAppCheckAllowedAppIDs string `env:"FIREBASE_APP_CHECK_ALLOWED_APP_IDS"`
-	FirebaseServiceAccount        string `env:"FIREBASE_SERVICE_ACCOUNT_JSON"`
+	FirebaseServiceAccount        string `env:"FIREBASE_SERVICE_ACCOUNT_JSON" secret:"true"`
 
 	// APNs token auth, for iOS 26 WidgetKit pushes to home screen widgets
 	// (FCM cannot send that push type). All three of key, key id and team
 	// id turn it on; without them widgets still refresh through FCM.
 	// APNS_KEY_P8 is the contents of the AuthKey_<id>.p8 file.
-	APNSKeyP8    string `env:"APNS_KEY_P8"`
+	APNSKeyP8    string `env:"APNS_KEY_P8" secret:"true"`
 	APNSKeyID    string `env:"APNS_KEY_ID"`
 	APNSTeamID   string `env:"APNS_TEAM_ID"`
 	APNSBundleID string `env:"APNS_BUNDLE_ID" default:"me.mitlist"`
@@ -95,7 +95,7 @@ type Config struct {
 	// Check's attestation providers (Play Integrity, App Attest) do not apply.
 	// Web builds no longer ship an App Check provider at all; mobile still does,
 	// so the two run side by side rather than one replacing the other.
-	TurnstileSecretKey string `env:"TURNSTILE_SECRET_KEY"`
+	TurnstileSecretKey string `env:"TURNSTILE_SECRET_KEY" secret:"true"`
 
 	// Email. Setting AWS_SES_REGION opts into Amazon SES as the primary
 	// provider. Otherwise mail goes out over SMTP: the generic SMTP_* server
@@ -112,7 +112,7 @@ type Config struct {
 	SESRegion           string `env:"AWS_SES_REGION"`
 	SESConfigurationSet string `env:"AWS_SES_CONFIGURATION_SET"`
 	SESAccessKeyID      string `env:"AWS_SES_ACCESS_KEY_ID"`
-	SESSecretAccessKey  string `env:"AWS_SES_SECRET_ACCESS_KEY"`
+	SESSecretAccessKey  string `env:"AWS_SES_SECRET_ACCESS_KEY" secret:"true"`
 
 	// Generic SMTP server, tried before SendGrid and Brevo. SMTP_TLS picks
 	// how the connection is protected: "starttls" (the default; submission
@@ -122,18 +122,18 @@ type Config struct {
 	SMTPHost     string `env:"SMTP_HOST"`
 	SMTPPort     int    `env:"SMTP_PORT" default:"587"`
 	SMTPUsername string `env:"SMTP_USERNAME"`
-	SMTPPassword string `env:"SMTP_PASSWORD"`
+	SMTPPassword string `env:"SMTP_PASSWORD" secret:"true"`
 	SMTPTLS      string `env:"SMTP_TLS" default:"starttls"`
 
 	// SendGrid and Brevo SMTP relays (the hosted service's providers).
 	SendGridSMTPHost string `env:"SENDGRID_SMTP_HOST" default:"smtp.sendgrid.net"`
 	SendGridSMTPPort int    `env:"SENDGRID_SMTP_PORT" default:"587"`
 	SendGridSMTPUser string `env:"SENDGRID_SMTP_USER"`
-	SendGridSMTPPass string `env:"SENDGRID_SMTP_PASS"`
+	SendGridSMTPPass string `env:"SENDGRID_SMTP_PASS" secret:"true"`
 	BrevoSMTPHost    string `env:"BREVO_SMTP_HOST" default:"smtp-relay.sendinblue.com"`
 	BrevoSMTPPort    int    `env:"BREVO_SMTP_PORT" default:"587"`
 	BrevoSMTPUser    string `env:"BREVO_SMTP_USER"`
-	BrevoSMTPPass    string `env:"BREVO_SMTP_PASS"`
+	BrevoSMTPPass    string `env:"BREVO_SMTP_PASS" secret:"true"`
 	MailFromEmail    string `env:"MAIL_FROM_EMAIL" default:"noreply@mitlist.me"`
 	// MailFromName is the display name in front of MailFromEmail, so the
 	// inbox shows "mitlist" rather than a bare noreply address.
@@ -150,7 +150,7 @@ type Config struct {
 	ReengagementEmailsEnabled bool `env:"REENGAGEMENT_EMAILS_ENABLED" default:"true"`
 
 	// Sentry / GlitchTip error tracking
-	SentryDSN              string  `env:"SENTRY_DSN"`
+	SentryDSN              string  `env:"SENTRY_DSN" secret:"true"`
 	SentryRelease          string  `env:"SENTRY_RELEASE"`
 	SentryServerName       string  `env:"SENTRY_SERVER_NAME"`
 	SentryTracesSampleRate float64 `env:"SENTRY_TRACES_SAMPLE_RATE" default:"0"`
@@ -158,7 +158,7 @@ type Config struct {
 
 	// File Storage
 	AWSAccessKeyID     string `env:"AWS_ACCESS_KEY_ID"`
-	AWSSecretAccessKey string `env:"AWS_SECRET_ACCESS_KEY"`
+	AWSSecretAccessKey string `env:"AWS_SECRET_ACCESS_KEY" secret:"true"`
 	AWSRegion          string `env:"AWS_REGION" default:"us-east-1"`
 	S3BucketName       string `env:"S3_BUCKET_NAME"`
 	S3EndpointURL      string `env:"S3_ENDPOINT_URL"`
@@ -188,13 +188,13 @@ type Config struct {
 	// Leave empty to keep the feature disabled (default — users enter rates manually).
 	// If your provider requires authentication, set FX_RATE_API_KEY as well.
 	FxRateAPIURL string `env:"FX_RATE_API_URL"`
-	FxRateAPIKey string `env:"FX_RATE_API_KEY"`
+	FxRateAPIKey string `env:"FX_RATE_API_KEY" secret:"true"`
 
 	// Polar (household premium billing, opt-in). Leave POLAR_ACCESS_TOKEN empty
 	// to keep billing disabled — households then grow without limit, which is
 	// the correct behaviour for a self-hosted instance.
-	PolarAccessToken      string `env:"POLAR_ACCESS_TOKEN"`
-	PolarWebhookSecret    string `env:"POLAR_WEBHOOK_SECRET"`
+	PolarAccessToken      string `env:"POLAR_ACCESS_TOKEN" secret:"true"`
+	PolarWebhookSecret    string `env:"POLAR_WEBHOOK_SECRET" secret:"true"`
 	PolarProductIDMonthly string `env:"POLAR_PRODUCT_ID_MONTHLY"`
 	PolarProductIDYearly  string `env:"POLAR_PRODUCT_ID_YEARLY"`
 	// PolarProductIDSupporter is the one-time supporter pack. Leave empty to
@@ -234,7 +234,7 @@ type Config struct {
 	// GOOGLE_PLAY_SERVICE_ACCOUNT_JSON empty to keep Google IAP disabled. The
 	// service account verifies purchase tokens via the Play Developer API.
 	GooglePlayPackageName        string `env:"GOOGLE_PLAY_PACKAGE_NAME"`
-	GooglePlayServiceAccountJSON string `env:"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"`
+	GooglePlayServiceAccountJSON string `env:"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" secret:"true"`
 	// GooglePubSubAudience and GooglePubSubServiceAccount secure the RTDN push
 	// endpoint with Pub/Sub's Google-signed OIDC bearer token.
 	GooglePubSubAudience       string `env:"GOOGLE_PUBSUB_AUDIENCE"`
@@ -381,25 +381,16 @@ func (c *Config) LogIntegrationStatus() {
 	}
 }
 
-// MaskSecrets returns a shallow copy of the config with sensitive values replaced.
+// MaskSecrets returns a copy of the config with every field tagged
+// secret:"true" replaced, for the startup log and the admin config dump.
 func (c Config) MaskSecrets() Config {
 	masked := c
-	masked.DatabaseURL = mask(masked.DatabaseURL)
-	masked.SecretKey = mask(masked.SecretKey)
-	masked.SessionSecretKey = mask(masked.SessionSecretKey)
-	masked.GoogleClientSecret = mask(masked.GoogleClientSecret)
-	masked.ApplePrivateKey = mask(masked.ApplePrivateKey)
-	masked.VapidPrivateKey = mask(masked.VapidPrivateKey)
-	masked.FirebaseServiceAccount = mask(masked.FirebaseServiceAccount)
-	masked.SMTPPassword = mask(masked.SMTPPassword)
-	masked.SendGridSMTPPass = mask(masked.SendGridSMTPPass)
-	masked.BrevoSMTPPass = mask(masked.BrevoSMTPPass)
-	masked.SentryDSN = mask(masked.SentryDSN)
-	masked.AWSSecretAccessKey = mask(masked.AWSSecretAccessKey)
-	masked.SESSecretAccessKey = mask(masked.SESSecretAccessKey)
-	masked.PolarAccessToken = mask(masked.PolarAccessToken)
-	masked.PolarWebhookSecret = mask(masked.PolarWebhookSecret)
-	masked.GooglePlayServiceAccountJSON = mask(masked.GooglePlayServiceAccountJSON)
+	v := reflect.ValueOf(&masked).Elem()
+	for i := 0; i < v.NumField(); i++ {
+		if v.Type().Field(i).Tag.Get("secret") == "true" {
+			v.Field(i).SetString(mask(v.Field(i).String()))
+		}
+	}
 	return masked
 }
 
