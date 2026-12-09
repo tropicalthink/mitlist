@@ -172,6 +172,16 @@ func (r *Runner) RegisterAttachmentCleanup(fn func()) {
 	r.register("attachment-cleanup", "*/15 * * * *", fn, true)
 }
 
+// RegisterBillingStop adds the sweep that cancels the web subscriptions of
+// deleted accounts, every 15 minutes. Separate from RegisterAll because it
+// needs the billing service.
+func (r *Runner) RegisterBillingStop(fn func()) {
+	if fn == nil {
+		return
+	}
+	r.register("billing-stop-deleted", "*/15 * * * *", fn, true)
+}
+
 func (r *Runner) register(name, spec string, fn func(), enabled bool) {
 	meta := jobMeta{
 		Name:     name,

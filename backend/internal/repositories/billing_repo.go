@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -140,6 +141,35 @@ func (r *BillingRepository) GetSubscriptionByProviderID(ctx context.Context, pro
 }
 
 // ListSubscriptionsByUser returns every subscription a user holds, newest first.
+// ListRenewingPolarSubscriptionsOfDeletedOwners returns the Polar
+// subscription ids that would still renew although their owner's account is
+// gone (deleted, or a retired guest).
+func (r *BillingRepository) ListRenewingPolarSubscriptionsOfDeletedOwners(ctx context.Context) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT s.provider_subscription_id
+		FROM billing_subscriptions s
+		JOIN users u ON u.id = s.user_id
+		WHERE s.provider = 'polar' AND u.deleted_at IS NOT NULL
+		  AND NOT s.cancel_at_period_end
+		  AND s.status IN ('active', 'trialing', 'past_due', 'unpaid')
+		ORDER BY s.created_at`)
+	if err != nil {
+		return nil, fmt.Errorf("list renewing polar subscriptions of deleted owners: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// MarkCancelAtPeriodEnd records that the provider was told to end a
+// subscription at the end of its period.
+func (r *BillingRepository) MarkCancelAtPeriodEnd(ctx context.Context, provider, providerSubscriptionID string) error {
+	if _, err := r.pool.Exec(ctx, `
+		UPDATE billing_subscriptions SET cancel_at_period_end = TRUE, updated_at = NOW()
+		WHERE provider = $1 AND provider_subscription_id = $2`, provider, providerSubscriptionID); err != nil {
+		return fmt.Errorf("mark subscription cancel at period end: %w", err)
+	}
+	return nil
+}
+
 func (r *BillingRepository) ListSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.BillingSubscription, error) {
 	query := `SELECT ` + billingSubscriptionColumns + `
 		FROM billing_subscriptions

@@ -36,6 +36,18 @@ type UserService struct {
 	// cannot deliver a verification code, so it skips verification, and
 	// password reset is refused instead of pretending a code was sent.
 	emailDisabled bool
+	// billing stops a deleted account's web subscription; nil on a server
+	// without billing.
+	billing billingStopper
+}
+
+type billingStopper interface {
+	StopBillingOfDeletedAccounts(ctx context.Context) error
+}
+
+// SetBillingStopper lets DeleteMe stop the deleted account's subscription.
+func (s *UserService) SetBillingStopper(b billingStopper) {
+	s.billing = b
 }
 
 // SetEmailConfigured tells the service whether an email provider exists
@@ -600,6 +612,10 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 	}
 	if err := s.userRepo.SoftDelete(ctx, userID); err != nil {
 		return err
+	}
+	// After the answer and never failing it: the billing job retries.
+	if s.billing != nil {
+		s.afterResponse(ctx, "stop billing of a deleted account", s.billing.StopBillingOfDeletedAccounts)
 	}
 	return nil
 }

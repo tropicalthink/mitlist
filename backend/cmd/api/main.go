@@ -114,6 +114,15 @@ func main() {
 		log.Info().Bool("enabled", cfg.ReengagementEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("reengagement emails disabled")
 	}
 	runner.RegisterExternalCalendarRefresh(jobs.NewExternalCalendarRefresh(cnt.ExternalCalendarService(), log))
+	if cnt.BillingService().WebBillingEnabled() {
+		runner.RegisterBillingStop(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			if err := cnt.BillingService().StopBillingOfDeletedAccounts(ctx); err != nil {
+				log.Error().Err(err).Msg("stop billing of deleted accounts")
+			}
+		})
+	}
 	runner.Start()
 
 	srv := server.New(cfg, cnt, runner)

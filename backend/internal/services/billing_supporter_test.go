@@ -85,6 +85,12 @@ func (f *fakeBillingRepo) GetSubscriptionByProviderID(context.Context, string, s
 func (f *fakeBillingRepo) ListSubscriptionsByUser(context.Context, uuid.UUID) ([]models.BillingSubscription, error) {
 	return nil, errNotImplemented
 }
+func (f *fakeBillingRepo) ListRenewingPolarSubscriptionsOfDeletedOwners(context.Context) ([]string, error) {
+	panic("not used by supporter tests")
+}
+func (f *fakeBillingRepo) MarkCancelAtPeriodEnd(context.Context, string, string) error {
+	panic("not used by supporter tests")
+}
 func (f *fakeBillingRepo) GetLiveSubscriptionForUser(context.Context, uuid.UUID) (*models.BillingSubscription, error) {
 	return nil, errNotImplemented
 }

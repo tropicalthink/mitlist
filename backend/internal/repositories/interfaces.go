@@ -72,6 +72,8 @@ type BillingRepo interface {
 	SupersedeSubscription(ctx context.Context, provider, providerSubscriptionID string, supersededAt time.Time) error
 	GetSubscriptionByProviderID(ctx context.Context, provider, providerSubscriptionID string) (*models.BillingSubscription, error)
 	ListSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.BillingSubscription, error)
+	ListRenewingPolarSubscriptionsOfDeletedOwners(ctx context.Context) ([]string, error)
+	MarkCancelAtPeriodEnd(ctx context.Context, provider, providerSubscriptionID string) error
 	GetLiveSubscriptionForUser(ctx context.Context, userID uuid.UUID) (*models.BillingSubscription, error)
 	SetPrimaryGroupForUser(ctx context.Context, userID, groupID uuid.UUID) (*models.BillingSubscription, error)
 	GetGroupCoverage(ctx context.Context, groupID uuid.UUID) (bool, *string, error)
