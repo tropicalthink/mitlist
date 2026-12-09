@@ -79,11 +79,15 @@ type Config struct {
 	SubscriptionID     string
 	BasePlanMonthly    string
 	BasePlanYearly     string
+	// APIBaseURL overrides the Play Developer API root. Empty means Google's;
+	// tests point it at a fake.
+	APIBaseURL string
 }
 
 // Client calls the Play Developer API on behalf of the configured service
 // account.
 type Client struct {
+	baseURL         string
 	packageName     string
 	subscriptionID  string
 	basePlanMonthly string
@@ -97,11 +101,15 @@ type Client struct {
 // opt-in, and a malformed key must not crash startup.
 func New(cfg Config) *Client {
 	c := &Client{
+		baseURL:         apiBaseURL,
 		packageName:     cfg.PackageName,
 		subscriptionID:  cfg.SubscriptionID,
 		basePlanMonthly: cfg.BasePlanMonthly,
 		basePlanYearly:  cfg.BasePlanYearly,
 		http:            &http.Client{Timeout: 15 * time.Second},
+	}
+	if cfg.APIBaseURL != "" {
+		c.baseURL = cfg.APIBaseURL
 	}
 	if cfg.ServiceAccountJSON == "" || cfg.PackageName == "" {
 		return c
@@ -215,7 +223,7 @@ func (c *Client) GetSubscription(ctx context.Context, purchaseToken string) (*Su
 
 	path := fmt.Sprintf(
 		"%s/androidpublisher/v3/applications/%s/purchases/subscriptionsv2/tokens/%s",
-		apiBaseURL, url.PathEscape(c.packageName), url.PathEscape(purchaseToken),
+		c.baseURL, url.PathEscape(c.packageName), url.PathEscape(purchaseToken),
 	)
 
 	var raw subscriptionPurchaseV2
@@ -357,7 +365,7 @@ func (c *Client) GetProduct(ctx context.Context, productID, purchaseToken string
 
 	path := fmt.Sprintf(
 		"%s/androidpublisher/v3/applications/%s/purchases/products/%s/tokens/%s",
-		apiBaseURL, url.PathEscape(c.packageName), url.PathEscape(productID), url.PathEscape(purchaseToken),
+		c.baseURL, url.PathEscape(c.packageName), url.PathEscape(productID), url.PathEscape(purchaseToken),
 	)
 	var raw productPurchaseV1
 	if err := c.get(ctx, path, &raw); err != nil {
