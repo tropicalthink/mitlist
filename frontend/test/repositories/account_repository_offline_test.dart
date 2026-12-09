@@ -23,13 +23,17 @@ class _NotificationService implements NotificationService {
   final read = <String>[];
   final deleted = <String>[];
   int readAll = 0;
+  final readAllBefore = <DateTime?>[];
   final prefs = <Map<String, dynamic>>[];
 
   @override
   Future<void> markAsRead(String id) async => read.add(id);
 
   @override
-  Future<void> markAllAsRead() async => readAll++;
+  Future<void> markAllAsRead({DateTime? before}) async {
+    readAll++;
+    readAllBefore.add(before);
+  }
 
   @override
   Future<void> deleteNotification(String id) async => deleted.add(id);
@@ -157,6 +161,20 @@ void main() {
       ]);
       expect(items.every((n) => n.isRead), isTrue);
       expect(await repo.unreadCountWithPending(5), 0);
+    });
+
+    test('the drain sends a read-all with the moment it was tapped',
+        () async {
+      final tapped = DateTime.now().toUtc();
+      await repo.markAllNotificationsRead();
+
+      await repo.drainOutboxOnce();
+
+      expect(notifications.readAll, 1);
+      final before = notifications.readAllBefore.single;
+      expect(before, isNotNull,
+          reason: 'what arrives before the queued read-all is sent stays unread');
+      expect(before!.difference(tapped).inSeconds.abs(), lessThan(5));
     });
 
     test('the drain sends each inbox write once', () async {
