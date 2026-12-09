@@ -27,7 +27,9 @@ func NewWeeklySummaryRepository(pool *pgxpool.Pool) *WeeklySummaryRepository {
 // opened it (the exact totals can still differ, because the digest's window is
 // fixed at job time while the screen's rolls with the request).
 //
-// $1 group, $2 window start (inclusive), $3 window end (exclusive).
+// $1 group, $2 window start (inclusive), $3 window end (exclusive). Every
+// source is read through an index on its household and time, so the cost
+// follows the household's activity in the window.
 //
 // Note on recipes: they are user-scoped, not group-scoped (see migration
 // 000001), so a recipe is attributed to every household its author belongs to.
@@ -37,8 +39,8 @@ func NewWeeklySummaryRepository(pool *pgxpool.Pool) *WeeklySummaryRepository {
 const weeklyEventsCTE = `
 	WITH events AS (
 		SELECT 'lists' AS category, li.created_at AS at, li.added_by AS user_id
-		FROM list_items li
-		JOIN lists l ON l.id = li.list_id
+		FROM lists l
+		JOIN list_items li ON li.list_id = l.id
 		WHERE l.group_id = $1 AND li.created_at >= $2 AND li.created_at < $3
 		UNION ALL
 		SELECT 'expenses', e.created_at, e.payer_id
@@ -47,9 +49,7 @@ const weeklyEventsCTE = `
 		UNION ALL
 		SELECT 'chores', cc.completed_at, cc.completed_by
 		FROM chore_completions cc
-		JOIN chore_assignments ca ON ca.id = cc.assignment_id
-		JOIN chores ch ON ch.id = ca.chore_id
-		WHERE ch.group_id = $1 AND cc.completed_at >= $2 AND cc.completed_at < $3
+		WHERE cc.group_id = $1 AND cc.completed_at >= $2 AND cc.completed_at < $3
 		UNION ALL
 		SELECT 'meals', mp.created_at, mp.cook_user_id
 		FROM meal_plans mp
@@ -61,119 +61,58 @@ const weeklyEventsCTE = `
 		WHERE gm.group_id = $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at) AND rcp.created_at >= $2 AND rcp.created_at < $3
 	)`
 
-// CountByCategory returns per-category counts for the current week
-// [currentStart, end) and the preceding week [start, currentStart), along with
-// the requesting user's own share of each.
+// CountWeeklyEvents reads the household's activity in [start, end) once and
+// returns it counted by category, week, day and actor, plus the number of
+// current members. currentStart splits the previous week from the current
+// one; days are the client's calendar days (offsetMinutes is a fixed UTC
+// offset) and are set for the current week only.
 //
-// Categories with no activity in either week are absent from the result; the
-// service fills them in so the client always receives the full set.
-func (r *WeeklySummaryRepository) CountByCategory(
-	ctx context.Context, groupID, userID uuid.UUID, start, currentStart, end time.Time,
-) ([]models.WeeklyCategoryCount, error) {
+// The day is computed from the timestamp AT TIME ZONE 'UTC' first:
+// date_trunc/::date on a bare TIMESTAMPTZ would bucket in the Postgres
+// session's TimeZone, so a self-hosted instance with a non-UTC server default
+// would shift days regardless of tz_offset.
+func (r *WeeklySummaryRepository) CountWeeklyEvents(
+	ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, offsetMinutes int,
+) (buckets []models.WeeklyEventBucket, memberCount int, err error) {
 	query := weeklyEventsCTE + `
-		SELECT category,
-			COUNT(*) FILTER (WHERE at >= $4)                    AS current_count,
-			COUNT(*) FILTER (WHERE at <  $4)                    AS previous_count,
-			COUNT(*) FILTER (WHERE at >= $4 AND user_id = $5)   AS current_mine
-		FROM events
-		GROUP BY category
+		SELECT m.members, b.category, b.current, b.day, b.user_id, b.n
+		FROM (SELECT COUNT(*) AS members FROM group_memberships WHERE group_id = $1 AND left_at IS NULL) m
+		LEFT JOIN (
+			SELECT category,
+				at >= $4 AS current,
+				CASE WHEN at >= $4 THEN ((at AT TIME ZONE 'UTC') + make_interval(mins => $5))::date END AS day,
+				user_id,
+				COUNT(*) AS n
+			FROM events
+			GROUP BY 1, 2, 3, 4
+		) b ON true
 	`
-	rows, err := r.pool.Query(ctx, query, groupID, start, end, currentStart, userID)
+	rows, err := r.pool.Query(ctx, query, groupID, start, end, currentStart, offsetMinutes)
 	if err != nil {
-		return nil, fmt.Errorf("query weekly categories: %w", err)
+		return nil, 0, fmt.Errorf("query weekly events: %w", err)
 	}
 	defer rows.Close()
 
-	var out []models.WeeklyCategoryCount
 	for rows.Next() {
-		var c models.WeeklyCategoryCount
-		if err := rows.Scan(&c.Category, &c.Count, &c.Previous, &c.Mine); err != nil {
-			return nil, fmt.Errorf("scan weekly category: %w", err)
+		var category *string
+		var current *bool
+		var day *time.Time
+		var userID *uuid.UUID
+		var n *int
+		if err := rows.Scan(&memberCount, &category, &current, &day, &userID, &n); err != nil {
+			return nil, 0, fmt.Errorf("scan weekly events: %w", err)
 		}
-		out = append(out, c)
+		if category == nil {
+			continue // no activity in either week
+		}
+		b := models.WeeklyEventBucket{Category: *category, Current: *current, UserID: userID, Count: *n}
+		if day != nil {
+			b.Day = *day
+		}
+		buckets = append(buckets, b)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("weekly category rows: %w", err)
+		return nil, 0, fmt.Errorf("weekly event rows: %w", err)
 	}
-	return out, nil
-}
-
-// CountMine returns the requesting user's own totals for the current and
-// previous week. Kept separate from CountByCategory because meal plans carry a
-// nullable cook_user_id: an unassigned meal has no actor, so per-category
-// "mine" sums do not necessarily reconcile with a household total.
-func (r *WeeklySummaryRepository) CountMine(
-	ctx context.Context, groupID, userID uuid.UUID, start, currentStart, end time.Time,
-) (current int, previous int, err error) {
-	query := weeklyEventsCTE + `
-		SELECT
-			COUNT(*) FILTER (WHERE at >= $4 AND user_id = $5),
-			COUNT(*) FILTER (WHERE at <  $4 AND user_id = $5)
-		FROM events
-	`
-	err = r.pool.QueryRow(ctx, query, groupID, start, end, currentStart, userID).
-		Scan(&current, &previous)
-	if err != nil {
-		return 0, 0, fmt.Errorf("query weekly own totals: %w", err)
-	}
-	return current, previous, nil
-}
-
-// CountByDay returns one row per day that had activity in [currentStart, end),
-// bucketed against the caller's own clock so the sparkline lines up with the
-// household's calendar rather than UTC. The service pads missing days.
-//
-// offsetMinutes is a fixed UTC offset rather than an IANA zone: the app has no
-// timezone database and `DateTime.timeZoneOffset` is the only zone information
-// available to it without a new dependency. The cost is that a DST transition
-// inside the reported week shifts one day boundary by an hour, which is not
-// worth a tzdata dependency to avoid on a seven-bar sparkline.
-func (r *WeeklySummaryRepository) CountByDay(
-	ctx context.Context, groupID uuid.UUID, currentStart, end time.Time, offsetMinutes int,
-) ([]models.WeeklyDayCount, error) {
-	// AT TIME ZONE 'UTC' first: date_trunc/::date on a bare TIMESTAMPTZ would
-	// bucket in the Postgres session's TimeZone, so a self-hosted instance
-	// with a non-UTC server default would shift days regardless of tz_offset.
-	query := weeklyEventsCTE + `
-		SELECT ((at AT TIME ZONE 'UTC') + make_interval(mins => $4))::date AS day, COUNT(*)
-		FROM events
-		GROUP BY day
-		ORDER BY day
-	`
-	rows, err := r.pool.Query(ctx, query, groupID, currentStart, end, offsetMinutes)
-	if err != nil {
-		return nil, fmt.Errorf("query weekly days: %w", err)
-	}
-	defer rows.Close()
-
-	var out []models.WeeklyDayCount
-	for rows.Next() {
-		var d models.WeeklyDayCount
-		if err := rows.Scan(&d.Date, &d.Count); err != nil {
-			return nil, fmt.Errorf("scan weekly day: %w", err)
-		}
-		out = append(out, d)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("weekly day rows: %w", err)
-	}
-	return out, nil
-}
-
-// CountActiveMembers returns how many distinct members are attributed with at
-// least one activity in [currentStart, end), and the household size. Rows with
-// a NULL actor (an unassigned meal plan) are excluded from the active count.
-func (r *WeeklySummaryRepository) CountActiveMembers(
-	ctx context.Context, groupID uuid.UUID, currentStart, end time.Time,
-) (active int, total int, err error) {
-	query := weeklyEventsCTE + `
-		SELECT
-			(SELECT COUNT(DISTINCT user_id) FROM events WHERE user_id IS NOT NULL),
-			(SELECT COUNT(*) FROM group_memberships WHERE group_id = $1 AND left_at IS NULL)
-	`
-	err = r.pool.QueryRow(ctx, query, groupID, currentStart, end).Scan(&active, &total)
-	if err != nil {
-		return 0, 0, fmt.Errorf("query weekly active members: %w", err)
-	}
-	return active, total, nil
+	return buckets, memberCount, nil
 }

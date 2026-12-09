@@ -11,10 +11,7 @@ import (
 
 // WeeklySummaryRepo is the repository surface the weekly summary needs.
 type WeeklySummaryRepo interface {
-	CountByCategory(ctx context.Context, groupID, userID uuid.UUID, start, currentStart, end time.Time) ([]models.WeeklyCategoryCount, error)
-	CountMine(ctx context.Context, groupID, userID uuid.UUID, start, currentStart, end time.Time) (int, int, error)
-	CountByDay(ctx context.Context, groupID uuid.UUID, currentStart, end time.Time, offsetMinutes int) ([]models.WeeklyDayCount, error)
-	CountActiveMembers(ctx context.Context, groupID uuid.UUID, currentStart, end time.Time) (int, int, error)
+	CountWeeklyEvents(ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, offsetMinutes int) ([]models.WeeklyEventBucket, int, error)
 }
 
 // WeeklySummaryService builds the household's week-over-week activity summary.
@@ -50,34 +47,56 @@ func (s *WeeklySummaryService) GetWeeklySummary(
 	currentStart := end.Add(-weekWindow)
 	start := currentStart.Add(-weekWindow)
 
-	categories, err := s.repo.CountByCategory(ctx, groupID, user.ID, start, currentStart, end)
-	if err != nil {
-		return nil, err
-	}
-	mine, minePrevious, err := s.repo.CountMine(ctx, groupID, user.ID, start, currentStart, end)
-	if err != nil {
-		return nil, err
-	}
-	days, err := s.repo.CountByDay(ctx, groupID, currentStart, end, offsetMinutes)
-	if err != nil {
-		return nil, err
-	}
-	activeMembers, memberCount, err := s.repo.CountActiveMembers(ctx, groupID, currentStart, end)
+	buckets, memberCount, err := s.repo.CountWeeklyEvents(ctx, groupID, start, currentStart, end, offsetMinutes)
 	if err != nil {
 		return nil, err
 	}
 
+	// Meal plans carry a nullable cook_user_id: an unassigned meal has no
+	// actor, so it counts toward its category but not toward anyone's "mine"
+	// or the active members.
 	summary := &models.WeeklySummary{
-		GroupID:       groupID.String(),
-		PeriodStart:   currentStart,
-		PeriodEnd:     end,
-		Mine:          mine,
-		MinePrevious:  minePrevious,
-		Categories:    orderCategories(categories),
-		Days:          padDays(days, end, offsetMinutes),
-		ActiveMembers: activeMembers,
-		MemberCount:   memberCount,
+		GroupID:     groupID.String(),
+		PeriodStart: currentStart,
+		PeriodEnd:   end,
+		MemberCount: memberCount,
 	}
+	byCategory := make(map[string]models.WeeklyCategoryCount)
+	byDay := make(map[time.Time]int)
+	active := make(map[uuid.UUID]struct{})
+	for _, b := range buckets {
+		c := byCategory[b.Category]
+		c.Category = b.Category
+		mine := b.UserID != nil && *b.UserID == user.ID
+		if b.Current {
+			c.Count += b.Count
+			byDay[b.Day] += b.Count
+			if mine {
+				c.Mine += b.Count
+				summary.Mine += b.Count
+			}
+			if b.UserID != nil {
+				active[*b.UserID] = struct{}{}
+			}
+		} else {
+			c.Previous += b.Count
+			if mine {
+				summary.MinePrevious += b.Count
+			}
+		}
+		byCategory[b.Category] = c
+	}
+	categories := make([]models.WeeklyCategoryCount, 0, len(byCategory))
+	for _, c := range byCategory {
+		categories = append(categories, c)
+	}
+	days := make([]models.WeeklyDayCount, 0, len(byDay))
+	for day, n := range byDay {
+		days = append(days, models.WeeklyDayCount{Date: day, Count: n})
+	}
+	summary.Categories = orderCategories(categories)
+	summary.Days = padDays(days, end, offsetMinutes)
+	summary.ActiveMembers = len(active)
 	for _, c := range summary.Categories {
 		summary.Total += c.Count
 		summary.Previous += c.Previous

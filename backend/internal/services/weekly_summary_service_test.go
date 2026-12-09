@@ -11,33 +11,16 @@ import (
 )
 
 type fakeWeeklyRepo struct {
-	categories []models.WeeklyCategoryCount
-	mine       int
-	minePrev   int
-	days       []models.WeeklyDayCount
-	active     int
-	members    int
+	buckets []models.WeeklyEventBucket
+	members int
 
 	gotStart, gotCurrentStart, gotEnd time.Time
 	gotOffsetMinutes                  int
 }
 
-func (f *fakeWeeklyRepo) CountByCategory(_ context.Context, _, _ uuid.UUID, start, currentStart, end time.Time) ([]models.WeeklyCategoryCount, error) {
-	f.gotStart, f.gotCurrentStart, f.gotEnd = start, currentStart, end
-	return f.categories, nil
-}
-
-func (f *fakeWeeklyRepo) CountMine(_ context.Context, _, _ uuid.UUID, _, _, _ time.Time) (int, int, error) {
-	return f.mine, f.minePrev, nil
-}
-
-func (f *fakeWeeklyRepo) CountByDay(_ context.Context, _ uuid.UUID, _, _ time.Time, offsetMinutes int) ([]models.WeeklyDayCount, error) {
-	f.gotOffsetMinutes = offsetMinutes
-	return f.days, nil
-}
-
-func (f *fakeWeeklyRepo) CountActiveMembers(_ context.Context, _ uuid.UUID, _, _ time.Time) (int, int, error) {
-	return f.active, f.members, nil
+func (f *fakeWeeklyRepo) CountWeeklyEvents(_ context.Context, _ uuid.UUID, start, currentStart, end time.Time, offsetMinutes int) ([]models.WeeklyEventBucket, int, error) {
+	f.gotStart, f.gotCurrentStart, f.gotEnd, f.gotOffsetMinutes = start, currentStart, end, offsetMinutes
+	return f.buckets, f.members, nil
 }
 
 type fakeMemberChecker struct{ member bool }
@@ -64,17 +47,23 @@ func newTestService(repo WeeklySummaryRepo) *WeeklySummaryService {
 }
 
 func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
+	me, sam := uuid.New(), uuid.New()
+	day := time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC)
 	repo := &fakeWeeklyRepo{
 		// Deliberately partial and out of order: only two of five categories,
 		// reversed relative to the display order.
-		categories: []models.WeeklyCategoryCount{
-			{Category: models.WeeklyCategoryChores, Count: 11, Previous: 5, Mine: 4},
-			{Category: models.WeeklyCategoryLists, Count: 21, Previous: 17, Mine: 8},
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &me, Count: 4},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &sam, Count: 7},
+			{Category: models.WeeklyCategoryChores, UserID: &sam, Count: 5},
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &me, Count: 8},
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &sam, Count: 13},
+			{Category: models.WeeklyCategoryLists, UserID: &me, Count: 17},
 		},
 	}
 	svc := newTestService(repo)
 
-	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), 0)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -97,6 +86,15 @@ func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
 	if got.Delta() != 10 {
 		t.Errorf("delta: want 10, got %d", got.Delta())
 	}
+	want := map[string]models.WeeklyCategoryCount{
+		models.WeeklyCategoryChores: {Category: models.WeeklyCategoryChores, Count: 11, Previous: 5, Mine: 4},
+		models.WeeklyCategoryLists:  {Category: models.WeeklyCategoryLists, Count: 21, Previous: 17, Mine: 8},
+	}
+	for _, c := range got.Categories {
+		if w, ok := want[c.Category]; ok && c != w {
+			t.Errorf("%s: want %+v, got %+v", c.Category, w, c)
+		}
+	}
 	// An absent category is zero, not missing.
 	for _, c := range got.Categories {
 		if c.Category == models.WeeklyCategoryMeals && (c.Count != 0 || c.Previous != 0) {
@@ -108,9 +106,12 @@ func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
 func TestWeeklySummary_PadsSevenDaysIncludingQuietOnes(t *testing.T) {
 	// Only two of the seven days saw activity.
 	repo := &fakeWeeklyRepo{
-		days: []models.WeeklyDayCount{
-			{Date: time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), Count: 3},
-			{Date: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 9},
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryLists, Current: true, Day: time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), Count: 3},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 4},
+			{Category: models.WeeklyCategoryMeals, Current: true, Day: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 5},
+			// The week before is not charted.
+			{Category: models.WeeklyCategoryMeals, Count: 6},
 		},
 	}
 	svc := newTestService(repo)
@@ -163,6 +164,37 @@ func TestWeeklySummary_WindowsAreAdjacentSevenDaySpans(t *testing.T) {
 	}
 	if repo.gotOffsetMinutes != 0 {
 		t.Errorf("offset: want 0, got %d", repo.gotOffsetMinutes)
+	}
+}
+
+// "Mine" counts only the reader's own events; an unassigned meal counts toward
+// the household but toward nobody, and is not an active member.
+func TestWeeklySummary_CountsMineAndActiveMembers(t *testing.T) {
+	me, sam, gone := uuid.New(), uuid.New(), uuid.New()
+	day := time.Date(2026, 8, 24, 0, 0, 0, 0, time.UTC)
+	repo := &fakeWeeklyRepo{
+		members: 4,
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &me, Count: 2},
+			{Category: models.WeeklyCategoryExpenses, Current: true, Day: day, UserID: &me, Count: 1},
+			{Category: models.WeeklyCategoryMeals, Current: true, Day: day, Count: 3},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &sam, Count: 4},
+			{Category: models.WeeklyCategoryLists, UserID: &me, Count: 6},
+			{Category: models.WeeklyCategoryLists, UserID: &gone, Count: 9},
+		},
+	}
+	got, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), 0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Mine != 3 || got.MinePrevious != 6 {
+		t.Errorf("mine: want 3 now and 6 before, got %d and %d", got.Mine, got.MinePrevious)
+	}
+	if got.Total != 10 || got.Previous != 15 {
+		t.Errorf("totals: want 10 now and 15 before, got %d and %d", got.Total, got.Previous)
+	}
+	if got.ActiveMembers != 2 || got.MemberCount != 4 {
+		t.Errorf("members: want 2 of 4 active, got %d of %d", got.ActiveMembers, got.MemberCount)
 	}
 }
 
