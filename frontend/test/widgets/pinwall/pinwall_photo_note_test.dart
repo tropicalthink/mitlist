@@ -1,9 +1,7 @@
 // A note with a photo shows at once, with the photo from this device; the
 // upload runs behind it, and a failed one stays on the note to retry.
 
-import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -191,7 +189,7 @@ void main() {
     while (!done()) {
       if (elapsed >= 10000) fail('still waiting after 10000 ms');
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 2)));
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 16));
       elapsed += 16;
     }

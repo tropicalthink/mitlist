@@ -1,7 +1,6 @@
 // A receipt save closes the sheet after the local write; the receipt goes up
 // in the background with its progress, and a failure, on the expense's row.
 
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -182,8 +181,8 @@ void main() {
     updatedAt: DateTime.utc(2026, 1, 1),
   );
 
-  /// The Money timeline with the saved expense on it (under its server id,
-  /// as the list shows it once its create synced), and the receipt sheet
+  /// The Money timeline with the saved expense on it (under its temp id,
+  /// as the list shows it until its create syncs), and the receipt sheet
   /// pushed over it.
   Future<void> openReceiptSheet(
     WidgetTester tester, {
@@ -195,7 +194,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final expense = ExpenseDisplay(
-      id: _serverId,
+      id: _localId,
       description: 'Weekly shop',
       amount: 12,
       baseAmount: 12,
