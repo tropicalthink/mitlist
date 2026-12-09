@@ -177,3 +177,45 @@ func TestTemplate_ListChoreTemplates(t *testing.T) {
 	parseJSONResponse(t, rec, &resp)
 	assert.Len(t, resp, 1)
 }
+
+// The app renames a chore template with a PATCH that carries only the name;
+// everything else about the template stays as it was.
+func TestTemplate_PatchChoreTemplateChangesOnlyWhatItSends(t *testing.T) {
+	clearTables(t)
+	router, _ := newTemplateRouter(t)
+	user := createTestUser(t, "patchtpl@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "G", CreatedBy: user.ID}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+
+	rec := execRequest(t, router, "POST", "/api/v1/chore-templates", map[string]any{
+		"group_id":        group.ID.String(),
+		"name":            "Bins",
+		"rotation_type":   "round_robin",
+		"frequency":       "weekly",
+		"period_interval": 2,
+		"period_config":   []string{"mon"},
+		"rollover":        true,
+		"assignment_type": "fixed",
+		"category":        "kitchen",
+	}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var created models.ChoreTemplate
+	parseJSONResponse(t, rec, &created)
+
+	rec = execRequest(t, router, "PATCH", "/api/v1/chore-templates/"+created.ID.String(), map[string]any{"name": "Bins (front)"}, token)
+	requireStatus(t, rec, http.StatusOK)
+
+	stored, err := newTestTemplateRepo().GetChoreTemplateByID(context.Background(), created.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "Bins (front)", stored.Name)
+	assert.Equal(t, "round_robin", stored.RotationType)
+	assert.Equal(t, "weekly", stored.Frequency)
+	assert.Equal(t, 2, stored.PeriodInterval)
+	assert.Equal(t, []string{"mon"}, stored.PeriodConfig)
+	assert.True(t, stored.Rollover)
+	assert.Equal(t, "fixed", stored.AssignmentType)
+	require.NotNil(t, stored.Category)
+	assert.Equal(t, "kitchen", *stored.Category)
+}
