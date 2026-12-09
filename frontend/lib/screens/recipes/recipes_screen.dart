@@ -25,6 +25,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/attachment_image.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -101,7 +102,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   String _searchQuery = '';
-  Timer? _searchTimer;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   _FilterOption _filter = _FilterOption.all;
@@ -141,7 +141,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _searchTimer?.cancel();
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -197,18 +196,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     if (mounted) ref.invalidate(weekMealPlansSummaryProvider(groupId));
   }
 
+  // The filter runs over the loaded recipes in memory, so it follows each
+  // keystroke with no wait.
   void _onSearchChanged(String value) {
-    _searchTimer?.cancel();
-    // An emptied field (typically the clear button) should restore the full
-    // list immediately; the debounce is only worth it while typing.
-    if (value.trim().isEmpty) {
-      setState(() => _searchQuery = '');
-      return;
-    }
-    _searchTimer = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted) return;
-      setState(() => _searchQuery = value);
-    });
+    setState(() => _searchQuery = value.trim().isEmpty ? '' : value);
   }
 
   List<_Recipe> get _filteredRecipes {
@@ -490,7 +481,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   void _resetFilters() {
     FocusScope.of(context).unfocus();
-    _searchTimer?.cancel();
     final hadTags = _selectedTags.isNotEmpty;
     setState(() {
       _filter = _FilterOption.all;
@@ -1193,8 +1183,9 @@ class _RecipeCard extends StatelessWidget {
 
     return Semantics(
       label: l10n.recipeImageSemantics(recipe.title),
-      child: Image.network(
-        recipe.imageUrl!,
+      child: AttachmentImage(
+        cacheKey: recipe.imageUrl!,
+        url: recipe.imageUrl!,
         width: MitlistSpacing.space20,
         height: MitlistSpacing.space20,
         fit: BoxFit.cover,
@@ -1202,14 +1193,11 @@ class _RecipeCard extends StatelessWidget {
                 MediaQuery.devicePixelRatioOf(context) *
                 1.5)
             .round(),
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(
-            width: MitlistSpacing.space20,
-            height: MitlistSpacing.space20,
-            color: colorScheme.surfaceContainerHighest,
-          );
-        },
+        placeholder: Container(
+          width: MitlistSpacing.space20,
+          height: MitlistSpacing.space20,
+          color: colorScheme.surfaceContainerHighest,
+        ),
         errorBuilder: (context, error, stackTrace) {
           return Container(
             width: MitlistSpacing.space20,

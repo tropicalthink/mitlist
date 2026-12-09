@@ -311,7 +311,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       }
       // A sync can touch several households at once; refetch once.
       _liveDebounce?.cancel();
-      _liveDebounce = Timer(const Duration(milliseconds: 400), () {
+      _liveDebounce = Timer(const Duration(milliseconds: 100), () {
         if (!mounted) return;
         // Drop what the cache knows about shared calendars first, so a
         // refetch that fails (offline) cannot fall back to stale events.
