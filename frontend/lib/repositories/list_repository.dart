@@ -426,10 +426,11 @@ class ListRepository {
     if (isLocalListId(listId)) {
       return (await _db.getItemsByListOnce(listId)).length;
     }
+    final before = await _pendingListWrites(listId);
     final remote = await ResponseCacheInterceptor.liveOnly(
         () => _remote.listItems(listId, limit: limit, offset: offset));
     if (offset == 0) {
-      await _reconcileListItems(listId, remote);
+      await _reconcileListItems(listId, remote, before: before);
       if (remote.length < limit) _itemsFetched.add(listId);
     } else {
       await _db.upsertListItemsRows(remote.map(_toListItemsRow));
@@ -472,6 +473,7 @@ class ListRepository {
     listId = resolveListId(listId);
     // Created offline and not synced yet: there is nothing to fetch.
     if (isLocalListId(listId)) return;
+    final before = await _pendingListWrites(listId);
     final results = await ResponseCacheInterceptor.liveOnly(
       () => Future.wait<Object>([
         _remote.getList(listId),
@@ -481,40 +483,18 @@ class ListRepository {
     final list = results[0] as ItemList;
     final items = results[1] as List<ListItem>;
     await _db.upsertListsRows(await _mergePendingListChanges([list]));
-    await _reconcileListItems(listId, items);
+    await _reconcileListItems(listId, items, before: before);
     await _patchListPreviewFromLocalItems(listId);
   }
 
-  /// Reconciles local items for [listId] with the server's current
-  /// [serverItems] without ever wiping the table first: server rows are
-  /// upserted immediately (so the watch stream never emits an empty gap), then
-  /// only local rows the server no longer has AND that aren't still pending in
-  /// the outbox are removed. A row created (or edited) locally moments ago and
-  /// not yet synced therefore survives a concurrent refresh untouched instead
-  /// of vanishing for the round trip and being restored after the fact.
-  Future<void> _reconcileListItems(
-    String listId,
-    List<ListItem> serverItems,
-  ) async {
-    // Canonical slugs are an on-device enrichment and are intentionally not
-    // sent to the list API unless they happen to be API UUIDs. Preserve that
-    // enrichment when an ordinary server refresh returns the same row without
-    // a canonical id.
-    final beforeRefresh = await _db.getItemsByListOnce(listId);
-    final localCanonicalById = {
-      for (final row in beforeRefresh)
-        if (row.canonicalItemId != null) row.id: row.canonicalItemId!,
-    };
-    final enrichedServerItems = serverItems
-        .map((item) => item.canonicalItemId != null
-            ? item
-            : _withCanonicalItemId(item, localCanonicalById[item.id]))
-        .toList(growable: false);
-    final pendingIds = await _db.getPendingListItemIds();
+  /// What the outbox still holds for [listId]'s items: the items with an op
+  /// queued, and the queued whole-list clears and reorders. Taken before a
+  /// refresh's GET and again after it (see [_reconcileListItems]).
+  Future<_PendingListWrites> _pendingListWrites(String listId) async {
+    final itemIds = await _db.getPendingListItemIds();
     // A queued clear or reorder of the whole list is not tied to any one item,
     // so the server copy (or, offline, the cached copy of it) still shows the
-    // rows the clear removed and the order before the reorder. Hold both back
-    // until the op has synced, or a refresh would undo them on screen.
+    // rows the clear removed and the order before the reorder.
     final listOps = await (_db.select(_db.outboxOps)
           ..where((t) =>
               t.entityType.equals('list') &
@@ -533,6 +513,58 @@ class ListRepository {
         clearsAll = true;
       }
     }
+    return (
+      itemIds: itemIds,
+      clearsAll: clearsAll,
+      clearsChecked: clearsChecked,
+      reorders: reorders,
+    );
+  }
+
+  /// Reconciles local items for [listId] with the server's current
+  /// [serverItems] without ever wiping the table first: server rows are
+  /// upserted immediately (so the watch stream never emits an empty gap), then
+  /// only local rows the server no longer has AND that aren't still pending in
+  /// the outbox are removed. A row created (or edited) locally moments ago and
+  /// not yet synced therefore survives a concurrent refresh untouched instead
+  /// of vanishing for the round trip and being restored after the fact.
+  ///
+  /// [before] is what was pending when the GET behind [serverItems] went out.
+  /// A write that synced while it was in flight is no longer queued, but the
+  /// answer can predate it: it counts as pending here too (an item created
+  /// meanwhile under its server id), or the refresh would drop the new item,
+  /// bring back a deleted or cleared one, or put back the old value of an
+  /// edit, with nothing left to correct it (the app skips its own echoes).
+  Future<void> _reconcileListItems(
+    String listId,
+    List<ListItem> serverItems, {
+    required _PendingListWrites before,
+  }) async {
+    // Canonical slugs are an on-device enrichment and are intentionally not
+    // sent to the list API unless they happen to be API UUIDs. Preserve that
+    // enrichment when an ordinary server refresh returns the same row without
+    // a canonical id.
+    final beforeRefresh = await _db.getItemsByListOnce(listId);
+    final localCanonicalById = {
+      for (final row in beforeRefresh)
+        if (row.canonicalItemId != null) row.id: row.canonicalItemId!,
+    };
+    final enrichedServerItems = serverItems
+        .map((item) => item.canonicalItemId != null
+            ? item
+            : _withCanonicalItemId(item, localCanonicalById[item.id]))
+        .toList(growable: false);
+    final now = await _pendingListWrites(listId);
+    final pendingIds = {
+      ...now.itemIds,
+      for (final id in before.itemIds) ...[id, resolveItemId(id)],
+    };
+    // Hold the rows a queued clear removed, and the order a queued reorder
+    // set, back until the op has synced, or a refresh would undo them on
+    // screen.
+    final clearsAll = before.clearsAll || now.clearsAll;
+    final clearsChecked = before.clearsChecked || now.clearsChecked;
+    final reorders = before.reorders || now.reorders;
     final localPositions = {
       if (reorders)
         for (final row in beforeRefresh) row.id: row.position,
@@ -1660,6 +1692,9 @@ class ListRepository {
         .where((id) => !isLocalListId(id))
         .toList(growable: false);
     if (serverIds.isEmpty) return;
+    final before = {
+      for (final listId in serverIds) listId: await _pendingListWrites(listId),
+    };
     final result = await ResponseCacheInterceptor.liveOnly(
         () => _remote.getShoppingTrip(serverIds, groupId: groupId));
     final rawLists = result['lists'];
@@ -1674,7 +1709,7 @@ class ListRepository {
               .map((e) => ListItem.fromJson(e.cast<String, dynamic>()))
               .toList()
           : <ListItem>[];
-      await _reconcileListItems(listId, items);
+      await _reconcileListItems(listId, items, before: before[listId]!);
       _itemsFetched.add(listId);
       await _patchListPreviewFromLocalItems(listId);
     }
@@ -3376,3 +3411,11 @@ class _PurchaseSignalRecord {
       linkedCanonicalId != null ||
       mintedCanonicalId != null;
 }
+
+/// See [ListRepository._pendingListWrites].
+typedef _PendingListWrites = ({
+  Set<String> itemIds,
+  bool clearsAll,
+  bool clearsChecked,
+  bool reorders,
+});
