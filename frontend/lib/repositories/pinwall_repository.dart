@@ -552,7 +552,7 @@ class PinwallRepository {
             // Edits are last-write-wins; a 409 means an idempotency-key clash,
             // not a conflict to resolve. Drop the op and let refresh/SSE
             // reconcile rather than dead-lettering it.
-            if (e.response?.statusCode != 409) rethrow;
+            if (!await _settledByServer(e, payload)) rethrow;
           }
           await _db.deleteOutboxOp(op.id);
         },
@@ -574,12 +574,30 @@ class PinwallRepository {
             // which the server answers with a bare 409 on the next move.
             // Position is last-write-wins, so drop the move instead of
             // dead-lettering it and let refresh/SSE reconcile.
-            if (e.response?.statusCode != 409) rethrow;
+            if (!await _settledByServer(e, payload)) rethrow;
           }
           await _db.deleteOutboxOp(op.id);
         },
       },
     );
+  }
+
+  /// Whether a refused edit or move needs no retry: a 409 is an
+  /// idempotency-key clash on a last-write-wins write, and a 404 means a
+  /// housemate deleted the note meanwhile, so it leaves this board too.
+  Future<bool> _settledByServer(
+    DioException e,
+    Map<String, dynamic> payload,
+  ) async {
+    switch (e.response?.statusCode) {
+      case 409:
+        return true;
+      case 404:
+        await _removeCachedPost(
+            payload['groupId'] as String, payload['postId'] as String);
+        return true;
+    }
+    return false;
   }
 
   /// Bookkeeping once the server accepted a queued create: ops still queued
