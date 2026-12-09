@@ -296,6 +296,7 @@ func main() {
 			listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
 			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
 			listHandler.RegisterRoutes(r)
+			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)
 
 			// Templates

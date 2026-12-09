@@ -99,16 +99,17 @@ func (s *ListService) queueListItemNotification(ctx context.Context, list *model
 	s.broadcastListPush(ctx, list, actorID, actorName, itemName, list.Name+" updated", actorName+" added "+itemName+" to "+list.Name)
 }
 
-// publishItem emits an SSE event for a list item mutation.
-func (s *ListService) publishItem(eventType string, groupID uuid.UUID, item *models.ListItem) {
-	publishDomainEvent(s.hub, eventType, groupID, map[string]string{
+// publishItem emits an SSE event for a list item mutation made in ctx.
+func (s *ListService) publishItem(ctx context.Context, eventType string, groupID uuid.UUID, item *models.ListItem) {
+	publishDomainEventFrom(ctx, s.hub, eventType, groupID, map[string]string{
 		"list_id": item.ListID.String(), "item_id": item.ID.String(),
 	})
 }
 
-// publishListEvent emits an SSE event for a list-level mutation (e.g. items cleared).
-func (s *ListService) publishListEvent(eventType string, groupID, listID uuid.UUID) {
-	publishDomainEvent(s.hub, eventType, groupID, map[string]string{"list_id": listID.String()})
+// publishListEvent emits an SSE event for a list-level mutation made in ctx
+// (e.g. items cleared).
+func (s *ListService) publishListEvent(ctx context.Context, eventType string, groupID, listID uuid.UUID) {
+	publishDomainEventFrom(ctx, s.hub, eventType, groupID, map[string]string{"list_id": listID.String()})
 }
 
 func (s *ListService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
@@ -142,7 +143,7 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
 		return err
 	}
-	s.publishListEvent("list:created", list.GroupID, list.ID)
+	s.publishListEvent(ctx, "list:created", list.GroupID, list.ID)
 	return nil
 }
 
@@ -223,7 +224,7 @@ func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID 
 	if err := s.listRepo.UpdateList(ctx, list); err != nil {
 		return nil, fmt.Errorf("failed to update list: %w", err)
 	}
-	s.publishListEvent("list:updated", list.GroupID, list.ID)
+	s.publishListEvent(ctx, "list:updated", list.GroupID, list.ID)
 	return list, nil
 }
 
@@ -255,7 +256,7 @@ func (s *ListService) SetListReminder(ctx context.Context, user *models.User, li
 	}
 	list.RemindAt = remindAt
 	list.ReminderSentAt = nil
-	s.publishListEvent("list:updated", list.GroupID, list.ID)
+	s.publishListEvent(ctx, "list:updated", list.GroupID, list.ID)
 	return list, nil
 }
 
@@ -277,7 +278,7 @@ func (s *ListService) DeleteList(ctx context.Context, user *models.User, listID 
 	if err := s.listRepo.HardDeleteList(ctx, listID); err != nil {
 		return err
 	}
-	s.publishListEvent("list:deleted", list.GroupID, list.ID)
+	s.publishListEvent(ctx, "list:deleted", list.GroupID, list.ID)
 	return nil
 }
 
@@ -315,7 +316,7 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
 		return err
 	}
-	s.publishItem("list:item_created", list.GroupID, item)
+	s.publishItem(ctx, "list:item_created", list.GroupID, item)
 	actorName := displayName(user)
 	s.broadcastListPush(ctx, list, user.ID, actorName, item.Name, list.Name+" updated", actorName+" added "+item.Name+" to "+list.Name)
 	return nil
@@ -381,7 +382,7 @@ func (s *ListService) UpdateItem(ctx context.Context, user *models.User, item *m
 	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 		return err
 	}
-	s.publishItem("list:item_updated", list.GroupID, item)
+	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
 	return nil
 }
 
@@ -407,7 +408,7 @@ func (s *ListService) DeleteItem(ctx context.Context, user *models.User, itemID 
 	if err := s.listRepo.SoftDeleteItem(ctx, itemID); err != nil {
 		return err
 	}
-	s.publishItem("list:item_deleted", list.GroupID, item)
+	s.publishItem(ctx, "list:item_deleted", list.GroupID, item)
 	return nil
 }
 
@@ -438,7 +439,7 @@ func (s *ListService) RestoreItem(ctx context.Context, user *models.User, listID
 		return nil, fmt.Errorf("failed to restore item: %w", err)
 	}
 	if restored {
-		s.publishItem("list:item_created", list.GroupID, item)
+		s.publishItem(ctx, "list:item_created", list.GroupID, item)
 	}
 	return item, nil
 }
@@ -494,7 +495,7 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 		return 0, err
 	}
 	if n > 0 {
-		s.publishListEvent("list:items_cleared", list.GroupID, listID)
+		s.publishListEvent(ctx, "list:items_cleared", list.GroupID, listID)
 	}
 	return n, nil
 }
@@ -537,7 +538,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 			return nil, fmt.Errorf("failed to update item: %w", err)
 		}
-		s.publishItem("list:item_updated", list.GroupID, item)
+		s.publishItem(ctx, "list:item_updated", list.GroupID, item)
 		s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
 		return item, nil
 	}
@@ -554,7 +555,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
 		return nil, fmt.Errorf("failed to create item: %w", err)
 	}
-	s.publishItem("list:item_created", list.GroupID, item)
+	s.publishItem(ctx, "list:item_created", list.GroupID, item)
 	s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
 	return item, nil
 }
@@ -634,7 +635,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 				return nil, fmt.Errorf("failed to update item: %w", err)
 			}
-			s.publishItem("list:item_updated", list.GroupID, item)
+			s.publishItem(ctx, "list:item_updated", list.GroupID, item)
 			s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
 			result = append(result, *item)
 			continue
@@ -652,7 +653,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 		if err := s.listRepo.CreateItem(ctx, &item); err != nil {
 			return nil, fmt.Errorf("failed to create item: %w", err)
 		}
-		s.publishItem("list:item_created", list.GroupID, &item)
+		s.publishItem(ctx, "list:item_created", list.GroupID, &item)
 		s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
 		existingByKey[key] = &item
 		result = append(result, item)
@@ -695,14 +696,14 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 		if err := s.listRepo.SoftDeleteItem(ctx, item.ID); err != nil {
 			return nil, false, fmt.Errorf("failed to remove item: %w", err)
 		}
-		s.publishItem("list:item_deleted", list.GroupID, item)
+		s.publishItem(ctx, "list:item_deleted", list.GroupID, item)
 		return item, true, nil
 	}
 	item.Quantity -= amount
 	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 		return nil, false, fmt.Errorf("failed to update item: %w", err)
 	}
-	s.publishItem("list:item_updated", list.GroupID, item)
+	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
 	return item, false, nil
 }
 
@@ -745,7 +746,7 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	if err := s.listRepo.BatchUpdateItemPositions(ctx, batch); err != nil {
 		return err
 	}
-	s.publishListEvent("list:items_reordered", list.GroupID, listID)
+	s.publishListEvent(ctx, "list:items_reordered", list.GroupID, listID)
 	return nil
 }
 
@@ -996,7 +997,7 @@ func (s *ListService) SetListArchived(ctx context.Context, user *models.User, li
 	if err := s.listRepo.SetListArchived(ctx, listID, user.ID, archived); err != nil {
 		return err
 	}
-	s.publishListEvent("list:archived", list.GroupID, listID)
+	s.publishListEvent(ctx, "list:archived", list.GroupID, listID)
 	return nil
 }
 
@@ -1015,7 +1016,7 @@ func (s *ListService) ClaimItem(ctx context.Context, user *models.User, listID, 
 	if err := s.listRepo.ClaimItem(ctx, listID, itemID, user.ID); err != nil {
 		return err
 	}
-	s.publishItem("list:item_claimed", list.GroupID, item)
+	s.publishItem(ctx, "list:item_claimed", list.GroupID, item)
 	return nil
 }
 
@@ -1034,7 +1035,7 @@ func (s *ListService) UnclaimItem(ctx context.Context, user *models.User, listID
 	if err := s.listRepo.UnclaimItem(ctx, listID, itemID, user.ID); err != nil {
 		return err
 	}
-	s.publishItem("list:item_unclaimed", list.GroupID, item)
+	s.publishItem(ctx, "list:item_unclaimed", list.GroupID, item)
 	return nil
 }
 
