@@ -110,13 +110,29 @@ func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sin
 		}
 	}
 
-	// Canonical items (include global seed rows for all households).
+	// Canonical items (include global seed rows for all households). Each
+	// half is read in version order from its own index (the household's
+	// (group_id, version), the globals' partial index): one OR over both made
+	// the planner scan the whole table on every page.
 	{
 		q := `
 			SELECT id, group_id, name_de, name_en, category, default_unit,
 			       product_id, is_global, version, created_at, updated_at, deleted_at
-			FROM canonical_items
-			WHERE (group_id = $1 OR is_global = true) AND version > $2
+			FROM (
+				(SELECT id, group_id, name_de, name_en, category, default_unit,
+				        product_id, is_global, version, created_at, updated_at, deleted_at
+				FROM canonical_items
+				WHERE group_id = $1 AND NOT is_global AND version > $2
+				ORDER BY version
+				LIMIT $3)
+				UNION ALL
+				(SELECT id, group_id, name_de, name_en, category, default_unit,
+				        product_id, is_global, version, created_at, updated_at, deleted_at
+				FROM canonical_items
+				WHERE is_global AND version > $2
+				ORDER BY version
+				LIMIT $3)
+			) page
 			ORDER BY version
 			LIMIT $3`
 		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
