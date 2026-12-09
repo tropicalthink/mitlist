@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -511,8 +512,15 @@ func sanitizeFilename(name string) string {
 	name = strings.ReplaceAll(name, "..", ".")
 	name = strings.ReplaceAll(name, "/", "_")
 	name = strings.ReplaceAll(name, "\x00", "")
+	// Object keys are stored as text, which must be valid UTF-8: drop bad
+	// bytes and cut a long name between letters, not inside one.
+	name = strings.ToValidUTF8(name, "")
 	if len(name) > 120 {
-		name = name[:120]
+		cut := 120
+		for !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = name[:cut]
 	}
 	return name
 }
