@@ -7,6 +7,7 @@ import '../models/pinwall_models.dart';
 import '../providers/list_provider.dart';
 import '../repositories/pinwall_repository.dart';
 import '../services/pinwall_service.dart';
+import '../services/response_cache_interceptor.dart';
 
 final pinwallServiceProviderAsync = FutureProvider<PinwallService>((ref) async {
   return PinwallService.create(ref);
@@ -30,7 +31,23 @@ final pinwallMediaByPostProvider = FutureProvider.family<List<PinwallMediaItem>,
     // the server about its temp id would only earn an error per card.
     if (args.postId.startsWith('local-')) return const [];
     final svc = await ref.read(pinwallServiceProviderAsync.future);
-    return svc.listPostAttachments(groupId: args.groupId, postId: args.postId);
+    Future<List<PinwallMediaItem>> fetch() =>
+        svc.listPostAttachments(groupId: args.groupId, postId: args.postId);
+    // Most notes have no photos. When the last answer said so, show that at
+    // once instead of a loading thumbnail on every note, and let the live
+    // answer replace it. A cached list with photos is not reused: its image
+    // links may have expired.
+    List<PinwallMediaItem>? cached;
+    try {
+      cached = await ResponseCacheInterceptor.cachedOnly(fetch);
+    } catch (_) {}
+    if (cached == null || cached.isNotEmpty) return fetch();
+    var disposed = false;
+    ref.onDispose(() => disposed = true);
+    unawaited(fetch().then((fresh) {
+      if (!disposed && fresh.isNotEmpty) ref.state = AsyncData(fresh);
+    }).catchError((Object _) {}));
+    return const [];
   },
 );
 

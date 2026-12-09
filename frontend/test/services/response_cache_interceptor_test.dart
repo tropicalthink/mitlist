@@ -105,6 +105,29 @@ void main() {
       expect(adapter.calls, 2, reason: 'the request was still attempted');
     });
 
+    test('savedOnly answers from the cache without reaching the network',
+        () async {
+      final store = _MemoryStore();
+      final adapter = _ScriptedAdapter((_) => <Object>[]);
+      final dio = _client(adapter, store);
+
+      await expectLater(
+        ResponseCacheInterceptor.cachedOnly(() => dio.get('/notes/1/photos')),
+        throwsA(isA<DioException>()),
+        reason: 'nothing cached yet',
+      );
+      expect(adapter.calls, 0);
+
+      await dio.get('/notes/1/photos');
+      await Future<void>.delayed(Duration.zero);
+      adapter.script = _offline;
+      final cached = await ResponseCacheInterceptor.cachedOnly(
+          () => dio.get('/notes/1/photos'));
+      expect(cached.data, isEmpty);
+      expect(cached.extra[ResponseCacheInterceptor.fromCacheExtra], isTrue);
+      expect(adapter.calls, 1, reason: 'only the live request went out');
+    });
+
     test('the query string is part of the key', () async {
       final store = _MemoryStore();
       final adapter = _ScriptedAdapter((_) => {'page': 'one'});

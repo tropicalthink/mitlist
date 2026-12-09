@@ -94,6 +94,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   String? _groupId;
   final Logger _logger = Logger();
   Map<String, String> _memberNames = {};
+
+  /// The rows last applied, kept to relabel them when member names arrive.
+  List<CurrentChore> _current = const [];
   List<ChoreLoadEntry> _load = const [];
   String? _myUserId;
 
@@ -158,18 +161,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       }
       final repo = await ref.read(choreRepositoryProvider.future);
 
-      // Load member display names so assignee avatars and turn labels show
-      // real names.
-      try {
-        final groupService = await ref.read(groupServiceProviderAsync.future);
-        final members = await groupService.listMembers(groupId!);
-        if (mounted) {
-          setState(() {
-            _memberNames = {for (final m in members) m.userId: m.displayName};
-          });
-        }
-      } catch (_) {}
-
       await _sub?.cancel();
       final gid = groupId!;
       _groupId = gid;
@@ -195,6 +186,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final cached = await repo.getCurrentChoresOnce(gid);
       if (!mounted) return;
       _applyCurrentChores(cached, allowSkeleton: cached.isEmpty);
+
+      // Names only label rows the cache already painted.
+      unawaited(_loadMemberNames(gid));
 
       // Background refresh; keep cache if it fails, but surface that the list
       // may be stale so the user isn't acting on silently-old data.
@@ -233,10 +227,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
+  /// Member display names, so assignee avatars and turn labels show real
+  /// names. Re-applies the rows already on screen once they arrive.
+  Future<void> _loadMemberNames(String gid) async {
+    try {
+      final groupService = await ref.read(groupServiceProviderAsync.future);
+      final members = await groupService.listMembers(gid);
+      if (!mounted || _groupId != gid) return;
+      _memberNames = {for (final m in members) m.userId: m.displayName};
+      _applyCurrentChores(_current, allowSkeleton: _isLoading);
+    } catch (_) {}
+  }
+
   Future<void> _loadFairnessContext(String gid) async {
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      final me = await authService.getMe();
+      final me = authService.cachedMe ?? await authService.getMe();
       if (mounted) setState(() => _myUserId = me.id);
     } catch (_) {}
     try {
@@ -250,6 +256,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   void _applyCurrentChores(List<CurrentChore> currentChores,
       {bool allowSkeleton = false}) {
+    _current = currentChores;
     final now = DateTime.now();
     final chores = <_Chore>[];
     final done = <_DoneEntry>[];

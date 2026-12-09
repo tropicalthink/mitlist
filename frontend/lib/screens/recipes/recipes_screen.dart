@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
@@ -84,6 +85,9 @@ class _Recipe {
 }
 
 enum _ViewState { loading, error, empty, loaded }
+
+/// Pref (plus the household id): the kitchen was empty when last fetched.
+const _kitchenEmptyPrefPrefix = 'kitchen_empty.';
 
 enum _SortOption { newest, oldest, az }
 
@@ -258,6 +262,29 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       final service = await ref.read(recipeServiceProviderAsync.future);
       final repo = await ref.read(recipeRepositoryProvider.future);
 
+      // Paint the kitchen from the cache before asking the server, so a
+      // visit never waits a round trip for recipes already on the device.
+      final cached = await repo.cachedRecipesPage(
+        groupId: groupId,
+        tags: _selectedTags.toList(),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final emptyKey = '${_kitchenEmptyPrefPrefix}${groupId ?? ''}';
+      if (!mounted) return;
+      if (cached != null && cached.recipes.isNotEmpty) {
+        setState(() {
+          _recipes
+            ..clear()
+            ..addAll(cached.recipes.map(_fromApi));
+          _hasMore = false;
+          _viewState = _ViewState.loaded;
+        });
+      } else if (_selectedTags.isEmpty && (prefs.getBool(emptyKey) ?? false)) {
+        // Nothing cached because the kitchen was empty when last fetched:
+        // say so now rather than show a skeleton for an empty answer.
+        setState(() => _viewState = _ViewState.empty);
+      }
+
       try {
         _recipesRequestSeq++;
         // Passing the household widens the list beyond the user's own recipes
@@ -269,6 +296,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           groupId: groupId,
           tags: _selectedTags.toList(),
         );
+        if (_selectedTags.isEmpty && !page.fromCache) {
+          unawaited(prefs.setBool(emptyKey, page.recipes.isEmpty));
+        }
         if (!mounted) return;
         setState(() {
           _recipes

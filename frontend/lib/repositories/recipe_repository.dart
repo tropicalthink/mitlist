@@ -190,22 +190,34 @@ class RecipeRepository {
       return RecipePage(recipes: merged, hasMore: remote.length == limit);
     } catch (_) {
       if (offset > 0) rethrow;
-      final pending = await _pending();
-      final all = await getRecipesOnce();
       // Never fetched and nothing made here: an error, not an empty kitchen.
-      // (A tag filter matching none of the cache is an ordinary empty page.)
-      if (all.isEmpty) rethrow;
-      final cached = <api.Recipe>[];
-      for (final r in all) {
-        if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
-          continue;
-        }
-        cached.add(pending.creates.containsKey(r.id)
-            ? (await loadRecipeLocal(r.id) ?? r)
-            : r);
-      }
-      return RecipePage(recipes: cached, hasMore: false, fromCache: true);
+      final cached = await cachedRecipesPage(groupId: groupId, tags: tags);
+      if (cached == null) rethrow;
+      return cached;
     }
+  }
+
+  /// Page one from the cache alone, filtered the way the server would, with
+  /// this device's queued changes applied; null when nothing is cached (a
+  /// tag filter matching none of the cache is an ordinary empty page). The
+  /// kitchen paints this at once and replaces it with [loadRecipesPage].
+  Future<RecipePage?> cachedRecipesPage({
+    String? groupId,
+    List<String> tags = const [],
+  }) async {
+    final all = await getRecipesOnce();
+    if (all.isEmpty) return null;
+    final pending = await _pending();
+    final cached = <api.Recipe>[];
+    for (final r in all) {
+      if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
+        continue;
+      }
+      cached.add(pending.creates.containsKey(r.id)
+          ? (await loadRecipeLocal(r.id) ?? r)
+          : r);
+    }
+    return RecipePage(recipes: cached, hasMore: false, fromCache: true);
   }
 
   /// A recipe for the detail and cook screens: the server's copy when it can

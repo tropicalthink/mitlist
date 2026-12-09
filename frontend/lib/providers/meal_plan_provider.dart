@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../models/meal_plan_models.dart';
@@ -35,9 +37,26 @@ final todayMealPlansProvider =
   ref.keepAlive();
   final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
   final repo = await ref.read(mealPlanRepositoryProvider.future);
-  final plans = await repo.getFreshCached(groupId, from: today, to: today) ??
-      await repo.load(groupId, from: today, to: today);
+  final fresh = await repo.getFreshCached(groupId, from: today, to: today);
+  if (fresh != null) return _withRecipes(ref, fresh);
+  final cached = await repo.getCached(groupId, from: today, to: today);
+  if (cached == null) {
+    return _withRecipes(ref, await repo.load(groupId, from: today, to: today));
+  }
+  // Paint the meals saved on the device; the server's copy replaces them
+  // when it lands (offline, the saved ones stay).
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  unawaited(repo
+      .load(groupId, from: today, to: today)
+      .then((plans) => _withRecipes(ref, plans))
+      .then((meals) {
+    if (!disposed) ref.state = AsyncData(meals);
+  }).catchError((Object _) {}));
+  return _withRecipes(ref, cached);
+});
 
+Future<List<TodayMeal>> _withRecipes(Ref ref, List<MealPlan> plans) async {
   // Recipe lookups stay best-effort and per-plan: a null recipe already
   // degrades gracefully, so an offline miss shows the plan without its title
   // rather than failing the whole card.
@@ -63,7 +82,7 @@ final todayMealPlansProvider =
     results.add((plan: plans[i], recipe: recipes[i]));
   }
   return results;
-});
+}
 
 /// This-week meal plan rows for the Kitchen tab summary card.
 final weekMealPlansSummaryProvider =

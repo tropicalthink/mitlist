@@ -39,6 +39,7 @@ import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/auth/login_screen.dart';
 import 'package:mitlist/screens/auth/oauth_callback_screen.dart';
 import 'package:mitlist/screens/auth/reset_password_screen.dart';
@@ -1469,6 +1470,42 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('chores screen paints cached chores before member names arrive',
+      (tester) async {
+    await _setLargeSurface(tester);
+    // The members request never answers, as on a slow network.
+    final groupService = FakeGroupService(
+      groups: [group],
+      groupDetail: group,
+      members: Completer<List<GroupMemberProfile>>().future,
+    );
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Water the plants',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final choreRepo = FakeChoreRepository(choreService);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    expect(find.text('Water the plants'), findsOneWidget);
+  });
+
   testWidgets('chores screen shows empty state when no chores exist',
       (tester) async {
     await _setLargeSurface(tester);
@@ -1526,6 +1563,71 @@ void main() {
             groups: [group],
             groupDetail: group,
           ),
+        ),
+        recipeServiceProviderAsync.overrideWith((ref) async => recipeService),
+      ],
+    );
+
+    expect(find.text('Build your kitchen'), findsOneWidget);
+  });
+
+  testWidgets('recipes screen paints cached recipes before the server answers',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final cachedRecipe = Recipe(
+      id: '77777777-7777-7777-7777-777777777777',
+      title: 'Lentil soup',
+      description: '',
+      prepTime: 10,
+      cookTime: 30,
+      servings: 4,
+      groupId: groupId,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    // The server never answers, as on a slow network.
+    final recipeService = FakeRecipeService(
+      recipes: [cachedRecipe],
+      listGate: Completer<void>().future,
+    );
+
+    await _pumpScreen(
+      tester,
+      child: const RecipesScreen(),
+      seed: (db) => RecipeRepository(db: db, remote: recipeService)
+          .cacheRecipes([cachedRecipe]),
+      overrides: [
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+        recipeServiceProviderAsync.overrideWith((ref) async => recipeService),
+      ],
+    );
+
+    expect(find.text('Lentil soup'), findsOneWidget);
+  });
+
+  testWidgets('recipes screen shows a kitchen known to be empty at once',
+      (tester) async {
+    await _setLargeSurface(tester);
+    SharedPreferences.setMockInitialValues({
+      'current_group_id': groupId,
+      'kitchen_empty.$groupId': true,
+    });
+    addTearDown(() => SharedPreferences.setMockInitialValues({
+          'current_group_id': groupId,
+        }));
+    final recipeService = FakeRecipeService(
+      recipes: [],
+      listGate: Completer<void>().future,
+    );
+
+    await _pumpScreen(
+      tester,
+      child: const RecipesScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
         ),
         recipeServiceProviderAsync.overrideWith((ref) async => recipeService),
       ],
@@ -2131,10 +2233,13 @@ Future<void> _pumpUi(WidgetTester tester) async {
 }
 
 class FakeGroupService implements GroupService {
-  FakeGroupService({required this.groups, this.groupDetail});
+  FakeGroupService({required this.groups, this.groupDetail, this.members});
 
   final List<Group> groups;
   final Group? groupDetail;
+
+  /// What [listMembers] answers with; none by default.
+  final Future<List<GroupMemberProfile>>? members;
   JoinGroupRequest? lastJoinRequest;
 
   @override
@@ -2160,7 +2265,8 @@ class FakeGroupService implements GroupService {
   }
 
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) async => [];
+  Future<List<GroupMemberProfile>> listMembers(String groupId) =>
+      members ?? Future.value(const []);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -2625,10 +2731,14 @@ class FakeHomeService implements HomeService {
 }
 
 class FakeRecipeService implements RecipeService {
-  FakeRecipeService({List<Recipe>? recipes}) : _recipes = recipes ?? [];
+  FakeRecipeService({List<Recipe>? recipes, this.listGate})
+      : _recipes = recipes ?? [];
 
   final List<Recipe> _recipes;
   CreateRecipeRequest? lastCreateRequest;
+
+  /// When set, [listRecipes] answers only once this completes.
+  final Future<void>? listGate;
 
   @override
   Future<List<Recipe>> listRecipes({
@@ -2637,8 +2747,10 @@ class FakeRecipeService implements RecipeService {
     String? groupId,
     List<String> tags = const [],
     String? search,
-  }) async =>
-      _recipes.skip(offset).take(limit).toList();
+  }) async {
+    await listGate;
+    return _recipes.skip(offset).take(limit).toList();
+  }
 
   @override
   Future<Recipe> getRecipe(String id) async {
