@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -13,10 +14,13 @@ import '../../models/group_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/coalesced_refresh.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -187,6 +191,11 @@ class ExpensesController extends ChangeNotifier {
   /// can never repaint the screen with another household's money.
   String? _listeningGroupId;
   final List<ProviderSubscription<Object?>> _subscriptions = [];
+  StreamSubscription<SseEvent>? _liveSub;
+
+  /// What a housemate's change needs refetched. A burst of their events
+  /// costs one fetch of each.
+  late final CoalescedRefresh<_LiveFeed> _live = CoalescedRefresh(_refreshLive);
   String? _currentUserId;
   AppLocalizations? _l10n;
 
@@ -280,7 +289,46 @@ class ExpensesController extends ChangeNotifier {
       sub.close();
     }
     _subscriptions.clear();
+    unawaited(_liveSub?.cancel());
+    _liveSub = null;
+    _live.cancel();
     _listeningGroupId = null;
+  }
+
+  /// Housemates' expenses and settlements reach the open screen as SSE
+  /// events that carry only ids, so each one means a refetch.
+  void _listenLive(String groupId) {
+    final sse = ref.read(sseServiceProvider);
+    unawaited(sse.connect(groupId));
+    _liveSub = sse.events.listen((event) {
+      if (event.groupId != groupId) return;
+      final type = event.type;
+      if (type.startsWith('expense:')) {
+        _live.schedule(_LiveFeed.expenses);
+      } else if (type.startsWith('settlement:')) {
+        // A confirmed settlement moves the balances, which come with the
+        // expenses page.
+        _live.schedule(_LiveFeed.settlements);
+        _live.schedule(_LiveFeed.expenses);
+      }
+    });
+  }
+
+  Future<void> _refreshLive(_LiveFeed feed) async {
+    final groupId = _groupId;
+    if (_disposed || groupId == null) return;
+    final repo = await ref.read(financeRepositoryProvider.future);
+    if (_disposed || _groupId != groupId) return;
+    switch (feed) {
+      case _LiveFeed.expenses:
+        // Refetch every page already shown: a first-page refresh would drop
+        // the older pages from under someone scrolled down to them.
+        final shown = await repo.serverExpenseCount(groupId);
+        await _refreshExpensesPage(repo, groupId,
+            limit: math.min(math.max(shown, pageLimit), 500));
+      case _LiveFeed.settlements:
+        await _refreshSettlements(repo, groupId);
+    }
   }
 
   void _notify() {
@@ -365,6 +413,7 @@ class ExpensesController extends ChangeNotifier {
         if (_listeningGroupId != validGroupId) {
           _closeSubscriptions();
           _listeningGroupId = validGroupId;
+          _listenLive(validGroupId);
           _subscriptions.add(ref.listenManual<AsyncValue<List<Expense>>>(
               cachedExpensesByGroupProvider(validGroupId), (prev, next) {
             next.whenData((data) {
@@ -462,18 +511,18 @@ class ExpensesController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _refreshExpensesPage(
-      FinanceRepository repo, String groupId) async {
+  Future<void> _refreshExpensesPage(FinanceRepository repo, String groupId,
+      {int limit = pageLimit}) async {
     try {
       final fetchedCount = await repo.refreshGroup(
         groupId,
-        limit: pageLimit,
+        limit: limit,
         offset: 0,
       );
       if (_disposed) return;
       _isRefreshing = false;
       _isLoading = false;
-      _hasMore = fetchedCount == pageLimit;
+      _hasMore = fetchedCount == limit;
       _notify();
     } catch (e) {
       _logger.w('Background expenses refresh failed', error: e);
@@ -760,3 +809,6 @@ class ExpensesController extends ChangeNotifier {
   static bool isLocalSettlement(String settlementId) =>
       settlementId.startsWith('local-');
 }
+
+/// What a live event asks the open Money screen to refetch.
+enum _LiveFeed { expenses, settlements }

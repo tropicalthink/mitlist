@@ -8,18 +8,21 @@ import 'package:intl/intl.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
-import '../../providers/list_provider.dart' show listRepositoryProvider;
+import '../../providers/list_provider.dart'
+    show listRepositoryProvider, sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/meal_plan_repository.dart';
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/sse_service.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
@@ -55,6 +58,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   // release back until queued edits have synced.
   MealPlanRepository? _editedWith;
 
+  /// A housemate's meal plan change arrives as an SSE event carrying only
+  /// ids; a burst of them refetches the shown week once.
+  StreamSubscription<SseEvent>? _liveSub;
+  String? _liveGroupId;
+  late final CoalescedRefresh<String> _live =
+      CoalescedRefresh((_) => _load(quiet: true));
+
   @override
   void initState() {
     super.initState();
@@ -85,13 +95,31 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       // still delivers if this never arrives.
       unawaited(editedWith.releaseNotifications(groupId).catchError((_) {}));
     }
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
+  }
+
+  void _listenLive(String groupId) {
+    if (_liveGroupId == groupId) return;
+    _liveGroupId = groupId;
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
+    final sse = ref.read(sseServiceProvider);
+    unawaited(sse.connect(groupId));
+    _liveSub = sse.events.listen((event) {
+      if (event.groupId != groupId || !event.type.startsWith('meal_plan:')) {
+        return;
+      }
+      _live.schedule(groupId);
+    });
   }
 
   Future<void> _resolveAndLoad() async {
     if (widget.groupId.isNotEmpty) {
       _resolvedGroupId = widget.groupId;
+      _listenLive(widget.groupId);
       await _load();
       return;
     }
@@ -111,6 +139,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         return;
       }
       _resolvedGroupId = groupId;
+      _listenLive(groupId);
       await _load();
     } catch (e) {
       if (!mounted) return;
@@ -127,16 +156,21 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         .subtract(Duration(days: wd));
   }
 
-  Future<void> _load() async {
+  /// Fetches the shown week. [quiet] is a refresh nobody asked for (a
+  /// housemate's change): its failure leaves the week as shown, unannounced.
+  Future<void> _load({bool quiet = false}) async {
+    if (!mounted) return;
     final request = _loadGuard.begin();
     final hadContent = _plans.isNotEmpty;
     final groupId = _resolvedGroupId;
     final weekStart = _weekStart;
     if (groupId == null || groupId.isEmpty) return;
-    setState(() {
-      _isLoading = !hadContent;
-      _error = null;
-    });
+    if (!quiet) {
+      setState(() {
+        _isLoading = !hadContent;
+        _error = null;
+      });
+    }
     try {
       // The repository falls back to the cached week when the network is
       // gone; reading the service directly here is what turned an offline
@@ -150,10 +184,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         _plans.clear();
         _plans.addAll(plans);
         _isLoading = false;
+        _error = null;
       });
       await _preloadRecipes(plans, request);
     } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
+      if (quiet) {
+        // It may have overtaken a load of a newly chosen week.
+        if (_isLoading) setState(() => _isLoading = false);
+        return;
+      }
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
       // A week never opened online has no cache. Offline, still show its
       // empty days, with the connection note, so meals can be planned for it
