@@ -19,6 +19,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/alert.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/attachment_image.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -185,8 +186,9 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                 child: InteractiveViewer(
                   minScale: 0.5,
                   maxScale: 4,
-                  child: Image.network(
-                    receipt.url,
+                  child: AttachmentImage(
+                    cacheKey: receipt.attachmentId,
+                    url: receipt.url,
                     fit: BoxFit.contain,
                     cacheWidth: (MediaQuery.sizeOf(context).width *
                             MediaQuery.devicePixelRatioOf(context) *
@@ -388,8 +390,9 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.network(
-                              r.url,
+                            AttachmentImage(
+                              cacheKey: r.attachmentId,
+                              url: r.url,
                               fit: BoxFit.cover,
                               cacheWidth: (84 *
                                       MediaQuery.devicePixelRatioOf(context) *
