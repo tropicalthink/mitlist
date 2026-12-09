@@ -338,9 +338,13 @@ class ExpensesController extends ChangeNotifier {
 
   // ---- Load & live data -----------------------------------------------------
 
+  /// Loads the household's money from the device, then refreshes it from the
+  /// server. Expenses already on screen stay there while it runs (after an
+  /// expense is added or a settlement answered, say); the skeleton is only
+  /// for a screen with nothing to show yet.
   Future<void> load(AppLocalizations l10n) async {
     _l10n = l10n;
-    _isLoading = true;
+    _isLoading = _groupId == null || _timelineExpenses.isEmpty;
     _isRefreshing = false;
     _errorMessage = null;
     _hasPageError = false;

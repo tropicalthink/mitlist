@@ -56,6 +56,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   bool _hasPlayedConfetti = false;
 
   bool _tabLoadStarted = false;
+  bool _householdChangedWhileHidden = false;
 
   // Set once an expense is added from this screen so leaving it can release
   // the household's batched notification. The service and group are
@@ -328,9 +329,22 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     });
     ref.listen<PendingExpenseDraft?>(pendingExpenseDraftProvider,
         (previous, next) => _openLinkedDraft(next));
+    // A household switch reloads this tab now only while it is the one on
+    // screen; a hidden tab (the shell keeps it alive with tickers off)
+    // reloads when it is shown again.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _householdChangedWhileHidden) {
+      _householdChangedWhileHidden = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.load(AppLocalizations.of(context)!);
+      });
+    }
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
-      if (previous != next) {
+      if (previous == next) return;
+      if (visible) {
         _controller.load(AppLocalizations.of(context)!);
+      } else {
+        _householdChangedWhileHidden = true;
       }
     });
 
