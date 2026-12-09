@@ -6745,5 +6745,9 @@
   "pinwallPhotoUploading": "Foto uploaden…",
   "pinwallPhotoUploadFailed": "Foto niet geüpload. Tik om opnieuw te proberen.",
   "expenseReceiptUploading": "Bon uploaden…",
-  "expenseReceiptUploadFailed": "Bon niet geüpload"
+  "expenseReceiptUploadFailed": "Bon niet geüpload",
+  "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
+  "pinwallDeleteNote": "Notitie verwijderen",
+  "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
+  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}"
 }

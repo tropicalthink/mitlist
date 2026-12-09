@@ -6745,5 +6745,9 @@
   "pinwallPhotoUploading": "Subiendo foto…",
   "pinwallPhotoUploadFailed": "La foto no se subió. Toca para reintentar.",
   "expenseReceiptUploading": "Subiendo recibo…",
-  "expenseReceiptUploadFailed": "El recibo no se subió"
+  "expenseReceiptUploadFailed": "El recibo no se subió",
+  "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
+  "pinwallDeleteNote": "Eliminar nota",
+  "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
+  "pinwallNothingToLink": "{type, select, chore{Aún no hay tareas para vincular.} list{Aún no hay listas para vincular.} other{Aún no hay gastos para vincular.}}"
 }

@@ -13730,6 +13730,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt didn\'t upload'**
   String get expenseReceiptUploadFailed;
+
+  /// Error toast when a note dragged on the board could not be saved in its new place
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the note.'**
+  String get pinwallCouldNotMoveNote;
+
+  /// Button in the note editor that deletes the note (asks first)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get pinwallDeleteNote;
+
+  /// Tooltip of the composer's photo button once photos are picked
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
+  String pinwallPhotosAdded(num count);
+
+  /// Shown when the person picks a kind of thing to link a note to and the household has none
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}'**
+  String pinwallNothingToLink(String type);
 }
 
 class _AppLocalizationsDelegate

@@ -2815,5 +2815,9 @@
   "pinwallPhotoUploading": "Foto wird hochgeladen…",
   "pinwallPhotoUploadFailed": "Foto wurde nicht hochgeladen. Zum Wiederholen tippen.",
   "expenseReceiptUploading": "Beleg wird hochgeladen…",
-  "expenseReceiptUploadFailed": "Beleg wurde nicht hochgeladen"
+  "expenseReceiptUploadFailed": "Beleg wurde nicht hochgeladen",
+  "pinwallCouldNotMoveNote": "Notiz konnte nicht verschoben werden.",
+  "pinwallDeleteNote": "Notiz löschen",
+  "pinwallPhotosAdded": "{count, plural, =1{1 Foto hinzugefügt} other{{count} Fotos hinzugefügt}}",
+  "pinwallNothingToLink": "{type, select, chore{Noch keine Aufgaben zum Verknüpfen.} list{Noch keine Listen zum Verknüpfen.} other{Noch keine Ausgaben zum Verknüpfen.}}"
 }

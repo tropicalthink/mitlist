@@ -6745,5 +6745,9 @@
   "pinwallPhotoUploading": "Envoi de la photo…",
   "pinwallPhotoUploadFailed": "La photo n'a pas été envoyée. Touchez pour réessayer.",
   "expenseReceiptUploading": "Envoi du ticket…",
-  "expenseReceiptUploadFailed": "Le ticket n'a pas été envoyé"
+  "expenseReceiptUploadFailed": "Le ticket n'a pas été envoyé",
+  "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
+  "pinwallDeleteNote": "Supprimer la note",
+  "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
+  "pinwallNothingToLink": "{type, select, chore{Aucune tâche à lier pour le moment.} list{Aucune liste à lier pour le moment.} other{Aucune dépense à lier pour le moment.}}"
 }

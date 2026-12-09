@@ -8120,4 +8120,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'El recibo no se subió';
+
+  @override
+  String get pinwallCouldNotMoveNote => 'No se pudo mover la nota.';
+
+  @override
+  String get pinwallDeleteNote => 'Eliminar nota';
+
+  @override
+  String pinwallPhotosAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos añadidas',
+      one: '1 foto añadida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinwallNothingToLink(String type) {
+    String _temp0 = intl.Intl.selectLogic(
+      type,
+      {
+        'chore': 'Aún no hay tareas para vincular.',
+        'list': 'Aún no hay listas para vincular.',
+        'other': 'Aún no hay gastos para vincular.',
+      },
+    );
+    return '$_temp0';
+  }
 }

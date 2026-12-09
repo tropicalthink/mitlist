@@ -17,6 +17,7 @@ typedef NotificationGroupSwitcher = Future<void> Function(String groupId);
 /// Keep this in sync with the branches in `router.dart`.
 const _shellRouteNames = {
   'home',
+  'pinwallBoard',
   'chores',
   'recipes',
   'recipeDetail',
@@ -43,14 +44,20 @@ Future<bool> navigateNotificationPayload(
     await switchGroup(groupId);
   }
 
-  void open(String name, {Map<String, String> pathParameters = const {}}) {
+  void open(
+    String name, {
+    Map<String, String> pathParameters = const {},
+    Map<String, String> queryParameters = const {},
+  }) {
     // preserveInbox asks for a push so back returns to the notification list,
     // but a shell-branch destination cannot be pushed at all — see
     // [_shellRouteNames]. Those always go.
     if (preserveInbox && !_shellRouteNames.contains(name)) {
-      router.pushNamed(name, pathParameters: pathParameters);
+      router.pushNamed(name,
+          pathParameters: pathParameters, queryParameters: queryParameters);
     } else {
-      router.goNamed(name, pathParameters: pathParameters);
+      router.goNamed(name,
+          pathParameters: pathParameters, queryParameters: queryParameters);
     }
   }
 
@@ -69,7 +76,15 @@ Future<bool> navigateNotificationPayload(
     case 'mealPlan':
       open('mealPlan');
     case 'householdHub':
-      open('home');
+      // A note's reminder opens the board on that note: Home shows only the
+      // newest two.
+      if (payload['entity_type'] == 'pinwall_post' &&
+          id != null &&
+          id.isNotEmpty) {
+        open('pinwallBoard', queryParameters: {'note': id});
+      } else {
+        open('home');
+      }
     case 'recurringExpenses':
       open('recurringExpenses');
     case 'weeklySummary':

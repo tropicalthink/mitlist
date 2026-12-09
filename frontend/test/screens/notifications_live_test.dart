@@ -21,6 +21,7 @@ import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/repositories/account_repository.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 
 // ---------------------------------------------------------------------------
 // Fake SSE service — no real HTTP; supports manual event injection.
@@ -97,6 +98,34 @@ Override _accountRepo(NotificationService notifications) =>
       );
     });
 
+/// Answers with one notification until [failing] is set, then fails.
+class _FailingRefreshNotificationService extends _CountingNotificationService {
+  bool failing = false;
+
+  @override
+  Future<List<NotificationModel>> listNotifications(
+      {int limit = 50,
+      int offset = 0,
+      DateTime? beforeCreatedAt,
+      String? beforeId}) async {
+    listCallCount++;
+    if (failing) throw StateError('server said no');
+    return [
+      NotificationModel(
+        id: 'n1',
+        userId: 'me',
+        type: 'list_item_added',
+        title: 'Milk added',
+        body: 'Groceries',
+        data: null,
+        isRead: false,
+        readAt: null,
+        createdAt: DateTime.now(),
+      ),
+    ];
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -158,6 +187,56 @@ void main() {
       expect(fakeNotifSvc.listCallCount, greaterThan(countAfterInit),
           reason:
               'notification:created SSE event should trigger an additional listNotifications call');
+    },
+  );
+
+  testWidgets(
+    'a refresh that fails over a loaded inbox says so in an error toast',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final fakeSse = _FakeSse();
+      final svc = _FailingRefreshNotificationService();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cachedGroupsProvider.overrideWith((ref) async => [_testGroup]),
+            currentGroupIdProvider
+                .overrideWith((ref) => CurrentGroupIdNotifier()),
+            notificationServiceProviderAsync.overrideWith((ref) async => svc),
+            sseServiceProvider.overrideWithValue(fakeSse),
+            _accountRepo(svc),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const NotificationsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      svc.failing = true;
+
+      fakeSse.emit(SseEvent(
+        type: 'notification:created',
+        groupId: _testGroup.id,
+        payload: {},
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // The inbox stays, and the failure arrives as the app's error toast
+      // (its warning swatch), not a bare grey SnackBar.
+      expect(find.text('Failed to load notifications.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.byWidgetPredicate(
+              (w) => w is AppIcon && w.name == 'exclamationTriangle'),
+        ),
+        findsOneWidget,
+      );
     },
   );
 
