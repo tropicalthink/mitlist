@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -32,6 +31,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
+
+enum _RecipeMenuAction { addToCookbook, delete }
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   final String recipeId;
@@ -287,24 +288,58 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         actions: [
           if (_recipe != null)
             IconButton(
-              icon: const AppIcon(name: 'squares2x2'),
-              tooltip: l10n.recipeDetailAddToCookbook,
-              onPressed: () => RecipeAddToCookbookSheet.show(
-                context,
-                recipeId: _recipe!.id,
-              ),
-            ),
-          if (_recipe != null)
-            IconButton(
               icon: const AppIcon(name: 'share'),
               tooltip: l10n.recipeDetailShareTooltip,
               onPressed: _isSharing ? null : _shareRecipe,
             ),
+          // Delete is never one tap away next to Share (plans/051).
           if (_recipe != null)
-            IconButton(
-              icon: const AppIcon(name: 'trash'),
-              tooltip: l10n.recipeDetailDeleteTooltip,
-              onPressed: _isDeleting ? null : _confirmDelete,
+            PopupMenuButton<_RecipeMenuAction>(
+              icon: const AppIcon(name: 'ellipsisVertical'),
+              tooltip: l10n.commonOptions,
+              onSelected: (action) {
+                switch (action) {
+                  case _RecipeMenuAction.addToCookbook:
+                    RecipeAddToCookbookSheet.show(
+                      context,
+                      recipeId: _recipe!.id,
+                    );
+                  case _RecipeMenuAction.delete:
+                    if (!_isDeleting) _confirmDelete();
+                }
+              },
+              itemBuilder: (context) {
+                final scheme = Theme.of(context).colorScheme;
+                return [
+                  PopupMenuItem(
+                    value: _RecipeMenuAction.addToCookbook,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'squares2x2',
+                            size: 18,
+                            color: scheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.recipeDetailAddToCookbook),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: _RecipeMenuAction.delete,
+                    child: Row(
+                      children: [
+                        AppIcon(name: 'trash', size: 18, color: scheme.error),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(
+                          l10n.recipeDetailDeleteTooltip,
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ],
+                    ),
+                  ),
+                ];
+              },
             ),
         ],
       ),
@@ -498,11 +533,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               _DetailRow(
                   label: l10n.recipeDetailServings,
                   value: recipe.servings.toString()),
-              const AppDivider(),
-              _DetailRow(
-                label: l10n.recipeDetailUpdated,
-                value: DateFormat.yMMMd().format(recipe.updatedAt),
-              ),
             ],
           ),
         ),
