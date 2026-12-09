@@ -65,6 +65,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   String get _groupId => widget.groupId;
 
   @override
+  void initState() {
+    super.initState();
+    _loadSettlements();
+  }
+
+  @override
+  void didUpdateWidget(covariant NeedsYouSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId) _loadSettlements();
+  }
+
+  /// Settlements are cached only when someone fetches them, and until now
+  /// only the Money tab did: a payment waiting for the caller's confirmation
+  /// never reached Home. Best-effort; the cache keeps the last answer offline.
+  void _loadSettlements() {
+    final groupId = _groupId;
+    unawaited(() async {
+      try {
+        final repo = await ref.read(financeRepositoryProvider.future);
+        await repo.loadSettlements(groupId);
+      } catch (_) {}
+    }());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final card = _buildCard(context);
     if (card == null) return const SizedBox.shrink();

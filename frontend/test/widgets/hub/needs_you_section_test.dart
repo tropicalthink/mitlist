@@ -153,8 +153,13 @@ class _FakeFinanceRepository implements FinanceRepository {
     return 0;
   }
 
+  final loadedSettlements = <String>[];
+
   @override
-  Future<List<Settlement>> loadSettlements(String groupId) async => const [];
+  Future<List<Settlement>> loadSettlements(String groupId) async {
+    loadedSettlements.add(groupId);
+    return const [];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -386,6 +391,15 @@ void main() {
 
     expect(_rows('money'), findsNothing);
     expect(find.text('All caught up'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Home asks the server for settlements, so a payment to confirm '
+      'shows without a visit to Money', (tester) async {
+    final repo = _FakeFinanceRepository();
+    await _pump(tester, financeRepo: repo);
+
+    expect(repo.loadedSettlements, [_groupId]);
   });
 
   testWidgets('a payment someone says they made asks the caller to confirm it',
