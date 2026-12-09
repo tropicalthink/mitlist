@@ -5605,6 +5605,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get createListNoHousehold => 'Kein Haushalt verfügbar.';
 
   @override
+  String get authOnboardingCodeHint => 'z. B. SUNNY-TACO-…';
+
+  @override
   String get sheetJoinCodeExample => 'SUNNY-TACO-X7WM2K9PQ6R8S';
 
   @override

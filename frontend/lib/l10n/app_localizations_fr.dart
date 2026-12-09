@@ -5588,6 +5588,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get createListNoHousehold => 'Aucun foyer disponible.';
 
   @override
+  String get authOnboardingCodeHint => 'ex. SUNNY-TACO-…';
+
+  @override
   String get sheetJoinCodeExample => 'SUNNY-TACO-X7WM2K9PQ6R8S';
 
   @override

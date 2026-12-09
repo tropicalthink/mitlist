@@ -9609,6 +9609,12 @@ abstract class AppLocalizations {
   /// **'No household available.'**
   String get createListNoHousehold;
 
+  /// No description provided for @authOnboardingCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. SUNNY-TACO-…'**
+  String get authOnboardingCodeHint;
+
   /// Example invite code placeholder
   ///
   /// In en, this message translates to:

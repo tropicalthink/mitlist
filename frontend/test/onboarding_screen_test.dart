@@ -15,6 +15,7 @@ import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/widgets/board/cork_board.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _newGroupId = '33333333-3333-3333-3333-333333333333';
@@ -177,6 +178,38 @@ void main() {
       expect(find.text('Have an invite code?'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Create a household'), findsOneWidget);
+    });
+
+    testWidgets('calm: plain page, no cork, tape or tilted notes on any beat',
+        (tester) async {
+      // plans/051 (D-20): the cork stays on the pinwall board only.
+      void expectCalm() {
+        for (final type in [
+          CorkBoardBackground,
+          TapedPaper,
+          TornSlip,
+          StickyNoteSurface,
+          BoardDrop,
+        ]) {
+          expect(find.byType(type), findsNothing, reason: '$type');
+        }
+      }
+
+      await pumpOnboarding(tester);
+      expectCalm();
+      await tap(tester, 'Create a household');
+      expectCalm();
+      await tester.enterText(find.byType(TextField).first, 'Flat 4B');
+      await tester.pumpAndSettle();
+      await tap(tester, 'PIN IT TO THE BOARD');
+      expectCalm();
+    });
+
+    testWidgets('the code field hint reads as an example, not a filled code',
+        (tester) async {
+      await pumpOnboarding(tester);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.hintText, startsWith('e.g.'));
     });
 
     testWidgets('redirects to home when user already has a household',

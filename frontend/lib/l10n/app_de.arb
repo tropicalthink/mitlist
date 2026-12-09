@@ -474,6 +474,7 @@
   "expenseScanReceiptTooltip": "Beleg scannen",
   "expenseRecurringTooltip": "Wiederkehrend",
   "expenseAddExpense": "Ausgabe hinzufügen",
+  "expenseSettleUp": "Ausgleichen",
   "expenseYouAreOwed": "Dir steht Geld zu",
   "expenseYouOwe": "Du schuldest Geld",
   "expenseAllSquare": "Ausgeglichen",
@@ -1935,6 +1936,7 @@
       }
     }
   },
+  "authOnboardingCodeHint": "z. B. SUNNY-TACO-…",
   "sheetJoinCodeExample": "SUNNY-TACO-X7WM2K9PQ6R8S",
   "@sheetJoinCodeExample": {
     "description": "Example invite code placeholder"

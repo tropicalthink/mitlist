@@ -2377,6 +2377,10 @@
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
   },
+  "expenseSettleUp": "Settle up",
+  "@expenseSettleUp": {
+    "description": "Balance header button that records the suggested payment between you and a housemate"
+  },
   "expenseYouAreOwed": "You are owed",
   "@expenseYouAreOwed": {
     "description": "Balance headline when user is owed money"
@@ -7359,6 +7363,7 @@
   "@createListNoHousehold": {
     "description": "Empty state when no households exist"
   },
+  "authOnboardingCodeHint": "e.g. SUNNY-TACO-…",
   "sheetJoinCodeExample": "SUNNY-TACO-X7WM2K9PQ6R8S",
   "@sheetJoinCodeExample": {
     "description": "Example invite code placeholder"
