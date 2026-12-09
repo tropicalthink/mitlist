@@ -189,7 +189,7 @@ func (r *AttachmentRepository) FinalizeReservation(ctx context.Context, id uuid.
 		SET storage_reserved_bytes = GREATEST(0, storage_reserved_bytes - $1),
 		    storage_used_bytes = storage_used_bytes + $2
 		WHERE id = $3
-		  AND ($4 <= 0 OR storage_used_bytes + storage_reserved_bytes - $1 + $2 <= $4)
+		  AND ($4::bigint <= 0 OR storage_used_bytes + storage_reserved_bytes - $1 + $2 <= $4::bigint)
 	`
 	ct, err := tx.Exec(ctx, consume, reservedBytes, byteSize, groupID, limitBytes)
 	if err != nil {
