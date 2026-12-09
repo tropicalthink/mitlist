@@ -57,6 +57,11 @@ void enterSavedSession(WidgetRef ref, AuthService auth, String? ownerBefore) {
 /// redirect on the next navigation refresh.
 final pendingAuthNavigationProvider = StateProvider<String?>((ref) => null);
 
+/// Set by sign-up and guest creation as they sign a brand-new account in:
+/// it belongs to no household yet, so onboarding shows its choices without
+/// first asking the server. Onboarding clears it.
+final newAccountProvider = StateProvider<bool>((ref) => false);
+
 /// Whether the current session is a guest account.
 final isGuestProvider = StateProvider<bool>((ref) => false);
 

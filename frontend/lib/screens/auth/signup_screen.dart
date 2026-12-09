@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
+import '../../theme/animations.dart';
 import '../../services/api_error_mapper.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -237,13 +238,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       _isLoading = false;
       _isSuccess = true;
     });
-    await Future.delayed(const Duration(milliseconds: 650));
+    await Future.delayed(MitlistAnimations.authSuccessHold);
     if (!mounted) return;
     final invite = inviteCode;
+    final joining = invite != null && invite.isNotEmpty;
     ref.read(pendingAuthNavigationProvider.notifier).state =
-        (invite != null && invite.isNotEmpty)
-            ? '/join/${Uri.encodeComponent(invite)}'
-            : '/onboarding';
+        joining ? '/join/${Uri.encodeComponent(invite)}' : '/onboarding';
+    if (!joining) ref.read(newAccountProvider.notifier).state = true;
     ref.read(authStateProvider.notifier).state = true;
   }
 

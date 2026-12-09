@@ -156,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       _isLoading = false;
       _isSuccess = true;
     });
-    await Future.delayed(const Duration(milliseconds: 650));
+    await Future.delayed(MitlistAnimations.authSuccessHold);
     if (!mounted) return;
     final invite = inviteCode;
     if (invite != null && invite.isNotEmpty) {

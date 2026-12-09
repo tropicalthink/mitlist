@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../providers/app_areas_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
@@ -112,7 +113,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 300),
     );
 
     _headerT = CurvedAnimation(
@@ -155,6 +156,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   Future<void> _resolveMembership() async {
     final pending = ref.read(cachedGroupsProvider.future);
+    if (ref.read(newAccountProvider)) {
+      // Signed up a moment ago: no household to find, so nothing to wait for.
+      ref.read(newAccountProvider.notifier).state = false;
+      _revealChoose();
+      unawaited(_skipIfLateResultHasHousehold(pending));
+      return;
+    }
     try {
       final groups = await pending.timeout(const Duration(seconds: 4));
       if (!mounted) return;

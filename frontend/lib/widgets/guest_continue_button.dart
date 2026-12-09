@@ -54,6 +54,7 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
             '/join/${Uri.encodeComponent(invite)}';
       } else {
         ref.read(pendingAuthNavigationProvider.notifier).state = '/onboarding';
+        ref.read(newAccountProvider.notifier).state = true;
       }
       ref.read(authStateProvider.notifier).state = true;
       ref.read(isGuestProvider.notifier).state = true;
