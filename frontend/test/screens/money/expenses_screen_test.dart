@@ -26,6 +26,7 @@ import 'package:mitlist/providers/list_provider.dart'
 import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/money/expenses_controller.dart';
 import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -424,6 +425,134 @@ void main() {
     expect(shown(), containsAll(['Groceries', 'Housemate pizza']));
     expect(server.offsets.length - before, 1);
   });
+
+  testWidgets(
+      'reloading with expenses on screen keeps them there, '
+      'no skeleton in between', (tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: [expense]);
+
+    ExpensesController? controller;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Consumer(builder: (context, ref, _) {
+            controller ??= ExpensesController(ref: ref);
+            return const SizedBox();
+          }),
+        ),
+      ),
+    );
+    addTearDown(() => controller?.dispose());
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.runAsync(() => controller!.load(l10n));
+    expect(controller!.isLoading, isFalse);
+    expect(controller!.timelineGroups, isNotEmpty);
+
+    // What the screen does after an expense is added or a settlement is
+    // answered.
+    var skeleton = false;
+    controller!.addListener(() => skeleton |= controller!.isLoading);
+    await tester.runAsync(() => controller!.load(l10n));
+
+    expect(skeleton, isFalse,
+        reason: 'the page flashed to its skeleton while showing expenses');
+    expect(controller!.timelineGroups, isNotEmpty);
+  });
+
+  testWidgets(
+      'a hidden Money tab reloads after a household switch only when shown',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final other = Group(
+      id: '33333333-3333-3333-3333-333333333333',
+      name: 'Cabin',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final financeService = FakeFinanceService(expenses: [expense]);
+    final financeRepo = FakeFinanceRepository(financeService);
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group, other], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith((ref) async => financeRepo),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ValueListenableBuilder<bool>(
+            valueListenable: shown,
+            builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+            child: const ExpensesScreen(),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ExpensesScreen)));
+    final reads = financeRepo.cacheReads;
+
+    shown.value = false;
+    await tester.pump(const Duration(milliseconds: 200));
+    await container.read(currentGroupIdProvider.notifier).set(other.id);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(financeRepo.cacheReads, reads,
+        reason: 'the hidden tab reloaded for a household nobody is looking at');
+
+    shown.value = true;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(financeRepo.cacheReads, greaterThan(reads),
+        reason: 'shown again, the tab loads the household now chosen');
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -564,9 +693,14 @@ class FakeFinanceRepository implements FinanceRepository {
     yield await _service.listExpenses(groupId);
   }
 
+  /// How many times a screen read the household's saved expenses.
+  int cacheReads = 0;
+
   @override
-  Future<List<Expense>> getExpensesByGroupOnce(String groupId) async =>
-      _service.listExpenses(groupId);
+  Future<List<Expense>> getExpensesByGroupOnce(String groupId) async {
+    cacheReads++;
+    return _service.listExpenses(groupId);
+  }
 
   @override
   Stream<FinanceSummary?> watchSummaryByGroup(String groupId) => Stream.value(
