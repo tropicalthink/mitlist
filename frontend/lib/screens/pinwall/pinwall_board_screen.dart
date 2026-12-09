@@ -55,6 +55,12 @@ const double _kSummaryStatsW = 600;
 const double _kSummaryTonightW = 420;
 const double _kSummaryGap = 40;
 const double _kSummaryBandH = 300;
+
+/// The board's zoom out of its hub card, in and out.
+const Duration _kZoomDuration = Duration(milliseconds: 250);
+
+/// Every note's pin-in, start to finish, whatever the note count.
+const Duration _kPinInDuration = Duration(milliseconds: 300);
 double get _kSummaryRight =>
     _kMargin + _kSummaryStatsW + _kSummaryGap + _kSummaryTonightW;
 
@@ -82,8 +88,8 @@ class PinwallBoardScreen extends ConsumerStatefulWidget {
       PageRouteBuilder(
         opaque: false,
         barrierColor: Colors.transparent,
-        transitionDuration: const Duration(milliseconds: 480),
-        reverseTransitionDuration: const Duration(milliseconds: 360),
+        transitionDuration: _kZoomDuration,
+        reverseTransitionDuration: _kZoomDuration,
         pageBuilder: (ctx, animation, secondaryAnimation) =>
             PinwallBoardScreen(groupId: groupId, me: me, posts: posts),
         transitionsBuilder: (ctx, animation, secondaryAnimation, child) =>
@@ -141,12 +147,9 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     super.initState();
     _posts = List.of(widget.posts);
 
-    _staggerCtrl = AnimationController(
-      vsync: this,
-      duration: Duration(
-        milliseconds: 300 + widget.posts.length * 40,
-      ),
-    );
+    // The whole pin-in, however many notes, fits in [_kPinInDuration]: a
+    // per-note step made a full board wait over a second.
+    _staggerCtrl = AnimationController(vsync: this, duration: _kPinInDuration);
 
     _initialEntranceById = {
       for (var i = 0; i < widget.posts.length; i++)
@@ -166,10 +169,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       if (disableAnim) {
         _staggerCtrl.value = 1.0;
       } else {
-        // Start stagger after Hero flight
-        Future.delayed(const Duration(milliseconds: 420), () {
-          if (mounted) _staggerCtrl.forward();
-        });
+        // Pin the notes while the board zooms in, not after it.
+        _staggerCtrl.forward();
       }
 
       // Hide hint after 3s

@@ -20,6 +20,8 @@ import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
 
+import '../../support/frame_clock.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -58,12 +60,16 @@ void main() {
   ];
 
   /// The board's own provider wiring, shared by every case below.
-  List<Override> boardOverrides(Completer<PinwallRepository> pending) => [
+  List<Override> boardOverrides(
+    Completer<PinwallRepository> pending, {
+    List<PinwallPost>? notes,
+  }) =>
+      [
         pinwallRepositoryProvider.overrideWith((ref) => pending.future),
         pinwallPostsByGroupProvider(groupId).overrideWith(
-          (ref) => Stream.value(posts),
+          (ref) => Stream.value(notes ?? posts),
         ),
-        for (final post in posts)
+        for (final post in notes ?? posts)
           pinwallMediaByPostProvider(
             (groupId: groupId, postId: post.id),
           ).overrideWith(
@@ -222,6 +228,74 @@ void main() {
     // Any RenderFlex overflow inside a note, the summary band, or the board
     // chrome would surface here.
     expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a 20-note board is open with every note pinned within 300 ms',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final notes = [
+      for (var i = 0; i < 20; i++)
+        PinwallPost(
+          id: '33333333-3333-3333-3333-3333333333${i.toString().padLeft(2, '0')}',
+          groupId: groupId,
+          userId: userId,
+          content: 'Note $i',
+          createdAt: now,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: boardOverrides(Completer<PinwallRepository>(), notes: notes),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => PinwallBoardScreen.show(
+                  context,
+                  groupId: groupId,
+                  me: user,
+                  posts: notes,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+
+    bool pinned(int i) {
+      final note = find.text('Note $i');
+      if (note.evaluate().isEmpty) return false;
+      final fades =
+          find.ancestor(of: note, matching: find.byType(FadeTransition));
+      return fades
+          .evaluate()
+          .every((e) => (e.widget as FadeTransition).opacity.value == 1.0);
+    }
+
+    bool open() {
+      final board = find.byType(PinwallBoardScreen);
+      if (board.evaluate().isEmpty) return false;
+      final route = ModalRoute.of(tester.element(board))!;
+      return route.animation!.status == AnimationStatus.completed &&
+          List.generate(notes.length, pinned).every((p) => p);
+    }
+
+    final ms = await pumpUntil(tester, open);
+    // ignore: avoid_print
+    print('A2 board open, 20 notes pinned: $ms ms');
+    // The 300 ms pin-in starts on the board's first frame, one or two
+    // frames after the tap.
+    expect(ms, lessThanOrEqualTo(350));
 
     await tester.pump(const Duration(seconds: 3));
   });
