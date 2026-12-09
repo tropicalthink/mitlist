@@ -286,8 +286,9 @@ showAppDialog<bool>(
 | 000085 | Ends memberships of deleted accounts and retired guests, promotes the longest-standing member in households left without an admin, and passes former members' chore turns on (plans/049) |
 | 000086 | `canonical_items` keyed by `(group_id, id)`: each household keeps its own row per canonical id (catalog ids are shared v5 UUIDs), so deleting one household no longer cascades another's aliases, aisles and pairs (plans/049) |
 | 000087 | `recurring_expenses.anchor_day`: the day of the month a monthly rule is due on, so a rule on the 31st falls on a short month's last day and returns to the 31st (plans/049) |
+| 000088 | `chore_completions.group_id` (backfilled, written by the completion inserts) and household-by-time indexes on chore completions, list items, expenses and meal plans, plus a chore's latest finished turn, so the Home feed, the weekly summary and GET /chores/current read only the household's newest rows |
 
-Latest migration: `000087_recurring_expense_anchor_day`.
+Latest migration: `000088_household_activity_indexes`.
 
 ## Key API Endpoints Added
 

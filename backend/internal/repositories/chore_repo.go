@@ -552,10 +552,7 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 		if completion.ID == uuid.Nil {
 			completion.ID = uuid.New()
 		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO chore_completions (id, assignment_id, completed_by, completed_at, notes)
-			VALUES ($1, $2, $3, $4, $5)
-		`, completion.ID, completion.AssignmentID, completion.CompletedBy,
+		if _, err = tx.Exec(ctx, insertChoreCompletion, completion.ID, completion.AssignmentID, completion.CompletedBy,
 			completion.CompletedAt, completion.Notes); err != nil {
 			return false, fmt.Errorf("failed to record completion: %w", err)
 		}
@@ -604,19 +601,29 @@ func (r *ChoreRepository) DeleteAssignment(ctx context.Context, id uuid.UUID) er
 	return nil
 }
 
+// insertChoreCompletion records a completion with its assignment's household
+// ($1 id, $2 assignment, $3 completed by, $4 completed at, $5 notes). It
+// inserts nothing for an assignment that does not exist.
+const insertChoreCompletion = `
+	INSERT INTO chore_completions (id, assignment_id, group_id, completed_by, completed_at, notes)
+	SELECT $1, a.id, ch.group_id, $3, $4, $5
+	FROM chore_assignments a
+	JOIN chores ch ON ch.id = a.chore_id
+	WHERE a.id = $2
+`
+
 // CreateCompletion inserts a new chore completion record.
 func (r *ChoreRepository) CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error {
 	completion.ID = uuid.New()
-	query := `
-		INSERT INTO chore_completions (id, assignment_id, completed_by, completed_at, notes)
-		VALUES ($1, $2, $3, $4, $5)
-	`
-	_, err := r.pool.Exec(ctx, query,
+	tag, err := r.pool.Exec(ctx, insertChoreCompletion,
 		completion.ID, completion.AssignmentID, completion.CompletedBy,
 		completion.CompletedAt, completion.Notes,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create completion: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("failed to create completion: assignment %s not found", completion.AssignmentID)
 	}
 	return nil
 }
