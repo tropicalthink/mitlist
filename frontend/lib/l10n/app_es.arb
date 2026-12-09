@@ -3012,6 +3012,13 @@
   "@accountDeleteAccountButton": {
     "description": "Button to delete your account"
   },
+  "accountPreferencesSection": "Preferencias",
+  "accountDataSection": "Datos",
+  "accountAboutSection": "Acerca de",
+  "accountExportRow": "Exportar",
+  "accountExportRowValue": "Gastos o calendario",
+  "accountAdvancedRow": "Avanzado",
+  "accountAdvancedRowValue": "Entrenamiento del OCR de escritura",
   "accountHouseholdSection": "Hogar",
   "@accountHouseholdSection": {
     "description": "Section title for household info"

@@ -2682,6 +2682,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountDeleteAccountButton => 'Eliminar cuenta';
 
   @override
+  String get accountPreferencesSection => 'Preferencias';
+
+  @override
+  String get accountDataSection => 'Datos';
+
+  @override
+  String get accountAboutSection => 'Acerca de';
+
+  @override
+  String get accountExportRow => 'Exportar';
+
+  @override
+  String get accountExportRowValue => 'Gastos o calendario';
+
+  @override
+  String get accountAdvancedRow => 'Avanzado';
+
+  @override
+  String get accountAdvancedRowValue => 'Entrenamiento del OCR de escritura';
+
+  @override
   String get accountHouseholdSection => 'Hogar';
 
   @override

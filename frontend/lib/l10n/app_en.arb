@@ -3554,6 +3554,13 @@
   "@accountDeleteAccountButton": {
     "description": "Button to delete your account"
   },
+  "accountPreferencesSection": "Preferences",
+  "accountDataSection": "Data",
+  "accountAboutSection": "About",
+  "accountExportRow": "Export",
+  "accountExportRowValue": "Expenses or calendar",
+  "accountAdvancedRow": "Advanced",
+  "accountAdvancedRowValue": "Handwriting OCR training",
   "accountHouseholdSection": "Household",
   "@accountHouseholdSection": {
     "description": "Section title for household info"

@@ -39,6 +39,7 @@ import '../../sheets/accent_picker_sheet.dart';
 import 'delete_account_body.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../sheets/feedback_sheet.dart';
+import '../../sheets/group_settings_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
@@ -90,6 +91,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _isExporting = false;
   bool _ocrTrainingEnabled = false;
   bool _isOcrTrainingBusy = false;
+
+  /// Whether the Data card shows its developer-facing rows (OCR training).
+  bool _showAdvanced = false;
 
   /// Account-level opt-out for the post-sign-up tips emails.
   bool _tipsEmailsEnabled = true;
@@ -632,69 +636,115 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  /// The household: its settings (members, invite, leave), the switcher when
+  /// there is more than one, and what the household shares.
   Widget _buildHouseholdCard() {
     final l10n = AppLocalizations.of(context)!;
-    if (_households.length < 2) {
-      return const SizedBox.shrink();
-    }
+    final divider =
+        Divider(color: Theme.of(context).colorScheme.outlineVariant);
     // Watched, not read, so the tick follows a switch made anywhere else.
     final activeId =
         resolveActiveGroupId(_households, ref.watch(currentGroupIdProvider));
+    final active = _households.where((h) => h.id == activeId).firstOrNull;
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.accountHouseholdSection,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          ..._households.map((h) {
-            final isActive = h.id == activeId;
-            return Semantics(
-              button: true,
-              label: l10n.accountSwitchToHousehold(h.name),
-              child: InkWell(
-                onTap: () async {
-                  // Await the switch before navigating. `set` only publishes
-                  // the new id after persisting it, and the hub reads the
-                  // provider once on entry — navigating first means it reads
-                  // the *previous* household and then writes that back over
-                  // this selection.
-                  await ref.read(currentGroupIdProvider.notifier).set(h.id);
-                  if (!mounted) return;
-                  context.goNamed('home');
-                },
-                borderRadius: BorderRadius.zero,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          h.name,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+          if (active != null) ...[
+            _MenuRow(
+              icon: const AppIcon(name: 'homeOutline'),
+              label: l10n.hubHouseholdSettings,
+              value: active.name,
+              onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
+            ),
+            divider,
+          ],
+          if (_households.length >= 2) ...[
+            ..._households.map((h) {
+              final isActive = h.id == activeId;
+              return Semantics(
+                button: true,
+                label: l10n.accountSwitchToHousehold(h.name),
+                child: InkWell(
+                  onTap: () async {
+                    // Await the switch before navigating. `set` only
+                    // publishes the new id after persisting it, and the hub
+                    // reads the provider once on entry — navigating first
+                    // means it reads the *previous* household and then
+                    // writes that back over this selection.
+                    await ref.read(currentGroupIdProvider.notifier).set(h.id);
+                    if (!mounted) return;
+                    context.goNamed('home');
+                  },
+                  borderRadius: BorderRadius.zero,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: MitlistSpacing.sm),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: MitlistSpacing.xl),
+                          Expanded(
+                            child: Text(
+                              h.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
                                     fontWeight: isActive
                                         ? FontWeight.w700
                                         : FontWeight.w500,
                                   ),
-                        ),
+                            ),
+                          ),
+                          if (isActive)
+                            AppIcon(
+                              name: 'check',
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                        ],
                       ),
-                      if (isActive)
-                        AppIcon(
-                          name: 'check',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+            divider,
+          ],
+          _MenuRow(
+            icon: const AppIcon(name: 'calendarDays'),
+            label: l10n.sharedCalendarsTitle,
+            value: l10n.sharedCalendarsAccountRowValue,
+            onTap: () => context.pushNamed('sharedCalendars'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'tagOutline'),
+            label: l10n.productsTitle,
+            onTap: _activeHouseholdId == null
+                ? null
+                : () => context.pushNamed('products'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'storeOutline'),
+            label: l10n.shoppingLocationsTitle,
+            onTap: _activeHouseholdId == null
+                ? null
+                : () => context.pushNamed('shoppingLocations'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'homeOutline'),
+            label: l10n.integrationsTitle,
+            value: l10n.homeAssistantTitle,
+            onTap: () => context.pushNamed('homeAssistantConnections'),
+          ),
         ],
       ),
     );
@@ -715,13 +765,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             label: l10n.appAreasTitle,
             value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
             onTap: () => showAppAreasSheet(context),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'calendarDays'),
-            label: l10n.sharedCalendarsTitle,
-            value: l10n.sharedCalendarsAccountRowValue,
-            onTap: () => context.pushNamed('sharedCalendars'),
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           if (ref.watch(widgetBridgeProvider).isSupported) ...[
@@ -761,13 +804,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             Divider(color: Theme.of(context).colorScheme.outlineVariant),
           ],
-          _MenuRow(
-            icon: const AppIcon(name: 'homeOutline'),
-            label: l10n.integrationsTitle,
-            value: l10n.homeAssistantTitle,
-            onTap: () => context.pushNamed('homeAssistantConnections'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
             icon: const AppIcon(name: 'sun'),
             label: l10n.accountAppearance,
@@ -862,6 +898,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               },
             ),
           ),
+          if (!_isGuest && _passwordAuthEnabled) ...[
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'key'),
+              label: l10n.accountChangePasswordRow,
+              onTap: _showPasswordSheet,
+            ),
+          ],
         ],
       ),
     );
@@ -871,17 +915,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// the server says otherwise, matching the login screen's fallback.
   bool get _passwordAuthEnabled =>
       ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
-
-  Widget _buildSecurityCard() {
-    final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: _MenuRow(
-        icon: const AppIcon(name: 'key'),
-        label: l10n.accountChangePasswordRow,
-        onTap: _showPasswordSheet,
-      ),
-    );
-  }
 
   Widget _buildAboutCard() {
     final l10n = AppLocalizations.of(context)!;
@@ -1688,98 +1721,117 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  /// Exports, then the developer-facing OCR training rows behind "Advanced".
   Widget _buildDataCard() {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return AppCard(
       child: Column(
         children: [
           _MenuRow(
-            icon: const AppIcon(name: 'tagOutline'),
-            label: l10n.productsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('products'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'storeOutline'),
-            label: l10n.shoppingLocationsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('shoppingLocations'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
             icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountExportCSV,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : () => _exportExpenses('csv'),
+            label: l10n.accountExportRow,
+            value: l10n.accountExportRowValue,
+            onTap: _activeHouseholdId == null ? null : _showExportSheet,
           ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
+          Divider(color: scheme.outlineVariant),
           _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountShareJSON,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : () => _exportExpenses('json'),
+            icon: const AppIcon(name: 'cog6Tooth'),
+            label: l10n.accountAdvancedRow,
+            value: l10n.accountAdvancedRowValue,
+            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+            trailing: AppIcon(
+              name: _showAdvanced ? 'chevronUp' : 'chevronDown',
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'copy'),
-            label: l10n.accountCopyJSON,
-            onTap: _activeHouseholdId == null ? null : _copyExpensesJson,
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountExportCalendar,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : _exportCalendar,
-          ),
+          if (_showAdvanced) ...[
+            Divider(color: scheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'documentScanner'),
+              label: l10n.accountOcrTrainingTitle,
+              value: l10n.accountOcrTrainingDescription,
+              onTap: _userId == null || _isOcrTrainingBusy
+                  ? null
+                  : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
+              trailing: Switch.adaptive(
+                value: _ocrTrainingEnabled,
+                onChanged: _userId == null || _isOcrTrainingBusy
+                    ? null
+                    : _setOcrTrainingEnabled,
+              ),
+            ),
+            Divider(color: scheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'arrowDownTray'),
+              label: l10n.accountOcrTrainingExport,
+              value: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
+              onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
+                  ? null
+                  : _exportOcrTrainingData,
+            ),
+            if (_ocrTrainingSamples > 0) ...[
+              Divider(color: scheme.outlineVariant),
+              _MenuRow(
+                icon: const AppIcon(name: 'trashOutline'),
+                label: l10n.accountOcrTrainingClear,
+                onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+              ),
+            ],
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildOcrTrainingCard() {
+  /// One sheet for every export: expenses as CSV or JSON, and the calendar.
+  void _showExportSheet() {
     final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: Column(
-        children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'documentScanner'),
-            label: l10n.accountOcrTrainingTitle,
-            value: l10n.accountOcrTrainingDescription,
-            onTap: _userId == null || _isOcrTrainingBusy
-                ? null
-                : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
-            trailing: Switch.adaptive(
-              value: _ocrTrainingEnabled,
-              onChanged: _userId == null || _isOcrTrainingBusy
-                  ? null
-                  : _setOcrTrainingEnabled,
-            ),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountOcrTrainingExport,
-            value: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
-            onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
-                ? null
-                : _exportOcrTrainingData,
-          ),
-          if (_ocrTrainingSamples > 0) ...[
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            _MenuRow(
-              icon: const AppIcon(name: 'trashOutline'),
-              label: l10n.accountOcrTrainingClear,
-              onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
-            ),
-          ],
-        ],
+    void run(VoidCallback action) {
+      Navigator.of(context).pop();
+      action();
+    }
+
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.accountExportRow,
+      body: Builder(
+        builder: (sheetContext) {
+          final divider =
+              Divider(color: Theme.of(sheetContext).colorScheme.outlineVariant);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _MenuRow(
+                icon: const AppIcon(name: 'arrowDownTray'),
+                label: l10n.accountExportCSV,
+                onTap: _isExporting
+                    ? null
+                    : () => run(() => _exportExpenses('csv')),
+              ),
+              divider,
+              _MenuRow(
+                icon: const AppIcon(name: 'arrowDownTray'),
+                label: l10n.accountShareJSON,
+                onTap: _isExporting
+                    ? null
+                    : () => run(() => _exportExpenses('json')),
+              ),
+              divider,
+              _MenuRow(
+                icon: const AppIcon(name: 'copy'),
+                label: l10n.accountCopyJSON,
+                onTap: () => run(_copyExpensesJson),
+              ),
+              divider,
+              _MenuRow(
+                icon: const AppIcon(name: 'arrowDownTray'),
+                label: l10n.accountExportCalendar,
+                onTap: _isExporting ? null : () => run(_exportCalendar),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1859,28 +1911,56 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildProfileCard(),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            _buildHouseholdCard(),
-            if (_households.length >= 2)
-              const SizedBox(height: MitlistSpacing.md),
             _buildPendingVerificationCard(),
             _buildGuestUpgradeCard(),
-            _buildPreferencesCard(),
-            const SizedBox(height: MitlistSpacing.md),
             _buildPremiumCard(),
             _buildSupporterCard(),
             _buildFeedbackCard(),
-            if (!_isGuest && _passwordAuthEnabled) ...[
-              _buildSecurityCard(),
-              const SizedBox(height: MitlistSpacing.md),
+            if (_households.isNotEmpty) ...[
+              _SectionLabel(l10n.accountHouseholdSection),
+              _buildHouseholdCard(),
+              const SizedBox(height: MitlistSpacing.lg),
             ],
-            _buildAboutCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            _SectionLabel(l10n.accountPreferencesSection),
+            _buildPreferencesCard(),
+            const SizedBox(height: MitlistSpacing.lg),
+            _SectionLabel(l10n.accountDataSection),
             _buildDataCard(),
-            const SizedBox(height: MitlistSpacing.md),
-            _buildOcrTrainingCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
+            _SectionLabel(l10n.accountAboutSection),
+            _buildAboutCard(),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildDangerZone(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The small heading over one of You's groups of rows.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: MitlistSpacing.xs,
+        bottom: MitlistSpacing.sm,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );

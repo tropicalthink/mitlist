@@ -783,6 +783,40 @@ void main() {
     );
   });
 
+  testWidgets('You groups its rows; one Export; OCR training behind Advanced',
+      (tester) async {
+    // plans/051 finding 19.
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+      ],
+    );
+
+    for (final section in ['Household', 'Preferences', 'Data', 'About']) {
+      expect(find.text(section), findsOneWidget, reason: section);
+    }
+    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Improve offline handwriting OCR'), findsNothing);
+
+    await tester.tap(find.text('Advanced'));
+    await _pumpAfter(tester);
+    expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
+
+    await tester.tap(find.text('Export'));
+    await _pumpAfter(tester);
+    expect(find.text('Export expenses (CSV)'), findsOneWidget);
+    expect(find.text('Export calendar (.ics)'), findsOneWidget);
+  });
+
   testWidgets('login screen completes forgot-password confirm flow',
       (tester) async {
     await _setLargeSurface(tester);

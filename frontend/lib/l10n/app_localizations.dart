@@ -4683,6 +4683,48 @@ abstract class AppLocalizations {
   /// **'Delete account'**
   String get accountDeleteAccountButton;
 
+  /// No description provided for @accountPreferencesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get accountPreferencesSection;
+
+  /// No description provided for @accountDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get accountDataSection;
+
+  /// No description provided for @accountAboutSection.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get accountAboutSection;
+
+  /// No description provided for @accountExportRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get accountExportRow;
+
+  /// No description provided for @accountExportRowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses or calendar'**
+  String get accountExportRowValue;
+
+  /// No description provided for @accountAdvancedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get accountAdvancedRow;
+
+  /// No description provided for @accountAdvancedRowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting OCR training'**
+  String get accountAdvancedRowValue;
+
   /// Section title for household info
   ///
   /// In en, this message translates to:

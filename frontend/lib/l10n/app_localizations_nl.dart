@@ -2694,6 +2694,27 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountDeleteAccountButton => 'Account verwijderen';
 
   @override
+  String get accountPreferencesSection => 'Voorkeuren';
+
+  @override
+  String get accountDataSection => 'Gegevens';
+
+  @override
+  String get accountAboutSection => 'Over';
+
+  @override
+  String get accountExportRow => 'Exporteren';
+
+  @override
+  String get accountExportRowValue => 'Uitgaven of agenda';
+
+  @override
+  String get accountAdvancedRow => 'Geavanceerd';
+
+  @override
+  String get accountAdvancedRowValue => 'Training van handschriftherkenning';
+
+  @override
   String get accountHouseholdSection => 'Huishouden';
 
   @override

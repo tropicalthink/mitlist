@@ -3012,6 +3012,13 @@
   "@accountDeleteAccountButton": {
     "description": "Button to delete your account"
   },
+  "accountPreferencesSection": "Voorkeuren",
+  "accountDataSection": "Gegevens",
+  "accountAboutSection": "Over",
+  "accountExportRow": "Exporteren",
+  "accountExportRowValue": "Uitgaven of agenda",
+  "accountAdvancedRow": "Geavanceerd",
+  "accountAdvancedRowValue": "Training van handschriftherkenning",
   "accountHouseholdSection": "Huishouden",
   "@accountHouseholdSection": {
     "description": "Section title for household info"
