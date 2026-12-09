@@ -147,6 +147,7 @@ type ListRepo interface {
 	GetItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error)
 	ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
+	FirstItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error

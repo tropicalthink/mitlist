@@ -54,8 +54,12 @@ func (f *widgetListsFake) ListLists(_ context.Context, _ *models.User, groupID u
 	return lists, nil
 }
 
-func (f *widgetListsFake) ListItems(_ context.Context, _ *models.User, listID uuid.UUID, _, _ int) ([]models.ListItem, error) {
-	return f.items[listID], nil
+func (f *widgetListsFake) ListItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, _ int) (map[uuid.UUID][]models.ListItem, error) {
+	out := make(map[uuid.UUID][]models.ListItem, len(listIDs))
+	for _, id := range listIDs {
+		out[id] = f.items[id]
+	}
+	return out, nil
 }
 
 type widgetChoresFake struct {

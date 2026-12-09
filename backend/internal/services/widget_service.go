@@ -106,7 +106,7 @@ type widgetGroupReader interface {
 
 type widgetListReader interface {
 	ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	ListItems(ctx context.Context, user *models.User, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
+	ListItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error)
 }
 
 type widgetChoreReader interface {
@@ -211,12 +211,16 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		Lists:  make([]WidgetList, 0, len(lists)),
 		Chores: []WidgetChore{},
 	}
+	listIDs := make([]uuid.UUID, len(lists))
+	for i, list := range lists {
+		listIDs[i] = list.ID
+	}
+	items, err := s.lists.ListItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit)
+	if err != nil {
+		return nil, err
+	}
 	for _, list := range lists {
-		items, err := s.lists.ListItems(ctx, user, list.ID, widgetItemFetchLimit, 0)
-		if err != nil {
-			return nil, err
-		}
-		household.Lists = append(household.Lists, widgetList(list, items, names))
+		household.Lists = append(household.Lists, widgetList(list, items[list.ID], names))
 	}
 
 	current, err := s.chores.ListCurrentChores(ctx, user, group.ID, widgetChoreFetchLimit, 0, 1)

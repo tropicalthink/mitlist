@@ -115,6 +115,14 @@ func (m *MockListRepo) ListItemsByListIDs(ctx context.Context, listIDs []uuid.UU
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) FirstItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error) {
+	args := m.Called(ctx, groupID, listIDs, perList)
+	if i := args.Get(0); i != nil {
+		return i.(map[uuid.UUID][]models.ListItem), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockListRepo) UpdateItem(ctx context.Context, item *models.ListItem) error {
 	args := m.Called(ctx, item)
 	return args.Error(0)

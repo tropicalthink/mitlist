@@ -461,6 +461,19 @@ func (s *ListService) ListItems(ctx context.Context, user *models.User, listID u
 	return s.listRepo.ListItemsByList(ctx, listID, limit, offset)
 }
 
+// ListItemsOfLists returns the first perList items of each of the
+// household's lists in listIDs, keyed by list id, checking membership once.
+// A list id that is not the household's gets no items.
+func (s *ListService) ListItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error) {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return nil, err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	return s.listRepo.FirstItemsOfGroupLists(ctx, groupID, listIDs, perList)
+}
+
 // ClearItems removes all active items, or only checked items, from a list.
 func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID uuid.UUID, onlyChecked bool) (int64, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
