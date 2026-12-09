@@ -68,13 +68,30 @@ func (s *CalendarService) requireMembership(ctx context.Context, userID, groupID
 // GetCalendarWithOptions is GetCalendar plus the optional parts. External
 // events overlap [from, to+1 day): to is the last day shown.
 func (s *CalendarService) GetCalendarWithOptions(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time, opts CalendarOptions) ([]models.CalendarEvent, error) {
-	events, err := s.GetCalendar(ctx, user, groupID, from, to)
-	if err != nil || !opts.IncludeExternal || s.external == nil {
-		return events, err
+	if !opts.IncludeExternal || s.external == nil {
+		return s.GetCalendar(ctx, user, groupID, from, to)
 	}
-	external, err := s.external.HouseholdEvents(ctx, groupID, from, to.AddDate(0, 0, 1))
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	// Members' calendars are read beside the household's own events rather
+	// than after them.
+	var (
+		external    []models.CalendarEvent
+		externalErr error
+		done        = make(chan struct{})
+	)
+	go func() {
+		defer close(done)
+		external, externalErr = s.external.HouseholdEvents(ctx, groupID, from, to.AddDate(0, 0, 1))
+	}()
+	events, err := s.householdEvents(ctx, user, groupID, from, to)
+	<-done
 	if err != nil {
 		return nil, err
+	}
+	if externalErr != nil {
+		return nil, externalErr
 	}
 	return append(events, external...), nil
 }
@@ -85,7 +102,11 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
+	return s.householdEvents(ctx, user, groupID, from, to)
+}
 
+// householdEvents is GetCalendar once membership is checked.
+func (s *CalendarService) householdEvents(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time) ([]models.CalendarEvent, error) {
 	queryCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var (

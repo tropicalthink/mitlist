@@ -44,9 +44,11 @@ type CalendarExternal struct {
 	UserID   uuid.UUID `json:"user_id"`
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `json:"ends_at"`
-	AllDay   bool      `json:"all_day"`
-	BusyOnly bool      `json:"busy_only"`
-	Free     bool      `json:"free"`
+	// AllDay and Free are left out when false, which every app build reads
+	// as false. BusyOnly is always sent: an app reads a missing one as busy.
+	AllDay   bool `json:"all_day,omitempty"`
+	BusyOnly bool `json:"busy_only"`
+	Free     bool `json:"free,omitempty"`
 }
 
 // CalendarMealPlan holds meal-plan-specific calendar data.

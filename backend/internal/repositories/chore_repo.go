@@ -698,9 +698,20 @@ func (r *ChoreRepository) ListDueAssignments(ctx context.Context, from, to time.
 func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error) {
 	query := `
 		SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason, c.name
-		FROM chore_assignments a
-		JOIN chores c ON c.id = a.chore_id
-		WHERE c.group_id = $1 AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
+		FROM chores c
+		-- One probe per chore of the household (a chore has at most one
+		-- pending assignment, idx_chore_assignments_one_pending_per_chore).
+		-- Starting from the due-date index instead reads every household's
+		-- pending chore that falls in the window, and near-term windows hold
+		-- most of them.
+		-- LIMIT 1 keeps the planner from flattening it back into the join.
+		JOIN LATERAL (
+			SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason
+			FROM chore_assignments a
+			WHERE a.chore_id = c.id AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
+			LIMIT 1
+		) a ON true
+		WHERE c.group_id = $1
 		ORDER BY a.due_date ASC
 	`
 	rows, err := r.pool.Query(ctx, query, groupID, from, to)
