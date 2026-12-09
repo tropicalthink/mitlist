@@ -74,6 +74,56 @@ void main() {
     expect(call.request.canonicalItemId, 'milk');
   });
 
+  testWidgets('scanned items land on the list in the order they were read',
+      (tester) async {
+    await _setLargeSurface(tester);
+    await _pumpReview(
+      tester,
+      db: db,
+      listService: listService,
+      listRepository: listRepository,
+      scanResult: const GroceryScanResult(
+        items: [
+          GroceryPrediction(
+            id: 'p1',
+            rawText: 'mlk',
+            displayName: 'Milk',
+            canonicalItemId: 'milk',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
+          GroceryPrediction(
+            id: 'p2',
+            rawText: 'egz',
+            displayName: 'Eggs',
+            canonicalItemId: 'eggs',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
+          GroceryPrediction(
+            id: 'p3',
+            rawText: 'bred',
+            displayName: 'Bread',
+            canonicalItemId: 'bread',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
+        ],
+      ),
+      targetListId: 'list-existing',
+      targetListName: 'Groceries',
+    );
+
+    await tester.tap(find.text('3 ITEMS'));
+    await tester.pump();
+    await tester.pump();
+
+    final byPosition = [...listRepository.stored]
+      ..sort((a, b) => a.position.compareTo(b.position));
+    expect(byPosition.map((item) => item.position), [0, 1, 2]);
+    expect(byPosition.map((item) => item.name), ['Milk', 'Eggs', 'Bread']);
+  });
+
   testWidgets('New list creates a list before adding scanned items',
       (tester) async {
     await _setLargeSurface(tester);
@@ -300,6 +350,9 @@ class _FakeListRepository implements ListRepository {
   final _FakeListService _service;
   final List<_CreateItemCall> createItemCalls = [];
 
+  /// The rows the creates wrote, as the local database would hold them.
+  final List<ListItem> stored = [];
+
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async =>
       _service.lists;
@@ -324,8 +377,12 @@ class _FakeListRepository implements ListRepository {
     String? addedBy,
   }) async {
     createItemCalls.add(_CreateItemCall(listId, req));
+    // Like the real repository: the new row goes one past the rows already
+    // stored, read before the row is written.
+    final position = stored.where((item) => item.listId == listId).length;
+    await Future<void>.value();
     final now = DateTime.utc(2026, 1, 1);
-    return ListItem(
+    final item = ListItem(
       id: 'item-${createItemCalls.length}',
       listId: listId,
       name: req.name,
@@ -333,10 +390,12 @@ class _FakeListRepository implements ListRepository {
       unit: req.unit,
       canonicalItemId: req.canonicalItemId,
       checked: false,
-      position: createItemCalls.length - 1,
+      position: position,
       createdAt: now,
       updatedAt: now,
     );
+    stored.add(item);
+    return item;
   }
 
   @override
