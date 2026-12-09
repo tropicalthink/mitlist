@@ -818,18 +818,6 @@ abstract class AppLocalizations {
   /// **'Nothing on you right now'**
   String get choreNothingOnYou;
 
-  /// Description when no chores assigned to user
-  ///
-  /// In en, this message translates to:
-  /// **'Your household has chores, but none are assigned to you.'**
-  String get choreNothingOnYouDesc;
-
-  /// Button to show all household chores
-  ///
-  /// In en, this message translates to:
-  /// **'See everyone\'s chores'**
-  String get choreSeeEveryonesChores;
-
   /// Snackbar when a chore is marked done
   ///
   /// In en, this message translates to:
@@ -895,6 +883,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{choreTitle} done — back {date}'**
   String choreDoneBackSnackbar(String choreTitle, String date);
+
+  /// Toast: chore done, the turn passed to name, back on date
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} done. Next: {name}, {date}'**
+  String choreDoneNextSnackbar(String choreTitle, String name, String date);
+
+  /// Toast: chore skipped
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} skipped'**
+  String choreSkippedSnackbar(String choreTitle);
+
+  /// Toast: chore skipped, the turn passed to name
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} skipped. Next: {name}'**
+  String choreSkippedNextSnackbar(String choreTitle, String name);
+
+  /// Toast: chore rescheduled to tomorrow
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} moved to tomorrow'**
+  String choreMovedToTomorrowSnackbar(String choreTitle);
+
+  /// Toast: the last completion or skip of a chore was undone
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} is open again'**
+  String choreUndoneSnackbar(String choreTitle);
 
   /// Who-picker: whole household rotates
   ///
@@ -3009,6 +3027,30 @@ abstract class AppLocalizations {
   /// **'Exit cook mode'**
   String get cookModeExitTooltip;
 
+  /// Dialog title when leaving cook mode with timers running
+  ///
+  /// In en, this message translates to:
+  /// **'Stop cooking?'**
+  String get cookModeLeaveTitle;
+
+  /// Dialog body when leaving cook mode with timers running
+  ///
+  /// In en, this message translates to:
+  /// **'Your running timers will stop.'**
+  String get cookModeLeaveBody;
+
+  /// Button: leave cook mode and stop timers
+  ///
+  /// In en, this message translates to:
+  /// **'Stop cooking'**
+  String get cookModeLeaveConfirm;
+
+  /// Button: stay in cook mode
+  ///
+  /// In en, this message translates to:
+  /// **'Keep cooking'**
+  String get cookModeKeepCooking;
+
   /// Snackbar when a timer finishes
   ///
   /// In en, this message translates to:
@@ -4490,6 +4532,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove meal.'**
   String get mealPlanCouldNotRemove;
+
+  /// Toast: a planned meal was removed, with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{title} removed'**
+  String mealPlanRemovedSnackbar(String title);
 
   /// Snackbar when updating meal fails
   ///

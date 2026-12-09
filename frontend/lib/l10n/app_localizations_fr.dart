@@ -404,13 +404,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreNothingOnYou => 'Rien pour toi en ce moment';
 
   @override
-  String get choreNothingOnYouDesc =>
-      'Votre foyer a des tâches, mais aucune ne t\'est attribuée.';
-
-  @override
-  String get choreSeeEveryonesChores => 'Voir les tâches de tout le monde';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle terminée';
   }
@@ -451,6 +444,31 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
     return '$choreTitle faite — de retour le $date';
+  }
+
+  @override
+  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
+    return '$choreTitle fait. Ensuite : $name, $date';
+  }
+
+  @override
+  String choreSkippedSnackbar(String choreTitle) {
+    return 'Passée : $choreTitle';
+  }
+
+  @override
+  String choreSkippedNextSnackbar(String choreTitle, String name) {
+    return 'Passée : $choreTitle. Ensuite : $name';
+  }
+
+  @override
+  String choreMovedToTomorrowSnackbar(String choreTitle) {
+    return '$choreTitle reporté à demain';
+  }
+
+  @override
+  String choreUndoneSnackbar(String choreTitle) {
+    return '$choreTitle est de nouveau à faire';
   }
 
   @override
@@ -1732,6 +1750,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cookModeExitTooltip => 'Quitter le mode cuisine';
 
   @override
+  String get cookModeLeaveTitle => 'Arrêter la cuisine ?';
+
+  @override
+  String get cookModeLeaveBody => 'Vos minuteurs en cours seront arrêtés.';
+
+  @override
+  String get cookModeLeaveConfirm => 'Arrêter';
+
+  @override
+  String get cookModeKeepCooking => 'Continuer';
+
+  @override
   String get cookModeTimerDone => 'Minuteur terminé !';
 
   @override
@@ -2581,6 +2611,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mealPlanCouldNotRemove => 'Impossible de retirer le repas.';
+
+  @override
+  String mealPlanRemovedSnackbar(String title) {
+    return 'Retiré : $title';
+  }
 
   @override
   String get mealPlanCouldNotUpdate => 'Impossible de modifier le repas.';

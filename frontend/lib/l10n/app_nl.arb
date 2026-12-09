@@ -374,14 +374,6 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreNothingOnYouDesc": "Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "Bekijk ieders klusjes",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "choreDoneSnackbar": "{choreTitle} gedaan",
   "@choreDoneSnackbar": {
     "choreDoneRecently": "Onlangs gedaan",
@@ -1800,6 +1792,10 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "Stoppen met koken?",
+  "cookModeLeaveBody": "Je lopende timers stoppen dan.",
+  "cookModeLeaveConfirm": "Stoppen",
+  "cookModeKeepCooking": "Doorgaan",
   "cookModeTimerDone": "Timer klaar!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -2875,6 +2871,7 @@
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
   },
+  "mealPlanRemovedSnackbar": "{title} verwijderd",
   "mealPlanCouldNotUpdate": "Kon maaltijd niet bijwerken.",
   "@mealPlanCouldNotUpdate": {
     "description": "Snackbar when updating meal fails"
@@ -6129,6 +6126,11 @@
   "choreBackOnDate": "terug op {date}",
   "choreDetailRhythm": "Herhaalt",
   "choreDoneBackSnackbar": "{choreTitle} gedaan — terug op {date}",
+  "choreDoneNextSnackbar": "{choreTitle} gedaan. Volgende: {name}, {date}",
+  "choreSkippedSnackbar": "{choreTitle} overgeslagen",
+  "choreSkippedNextSnackbar": "{choreTitle} overgeslagen. Volgende: {name}",
+  "choreMovedToTomorrowSnackbar": "{choreTitle} verplaatst naar morgen",
+  "choreUndoneSnackbar": "{choreTitle} staat weer open",
   "choreDoneRecently": "Onlangs gedaan",
   "choreLedgerDoneBy": "{who} · {when}",
   "choreLedgerHoursAgo": "{count} u geleden",

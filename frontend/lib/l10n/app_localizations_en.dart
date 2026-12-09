@@ -399,13 +399,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreNothingOnYou => 'Nothing on you right now';
 
   @override
-  String get choreNothingOnYouDesc =>
-      'Your household has chores, but none are assigned to you.';
-
-  @override
-  String get choreSeeEveryonesChores => 'See everyone\'s chores';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle done';
   }
@@ -446,6 +439,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
     return '$choreTitle done — back $date';
+  }
+
+  @override
+  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
+    return '$choreTitle done. Next: $name, $date';
+  }
+
+  @override
+  String choreSkippedSnackbar(String choreTitle) {
+    return '$choreTitle skipped';
+  }
+
+  @override
+  String choreSkippedNextSnackbar(String choreTitle, String name) {
+    return '$choreTitle skipped. Next: $name';
+  }
+
+  @override
+  String choreMovedToTomorrowSnackbar(String choreTitle) {
+    return '$choreTitle moved to tomorrow';
+  }
+
+  @override
+  String choreUndoneSnackbar(String choreTitle) {
+    return '$choreTitle is open again';
   }
 
   @override
@@ -1715,6 +1733,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeExitTooltip => 'Exit cook mode';
 
   @override
+  String get cookModeLeaveTitle => 'Stop cooking?';
+
+  @override
+  String get cookModeLeaveBody => 'Your running timers will stop.';
+
+  @override
+  String get cookModeLeaveConfirm => 'Stop cooking';
+
+  @override
+  String get cookModeKeepCooking => 'Keep cooking';
+
+  @override
   String get cookModeTimerDone => 'Timer done!';
 
   @override
@@ -2559,6 +2589,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealPlanCouldNotRemove => 'Couldn\'t remove meal.';
+
+  @override
+  String mealPlanRemovedSnackbar(String title) {
+    return '$title removed';
+  }
 
   @override
   String get mealPlanCouldNotUpdate => 'Couldn\'t update meal.';
