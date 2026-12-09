@@ -62,9 +62,10 @@ func (m *MockListRepo) SetListReminder(ctx context.Context, id uuid.UUID, remind
 	return args.Error(0)
 }
 
-func (m *MockListRepo) HardDeleteList(ctx context.Context, id uuid.UUID) error {
+func (m *MockListRepo) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
 }
 
 func (m *MockListRepo) CreateItem(ctx context.Context, item *models.ListItem) error {

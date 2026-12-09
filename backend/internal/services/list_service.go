@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -31,6 +32,8 @@ type ListService struct {
 	hub        *sse.Hub               // optional; nil disables SSE broadcasts
 	pushSvc    PushService            // optional; nil disables push broadcasts
 	dispatcher NotificationDispatcher // optional; nil disables persist+push dispatch
+	// attachments is optional; nil leaves a deleted list's item photos stored.
+	attachments attachmentDeleter
 }
 
 // NewListService creates a new ListService.
@@ -49,6 +52,10 @@ func (s *ListService) SetPush(p PushService) { s.pushSvc = p }
 
 // SetDispatcher injects the notification dispatcher for persist+push broadcasts.
 func (s *ListService) SetDispatcher(d NotificationDispatcher) { s.dispatcher = d }
+
+// SetAttachments injects the attachment service that deletes the item photos
+// a deleted list leaves behind.
+func (s *ListService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 
 // broadcastListPush persists in-app feed rows and sends push to all group members
 // except the actor. Uses the dispatcher when available (persist+push); falls back
@@ -275,10 +282,18 @@ func (s *ListService) DeleteList(ctx context.Context, user *models.User, listID 
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return err
 	}
-	if err := s.listRepo.HardDeleteList(ctx, listID); err != nil {
+	photos, err := s.listRepo.HardDeleteList(ctx, listID)
+	if err != nil {
 		return err
 	}
 	s.publishListEvent(ctx, "list:deleted", list.GroupID, list.ID)
+	if s.attachments != nil && len(photos) > 0 {
+		if err := s.attachments.DeleteOrphaned(ctx, list.GroupID, photos); err != nil {
+			// The list is gone; failing the request would only make the app
+			// retry a delete that 404s.
+			log.Warn().Err(err).Str("list_id", listID.String()).Msg("delete item photos of a deleted list")
+		}
+	}
 	return nil
 }
 

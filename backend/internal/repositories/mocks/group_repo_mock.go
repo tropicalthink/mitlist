@@ -66,9 +66,10 @@ func (m *MockGroupRepo) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) 
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) error {
+func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	keys, _ := args.Get(0).([]string)
+	return keys, args.Error(1)
 }
 
 func (m *MockGroupRepo) CreateMembership(ctx context.Context, membership *models.GroupMembership) error {

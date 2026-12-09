@@ -144,7 +144,7 @@ func TestPinwallService_DeletePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
-		pinwallRepo.On("DeletePost", ctx, postID).Return(nil)
+		pinwallRepo.On("DeletePost", ctx, postID).Return(nil, nil)
 
 		err := svc.DeletePost(ctx, user, groupID, postID)
 		require.NoError(t, err)

@@ -434,6 +434,7 @@ func (c *Container) GroupService() *services.GroupService {
 	c.groupServiceOnce.Do(func() {
 		c.groupService = services.NewGroupService(c.GroupRepo(), c.UserRepo())
 		c.groupService.SetHub(c.SSEHub())
+		c.groupService.SetFiles(c.AttachmentService())
 		// Chore rotations follow membership, so a chore created before
 		// someone joined still reaches them (plans/048 stage 1).
 		c.groupService.SetMemberOrderSyncer(c.ChoreService())
@@ -571,6 +572,7 @@ func (c *Container) ListService() *services.ListService {
 		c.listService.SetHub(c.SSEHub())
 		c.listService.SetPush(c.Push())
 		c.listService.SetDispatcher(c.NotificationService())
+		c.listService.SetAttachments(c.AttachmentService())
 	})
 	return c.listService
 }
@@ -752,6 +754,7 @@ func (c *Container) PinwallService() *services.PinwallService {
 		c.pinwallService = services.NewPinwallService(c.PinwallRepo(), c.GroupRepo())
 		c.pinwallService.SetHub(c.SSEHub())
 		c.pinwallService.SetMedia(c.PinwallMediaService())
+		c.pinwallService.SetAttachments(c.AttachmentService())
 	})
 	return c.pinwallService
 }

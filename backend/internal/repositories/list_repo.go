@@ -204,10 +204,36 @@ func (r *ListRepository) ListListsByGroupAndRemindAtRange(ctx context.Context, g
 	return lists, rows.Err()
 }
 
-// HardDeleteList permanently deletes a list by ID.
-func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id)
-	return err
+// HardDeleteList permanently deletes a list by ID with its items. It returns
+// the photos of those items, deleted ones included, that nothing else shows,
+// which the caller deletes with their files.
+func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT lia.attachment_id
+		FROM list_item_attachments lia
+		JOIN list_items li ON li.id = lia.list_item_id
+		WHERE li.list_id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("list item photos of list: %w", err)
+	}
+	photos, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("list item photos of list: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id); err != nil {
+		return nil, err
+	}
+	orphans, err := unlinkedAttachments(ctx, tx, photos)
+	if err != nil {
+		return nil, err
+	}
+	return orphans, tx.Commit(ctx)
 }
 
 // SetListArchived sets or clears the archived_at timestamp for a list.

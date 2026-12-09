@@ -287,6 +287,26 @@ func (r *AttachmentRepository) ListCleanupCandidates(ctx context.Context, expire
 	return attachments, nil
 }
 
+// unlinkedAttachments keeps the attachments of ids that nothing shows any more:
+// no expense, list item or pinwall note links them. Deleting what showed an
+// attachment only removes its link (the join rows cascade), so the caller
+// deletes these with their files.
+func unlinkedAttachments(ctx context.Context, q DBTX, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := q.Query(ctx, `
+		SELECT a.id FROM unnest($1::uuid[]) AS a(id)
+		WHERE NOT EXISTS (SELECT 1 FROM expense_attachments x WHERE x.attachment_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM list_item_attachments x WHERE x.attachment_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments x WHERE x.attachment_id = a.id)
+	`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("find unlinked attachments: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
 // Delete removes an attachment and releases either its used or reserved bytes.
 func (r *AttachmentRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	tx, err := r.db.Begin(ctx)

@@ -150,16 +150,35 @@ func (r *PinwallRepository) UpdatePostPosition(ctx context.Context, id uuid.UUID
 	return nil
 }
 
-func (r *PinwallRepository) DeletePost(ctx context.Context, id uuid.UUID) error {
-	const q = `DELETE FROM pinwall_posts WHERE id = $1`
-	ct, err := r.db.Exec(ctx, q, id)
+// DeletePost deletes a post. It returns the post's attachments that nothing
+// else shows, which the caller deletes with their files.
+func (r *PinwallRepository) DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("delete pinwall post: %w", err)
+		return nil, fmt.Errorf("begin pinwall post delete: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	rows, err := tx.Query(ctx, `SELECT attachment_id FROM pinwall_post_attachments WHERE pinwall_post_id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("list pinwall post attachments: %w", err)
+	}
+	linked, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("list pinwall post attachments: %w", err)
+	}
+	ct, err := tx.Exec(ctx, `DELETE FROM pinwall_posts WHERE id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("delete pinwall post: %w", err)
 	}
 	if ct.RowsAffected() == 0 {
-		return pgx.ErrNoRows
+		return nil, pgx.ErrNoRows
 	}
-	return nil
+	orphans, err := unlinkedAttachments(ctx, tx, linked)
+	if err != nil {
+		return nil, err
+	}
+	return orphans, tx.Commit(ctx)
 }
 
 func (r *PinwallRepository) ListPostsByGroupAndRemindAtRange(

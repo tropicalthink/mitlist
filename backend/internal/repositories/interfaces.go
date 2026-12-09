@@ -98,7 +98,7 @@ type GroupRepo interface {
 	// HasMoneyRecords reports whether a household has recorded any expense,
 	// settlement or recurring expense, all of which count in its currency.
 	HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error)
-	DeleteGroup(ctx context.Context, id uuid.UUID) error
+	DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error)
 	CreateMembership(ctx context.Context, m *models.GroupMembership) error
 	GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error)
 	UpdateMembership(ctx context.Context, m *models.GroupMembership) error
@@ -140,7 +140,7 @@ type ListRepo interface {
 	// SetListReminder sets (or clears, with nil) the list's one-time reminder
 	// and resets its delivery state so a new time fires again.
 	SetListReminder(ctx context.Context, id uuid.UUID, remindAt *time.Time) error
-	HardDeleteList(ctx context.Context, id uuid.UUID) error
+	HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error
 	CreateItem(ctx context.Context, item *models.ListItem) error
 	CreateItems(ctx context.Context, items []models.ListItem) error
@@ -331,7 +331,7 @@ type PinwallRepo interface {
 	CreatePost(ctx context.Context, p *models.PinwallPost) error
 	ListPostsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error)
 	GetPostByID(ctx context.Context, id uuid.UUID) (*models.PinwallPost, error)
-	DeletePost(ctx context.Context, id uuid.UUID) error
+	DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	UpdatePostPosition(ctx context.Context, id uuid.UUID, x, y float64) error
 	UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string) error
 }

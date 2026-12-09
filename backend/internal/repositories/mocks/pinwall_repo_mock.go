@@ -35,9 +35,10 @@ func (m *MockPinwallRepo) GetPostByID(ctx context.Context, id uuid.UUID) (*model
 	return nil, args.Error(1)
 }
 
-func (m *MockPinwallRepo) DeletePost(ctx context.Context, id uuid.UUID) error {
+func (m *MockPinwallRepo) DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
 }
 
 func (m *MockPinwallRepo) UpdatePostPosition(ctx context.Context, id uuid.UUID, x, y float64) error {

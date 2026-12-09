@@ -226,7 +226,7 @@ func TestListService_DeleteList(t *testing.T) {
 
 		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("HardDeleteList", ctx, listID).Return(nil)
+		listRepo.On("HardDeleteList", ctx, listID).Return(nil, nil)
 
 		err := svc.DeleteList(ctx, user, listID)
 		require.NoError(t, err)

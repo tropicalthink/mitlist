@@ -488,6 +488,20 @@ func (s *AttachmentService) DeleteOrphaned(ctx context.Context, groupID uuid.UUI
 	return nil
 }
 
+// DeleteFiles deletes stored files whose attachment rows are already gone,
+// such as those of a deleted household. A file that cannot be deleted is
+// logged and left behind.
+func (s *AttachmentService) DeleteFiles(keys []string) {
+	for _, key := range keys {
+		if key == "" || key == "pending" {
+			continue
+		}
+		if err := s.storage.Delete(key); err != nil {
+			log.Warn().Err(err).Str("key", key).Msg("delete a stored file of a deleted attachment")
+		}
+	}
+}
+
 // deleteStored deletes an attachment's file, then its row, which gives its
 // bytes back to the household's storage quota.
 func (s *AttachmentService) deleteStored(ctx context.Context, a *models.Attachment) error {

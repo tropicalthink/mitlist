@@ -153,11 +153,16 @@ func TestListRepository_HardDeleteList(t *testing.T) {
 	repo := NewListRepository(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT DISTINCT lia.attachment_id").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM lists WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	mock.ExpectCommit()
 
-	err := repo.HardDeleteList(context.Background(), id)
+	_, err := repo.HardDeleteList(context.Background(), id)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

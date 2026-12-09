@@ -177,17 +177,39 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 	return recorded, err
 }
 
-// DeleteGroup hard-deletes a group by ID.
-func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) error {
-	query := `DELETE FROM groups WHERE id = $1`
-	res, err := r.pool.Exec(ctx, query, id)
+// DeleteGroup hard-deletes a group by ID. Its attachments go with it; it
+// returns their object keys so the caller deletes the stored files.
+func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
+	// The select reads the attachments as they were before this statement's
+	// delete cascaded to them.
+	rows, err := r.pool.Query(ctx, `
+		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id)
+		SELECT gone.id, a.object_key
+		FROM gone LEFT JOIN attachments a ON a.group_id = gone.id`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if res.RowsAffected() == 0 {
-		return fmt.Errorf("group not found")
+	defer rows.Close()
+	deleted := false
+	var keys []string
+	for rows.Next() {
+		var gid uuid.UUID
+		var key *string
+		if err := rows.Scan(&gid, &key); err != nil {
+			return nil, err
+		}
+		deleted = true
+		if key != nil {
+			keys = append(keys, *key)
+		}
 	}
-	return nil
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if !deleted {
+		return nil, fmt.Errorf("group not found")
+	}
+	return keys, nil
 }
 
 // CreateMembership inserts a new group membership.

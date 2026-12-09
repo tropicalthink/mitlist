@@ -187,17 +187,11 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.U
 	}
 	defer tx.Rollback(ctx)
 
-	rows, err := tx.Query(ctx, `
-		SELECT ea.attachment_id FROM expense_attachments ea
-		WHERE ea.expense_id = $1
-		  AND NOT EXISTS (SELECT 1 FROM expense_attachments o WHERE o.attachment_id = ea.attachment_id AND o.expense_id <> $1)
-		  AND NOT EXISTS (SELECT 1 FROM list_item_attachments l WHERE l.attachment_id = ea.attachment_id)
-		  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments p WHERE p.attachment_id = ea.attachment_id)
-	`, id)
+	rows, err := tx.Query(ctx, `SELECT attachment_id FROM expense_attachments WHERE expense_id = $1`, id)
 	if err != nil {
 		return nil, err
 	}
-	receipts, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	linked, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +208,10 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.U
 	if cmd.RowsAffected() == 0 {
 		return nil, fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
-
+	receipts, err := unlinkedAttachments(ctx, tx, linked)
+	if err != nil {
+		return nil, err
+	}
 	return receipts, tx.Commit(ctx)
 }
 

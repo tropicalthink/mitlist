@@ -33,6 +33,11 @@ type memberOrderSyncer interface {
 	SyncMemberOrderForGroup(ctx context.Context, groupID uuid.UUID) error
 }
 
+// fileDeleter deletes stored attachment files (AttachmentService).
+type fileDeleter interface {
+	DeleteFiles(keys []string)
+}
+
 // GroupService provides business logic for group and membership management.
 type GroupService struct {
 	groupRepo    repositories.GroupRepo
@@ -40,10 +45,15 @@ type GroupService struct {
 	billing      memberGate
 	hub          *sse.Hub
 	memberOrders memberOrderSyncer
+	files        fileDeleter // optional; nil leaves a deleted household's files stored
 }
 
 // SetHub injects the household event hub for group and membership changes.
 func (s *GroupService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetFiles injects the attachment service that deletes a deleted household's
+// stored files.
+func (s *GroupService) SetFiles(f fileDeleter) { s.files = f }
 
 // SetMemberOrderSyncer installs the chore rotation rebuild run after someone
 // joins or leaves a household.
@@ -254,10 +264,16 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err := s.requireAdmin(ctx, userID, groupID); err != nil {
 		return err
 	}
-	if err := s.groupRepo.DeleteGroup(ctx, groupID); err != nil {
+	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
+	if err != nil {
 		return err
 	}
 	publishDomainEvent(s.hub, "group:deleted", groupID, map[string]string{"group_id": groupID.String()})
+	if s.files != nil && len(keys) > 0 {
+		// A household can hold thousands of files, more than one request
+		// should wait for; the household is gone either way.
+		go s.files.DeleteFiles(keys)
+	}
 	return nil
 }
 

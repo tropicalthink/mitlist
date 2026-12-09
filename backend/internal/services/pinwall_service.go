@@ -18,10 +18,11 @@ import (
 )
 
 type PinwallService struct {
-	repo      repositories.PinwallRepo
-	groupRepo repositories.GroupRepo
-	hub       *sse.Hub             // optional; nil disables SSE broadcasts
-	media     *PinwallMediaService // optional; nil leaves the lists without photos
+	repo        repositories.PinwallRepo
+	groupRepo   repositories.GroupRepo
+	hub         *sse.Hub             // optional; nil disables SSE broadcasts
+	media       *PinwallMediaService // optional; nil leaves the lists without photos
+	attachments attachmentDeleter    // optional; nil leaves a deleted note's photos stored
 }
 
 func NewPinwallService(repo repositories.PinwallRepo, groupRepo repositories.GroupRepo) *PinwallService {
@@ -48,6 +49,10 @@ func (s *PinwallService) listWithMedia(ctx context.Context, groupID uuid.UUID, l
 	}
 	return posts, nil
 }
+
+// SetAttachments injects the attachment service that deletes the photos a
+// deleted note leaves behind.
+func (s *PinwallService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 
 // publishPost emits an SSE event for a pinwall post change. The payload carries
 // just the post id; clients reconcile against their cache (refetch on create,
@@ -157,13 +162,21 @@ func (s *PinwallService) DeletePost(ctx context.Context, user *models.User, grou
 		return &api.PermissionDeniedError{Message: "post does not belong to this group"}
 	}
 
-	if err := s.repo.DeletePost(ctx, postID); err != nil {
+	photos, err := s.repo.DeletePost(ctx, postID)
+	if err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
 		}
 		return err
 	}
 	s.publishPost("pinwall:post_deleted", groupID, postID)
+	if s.attachments != nil && len(photos) > 0 {
+		if err := s.attachments.DeleteOrphaned(ctx, groupID, photos); err != nil {
+			// The note is gone; failing the request would only make the app
+			// retry a delete that 404s.
+			log.Warn().Err(err).Str("post_id", postID.String()).Msg("delete photos of a deleted pinwall note")
+		}
+	}
 	return nil
 }
 

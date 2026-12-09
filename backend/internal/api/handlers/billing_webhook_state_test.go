@@ -78,11 +78,12 @@ func TestPolarRenewalStillAppliesAfterTheCoveredHouseholdIsDeleted(t *testing.T)
 
 	// The household the checkout named is deleted. Every later delivery for
 	// the subscription still carries that household in its checkout metadata.
-	require.NoError(t, newTestGroupRepo().DeleteGroup(ctx, house.ID))
+	_, err := newTestGroupRepo().DeleteGroup(ctx, house.ID)
+	require.NoError(t, err)
 
 	renewed := time.Now()
 	nextPeriodEnd := time.Now().Add(365 * 24 * time.Hour)
-	err := svc.ApplyWebhookEvent(ctx, uuid.NewString(), polarSubscriptionPayload(t, "sub_deleted_house", owner.ID, created,
+	err = svc.ApplyWebhookEvent(ctx, uuid.NewString(), polarSubscriptionPayload(t, "sub_deleted_house", owner.ID, created,
 		polarSubscriptionDelivery{eventType: "subscription.updated", status: "active", periodEnd: nextPeriodEnd, modifiedAt: &renewed, groupID: &house.ID}))
 	require.NoError(t, err, "a renewal must be recorded even though the household it was bought for is gone")
 

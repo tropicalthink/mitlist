@@ -128,7 +128,7 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT ea.attachment_id FROM expense_attachments ea").
+	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
@@ -150,7 +150,7 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT ea.attachment_id FROM expense_attachments ea").
+	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
