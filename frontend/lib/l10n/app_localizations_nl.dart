@@ -2683,6 +2683,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountLogOut => 'Uitloggen';
 
   @override
+  String get accountDeleteAppStoreWarning =>
+      'Je abonnement loopt via de App Store. Je account verwijderen zegt het niet op: zeg het eerst op in de App Store, anders wordt het steeds verlengd.';
+
+  @override
+  String get accountDeletePlayWarning =>
+      'Je abonnement loopt via Google Play. Je account verwijderen zegt het niet op: zeg het eerst op in Google Play, anders wordt het steeds verlengd.';
+
+  @override
   String get accountDeleteAccountButton => 'Account verwijderen';
 
   @override

@@ -4665,6 +4665,18 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get accountLogOut;
 
+  /// Delete-account confirmation, shown when the person pays through the App Store, which the server cannot cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'You subscribe through the App Store. Deleting your account does not cancel it: cancel it in the App Store first, or it keeps renewing.'**
+  String get accountDeleteAppStoreWarning;
+
+  /// Delete-account confirmation, shown when the person pays through Google Play, which the server cannot cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'You subscribe through Google Play. Deleting your account does not cancel it: cancel it in Google Play first, or it keeps renewing.'**
+  String get accountDeletePlayWarning;
+
   /// Button to delete your account
   ///
   /// In en, this message translates to:

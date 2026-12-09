@@ -3006,6 +3006,8 @@
   "@accountLogOut": {
     "description": "Button to log out"
   },
+  "accountDeleteAppStoreWarning": "Ton abonnement passe par l'App Store. Supprimer ton compte ne l'annule pas : annule-le d'abord dans l'App Store, sinon il continue de se renouveler.",
+  "accountDeletePlayWarning": "Ton abonnement passe par Google Play. Supprimer ton compte ne l'annule pas : annule-le d'abord dans Google Play, sinon il continue de se renouveler.",
   "accountDeleteAccountButton": "Supprimer le compte",
   "@accountDeleteAccountButton": {
     "description": "Button to delete your account"

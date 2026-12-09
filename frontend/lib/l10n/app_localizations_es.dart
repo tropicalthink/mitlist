@@ -2671,6 +2671,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountLogOut => 'Cerrar sesión';
 
   @override
+  String get accountDeleteAppStoreWarning =>
+      'Tu suscripción es a través de la App Store. Eliminar tu cuenta no la cancela: cancélala primero en la App Store o seguirá renovándose.';
+
+  @override
+  String get accountDeletePlayWarning =>
+      'Tu suscripción es a través de Google Play. Eliminar tu cuenta no la cancela: cancélala primero en Google Play o seguirá renovándose.';
+
+  @override
   String get accountDeleteAccountButton => 'Eliminar cuenta';
 
   @override

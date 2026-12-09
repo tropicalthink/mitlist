@@ -2658,6 +2658,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLogOut => 'Log out';
 
   @override
+  String get accountDeleteAppStoreWarning =>
+      'You subscribe through the App Store. Deleting your account does not cancel it: cancel it in the App Store first, or it keeps renewing.';
+
+  @override
+  String get accountDeletePlayWarning =>
+      'You subscribe through Google Play. Deleting your account does not cancel it: cancel it in Google Play first, or it keeps renewing.';
+
+  @override
   String get accountDeleteAccountButton => 'Delete account';
 
   @override

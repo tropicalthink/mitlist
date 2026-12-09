@@ -3006,6 +3006,8 @@
   "@accountLogOut": {
     "description": "Button to log out"
   },
+  "accountDeleteAppStoreWarning": "Tu suscripción es a través de la App Store. Eliminar tu cuenta no la cancela: cancélala primero en la App Store o seguirá renovándose.",
+  "accountDeletePlayWarning": "Tu suscripción es a través de Google Play. Eliminar tu cuenta no la cancela: cancélala primero en Google Play o seguirá renovándose.",
   "accountDeleteAccountButton": "Eliminar cuenta",
   "@accountDeleteAccountButton": {
     "description": "Button to delete your account"

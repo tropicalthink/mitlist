@@ -2684,6 +2684,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountLogOut => 'Se déconnecter';
 
   @override
+  String get accountDeleteAppStoreWarning =>
+      'Ton abonnement passe par l\'App Store. Supprimer ton compte ne l\'annule pas : annule-le d\'abord dans l\'App Store, sinon il continue de se renouveler.';
+
+  @override
+  String get accountDeletePlayWarning =>
+      'Ton abonnement passe par Google Play. Supprimer ton compte ne l\'annule pas : annule-le d\'abord dans Google Play, sinon il continue de se renouveler.';
+
+  @override
   String get accountDeleteAccountButton => 'Supprimer le compte';
 
   @override

@@ -2695,6 +2695,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountLogOut => 'Abmelden';
 
   @override
+  String get accountDeleteAppStoreWarning =>
+      'Du hast über den App Store abonniert. Das Löschen deines Kontos kündigt das Abo nicht: Kündige es zuerst im App Store, sonst verlängert es sich weiter.';
+
+  @override
+  String get accountDeletePlayWarning =>
+      'Du hast über Google Play abonniert. Das Löschen deines Kontos kündigt das Abo nicht: Kündige es zuerst bei Google Play, sonst verlängert es sich weiter.';
+
+  @override
   String get accountDeleteAccountButton => 'Konto löschen';
 
   @override

@@ -36,6 +36,7 @@ import '../../services/scan/ocr_training_data_service.dart';
 import '../../providers/billing_provider.dart';
 import '../../config/iap_config.dart';
 import '../../sheets/accent_picker_sheet.dart';
+import 'delete_account_body.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../sheets/feedback_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
@@ -465,7 +466,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final confirmed = await showAppDialog<bool>(
       context: context,
       title: l10n.accountDeleteAccount,
-      body: Text(l10n.accountDeleteAccountBody),
+      body: DeleteAccountBody(
+        subscription: ref.read(billingStatusProvider).valueOrNull?.subscription,
+      ),
       actions: [
         AppButton(
           text: l10n.commonCancel,
