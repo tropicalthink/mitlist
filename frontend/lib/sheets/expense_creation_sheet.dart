@@ -422,7 +422,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         description.trim().length < 2) {
       return;
     }
-    _categoryDebounce = Timer(const Duration(milliseconds: 350), () async {
+    _categoryDebounce = Timer(const Duration(milliseconds: 100), () async {
       String? suggestion;
       try {
         await ref.read(grocerySeedProvider.future);

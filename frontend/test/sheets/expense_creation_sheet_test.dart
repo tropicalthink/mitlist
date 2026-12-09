@@ -29,6 +29,8 @@ import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/widgets/chip.dart';
 
+import '../support/frame_clock.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -256,6 +258,36 @@ void main() {
     // The category is folded to its summary line, so the suggestion has to be
     // legible there without unfolding anything.
     expect(find.text('Category · Groceries'), findsOneWidget);
+  });
+
+  testWidgets('a typed description is categorised within 100 ms',
+      (tester) async {
+    await pumpSheet(
+      tester,
+      initialDescription: 'm',
+      extraOverrides: [
+        grocerySeedProvider.overrideWith((ref) async {}),
+        groceryExpenseCategoryServiceProvider.overrideWithValue(
+          GroceryExpenseCategoryService.withResolver(
+            (text, groupId) async => text == 'milk' ? 'canonical-milk' : null,
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Category · Groceries'), findsNothing);
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+          (w) => w is TextField && w.controller?.text == 'm'),
+      'milk',
+    );
+    final ms = await pumpUntil(
+      tester,
+      () => find.text('Category · Groceries').evaluate().isNotEmpty,
+    );
+    // ignore: avoid_print
+    print('B5 expense description to category suggestion: $ms ms');
+    expect(ms, lessThanOrEqualTo(116));
   });
 
   testWidgets('never replaces a category explicitly chosen by the user',
