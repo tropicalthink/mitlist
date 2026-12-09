@@ -8080,4 +8080,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsHideChoices => 'Ocultar opciones de compartir';
+
+  @override
+  String get pinwallPhotoUploading => 'Subiendo foto…';
+
+  @override
+  String get pinwallPhotoUploadFailed =>
+      'La foto no se subió. Toca para reintentar.';
+
+  @override
+  String get expenseReceiptUploading => 'Subiendo recibo…';
+
+  @override
+  String get expenseReceiptUploadFailed => 'El recibo no se subió';
 }

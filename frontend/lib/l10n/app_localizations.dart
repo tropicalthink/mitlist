@@ -13652,6 +13652,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide sharing choices'**
   String get sharedCalendarsHideChoices;
+
+  /// Accessibility label of a pinwall note photo still uploading from this device
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo…'**
+  String get pinwallPhotoUploading;
+
+  /// Accessibility label of a pinwall note photo whose upload failed; tapping it retries
+  ///
+  /// In en, this message translates to:
+  /// **'Photo didn\'t upload. Tap to retry.'**
+  String get pinwallPhotoUploadFailed;
+
+  /// On an expense row while its scanned receipt uploads in the background
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading receipt…'**
+  String get expenseReceiptUploading;
+
+  /// On an expense row when its scanned receipt failed to upload, next to Retry
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt didn\'t upload'**
+  String get expenseReceiptUploadFailed;
 }
 
 class _AppLocalizationsDelegate

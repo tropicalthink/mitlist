@@ -12,6 +12,7 @@ import '../../models/pinwall_models.dart';
 import '../../providers/attachment_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../repositories/outbox_error_classifier.dart';
+import '../../services/background_uploads.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
@@ -26,6 +27,7 @@ import '../hub/pinned_memo_card.dart';
 
 import '../app_toast.dart';
 import '../attachment_image.dart';
+import '../spinner.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -312,6 +314,17 @@ class PinwallNoteCard extends ConsumerWidget {
         : ref.watch(
             pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
           );
+    // Photos still uploading from this device: shown from their bytes until
+    // they are among the note's own.
+    final uploads = ref.watch(backgroundUploadsProvider);
+    final attachedIds = {
+      for (final m in media.valueOrNull ?? const <PinwallMediaItem>[])
+        m.attachmentId,
+    };
+    final pending = [
+      for (final p in uploads.of(post.id))
+        if (!attachedIds.contains(p.attachmentId)) p,
+    ];
 
     final textColor = dark
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.9)
@@ -397,12 +410,34 @@ class PinwallNoteCard extends ConsumerWidget {
             : const SizedBox(height: 42),
         error: (_, __) => const SizedBox.shrink(),
         data: (items) {
-          if (items.isEmpty) return const SizedBox.shrink();
+          if (items.isEmpty && pending.isEmpty) return const SizedBox.shrink();
+          Widget pendingThumb(PendingPhoto p) => ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  _isHub ? 0 : MitlistTheme.radiusSm,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: _PendingPhotoTile(
+                    photo: p,
+                    onRetry: () => uploads.retry(p),
+                    cacheWidth: (mediaThumbSize *
+                            MediaQuery.devicePixelRatioOf(context) *
+                            1.5)
+                        .round(),
+                  ),
+                ),
+              );
           if (!_isHub) {
             // Board: the first photo renders large so pictures actually read
             // from the cork; the rest line up as tappable thumbnails below.
-            final primary = items.first;
+            // A photo still uploading takes the same place it will keep.
+            final primary = items.firstOrNull;
             final rest = items.skip(1).take(mediaMaxCount - 1).toList();
+            final pendingRest = primary == null ? pending.skip(1) : pending;
+            final thumbs = [
+              ...rest,
+              ...pendingRest.take(mediaMaxCount - 1 - rest.length),
+            ];
             Widget photo(PinwallMediaItem m, Widget child) {
               return Semantics(
                 button: true,
@@ -421,34 +456,51 @@ class PinwallNoteCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  photo(
-                    primary,
+                  if (primary == null)
                     ClipRRect(
                       borderRadius:
                           BorderRadius.circular(MitlistTheme.radiusSm),
                       child: SizedBox(
                         height: mediaHeroHeight,
-                        child: AttachmentImage(
-                          cacheKey: primary.attachmentId,
-                          url: primary.url,
-                          fit: BoxFit.cover,
+                        child: _PendingPhotoTile(
+                          photo: pending.first,
+                          onRetry: () => uploads.retry(pending.first),
                           cacheWidth: (cardWidth *
                                   MediaQuery.devicePixelRatioOf(context) *
                                   1.5)
                               .round(),
-                          errorBuilder: (_, __, ___) => Container(
-                            color: border.withValues(alpha: 0.3),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 18,
+                        ),
+                      ),
+                    )
+                  else
+                    photo(
+                      primary,
+                      ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(MitlistTheme.radiusSm),
+                        child: SizedBox(
+                          height: mediaHeroHeight,
+                          child: AttachmentImage(
+                            cacheKey: primary.attachmentId,
+                            url: primary.url,
+                            fit: BoxFit.cover,
+                            cacheWidth: (cardWidth *
+                                    MediaQuery.devicePixelRatioOf(context) *
+                                    1.5)
+                                .round(),
+                            errorBuilder: (_, __, ___) => Container(
+                              color: border.withValues(alpha: 0.3),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  if (rest.isNotEmpty)
+                  if (thumbs.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: MitlistSpacing.xs),
                       child: SizedBox(
@@ -456,11 +508,13 @@ class PinwallNoteCard extends ConsumerWidget {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: rest.length,
+                          itemCount: thumbs.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(width: MitlistSpacing.xs),
                           itemBuilder: (context, i) {
-                            final m = rest[i];
+                            final m = thumbs[i];
+                            if (m is PendingPhoto) return pendingThumb(m);
+                            m as PinwallMediaItem;
                             return photo(
                               m,
                               ClipRRect(
@@ -507,11 +561,14 @@ class PinwallNoteCard extends ConsumerWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: _isHub ? null : const NeverScrollableScrollPhysics(),
-                itemCount: show.length,
+                itemCount: show.length + pending.length,
                 separatorBuilder: (_, __) => SizedBox(
                   width: _isHub ? 6 : MitlistSpacing.xs,
                 ),
                 itemBuilder: (context, i) {
+                  if (i >= show.length) {
+                    return pendingThumb(pending[i - show.length]);
+                  }
                   final m = show[i];
                   final thumb = ClipRRect(
                     borderRadius: BorderRadius.circular(
@@ -807,6 +864,57 @@ class PinwallNoteCard extends ConsumerWidget {
       button: onEdit != null,
       hint: onEdit != null ? l10n.pinwallEditNote : null,
       child: boardCard,
+    );
+  }
+}
+
+/// A photo on its way to the server, painted from this device: a spinner
+/// while it uploads; when it failed, a retry the whole tile answers.
+class _PendingPhotoTile extends StatelessWidget {
+  const _PendingPhotoTile({
+    required this.photo,
+    required this.onRetry,
+    required this.cacheWidth,
+  });
+
+  final PendingPhoto photo;
+  final VoidCallback onRetry;
+  final int cacheWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final failed = photo.failed;
+    return Semantics(
+      label:
+          failed ? l10n.pinwallPhotoUploadFailed : l10n.pinwallPhotoUploading,
+      button: failed,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: failed ? onRetry : null,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.memory(
+              photo.bytes,
+              fit: BoxFit.cover,
+              cacheWidth: cacheWidth,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) =>
+                  ColoredBox(color: scheme.surfaceContainerLow),
+            ),
+            ColoredBox(
+              color: scheme.surface.withValues(alpha: failed ? 0.6 : 0.3),
+            ),
+            Center(
+              child: failed
+                  ? Icon(Icons.refresh, size: 18, color: scheme.error)
+                  : AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

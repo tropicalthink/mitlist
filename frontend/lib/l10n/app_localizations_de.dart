@@ -8131,4 +8131,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sharedCalendarsHideChoices => 'Freigaben ausblenden';
+
+  @override
+  String get pinwallPhotoUploading => 'Foto wird hochgeladen…';
+
+  @override
+  String get pinwallPhotoUploadFailed =>
+      'Foto wurde nicht hochgeladen. Zum Wiederholen tippen.';
+
+  @override
+  String get expenseReceiptUploading => 'Beleg wird hochgeladen…';
+
+  @override
+  String get expenseReceiptUploadFailed => 'Beleg wurde nicht hochgeladen';
 }

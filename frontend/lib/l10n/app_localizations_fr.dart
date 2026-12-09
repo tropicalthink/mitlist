@@ -8117,4 +8117,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sharedCalendarsHideChoices => 'Masquer les choix de partage';
+
+  @override
+  String get pinwallPhotoUploading => 'Envoi de la photo…';
+
+  @override
+  String get pinwallPhotoUploadFailed =>
+      'La photo n\'a pas été envoyée. Touchez pour réessayer.';
+
+  @override
+  String get expenseReceiptUploading => 'Envoi du ticket…';
+
+  @override
+  String get expenseReceiptUploadFailed => 'Le ticket n\'a pas été envoyé';
 }

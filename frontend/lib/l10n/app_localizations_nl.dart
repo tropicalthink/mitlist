@@ -8096,4 +8096,17 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sharedCalendarsHideChoices => 'Deelkeuzes verbergen';
+
+  @override
+  String get pinwallPhotoUploading => 'Foto uploaden…';
+
+  @override
+  String get pinwallPhotoUploadFailed =>
+      'Foto niet geüpload. Tik om opnieuw te proberen.';
+
+  @override
+  String get expenseReceiptUploading => 'Bon uploaden…';
+
+  @override
+  String get expenseReceiptUploadFailed => 'Bon niet geüpload';
 }

@@ -2802,5 +2802,9 @@
   "sharedCalendarsSummaryNone": "{household}: nicht geteilt",
   "sharedCalendarsSummaryNotShared": "Nicht geteilt",
   "sharedCalendarsShowChoices": "Freigaben anzeigen",
-  "sharedCalendarsHideChoices": "Freigaben ausblenden"
+  "sharedCalendarsHideChoices": "Freigaben ausblenden",
+  "pinwallPhotoUploading": "Foto wird hochgeladen…",
+  "pinwallPhotoUploadFailed": "Foto wurde nicht hochgeladen. Zum Wiederholen tippen.",
+  "expenseReceiptUploading": "Beleg wird hochgeladen…",
+  "expenseReceiptUploadFailed": "Beleg wurde nicht hochgeladen"
 }

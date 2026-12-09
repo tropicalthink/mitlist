@@ -3484,6 +3484,12 @@ class FakePinwallRepository implements PinwallRepository {
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;
 
   @override
+  String resolveId(String id) => id;
+
+  @override
+  Future<String?> syncPostNow(String postId) async => postId;
+
+  @override
   Future<List<PinwallPost>> getPostsOnce(String groupId) async =>
       _service.listPosts(groupId);
 

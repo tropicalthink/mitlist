@@ -19,6 +19,7 @@ import '../providers/group_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
 import '../repositories/finance_repository.dart';
+import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
@@ -864,11 +865,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
       final receipt = widget.receiptImage;
       if (receipt != null) {
-        final attached =
-            await _attachReceipt(financeRepo, groupId, expense.id, receipt);
-        if (!attached && mounted) {
-          AppToast.error(context, l10n.expenseCreationReceiptUploadFailed);
-        }
+        final bytes = await receipt.readAsBytes();
+        if (!mounted) return;
+        _uploadReceipt(financeRepo, groupId, expense.id, receipt, bytes);
       }
 
       if (!mounted) return;
@@ -895,44 +894,48 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return (await authService.getMe()).id;
   }
 
-  /// Uploads the scanned receipt and attaches it. Online-only by design: the
-  /// image is not queued, so offline (or if the expense cannot sync right
-  /// now) this returns false and the expense itself stays saved and queued.
-  Future<bool> _attachReceipt(
+  /// Uploads the scanned receipt behind the closed sheet and attaches it once
+  /// the expense has its server id. The expense's Money row shows the
+  /// upload, and a retry when it fails (offline, or the expense cannot sync
+  /// yet); the expense itself is saved and queued either way.
+  void _uploadReceipt(
     FinanceRepository financeRepo,
     String groupId,
     String expenseId,
     File receipt,
-  ) async {
-    try {
-      var knownOffline = false;
-      try {
-        knownOffline = ref.read(connectivityServiceProvider).isKnownOffline;
-      } catch (_) {}
-      if (knownOffline) return false;
-      // Attaching needs the server id, so push the queued create now.
-      final serverId = await financeRepo.syncExpenseNow(expenseId);
-      if (serverId == null) return false;
-      final bytes = await receipt.readAsBytes();
-      final attachmentRepo =
-          await ref.read(attachmentRepositoryProvider.future);
-      final attachment = await attachmentRepo.uploadAttachment(
-        groupId: groupId,
-        purpose: 'expense_receipt',
-        filename: receipt.path.split('/').last,
-        contentType: 'image/jpeg',
-        bytes: Uint8List.fromList(bytes),
-      );
-      final financeService = await ref.read(financeServiceProviderAsync.future);
-      await financeService.attachExpenseReceipt(
-        groupId: groupId,
-        expenseId: serverId,
-        attachmentId: attachment.id,
-      );
-      return true;
-    } catch (_) {
-      return false;
-    }
+    Uint8List bytes,
+  ) {
+    // Lazy reads for the upload, which outlives this sheet.
+    final container = ProviderScope.containerOf(context, listen: false);
+    ref.read(backgroundUploadsProvider).add(
+          ownerId: expenseId,
+          bytes: bytes,
+          resolveOwnerId: financeRepo.resolveId,
+          upload: () async {
+            final attachments =
+                await container.read(attachmentRepositoryProvider.future);
+            final attachment = await attachments.uploadAttachment(
+              groupId: groupId,
+              purpose: 'expense_receipt',
+              filename: receipt.path.split('/').last,
+              contentType: 'image/jpeg',
+              bytes: bytes,
+            );
+            return attachment.id;
+          },
+          attach: (attachmentId) async {
+            // Attaching needs the server id, so push the queued create now.
+            final serverId = await financeRepo.syncExpenseNow(expenseId);
+            if (serverId == null) throw StateError('expense not synced yet');
+            final financeService =
+                await container.read(financeServiceProviderAsync.future);
+            await financeService.attachExpenseReceipt(
+              groupId: groupId,
+              expenseId: serverId,
+              attachmentId: attachmentId,
+            );
+          },
+        );
   }
 
   int? _parseAmountToCents(String value) {

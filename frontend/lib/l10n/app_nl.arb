@@ -6729,5 +6729,9 @@
   "sharedCalendarsSummaryNone": "{household}: niet gedeeld",
   "sharedCalendarsSummaryNotShared": "Niet gedeeld",
   "sharedCalendarsShowChoices": "Deelkeuzes tonen",
-  "sharedCalendarsHideChoices": "Deelkeuzes verbergen"
+  "sharedCalendarsHideChoices": "Deelkeuzes verbergen",
+  "pinwallPhotoUploading": "Foto uploaden…",
+  "pinwallPhotoUploadFailed": "Foto niet geüpload. Tik om opnieuw te proberen.",
+  "expenseReceiptUploading": "Bon uploaden…",
+  "expenseReceiptUploadFailed": "Bon niet geüpload"
 }

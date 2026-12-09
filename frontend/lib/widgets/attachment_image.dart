@@ -43,6 +43,17 @@ class AttachmentImageCache {
     });
   }
 
+  /// Keeps [bytes] this device already has (a photo it just uploaded) under
+  /// [key], so the attachment paints without being downloaded.
+  Future<void> remember(String key, Uint8List bytes) {
+    final held = Future.value(bytes);
+    _inFlight[key] = held;
+    // Unsaved, the image is fetched from its URL next time.
+    return _disk.write(key, bytes).catchError((Object _) {}).whenComplete(() {
+      if (identical(_inFlight[key], held)) _inFlight.remove(key);
+    });
+  }
+
   Future<Uint8List> _load(String key, String url) async {
     final saved = await _disk.read(key);
     if (saved != null) return saved;

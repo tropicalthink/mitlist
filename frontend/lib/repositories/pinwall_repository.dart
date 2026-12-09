@@ -22,6 +22,13 @@ class PinwallRepository {
   /// instead of draining right away. See [noteLocalWrite].
   final void Function()? _onLocalWrite;
 
+  /// The drain pass in flight, which [syncPostNow] joins.
+  Future<void>? _draining;
+
+  /// Temp id → server id for notes whose create synced this session, so a
+  /// photo still uploading for a temp note finds the note's server row.
+  final Map<String, String> _syncedIds = {};
+
   SseService? _sseService;
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
@@ -330,6 +337,23 @@ class PinwallRepository {
 
   static bool _isLocalId(String id) => id.startsWith('local-');
 
+  /// The server id [id] ended up with if it was a temp id that has synced,
+  /// otherwise [id] itself.
+  String resolveId(String id) => _syncedIds[id] ?? id;
+
+  /// Sends [postId]'s queued create now and returns the note's server id, or
+  /// null while the note is still only on this device. For a photo, which
+  /// can only be attached to a note the server has.
+  Future<String?> syncPostNow(String postId) async {
+    // A pass already running may have read its batch before this note was
+    // queued, so a second pass picks it up.
+    for (var pass = 0; pass < 2 && _isLocalId(resolveId(postId)); pass++) {
+      await drainOutboxOnce();
+    }
+    final id = resolveId(postId);
+    return _isLocalId(id) ? null : id;
+  }
+
   /// Persists a note's placement on the shared cork board. Patches the cached
   /// blob so the move sticks immediately/offline, then queues the server sync
   /// (which broadcasts to other members via SSE). A move of a note that is
@@ -500,7 +524,13 @@ class PinwallRepository {
     }
   }
 
-  Future<void> drainOutboxOnce() async {
+  /// Runs one drain pass, or joins the one already running: of two passes
+  /// sending one note's create, the second would take the note for
+  /// discarded and delete it.
+  Future<void> drainOutboxOnce() =>
+      _draining ??= _drainPass().whenComplete(() => _draining = null);
+
+  Future<void> _drainPass() async {
     await OutboxDrainer(_db).drain(
       types: opTypes,
       handlers: {
@@ -613,6 +643,7 @@ class PinwallRepository {
     String? tempId,
     PinwallPost created,
   ) async {
+    if (tempId != null) _syncedIds[tempId] = created.id;
     await _db.transaction(() async {
       final stillWanted = await _db.getOutboxOpById(op.id) != null;
       await _db.deleteOutboxOp(op.id);

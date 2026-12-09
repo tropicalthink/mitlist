@@ -10335,5 +10335,21 @@
   "sharedCalendarsShowChoices": "Show sharing choices",
   "@sharedCalendarsShowChoices": {"description":"Expand a calendar's choices"},
   "sharedCalendarsHideChoices": "Hide sharing choices",
-  "@sharedCalendarsHideChoices": {"description":"Collapse a calendar's choices"}
+  "@sharedCalendarsHideChoices": {"description":"Collapse a calendar's choices"},
+  "pinwallPhotoUploading": "Uploading photo…",
+  "@pinwallPhotoUploading": {
+    "description": "Accessibility label of a pinwall note photo still uploading from this device"
+  },
+  "pinwallPhotoUploadFailed": "Photo didn't upload. Tap to retry.",
+  "@pinwallPhotoUploadFailed": {
+    "description": "Accessibility label of a pinwall note photo whose upload failed; tapping it retries"
+  },
+  "expenseReceiptUploading": "Uploading receipt…",
+  "@expenseReceiptUploading": {
+    "description": "On an expense row while its scanned receipt uploads in the background"
+  },
+  "expenseReceiptUploadFailed": "Receipt didn't upload",
+  "@expenseReceiptUploadFailed": {
+    "description": "On an expense row when its scanned receipt failed to upload, next to Retry"
+  }
 }

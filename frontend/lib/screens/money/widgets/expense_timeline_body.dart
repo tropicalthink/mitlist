@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../services/background_uploads.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../utils/expense_categories.dart';
@@ -192,15 +194,17 @@ class _PayerBadge extends StatelessWidget {
   }
 }
 
-class _ExpenseCard extends StatelessWidget {
+class _ExpenseCard extends ConsumerWidget {
   final ExpenseDisplay expense;
   final VoidCallback onTap;
 
   const _ExpenseCard({required this.expense, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final uploads = ref.watch(backgroundUploadsProvider);
+    final receipt = uploads.of(expense.id).firstOrNull;
     return AppCard(
       variant: AppCardVariant.outlined,
       interactive: true,
@@ -238,6 +242,11 @@ class _ExpenseCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (receipt != null)
+                  _ReceiptUploadLine(
+                    failed: receipt.failed,
+                    onRetry: () => uploads.retry(receipt),
+                  ),
               ],
             ),
           ),
@@ -264,6 +273,56 @@ class _ExpenseCard extends StatelessWidget {
               ],
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A receipt still on its way to the server: uploading, or failed with a
+/// retry.
+class _ReceiptUploadLine extends StatelessWidget {
+  const _ReceiptUploadLine({required this.failed, required this.onRetry});
+
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: failed ? scheme.error : scheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.space1),
+      child: Row(
+        children: [
+          if (failed)
+            Icon(Icons.error_outline, size: 16, color: scheme.error)
+          else
+            AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
+          const SizedBox(width: MitlistSpacing.xs),
+          Flexible(
+            child: Text(
+              failed
+                  ? l10n.expenseReceiptUploadFailed
+                  : l10n.expenseReceiptUploading,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          if (failed) ...[
+            const SizedBox(width: MitlistSpacing.xs),
+            AppButton(
+              text: l10n.commonRetry,
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              onPressed: onRetry,
+            ),
+          ],
         ],
       ),
     );

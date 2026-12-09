@@ -6729,5 +6729,9 @@
   "sharedCalendarsSummaryNone": "{household}: no compartido",
   "sharedCalendarsSummaryNotShared": "No compartido",
   "sharedCalendarsShowChoices": "Mostrar opciones de compartir",
-  "sharedCalendarsHideChoices": "Ocultar opciones de compartir"
+  "sharedCalendarsHideChoices": "Ocultar opciones de compartir",
+  "pinwallPhotoUploading": "Subiendo foto…",
+  "pinwallPhotoUploadFailed": "La foto no se subió. Toca para reintentar.",
+  "expenseReceiptUploading": "Subiendo recibo…",
+  "expenseReceiptUploadFailed": "El recibo no se subió"
 }

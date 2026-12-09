@@ -6729,5 +6729,9 @@
   "sharedCalendarsSummaryNone": "{household} : non partagé",
   "sharedCalendarsSummaryNotShared": "Non partagé",
   "sharedCalendarsShowChoices": "Afficher les choix de partage",
-  "sharedCalendarsHideChoices": "Masquer les choix de partage"
+  "sharedCalendarsHideChoices": "Masquer les choix de partage",
+  "pinwallPhotoUploading": "Envoi de la photo…",
+  "pinwallPhotoUploadFailed": "La photo n'a pas été envoyée. Touchez pour réessayer.",
+  "expenseReceiptUploading": "Envoi du ticket…",
+  "expenseReceiptUploadFailed": "Le ticket n'a pas été envoyé"
 }
