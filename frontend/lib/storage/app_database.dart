@@ -993,12 +993,27 @@ FROM recipes_table;
     int maxAttempts = 10,
   }) {
     final cutoff = DateTime.now().subtract(minBackoff);
+    // An op whose entity has an earlier op still backing off waits for it:
+    // sent ahead, a later change of the same item (an untick after a tick
+    // the server failed on) would land first and then be overwritten by the
+    // retry.
+    final waiting = alias(outboxOps, 'waiting');
     return (select(outboxOps)
           ..where((t) =>
               t.type.isIn(types) &
               t.attemptCount.isSmallerThanValue(maxAttempts) &
               (t.lastAttemptAt.isNull() |
-                  t.lastAttemptAt.isSmallerThanValue(cutoff)))
+                  t.lastAttemptAt.isSmallerThanValue(cutoff)) &
+              notExistsQuery(select(waiting)
+                ..where((w) =>
+                    w.entityId.equalsExp(t.entityId) &
+                    w.entityType.isExp(t.entityType) &
+                    w.type.isIn(types) &
+                    w.attemptCount.isSmallerThanValue(maxAttempts) &
+                    w.lastAttemptAt.isBiggerOrEqualValue(cutoff) &
+                    (w.createdAt.isSmallerThan(t.createdAt) |
+                        (w.createdAt.equalsExp(t.createdAt) &
+                            w.rowId.isSmallerThan(t.rowId))))))
           ..orderBy(_outboxOrder)
           ..limit(limit))
         .get();
