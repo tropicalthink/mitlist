@@ -37,7 +37,6 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
-import 'package:mitlist/widgets/app_card.dart';
 
 import '../../support/fakes.dart' as fakes;
 
