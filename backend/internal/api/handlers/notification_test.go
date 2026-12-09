@@ -339,7 +339,7 @@ func TestNotification_IntegrationCredentialIsScopedToNotificationGroups(t *testi
 	repo.On("GetNotificationByID", mock.Anything, allowedNotification.ID).Return(allowedNotification, nil).Times(5)
 	repo.On("GetNotificationByID", mock.Anything, deniedNotification.ID).Return(deniedNotification, nil).Times(3)
 	repo.On("MarkAsRead", mock.Anything, allowedNotification.ID).Return(nil).Once()
-	repo.On("MarkAllAsReadByGroups", mock.Anything, userID, []uuid.UUID{allowedID}).Return(nil).Once()
+	repo.On("MarkAllAsReadByGroups", mock.Anything, userID, []uuid.UUID{allowedID}, (*time.Time)(nil)).Return(nil).Once()
 	repo.On("DeleteNotification", mock.Anything, allowedNotification.ID).Return(nil).Once()
 
 	identity := &services.CredentialIdentity{

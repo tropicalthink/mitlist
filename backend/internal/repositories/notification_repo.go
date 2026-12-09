@@ -230,23 +230,26 @@ func (r *NotificationRepository) MarkAsRead(ctx context.Context, id uuid.UUID) e
 	return nil
 }
 
-// MarkAllAsRead marks all notifications for a user as read.
-func (r *NotificationRepository) MarkAllAsRead(ctx context.Context, userID uuid.UUID) error {
+// MarkAllAsRead marks a user's notifications read: those created at or
+// before before, or all of them when before is nil.
+func (r *NotificationRepository) MarkAllAsRead(ctx context.Context, userID uuid.UUID, before *time.Time) error {
 	query := `
 		UPDATE notifications
 		SET is_read = true, read_at = NOW()
 		WHERE user_id = $1 AND is_read = false
+		  AND ($2::timestamptz IS NULL OR created_at <= $2)
 	`
-	_, err := r.db.Exec(ctx, query, userID)
+	_, err := r.db.Exec(ctx, query, userID, before)
 	return err
 }
 
-func (r *NotificationRepository) MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID) error {
+func (r *NotificationRepository) MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID, before *time.Time) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE notifications
 		SET is_read = true, read_at = NOW()
 		WHERE user_id = $1 AND group_id = ANY($2::uuid[]) AND is_read = false
-	`, userID, groupIDs)
+		  AND ($3::timestamptz IS NULL OR created_at <= $3)
+	`, userID, groupIDs, before)
 	return err
 }
 

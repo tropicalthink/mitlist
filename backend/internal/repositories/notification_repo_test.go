@@ -304,10 +304,10 @@ func TestNotificationRepository_MarkAllAsRead(t *testing.T) {
 	uid := fixedUUID()
 
 	mock.ExpectExec("UPDATE notifications SET is_read = true, read_at = NOW\\(\\) WHERE user_id = .* AND is_read = false").
-		WithArgs(uid).
+		WithArgs(uid, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 3))
 
-	err := repo.MarkAllAsRead(context.Background(), uid)
+	err := repo.MarkAllAsRead(context.Background(), uid, nil)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -319,10 +319,10 @@ func TestNotificationRepository_MarkAllAsReadByGroups(t *testing.T) {
 	groupIDs := []uuid.UUID{uuid.New()}
 
 	mock.ExpectExec("UPDATE notifications SET is_read = true, read_at = NOW\\(\\) WHERE user_id = .* AND group_id = ANY.* AND is_read = false").
-		WithArgs(uid, groupIDs).
+		WithArgs(uid, groupIDs, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 2))
 
-	err := repo.MarkAllAsReadByGroups(context.Background(), uid, groupIDs)
+	err := repo.MarkAllAsReadByGroups(context.Background(), uid, groupIDs, nil)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

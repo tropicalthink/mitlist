@@ -303,8 +303,8 @@ type NotificationRepo interface {
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int, error)
 	CountUnreadNotificationsByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID) (int, error)
 	MarkAsRead(ctx context.Context, id uuid.UUID) error
-	MarkAllAsRead(ctx context.Context, userID uuid.UUID) error
-	MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID) error
+	MarkAllAsRead(ctx context.Context, userID uuid.UUID, before *time.Time) error
+	MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID, before *time.Time) error
 	DeleteNotification(ctx context.Context, id uuid.UUID) error
 	GetPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
 	GetPreferencesByUser(ctx context.Context, userID uuid.UUID) ([]models.NotificationPreference, error)

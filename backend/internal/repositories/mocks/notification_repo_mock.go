@@ -74,13 +74,13 @@ func (m *MockNotificationRepo) MarkAsRead(ctx context.Context, id uuid.UUID) err
 	return args.Error(0)
 }
 
-func (m *MockNotificationRepo) MarkAllAsRead(ctx context.Context, userID uuid.UUID) error {
-	args := m.Called(ctx, userID)
+func (m *MockNotificationRepo) MarkAllAsRead(ctx context.Context, userID uuid.UUID, before *time.Time) error {
+	args := m.Called(ctx, userID, before)
 	return args.Error(0)
 }
 
-func (m *MockNotificationRepo) MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID) error {
-	args := m.Called(ctx, userID, groupIDs)
+func (m *MockNotificationRepo) MarkAllAsReadByGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID, before *time.Time) error {
+	args := m.Called(ctx, userID, groupIDs, before)
 	return args.Error(0)
 }
 
