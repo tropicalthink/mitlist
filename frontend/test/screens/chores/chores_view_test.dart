@@ -231,6 +231,18 @@ void main() {
     expect(_button(l10n.choreSeeEveryonesChores), findsNothing);
   });
 
+  testWidgets('a row reads "first name · due", the rest lives in the detail', (
+    tester,
+  ) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    expect(find.textContaining(RegExp(r'^Aylin · ')), findsOneWidget);
+    // Frequency, next up and full names move to the detail sheet.
+    expect(find.text(l10n.choreFrequencyWeekly), findsNothing);
+    expect(find.textContaining('Theo'), findsNothing);
+    expect(find.textContaining('Aylin Demir'), findsNothing);
+  });
+
   testWidgets('the detail sheet names whose turn it is', (tester) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
 

@@ -510,7 +510,7 @@ class _NeedsYouRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    data.kind.toUpperCase(),
+                    data.kind,
                     style: textTheme.labelSmall?.copyWith(
                       color: data.accent,
                       fontWeight: FontWeight.w700,

@@ -1484,9 +1484,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                                 collapsed: _settlingIds.contains(chore.id),
                                 onCollapsed: () => _finishSettle(chore.id),
                                 child: Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: MitlistSpacing.sm,
-                                  ),
+                                  padding: EdgeInsets.zero,
                                   child: _ChoreItem(
                                     chore: chore,
                                     onToggle: () => _toggleComplete(chore.id),
@@ -2259,9 +2257,27 @@ class _ChoreItem extends StatelessWidget {
       _formatDate(chore.dueDate),
     ].join(', ');
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.sm,
+    // One line under the name: whose turn (first name inside a household),
+    // when it's due, and supplies when there are any. Frequency, next up and
+    // zone live in the detail sheet (plans/051 finding 6).
+    final today = DateUtils.dateOnly(DateTime.now());
+    final overdue =
+        !isComplete && DateUtils.dateOnly(chore.dueDate).isBefore(today);
+    final who = !chore.hasAssignee
+        ? l10n.choreUpForGrabs
+        : chore.isMine
+            ? l10n.activityYou
+            : _firstName(chore.assigneeName) ?? l10n.choreLedgerSomeone;
+    final rowLine = [
+      if (!isComplete) who,
+      _formatDate(chore.dueDate),
+      if (suppliesLabel != null) suppliesLabel,
+    ].join(' · ');
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
+      ),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -2292,174 +2308,29 @@ class _ChoreItem extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: MitlistSpacing.space1),
-                      Wrap(
-                        spacing: MitlistSpacing.sm,
-                        runSpacing: MitlistSpacing.space1,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _MetaChip(
-                            icon: 'arrowPath',
-                            label: _frequencyLabel(
-                                l10n, chore.frequency, chore.periodInterval),
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          if (turnLabel != null && !isComplete)
-                            _MetaChip(
-                              dot: true,
-                              label: turnLabel,
-                              color: chore.isMine
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurfaceVariant,
-                              emphasized: chore.isMine,
+                      Text(
+                        rowLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: overdue
+                                  ? colorScheme.error
+                                  : chore.isMine && !isComplete
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurfaceVariant,
+                              fontWeight: overdue || chore.isMine
+                                  ? FontWeight.w600
+                                  : null,
                             ),
-                          // The rotation made visible: who the turn passes to
-                          // once this one is done.
-                          if (chore.nextTurnName != null && !isComplete)
-                            _MetaChip(
-                              icon: 'arrowRight',
-                              label: chore.nextTurnName!,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          // Where in the home it's filed, so a glance
-                          // down the list reads as rooms, not just names.
-                          if (zone != null)
-                            _MetaChip(
-                              icon: 'tagOutline',
-                              label: zone,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          if (chore.supplies.isNotEmpty)
-                            _MetaChip(
-                              icon: 'inventoryOutline',
-                              label: chore.supplies.length == 1
-                                  ? l10n.choreSupplySingular(
-                                      chore.supplies.length)
-                                  : l10n
-                                      .choreSupplyPlural(chore.supplies.length),
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                        ],
                       ),
-                      if (chore.lastActionLabel != null &&
-                          chore.lastActionLabel!.isNotEmpty)
-                        Padding(
-                          padding:
-                              const EdgeInsets.only(top: MitlistSpacing.space1),
-                          child: Text(
-                            chore.lastActionLabel!,
-                            style: MitlistTypography.labelXSmall(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (chore.hasAssignee)
-                    Container(
-                      width: MitlistSpacing.space6,
-                      height: MitlistSpacing.space6,
-                      decoration: BoxDecoration(
-                        color: chore.isMine
-                            ? colorScheme.primary
-                            : colorScheme.primaryContainer,
-                        border: Border.all(
-                          color: colorScheme.outlineVariant,
-                          width: 2,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        chore.assigneeInitials,
-                        style: MitlistTypography.labelXSmall(
-                          color: chore.isMine
-                              ? colorScheme.onPrimary
-                              : colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                    )
-                  else
-                    // No rotation on this chore: frame it as an open turn
-                    // anyone can claim, not a "?" shrug.
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.sm,
-                        vertical: MitlistSpacing.space0_5,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: colorScheme.outlineVariant,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        l10n.choreUpForGrabs,
-                        style: MitlistTypography.labelXSmall(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    _formatDate(chore.dueDate),
-                    style: MitlistTypography.labelXSmall(
-                      color: isComplete ? colorScheme.onSurfaceVariant : null,
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Compact inline metadata pill used on chore rows (recurrence, whose turn,
-/// supplies). Not interactive; sized far below a tap target on purpose.
-class _MetaChip extends StatelessWidget {
-  final String? icon;
-  final bool dot;
-  final String label;
-  final Color color;
-  final bool emphasized;
-
-  const _MetaChip({
-    this.icon,
-    this.dot = false,
-    required this.label,
-    required this.color,
-    this.emphasized = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (dot)
-          Container(width: 6, height: 6, color: color)
-        else if (icon != null)
-          AppIcon(name: icon!, size: 12, color: color),
-        const SizedBox(width: MitlistSpacing.space1),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.labelXSmall(color: color).copyWith(
-            fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -2510,6 +2381,13 @@ class _ChoreSkeletonItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Aylin" from "Aylin Demir"; null when there is no name.
+String? _firstName(String? name) {
+  final trimmed = name?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  return trimmed.split(RegExp(r'\s+')).first;
 }
 
 String _formatDate(DateTime date) {
