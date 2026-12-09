@@ -286,6 +286,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     final changed = await context.pushNamed<bool>(
       'recipeDetail',
       pathParameters: {'recipeId': r.id},
+      extra: r,
     );
     if (changed == true && mounted) {
       _changed = true;

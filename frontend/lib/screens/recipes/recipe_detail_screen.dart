@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
+import '../../repositories/recipe_repository.dart';
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
@@ -29,12 +30,17 @@ import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   final String recipeId;
 
-  const RecipeDetailScreen({super.key, required this.recipeId});
+  /// The recipe as the opening screen already holds it, painted on the push
+  /// frame while the full copy loads.
+  final Recipe? initial;
+
+  const RecipeDetailScreen({super.key, required this.recipeId, this.initial});
 
   @override
   ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
@@ -53,6 +59,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initial;
+    if (initial != null && initial.id == widget.recipeId) _recipe = initial;
     _load();
   }
 
@@ -87,15 +95,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       // The repository answers offline too: from the cache, or from the
       // queued create for a recipe made on this device that has not synced.
       final repo = await ref.read(recipeRepositoryProvider.future);
-      final recipe = await repo.loadRecipe(widget.recipeId);
-      List<RecipeIngredient> ingredients = const [];
-      List<RecipeStep> steps = const [];
-      try {
-        ingredients = await repo.loadIngredients(widget.recipeId);
-      } catch (_) {}
-      try {
-        steps = await repo.loadSteps(widget.recipeId);
-      } catch (_) {}
+      final remote = repo.loadRecipe(widget.recipeId);
+      final ingredientsLoad = repo
+          .loadIngredients(widget.recipeId)
+          .catchError((Object _) => const <RecipeIngredient>[]);
+      final stepsLoad = repo
+          .loadSteps(widget.recipeId)
+          .catchError((Object _) => const <RecipeStep>[]);
+      if (!hadContent) unawaited(_paintSaved(repo, request));
+      final recipe = await remote;
+      final ingredients = await ingredientsLoad;
+      final steps = await stepsLoad;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _recipe = recipe;
@@ -105,7 +115,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       });
     } catch (_) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
-      if (hadContent) {
+      if (_recipe != null) {
         setState(() => _isLoading = false);
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -118,6 +128,18 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         _hasError = true;
       });
     }
+  }
+
+  /// Paints the copy saved on this device while the network answers, unless
+  /// the network got there first.
+  Future<void> _paintSaved(RecipeRepository repo, int request) async {
+    final saved = await repo.loadRecipeLocal(widget.recipeId);
+    if (saved == null || _recipe != null) return;
+    if (!mounted || !_loadGuard.isCurrent(request)) return;
+    setState(() {
+      _recipe = saved;
+      _isLoading = false;
+    });
   }
 
   /// Hands a share link to the OS share sheet.
@@ -423,8 +445,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.md),
           ClipRRect(
             borderRadius: BorderRadius.zero,
-            child: Image.network(
-              recipe.imageUrl!,
+            child: AttachmentImage(
+              cacheKey: recipe.imageUrl!,
+              url: recipe.imageUrl!,
               height: 220,
               width: double.infinity,
               fit: BoxFit.cover,

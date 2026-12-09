@@ -431,6 +431,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => RecipeDetailScreen(
                       recipeId: state.pathParameters['recipeId']!,
+                      initial:
+                          state.extra is Recipe ? state.extra as Recipe : null,
                     ),
                     routes: [
                       GoRoute(
