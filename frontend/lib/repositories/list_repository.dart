@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import '../models/list_models.dart';
+import '../utils/coalesced_refresh.dart';
 import '../utils/uuid_validation.dart';
 import '../services/api_error_mapper.dart';
 import '../services/list_service.dart';
@@ -90,15 +91,13 @@ class ListRepository {
   /// event log stays small), so each one triggers a refetch of the list's
   /// items. A burst of events for one list is coalesced into a single fetch,
   /// and events arriving while a fetch is in flight queue exactly one more.
-  static const _sseRefreshCoalesce = Duration(milliseconds: 250);
-  final Map<String, Timer> _sseRefreshTimers = {};
+  late final _sseRefreshes =
+      CoalescedRefresh<String>((listId) => refreshItems(listId));
 
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
   final Set<String> _itemsFetched = {};
-  final Set<String> _sseRefreshInFlight = {};
-  final Set<String> _sseRefreshDirty = {};
 
   /// Prefix of the id a list created on this device carries until its
   /// `createList` op has synced. Never a valid server id, so nothing that
@@ -2498,7 +2497,7 @@ class ListRepository {
 
   void _listenSse(Stream<SseEvent> events, String groupId) {
     _sseSub?.cancel();
-    _cancelSseRefreshTimers();
+    _sseRefreshes.cancel();
     _sseGroupId = groupId;
     _sseSub = events.listen(_handleSseEvent);
   }
@@ -2515,7 +2514,7 @@ class ListRepository {
     _sseSub = null;
     _sseService = null;
     _sseGroupId = null;
-    _cancelSseRefreshTimers();
+    _sseRefreshes.cancel();
   }
 
   /// Events name the list and item by id only (the server publishes thin
@@ -2536,7 +2535,7 @@ class ListRepository {
       case 'list:item_unclaimed':
       case 'list:items_cleared':
       case 'list:items_reordered':
-        _scheduleItemsRefresh(listId);
+        _sseRefreshes.schedule(listId);
       case 'list:item_deleted':
         // The delete itself is unambiguous, so apply it right away; the
         // refresh reconciles positions and anything else that moved. Unless
@@ -2549,61 +2548,14 @@ class ListRepository {
               .go();
           await _patchListPreviewFromLocalItems(listId);
         }
-        _scheduleItemsRefresh(listId);
+        _sseRefreshes.schedule(listId);
     }
-  }
-
-  void _scheduleItemsRefresh(String listId) {
-    _sseRefreshTimers[listId]?.cancel();
-    _sseRefreshTimers[listId] =
-        Timer(_sseRefreshCoalesce, () => _runItemsRefresh(listId));
-  }
-
-  Future<void> _runItemsRefresh(String listId) async {
-    _sseRefreshTimers.remove(listId);
-    if (_sseRefreshInFlight.contains(listId)) {
-      _sseRefreshDirty.add(listId);
-      return;
-    }
-    _sseRefreshInFlight.add(listId);
-    try {
-      await refreshItems(listId);
-    } catch (_) {
-      // Best effort: the next event or screen open reconciles.
-    } finally {
-      _sseRefreshInFlight.remove(listId);
-    }
-    if (_sseRefreshDirty.remove(listId)) {
-      _scheduleItemsRefresh(listId);
-    }
-  }
-
-  void _cancelSseRefreshTimers() {
-    for (final timer in _sseRefreshTimers.values) {
-      timer.cancel();
-    }
-    _sseRefreshTimers.clear();
-    _sseRefreshDirty.clear();
   }
 
   /// Runs every coalesced SSE refresh now (including any queued behind an
   /// in-flight one) and returns once they have all completed.
   @visibleForTesting
-  Future<void> flushPendingSseRefreshes() async {
-    while (_sseRefreshTimers.isNotEmpty ||
-        _sseRefreshInFlight.isNotEmpty ||
-        _sseRefreshDirty.isNotEmpty) {
-      final due = _sseRefreshTimers.keys.toList();
-      for (final listId in due) {
-        _sseRefreshTimers.remove(listId)?.cancel();
-        _sseRefreshDirty.remove(listId);
-        await _runItemsRefresh(listId);
-      }
-      if (due.isEmpty) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    }
-  }
+  Future<void> flushPendingSseRefreshes() => _sseRefreshes.flush();
 
   // ---------------------------------------------------------------------------
   // Mapping
