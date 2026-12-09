@@ -3,7 +3,9 @@ package config
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -343,5 +345,48 @@ func TestLogIntegrationStatusLocalStorage(t *testing.T) {
 	out = captureLog((&Config{}).LogIntegrationStatus)
 	if !strings.Contains(out, "STORAGE_LOCAL_PATH") {
 		t.Errorf("expected the disabled hint to mention STORAGE_LOCAL_PATH; got: %s", out)
+	}
+}
+
+// credentialSetting names the settings that hold a credential. A new one that
+// matches must be masked; one that matches but is not a credential is listed
+// in notCredentials.
+var credentialSetting = regexp.MustCompile(`SECRET|PASS|TOKEN|PRIVATE|_P8$|_JSON$|DSN|DATABASE_URL|_API_KEY$`)
+
+var notCredentials = map[string]bool{
+	"TOKEN_ISSUER":   true,
+	"TOKEN_AUDIENCE": true,
+}
+
+// The startup log and the admin config dump show every setting, so every
+// credential in them must be masked: a private key in the container log is
+// readable by whoever can read the logs.
+func TestMaskSecretsHidesEveryCredential(t *testing.T) {
+	var cfg Config
+	v := reflect.ValueOf(&cfg).Elem()
+	var credentials []string
+	for i := 0; i < v.NumField(); i++ {
+		env := v.Type().Field(i).Tag.Get("env")
+		if env == "" || v.Field(i).Kind() != reflect.String {
+			continue
+		}
+		v.Field(i).SetString("value-of-" + env)
+		if credentialSetting.MatchString(env) && !notCredentials[env] {
+			credentials = append(credentials, env)
+		}
+	}
+
+	logged := captureLog(cfg.LogMasked)
+	dumped, err := json.Marshal(cfg.MaskSecrets())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, env := range credentials {
+		if strings.Contains(logged, "value-of-"+env) {
+			t.Errorf("%s is written to the startup log", env)
+		}
+		if strings.Contains(string(dumped), "value-of-"+env) {
+			t.Errorf("%s is shown by the config dump", env)
+		}
 	}
 }
