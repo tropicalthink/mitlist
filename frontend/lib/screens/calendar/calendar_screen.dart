@@ -258,6 +258,49 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Future<void> _refresh(CalendarRange range) =>
       ref.refresh(calendarEventsProvider(range).future);
 
+  CalendarRange? _prefetchedAround;
+
+  /// Starts fetching the week (or month) a swipe lands on next, on both
+  /// sides, once the visible one has data, so paging shows its events at
+  /// once. The provider keeps each window for a few minutes.
+  void _prefetchNeighbours(CalendarRange range) {
+    if (_viewMode == _CalendarView.agenda || _prefetchedAround == range) {
+      return;
+    }
+    _prefetchedAround = range;
+    final from = range.from;
+    final List<CalendarRange> around;
+    if (_viewMode == _CalendarView.week) {
+      // Same arithmetic as [_rangeFor], so the keys match the swipe's.
+      around = [
+        for (final days in const [-7, 7])
+          () {
+            final ws = DateTime(from.year, from.month, from.day + days);
+            return (
+              groupId: range.groupId,
+              from: ws,
+              to: ws.add(const Duration(days: 6)),
+            );
+          }(),
+      ];
+    } else {
+      around = [
+        for (final months in const [-1, 1])
+          (
+            groupId: range.groupId,
+            from: DateTime(from.year, from.month + months, 1),
+            to: DateTime(from.year, from.month + months + 1, 0),
+          ),
+      ];
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final r in around) {
+        ref.read(calendarEventsProvider(r).future).ignore();
+      }
+    });
+  }
+
   void _rebuildIndex(List<CalendarEvent> events) {
     final map = <DateTime, List<CalendarEvent>>{};
     for (final e in events) {
@@ -539,6 +582,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _lastEvents = data;
       _rebuildIndex(data);
     }
+    if (data != null) _prefetchNeighbours(range);
     if (eventsAsync.hasError) _maybeShowErrorSnack(l10n, eventsAsync.error);
 
     final hasData = _lastEvents != null;

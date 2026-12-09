@@ -81,6 +81,7 @@ void main() {
 
   late _FakeSse sse;
   late int fetches;
+  late List<CalendarRange> ranges;
 
   Future<void> pumpCalendar(
     WidgetTester tester, {
@@ -89,6 +90,7 @@ void main() {
   }) async {
     sse = _FakeSse();
     fetches = 0;
+    ranges = [];
     await tester.binding.setSurfaceSize(const Size(1200, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -98,6 +100,7 @@ void main() {
           cachedGroupsProvider.overrideWith((ref) async => [group()]),
           calendarEventsProvider.overrideWith((ref, range) async {
             fetches++;
+            ranges.add(range);
             return events;
           }),
           sseServiceProvider.overrideWithValue(sse),
@@ -159,6 +162,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Team dinner'), findsWidgets);
+  });
+
+  testWidgets('the weeks either side are fetched before a swipe needs them',
+      (tester) async {
+    await pumpCalendar(tester, events: [todayEvent()]);
+
+    final weeks = [for (final r in ranges) r.from]..sort();
+    expect(weeks, hasLength(3));
+    expect(
+        weeks.first, DateTime(weeks[1].year, weeks[1].month, weeks[1].day - 7));
+    expect(
+        weeks.last, DateTime(weeks[1].year, weeks[1].month, weeks[1].day + 7));
   });
 
   String hm(int hour) => DateFormat.jm('en').format(DateTime(2026, 1, 1, hour));
