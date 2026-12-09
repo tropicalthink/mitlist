@@ -31,6 +31,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -209,8 +210,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           if (offline && !hadContent) _plans.clear();
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        // Offline is a state the week still works in, not a failure.
+        offline
+            ? AppToast.info(context, message)
+            : AppToast.error(context, message);
       } else {
         setState(() {
           _error = message;
@@ -337,16 +340,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       unawaited(Haptics.success());
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(AppLocalizations.of(context)!.mealPlanCouldNotAdd)),
-        );
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotAdd);
       }
     } finally {
       _finishOperation(operation);
     }
   }
 
+  /// One tap removes a meal, so the toast can put it back: the same recipe,
+  /// day, meal and servings, queued like any new plan.
   Future<void> _removePlan(String planId) async {
     final operation = 'plan:$planId';
     if (!_beginOperation(operation)) return;
@@ -360,16 +363,47 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       _editedWith = repo;
       if (!mounted) return;
       setState(() => _plans.removeWhere((p) => p.id == planId));
+      final l10n = AppLocalizations.of(context)!;
+      final recipe = _recipeCache[plan.recipeId];
+      AppToast.undo(
+        context,
+        message: l10n.mealPlanRemovedSnackbar(
+            recipe?.title ?? l10n.mealPlanRecipeFallback),
+        onUndo: () => _restorePlan(repo, plan, recipe),
+      );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(AppLocalizations.of(context)!.mealPlanCouldNotRemove)),
-        );
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotRemove);
       }
     } finally {
       _finishOperation(operation);
+    }
+  }
+
+  Future<void> _restorePlan(
+    MealPlanRepository repo,
+    MealPlan removed,
+    Recipe? recipe,
+  ) async {
+    try {
+      final plan = await repo.createOfflineFirst(
+        CreateMealPlanRequest(
+          groupId: removed.groupId,
+          date: _formatDate(removed.date),
+          slot: removed.slot,
+          recipeId: removed.recipeId,
+          servings: removed.servings,
+        ),
+        recipeTitle: recipe?.title,
+      );
+      if (!mounted) return;
+      setState(() => _plans.add(plan));
+    } catch (_) {
+      if (mounted) {
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotAdd);
+      }
     }
   }
 
@@ -404,11 +438,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(AppLocalizations.of(context)!.mealPlanCouldNotUpdate)),
-        );
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotUpdate);
       }
     } finally {
       _finishOperation(operation);
@@ -426,14 +457,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           await _generate(_resolvedGroupId!, from: from, to: to);
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.mealPlanShoppingListCreated(itemCount)),
-            action: SnackBarAction(
-              label: l10n.mealPlanTrackCosts,
-              onPressed: () => context.pushNamed('money'),
-            ),
-          ),
+        final router = GoRouter.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+        AppToast.success(
+          context,
+          l10n.mealPlanShoppingListCreated(itemCount),
+          actionLabel: l10n.mealPlanTrackCosts,
+          onAction: () {
+            messenger.hideCurrentSnackBar();
+            router.pushNamed('money');
+          },
         );
         if (listId != null) {
           unawaited(context
@@ -443,22 +476,19 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     } on MealPlanShoppingListException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      final message = switch (e.reason) {
-        MealPlanShoppingListFailure.noPlans => l10n.mealPlanAddRecipesDesc,
-        MealPlanShoppingListFailure.noIngredients =>
-          l10n.recipeAddToListNoIngredients,
-        MealPlanShoppingListFailure.ingredientsUnavailable =>
-          l10n.commonCheckConnection,
-      };
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      // Nothing to buy is advice, not a failure; a missing connection is.
+      switch (e.reason) {
+        case MealPlanShoppingListFailure.noPlans:
+          AppToast.info(context, l10n.mealPlanAddRecipesDesc);
+        case MealPlanShoppingListFailure.noIngredients:
+          AppToast.info(context, l10n.recipeAddToListNoIngredients);
+        case MealPlanShoppingListFailure.ingredientsUnavailable:
+          AppToast.error(context, l10n.commonCheckConnection);
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(friendlyErrorMessage(e, AppLocalizations.of(context)!))),
-        );
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       }
     } finally {
       _finishOperation(operation);
@@ -789,8 +819,11 @@ class _DayCard extends StatelessWidget {
                 onAdd: () => onAdd(slot),
                 onRemove: () => onRemove(plan.id),
                 onEdit: () => onEdit(plan.id),
+                // The planned servings go along, so cooking and adding to a
+                // list start from the amount the household planned for.
                 onOpen: () => context.pushNamed('recipeDetail',
                     pathParameters: {'recipeId': plan.recipeId},
+                    queryParameters: {'servings': '${plan.servings}'},
                     extra: recipeCache[plan.recipeId]),
               ),
           if (!full) addRow,

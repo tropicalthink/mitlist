@@ -64,6 +64,7 @@ Widget _buildScreen({
   Recipe? recipe,
   List<RecipeIngredient>? ingredients,
   List<RecipeStep>? steps,
+  int? servings,
 }) {
   return ProviderScope(
     child: MaterialApp(
@@ -74,6 +75,32 @@ Widget _buildScreen({
         recipe: recipe ?? _fakeRecipe(),
         ingredients: ingredients ?? _ingredients,
         steps: steps ?? _steps,
+        servings: servings,
+      ),
+    ),
+  );
+}
+
+/// Cook mode pushed over another page, as it is from a recipe.
+Widget _pushedScreen() {
+  return ProviderScope(
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => CookModeScreen(
+                recipeId: 'r1',
+                recipe: _fakeRecipe(),
+                ingredients: _ingredients,
+                steps: _steps,
+              ),
+            )),
+            child: const Text('recipe page'),
+          ),
+        ),
       ),
     ),
   );
@@ -217,6 +244,63 @@ void main() {
       await tester.tap(find.text('Finish'));
       await tester.pump();
       expect(find.text('Finished — nice work'), findsOneWidget);
+    });
+  });
+
+  // Journey 4: the meal plan's servings reach the stove, and leaving with a
+  // timer running is never one stray tap.
+  group('journey', () {
+    late AppLocalizations l10n;
+
+    Future<void> openCookMode(WidgetTester tester) async {
+      await tester.pumpWidget(_pushedScreen());
+      await tester.tap(find.text('recipe page'));
+      await tester.pumpAndSettle();
+      l10n = AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+    }
+
+    testWidgets('opens at the planned servings', (tester) async {
+      await tester.pumpWidget(
+          _buildScreen(recipe: _fakeRecipe(servings: 4), servings: 6));
+      await tester.pump();
+      expect(find.text('6'), findsOneWidget);
+      // 300 g flour for 4 is 450 g for 6.
+      expect(find.textContaining('450'), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('leaving with no timer running goes straight back',
+        (tester) async {
+      await openCookMode(tester);
+      await tester.tap(find.byTooltip(l10n.cookModeExitTooltip));
+      await tester.pumpAndSettle();
+      expect(find.text('recipe page'), findsOneWidget);
+    });
+
+    testWidgets('leaving with a timer running asks first', (tester) async {
+      await openCookMode(tester);
+      await tester.tap(find.text('Bake for 25 min.').first);
+      await tester.pump();
+      await tester.tap(find.text('25:00'));
+      await tester.pump();
+
+      await tester.tap(find.byTooltip(l10n.cookModeExitTooltip));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(l10n.cookModeLeaveTitle), findsOneWidget);
+
+      await tester.tap(find.text(l10n.cookModeKeepCooking));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+
+      // System back asks the same.
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(l10n.cookModeLeaveTitle), findsOneWidget);
+      await tester.tap(find.text(l10n.cookModeLeaveConfirm));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('recipe page'), findsOneWidget);
     });
   });
 }
