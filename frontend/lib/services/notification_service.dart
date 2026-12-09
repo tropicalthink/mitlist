@@ -61,7 +61,8 @@ class NotificationService {
   Future<void> markAllAsRead({DateTime? before}) async {
     await _dio.patch(
       '/notifications/read-all',
-      data: before == null ? null : {'before': before.toUtc().toIso8601String()},
+      data:
+          before == null ? null : {'before': before.toUtc().toIso8601String()},
     );
   }
 

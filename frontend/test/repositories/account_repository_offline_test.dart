@@ -163,8 +163,7 @@ void main() {
       expect(await repo.unreadCountWithPending(5), 0);
     });
 
-    test('the drain sends a read-all with the moment it was tapped',
-        () async {
+    test('the drain sends a read-all with the moment it was tapped', () async {
       final tapped = DateTime.now().toUtc();
       await repo.markAllNotificationsRead();
 
@@ -173,7 +172,8 @@ void main() {
       expect(notifications.readAll, 1);
       final before = notifications.readAllBefore.single;
       expect(before, isNotNull,
-          reason: 'what arrives before the queued read-all is sent stays unread');
+          reason:
+              'what arrives before the queued read-all is sent stays unread');
       expect(before!.difference(tapped).inSeconds.abs(), lessThan(5));
     });
 
