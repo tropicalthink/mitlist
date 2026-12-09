@@ -117,10 +117,12 @@ type widgetMealReader interface {
 	ListMealPlans(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time) ([]models.MealPlan, error)
 }
 
-// widgetRecipeTitles resolves the titles of recipes the household planned;
-// the meal plans were already read through a membership check.
+// widgetRecipeTitles resolves the titles of recipes the household planned,
+// only those the caller may open: a plan is the household's, but a private
+// recipe's title is its owner's. The meal plans were already read through a
+// membership check.
 type widgetRecipeTitles interface {
-	GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+	GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
 }
 
 type widgetFinanceReader interface {
@@ -262,7 +264,7 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 	}
 	meal := &WidgetMeal{Slot: chosen.Slot, RecipeID: chosen.RecipeID}
 	if s.recipes != nil {
-		recipes, err := s.recipes.GetRecipesByIDs(ctx, []uuid.UUID{chosen.RecipeID})
+		recipes, err := s.recipes.GetReadableRecipesByIDs(ctx, []uuid.UUID{chosen.RecipeID}, user.ID, groupID)
 		if err != nil {
 			return nil, err
 		}
@@ -271,7 +273,8 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 		}
 	}
 	if meal.Title == "" {
-		// A plan whose recipe is gone has nothing worth showing.
+		// A plan whose recipe is gone, or one the caller may not open, has
+		// nothing worth showing.
 		return nil, nil
 	}
 	return meal, nil

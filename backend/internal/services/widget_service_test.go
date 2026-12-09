@@ -268,7 +268,7 @@ func (f *widgetMealsFake) ListMealPlans(_ context.Context, _ *models.User, group
 
 type widgetRecipesFake map[uuid.UUID]*models.Recipe
 
-func (f widgetRecipesFake) GetRecipesByIDs(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
+func (f widgetRecipesFake) GetReadableRecipesByIDs(_ context.Context, ids []uuid.UUID, _, _ uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
 	out := map[uuid.UUID]*models.Recipe{}
 	for _, id := range ids {
 		if r, ok := f[id]; ok {
