@@ -476,8 +476,14 @@ func (r *ListRepository) ListItemsByListIDs(ctx context.Context, listIDs []uuid.
 
 // UpdateItem updates a list item.
 func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) error {
-	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, updated_at = NOW() WHERE id = $10 AND deleted_at IS NULL`
-	_, err := r.pool.Exec(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.ID)
+	// The new updated_at comes back into item: the app bases its next edit of
+	// the item on the answer, and an old stamp there reads as someone else's
+	// change.
+	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, updated_at = NOW() WHERE id = $10 AND deleted_at IS NULL RETURNING updated_at`
+	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.ID).Scan(&item.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	return err
 }
 
@@ -546,6 +552,10 @@ func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.
 	return res.RowsAffected(), nil
 }
 
+// BatchUpdateItemPositions moves items. A move is not an edit of an item, so
+// updated_at, the base an edit's conflict check compares, stays: an edit
+// queued behind a reorder, or made by a housemate while someone reorders,
+// still applies.
 func (r *ListRepository) BatchUpdateItemPositions(ctx context.Context, items []models.ListItem) error {
 	if len(items) == 0 {
 		return nil
@@ -558,7 +568,7 @@ func (r *ListRepository) BatchUpdateItemPositions(ctx context.Context, items []m
 	}
 	_, err := r.pool.Exec(ctx, `
 		UPDATE list_items AS li
-		SET position = v.pos, updated_at = NOW()
+		SET position = v.pos
 		FROM (
 			SELECT unnest($1::uuid[]) AS id, unnest($2::int[]) AS pos
 		) AS v

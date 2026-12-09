@@ -245,13 +245,14 @@ func TestListRepository_UpdateItem(t *testing.T) {
 	repo := NewListRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE list_items SET").
+	mock.ExpectQuery("UPDATE list_items SET .* RETURNING updated_at").
 		WithArgs("Eggs", 12.0, "pcs", "large", pgxmock.AnyArg(), true, 2, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"updated_at"}).AddRow(fixedTime()))
 
 	item := &models.ListItem{ID: id, Name: "Eggs", Quantity: 12, Unit: "pcs", Note: "large", Checked: true, Position: 2}
 	err := repo.UpdateItem(context.Background(), item)
 	require.NoError(t, err)
+	assert.Equal(t, fixedTime(), item.UpdatedAt, "the answer carries the stamp the write set")
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
