@@ -27,11 +27,11 @@ const _groupId = '11111111-1111-1111-1111-111111111111';
 const _slots = ['breakfast', 'lunch', 'dinner'];
 const _meals = 5;
 
-/// The planner's week starts on Sunday; meal i goes on its first two days.
+/// The planner opens on today; meal i goes on its first two days.
 DateTime _day(int i) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  return today.subtract(Duration(days: today.weekday % 7 - i ~/ _slots.length));
+  return today.add(Duration(days: i ~/ _slots.length));
 }
 
 String _recipeId(int i) => '22222222-2222-2222-2222-00000000000$i';

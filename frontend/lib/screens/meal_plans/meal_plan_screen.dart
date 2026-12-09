@@ -73,7 +73,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   @override
   void initState() {
     super.initState();
-    _weekStart = startOfSundayWeek(DateTime.now());
+    // The seven days from today: tonight's meal is the first thing on screen.
+    final now = DateTime.now();
+    _weekStart = DateTime(now.year, now.month, now.day);
     _resolveAndLoad();
   }
 
@@ -527,6 +529,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final weekEnd = addDays(_weekStart, 6);
+    final locale = Localizations.localeOf(context).toLanguageTag();
 
     return Scaffold(
       appBar: MitlistAppBar(
@@ -560,7 +563,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 ),
                 Expanded(
                   child: Text(
-                    '${DateFormat.yMMMd().format(_weekStart)} \u2013 ${DateFormat.yMMMd().format(weekEnd)}',
+                    '${DateFormat.yMMMd(locale).format(_weekStart)} \u2013 ${DateFormat.yMMMd(locale).format(weekEnd)}',
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -662,6 +665,8 @@ class _MealPlanLoadingBody extends StatelessWidget {
   }
 }
 
+/// One day of the plan. A day with nothing planned is a single line; a day
+/// with meals shows only those, plus one "Add meal" (plans/051).
 class _DayCard extends StatelessWidget {
   final DateTime date;
   final List<MealPlan> plans;
@@ -681,73 +686,152 @@ class _DayCard extends StatelessWidget {
 
   static const _slots = ['breakfast', 'lunch', 'dinner'];
 
+  /// Adds to the one free slot directly, or asks which meal first.
+  Future<void> _add(BuildContext context) async {
+    final free = _slots.where((s) => !plans.any((p) => p.slot == s)).toList();
+    if (free.isEmpty) return;
+    final slot =
+        free.length == 1 ? free.single : await _SlotPicker.show(context, free);
+    if (slot != null) onAdd(slot);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final isToday = DateTime.now().year == date.year &&
-        DateTime.now().month == date.month &&
-        DateTime.now().day == date.day;
+    final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final now = DateTime.now();
+    final isToday =
+        now.year == date.year && now.month == date.month && now.day == date.day;
+    final full = plans.length >= _slots.length;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        variant: AppCardVariant.outlined,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: isToday
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.transparent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Text(
-                  DateFormat.EEEE().format(date),
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Spacer(),
-                Text(
-                  DateFormat.MMMd().format(date),
+    final header = Row(
+      children: [
+        Expanded(
+          child: Text(
+            DateFormat.EEEE(locale).format(date),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: isToday ? scheme.primary : null,
+            ),
+          ),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        Text(
+          DateFormat.MMMd(locale).format(date),
+          maxLines: 1,
+          style: MitlistTypography.figure(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+
+    final addRow = Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => _add(context),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIcon(name: 'plus', size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: MitlistSpacing.xs),
+              Flexible(
+                child: Text(
+                  l10n.mealPlanAddMeal,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.figure(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  style: textTheme.labelLarge
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-              ],
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            ..._slots.map((slot) {
-              final plan = plans.cast<MealPlan?>().firstWhere(
-                    (p) => p?.slot == slot,
-                    orElse: () => null,
-                  );
-              return _SlotRow(
-                slot: slot,
-                plan: plan,
-                recipe: plan != null ? recipeCache[plan.recipeId] : null,
-                onAdd: () => onAdd(slot),
-                onRemove: plan != null ? () => onRemove(plan.id) : null,
-                onEdit: plan != null ? () => onEdit(plan.id) : null,
-                onOpen: plan != null
-                    ? () => context.pushNamed('recipeDetail',
-                        pathParameters: {'recipeId': plan.recipeId},
-                        extra: recipeCache[plan.recipeId])
-                    : null,
-              );
-            }),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
+    );
+
+    if (plans.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: header),
+            const SizedBox(width: MitlistSpacing.md),
+            addRow,
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          const SizedBox(height: MitlistSpacing.sm),
+          for (final slot in _slots)
+            for (final plan in plans.where((p) => p.slot == slot))
+              _SlotRow(
+                slot: slot,
+                plan: plan,
+                recipe: recipeCache[plan.recipeId],
+                onAdd: () => onAdd(slot),
+                onRemove: () => onRemove(plan.id),
+                onEdit: () => onEdit(plan.id),
+                onOpen: () => context.pushNamed('recipeDetail',
+                    pathParameters: {'recipeId': plan.recipeId},
+                    extra: recipeCache[plan.recipeId]),
+              ),
+          if (!full) addRow,
+        ],
+      ),
+    );
+  }
+}
+
+/// Which meal of the day to add, when more than one is free.
+class _SlotPicker extends StatelessWidget {
+  const _SlotPicker({required this.slots});
+
+  final List<String> slots;
+
+  static Future<String?> show(BuildContext context, List<String> slots) {
+    return showAppBottomSheet<String>(
+      context: context,
+      title: AppLocalizations.of(context)!.mealPlanAddMeal,
+      body: _SlotPicker(slots: slots),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final slot in slots)
+          ListTile(
+            title: Text(
+              _SlotRow.labelFor(slot, l10n),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const AppIcon(name: 'chevronRight', size: 18),
+            onTap: () => Navigator.of(context).pop(slot),
+          ),
+      ],
     );
   }
 }
@@ -771,7 +855,7 @@ class _SlotRow extends StatelessWidget {
     this.onOpen,
   });
 
-  String _slotLabel(AppLocalizations l10n) {
+  static String labelFor(String slot, AppLocalizations l10n) {
     switch (slot) {
       case 'breakfast':
         return l10n.mealPlanBreakfast;
@@ -788,7 +872,7 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final slotLabel = _slotLabel(l10n);
+    final slotLabel = labelFor(slot, l10n);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
@@ -822,14 +906,19 @@ class _SlotRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SizedBox(
-                  width: 64,
+                // At least the English width, and as wide as a longer
+                // label needs ("Mittagessen") instead of breaking mid-word.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 64),
                   child: Text(
                     slotLabel,
+                    maxLines: 1,
+                    softWrap: false,
                     style: textTheme.labelSmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
+                const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: plan == null
                       ? Text(
