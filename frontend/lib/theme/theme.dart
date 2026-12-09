@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'accent.dart';
 import 'colors.dart';
+import 'page_transitions.dart';
 import 'typography.dart';
 
 class MitlistTheme {
@@ -65,6 +66,7 @@ class MitlistTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: mitlistPageTransitions,
       brightness: Brightness.light,
       colorScheme: colorScheme,
       textTheme: textTheme,
@@ -282,6 +284,7 @@ class MitlistTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: mitlistPageTransitions,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       textTheme: textTheme,

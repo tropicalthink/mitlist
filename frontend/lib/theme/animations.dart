@@ -7,7 +7,9 @@ class MitlistAnimations {
   static const Duration medium = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 500);
   static const Duration banner = Duration(milliseconds: 350);
-  static const Duration page = Duration(milliseconds: 300);
+  // Page push and pop on every platform (see page_transitions.dart), and the
+  // auth flow's crossfade.
+  static const Duration page = Duration(milliseconds: 200);
   static const Duration toast = Duration(milliseconds: 300);
 
   // Keep skeleton motion subtle and snappy; long shimmer cycles read as "slow".
@@ -30,6 +32,10 @@ class MitlistAnimations {
   // Inline camera panel unfolding over the current screen. Slightly longer
   // than [page] so the expand reads as a surface opening, not a nav push.
   static const Duration cameraExpand = Duration(milliseconds: 380);
+
+  // The checkmark a successful sign-in or sign-up shows before the app moves
+  // on. Long enough to register, short enough not to hold the door.
+  static const Duration authSuccessHold = Duration(milliseconds: 250);
 
   // Staggered entrance — total window for a screen to settle.
   static const Duration entrance = Duration(milliseconds: 600);
