@@ -83,7 +83,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   String _searchQuery = '';
   bool _showSearch = false;
   _SortOption _sort = _SortOption.newest;
-  Timer? _searchTimer;
   bool _hasHousehold = false;
   final TextEditingController _searchController = TextEditingController();
 
@@ -130,7 +129,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _listsSub?.cancel();
-    _searchTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -291,15 +289,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     }
   }
 
+  // The lists are in memory: filter on the keystroke's frame.
   void _onSearchChanged(String value) {
-    _searchTimer?.cancel();
-    _searchTimer = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        setState(() {
-          _searchQuery = value;
-        });
-      }
-    });
+    setState(() => _searchQuery = value);
   }
 
   void _clearSearch() {
