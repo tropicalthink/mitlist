@@ -5,6 +5,7 @@
 // controller extraction to prove behavior parity.
 
 import 'dart:async';
+import 'package:flutter/services.dart';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
@@ -39,6 +40,19 @@ import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import '../../support/fakes.dart' as fakes;
 
 void main() {
+  // connectivity_plus has no platform side in tests. The tests here that do
+  // not override connectivityServiceProvider build a real ConnectivityService,
+  // whose status-stream MissingPluginException lands asynchronously in a later
+  // test (it failed the live-update test in CI). Give the stream a silent
+  // handler.
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+      const EventChannel('dev.fluttercommunity.plus/connectivity_status'),
+      MockStreamHandler.inline(onListen: (arguments, events) {}),
+    );
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const groupId = '11111111-1111-1111-1111-111111111111';

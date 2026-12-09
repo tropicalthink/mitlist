@@ -35,4 +35,5 @@ regexes = [
   '''whsec_(Ab3d|ZZZd)EfGh1jKlMnOpQrStUvWxYz0123456789abcdefg''',
   '''VapidPrivateKey:\s*"p0vB[A-Za-z0-9_-]+"''',
   '''SECRET_KEY:\s*test[-_a-z0-9]+''',
+  '''"(secret|another)-key-of-at-least-32-characters"''',
 ]
