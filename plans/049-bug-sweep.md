@@ -25,9 +25,9 @@ what was found.
 | # | Area | Where | Status |
 |---|------|-------|--------|
 | 7 | Shopping trips and grocery resolution (suggestions, canonical ids, purchases, aisles) | `screens/shopping/`, `handlers/grocery.go`, grocery reference DB | todo |
-| 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | todo |
+| 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | done 2026-12-09 (with 13): 4 bugs fixed (every-N-weeks repeated weekly; undone completion still counted; undo on an unassigned chore left a turn; editing who does a chore kept the old rotation) |
 | 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
-| 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | todo |
+| 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | done 2026-12-09 (with 13): no bugs found; activity feed rewrite checked |
 | 11 | Calendar and shared calendars (aggregation, iCal import, recurrence, time zones, device sync) | `screens/calendar/`, `handlers/calendar.go`, `external_calendar.go`, `services/ical/` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 
 ## Tier 3: the rest
@@ -35,7 +35,7 @@ what was found.
 | # | Area | Where | Status |
 |---|------|-------|--------|
 | 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
-| 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | todo |
+| 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | done 2026-12-09 (with 8, 10): 3 bugs fixed (generate-shopping-list order/duplicates/revived rows on the server; the app misread its answer; meal planner weeks off by a day across DST) |
 | 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | done 2026-12-09: 3 bugs fixed with a failing test first (see below) |
 | 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
 | 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | done 2026-12-09: 2 bugs fixed with a failing test first (see below) |
@@ -182,3 +182,7 @@ Open follow-ups (not fixed):
 - A reorder naming an item a housemate deleted is refused (400) and dead-lettered whole.
 - An op on a list a housemate deleted dead-letters as "Failed to save" instead of being dropped.
 - "Keep mine" on a conflict re-queues the edit without an idempotency key.
+
+## Areas 13, 8, 10 log (2026-12-09)
+
+One agent, branch fix/049-a13-8-10 (8 fixes, each after a failing test; also the Money skeleton flash from plans/050). Open follow-ups: no household time zone for chores (UTC weekday and overdue cut-off, same gap as area 5); the scheduler ignores random and least-done assignment types; meal plan edits accept servings <= 0 and a cook outside the household; add-to-list accepts servings <= 0; recipe create/save-shared is not one transaction; weekMealPlansSummaryProvider titles every meal "Meal"; Home and chores "tomorrow" add 24 h; the activity feed still shows deleted list items.
