@@ -345,6 +345,22 @@ void main() {
 
       expect(await db.outboxCount(), 0);
     });
+
+    test(
+        'an edit or move of a note a housemate deleted meanwhile is dropped '
+        'with the note, not left failing', () async {
+      remote.posts = [_post('s1', groupId, 'edited'), _post('s2', groupId, 'moved')];
+      await repo.refreshPosts(groupId);
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'edited again', color: '', size: '');
+      await repo.updatePostPositionOfflineFirst(groupId, 's2', 10, 20);
+      remote.goneOnServer.addAll(['s1', 's2']);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0);
+      expect(await repo.getPostsOnce(groupId), isEmpty);
+    });
   });
 }
 
@@ -361,6 +377,7 @@ class _RecordingPinwallService implements PinwallService {
   String createdId = 'server-1';
   bool failCreate = false;
   int? deleteStatus;
+  final goneOnServer = <String>{};
   Future<void> Function()? onCreate;
   final created = <Map<String, Object?>>[];
   final updates = <(String, String?, String?, String?)>[];
@@ -408,6 +425,7 @@ class _RecordingPinwallService implements PinwallService {
     String? size,
     String? idempotencyKey,
   }) async {
+    _throwIfGone(postId);
     updates.add((postId, content, color, size));
     return posts.firstWhere((p) => p.id == postId);
   }
@@ -420,8 +438,21 @@ class _RecordingPinwallService implements PinwallService {
     required double y,
     String? idempotencyKey,
   }) async {
+    _throwIfGone(postId);
     moves.add((postId, x, y));
     return posts.firstWhere((p) => p.id == postId);
+  }
+
+  void _throwIfGone(String postId) {
+    if (!goneOnServer.contains(postId)) return;
+    throw DioException(
+      requestOptions: RequestOptions(path: '/pinwall/posts/$postId'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/pinwall/posts/$postId'),
+        statusCode: 404,
+      ),
+      type: DioExceptionType.badResponse,
+    );
   }
 
   @override
