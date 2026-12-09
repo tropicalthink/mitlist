@@ -353,16 +353,20 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         }
       }
 
-      await Future.wait(_items.map((p) => repo.createItemOfflineFirst(
-            targetListId,
-            CreateListItemRequest(
-              name: p.listName,
-              quantity: p.quantity,
-              unit: p.unit,
-              canonicalItemId: p.listCanonicalItemId,
-            ),
-            addedBy: widget.userId,
-          )));
+      // One at a time: each create places its row after the ones already
+      // stored, so creates run side by side would all take the same place.
+      for (final p in _items) {
+        await repo.createItemOfflineFirst(
+          targetListId,
+          CreateListItemRequest(
+            name: p.listName,
+            quantity: p.quantity,
+            unit: p.unit,
+            canonicalItemId: p.listCanonicalItemId,
+          ),
+          addedBy: widget.userId,
+        );
+      }
 
       // This is deliberately best-effort and local-only. A collector failure
       // must never prevent the user's list from being created.
