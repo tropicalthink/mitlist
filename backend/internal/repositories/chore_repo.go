@@ -116,31 +116,43 @@ func (r *ChoreRepository) ListChoresByGroup(ctx context.Context, groupID uuid.UU
 
 // ListCurrentChoresByGroup returns chores with their latest pending and last finished assignment.
 func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, error) {
+	// The page is chosen by the pending turn's due date; each chore's latest
+	// finished turn is looked up only for the chores on that page.
 	query := `
 		SELECT
-			c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
-			c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
-			c.assignment_type, c.assignment_config, c.is_active, c.category, c.created_at, c.updated_at,
-			pa.id, pa.chore_id, pa.user_id, pa.status, pa.due_date, pa.assigned_at, pa.completed_at, pa.skip_reason,
+			p.id, p.group_id, p.name, p.description, p.rotation_type, p.frequency,
+			p.period_interval, p.period_config, p.start_date, p.track_date_only, p.rollover,
+			p.assignment_type, p.assignment_config, p.is_active, p.category, p.created_at, p.updated_at,
+			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
 			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason
-		FROM chores c
+		FROM (
+			SELECT
+				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
+				c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
+				c.assignment_type, c.assignment_config, c.is_active, c.category, c.created_at, c.updated_at,
+				pa.id AS pa_id, pa.chore_id AS pa_chore_id, pa.user_id AS pa_user_id, pa.status AS pa_status,
+				pa.due_date AS pa_due_date, pa.assigned_at AS pa_assigned_at, pa.completed_at AS pa_completed_at,
+				pa.skip_reason AS pa_skip_reason
+			FROM chores c
+			LEFT JOIN LATERAL (
+				SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
+				FROM chore_assignments
+				WHERE chore_id = c.id AND status = 'pending'
+				ORDER BY assigned_at DESC, id DESC
+				LIMIT 1
+			) pa ON true
+			WHERE c.group_id = $1
+			ORDER BY pa.due_date ASC NULLS LAST, c.name ASC, c.id ASC
+			LIMIT $2 OFFSET $3
+		) p
 		LEFT JOIN LATERAL (
 			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
 			FROM chore_assignments
-			WHERE chore_id = c.id AND status = 'pending'
-			ORDER BY assigned_at DESC, id DESC
-			LIMIT 1
-		) pa ON true
-		LEFT JOIN LATERAL (
-			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
-			FROM chore_assignments
-			WHERE chore_id = c.id AND status <> 'pending'
+			WHERE chore_id = p.id AND status <> 'pending'
 			ORDER BY completed_at DESC NULLS LAST, assigned_at DESC, id DESC
 			LIMIT 1
 		) la ON true
-		WHERE c.group_id = $1
-		ORDER BY pa.due_date ASC NULLS LAST, c.name ASC, c.id ASC
-		LIMIT $2 OFFSET $3
+		ORDER BY p.pa_due_date ASC NULLS LAST, p.name ASC, p.id ASC
 	`
 	limit = clampLimit(limit)
 	rows, err := r.pool.Query(ctx, query, groupID, limit, offset)
