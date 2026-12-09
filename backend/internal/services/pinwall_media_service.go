@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -38,12 +37,45 @@ func NewPinwallMediaService(
 	}
 }
 
-type PinwallMediaItem struct {
-	AttachmentID string    `json:"attachment_id"`
-	ContentType  string    `json:"content_type"`
-	ByteSize     int64     `json:"byte_size"`
-	CreatedAt    time.Time `json:"created_at"`
-	URL          string    `json:"url"`
+type PinwallMediaItem = models.PinwallPostMedia
+
+// fillPostMedia sets every post's Media from one query. The caller has
+// already checked the reader belongs to the posts' household. A post whose
+// photo cannot be signed keeps Media nil, so a client asks for it alone.
+func (s *PinwallMediaService) fillPostMedia(ctx context.Context, posts []models.PinwallPost) error {
+	if len(posts) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(posts))
+	for i, p := range posts {
+		ids[i] = p.ID
+	}
+	byPost, err := s.postAttachRepo.ListReadyAttachmentsByPosts(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for i := range posts {
+		atts := byPost[posts[i].ID]
+		media := make([]models.PinwallPostMedia, 0, len(atts))
+		for _, a := range atts {
+			url := s.storage.GetURL(a.ObjectKey)
+			if url == "" {
+				media = nil
+				break
+			}
+			media = append(media, models.PinwallPostMedia{
+				AttachmentID: a.ID.String(),
+				ContentType:  a.ContentType,
+				ByteSize:     a.ByteSize,
+				CreatedAt:    a.CreatedAt,
+				URL:          url,
+			})
+		}
+		if media != nil {
+			posts[i].Media = &media
+		}
+	}
+	return nil
 }
 
 func (s *PinwallMediaService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {

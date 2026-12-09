@@ -1,3 +1,5 @@
+import 'pinwall_media_models.dart';
+
 /// Sticky-note palette names a note may pick. They are palette *keys*, not
 /// raw color values, so light/dark themes each resolve them to their own
 /// shade. Order matches `MitlistColors.notePalette`.
@@ -36,6 +38,11 @@ class PinwallPost {
   final String? color;
   final String? size;
 
+  /// The note's photos, as the post list carries them. Null when the list
+  /// did not say (an older server, or a post from elsewhere): the card then
+  /// asks for the note's photos itself.
+  final List<PinwallMediaItem>? media;
+
   const PinwallPost({
     required this.id,
     required this.groupId,
@@ -50,6 +57,7 @@ class PinwallPost {
     this.posY,
     this.color,
     this.size,
+    this.media,
   });
 
   factory PinwallPost.fromJson(Map<String, dynamic> json) => PinwallPost(
@@ -70,6 +78,10 @@ class PinwallPost {
         posY: (json['pos_y'] as num?)?.toDouble(),
         color: json['color'] as String?,
         size: json['size'] as String?,
+        media: (json['media'] as List?)
+            ?.map((m) =>
+                PinwallMediaItem.fromJson((m as Map).cast<String, dynamic>()))
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -86,6 +98,7 @@ class PinwallPost {
         if (posY != null) 'pos_y': posY,
         if (color != null) 'color': color,
         if (size != null) 'size': size,
+        if (media != null) 'media': [for (final m in media!) m.toJson()],
       };
 
   PinwallPost copyWith({double? posX, double? posY}) => PinwallPost(
@@ -102,5 +115,6 @@ class PinwallPost {
         posY: posY ?? this.posY,
         color: color,
         size: size,
+        media: media,
       );
 }

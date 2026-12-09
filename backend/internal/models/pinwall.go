@@ -27,6 +27,21 @@ type PinwallPost struct {
 	// the default size. See ValidPinwallNoteColors / ValidPinwallNoteSizes.
 	Color *string `json:"color,omitempty"`
 	Size  *string `json:"size,omitempty"`
+	// Media is the note's photos, newest first. The list reads (the board and
+	// the Home aggregate) fill it, so a client needs no request per note; an
+	// empty list means no photos. Absent everywhere else, and from servers
+	// older than the field: a client then asks per note.
+	Media *[]PinwallPostMedia `json:"media,omitempty"`
+}
+
+// PinwallPostMedia is one photo on a note, with a URL signed for this
+// response.
+type PinwallPostMedia struct {
+	AttachmentID string    `json:"attachment_id"`
+	ContentType  string    `json:"content_type"`
+	ByteSize     int64     `json:"byte_size"`
+	CreatedAt    time.Time `json:"created_at"`
+	URL          string    `json:"url"`
 }
 
 // ValidPinwallNoteColors are the sticky-note palette names a client may pick.

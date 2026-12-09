@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -19,7 +20,8 @@ import (
 type PinwallService struct {
 	repo      repositories.PinwallRepo
 	groupRepo repositories.GroupRepo
-	hub       *sse.Hub // optional; nil disables SSE broadcasts
+	hub       *sse.Hub             // optional; nil disables SSE broadcasts
+	media     *PinwallMediaService // optional; nil leaves the lists without photos
 }
 
 func NewPinwallService(repo repositories.PinwallRepo, groupRepo repositories.GroupRepo) *PinwallService {
@@ -29,6 +31,23 @@ func NewPinwallService(repo repositories.PinwallRepo, groupRepo repositories.Gro
 // SetHub injects the SSE hub so pinwall changes broadcast to the household in
 // real time. Without a hub, the board only updates on manual refresh.
 func (s *PinwallService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetMedia lets the post lists carry each note's photos (see
+// models.PinwallPost.Media).
+func (s *PinwallService) SetMedia(m *PinwallMediaService) { s.media = m }
+
+// listWithMedia lists a household's posts with their photos. The photos are
+// best effort: without them a client asks per note, which beats no board.
+func (s *PinwallService) listWithMedia(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
+	posts, err := s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	if err != nil || s.media == nil {
+		return posts, err
+	}
+	if err := s.media.fillPostMedia(ctx, posts); err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("pinwall list without photos")
+	}
+	return posts, nil
+}
 
 // publishPost emits an SSE event for a pinwall post change. The payload carries
 // just the post id; clients reconcile against their cache (refetch on create,
@@ -100,7 +119,7 @@ func (s *PinwallService) ListPosts(ctx context.Context, user *models.User, group
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	return s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	return s.listWithMedia(ctx, groupID, limit, offset)
 }
 
 // listPostsForMember is for composite services that have already proved
@@ -110,7 +129,7 @@ func (s *PinwallService) listPostsForMember(ctx context.Context, user *models.Us
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
 	}
-	return s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	return s.listWithMedia(ctx, groupID, limit, offset)
 }
 
 // DeletePost deletes a post; any group member may delete.

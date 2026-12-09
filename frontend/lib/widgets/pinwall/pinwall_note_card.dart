@@ -25,6 +25,7 @@ import '../pinwall_link_chip.dart';
 import '../hub/pinned_memo_card.dart';
 
 import '../app_toast.dart';
+import '../attachment_image.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -113,8 +114,9 @@ class PinwallNoteCard extends ConsumerWidget {
             child: InteractiveViewer(
               minScale: 0.8,
               maxScale: 6,
-              child: Image.network(
-                m.url,
+              child: AttachmentImage(
+                cacheKey: m.attachmentId,
+                url: m.url,
                 fit: BoxFit.contain,
                 cacheWidth: (MediaQuery.sizeOf(context).width *
                         MediaQuery.devicePixelRatioOf(context) *
@@ -189,9 +191,7 @@ class PinwallNoteCard extends ConsumerWidget {
           debugPrint(
               '[Pinwall] Media cleanup failed for ${media.attachmentId}');
         }
-        ref.invalidate(
-          pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-        );
+        _photosChanged(ref);
       } catch (e) {
         if (context.mounted) {
           _showErrorSnack(
@@ -199,6 +199,23 @@ class PinwallNoteCard extends ConsumerWidget {
         }
       }
     }
+  }
+
+  /// The note's photos changed here: the post list carries them, so it is
+  /// what gets refreshed (one request), along with the per-note answer a
+  /// list without photos falls back on.
+  void _photosChanged(WidgetRef ref) {
+    ref.invalidate(
+      pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
+    );
+    unawaited(() async {
+      try {
+        final repo = await ref.read(pinwallRepositoryProvider.future);
+        await repo.refreshPosts(groupId);
+      } catch (_) {
+        // The next refresh brings them.
+      }
+    }());
   }
 
   Future<void> _addMediaToPost(BuildContext context, WidgetRef ref) async {
@@ -235,9 +252,7 @@ class PinwallNoteCard extends ConsumerWidget {
         );
       }
 
-      ref.invalidate(
-        pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-      );
+      _photosChanged(ref);
     } catch (e) {
       if (context.mounted) {
         _showErrorSnack(
@@ -289,9 +304,14 @@ class PinwallNoteCard extends ConsumerWidget {
     ];
     final pinColor = pinColors[index % pinColors.length];
 
-    final media = ref.watch(
-      pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-    );
+    // The post list carries the photos; only a list without them (an older
+    // server) costs a request per note.
+    final known = post.media;
+    final media = known != null
+        ? AsyncValue<List<PinwallMediaItem>>.data(known)
+        : ref.watch(
+            pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
+          );
 
     final textColor = dark
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.9)
@@ -408,8 +428,9 @@ class PinwallNoteCard extends ConsumerWidget {
                           BorderRadius.circular(MitlistTheme.radiusSm),
                       child: SizedBox(
                         height: mediaHeroHeight,
-                        child: Image.network(
-                          primary.url,
+                        child: AttachmentImage(
+                          cacheKey: primary.attachmentId,
+                          url: primary.url,
                           fit: BoxFit.cover,
                           cacheWidth: (cardWidth *
                                   MediaQuery.devicePixelRatioOf(context) *
@@ -447,8 +468,9 @@ class PinwallNoteCard extends ConsumerWidget {
                                     MitlistTheme.radiusSm),
                                 child: AspectRatio(
                                   aspectRatio: 1,
-                                  child: Image.network(
-                                    m.url,
+                                  child: AttachmentImage(
+                                    cacheKey: m.attachmentId,
+                                    url: m.url,
                                     fit: BoxFit.cover,
                                     cacheWidth: (mediaThumbSize *
                                             MediaQuery.devicePixelRatioOf(
@@ -497,8 +519,9 @@ class PinwallNoteCard extends ConsumerWidget {
                     ),
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: Image.network(
-                        m.url,
+                      child: AttachmentImage(
+                        cacheKey: m.attachmentId,
+                        url: m.url,
                         fit: BoxFit.cover,
                         cacheWidth: (mediaThumbSize *
                                 MediaQuery.devicePixelRatioOf(context) *
