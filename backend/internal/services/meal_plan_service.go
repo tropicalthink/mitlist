@@ -237,6 +237,9 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	}
 	ingredientMap := make(map[ingredientKey]float64)
 	displayNames := make(map[ingredientKey]ingredientKey)
+	// The order ingredients are first met in (plan by plan, recipe order):
+	// the order they join the list in.
+	var keyOrder []ingredientKey
 
 	recipeIDs := make([]uuid.UUID, 0, len(plans))
 	recipes := make(map[uuid.UUID]*models.Recipe, len(plans))
@@ -277,6 +280,7 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			key := ingredientKey{name: normalizeItemName(ing.Name), unit: normalizeItemName(ing.Unit)}
 			if _, seen := displayNames[key]; !seen {
 				displayNames[key] = ingredientKey{name: strings.TrimSpace(ing.Name), unit: strings.TrimSpace(ing.Unit)}
+				keyOrder = append(keyOrder, key)
 			}
 			qty := parseIngredientAmount(ing.Quantity) * scale
 			if qty <= 0 {
@@ -340,7 +344,8 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	// Add ingredients to list
 	toCreate := make([]models.ListItem, 0, len(ingredientMap))
 	restored := make([]models.ListItem, 0)
-	for key, qty := range ingredientMap {
+	for _, key := range keyOrder {
+		qty := ingredientMap[key]
 		if _, exists := openNames[key.name]; exists {
 			continue
 		}
@@ -352,6 +357,10 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 				return nil, nil, fmt.Errorf("failed to restore item: %w", err)
 			}
 			restored = append(restored, *previous)
+			// Back on the list: the same ingredient in another unit is
+			// already there, as for any open row.
+			delete(checkedByName, key.name)
+			openNames[key.name] = struct{}{}
 			continue
 		}
 		item := models.ListItem{
@@ -360,6 +369,7 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			Quantity: qty,
 			Unit:     displayNames[key].unit,
 			AddedBy:  &user.ID,
+			Position: -1, // after the list's last row
 		}
 		if s.resolveCanonical != nil {
 			if canonicalID, resolveErr := s.resolveCanonical(ctx, groupID, displayNames[key].name); resolveErr == nil {

@@ -291,14 +291,40 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 		checked[i] = items[i].Checked
 		positions[i] = int32(items[i].Position)
 	}
-	_, err := r.pool.Exec(ctx, `
+	// A negative position appends, as in CreateItem: those rows follow the
+	// list's last row in the order given.
+	rows, err := r.pool.Query(ctx, `
 		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, $1, $1
-		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[]) AS t(
-			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id
+		SELECT t.id, t.list_id, t.name, t.quantity, t.unit, t.note, t.price_cents, t.product_id, t.store_id, t.canonical_item_id, t.added_by, t.checked,
+			CASE WHEN t.position >= 0 THEN t.position
+			ELSE (SELECT COALESCE(MAX(li.position), -1) FROM list_items li WHERE li.list_id = t.list_id AND li.deleted_at IS NULL)
+				+ ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
+			$1, $1
+		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[]) WITH ORDINALITY AS t(
+			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, ord
 		)
+		RETURNING id, position
 	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs)
-	return err
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	positionByID := make(map[uuid.UUID]int, len(items))
+	for rows.Next() {
+		var id uuid.UUID
+		var position int
+		if err := rows.Scan(&id, &position); err != nil {
+			return err
+		}
+		positionByID[id] = position
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range items {
+		items[i].Position = positionByID[items[i].ID]
+	}
+	return nil
 }
 
 // BulkMarkItemsChecked marks items checked when the user is a member of the
@@ -358,13 +384,16 @@ func (r *ListRepository) GetItemByListNameUnit(ctx context.Context, listID uuid.
 	return &i, nil
 }
 
-// ListItemsByList returns items belonging to a list.
+// ListItemsByList returns items belonging to a list, a page of them when
+// limit is positive and all of them otherwise: callers that match against
+// what a list holds (adding ingredients, recipe lines) must see every row.
 func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error) {
-	if limit <= 0 {
-		limit = 200
+	var pageSize *int
+	if limit > 0 {
+		pageSize = &limit
 	}
 	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND deleted_at IS NULL ORDER BY position ASC, id ASC LIMIT $2 OFFSET $3`
-	rows, err := r.pool.Query(ctx, query, listID, limit, offset)
+	rows, err := r.pool.Query(ctx, query, listID, pageSize, offset)
 	if err != nil {
 		return nil, err
 	}

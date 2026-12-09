@@ -231,7 +231,7 @@ func TestListRepository_ListItemsByList(t *testing.T) {
 		AddRow(fixedUUID(), listID, "Milk", 2.0, "liters", "", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime())
 
 	mock.ExpectQuery("SELECT .* FROM list_items WHERE list_id = .* AND deleted_at IS NULL").
-		WithArgs(listID, 200, 0).
+		WithArgs(listID, (*int)(nil), 0).
 		WillReturnRows(rows)
 
 	items, err := repo.ListItemsByList(context.Background(), listID, 0, 0)
@@ -441,9 +441,9 @@ func TestListRepository_CreateItems(t *testing.T) {
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
 
-	mock.ExpectExec("INSERT INTO list_items").
+	mock.ExpectQuery("INSERT INTO list_items").
 		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 2))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "position"}))
 
 	err := repo.CreateItems(context.Background(), []models.ListItem{
 		{ListID: listID, Name: "Milk", Quantity: 1},
@@ -459,7 +459,7 @@ func TestListRepository_CreateItems_CarriesCanonicalItemID(t *testing.T) {
 	listID := fixedUUID()
 	canonicalID := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
-	mock.ExpectExec("INSERT INTO list_items .*canonical_item_id.*SELECT .*canonical_item_id").
+	mock.ExpectQuery("INSERT INTO list_items .*canonical_item_id.*SELECT .*canonical_item_id").
 		WithArgs(
 			pgxmock.AnyArg(),                // now
 			pgxmock.AnyArg(),                // ids
@@ -476,7 +476,7 @@ func TestListRepository_CreateItems_CarriesCanonicalItemID(t *testing.T) {
 			pgxmock.AnyArg(),                // positions
 			[]*uuid.UUID{&canonicalID, nil}, // canonicalItemIDs
 		).
-		WillReturnResult(pgxmock.NewResult("INSERT", 2))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "position"}))
 
 	err := repo.CreateItems(context.Background(), []models.ListItem{
 		{ListID: listID, Name: "Milk", Quantity: 1, CanonicalItemID: &canonicalID},
