@@ -4,6 +4,8 @@
 // expense list and the create action. Must pass before and after the
 // controller extraction to prove behavior parity.
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -19,7 +21,10 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/providers/list_provider.dart'
+    show appDatabaseProvider, sseServiceProvider;
+import 'package:mitlist/providers/outbox_provider.dart'
+    show connectivityServiceProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/screens/money/expenses_controller.dart';
 import 'package:mitlist/screens/money/expenses_screen.dart';
@@ -27,6 +32,7 @@ import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 
 import '../../support/fakes.dart' as fakes;
@@ -107,6 +113,7 @@ void main() {
               .overrideWith((ref) async => financeService),
           financeRepositoryProvider.overrideWith((ref) async => financeRepo),
           appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -170,6 +177,7 @@ void main() {
               .overrideWith((ref) async => financeService),
           financeRepositoryProvider.overrideWith((ref) async => financeRepo),
           appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -238,6 +246,7 @@ void main() {
           financeServiceProviderAsync.overrideWith((ref) async => server),
           financeRepositoryProvider.overrideWith((ref) async => repo),
           appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -304,6 +313,7 @@ void main() {
           financeRepositoryProvider.overrideWith(
               (ref) async => FakeFinanceRepository(financeService)),
           appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -326,11 +336,119 @@ void main() {
     expect(find.text('All square'), findsNothing);
     expect(find.text('All settled up!'), findsNothing);
   });
+
+  testWidgets(
+      "a housemate's expense shows up while the screen is open, "
+      'one fetch for a burst of their events', (tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    Expense row(String id, String description) => Expense(
+          id: id,
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000,
+          baseAmount: 1000,
+          description: description,
+          category: 'dining',
+          currency: 'USD',
+          date: DateTime.utc(2026, 3, 1),
+          createdAt: DateTime.utc(2026, 3, 1),
+        );
+    final server = _PagedFinanceService([row('server-0', 'Groceries')]);
+    final repo = FinanceRepository(db: db, remote: server, autoSync: false);
+    final sse = _FakeSse();
+
+    ExpensesController? controller;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync.overrideWith((ref) async => server),
+          financeRepositoryProvider.overrideWith((ref) async => repo),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(sse),
+          connectivityServiceProvider
+              .overrideWithValue(fakes.FakeConnectivityService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Consumer(builder: (context, ref, _) {
+            controller ??= ExpensesController(ref: ref);
+            return const SizedBox();
+          }),
+        ),
+      ),
+    );
+    addTearDown(() => controller?.dispose());
+
+    List<String> shown() => [
+          for (final g in controller!.timelineGroups)
+            for (final e in g.expenses) e.description
+        ];
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.runAsync(() async {
+      await controller!.load(l10n);
+      for (var i = 0; i < 300 && shown().isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    expect(shown(), ['Groceries']);
+    final before = server.offsets.length;
+
+    server.rows.insert(0, row('server-1', 'Housemate pizza'));
+    await tester.runAsync(() async {
+      for (var i = 0; i < 10; i++) {
+        sse.emit(const SseEvent(
+          type: 'expense:created',
+          groupId: groupId,
+          payload: {'expense_id': 'server-1'},
+        ));
+      }
+      for (var i = 0; i < 100 && !shown().contains('Housemate pizza'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      // Room for a second fetch, were the burst to cost one.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+
+    expect(shown(), containsAll(['Groceries', 'Housemate pizza']));
+    expect(server.offsets.length - before, 1);
+  });
 }
 
 // ---------------------------------------------------------------------------
 // Fakes (mirroring the pattern in frontend_flows_test.dart)
 // ---------------------------------------------------------------------------
+
+/// No connection; the test pushes events by hand.
+class _FakeSse extends SseService {
+  _FakeSse() : super(fakes.FakeTokenStore());
+
+  final _events = StreamController<SseEvent>.broadcast();
+
+  @override
+  Stream<SseEvent> get events => _events.stream;
+
+  @override
+  Future<void> connect(String groupId) async {}
+
+  void emit(SseEvent event) => _events.add(event);
+
+  @override
+  void dispose() {
+    _events.close();
+  }
+}
 
 class FakeGroupService implements GroupService {
   FakeGroupService({required this.groups, this.groupDetail});

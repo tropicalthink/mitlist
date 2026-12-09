@@ -225,6 +225,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeServiceProviderAsync.overrideWith((ref) async => financeService),
@@ -1500,6 +1501,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeServiceProviderAsync.overrideWith((ref) async => financeService),
@@ -1542,6 +1544,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeRepositoryProvider.overrideWith((ref) async {
