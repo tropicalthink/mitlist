@@ -489,6 +489,7 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 	if len(items) == 0 {
 		return nil
 	}
+	items = lastPerStoreItem(items)
 	now := time.Now().UTC()
 	ids := make([]uuid.UUID, len(items))
 	storeIDs := make([]*uuid.UUID, len(items))
@@ -527,6 +528,37 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 			    updated_at = EXCLUDED.updated_at
 	`, groupID, version, now, ids, storeIDs, storeKeys, canonicalIDs, aisles, sortOrders)
 	return err
+}
+
+// lastPerStoreItem keeps one entry per store and item, the last one given: a
+// batch can name an item twice (two scanned lines of the same thing), and one
+// statement cannot update a row twice. The store is the one the unique index
+// keys on: the store id, else the store key, else none.
+func lastPerStoreItem(items []AisleFeedbackItem) []AisleFeedbackItem {
+	type storeItem struct {
+		store string
+		item  uuid.UUID
+	}
+	keyOf := func(it AisleFeedbackItem) storeItem {
+		switch {
+		case it.StoreID != nil:
+			return storeItem{it.StoreID.String(), it.CanonicalItemID}
+		case it.StoreKey != nil:
+			return storeItem{*it.StoreKey, it.CanonicalItemID}
+		}
+		return storeItem{"", it.CanonicalItemID}
+	}
+	last := make(map[storeItem]int, len(items))
+	for i, it := range items {
+		last[keyOf(it)] = i
+	}
+	kept := make([]AisleFeedbackItem, 0, len(last))
+	for i, it := range items {
+		if last[keyOf(it)] == i {
+			kept = append(kept, it)
+		}
+	}
+	return kept
 }
 
 // ResolveAlias looks up a canonical_item_id for an alias string.
