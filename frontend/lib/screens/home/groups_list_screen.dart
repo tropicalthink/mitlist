@@ -186,7 +186,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
             color: AppButtonColor.neutral,
             onPressed: _openJoinSheet,
             icon: const AppIcon(name: 'qrCode'),
-            tooltip: l10n.groupsJoinWithCode,
+            text: l10n.groupsJoinWithCode,
           ),
           const SizedBox(height: MitlistSpacing.md),
           AppButton(

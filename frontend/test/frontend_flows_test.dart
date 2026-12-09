@@ -451,7 +451,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byTooltip('Join with code'));
+    await tester.tap(find.text('Join with code'));
     await _pumpAfter(tester);
 
     // Longest code the backend can issue today (ADJ-NOUN-<13 chars>, 29
@@ -708,6 +708,8 @@ void main() {
 
     expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
+    // Joining another household is a labelled action, not a bare QR glyph.
+    expect(find.text('Join with code'), findsOneWidget);
     // Kitchen and Lists once shared near-identical list icons (plans/051).
     expect(
         _navIconName(tester, 'Kitchen'), isNot(_navIconName(tester, 'Lists')));

@@ -341,9 +341,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!mounted || !identical(_controller, controller)) return;
     if (controller.consumeRefreshFailure()) {
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotLoad)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotLoad);
     }
     // A populated cached list can expose the composer before the remote list
     // metadata (and therefore group id) has arrived. If the user focused the
@@ -407,9 +405,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listCouldNotRename)),
-      );
+      AppToast.error(context, l10n.listCouldNotRename);
     }
   }
 
@@ -512,13 +508,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_needsConnection(e)
+        AppToast.error(context, _needsConnection(e)
                 ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotAddPhoto),
-          ),
-        );
+                : l10n.listDetailCouldNotAddPhoto);
       }
     } finally {
       _finishOperation(operation);
@@ -533,13 +525,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_needsConnection(e)
+        AppToast.error(context, _needsConnection(e)
                 ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotRemovePhoto),
-          ),
-        );
+                : l10n.listDetailCouldNotRemovePhoto);
       }
     } finally {
       _finishOperation(operation);
@@ -557,9 +545,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotUpdate);
     } finally {
       _finishOperation(operation);
     }
@@ -573,9 +559,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     } finally {
       _finishOperation(operation);
@@ -590,9 +574,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     } finally {
       _finishOperation(operation);
@@ -650,9 +632,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _pendingTypedQuery = typedQuery;
       }
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotAddItem)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotAddItem);
     }
   }
 
@@ -666,8 +646,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       AddItemOutcome.created || AddItemOutcome.increased => null,
     };
     if (message == null) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    AppToast.info(context, message);
   }
 
   Future<void> _addRestockSuggestion(RestockSuggestion suggestion) async {
@@ -681,9 +660,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotAddItem)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotAddItem);
     } finally {
       _finishOperation(operation);
     }
@@ -727,9 +704,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotClear)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotClear);
       }
     } finally {
       _finishOperation(operation);
@@ -746,11 +721,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         unawaited(Haptics.failure());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(friendlyErrorMessage(e, AppLocalizations.of(context)!))),
-        );
+        AppToast.error(context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       }
     } finally {
       _finishOperation(operation);
@@ -962,9 +933,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (ok) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailFailedArchive)),
-        );
+        AppToast.error(context, l10n.listDetailFailedArchive);
       }
     } finally {
       _finishOperation(operation);
@@ -1004,9 +973,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (ok) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotDelete)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotDelete);
       }
     } finally {
       _finishOperation(operation);
@@ -1038,19 +1005,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 try {
                   await _controller.generateExpense();
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.listDetailExpenseGenerated)),
-                    );
+                    AppToast.success(context, l10n.listDetailExpenseGenerated);
                   }
                 } catch (e) {
                   if (mounted) {
                     final l10n = AppLocalizations.of(context)!;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(_needsConnection(e)
+                    AppToast.error(context, _needsConnection(e)
                               ? l10n.commonCheckConnection
-                              : friendlyErrorMessage(e, l10n))),
-                    );
+                              : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);
@@ -1060,9 +1022,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotLoadCostSummary)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotLoadCostSummary);
       }
     }
   }
@@ -1073,11 +1033,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.listDetailCouldNotReorder),
-        ),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotReorder);
     }
   }
 
@@ -1087,9 +1043,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (groupId == null || userId == null) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotStartScan)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotStartScan);
       return;
     }
     if (!mounted) return;
@@ -1105,9 +1059,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!mounted || addedCount == null || addedCount <= 0) return;
     final l10n2 = AppLocalizations.of(context)!;
     final message = l10n2.listDetailItemsAdded(addedCount);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    AppToast.success(context, message);
   }
 
   @override
@@ -1920,9 +1872,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (edit.priceUnreadable) {
       // An unreadable price is dropped, not guessed at; say so.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotSetPrice)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotSetPrice);
     }
     if (!edit.hasChanges) return;
     try {
@@ -1936,9 +1886,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     }
   }
