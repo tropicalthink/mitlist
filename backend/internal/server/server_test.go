@@ -1,8 +1,15 @@
 package server
 
 import (
+	"bufio"
+	"bytes"
+	"compress/gzip"
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,5 +79,113 @@ func TestShutdownEndsEventStreamsAndReleasesTheDatabase(t *testing.T) {
 	case <-closed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the database pool was still held 5s after shutdown")
+	}
+}
+
+func newTestRouterServer(t *testing.T) *Server {
+	t.Helper()
+	cfg := &config.Config{Port: "0", Environment: "test", APIPrefix: "/api", FrontendURL: "http://localhost:5173"}
+	return New(cfg, container.New(cfg, nil, logger.New("test")), nil)
+}
+
+func getWithGzip(t *testing.T, url string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+	req.Header.Set("Accept-Encoding", "gzip")
+	// A transport that leaves the encoding to the test.
+	resp, err := (&http.Transport{DisableCompression: true}).RoundTrip(req)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	return resp
+}
+
+// JSON goes out gzipped to a client that accepts it, and decodes to the same
+// document.
+func TestJSONResponsesAreCompressed(t *testing.T) {
+	srv := newTestRouterServer(t)
+	body := `{"items":[` + strings.Repeat(`{"name":"oat milk","quantity":2},`, 200) + `{}]}`
+	srv.Router().Get("/json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, body)
+	})
+	ts := httptest.NewServer(srv.Router())
+	defer ts.Close()
+
+	resp := getWithGzip(t, ts.URL+"/json")
+	require.Equal(t, "gzip", resp.Header.Get("Content-Encoding"))
+	zr, err := gzip.NewReader(resp.Body)
+	require.NoError(t, err)
+	got, err := io.ReadAll(zr)
+	require.NoError(t, err)
+	require.Equal(t, body, string(got))
+}
+
+// A response that already carries an encoding is passed through untouched.
+func TestEncodedResponsesAreNotCompressedTwice(t *testing.T) {
+	srv := newTestRouterServer(t)
+	var packed bytes.Buffer
+	zw := gzip.NewWriter(&packed)
+	_, _ = io.WriteString(zw, `{"already":"gzipped"}`)
+	require.NoError(t, zw.Close())
+	srv.Router().Get("/packed", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(packed.Bytes())
+	})
+	ts := httptest.NewServer(srv.Router())
+	defer ts.Close()
+
+	resp := getWithGzip(t, ts.URL+"/packed")
+	got, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.Equal(t, packed.Bytes(), got)
+}
+
+// An event stream is neither compressed nor buffered: each event reaches the
+// client while the handler is still running, the way the SSE handler writes
+// them (per-write deadline, then flush).
+func TestEventStreamsFlushEachEventUncompressed(t *testing.T) {
+	srv := newTestRouterServer(t)
+	release := make(chan struct{})
+	srv.Router().Get("/events", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		rc := http.NewResponseController(w)
+		for _, frame := range []string{"data: one\n\n", "data: two\n\n"} {
+			if err := rc.SetWriteDeadline(time.Now().Add(5 * time.Second)); err != nil {
+				t.Errorf("set write deadline: %v", err)
+				return
+			}
+			_, _ = io.WriteString(w, frame)
+			if err := rc.Flush(); err != nil {
+				t.Errorf("flush: %v", err)
+				return
+			}
+			<-release
+		}
+	})
+	ts := httptest.NewServer(srv.Router())
+	defer ts.Close()
+	defer close(release)
+
+	resp := getWithGzip(t, ts.URL+"/events")
+	require.Empty(t, resp.Header.Get("Content-Encoding"))
+	lines := make(chan string)
+	go func() {
+		sc := bufio.NewScanner(resp.Body)
+		for sc.Scan() {
+			lines <- sc.Text()
+		}
+		close(lines)
+	}()
+	for _, want := range []string{"data: one", "data: two"} {
+		select {
+		case got := <-lines:
+			require.Equal(t, want, got)
+		case <-time.After(2 * time.Second):
+			t.Fatalf("%q did not arrive while the stream was open", want)
+		}
+		<-lines // blank line ending the event
+		release <- struct{}{}
 	}
 }
