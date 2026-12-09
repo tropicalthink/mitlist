@@ -67,7 +67,9 @@ func (r *BillingRepository) UpsertSubscription(ctx context.Context, s *models.Bi
 			current_period_end, cancel_at_period_end, trial_end, started_at, ends_at,
 			provider_modified_at, created_at, updated_at
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), NOW())
+		-- Checkout metadata names the household on every delivery, also after
+		-- that household is deleted: pin only one that still exists.
+		VALUES ($1, $2, (SELECT id FROM groups WHERE id = $3), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), NOW())
 		ON CONFLICT (provider, provider_subscription_id) DO UPDATE SET
 			user_id = EXCLUDED.user_id,
 			-- Never clobber a household the owner has already chosen: renewals
