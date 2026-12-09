@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -90,6 +92,9 @@ func (s *BillingService) VerifyGooglePurchase(ctx context.Context, userID, group
 		return nil, err
 	}
 	if err := s.guardSingleProvider(ctx, userID, ProviderGoogle); err != nil {
+		return nil, err
+	}
+	if groupID, err = s.googleCoveredGroup(ctx, gsub, userID, groupID); err != nil {
 		return nil, err
 	}
 
@@ -178,8 +183,12 @@ func (s *BillingService) ApplyGoogleNotification(ctx context.Context, body []byt
 	if err != nil {
 		return err
 	}
+	groupID, err := s.googleCoveredGroup(ctx, gsub, userID, uuid.Nil)
+	if err != nil {
+		return err
+	}
 
-	sub := s.subscriptionFromGoogle(gsub, token, userID, uuid.Nil)
+	sub := s.subscriptionFromGoogle(gsub, token, userID, groupID)
 	_, err = s.repo.UpsertSubscription(ctx, sub)
 	if err != nil {
 		return err
@@ -342,6 +351,27 @@ func (s *BillingService) supersedeLinkedGooglePurchase(ctx context.Context, gsub
 		at = *modifiedAt
 	}
 	return s.repo.SupersedeSubscription(ctx, ProviderGoogle, gsub.LinkedPurchaseToken, at)
+}
+
+// googleCoveredGroup is the household a Play purchase covers when the caller
+// names none. A re-signup or plan change in the Play Store issues a new
+// purchase token that names the replaced one; the new token keeps covering
+// the household the replaced one did, as long as it is the same person's.
+func (s *BillingService) googleCoveredGroup(ctx context.Context, gsub *playstore.Subscription, userID, groupID uuid.UUID) (uuid.UUID, error) {
+	if groupID != uuid.Nil || gsub.LinkedPurchaseToken == "" {
+		return groupID, nil
+	}
+	replaced, err := s.repo.GetSubscriptionByProviderID(ctx, ProviderGoogle, gsub.LinkedPurchaseToken)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if replaced.UserID != userID || replaced.PrimaryGroupID == nil {
+		return uuid.Nil, nil
+	}
+	return *replaced.PrimaryGroupID, nil
 }
 
 // subscriptionFromGoogle turns an authoritative Play subscription into a
