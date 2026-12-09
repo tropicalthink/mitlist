@@ -630,44 +630,38 @@ func (r *FinanceRepo) DeleteRecurringExpense(ctx context.Context, id uuid.UUID) 
 //	Total = Paid - Owed
 func (r *FinanceRepo) GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
 	rows, err := r.pool.Query(ctx, `
-		WITH all_users AS (
-			-- Users who appear as payers in expenses
-			SELECT payer_id AS user_id FROM expenses WHERE group_id = $1
-			UNION
-			-- Users who appear in splits for group expenses
-			SELECT s.user_id FROM splits s
-			JOIN expenses e ON e.id = s.expense_id
-			WHERE e.group_id = $1
-			UNION
-			-- Users who appear in confirmed settlements (either side)
-			SELECT from_user_id AS user_id FROM settlements WHERE group_id = $1 AND status = 'confirmed'
-			UNION
-			SELECT to_user_id   AS user_id FROM settlements WHERE group_id = $1 AND status = 'confirmed'
-		),
-		expense_paid AS (
-			SELECT payer_id AS user_id, COALESCE(SUM(base_amount), 0) AS total
+		WITH expense_paid AS (
+			SELECT payer_id AS user_id, SUM(base_amount) AS total
 			FROM expenses
 			WHERE group_id = $1
 			GROUP BY payer_id
 		),
+		-- The household's splits through idx_splits_expense_id: joining
+		-- expenses to splits made the planner hash all of the platform's splits.
 		split_owed AS (
-			SELECT s.user_id, COALESCE(SUM(s.amount), 0) AS total
-			FROM splits s
-			JOIN expenses e ON e.id = s.expense_id
-			WHERE e.group_id = $1
-			GROUP BY s.user_id
+			SELECT user_id, SUM(amount) AS total
+			FROM splits
+			WHERE expense_id = ANY (ARRAY(SELECT id FROM expenses WHERE group_id = $1))
+			GROUP BY user_id
 		),
 		settled_out AS (
-			SELECT from_user_id AS user_id, COALESCE(SUM(amount), 0) AS total
+			SELECT from_user_id AS user_id, SUM(amount) AS total
 			FROM settlements
 			WHERE group_id = $1 AND status = 'confirmed'
 			GROUP BY from_user_id
 		),
 		settled_in AS (
-			SELECT to_user_id AS user_id, COALESCE(SUM(amount), 0) AS total
+			SELECT to_user_id AS user_id, SUM(amount) AS total
 			FROM settlements
 			WHERE group_id = $1 AND status = 'confirmed'
 			GROUP BY to_user_id
+		),
+		-- Everyone who paid, owes, or took part in a confirmed settlement.
+		all_users AS (
+			SELECT user_id FROM expense_paid
+			UNION SELECT user_id FROM split_owed
+			UNION SELECT user_id FROM settled_out
+			UNION SELECT user_id FROM settled_in
 		)
 		SELECT
 			u.user_id,
