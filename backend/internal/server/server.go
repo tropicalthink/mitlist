@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/container"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -26,6 +27,7 @@ type Server struct {
 	log    *logger.Logger
 	http   *http.Server
 	runner *jobs.Runner
+	hub    *sse.Hub
 }
 
 // New creates a configured Server with all global middleware applied.
@@ -61,12 +63,18 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 		MaxHeaderBytes:    1 << 20, // 1MB
 	}
 
+	// Shutdown waits for in-flight requests, and an event stream never ends
+	// on its own: end them as soon as the listeners close.
+	hub := cnt.SSEHub()
+	srv.RegisterOnShutdown(hub.Close)
+
 	return &Server{
 		cfg:    cfg,
 		router: r,
 		log:    cnt.Logger(),
 		http:   srv,
 		runner: runner,
+		hub:    hub,
 	}
 }
 
@@ -95,11 +103,14 @@ func (s *Server) Run() error {
 }
 
 // Shutdown stops the job runner and the HTTP server, waiting for in-flight
-// requests until ctx ends.
+// requests until ctx ends. It returns once the event hub has released its
+// database connection, so the caller can close the pool.
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.log.Info().Msg("shutting down http server")
 	if s.runner != nil {
 		s.runner.Stop(ctx)
 	}
-	return s.http.Shutdown(ctx)
+	err := s.http.Shutdown(ctx)
+	s.hub.Close()
+	return err
 }

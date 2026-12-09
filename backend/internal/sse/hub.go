@@ -53,6 +53,9 @@ type Hub struct {
 	maxIP       int
 	store       Store
 	watchCancel context.CancelFunc
+	watchDone   chan struct{}
+	closeOnce   sync.Once
+	closed      bool // guarded by mu
 	seenMu      sync.Mutex
 	seen        map[string]struct{}
 	observersMu sync.RWMutex
@@ -97,8 +100,11 @@ func (h *Hub) SetStore(store Store) {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
 	h.watchCancel = cancel
+	h.watchDone = done
 	go func() {
+		defer close(done)
 		ch, err := watcher.Watch(ctx)
 		if err != nil {
 			return
@@ -106,6 +112,10 @@ func (h *Hub) SetStore(store Store) {
 		for {
 			select {
 			case <-ctx.Done():
+				// The watcher closes ch once it has let go of what it holds
+				// (PostgresStore: a pooled connection), which Close waits for.
+				for range ch {
+				}
 				return
 			case event, open := <-ch:
 				if !open {
@@ -115,6 +125,31 @@ func (h *Hub) SetStore(store Store) {
 			}
 		}
 	}()
+}
+
+// Close ends every open event stream, refuses new ones, and stops relaying
+// other instances' events, returning once the relay has released its
+// database connection. The server calls it on shutdown: an open stream would
+// keep the HTTP server from finishing, and the relay's connection would keep
+// the database pool from closing. Safe to call more than once.
+func (h *Hub) Close() {
+	h.closeOnce.Do(func() {
+		h.mu.Lock()
+		h.closed = true
+		for groupID, group := range h.clients {
+			for ch := range group {
+				close(ch)
+			}
+			delete(h.clients, groupID)
+		}
+		clear(h.users)
+		clear(h.ips)
+		h.mu.Unlock()
+		if h.watchCancel != nil {
+			h.watchCancel()
+			<-h.watchDone
+		}
+	})
 }
 
 // Replay returns events after cursor for a group. A nil store simply reports
@@ -169,6 +204,12 @@ func (h *Hub) TrySubscribe(groupID, userID, ip string) (chan []byte, bool) {
 func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool) (chan []byte, bool) {
 	ch := make(chan []byte, 64)
 	h.mu.Lock()
+	if h.closed {
+		// Shutting down: the stream ends as soon as it starts.
+		h.mu.Unlock()
+		close(ch)
+		return ch, true
+	}
 	if enforceLimits {
 		if userID != "" && h.maxUser > 0 && h.users[userID] >= h.maxUser {
 			h.mu.Unlock()
