@@ -18,7 +18,7 @@ what was found.
 | 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
 | 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
 | 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
-| 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | deferred 2026-12-09 (perf pass first, plans/050) |
+| 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | done 2026-12-09: 3 bugs fixed (renewals failing after the covered household was deleted, undated Polar redelivery undoing newer state, Play replacement purchase dropping the household); billing on account deletion being built |
 
 ## Tier 2: daily core
 
@@ -26,7 +26,7 @@ what was found.
 |---|------|-------|--------|
 | 7 | Shopping trips and grocery resolution (suggestions, canonical ids, purchases, aisles) | `screens/shopping/`, `handlers/grocery.go`, grocery reference DB | todo |
 | 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | todo |
-| 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | todo |
+| 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | todo |
 | 11 | Calendar and shared calendars (aggregation, iCal import, recurrence, time zones, device sync) | `screens/calendar/`, `handlers/calendar.go`, `external_calendar.go`, `services/ical/` | todo |
 
@@ -34,14 +34,14 @@ what was found.
 
 | # | Area | Where | Status |
 |---|------|-------|--------|
-| 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | todo |
+| 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | todo |
 | 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | todo |
 | 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
-| 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | todo |
-| 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | in progress 2026-12-09 (one agent, with 18 and 19) |
-| 18 | You/account, settings, localization, feedback (reqtrack), product events | `screens/you/`, `lib/l10n/`, `handlers/product_event.go` | todo |
-| 19 | Self-hosting and ops (setup script, compose, config checks, health, metrics, admin/debug guards) | `scripts/selfhost-setup.sh`, `docker-compose.yml`, `handlers/health.go`, `debug.go`, `pprof.go` | todo |
+| 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | done 2026-12-09: 2 bugs fixed with a failing test first (see below) |
+| 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | done 2026-12-09: 6 bugs across 17-19 fixed with a failing test first (secrets in the startup log, German fallback locale, tour sample data untranslated, hard-coded version, weekly digest reaching former members, template PATCH wiping fields) |
+| 18 | You/account, settings, localization, feedback (reqtrack), product events | `screens/you/`, `lib/l10n/`, `handlers/product_event.go` | done 2026-12-09 (with 17) |
+| 19 | Self-hosting and ops (setup script, compose, config checks, health, metrics, admin/debug guards) | `scripts/selfhost-setup.sh`, `docker-compose.yml`, `handlers/health.go`, `debug.go`, `pprof.go` | done 2026-12-09 (with 17) |
 
 ## Area 1 log: auth and sessions (2026-12-08)
 
@@ -110,3 +110,20 @@ Open follow-ups (not fixed):
 - A currency change racing the household's first expense is not locked. The FX day cache grows until restart.
 - The API server does not exit on SIGTERM (area 19).
 - Handler tests sign in through a helper that times out under heavy load and then fail with 401; they pass alone.
+
+## Areas 9, 12, 16 log: notifications, widgets, scanner (2026-12-09)
+
+One pass, reading the code and the tests; each fix landed after a test that failed (backend handler tests against Postgres, `flutter test`). Native widget code was read only.
+
+Fixed:
+- Widgets: the snapshot named tonight's meal with no reader check, so a housemate's private recipe title reached a member's widget. Titles now come from the readable-recipes query the calendar and Home use.
+- Notifications: a read-all is queued and may go out long after the tap; the server then marked notifications that arrived in between as read. The app sends the tap time as `before` and the server marks only what was created by then (older apps still read everything).
+- Scanner: scanned items were created all at once, each reading the list's highest position before any wrote, so they all took one place and the list card counted one. They are added in turn.
+- Scanner: a receipt line OCR ran into a 20-digit number threw in `int.parse` and lost the whole receipt. More than nine whole digits is not read as a price.
+
+Open follow-ups (not fixed):
+- A widget's `chore.complete` op carries no assignment: replayed late (offline, after a housemate completed it and the turn moved on), it completes the next person's turn.
+- A widget snapshot fetch in flight at sign-out can land after the widgets were cleared and show the old account's household until the next snapshot.
+- While a read-all is queued the app's badge shows 0 even for notifications that arrived after the tap.
+- Web push: `service_worker.js` opens `/` for the weekly summary (no `weeklySummary` case) and has no localized copy for list reminders and digests (server English is shown).
+- `ListRepository.createItemOfflineFirst` reads the list's positions outside its transaction, so any other caller that creates items concurrently gets the same position.
