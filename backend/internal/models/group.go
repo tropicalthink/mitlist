@@ -13,6 +13,10 @@ type Group struct {
 	Description *string   `json:"description,omitempty"`
 	Currency    string    `json:"currency"`
 	ChoreZones  []string  `json:"chore_zones"`
+	// MemberCount is the number of active members. Only the reads a member
+	// makes of their own households fill it (GET /groups, GET /groups/{id});
+	// nil elsewhere, and then omitted rather than sent as 0.
+	MemberCount *int      `json:"member_count,omitempty"`
 	CreatedBy   uuid.UUID `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`

@@ -5,6 +5,7 @@ import '../services/group_service.dart';
 import 'auth_provider.dart' show authStateProvider;
 import 'list_provider.dart' show appDatabaseProvider, syncSchedulerProvider;
 import 'outbox_provider.dart' show connectivityServiceProvider;
+import 'presence_provider.dart' show boardMembersProvider;
 
 /// Provider for the GroupService instance.
 final groupServiceProviderAsync = FutureProvider<GroupService>((ref) async {
@@ -93,4 +94,18 @@ final watchGroupsProvider = StreamProvider<List<Group>>((ref) async* {
   }
   final repo = await ref.read(groupRepositoryProvider.future);
   yield* repo.watchGroups();
+});
+
+/// Active members of [groupId], or null while unknown. The household list
+/// carries the count since plans/051; an older server leaves it out, and then
+/// the roster answers (online only).
+final householdMemberCountProvider =
+    Provider.family<int?, String>((ref, groupId) {
+  final groups = ref.watch(cachedGroupsProvider).valueOrNull;
+  final group = groups?.where((g) => g.id == groupId).firstOrNull;
+  if (group == null) return null;
+  final count = group.memberCount;
+  if (count != null) return count;
+  final roster = ref.watch(boardMembersProvider(groupId)).valueOrNull;
+  return roster?.where((m) => m.isActive).length;
 });

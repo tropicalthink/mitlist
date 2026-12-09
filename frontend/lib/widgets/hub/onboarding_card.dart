@@ -61,6 +61,7 @@ class HubQuickStart extends ConsumerWidget {
 
     final group =
         groupsAsync.valueOrNull?.firstWhereOrNull((g) => g.id == groupId);
+    final memberCount = ref.watch(householdMemberCountProvider(groupId));
     final prefs = prefsAsync.value!;
     final areas = ref.watch(visibleAreasProvider);
     final inUse = listsAsync.value!.isNotEmpty ||
@@ -81,7 +82,7 @@ class HubQuickStart extends ConsumerWidget {
                 id: _StepId.invite,
                 title: l10n.hubChecklistInvite,
                 subtitle: l10n.hubChecklistInviteSub,
-                done: prefs.invited || (group?.memberCount ?? 1) > 1,
+                done: prefs.invited || (memberCount ?? 1) > 1,
                 onTap: () async {
                   await markHubQuickStartInvited(groupId);
                   ref.invalidate(hubQuickStartPrefsProvider(groupId));
@@ -423,12 +424,10 @@ class HubSoloInviteCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final group = ref
-        .watch(cachedGroupsProvider)
-        .valueOrNull
-        ?.firstWhereOrNull((g) => g.id == groupId);
     // Unknown member count: say nothing rather than guess.
-    if (group?.memberCount != 1) return const SizedBox.shrink();
+    if (ref.watch(householdMemberCountProvider(groupId)) != 1) {
+      return const SizedBox.shrink();
+    }
 
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;

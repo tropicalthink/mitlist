@@ -64,6 +64,48 @@ func TestGroup_ListGroups(t *testing.T) {
 	assert.Len(t, resp, 1)
 }
 
+// Home's quick start asks "Invite someone" until a second person is in, so
+// the household list and a single household both carry the active member
+// count; a member who left no longer counts (plans/051 finding 9).
+func TestGroup_MemberCountInGroupReads(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	user := createTestUser(t, "count-a@example.com", "Password123!")
+	other := createTestUser(t, "count-b@example.com", "Password123!")
+	gone := createTestUser(t, "count-c@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+
+	groupRepo := newTestGroupRepo()
+	group := &models.Group{
+		ID:        uuid.New(),
+		Name:      "Counted",
+		Currency:  "EUR",
+		CreatedBy: user.ID,
+		CreatedAt: time.Now().UTC(),
+		UpdatedAt: time.Now().UTC(),
+	}
+	require.NoError(t, groupRepo.CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	addTestMembership(t, group.ID, other.ID, "member")
+	addTestMembership(t, group.ID, gone.ID, "member")
+	_, err := testDB.Exec(context.Background(),
+		"UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2", group.ID, gone.ID)
+	require.NoError(t, err)
+
+	rec := execRequest(t, router, "GET", "/api/v1/groups", nil, token)
+	requireStatus(t, rec, http.StatusOK)
+	var list []map[string]any
+	parseJSONResponse(t, rec, &list)
+	require.Len(t, list, 1)
+	assert.Equal(t, float64(2), list[0]["member_count"])
+
+	rec = execRequest(t, router, "GET", "/api/v1/groups/"+group.ID.String(), nil, token)
+	requireStatus(t, rec, http.StatusOK)
+	var one map[string]any
+	parseJSONResponse(t, rec, &one)
+	assert.Equal(t, float64(2), one["member_count"])
+}
+
 func TestGroup_GetGroup(t *testing.T) {
 	clearTables(t)
 	router, _ := newGroupRouter(t)

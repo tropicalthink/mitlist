@@ -94,7 +94,8 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 		return nil, pgx.ErrNoRows
 	}
 	query := `
-		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at
+		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
+		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count
 		FROM groups g
 		JOIN group_memberships gm ON gm.group_id = g.id
 		WHERE g.id = $1 AND gm.user_id = $2 AND gm.left_at IS NULL
@@ -102,10 +103,12 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 	row := r.pool.QueryRow(ctx, query, id, userID)
 
 	var g models.Group
-	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt)
+	var members int
+	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members)
 	if err != nil {
 		return nil, err
 	}
+	g.MemberCount = &members
 	return &g, nil
 }
 
@@ -115,7 +118,8 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 		limit = 50
 	}
 	query := `
-		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at
+		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
+		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count
 		FROM groups g
 		JOIN group_memberships gm ON g.id = gm.group_id
 		WHERE gm.user_id = $1 AND gm.left_at IS NULL
@@ -132,9 +136,11 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 	var groups []models.Group
 	for rows.Next() {
 		var g models.Group
-		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt); err != nil {
+		var members int
+		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members); err != nil {
 			return nil, err
 		}
+		g.MemberCount = &members
 		groups = append(groups, g)
 	}
 	if err := rows.Err(); err != nil {
