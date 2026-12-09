@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
@@ -180,12 +181,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
         child: Material(
           key: const ValueKey('list-edit-accessory'),
           color: scheme.surface,
-          shape: Border(
-            top: BorderSide(
-              color: scheme.outline,
-              width: MitlistSpacing.space0_5,
-            ),
-          ),
+          shape: Border(top: BorderSide(color: scheme.outlineVariant)),
           child: SafeArea(
             top: false,
             child: ListenableBuilder(
@@ -343,15 +339,13 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
               // narrow row as it can while every target stays 44dp.
               DecoratedBox(
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: scheme.outline,
-                    width: MitlistSpacing.space0_5,
-                  ),
+                  border: Border.all(color: scheme.outline),
+                  borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _SquareIconButton(
+                    _IconControl(
                       key: const ValueKey('list-edit-less'),
                       icon: 'minus',
                       tooltip: l10n.listItemOneLess,
@@ -394,7 +388,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
                         ),
                       ),
                     ),
-                    _SquareIconButton(
+                    _IconControl(
                       key: const ValueKey('list-edit-more'),
                       icon: 'plus',
                       tooltip: l10n.listItemOneMore,
@@ -463,7 +457,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
   List<Widget> _unitEditor(AppLocalizations l10n) {
     final current = widget.unitController.text.trim();
     return [
-      _SquareIconButton(
+      _IconControl(
         key: const ValueKey('list-edit-back'),
         icon: 'check',
         tooltip: l10n.listEditBack,
@@ -488,7 +482,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
           onTap: () => _pickUnit(unit),
         ),
       if (current.isNotEmpty)
-        _SquareIconButton(
+        _IconControl(
           key: const ValueKey('list-edit-unit-clear'),
           icon: 'xMark',
           tooltip: l10n.listEditClearUnit,
@@ -499,7 +493,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
 
   List<Widget> _priceEditor(AppLocalizations l10n) {
     return [
-      _SquareIconButton(
+      _IconControl(
         key: const ValueKey('list-edit-back'),
         icon: 'check',
         tooltip: l10n.listEditBack,
@@ -517,7 +511,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
         onSubmitted: widget.onDone,
       ),
       if (widget.priceController.text.trim().isNotEmpty)
-        _SquareIconButton(
+        _IconControl(
           key: const ValueKey('list-edit-price-clear'),
           icon: 'xMark',
           tooltip: l10n.listEditClearPrice,
@@ -593,7 +587,7 @@ class _InlineField extends StatelessWidget {
   }
 }
 
-/// A square, 2px-outlined chip: an icon and a word, or the value it holds.
+/// A rounded, outlined chip: an icon and a word, or the value it holds.
 class _DetailChip extends StatelessWidget {
   const _DetailChip({
     super.key,
@@ -649,13 +643,12 @@ class _DetailChip extends StatelessWidget {
               : hasValue
                   ? scheme.surfaceContainerHigh
                   : scheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.zero,
+          shape: StadiumBorder(
             side: BorderSide(
               color: hasValue || selected ? scheme.onSurface : scheme.outline,
-              width: MitlistSpacing.space0_5,
             ),
           ),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: ConstrainedBox(
@@ -696,9 +689,9 @@ class _DetailChip extends StatelessWidget {
   }
 }
 
-/// An icon-only, square, 2px-outlined button with a 44dp target.
-class _SquareIconButton extends StatelessWidget {
-  const _SquareIconButton({
+/// An icon-only, round, outlined button with a 44dp target.
+class _IconControl extends StatelessWidget {
+  const _IconControl({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -725,11 +718,10 @@ class _SquareIconButton extends StatelessWidget {
         minHeight: MitlistSpacing.space11,
       ),
       style: IconButton.styleFrom(
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const CircleBorder(),
         side: outlined
             ? BorderSide(
                 color: enabled ? scheme.outline : scheme.outlineVariant,
-                width: MitlistSpacing.space0_5,
               )
             : BorderSide.none,
         backgroundColor: scheme.surface,
