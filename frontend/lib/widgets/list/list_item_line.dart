@@ -26,7 +26,9 @@ import '../spinner.dart';
 ///   price, photo, delete) in a row above the keyboard.
 /// - Long-pressing picks the line up to move it, when the list allows it.
 ///
-/// Amount, note, price and who added it share one quiet line underneath.
+/// A line is one row: the amount and price sit quietly at its end, and only
+/// a note (or "claimed") adds a second line. Who added an item shows in the
+/// edit controls, not on every line.
 class ListItemLine extends ConsumerWidget {
   const ListItemLine({
     super.key,
@@ -48,7 +50,6 @@ class ListItemLine extends ConsumerWidget {
     this.onPhotoTap,
     this.currencySymbol = '\$',
     this.claimed = false,
-    this.addedByName,
     this.reorderIndex,
     this.onMoveUp,
     this.onMoveDown,
@@ -93,9 +94,6 @@ class ListItemLine extends ConsumerWidget {
   final VoidCallback? onPhotoTap;
   final String currencySymbol;
   final bool claimed;
-
-  /// Who added the item, when it was someone other than the viewer.
-  final String? addedByName;
 
   /// Index in the open items' reorderable list; null where lines don't move.
   final int? reorderIndex;
@@ -150,8 +148,8 @@ class ListItemLine extends ConsumerWidget {
     return offset.clamp(0, text.length);
   }
 
-  /// "2 l · ripe ones · €3.00 · Sam": everything about the item but its name.
-  String? details(AppLocalizations l10n) {
+  /// "2 l · €3.00": the amount and price, at the end of the name's row.
+  String? facts() {
     final amount = item.quantity > 1 || item.unit.isNotEmpty
         ? (item.unit.isNotEmpty
             ? '${formatQuantity(item.quantity)} ${item.unit}'
@@ -160,14 +158,16 @@ class ListItemLine extends ConsumerWidget {
     final price = item.priceCents != null && item.priceCents! > 0
         ? '$currencySymbol${(item.priceCents! / 100).toStringAsFixed(2)}'
         : null;
+    final parts = [amount, price].whereType<String>().toList();
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  /// "ripe ones · claimed": the line under the name, when there is one.
+  String? details(AppLocalizations l10n) {
     final parts = [
-      amount,
       if (item.note.isNotEmpty) item.note,
-      price,
       if (claimed) l10n.listItemClaimed,
-      if (addedByName != null && addedByName!.isNotEmpty)
-        l10n.listItemAddedBy(addedByName!),
-    ].whereType<String>().toList();
+    ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
@@ -182,12 +182,13 @@ class ListItemLine extends ConsumerWidget {
       color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
       height: 1.3,
     );
+    // While editing, the details sit in the controls above the keyboard.
     final detailText = failedToSync
         ? l10n.listItemFailedSave
-        // While editing, the details sit in the controls above the keyboard.
         : editing
             ? null
             : details(l10n);
+    final factsText = editing ? null : facts();
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
@@ -288,14 +289,32 @@ class ListItemLine extends ConsumerWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: MitlistSpacing.sm + 2,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  words,
+                  if (factsText == null)
+                    words
+                  else
+                    Row(
+                      children: [
+                        Expanded(child: words),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        // A long amount gives way before the name does.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                          ),
+                          child: Text(
+                            factsText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: detailStyle,
+                          ),
+                        ),
+                      ],
+                    ),
                   if (detailText != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),

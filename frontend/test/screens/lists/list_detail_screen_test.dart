@@ -292,6 +292,31 @@ void main() {
     expect(field.focusNode!.hasFocus, isTrue);
   });
 
+  testWidgets(
+      'the add line sits above the items and stays there on a long list',
+      (tester) async {
+    final repo = await _open(tester, [
+      for (var i = 0; i < 40; i++) _item('i$i', 'Item $i', i),
+    ]);
+
+    final addLine = find.byKey(const ValueKey('list-add-line'));
+    final top = tester.getTopLeft(addLine).dy;
+    expect(top, lessThan(tester.getTopLeft(find.text('Item 0')).dy));
+    expect(tester.getBottomLeft(addLine).dy, lessThan(844));
+
+    // Scrolling the items leaves it where it is.
+    await tester.drag(find.text('Item 5'), const Offset(0, -600));
+    await _settle(tester);
+    expect(find.text('Item 0'), findsNothing);
+    expect(tester.getTopLeft(addLine).dy, top);
+
+    await tester.tap(addLine);
+    await tester.enterText(addLine, 'Eggs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(repo.created, ['Eggs']);
+  });
+
   testWidgets('tapping the name edits it and does not tick it', (tester) async {
     final repo = await _open(tester, [_item('a', 'Milk', 0)]);
 
@@ -503,8 +528,8 @@ void main() {
   });
 
   testWidgets(
-      'on a 320dp screen at twice the text size the controls scroll, '
-      'nothing overflows, and delete is reachable', (tester) async {
+      'on a 320dp screen at twice the text size the controls wrap, '
+      'nothing overflows, and delete is in view', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final repo = await _open(
@@ -520,12 +545,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_key('list-edit-accessory'), findsOneWidget);
 
-    await tester.dragUntilVisible(
-      _key('list-edit-delete'),
-      _key('list-edit-accessory-scroll'),
-      const Offset(-120, 0),
-    );
-    expect(tester.takeException(), isNull);
+    expect(
+        tester.getRect(_key('list-edit-delete')).right, lessThanOrEqualTo(320));
     await tester.tap(_key('list-edit-delete'));
     await _settle(tester);
 
@@ -566,6 +587,11 @@ void main() {
     expect(
       tester.getTopLeft(find.text('Milk')).dy,
       greaterThan(tester.getTopLeft(addLine).dy),
+    );
+    // …above the list's own lines.
+    expect(
+      tester.getTopLeft(find.text('Mint')).dy,
+      lessThan(tester.getTopLeft(find.text('Bananas')).dy),
     );
     // …and the usual buys step aside.
     expect(find.text('Coffee'), findsNothing);
@@ -688,11 +714,6 @@ void main() {
       ]);
 
       await _startEditing(tester, 'Bananas');
-      await tester.dragUntilVisible(
-        _key('list-edit-delete'),
-        _key('list-edit-accessory-scroll'),
-        const Offset(-120, 0),
-      );
       await tester.tap(_key('list-edit-delete'));
       await _settle(tester);
       expect(await _stored(repo, 'b'), isNull);
@@ -770,9 +791,8 @@ void main() {
     });
   });
 
-  testWidgets(
-      'on a 360dp phone amount, unit, price and note fit without scrolling, '
-      'and the row shows it scrolls to the rest', (tester) async {
+  testWidgets('on a 360dp phone every control is in view without scrolling',
+      (tester) async {
     await _open(
       tester,
       [
@@ -790,27 +810,17 @@ void main() {
       'list-edit-unit',
       'list-edit-price',
       'list-edit-note',
+      'list-edit-delete',
     ]) {
       final rect = tester.getRect(_key(key));
       expect(rect.left, greaterThanOrEqualTo(0), reason: key);
       expect(rect.right, lessThanOrEqualTo(360), reason: key);
+      expect(rect.bottom, lessThanOrEqualTo(780), reason: key);
       expect(rect.height, greaterThanOrEqualTo(44), reason: key);
     }
     expect(find.text('kg'), findsOneWidget);
     expect(find.text('\$3.50'), findsOneWidget);
-    expect(_key('list-edit-accessory-more'), findsOneWidget);
-    expect(_key('list-edit-accessory-more-before'), findsNothing);
-
-    await tester.dragUntilVisible(
-      _key('list-edit-delete'),
-      _key('list-edit-accessory-scroll'),
-      const Offset(-200, 0),
-    );
-    await tester.drag(
-        _key('list-edit-accessory-scroll'), const Offset(-400, 0));
-    await _settle(tester);
-    expect(_key('list-edit-accessory-more'), findsNothing);
-    expect(_key('list-edit-accessory-more-before'), findsOneWidget);
+    expect(_key('list-edit-accessory-scroll'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

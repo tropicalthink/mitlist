@@ -1076,9 +1076,7 @@ class _ListCard extends ConsumerWidget {
     return parts.join('. ');
   }
 
-  /// Card actions in a bottom sheet — the same grammar as item long-press on
-  /// the detail screen, and reachable from both the visible menu button and
-  /// long-pressing the card.
+  /// Card actions in a bottom sheet, on a long press of the card.
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     unawaited(Haptics.medium());
     final l10n = AppLocalizations.of(context)!;
@@ -1335,19 +1333,14 @@ class _ListCard extends ConsumerWidget {
                 ),
               ] else
                 const Spacer(),
+              // Rename and delete are a long press away: the footer keeps
+              // its room for the count.
               _CardActionButton(
                 iconName: 'addCircleOutline',
                 color: accent.iconColor,
                 tooltip: l10n.listQuickAddItemTooltip,
                 semanticLabel: l10n.listQuickAddItemSemantics(list.name),
                 onTap: () => _openList(context, composer: true),
-              ),
-              _CardActionButton(
-                iconName: 'ellipsisVertical',
-                color: snippetColor,
-                tooltip: l10n.listOptionsTooltip,
-                semanticLabel: l10n.listOptionsTooltip,
-                onTap: () => _showActions(context, ref),
               ),
             ],
           ),

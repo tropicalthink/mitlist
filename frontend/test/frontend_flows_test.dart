@@ -399,6 +399,45 @@ void main() {
     expect(find.text('Weekend Groceries'), findsOneWidget);
   });
 
+  testWidgets('a list card has one add button and its options on a long press',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: [
+      ItemList(
+        id: 'list-weekly',
+        groupId: groupId,
+        name: 'Weekly groceries',
+        type: 'shopping',
+        itemCount: 15,
+        itemPreview: const ['Oat milk', 'Bananas'],
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.byTooltip('Quick add item'), findsOneWidget);
+    expect(find.byTooltip('List options'), findsNothing);
+
+    await tester.longPress(find.text('Weekly groceries'));
+    await _pumpAfter(tester);
+    expect(find.text('Rename'), findsOneWidget);
+  });
+
   testWidgets('join household flow submits invite code and refreshes',
       (tester) async {
     await _setLargeSurface(tester);

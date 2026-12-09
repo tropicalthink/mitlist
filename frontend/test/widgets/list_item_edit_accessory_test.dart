@@ -39,6 +39,7 @@ Future<_Harness> _pump(
   double width = 390,
   double textScale = 1,
   ThemeData? theme,
+  String? addedByName,
 }) async {
   tester.view.physicalSize = Size(width * 3, 640 * 3);
   tester.view.devicePixelRatio = 3;
@@ -82,6 +83,7 @@ Future<_Harness> _pump(
             onAddPhoto: () => h.adds++,
             onViewPhoto: () {},
             onRemovePhoto: () {},
+            addedByName: addedByName,
           ),
         ),
       ),
@@ -110,6 +112,33 @@ void main() {
       tester.widget<TextField>(_key('list-edit-quantity')).controller!.text,
       '2',
     );
+  });
+
+  testWidgets(
+      'amount and unit on top, labelled price, note, photo and delete '
+      'under them, all in view at 390dp', (tester) async {
+    await _pump(tester, unit: 'kg');
+
+    final stepperTop = tester.getTopLeft(_key('list-edit-less')).dy;
+    expect(tester.getTopLeft(_key('list-edit-unit')).dy, stepperTop);
+    for (final key in [
+      'list-edit-price',
+      'list-edit-note',
+      'list-edit-photo-add',
+      'list-edit-delete',
+    ]) {
+      final rect = tester.getRect(_key(key));
+      expect(rect.top, greaterThan(stepperTop), reason: key);
+      expect(rect.right, lessThanOrEqualTo(390), reason: key);
+    }
+    for (final label in ['Price', 'Note', 'Add photo', 'Delete']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('says who added the item, when someone else did', (tester) async {
+    await _pump(tester, addedByName: 'Aylin');
+    expect(find.text('Aylin added this'), findsOneWidget);
   });
 
   testWidgets('the stepper keeps decimals and stops at one', (tester) async {
@@ -174,7 +203,7 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets(
-        'scrolls instead of overflowing at 320dp and 2x text '
+        'wraps instead of overflowing at 320dp and 2x text '
         '(${dark ? 'dark' : 'light'})', (tester) async {
       await _pump(
         tester,
@@ -188,13 +217,8 @@ void main() {
         theme: dark ? MitlistTheme.dark : MitlistTheme.light,
       );
       expect(tester.takeException(), isNull);
-
-      await tester.dragUntilVisible(
-        _key('list-edit-delete'),
-        _key('list-edit-accessory-scroll'),
-        const Offset(-120, 0),
-      );
-      expect(tester.takeException(), isNull);
+      expect(tester.getRect(_key('list-edit-delete')).right,
+          lessThanOrEqualTo(320));
 
       await _tap(tester, 'list-edit-price');
       expect(tester.takeException(), isNull);

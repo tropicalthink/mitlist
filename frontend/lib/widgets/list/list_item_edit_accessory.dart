@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,11 +14,13 @@ import '../app_icon.dart';
 /// fields that need room of their own.
 enum ListEditAccessoryMode { details, unit, price }
 
-/// The row of controls pinned above the keyboard while a list line is
-/// edited in place, like the formatting bar of a notes app: amount (− / value
-/// / +), unit, price, note, photo and delete. A detail that has a value shows
-/// it ("kg", "€3.00"). The row scrolls sideways rather than overflow on a
-/// narrow screen or at a large text size.
+/// The controls pinned above the keyboard while a list line is edited in
+/// place: the amount (− / value / +) and unit on top, then labelled price,
+/// note, photo and delete chips that wrap rather than run off a narrow
+/// screen. A detail that has a value shows it ("kg", "€3.00"). Who added the
+/// item, when it was someone else, is said here rather than on every line.
+/// The unit and price editors replace the controls with a row that scrolls
+/// sideways.
 ///
 /// The fields' values live in controllers the screen owns; the screen reads
 /// them all when the edit is committed, so nothing here writes on its own.
@@ -45,6 +48,7 @@ class ListItemEditAccessory extends StatefulWidget {
     this.onViewPhoto,
     this.onRemovePhoto,
     this.tapRegionGroupId,
+    this.addedByName,
   });
 
   /// For screen-reader labels ("Delete Milk").
@@ -82,6 +86,9 @@ class ListItemEditAccessory extends StatefulWidget {
   final VoidCallback? onRemovePhoto;
 
   final Object? tapRegionGroupId;
+
+  /// Who added the item, when it was someone other than the viewer.
+  final String? addedByName;
 
   /// The units offered as one-tap choices, besides whatever is typed.
   static List<String> commonUnits(AppLocalizations l10n) => [
@@ -188,63 +195,12 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
                 widget.priceController,
                 widget.noteController,
               ]),
-              builder: (context, _) {
-                final children = switch (_mode) {
-                  ListEditAccessoryMode.details => _details(l10n, scheme),
-                  ListEditAccessoryMode.unit => _unitEditor(l10n),
-                  ListEditAccessoryMode.price => _priceEditor(l10n),
-                };
-                final row = SingleChildScrollView(
-                  key: const ValueKey('list-edit-accessory-scroll'),
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(MitlistSpacing.xs),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < children.length; i++) ...[
-                        if (i > 0) const SizedBox(width: MitlistSpacing.xs),
-                        children[i],
-                      ],
-                    ],
-                  ),
-                );
-                return Stack(
-                  children: [
-                    NotificationListener<ScrollMetricsNotification>(
-                      onNotification: (n) => _onScrollMetrics(n.metrics),
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (n) => _onScrollMetrics(n.metrics),
-                        child: row,
-                      ),
-                    ),
-                    ValueListenableBuilder(
-                      valueListenable: _overflow,
-                      builder: (context, overflow, _) => Positioned.fill(
-                        child: IgnorePointer(
-                          child: Row(
-                            children: [
-                              if (overflow.before)
-                                _EdgeFade(
-                                  key: const ValueKey(
-                                      'list-edit-accessory-more-before'),
-                                  color: scheme.surface,
-                                  towardsEnd: false,
-                                ),
-                              const Spacer(),
-                              if (overflow.after)
-                                _EdgeFade(
-                                  key: const ValueKey(
-                                      'list-edit-accessory-more'),
-                                  color: scheme.surface,
-                                  towardsEnd: true,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
+              builder: (context, _) => switch (_mode) {
+                ListEditAccessoryMode.details => _details(l10n, scheme),
+                ListEditAccessoryMode.unit =>
+                  _scrollRow(_unitEditor(l10n), scheme),
+                ListEditAccessoryMode.price =>
+                  _scrollRow(_priceEditor(l10n), scheme),
               },
             ),
           ),
@@ -253,7 +209,61 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     );
   }
 
-  List<Widget> _details(AppLocalizations l10n, ColorScheme scheme) {
+  /// An editor's controls in one row that scrolls sideways, with a soft edge
+  /// on a side that has more past it.
+  Widget _scrollRow(List<Widget> children, ColorScheme scheme) {
+    final row = SingleChildScrollView(
+      key: const ValueKey('list-edit-accessory-scroll'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.all(MitlistSpacing.xs),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: MitlistSpacing.xs),
+            children[i],
+          ],
+        ],
+      ),
+    );
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _onScrollMetrics(n.metrics),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) => _onScrollMetrics(n.metrics),
+            child: row,
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: _overflow,
+          builder: (context, overflow, _) => Positioned.fill(
+            child: IgnorePointer(
+              child: Row(
+                children: [
+                  if (overflow.before)
+                    _EdgeFade(
+                      key: const ValueKey('list-edit-accessory-more-before'),
+                      color: scheme.surface,
+                      towardsEnd: false,
+                    ),
+                  const Spacer(),
+                  if (overflow.after)
+                    _EdgeFade(
+                      key: const ValueKey('list-edit-accessory-more'),
+                      color: scheme.surface,
+                      towardsEnd: true,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _details(AppLocalizations l10n, ColorScheme scheme) {
     final unit = widget.unitController.text.trim();
     final priceCents = parsePriceCents(widget.priceController.text);
     final hasPrice = priceCents != null && priceCents > 0;
@@ -265,110 +275,14 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final fieldWidth =
         MediaQuery.textScalerOf(context).scale(MitlistSpacing.space12);
 
-    return [
-      // − amount + as one outlined control, so it costs as little of a
-      // narrow row as it can while every target stays 44dp.
-      DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: scheme.outline,
-            width: MitlistSpacing.space0_5,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _SquareIconButton(
-              key: const ValueKey('list-edit-less'),
-              icon: 'minus',
-              tooltip: l10n.listItemOneLess,
-              outlined: false,
-              onPressed: canDecrease ? () => _step(-1) : null,
-            ),
-            // Read out as "Amount" with its value, not a bare number.
-            Semantics(
-              container: true,
-              label: l10n.listItemQuantityAmount,
-              child: SizedBox(
-                width: fieldWidth,
-                child: TextField(
-                  key: const ValueKey('list-edit-quantity'),
-                  controller: widget.quantityController,
-                  focusNode: widget.quantityFocusNode,
-                  groupId: _group,
-                  textAlign: TextAlign.center,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  maxLines: 1,
-                  onTap: _interact,
-                  onSubmitted: (_) => widget.onDone(),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    hintText: '1',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: MitlistSpacing.sm + MitlistSpacing.xs,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _SquareIconButton(
-              key: const ValueKey('list-edit-more'),
-              icon: 'plus',
-              tooltip: l10n.listItemOneMore,
-              outlined: false,
-              onPressed: () => _step(1),
-            ),
-          ],
-        ),
-      ),
-      _DetailChip(
-        key: const ValueKey('list-edit-unit'),
-        icon: 'tagOutline',
-        label: unit.isEmpty ? l10n.listItemUnit : unit,
-        hasValue: unit.isNotEmpty,
-        tooltip:
-            unit.isEmpty ? l10n.listEditUnitAdd : l10n.listEditUnitValue(unit),
-        onTap: () => _open(ListEditAccessoryMode.unit),
-      ),
-      _DetailChip(
-        key: const ValueKey('list-edit-price'),
-        icon: 'banknotes',
-        label: price ?? l10n.listDetailPriceInput,
-        hasValue: price != null,
-        tooltip: price == null
-            ? l10n.listEditPriceAdd
-            : l10n.listEditPriceValue(price),
-        onTap: () => _open(ListEditAccessoryMode.price),
-      ),
-      _DetailChip(
-        key: const ValueKey('list-edit-note'),
-        icon: 'editNote',
-        label: note.isEmpty ? l10n.listItemNoteLabel : note,
-        hasValue: note.isNotEmpty,
-        tooltip:
-            note.isEmpty ? l10n.listEditNoteAdd : l10n.listEditNoteValue(note),
-        onTap: () {
-          _interact();
-          widget.onNote();
-        },
-      ),
+    final addedBy = widget.addedByName;
+    final photo = <Widget>[
       if (widget.hasPhoto) ...[
         if (widget.onViewPhoto != null)
           _DetailChip(
             key: const ValueKey('list-edit-photo-view'),
             icon: 'image',
             label: l10n.listItemViewPhoto,
-            hasValue: true,
-            iconOnly: true,
             tooltip: l10n.listItemViewPhoto,
             onTap: () {
               _interact();
@@ -376,33 +290,174 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
             },
           ),
         if (widget.onRemovePhoto != null)
-          _SquareIconButton(
+          _DetailChip(
             key: const ValueKey('list-edit-photo-remove'),
             icon: 'imageNotSupportedOutline',
+            label: l10n.listItemRemovePhoto,
             tooltip: l10n.listItemRemovePhoto,
-            onPressed: () {
+            onTap: () {
               _interact();
               widget.onRemovePhoto!();
             },
           ),
       ] else if (widget.onAddPhoto != null)
-        _SquareIconButton(
+        _DetailChip(
           key: const ValueKey('list-edit-photo-add'),
           icon: 'camera',
+          label: l10n.listItemAddPhoto,
           tooltip: l10n.listItemAddPhoto,
-          onPressed: () {
+          onTap: () {
             _interact();
             widget.onAddPhoto!();
           },
         ),
-      _SquareIconButton(
-        key: const ValueKey('list-edit-delete'),
-        icon: 'trash',
-        tooltip: l10n.listEditDeleteItem(widget.itemName),
-        color: scheme.error,
-        onPressed: widget.onDelete,
-      ),
     ];
+    return Padding(
+      padding: const EdgeInsets.all(MitlistSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (addedBy != null && addedBy.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.xs,
+                MitlistSpacing.xs,
+                MitlistSpacing.xs,
+                MitlistSpacing.sm,
+              ),
+              child: Text(
+                l10n.listItemAddedBy(addedBy),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+          Wrap(
+            spacing: MitlistSpacing.xs,
+            runSpacing: MitlistSpacing.xs,
+            children: [
+              // − amount + as one outlined control, so it costs as little of a
+              // narrow row as it can while every target stays 44dp.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: scheme.outline,
+                    width: MitlistSpacing.space0_5,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SquareIconButton(
+                      key: const ValueKey('list-edit-less'),
+                      icon: 'minus',
+                      tooltip: l10n.listItemOneLess,
+                      outlined: false,
+                      onPressed: canDecrease ? () => _step(-1) : null,
+                    ),
+                    // Read out as "Amount" with its value, not a bare number.
+                    Semantics(
+                      container: true,
+                      label: l10n.listItemQuantityAmount,
+                      child: SizedBox(
+                        width: fieldWidth,
+                        child: TextField(
+                          key: const ValueKey('list-edit-quantity'),
+                          controller: widget.quantityController,
+                          focusNode: widget.quantityFocusNode,
+                          groupId: _group,
+                          textAlign: TextAlign.center,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9.,]')),
+                          ],
+                          maxLines: 1,
+                          onTap: _interact,
+                          onSubmitted: (_) => widget.onDone(),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            hintText: '1',
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding: EdgeInsets.symmetric(
+                              vertical: MitlistSpacing.sm + MitlistSpacing.xs,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _SquareIconButton(
+                      key: const ValueKey('list-edit-more'),
+                      icon: 'plus',
+                      tooltip: l10n.listItemOneMore,
+                      outlined: false,
+                      onPressed: () => _step(1),
+                    ),
+                  ],
+                ),
+              ),
+              _DetailChip(
+                key: const ValueKey('list-edit-unit'),
+                icon: 'tagOutline',
+                label: unit.isEmpty ? l10n.listItemUnit : unit,
+                hasValue: unit.isNotEmpty,
+                tooltip: unit.isEmpty
+                    ? l10n.listEditUnitAdd
+                    : l10n.listEditUnitValue(unit),
+                onTap: () => _open(ListEditAccessoryMode.unit),
+              ),
+            ],
+          ),
+          const SizedBox(height: MitlistSpacing.xs),
+          Wrap(
+            spacing: MitlistSpacing.xs,
+            runSpacing: MitlistSpacing.xs,
+            children: [
+              _DetailChip(
+                key: const ValueKey('list-edit-price'),
+                icon: 'banknotes',
+                label: price ?? l10n.listDetailPriceInput,
+                hasValue: price != null,
+                tooltip: price == null
+                    ? l10n.listEditPriceAdd
+                    : l10n.listEditPriceValue(price),
+                onTap: () => _open(ListEditAccessoryMode.price),
+              ),
+              _DetailChip(
+                key: const ValueKey('list-edit-note'),
+                icon: 'editNote',
+                label: note.isEmpty ? l10n.listItemNoteLabel : note,
+                hasValue: note.isNotEmpty,
+                tooltip: note.isEmpty
+                    ? l10n.listEditNoteAdd
+                    : l10n.listEditNoteValue(note),
+                onTap: () {
+                  _interact();
+                  widget.onNote();
+                },
+              ),
+              ...photo,
+              _DetailChip(
+                key: const ValueKey('list-edit-delete'),
+                icon: 'trash',
+                label: l10n.commonDelete,
+                tooltip: l10n.listEditDeleteItem(widget.itemName),
+                color: scheme.error,
+                onTap: widget.onDelete,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   List<Widget> _unitEditor(AppLocalizations l10n) {
@@ -548,7 +603,7 @@ class _DetailChip extends StatelessWidget {
     this.icon,
     this.hasValue = false,
     this.selected = false,
-    this.iconOnly = false,
+    this.color,
   });
 
   final String? icon;
@@ -558,24 +613,28 @@ class _DetailChip extends StatelessWidget {
   final bool hasValue;
   final bool selected;
 
-  /// Always just the icon. Otherwise a chip with an icon shows only the icon
-  /// until it holds a value, then only the value: [tooltip] carries the
-  /// meaning for touch and screen readers either way, and the row keeps
-  /// amount, unit, price and note in view on a 360dp phone.
-  final bool iconOnly;
+  /// The icon and word in this colour instead (delete, in the error colour).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = selected
-        ? scheme.onPrimaryContainer
-        : hasValue
-            ? scheme.onSurface
-            : scheme.onSurfaceVariant;
-    final maxLabel =
-        MediaQuery.textScalerOf(context).scale(MitlistSpacing.space16);
-    final showLabel = icon == null || (hasValue && !iconOnly);
+    final foreground = color ??
+        (selected
+            ? scheme.onPrimaryContainer
+            : hasValue
+                ? scheme.onSurface
+                : scheme.onSurfaceVariant);
+    // A value (a note, say) can be long and gives way first; the chip's own
+    // word is shown whole unless it would not fit beside another chip.
+    final halfWidth = MediaQuery.sizeOf(context).width / 2;
+    final maxLabel = hasValue
+        ? math.min(
+            MediaQuery.textScalerOf(context).scale(MitlistSpacing.space16),
+            halfWidth,
+          )
+        : halfWidth;
     return Tooltip(
       message: tooltip,
       excludeFromSemantics: true,
@@ -605,27 +664,28 @@ class _DetailChip extends StatelessWidget {
                 minHeight: MitlistSpacing.space11,
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: showLabel
-                      ? MitlistSpacing.xs + MitlistSpacing.space0_5
-                      : MitlistSpacing.space0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.sm,
                 ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: showLabel
-                      ? ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: maxLabel),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: foreground,
-                            ),
-                          ),
-                        )
-                      : AppIcon(name: icon!, size: 20, color: foreground),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon case final icon?) ...[
+                      AppIcon(name: icon, size: 18, color: foreground),
+                      const SizedBox(width: MitlistSpacing.xs),
+                    ],
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxLabel),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -643,14 +703,12 @@ class _SquareIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.color,
     this.outlined = true,
   });
 
   final String icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color? color;
 
   /// False inside a group that draws the outline itself (the stepper).
   final bool outlined;
@@ -659,7 +717,6 @@ class _SquareIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
-    final foreground = color ?? scheme.onSurface;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
@@ -681,7 +738,7 @@ class _SquareIconButton extends StatelessWidget {
         name: icon,
         size: 20,
         color: enabled
-            ? foreground
+            ? scheme.onSurface
             : scheme.onSurfaceVariant.withValues(alpha: 0.5),
       ),
     );

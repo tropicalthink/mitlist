@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -104,7 +105,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The typed-suggestion lines under the add line, kept scrolled into view
   /// above the keyboard as they arrive.
-  final GlobalKey _typedSuggestionsKey = GlobalKey();
 
   /// Words are on the add line and it has the keyboard: typed suggestions
   /// show, and the "you might also need" lines step aside for them.
@@ -205,7 +205,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     for (final node in _editFocusNodes) {
       node.addListener(_onEditFocusChanged);
     }
-    _controller.suggestionsRevision.addListener(_revealTypedSuggestions);
     if (widget.autoFocusTitle) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startEditingTitle());
     }
@@ -361,22 +360,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  /// Scrolls just enough that the last typed suggestion clears the keyboard.
-  void _revealTypedSuggestions() {
-    if (!_typingAnItem) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _typedSuggestionsKey.currentContext;
-      if (!mounted || target == null || !_typingAnItem) return;
-      unawaited(Scrollable.ensureVisible(
-        target,
-        duration: MediaQuery.of(context).disableAnimations
-            ? Duration.zero
-            : MitlistAnimations.micro,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ));
-    });
-  }
-
   void _onComposerFocusChanged() {
     if (_composerFocusNode.hasFocus) {
       _controller.refreshSuggestions(_newItemController.text);
@@ -491,7 +474,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     for (final node in _editFocusNodes) {
       node.removeListener(_onEditFocusChanged);
     }
-    _controller.suggestionsRevision.removeListener(_revealTypedSuggestions);
     _controller
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
@@ -1265,13 +1247,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       child: Text(l10n.listDetailUncheckAll),
                     ),
                     PopupMenuItem(
-                      value: 'clear_all',
-                      child: Text(l10n.listDetailClearTitle),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
                       value: 'archive',
                       child: Text(l10n.commonArchive),
+                    ),
+                    // What empties or removes the list stands apart, in red.
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'clear_all',
+                      child: Text(
+                        l10n.listDetailClearTitle,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                      ),
                     ),
                     PopupMenuItem(
                       value: 'delete',
@@ -1484,7 +1472,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final open = _controller.openItemsSorted;
     final done = _controller.doneItemsSorted;
 
-    return CustomScrollView(
+    final items = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (open.isNotEmpty)
@@ -1501,34 +1489,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               );
             },
           ),
-        SliverToBoxAdapter(
-          child: ListAddLine(
-            controller: _newItemController,
-            focusNode: _composerFocusNode,
-            onAdd: _addItem,
-            onScan: () => _launchScan(),
-          ),
-        ),
-        // What matches the words being typed, right under them.
-        SliverToBoxAdapter(
-          child: KeyedSubtree(
-            key: _typedSuggestionsKey,
-            child: ValueListenableBuilder<int>(
-              valueListenable: _controller.suggestionsRevision,
-              builder: (context, _, __) => _typingAnItem
-                  ? ListComposerSuggestions(
-                      controller: _newItemController,
-                      onAdd: _addItem,
-                      suggestions: _controller.suggestions,
-                      onSuggestionSelected: (s, typedQuery) {
-                        _pendingCanonicalId = s.canonicalItemId;
-                        _pendingTypedQuery = typedQuery;
-                      },
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ),
-        ),
         if (_controller.groupId != null &&
             _controller.listType == 'shopping' &&
             !_typingAnItem)
@@ -1568,11 +1528,60 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               childCount: done.length,
             ),
           ),
-        // Room to scroll the last lines clear of the suggestion strip.
+        // Room to scroll the last lines up from the bottom edge.
         const SliverToBoxAdapter(
           child: SizedBox(height: MitlistSpacing.xxl * 2),
         ),
       ],
+    );
+    final scheme = Theme.of(context).colorScheme;
+    // The add line stays at the top whatever the scroll, and what matches
+    // the words being typed opens right under it, above the items. With the
+    // keyboard up on a small phone the two scroll on their own rather than
+    // push the list off the screen.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(
+                0,
+                constraints.maxHeight - MitlistSpacing.space11,
+              ),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListAddLine(
+                    controller: _newItemController,
+                    focusNode: _composerFocusNode,
+                    onAdd: _addItem,
+                    onScan: () => _launchScan(),
+                  ),
+                  ValueListenableBuilder<int>(
+                    valueListenable: _controller.suggestionsRevision,
+                    builder: (context, _, __) => _typingAnItem
+                        ? ListComposerSuggestions(
+                            controller: _newItemController,
+                            onAdd: _addItem,
+                            suggestions: _controller.suggestions,
+                            onSuggestionSelected: (s, typedQuery) {
+                              _pendingCanonicalId = s.canonicalItemId;
+                              _pendingTypedQuery = typedQuery;
+                            },
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+          Expanded(child: items),
+        ],
+      ),
     );
   }
 
@@ -1667,7 +1676,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onPhotoTap: photo != null ? () => _viewEditPhoto(item) : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
-      addedByName: _addedByName(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)
@@ -1730,6 +1738,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onAddPhoto: () => _whileEditPaused(item, () => _addItemPhoto(item)),
       onViewPhoto: () => _viewEditPhoto(item),
       onRemovePhoto: () => _removeItemPhoto(item),
+      addedByName: _addedByName(item),
     );
   }
 
@@ -1960,9 +1969,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     await _deleteItem(item);
   }
 
-  /// Name to credit under the row. Your own additions stay unlabelled: on a
-  /// list you fill yourself every row would otherwise repeat your name, and
-  /// the point of the line is spotting what the others asked for.
+  /// Who to credit in the edit controls. Your own additions stay unlabelled:
+  /// the point is spotting what the others asked for.
   String? _addedByName(ListItem item) {
     final addedBy = item.addedBy;
     if (addedBy == null || addedBy == _controller.userId) return null;
