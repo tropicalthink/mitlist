@@ -18,7 +18,7 @@ what was found.
 | 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
 | 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
 | 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
-| 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | todo |
+| 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | deferred 2026-12-09 (perf pass first, plans/050) |
 
 ## Tier 2: daily core
 
@@ -39,7 +39,7 @@ what was found.
 | 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | todo |
 | 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
 | 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | todo |
-| 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | todo |
+| 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | in progress 2026-12-09 (one agent, with 18 and 19) |
 | 18 | You/account, settings, localization, feedback (reqtrack), product events | `screens/you/`, `lib/l10n/`, `handlers/product_event.go` | todo |
 | 19 | Self-hosting and ops (setup script, compose, config checks, health, metrics, admin/debug guards) | `scripts/selfhost-setup.sh`, `docker-compose.yml`, `handlers/health.go`, `debug.go`, `pprof.go` | todo |
 
