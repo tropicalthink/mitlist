@@ -12,7 +12,48 @@ import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
+
+/// Asks before deleting a note, then deletes it offline-first: it leaves the
+/// cache at once and the server delete goes out with the next drain. Shared
+/// by the Home card's menu and the editor, the board's only way to a note.
+/// Resolves true when the note was deleted.
+Future<bool> confirmDeletePinwallNote(
+  BuildContext context,
+  WidgetRef ref, {
+  required String groupId,
+  required String postId,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showAppDialog<bool>(
+    context: context,
+    title: l10n.pinwallDeletePin,
+    body: Text(l10n.pinwallDeletePinBody),
+    // The dialog is pushed on the root navigator, but Home sits inside a
+    // shell branch with its own: popping the nearest one would tear Home off
+    // its branch and leave the dialog unanswered.
+    actions: [
+      AppButton(
+        text: l10n.commonCancel,
+        variant: AppButtonVariant.outline,
+        onPressed: () => Navigator.of(context, rootNavigator: true).pop(false),
+      ),
+      const SizedBox(width: MitlistSpacing.sm),
+      AppButton(
+        text: l10n.commonDelete,
+        color: AppButtonColor.error,
+        onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+      ),
+    ],
+  );
+  if (confirmed != true) return false;
+  unawaited(Haptics.light());
+  final repo = await ref.read(pinwallRepositoryProvider.future);
+  await repo.deletePostOfflineFirst(groupId, postId);
+  repo.noteLocalWrite();
+  return true;
+}
 
 /// Bottom-sheet editor for an existing pinwall note: rewrite the text, pick a
 /// sticky-note color, and choose the card size. Saves offline-first through
@@ -114,6 +155,16 @@ class _PinwallNoteEditorBodyState
     }
   }
 
+  Future<void> _delete() async {
+    final deleted = await confirmDeletePinwallNote(
+      context,
+      ref,
+      groupId: widget.groupId,
+      postId: widget.post.id,
+    );
+    if (deleted && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -198,6 +249,13 @@ class _PinwallNoteEditorBodyState
           text: l10n.commonSave,
           isLoading: _isSaving,
           onPressed: canSave ? _save : null,
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        AppButton(
+          text: l10n.pinwallDeleteNote,
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.error,
+          onPressed: _isSaving ? null : _delete,
         ),
       ],
     );

@@ -13,6 +13,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_card.dart';
@@ -97,9 +98,7 @@ class _ShoppingLocationsScreenState
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
       if (hadContent) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AppToast.error(context, message);
         return;
       }
       setState(() {
@@ -257,9 +256,7 @@ class _ShoppingLocationsScreenState
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.shoppingLocationsCouldNotCreate)),
-      );
+      AppToast.error(context, l10n.shoppingLocationsCouldNotCreate);
     }
   }
 }

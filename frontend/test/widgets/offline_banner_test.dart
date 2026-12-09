@@ -52,14 +52,14 @@ void main() {
     await tester.tap(banner, warnIfMissed: false);
     await tester.pumpAndSettle();
 
-    expect(find.text('Sync Status'), findsOneWidget);
+    expect(find.text('Sync status'), findsOneWidget);
     expect(find.text('Waiting to sync'), findsOneWidget);
 
     // Release the guard for the next test: it is app-wide state, and an open
     // sheet at the end of a test would otherwise carry over.
     rootNavigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(find.text('Sync Status'), findsNothing);
+    expect(find.text('Sync status'), findsNothing);
   });
 
   testWidgets('the banner opens the sheet again once it has been dismissed',
@@ -71,14 +71,14 @@ void main() {
 
     await tester.tap(find.byType(OfflineBanner), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('Sync Status'), findsOneWidget);
+    expect(find.text('Sync status'), findsOneWidget);
 
     rootNavigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(find.text('Sync Status'), findsNothing);
+    expect(find.text('Sync status'), findsNothing);
 
     await tester.tap(find.byType(OfflineBanner), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('Sync Status'), findsOneWidget);
+    expect(find.text('Sync status'), findsOneWidget);
   });
 }

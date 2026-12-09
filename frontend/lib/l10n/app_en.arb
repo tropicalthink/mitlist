@@ -404,7 +404,7 @@
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
   },
-  "myHouseholdsTitle": "My Households",
+  "myHouseholdsTitle": "My households",
   "@myHouseholdsTitle": {
     "description": "AppBar title for the groups/landing screen"
   },
@@ -496,14 +496,6 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreNothingOnYouDesc": "Your household has chores, but none are assigned to you.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "See everyone's chores",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "choreDoneSnackbar": "{choreTitle} done",
   "@choreDoneSnackbar": {
     "description": "Snackbar when a chore is marked done",
@@ -575,6 +567,60 @@
         "type": "String"
       },
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreDoneNextSnackbar": "{choreTitle} done. Next: {name}, {date}",
+  "@choreDoneNextSnackbar": {
+    "description": "Toast: chore done, the turn passed to name, back on date",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSkippedSnackbar": "{choreTitle} skipped",
+  "@choreSkippedSnackbar": {
+    "description": "Toast: chore skipped",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSkippedNextSnackbar": "{choreTitle} skipped. Next: {name}",
+  "@choreSkippedNextSnackbar": {
+    "description": "Toast: chore skipped, the turn passed to name",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreMovedToTomorrowSnackbar": "{choreTitle} moved to tomorrow",
+  "@choreMovedToTomorrowSnackbar": {
+    "description": "Toast: chore rescheduled to tomorrow",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "choreUndoneSnackbar": "{choreTitle} is open again",
+  "@choreUndoneSnackbar": {
+    "description": "Toast: the last completion or skip of a chore was undone",
+    "placeholders": {
+      "choreTitle": {
         "type": "String"
       }
     }
@@ -2281,6 +2327,22 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "Stop cooking?",
+  "@cookModeLeaveTitle": {
+    "description": "Dialog title when leaving cook mode with timers running"
+  },
+  "cookModeLeaveBody": "Your running timers will stop.",
+  "@cookModeLeaveBody": {
+    "description": "Dialog body when leaving cook mode with timers running"
+  },
+  "cookModeLeaveConfirm": "Stop cooking",
+  "@cookModeLeaveConfirm": {
+    "description": "Button: leave cook mode and stop timers"
+  },
+  "cookModeKeepCooking": "Keep cooking",
+  "@cookModeKeepCooking": {
+    "description": "Button: stay in cook mode"
+  },
   "cookModeTimerDone": "Timer done!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -3345,7 +3407,7 @@
       }
     }
   },
-  "mealPlanAppBarTitle": "Meal Plan",
+  "mealPlanAppBarTitle": "Meal plan",
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
@@ -3410,6 +3472,15 @@
   "mealPlanCouldNotRemove": "Couldn't remove meal.",
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
+  },
+  "mealPlanRemovedSnackbar": "{title} removed",
+  "@mealPlanRemovedSnackbar": {
+    "description": "Toast: a planned meal was removed, with Undo",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "mealPlanCouldNotUpdate": "Couldn't update meal.",
   "@mealPlanCouldNotUpdate": {
@@ -3630,7 +3701,7 @@
   "@accountBoldTextHint": {
     "description": "Subtitle explaining the bold text toggle"
   },
-  "accountChangePasswordRow": "Change Password",
+  "accountChangePasswordRow": "Change password",
   "@accountChangePasswordRow": {
     "description": "Menu row: change password"
   },
@@ -3831,7 +3902,7 @@
       }
     }
   },
-  "notifPrefAppBarTitle": "Notification Preferences",
+  "notifPrefAppBarTitle": "Notification preferences",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
   },
@@ -3931,7 +4002,7 @@
   "@notifPrefEmailNotificationsDesc": {
     "description": "Toggle subtitle for email notifications"
   },
-  "shoppingTripAppBarTitle": "Shopping Trip",
+  "shoppingTripAppBarTitle": "Shopping trip",
   "@shoppingTripAppBarTitle": {
     "description": "AppBar title for shopping trip"
   },
@@ -4841,10 +4912,6 @@
   "@pinwallAllNotes": {
     "description": "Home pinwall header action that opens the board with every note"
   },
-  "pinwallOpenBoardBtn": "Open board",
-  "@pinwallOpenBoardBtn": {
-    "description": "Button/semantics to open full pinwall board"
-  },
   "pinwallPostHint": "Post a note to the household…",
   "@pinwallPostHint": {
     "description": "Placeholder for pinwall composer input"
@@ -5056,7 +5123,7 @@
   "@navKitchen": {
     "description": "Bottom navigation label for recipes/kitchen"
   },
-  "offlineBannerTitle": "Sync Status",
+  "offlineBannerTitle": "Sync status",
   "@offlineBannerTitle": {
     "description": "Dialog title for sync status details"
   },
@@ -5553,7 +5620,7 @@
       }
     }
   },
-  "authLoginResetPasswordTitle": "Reset Password",
+  "authLoginResetPasswordTitle": "Reset password",
   "@authLoginResetPasswordTitle": {
     "description": "Bottom sheet title for password reset"
   },
@@ -5978,11 +6045,11 @@
   "@authOnboardingNameTitle": {
     "description": "Inline create stage title on the sticky note"
   },
-  "authOnboardingNameBody": "Write it on the note. You can change it later.",
+  "authOnboardingNameBody": "You can change it later.",
   "@authOnboardingNameBody": {
     "description": "Inline create stage helper text"
   },
-  "authOnboardingPinIt": "Pin it to the board",
+  "authOnboardingPinIt": "Create household",
   "@authOnboardingPinIt": {
     "description": "Create household submit button on the sticky note"
   },
@@ -5998,7 +6065,7 @@
   "@authOnboardingGoToBoard": {
     "description": "CTA from the invite stage to the final orientation"
   },
-  "authOnboardingResolving": "Opening your board…",
+  "authOnboardingResolving": "Opening your household…",
   "@authOnboardingResolving": {
     "description": "Hint shown while onboarding checks whether the account already belongs to a household"
   },
@@ -9852,7 +9919,7 @@
   "@hubChecklistLater": {
     "description": "Home quick start: label before the other open steps, shown as small buttons under the next step"
   },
-  "pinwallHubEmptyIntro": "Notes for the whole house go here. Open the board to pin one.",
+  "pinwallHubEmptyIntro": "Notes for the whole house go here. Tap All notes to pin one.",
   "@pinwallHubEmptyIntro": {
     "description": "Home pinwall in a household with nothing in it yet (no note box shown)"
   },
@@ -10172,7 +10239,7 @@
   "@sharedCalendarsPermissionDeniedBody": {"description":"Dialog body when permission was denied"},
   "sharedCalendarsPermissionRestricted": "Calendar access is blocked on this phone (for example by Screen Time or device management). You can add a calendar link instead.",
   "@sharedCalendarsPermissionRestricted": {"description":"Dialog body when access is restricted"},
-  "sharedCalendarsOpenSettings": "Open Settings",
+  "sharedCalendarsOpenSettings": "Open settings",
   "@sharedCalendarsOpenSettings": {"description":"Open system settings"},
   "sharedCalendarsRenameTitle": "Rename calendar",
   "@sharedCalendarsRenameTitle": {"description":"Rename dialog title"},
@@ -10363,5 +10430,102 @@
   "expenseReceiptUploadFailed": "Receipt didn't upload",
   "@expenseReceiptUploadFailed": {
     "description": "On an expense row when its scanned receipt failed to upload, next to Retry"
+  },
+  "needsYouPaidYou": "{name} paid you {amount}",
+  "@needsYouPaidYou": {
+    "description": "Home Needs you row: a housemate says they paid the caller; the caller confirms it",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouPaidYouDetail": "Confirm once it has arrived",
+  "@needsYouPaidYouDetail": {
+    "description": "Detail line under needsYouPaidYou"
+  },
+  "needsYouPaidYouConfirmed": "Confirmed: {name} paid you {amount}",
+  "@needsYouPaidYouConfirmed": {
+    "description": "Toast after confirming a settlement from Home",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingTripItemsDone": "{count, plural, =1{1 item done} other{{count} items done}}",
+  "@shoppingTripItemsDone": {
+    "description": "Toast after finishing a shopping trip whose items had no prices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewAddItems": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
+  "@scanReviewAddItems": {
+    "description": "Scan review button that adds the reviewed items to the list it was opened from",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewAddItemsToList": "{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}",
+  "@scanReviewAddItemsToList": {
+    "description": "Scan review button when no list was chosen yet; asks which list next",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountDeleteNeedsSync": "Some changes haven’t synced yet. Go online, let them sync, then delete your account.",
+  "@accountDeleteNeedsSync": {
+    "description": "Delete account refused because local changes are still waiting to sync"
+  },
+  "accountLogoutNeedsSync": "Some changes haven’t synced yet. Go online, let them sync, then log out.",
+  "@accountLogoutNeedsSync": {
+    "description": "Log out refused because local changes are still waiting to sync"
+  },
+  "choreNothingOnYouDesc": "Your household has chores, but none are assigned to you.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "See everyone's chores",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  },
+  "pinwallCouldNotMoveNote": "Couldn't move the note.",
+  "@pinwallCouldNotMoveNote": {
+    "description": "Error toast when a note dragged on the board could not be saved in its new place"
+  },
+  "pinwallDeleteNote": "Delete note",
+  "@pinwallDeleteNote": {
+    "description": "Button in the note editor that deletes the note (asks first)"
+  },
+  "pinwallPhotosAdded": "{count, plural, =1{1 photo added} other{{count} photos added}}",
+  "@pinwallPhotosAdded": {
+    "description": "Tooltip of the composer's photo button once photos are picked",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "pinwallNothingToLink": "{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}",
+  "@pinwallNothingToLink": {
+    "description": "Shown when the person picks a kind of thing to link a note to and the household has none",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
   }
 }

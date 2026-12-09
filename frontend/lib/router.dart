@@ -45,6 +45,7 @@ import 'screens/auth/oauth_callback_screen.dart';
 import 'screens/auth/session_bootstrap_screen.dart';
 import 'screens/auth/join_landing_screen.dart';
 import 'screens/home/household_hub_screen.dart';
+import 'screens/pinwall/pinwall_board_screen.dart';
 import 'screens/lists/list_detail_screen.dart';
 import 'screens/share_target_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
@@ -352,6 +353,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     name: 'groupsList',
                     builder: (context, state) => const GroupsListScreen(),
                   ),
+                  // The whole pinwall; a note's reminder opens it on that
+                  // note (?note=<id>).
+                  GoRoute(
+                    path: 'pinwall',
+                    name: 'pinwallBoard',
+                    pageBuilder: (context, state) => PinwallBoardScreen.page(
+                      key: state.pageKey,
+                      focusPostId: state.uri.queryParameters['note'],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -433,6 +444,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       recipeId: state.pathParameters['recipeId']!,
                       initial:
                           state.extra is Recipe ? state.extra as Recipe : null,
+                      plannedServings: int.tryParse(
+                          state.uri.queryParameters['servings'] ?? ''),
                     ),
                     routes: [
                       GoRoute(
@@ -447,6 +460,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                             ingredients: extra?['ingredients']
                                 as List<RecipeIngredient>?,
                             steps: extra?['steps'] as List<RecipeStep>?,
+                            servings: extra?['servings'] as int?,
                           );
                         },
                       ),

@@ -407,13 +407,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreNothingOnYou => 'Aktuell nichts für dich';
 
   @override
-  String get choreNothingOnYouDesc =>
-      'Dein Haushalt hat Aufgaben, aber keine ist dir zugewiesen.';
-
-  @override
-  String get choreSeeEveryonesChores => 'Alle Aufgaben anzeigen';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle erledigt';
   }
@@ -454,6 +447,31 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
     return '$choreTitle erledigt — wieder am $date';
+  }
+
+  @override
+  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
+    return '$choreTitle erledigt. Als Nächstes: $name, $date';
+  }
+
+  @override
+  String choreSkippedSnackbar(String choreTitle) {
+    return '$choreTitle übersprungen';
+  }
+
+  @override
+  String choreSkippedNextSnackbar(String choreTitle, String name) {
+    return '$choreTitle übersprungen. Als Nächstes: $name';
+  }
+
+  @override
+  String choreMovedToTomorrowSnackbar(String choreTitle) {
+    return '$choreTitle auf morgen verschoben';
+  }
+
+  @override
+  String choreUndoneSnackbar(String choreTitle) {
+    return '$choreTitle ist wieder offen';
   }
 
   @override
@@ -1738,6 +1756,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeExitTooltip => 'Kochmodus verlassen';
 
   @override
+  String get cookModeLeaveTitle => 'Kochen beenden?';
+
+  @override
+  String get cookModeLeaveBody => 'Deine laufenden Timer werden gestoppt.';
+
+  @override
+  String get cookModeLeaveConfirm => 'Beenden';
+
+  @override
+  String get cookModeKeepCooking => 'Weiterkochen';
+
+  @override
   String get cookModeTimerDone => 'Timer fertig!';
 
   @override
@@ -2592,6 +2622,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mealPlanCouldNotRemove => 'Mahlzeit konnte nicht entfernt werden.';
+
+  @override
+  String mealPlanRemovedSnackbar(String title) {
+    return '$title entfernt';
+  }
 
   @override
   String get mealPlanCouldNotUpdate =>
@@ -3701,9 +3736,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pinwallAllNotes => 'Alle Notizen';
 
   @override
-  String get pinwallOpenBoardBtn => 'Board öffnen';
-
-  @override
   String get pinwallPostHint => 'Eine Notiz an den Haushalt senden…';
 
   @override
@@ -4612,11 +4644,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authOnboardingNameTitle => 'Gib deinem Haushalt einen Namen';
 
   @override
-  String get authOnboardingNameBody =>
-      'Schreib ihn auf den Zettel. Du kannst ihn später ändern.';
+  String get authOnboardingNameBody => 'Du kannst ihn später ändern.';
 
   @override
-  String get authOnboardingPinIt => 'An die Pinnwand heften';
+  String get authOnboardingPinIt => 'Haushalt erstellen';
 
   @override
   String get authOnboardingInviteTitle => 'Hol deine Mitbewohner dazu';
@@ -4629,7 +4660,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Weiter';
 
   @override
-  String get authOnboardingResolving => 'Deine Pinnwand wird geöffnet…';
+  String get authOnboardingResolving => 'Dein Haushalt wird geöffnet…';
 
   @override
   String get hubChecklistTitle => 'So kommt der Haushalt in Gang';
@@ -7463,7 +7494,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Hier landen Notizen für alle im Haushalt. Öffne die Pinnwand, um eine anzupinnen.';
+      'Hier landen Notizen für alle im Haushalt. Tippe auf „Alle Notizen“, um eine anzupinnen.';
 
   @override
   String get widgetsPageTitle => 'Widgets für den Startbildschirm';
@@ -8171,4 +8202,95 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Beleg wurde nicht hochgeladen';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name hat dir $amount gezahlt';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Bestätige, sobald es angekommen ist';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Bestätigt: $name hat dir $amount gezahlt';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel erledigt',
+      one: '1 Artikel erledigt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel hinzufügen',
+      one: '1 Artikel hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel zu einer Liste hinzufügen',
+      one: '1 Artikel zu einer Liste hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und lösche dann dein Konto.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und melde dich dann ab.';
+
+  @override
+  String get choreNothingOnYouDesc =>
+      'Dein Haushalt hat Aufgaben, aber keine ist dir zugewiesen.';
+
+  @override
+  String get choreSeeEveryonesChores => 'Alle Aufgaben anzeigen';
+
+  @override
+  String get pinwallCouldNotMoveNote => 'Notiz konnte nicht verschoben werden.';
+
+  @override
+  String get pinwallDeleteNote => 'Notiz löschen';
+
+  @override
+  String pinwallPhotosAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Fotos hinzugefügt',
+      one: '1 Foto hinzugefügt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinwallNothingToLink(String type) {
+    String _temp0 = intl.Intl.selectLogic(
+      type,
+      {
+        'chore': 'Noch keine Aufgaben zum Verknüpfen.',
+        'list': 'Noch keine Listen zum Verknüpfen.',
+        'other': 'Noch keine Ausgaben zum Verknüpfen.',
+      },
+    );
+    return '$_temp0';
+  }
 }

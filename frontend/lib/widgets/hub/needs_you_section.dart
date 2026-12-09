@@ -65,6 +65,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   String get _groupId => widget.groupId;
 
   @override
+  void initState() {
+    super.initState();
+    _loadSettlements();
+  }
+
+  @override
+  void didUpdateWidget(covariant NeedsYouSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId) _loadSettlements();
+  }
+
+  /// Settlements are cached only when someone fetches them, and until now
+  /// only the Money tab did: a payment waiting for the caller's confirmation
+  /// never reached Home. Best-effort; the cache keeps the last answer offline.
+  void _loadSettlements() {
+    final groupId = _groupId;
+    unawaited(() async {
+      try {
+        final repo = await ref.read(financeRepositoryProvider.future);
+        await repo.loadSettlements(groupId);
+      } catch (_) {}
+    }());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final card = _buildCard(context);
     if (card == null) return const SizedBox.shrink();
@@ -147,6 +172,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         ),
         action: l10n.needsYouSettle,
         onAction: () => _settle(debt, currency),
+        onTap: () => context.goNamed('money'),
+      ));
+    }
+
+    // A housemate says they paid the caller: confirming it here settles the
+    // balance without a trip to the Money tab, where Decline also lives.
+    final paidMe = settlements.where((s) =>
+        s.status == SettlementStatus.pending &&
+        s.toUserId == userId &&
+        s.createdBy != userId &&
+        !s.id.startsWith('local-'));
+    for (final s in paidMe.take(2)) {
+      final name = finance.value!.balances
+              .firstWhereOrNull((b) => b.userId == s.fromUserId)
+              ?.displayName ??
+          l10n.calendarExternalSomeone;
+      final amount = formatExpenseCurrency(s.amount / 100, currency: currency);
+      rows.add(_RowData(
+        id: 'confirm:${s.id}',
+        kind: l10n.needsYouKindMoney,
+        accent: scheme.secondary,
+        title: l10n.needsYouPaidYou(name, amount),
+        detail: l10n.needsYouPaidYouDetail,
+        action: l10n.expenseSettlementConfirmAction,
+        onAction: () => _confirmPayment(s, name, amount),
         onTap: () => context.goNamed('money'),
       ));
     }
@@ -425,6 +475,34 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       AppToast.success(context, l10n.expenseSettlementRecorded);
     } catch (_) {
       if (mounted) AppToast.error(context, l10n.expenseSettlementFailed);
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+}
+
+extension on _NeedsYouSectionState {
+  /// Confirms a payment a housemate recorded to the caller. Online only, like
+  /// the Money tab: it asserts the money arrived, so it must not queue.
+  Future<void> _confirmPayment(Settlement s, String name, String amount) async {
+    final id = 'confirm:${s.id}';
+    if (_busy.contains(id)) return;
+    final l10n = AppLocalizations.of(context)!;
+    unawaited(Haptics.light());
+    setState(() => _busy.add(id));
+    try {
+      final service = await ref.read(financeServiceProviderAsync.future);
+      await service.confirmSettlement(s.id);
+      final repo = await ref.read(financeRepositoryProvider.future);
+      await repo.loadSettlements(_groupId);
+      await repo.refreshGroup(_groupId);
+      _trackAction('money_confirm');
+      if (!mounted) return;
+      unawaited(Haptics.success());
+      AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));
+    } catch (_) {
+      if (mounted)
+        AppToast.error(context, l10n.expenseSettlementResponseFailed);
     } finally {
       if (mounted) setState(() => _busy.remove(id));
     }

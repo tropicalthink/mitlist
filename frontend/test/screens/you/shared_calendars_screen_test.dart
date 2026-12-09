@@ -357,6 +357,9 @@ void main() {
     expect(api.deviceSyncBodies.first['events'], isEmpty);
     expect(find.text('Personal'), findsOneWidget);
     expect(find.byKey(const ValueKey('add-phone-calendars')), findsNothing);
+    // Same word as adding a link: it worked, and nothing is shared yet.
+    expect(find.text('Calendar added. Choose below what each household sees.'),
+        findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('share-srv-c1-g1-busy')));
     await settle(tester);

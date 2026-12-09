@@ -17,10 +17,10 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
+import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../utils/hub_helpers.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
-import '../app_dialog.dart';
 import '../mitlist_app_bar.dart';
 import '../pinwall_link_chip.dart';
 import '../hub/pinned_memo_card.dart';
@@ -263,19 +263,6 @@ class PinwallNoteCard extends ConsumerWidget {
     }
   }
 
-  String _entityDisplayLabel(String type, AppLocalizations l10n) {
-    switch (type) {
-      case 'list':
-        return l10n.pinwallLinkedList;
-      case 'chore':
-        return l10n.pinwallLinkedChore;
-      case 'expense':
-        return l10n.pinwallLinkedExpense;
-      default:
-        return type;
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
@@ -336,9 +323,8 @@ class PinwallNoteCard extends ConsumerWidget {
 
     final remindAt = post.remindAt;
     final reminderSentAt = post.reminderSentAt;
-    final reminderText = remindAt == null
-        ? null
-        : DateFormat('MMM d · h:mm a').format(remindAt.toLocal());
+    final reminderText =
+        remindAt == null ? null : pinwallReminderLabel(remindAt, l10n);
 
     // ── Variant-tuned card dimensions/chrome ──────────────────────────────
     // On the board a note's chosen size drives its footprint. The hub keeps
@@ -373,15 +359,6 @@ class PinwallNoteCard extends ConsumerWidget {
       'large' => 150,
       _ => 100,
     };
-
-    Future<void> onDelete() async {
-      unawaited(Haptics.light());
-      final repo = await ref.read(pinwallRepositoryProvider.future);
-      // Offline-first: removes the note from the cache immediately (the Drift
-      // stream re-paints) and queues the server delete for the next drain.
-      await repo.deletePostOfflineFirst(groupId, post.id);
-      repo.noteLocalWrite();
-    }
 
     Widget mediaRow() {
       return media.when(
@@ -619,46 +596,16 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // The same chip on Home and on the board.
     Widget linkedEntityRow() {
-      if (post.linkedEntityType == null) return const SizedBox.shrink();
-      final type = post.linkedEntityType!;
-      if (!_isHub) {
-        return Padding(
-          padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-          child: PinwallLinkChip(
-            entityType: type,
-            color: mutedColor,
-            onTap: () => onOpenLinkedEntity(context),
-          ),
-        );
-      }
-      final label = _entityDisplayLabel(type, l10n);
-      return Semantics(
-        button: true,
-        label: l10n.pinwallOpenLinkedEntity(label),
-        child: Tooltip(
-          message: l10n.pinwallOpenLinkedEntity(label),
-          child: GestureDetector(
-            onTap: () => onOpenLinkedEntity(context),
-            child: Padding(
-              padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-              child: Row(
-                children: [
-                  Icon(Icons.link, size: 12, color: mutedColor),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      'Open $label',
-                      style: textTheme.labelSmall?.copyWith(color: mutedColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, size: 12, color: mutedColor),
-                ],
-              ),
-            ),
-          ),
+      final type = post.linkedEntityType;
+      if (type == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+        child: PinwallLinkChip(
+          entityType: type,
+          color: mutedColor,
+          onTap: () => onOpenLinkedEntity(context),
         ),
       );
     }
@@ -695,31 +642,12 @@ class PinwallNoteCard extends ConsumerWidget {
               }
               if (v == 'delete') {
                 if (!context.mounted) return;
-                final confirmed = await showAppDialog<bool>(
-                  context: context,
-                  title: l10n.pinwallDeletePin,
-                  body: Text(l10n.pinwallDeletePinBody),
-                  // The dialog is pushed on the root navigator, but the hub
-                  // sits inside a shell branch with its own — popping the
-                  // nearest one would tear the hub off its branch and leave
-                  // the dialog stranded instead of answering it.
-                  actions: [
-                    AppButton(
-                      text: l10n.commonCancel,
-                      variant: AppButtonVariant.outline,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(false),
-                    ),
-                    const SizedBox(width: MitlistSpacing.sm),
-                    AppButton(
-                      text: l10n.commonDelete,
-                      color: AppButtonColor.error,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(true),
-                    ),
-                  ],
+                await confirmDeletePinwallNote(
+                  context,
+                  ref,
+                  groupId: groupId,
+                  postId: post.id,
                 );
-                if (confirmed == true) await onDelete();
               }
             },
             itemBuilder: (_) => [
@@ -854,17 +782,16 @@ class PinwallNoteCard extends ConsumerWidget {
       ),
     );
 
-    if (_isHub) return card;
-    // On the board a plain tap opens the editor. Child gestures (photos,
-    // linked-entity chip) still win their own taps; the board's drag wrapper
-    // keeps handling pans.
-    final Widget boardCard =
+    // A plain tap opens the editor, on Home as on the board. Child gestures
+    // (photos, the link chip, Home's menu) still win their own taps; the
+    // board's drag wrapper keeps handling pans.
+    final Widget tappable =
         onEdit == null ? card : GestureDetector(onTap: onEdit, child: card);
     return Semantics(
       label: l10n.pinwallNoteSemantics(userLabel, content),
       button: onEdit != null,
       hint: onEdit != null ? l10n.pinwallEditNote : null,
-      child: boardCard,
+      child: tappable,
     );
   }
 }
@@ -919,3 +846,8 @@ class _PendingPhotoTile extends StatelessWidget {
     );
   }
 }
+
+/// A note's reminder time the way the reader's language writes it
+/// ("Jan 3, 3:00 PM", "3. Jan., 15:00"). Shared by the note and the composer.
+String pinwallReminderLabel(DateTime remindAt, AppLocalizations l10n) =>
+    DateFormat.MMMd(l10n.localeName).add_jm().format(remindAt.toLocal());

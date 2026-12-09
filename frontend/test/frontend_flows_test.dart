@@ -451,7 +451,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byTooltip('Join with code'));
+    await tester.tap(find.text('Join with code'));
     await _pumpAfter(tester);
 
     // Longest code the backend can issue today (ADJ-NOUN-<13 chars>, 29
@@ -706,8 +706,10 @@ void main() {
     );
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
+    // Joining another household is a labelled action, not a bare QR glyph.
+    expect(find.text('Join with code'), findsOneWidget);
     // Kitchen and Lists once shared near-identical list icons (plans/051).
     expect(
         _navIconName(tester, 'Kitchen'), isNot(_navIconName(tester, 'Lists')));
@@ -727,7 +729,7 @@ void main() {
     await tester.tap(_navTab('Home'));
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
   });
 
@@ -758,7 +760,7 @@ void main() {
 
     expect(find.text('Language'), findsOneWidget);
 
-    await tester.tap(find.text('Change Password'));
+    await tester.tap(find.text('Change password'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(0), 'oldpassword');
     await tester.enterText(find.byType(TextField).at(1), 'Newpassword123!');
@@ -881,7 +883,7 @@ void main() {
     expect(authService.lastConfirmPasswordResetPassword, 'Freshpassword1!');
     // The emailed code proved the address: the sheet closes and the person is
     // signed in, instead of being told to go and log in.
-    expect(find.text('Reset Password'), findsNothing);
+    expect(find.text('Reset password'), findsNothing);
     expect(find.text("Password updated. You're signed in."), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 700));
     expect(container.read(authStateProvider), isTrue);

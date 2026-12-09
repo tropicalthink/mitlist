@@ -14,6 +14,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../widgets/app_toast.dart';
 import '../../services/group_id_validator.dart';
 import '../../services/notification_service.dart';
 import '../../services/response_cache_interceptor.dart';
@@ -177,9 +178,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         // Offline, the inbox on screen is all there is; a refresh that could
         // not reach the server is not news.
         if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.notificationsFailedLoad)),
-          );
+          AppToast.error(context, l10n.notificationsFailedLoad);
         }
       } else {
         setState(() {

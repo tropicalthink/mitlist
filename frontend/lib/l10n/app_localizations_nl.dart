@@ -333,7 +333,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubCalendarTooltip => 'Kalender';
 
   @override
-  String get myHouseholdsTitle => 'Mijn Huishoudens';
+  String get myHouseholdsTitle => 'Mijn huishoudens';
 
   @override
   String get groupsJoinWithCode => 'Lid worden met code';
@@ -404,13 +404,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreNothingOnYou => 'Niets voor jou nu';
 
   @override
-  String get choreNothingOnYouDesc =>
-      'Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.';
-
-  @override
-  String get choreSeeEveryonesChores => 'Bekijk ieders klusjes';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle gedaan';
   }
@@ -451,6 +444,31 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
     return '$choreTitle gedaan — terug op $date';
+  }
+
+  @override
+  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
+    return '$choreTitle gedaan. Volgende: $name, $date';
+  }
+
+  @override
+  String choreSkippedSnackbar(String choreTitle) {
+    return '$choreTitle overgeslagen';
+  }
+
+  @override
+  String choreSkippedNextSnackbar(String choreTitle, String name) {
+    return '$choreTitle overgeslagen. Volgende: $name';
+  }
+
+  @override
+  String choreMovedToTomorrowSnackbar(String choreTitle) {
+    return '$choreTitle verplaatst naar morgen';
+  }
+
+  @override
+  String choreUndoneSnackbar(String choreTitle) {
+    return '$choreTitle staat weer open';
   }
 
   @override
@@ -1733,6 +1751,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeExitTooltip => 'Kookmodus verlaten';
 
   @override
+  String get cookModeLeaveTitle => 'Stoppen met koken?';
+
+  @override
+  String get cookModeLeaveBody => 'Je lopende timers stoppen dan.';
+
+  @override
+  String get cookModeLeaveConfirm => 'Stoppen';
+
+  @override
+  String get cookModeKeepCooking => 'Doorgaan';
+
+  @override
   String get cookModeTimerDone => 'Timer klaar!';
 
   @override
@@ -2582,6 +2612,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mealPlanCouldNotRemove => 'Kon maaltijd niet verwijderen.';
+
+  @override
+  String mealPlanRemovedSnackbar(String title) {
+    return '$title verwijderd';
+  }
 
   @override
   String get mealPlanCouldNotUpdate => 'Kon maaltijd niet bijwerken.';
@@ -3673,9 +3708,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pinwallAllNotes => 'Alle notities';
 
   @override
-  String get pinwallOpenBoardBtn => 'Bord openen';
-
-  @override
   String get pinwallPostHint => 'Plaats een notitie voor het huishouden…';
 
   @override
@@ -4581,11 +4613,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authOnboardingNameTitle => 'Geef je huishouden een naam';
 
   @override
-  String get authOnboardingNameBody =>
-      'Schrijf hem op het briefje. Je kunt hem later aanpassen.';
+  String get authOnboardingNameBody => 'Je kunt hem later aanpassen.';
 
   @override
-  String get authOnboardingPinIt => 'Prik hem op het prikbord';
+  String get authOnboardingPinIt => 'Huishouden aanmaken';
 
   @override
   String get authOnboardingInviteTitle => 'Haal je huisgenoten erbij';
@@ -4598,7 +4629,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Verder';
 
   @override
-  String get authOnboardingResolving => 'Je prikbord wordt geopend…';
+  String get authOnboardingResolving => 'Je huishouden wordt geopend…';
 
   @override
   String get hubChecklistTitle => 'Breng het huis op gang';
@@ -7429,7 +7460,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Hier komen notities voor het hele huis. Open het prikbord om er een op te prikken.';
+      'Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.';
 
   @override
   String get widgetsPageTitle => 'Widgets voor je beginscherm';
@@ -8136,4 +8167,95 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Bon niet geüpload';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name heeft je $amount betaald';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Bevestig zodra het binnen is';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Bevestigd: $name heeft je $amount betaald';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen klaar',
+      one: '1 artikel klaar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen toevoegen',
+      one: '1 artikel toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen aan een lijst toevoegen',
+      one: '1 artikel aan een lijst toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.';
+
+  @override
+  String get choreNothingOnYouDesc =>
+      'Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.';
+
+  @override
+  String get choreSeeEveryonesChores => 'Bekijk ieders klusjes';
+
+  @override
+  String get pinwallCouldNotMoveNote => 'Kon de notitie niet verplaatsen.';
+
+  @override
+  String get pinwallDeleteNote => 'Notitie verwijderen';
+
+  @override
+  String pinwallPhotosAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto\'s toegevoegd',
+      one: '1 foto toegevoegd',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinwallNothingToLink(String type) {
+    String _temp0 = intl.Intl.selectLogic(
+      type,
+      {
+        'chore': 'Nog geen taken om te koppelen.',
+        'list': 'Nog geen lijsten om te koppelen.',
+        'other': 'Nog geen uitgaven om te koppelen.',
+      },
+    );
+    return '$_temp0';
+  }
 }

@@ -404,13 +404,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreNothingOnYou => 'Nada pendiente para ti';
 
   @override
-  String get choreNothingOnYouDesc =>
-      'Tu hogar tiene tareas, pero ninguna te ha sido asignada.';
-
-  @override
-  String get choreSeeEveryonesChores => 'Ver las tareas de todos';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle hecha';
   }
@@ -451,6 +444,31 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
     return '$choreTitle hecha — vuelve el $date';
+  }
+
+  @override
+  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
+    return '$choreTitle hecho. Siguiente: $name, $date';
+  }
+
+  @override
+  String choreSkippedSnackbar(String choreTitle) {
+    return 'Omitida: $choreTitle';
+  }
+
+  @override
+  String choreSkippedNextSnackbar(String choreTitle, String name) {
+    return 'Omitida: $choreTitle. Siguiente: $name';
+  }
+
+  @override
+  String choreMovedToTomorrowSnackbar(String choreTitle) {
+    return '$choreTitle pasa a mañana';
+  }
+
+  @override
+  String choreUndoneSnackbar(String choreTitle) {
+    return '$choreTitle vuelve a estar pendiente';
   }
 
   @override
@@ -1724,6 +1742,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeExitTooltip => 'Salir del modo cocina';
 
   @override
+  String get cookModeLeaveTitle => '¿Dejar de cocinar?';
+
+  @override
+  String get cookModeLeaveBody => 'Tus temporizadores en marcha se detendrán.';
+
+  @override
+  String get cookModeLeaveConfirm => 'Dejar de cocinar';
+
+  @override
+  String get cookModeKeepCooking => 'Seguir cocinando';
+
+  @override
   String get cookModeTimerDone => '¡Temporizador terminado!';
 
   @override
@@ -2571,6 +2601,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mealPlanCouldNotRemove => 'No se pudo quitar la comida.';
+
+  @override
+  String mealPlanRemovedSnackbar(String title) {
+    return 'Quitado: $title';
+  }
 
   @override
   String get mealPlanCouldNotUpdate => 'No se pudo actualizar la comida.';
@@ -3663,9 +3698,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallAllNotes => 'Todas las notas';
 
   @override
-  String get pinwallOpenBoardBtn => 'Abrir tablero';
-
-  @override
   String get pinwallPostHint => 'Publicar una nota para el hogar…';
 
   @override
@@ -4568,11 +4600,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authOnboardingNameTitle => 'Ponle nombre a tu hogar';
 
   @override
-  String get authOnboardingNameBody =>
-      'Escríbelo en la nota. Puedes cambiarlo más tarde.';
+  String get authOnboardingNameBody => 'Puedes cambiarlo más tarde.';
 
   @override
-  String get authOnboardingPinIt => 'Fíjalo en el tablero';
+  String get authOnboardingPinIt => 'Crear hogar';
 
   @override
   String get authOnboardingInviteTitle => 'Trae a tus compañeros';
@@ -4585,7 +4616,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Continuar';
 
   @override
-  String get authOnboardingResolving => 'Abriendo tu tablero…';
+  String get authOnboardingResolving => 'Abriendo tu hogar…';
 
   @override
   String get hubChecklistTitle => 'Pon la casa en marcha';
@@ -7412,7 +7443,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Aquí van las notas para toda la casa. Abre el tablón para fijar una.';
+      'Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.';
 
   @override
   String get widgetsPageTitle => 'Widgets de la pantalla de inicio';
@@ -8120,4 +8151,95 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'El recibo no se subió';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name te pagó $amount';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Confírmalo cuando lo hayas recibido';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Confirmado: $name te pagó $amount';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artículos hechos',
+      one: '1 artículo hecho',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $count artículos',
+      one: 'Añadir 1 artículo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $count artículos a una lista',
+      one: 'Añadir 1 artículo a una lista',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego elimina tu cuenta.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego cierra sesión.';
+
+  @override
+  String get choreNothingOnYouDesc =>
+      'Tu hogar tiene tareas, pero ninguna te ha sido asignada.';
+
+  @override
+  String get choreSeeEveryonesChores => 'Ver las tareas de todos';
+
+  @override
+  String get pinwallCouldNotMoveNote => 'No se pudo mover la nota.';
+
+  @override
+  String get pinwallDeleteNote => 'Eliminar nota';
+
+  @override
+  String pinwallPhotosAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos añadidas',
+      one: '1 foto añadida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pinwallNothingToLink(String type) {
+    String _temp0 = intl.Intl.selectLogic(
+      type,
+      {
+        'chore': 'Aún no hay tareas para vincular.',
+        'list': 'Aún no hay listas para vincular.',
+        'other': 'Aún no hay gastos para vincular.',
+      },
+    );
+    return '$_temp0';
+  }
 }

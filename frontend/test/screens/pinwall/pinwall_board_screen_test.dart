@@ -345,4 +345,51 @@ void main() {
 
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('opened for a reminder, a phone board scrolls to that note',
+      (tester) async {
+    const surface = Size(390, 844);
+    await tester.binding.setSurfaceSize(surface);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = surface;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final many = [
+      for (var i = 0; i < 10; i++)
+        PinwallPost(
+          id: '00000000-0000-0000-0000-00000000000$i',
+          groupId: groupId,
+          userId: userId,
+          content: 'Note number $i',
+          createdAt: now.add(Duration(hours: i)),
+        ),
+    ];
+    // The oldest note sits at the bottom of the newest-first column.
+    final reminded = many.first;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: boardOverrides(Completer<PinwallRepository>(), notes: many),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PinwallBoardScreen(
+            groupId: groupId,
+            me: user,
+            posts: many,
+            focusPostId: reminded.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final rect = tester.getRect(find.text('Note number 0'));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(surface.height));
+    await tester.pump(const Duration(seconds: 3));
+  });
 }

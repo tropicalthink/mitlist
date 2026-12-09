@@ -374,14 +374,6 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreNothingOnYouDesc": "Tu hogar tiene tareas, pero ninguna te ha sido asignada.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "Ver las tareas de todos",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "choreDoneSnackbar": "{choreTitle} hecha",
   "@choreDoneSnackbar": {
     "choreDoneRecently": "Hecho recientemente",
@@ -1800,6 +1792,10 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "¿Dejar de cocinar?",
+  "cookModeLeaveBody": "Tus temporizadores en marcha se detendrán.",
+  "cookModeLeaveConfirm": "Dejar de cocinar",
+  "cookModeKeepCooking": "Seguir cocinando",
   "cookModeTimerDone": "¡Temporizador terminado!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -2875,6 +2871,7 @@
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
   },
+  "mealPlanRemovedSnackbar": "Quitado: {title}",
   "mealPlanCouldNotUpdate": "No se pudo actualizar la comida.",
   "@mealPlanCouldNotUpdate": {
     "description": "Snackbar when updating meal fails"
@@ -4017,7 +4014,6 @@
   "pinwallCouldNotLoadEntities": "No se pudieron cargar las entidades.",
   "pinwallPinned": "Fijado al muro",
   "pinwallAllNotes": "Todas las notas",
-  "pinwallOpenBoardBtn": "Abrir tablero",
   "pinwallPostHint": "Publicar una nota para el hogar…",
   "pinwallAddReminder": "Añadir recordatorio",
   "pinwallReminderSet": "Recordatorio para {label}. Toca para cambiar.",
@@ -4576,12 +4572,12 @@
   "authOnboardingHomeIconSemantic": "Icono de inicio del hogar",
   "welcomePillarsSemantic": "Listas, dinero, tareas y cocina compartidos. Todo en un solo lugar.",
   "authOnboardingNameTitle": "Ponle nombre a tu hogar",
-  "authOnboardingNameBody": "Escríbelo en la nota. Puedes cambiarlo más tarde.",
-  "authOnboardingPinIt": "Fíjalo en el tablero",
+  "authOnboardingNameBody": "Puedes cambiarlo más tarde.",
+  "authOnboardingPinIt": "Crear hogar",
   "authOnboardingInviteTitle": "Trae a tus compañeros",
   "authOnboardingInviteBody": "Comparte este código. Quien lo introduzca se unirá a tu hogar.",
   "authOnboardingGoToBoard": "Continuar",
-  "authOnboardingResolving": "Abriendo tu tablero…",
+  "authOnboardingResolving": "Abriendo tu hogar…",
   "hubQuickStartNextSemantic": "Siguiente paso: {label}",
   "hubChecklistTitle": "Pon la casa en marcha",
   "hubChecklistDone": "Hecho",
@@ -6129,6 +6125,11 @@
   "choreBackOnDate": "vuelve el {date}",
   "choreDetailRhythm": "Se repite",
   "choreDoneBackSnackbar": "{choreTitle} hecha — vuelve el {date}",
+  "choreDoneNextSnackbar": "{choreTitle} hecho. Siguiente: {name}, {date}",
+  "choreSkippedSnackbar": "Omitida: {choreTitle}",
+  "choreSkippedNextSnackbar": "Omitida: {choreTitle}. Siguiente: {name}",
+  "choreMovedToTomorrowSnackbar": "{choreTitle} pasa a mañana",
+  "choreUndoneSnackbar": "{choreTitle} vuelve a estar pendiente",
   "choreDoneRecently": "Hechas hace poco",
   "choreLedgerDoneBy": "{who} · {when}",
   "choreLedgerHoursAgo": "hace {count} h",
@@ -6416,7 +6417,7 @@
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
   "hubChecklistLater": "Después:",
-  "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Abre el tablón para fijar una.",
+  "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -6745,5 +6746,25 @@
   "pinwallPhotoUploading": "Subiendo foto…",
   "pinwallPhotoUploadFailed": "La foto no se subió. Toca para reintentar.",
   "expenseReceiptUploading": "Subiendo recibo…",
-  "expenseReceiptUploadFailed": "El recibo no se subió"
+  "expenseReceiptUploadFailed": "El recibo no se subió",
+  "needsYouPaidYou": "{name} te pagó {amount}",
+  "needsYouPaidYouDetail": "Confírmalo cuando lo hayas recibido",
+  "needsYouPaidYouConfirmed": "Confirmado: {name} te pagó {amount}",
+  "shoppingTripItemsDone": "{count, plural, =1{1 artículo hecho} other{{count} artículos hechos}}",
+  "scanReviewAddItems": "{count, plural, =1{Añadir 1 artículo} other{Añadir {count} artículos}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{Añadir 1 artículo a una lista} other{Añadir {count} artículos a una lista}}",
+  "accountDeleteNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego elimina tu cuenta.",
+  "accountLogoutNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego cierra sesión.",
+  "choreNothingOnYouDesc": "Tu hogar tiene tareas, pero ninguna te ha sido asignada.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "Ver las tareas de todos",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  },
+  "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
+  "pinwallDeleteNote": "Eliminar nota",
+  "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
+  "pinwallNothingToLink": "{type, select, chore{Aún no hay tareas para vincular.} list{Aún no hay listas para vincular.} other{Aún no hay gastos para vincular.}}"
 }

@@ -683,7 +683,7 @@ abstract class AppLocalizations {
   /// AppBar title for the groups/landing screen
   ///
   /// In en, this message translates to:
-  /// **'My Households'**
+  /// **'My households'**
   String get myHouseholdsTitle;
 
   /// Button tooltip to join via invite code
@@ -818,18 +818,6 @@ abstract class AppLocalizations {
   /// **'Nothing on you right now'**
   String get choreNothingOnYou;
 
-  /// Description when no chores assigned to user
-  ///
-  /// In en, this message translates to:
-  /// **'Your household has chores, but none are assigned to you.'**
-  String get choreNothingOnYouDesc;
-
-  /// Button to show all household chores
-  ///
-  /// In en, this message translates to:
-  /// **'See everyone\'s chores'**
-  String get choreSeeEveryonesChores;
-
   /// Snackbar when a chore is marked done
   ///
   /// In en, this message translates to:
@@ -895,6 +883,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{choreTitle} done — back {date}'**
   String choreDoneBackSnackbar(String choreTitle, String date);
+
+  /// Toast: chore done, the turn passed to name, back on date
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} done. Next: {name}, {date}'**
+  String choreDoneNextSnackbar(String choreTitle, String name, String date);
+
+  /// Toast: chore skipped
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} skipped'**
+  String choreSkippedSnackbar(String choreTitle);
+
+  /// Toast: chore skipped, the turn passed to name
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} skipped. Next: {name}'**
+  String choreSkippedNextSnackbar(String choreTitle, String name);
+
+  /// Toast: chore rescheduled to tomorrow
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} moved to tomorrow'**
+  String choreMovedToTomorrowSnackbar(String choreTitle);
+
+  /// Toast: the last completion or skip of a chore was undone
+  ///
+  /// In en, this message translates to:
+  /// **'{choreTitle} is open again'**
+  String choreUndoneSnackbar(String choreTitle);
 
   /// Who-picker: whole household rotates
   ///
@@ -3009,6 +3027,30 @@ abstract class AppLocalizations {
   /// **'Exit cook mode'**
   String get cookModeExitTooltip;
 
+  /// Dialog title when leaving cook mode with timers running
+  ///
+  /// In en, this message translates to:
+  /// **'Stop cooking?'**
+  String get cookModeLeaveTitle;
+
+  /// Dialog body when leaving cook mode with timers running
+  ///
+  /// In en, this message translates to:
+  /// **'Your running timers will stop.'**
+  String get cookModeLeaveBody;
+
+  /// Button: leave cook mode and stop timers
+  ///
+  /// In en, this message translates to:
+  /// **'Stop cooking'**
+  String get cookModeLeaveConfirm;
+
+  /// Button: stay in cook mode
+  ///
+  /// In en, this message translates to:
+  /// **'Keep cooking'**
+  String get cookModeKeepCooking;
+
   /// Snackbar when a timer finishes
   ///
   /// In en, this message translates to:
@@ -4410,7 +4452,7 @@ abstract class AppLocalizations {
   /// AppBar title for meal plan screen
   ///
   /// In en, this message translates to:
-  /// **'Meal Plan'**
+  /// **'Meal plan'**
   String get mealPlanAppBarTitle;
 
   /// Tooltip for generating shopping list
@@ -4490,6 +4532,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t remove meal.'**
   String get mealPlanCouldNotRemove;
+
+  /// Toast: a planned meal was removed, with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{title} removed'**
+  String mealPlanRemovedSnackbar(String title);
 
   /// Snackbar when updating meal fails
   ///
@@ -4824,7 +4872,7 @@ abstract class AppLocalizations {
   /// Menu row: change password
   ///
   /// In en, this message translates to:
-  /// **'Change Password'**
+  /// **'Change password'**
   String get accountChangePasswordRow;
 
   /// Menu row: app version
@@ -5088,7 +5136,7 @@ abstract class AppLocalizations {
   /// AppBar title for notification preferences
   ///
   /// In en, this message translates to:
-  /// **'Notification Preferences'**
+  /// **'Notification preferences'**
   String get notifPrefAppBarTitle;
 
   /// Error when preferences fail to load
@@ -5238,7 +5286,7 @@ abstract class AppLocalizations {
   /// AppBar title for shopping trip
   ///
   /// In en, this message translates to:
-  /// **'Shopping Trip'**
+  /// **'Shopping trip'**
   String get shoppingTripAppBarTitle;
 
   /// Tooltip to pick a store
@@ -6375,12 +6423,6 @@ abstract class AppLocalizations {
   /// **'All notes'**
   String get pinwallAllNotes;
 
-  /// Button/semantics to open full pinwall board
-  ///
-  /// In en, this message translates to:
-  /// **'Open board'**
-  String get pinwallOpenBoardBtn;
-
   /// Placeholder for pinwall composer input
   ///
   /// In en, this message translates to:
@@ -6678,7 +6720,7 @@ abstract class AppLocalizations {
   /// Dialog title for sync status details
   ///
   /// In en, this message translates to:
-  /// **'Sync Status'**
+  /// **'Sync status'**
   String get offlineBannerTitle;
 
   /// Sync status label: offline
@@ -7374,7 +7416,7 @@ abstract class AppLocalizations {
   /// Bottom sheet title for password reset
   ///
   /// In en, this message translates to:
-  /// **'Reset Password'**
+  /// **'Reset password'**
   String get authLoginResetPasswordTitle;
 
   /// Button to send password reset code
@@ -7974,13 +8016,13 @@ abstract class AppLocalizations {
   /// Inline create stage helper text
   ///
   /// In en, this message translates to:
-  /// **'Write it on the note. You can change it later.'**
+  /// **'You can change it later.'**
   String get authOnboardingNameBody;
 
   /// Create household submit button on the sticky note
   ///
   /// In en, this message translates to:
-  /// **'Pin it to the board'**
+  /// **'Create household'**
   String get authOnboardingPinIt;
 
   /// Invite stage title on the torn slip
@@ -8004,7 +8046,7 @@ abstract class AppLocalizations {
   /// Hint shown while onboarding checks whether the account already belongs to a household
   ///
   /// In en, this message translates to:
-  /// **'Opening your board…'**
+  /// **'Opening your household…'**
   String get authOnboardingResolving;
 
   /// Hub first-run checklist heading
@@ -12582,7 +12624,7 @@ abstract class AppLocalizations {
   /// Home pinwall in a household with nothing in it yet (no note box shown)
   ///
   /// In en, this message translates to:
-  /// **'Notes for the whole house go here. Open the board to pin one.'**
+  /// **'Notes for the whole house go here. Tap All notes to pin one.'**
   String get pinwallHubEmptyIntro;
 
   /// Title of the Widgets page (You > Home screen widgets)
@@ -13182,7 +13224,7 @@ abstract class AppLocalizations {
   /// Open system settings
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open settings'**
   String get sharedCalendarsOpenSettings;
 
   /// Rename dialog title
@@ -13730,6 +13772,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt didn\'t upload'**
   String get expenseReceiptUploadFailed;
+
+  /// Home Needs you row: a housemate says they paid the caller; the caller confirms it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you {amount}'**
+  String needsYouPaidYou(String name, String amount);
+
+  /// Detail line under needsYouPaidYou
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm once it has arrived'**
+  String get needsYouPaidYouDetail;
+
+  /// Toast after confirming a settlement from Home
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed: {name} paid you {amount}'**
+  String needsYouPaidYouConfirmed(String name, String amount);
+
+  /// Toast after finishing a shopping trip whose items had no prices
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item done} other{{count} items done}}'**
+  String shoppingTripItemsDone(int count);
+
+  /// Scan review button that adds the reviewed items to the list it was opened from
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item} other{Add {count} items}}'**
+  String scanReviewAddItems(int count);
+
+  /// Scan review button when no list was chosen yet; asks which list next
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}'**
+  String scanReviewAddItemsToList(int count);
+
+  /// Delete account refused because local changes are still waiting to sync
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes haven’t synced yet. Go online, let them sync, then delete your account.'**
+  String get accountDeleteNeedsSync;
+
+  /// Log out refused because local changes are still waiting to sync
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes haven’t synced yet. Go online, let them sync, then log out.'**
+  String get accountLogoutNeedsSync;
+
+  /// Description when no chores assigned to user
+  ///
+  /// In en, this message translates to:
+  /// **'Your household has chores, but none are assigned to you.'**
+  String get choreNothingOnYouDesc;
+
+  /// Button to show all household chores
+  ///
+  /// In en, this message translates to:
+  /// **'See everyone\'s chores'**
+  String get choreSeeEveryonesChores;
+
+  /// Error toast when a note dragged on the board could not be saved in its new place
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the note.'**
+  String get pinwallCouldNotMoveNote;
+
+  /// Button in the note editor that deletes the note (asks first)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get pinwallDeleteNote;
+
+  /// Tooltip of the composer's photo button once photos are picked
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
+  String pinwallPhotosAdded(num count);
+
+  /// Shown when the person picks a kind of thing to link a note to and the household has none
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}'**
+  String pinwallNothingToLink(String type);
 }
 
 class _AppLocalizationsDelegate

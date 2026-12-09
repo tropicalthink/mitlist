@@ -282,7 +282,7 @@
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
   },
-  "myHouseholdsTitle": "Mijn Huishoudens",
+  "myHouseholdsTitle": "Mijn huishoudens",
   "@myHouseholdsTitle": {
     "description": "AppBar title for the groups/landing screen"
   },
@@ -373,14 +373,6 @@
   "choreNothingOnYou": "Niets voor jou nu",
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
-  },
-  "choreNothingOnYouDesc": "Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "Bekijk ieders klusjes",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
   },
   "choreDoneSnackbar": "{choreTitle} gedaan",
   "@choreDoneSnackbar": {
@@ -1800,6 +1792,10 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "Stoppen met koken?",
+  "cookModeLeaveBody": "Je lopende timers stoppen dan.",
+  "cookModeLeaveConfirm": "Stoppen",
+  "cookModeKeepCooking": "Doorgaan",
   "cookModeTimerDone": "Timer klaar!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -2875,6 +2871,7 @@
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
   },
+  "mealPlanRemovedSnackbar": "{title} verwijderd",
   "mealPlanCouldNotUpdate": "Kon maaltijd niet bijwerken.",
   "@mealPlanCouldNotUpdate": {
     "description": "Snackbar when updating meal fails"
@@ -4017,7 +4014,6 @@
   "pinwallCouldNotLoadEntities": "Kon entiteiten niet laden.",
   "pinwallPinned": "Aan de muur geprikt",
   "pinwallAllNotes": "Alle notities",
-  "pinwallOpenBoardBtn": "Bord openen",
   "pinwallPostHint": "Plaats een notitie voor het huishouden…",
   "pinwallAddReminder": "Herinnering toevoegen",
   "pinwallReminderSet": "Herinnering ingesteld voor {label}. Tik om te wijzigen.",
@@ -4576,12 +4572,12 @@
   "authOnboardingHomeIconSemantic": "Huishouden-startpictogram",
   "welcomePillarsSemantic": "Gedeelde lijsten, geld, klusjes en keuken. Alles op één plek.",
   "authOnboardingNameTitle": "Geef je huishouden een naam",
-  "authOnboardingNameBody": "Schrijf hem op het briefje. Je kunt hem later aanpassen.",
-  "authOnboardingPinIt": "Prik hem op het prikbord",
+  "authOnboardingNameBody": "Je kunt hem later aanpassen.",
+  "authOnboardingPinIt": "Huishouden aanmaken",
   "authOnboardingInviteTitle": "Haal je huisgenoten erbij",
   "authOnboardingInviteBody": "Deel deze code. Wie hem invoert, komt bij je huishouden.",
   "authOnboardingGoToBoard": "Verder",
-  "authOnboardingResolving": "Je prikbord wordt geopend…",
+  "authOnboardingResolving": "Je huishouden wordt geopend…",
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
   "hubChecklistTitle": "Breng het huis op gang",
   "hubChecklistDone": "Klaar",
@@ -6129,6 +6125,11 @@
   "choreBackOnDate": "terug op {date}",
   "choreDetailRhythm": "Herhaalt",
   "choreDoneBackSnackbar": "{choreTitle} gedaan — terug op {date}",
+  "choreDoneNextSnackbar": "{choreTitle} gedaan. Volgende: {name}, {date}",
+  "choreSkippedSnackbar": "{choreTitle} overgeslagen",
+  "choreSkippedNextSnackbar": "{choreTitle} overgeslagen. Volgende: {name}",
+  "choreMovedToTomorrowSnackbar": "{choreTitle} verplaatst naar morgen",
+  "choreUndoneSnackbar": "{choreTitle} staat weer open",
   "choreDoneRecently": "Onlangs gedaan",
   "choreLedgerDoneBy": "{who} · {when}",
   "choreLedgerHoursAgo": "{count} u geleden",
@@ -6416,7 +6417,7 @@
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
   "hubChecklistLater": "Later:",
-  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Open het prikbord om er een op te prikken.",
+  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -6745,5 +6746,25 @@
   "pinwallPhotoUploading": "Foto uploaden…",
   "pinwallPhotoUploadFailed": "Foto niet geüpload. Tik om opnieuw te proberen.",
   "expenseReceiptUploading": "Bon uploaden…",
-  "expenseReceiptUploadFailed": "Bon niet geüpload"
+  "expenseReceiptUploadFailed": "Bon niet geüpload",
+  "needsYouPaidYou": "{name} heeft je {amount} betaald",
+  "needsYouPaidYouDetail": "Bevestig zodra het binnen is",
+  "needsYouPaidYouConfirmed": "Bevestigd: {name} heeft je {amount} betaald",
+  "shoppingTripItemsDone": "{count, plural, =1{1 artikel klaar} other{{count} artikelen klaar}}",
+  "scanReviewAddItems": "{count, plural, =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{1 artikel aan een lijst toevoegen} other{{count} artikelen aan een lijst toevoegen}}",
+  "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
+  "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
+  "choreNothingOnYouDesc": "Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "Bekijk ieders klusjes",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  },
+  "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
+  "pinwallDeleteNote": "Notitie verwijderen",
+  "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
+  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}"
 }

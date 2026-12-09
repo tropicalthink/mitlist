@@ -13,7 +13,8 @@ import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
-import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // plans/051 finding 5 and 6: Chores opens on the house when nothing is on
@@ -62,18 +63,50 @@ CurrentChore _chore(String id, String name, {bool mine = false}) {
 class _Repo implements ChoreRepository {
   _Repo(this.chores);
   final List<CurrentChore> chores;
+  final List<String> calls = [];
+
+  /// Holds reads after the first paint, like a database query or the
+  /// network that has not answered yet.
+  Completer<void>? gate;
+  int _watches = 0;
+
+  Future<void> _wait() async {
+    if (gate != null) await gate!.future;
+  }
 
   @override
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
+    if (_watches++ > 0) await _wait();
     yield chores;
   }
 
   @override
-  Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async =>
-      chores;
+  Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
+    await _wait();
+    return chores;
+  }
 
   @override
-  Future<void> refreshCurrentChores(String groupId) async {}
+  Future<void> refreshCurrentChores(String groupId) =>
+      _wait().then((_) => calls.add('refresh'));
+
+  @override
+  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async =>
+      calls.add('complete $choreId');
+
+  @override
+  Future<void> skipOfflineFirst(String choreId,
+          {String? reason, String? groupId}) async =>
+      calls.add('skip $choreId');
+
+  @override
+  Future<void> rescheduleOfflineFirst(String choreId, DateTime dueDate,
+          {String? groupId}) async =>
+      calls.add('reschedule $choreId');
+
+  @override
+  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async =>
+      calls.add('undo $choreId');
 
   @override
   void attachSse(dynamic sseService, String groupId) {}
@@ -115,11 +148,16 @@ class _Chores implements ChoreService {
       throw StateError('offline: ${invocation.memberName}');
 }
 
-Finder _button(String text) =>
-    find.byWidgetPredicate((w) => w is AppButton && w.text == text);
-
 void main() {
   late AppLocalizations l10n;
+
+  late _Repo repo;
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
 
   Future<void> pump(
     WidgetTester tester, {
@@ -138,7 +176,8 @@ void main() {
         overrides: [
           authStateProvider.overrideWith((ref) => true),
           cachedGroupsProvider.overrideWith((ref) async => [_group]),
-          choreRepositoryProvider.overrideWith((ref) async => _Repo(chores)),
+          choreRepositoryProvider
+              .overrideWith((ref) async => repo = _Repo(chores)),
           choreServiceProviderAsync.overrideWith((ref) async => _Chores()),
           groupServiceProviderAsync.overrideWith(
             (ref) async => _Groups(
@@ -226,9 +265,6 @@ void main() {
 
     expect(find.text('Clean the bathroom'), findsNothing);
     expect(find.text(l10n.choreNothingOnYou), findsOneWidget);
-    // The one-line row has no second "see everyone" button: the Everyone
-    // chip right above it does that.
-    expect(_button(l10n.choreSeeEveryonesChores), findsNothing);
   });
 
   testWidgets('a row reads "first name · due", the rest lives in the detail', (
@@ -272,5 +308,100 @@ void main() {
     expect(find.text(l10n.choreDetailTitle), findsOneWidget);
     expect(find.textContaining('4afc6a03'), findsNothing);
     expect(find.textContaining('742798b9'), findsNothing);
+  });
+
+  // Journey 3: the turn passing on is confirmed where the person looks.
+  testWidgets("marking someone else's turn done says who is next", (
+    tester,
+  ) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    await tester.tap(find.byType(AnimatedCheckToggle));
+    await settle(tester);
+
+    expect(repo.calls, contains('complete c1'));
+    final back =
+        DateFormat.MMMd().format(DateTime.now().add(const Duration(days: 7)));
+    expect(
+      find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
+      findsOneWidget,
+    );
+    // The ledger row shows the turn has moved on before the server answers.
+    expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+  });
+
+  testWidgets('skipping says who is next and can be undone', (tester) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    await tester.tap(find.text('Clean the bathroom'));
+    await settle(tester);
+    await tester.tap(find.text(l10n.commonSkip));
+    await settle(tester);
+    // The reason dialog's own Skip.
+    await tester.tap(find.text(l10n.commonSkip).last);
+    await settle(tester);
+
+    expect(repo.calls, contains('skip c1'));
+    expect(
+      find.text(l10n.choreSkippedNextSnackbar('Clean the bathroom', 'Theo')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(l10n.commonUndo));
+    await settle(tester);
+    expect(repo.calls, contains('undo c1'));
+  });
+
+  testWidgets('moving a chore to tomorrow confirms it', (tester) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    await tester.tap(find.text('Clean the bathroom'));
+    await settle(tester);
+    await tester.tap(find.text(l10n.choreDetailMoveToTomorrow));
+    await settle(tester);
+
+    expect(repo.calls, contains('reschedule c1'));
+    expect(
+      find.text(l10n.choreMovedToTomorrowSnackbar('Clean the bathroom')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('undoing the last turn from the sheet confirms it', (
+    tester,
+  ) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    await tester.tap(find.text('Clean the bathroom'));
+    await settle(tester);
+    await tester.ensureVisible(find.text(l10n.choreDetailUndoLast));
+    await tester.pump();
+    await tester.tap(find.text(l10n.choreDetailUndoLast));
+    await settle(tester);
+
+    expect(repo.calls, contains('undo c1'));
+    expect(
+      find.text(l10n.choreUndoneSnackbar('Clean the bathroom')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('pull to refresh keeps the chores on screen', (tester) async {
+    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+
+    repo.gate = Completer<void>();
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 400),
+      1000,
+    );
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Clean the bathroom'), findsOneWidget,
+          reason: 'frame $i');
+    }
+    repo.gate!.complete();
+    await settle(tester);
+    expect(repo.calls, contains('refresh'));
+    expect(find.text('Clean the bathroom'), findsOneWidget);
   });
 }

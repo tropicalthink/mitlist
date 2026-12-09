@@ -10,6 +10,7 @@ import '../../models/list_models.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/home_widgets_provider.dart';
 import '../../services/widgets/widget_bridge.dart';
+import '../../sheets/expense_creation_sheet.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/store_provider.dart';
@@ -28,6 +29,7 @@ import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/hub/hub_create_actions.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -215,9 +217,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
       if (hadContent) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AppToast.error(context, message);
         return;
       }
       setState(() {
@@ -516,11 +516,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
       });
       _syncLiveActivity();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(friendlyErrorMessage(e, AppLocalizations.of(context)!)),
-        ),
-      );
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
   }
 
@@ -531,29 +528,39 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (_checkedItemIds.isEmpty) return;
     var count = 0;
     var totalCents = 0;
-    for (final items in _itemsByList.values) {
-      for (final item in items) {
+    final listIds = <String>{};
+    for (final entry in _itemsByList.entries) {
+      for (final item in entry.value) {
         if (_checkedItemIds.contains(item.id)) {
           count++;
           totalCents += item.priceCents ?? 0;
+          listIds.add(entry.key);
         }
       }
     }
+    // One list names the expense; a trip across lists leaves it to the person.
+    final description = listIds.length == 1 ? _listName(listIds.single) : null;
     unawaited(HapticFeedback.heavyImpact());
     _showDoneStamp(count, totalCents);
     _endLiveActivity(totalCents);
     setState(() => _checkedItemIds.clear());
     await _load();
-    if (!mounted || totalCents <= 0) return;
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n
-            .shoppingTripItemsWorthDone(formatCurrency(totalCents, _currency))),
-        action: SnackBarAction(
-          label: l10n.shoppingTripAddExpense,
-          onPressed: () => context.pushNamed('money'),
-        ),
+    // Every trip ends at the till, priced or not: offer the expense straight
+    // away, with the total when the items carried prices.
+    AppToast.success(
+      context,
+      totalCents > 0
+          ? l10n
+              .shoppingTripItemsWorthDone(formatCurrency(totalCents, _currency))
+          : l10n.shoppingTripItemsDone(count),
+      actionLabel: l10n.shoppingTripAddExpense,
+      onAction: () => ExpenseCreationSheet.show(
+        context,
+        initialDescription: description,
+        initialAmount:
+            totalCents > 0 ? (totalCents / 100).toStringAsFixed(2) : null,
       ),
     );
   }
