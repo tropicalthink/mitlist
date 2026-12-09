@@ -258,6 +258,29 @@ class RecipeRepository {
     }
   }
 
+  /// The saved copies of [recipeIds] in one database read, keyed by the id
+  /// asked for. A recipe made offline comes from its queued create; an id
+  /// with no saved copy is left out.
+  Future<Map<String, api.Recipe>> loadRecipesLocal(
+    Iterable<String> recipeIds,
+  ) async {
+    final resolved = {for (final id in recipeIds) id: resolveRecipeId(id)};
+    if (resolved.isEmpty) return const {};
+    final rows = await (_db.select(_db.recipesTable)
+          ..where((table) => table.id.isIn(resolved.values.toSet())))
+        .get();
+    final byId = {for (final row in rows) row.id: _toRecipe(row)};
+    final pending = await _pending();
+    final out = <String, api.Recipe>{};
+    for (final MapEntry(key: asked, value: id) in resolved.entries) {
+      final recipe = pending.creates.containsKey(id)
+          ? await loadRecipeLocal(id)
+          : byId[id];
+      if (recipe != null) out[asked] = recipe;
+    }
+    return out;
+  }
+
   /// Ingredients for [recipeId]. A recipe created offline answers from its
   /// queued request; anything else goes to the server, whose GET the response
   /// cache answers offline when it was seen before.

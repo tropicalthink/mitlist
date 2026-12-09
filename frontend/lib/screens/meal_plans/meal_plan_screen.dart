@@ -30,6 +30,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/attachment_image.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
@@ -49,6 +50,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   String? _error;
   final List<MealPlan> _plans = [];
   final Map<String, Recipe> _recipeCache = {};
+  // Recipes being looked up, so the saved week and the fresh one share one
+  // request per recipe.
+  final Set<String> _recipesLoading = {};
   final Set<String> _activeOperations = {};
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
   String? _resolvedGroupId;
@@ -178,6 +182,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       final repo = await ref.read(mealPlanRepositoryProvider.future);
       final from = _formatDate(weekStart);
       final to = _formatDate(weekStart.add(const Duration(days: 6)));
+      if (!hadContent) {
+        unawaited(_paintSaved(repo, groupId, from, to, request));
+      }
       final plans = await repo.load(groupId, from: from, to: to);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
@@ -216,30 +223,62 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  /// Titles for the planned meals. Per recipe and best effort: the local
-  /// cache answers first (it also holds recipes created offline, which the
-  /// server cannot), and one recipe that cannot be loaded leaves only its own
-  /// slot on the generic label instead of every slot after it.
+  /// Paints the week as saved on this device while the network answers,
+  /// unless the network got there first.
+  Future<void> _paintSaved(
+    MealPlanRepository repo,
+    String groupId,
+    String from,
+    String to,
+    int request,
+  ) async {
+    final saved = await repo.getCached(groupId, from: from, to: to);
+    if (saved == null || !_isLoading) return;
+    if (!mounted || !_loadGuard.isCurrent(request)) return;
+    setState(() {
+      _plans
+        ..clear()
+        ..addAll(saved);
+      _isLoading = false;
+    });
+    await _preloadRecipes(saved, request);
+  }
+
+  /// Titles for the planned meals: every saved recipe in one database read
+  /// (it also holds recipes created offline, which the server cannot), then
+  /// the rest from the server at once. One recipe that cannot be loaded
+  /// leaves only its own slot on the generic label.
   Future<void> _preloadRecipes(List<MealPlan> plans, int request) async {
     final recipeIds = plans
         .map((p) => p.recipeId)
-        .where((id) => !_recipeCache.containsKey(id))
+        .where((id) =>
+            !_recipeCache.containsKey(id) && !_recipesLoading.contains(id))
         .toSet();
     if (recipeIds.isEmpty) return;
+    _recipesLoading.addAll(recipeIds);
+    try {
+      await _loadRecipes(recipeIds, request);
+    } finally {
+      _recipesLoading.removeAll(recipeIds);
+    }
+  }
+
+  Future<void> _loadRecipes(Set<String> recipeIds, int request) async {
     final repo = await ref.read(recipeRepositoryProvider.future);
-    final loaded = <String, Recipe>{};
-    for (final id in recipeIds) {
+    final loaded = await repo.loadRecipesLocal(recipeIds);
+    final missing = recipeIds.where((id) => !loaded.containsKey(id));
+    final fetched = await Future.wait(missing.map((id) async {
       try {
-        final recipe =
-            await repo.loadRecipeLocal(id) ?? await repo.loadRecipe(id);
-        loaded[id] = recipe;
-        // Warm the ingredients too, so "Generate shopping list" can work
-        // from this device later even without a connection.
-        unawaited(repo.loadIngredients(id).then((_) {}, onError: (_) {}));
+        return MapEntry(id, await repo.loadRecipe(id));
       } catch (_) {
-        // best effort
+        return null; // best effort
       }
-      if (!mounted || !_loadGuard.isCurrent(request)) return;
+    }));
+    loaded.addEntries(fetched.whereType<MapEntry<String, Recipe>>());
+    // Warm the ingredients too, so "Generate shopping list" can work from
+    // this device later even without a connection.
+    for (final id in loaded.keys) {
+      unawaited(repo.loadIngredients(id).then((_) {}, onError: (_) {}));
     }
     if (loaded.isNotEmpty && mounted && _loadGuard.isCurrent(request)) {
       setState(() => _recipeCache.addAll(loaded));
@@ -710,7 +749,8 @@ class _DayCard extends StatelessWidget {
                 onEdit: plan != null ? () => onEdit(plan.id) : null,
                 onOpen: plan != null
                     ? () => context.pushNamed('recipeDetail',
-                        pathParameters: {'recipeId': plan.recipeId})
+                        pathParameters: {'recipeId': plan.recipeId},
+                        extra: recipeCache[plan.recipeId])
                     : null,
               );
             }),
@@ -1074,8 +1114,9 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
                                   BorderRadius.circular(MitlistTheme.radiusSm),
                               child: Semantics(
                                 label: l10n.recipeImageSemantics(r.title),
-                                child: Image.network(
-                                  r.imageUrl!,
+                                child: AttachmentImage(
+                                  cacheKey: r.imageUrl!,
+                                  url: r.imageUrl!,
                                   width: 48,
                                   height: 48,
                                   fit: BoxFit.cover,
