@@ -69,6 +69,8 @@ dependencies:
   in_app_purchase_android: ^0.5.0
   wakelock_plus: ^1.2.8
   share_plus: ^13.2.0
+  # The installed build's version, shown under You and sent with feedback.
+  package_info_plus: ^10.2.0
   # Firebase — required for FCM push on Android and iOS.
   # Add google-services.json (Android) and GoogleService-Info.plist (iOS)
   # from your Firebase project before building.

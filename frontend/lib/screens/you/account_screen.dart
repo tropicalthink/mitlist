@@ -59,8 +59,7 @@ import '../../utils/active_group_context.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
-
-const String _appVersion = '1.0.0';
+import '../../services/app_version.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -889,7 +888,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           _MenuRow(
             icon: const AppIcon(name: 'informationCircle'),
             label: l10n.accountVersion,
-            value: _appVersion,
+            value: ref.watch(appVersionProvider).valueOrNull,
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
