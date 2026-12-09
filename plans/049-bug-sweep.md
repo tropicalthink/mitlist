@@ -15,8 +15,8 @@ what was found.
 |---|------|-------|--------|
 | 1 | Auth and sessions (sign-up, login, OAuth, refresh tokens, email verification, account deletion) | `backend/.../handlers/auth.go`, `oauth.go`, `screens/auth/` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
 | 2 | Household membership and access control (invites, join, leave, roles, every handler's group check) | `handlers/group.go`, `share.go`, invite preview | done 2026-12-08: 13 bugs found, all fixed with a failing test first (see below) |
-| 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | todo |
-| 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | todo |
+| 3 | Offline outbox and sync (drain, retries, conflicts, SSE, refresh races) | `repositories/outbox_drainer.dart`, `services/outbox_coordinator.dart`, `sync_scheduler.dart`, `handlers/sse.go` | done 2026-12-09 (with 4): 5 bugs fixed with a failing test first (see below) |
+| 4 | Lists and items (add, check off, undo, inline edit, reorder, claim, photos, reminders) | `screens/lists/`, `repositories/list_repository.dart`, `handlers/list.go` | done 2026-12-09 (with 3) |
 | 5 | Money (expenses, splits, balances, settlements and approval, recurring expenses, FX, receipts) | `screens/money/`, `handlers/finance.go`, `fx.go`, `expense_receipts.go` | done 2026-12-08: 20 bugs found, all fixed with a failing test first (see below) |
 | 6 | Billing and entitlements (Polar, IAP webhooks, premium gates) | `handlers/billing.go`, `polar_webhook.go`, `iap_webhook.go`, `screens/premium/` | done 2026-12-09: 3 bugs fixed (renewals failing after the covered household was deleted, undated Polar redelivery undoing newer state, Play replacement purchase dropping the household); billing on account deletion being built |
 
@@ -151,3 +151,34 @@ Checked and found correct: the iCal parser on DST crossings (Europe, US, custom 
 Open follow-ups (not fixed):
 - `GET /calendar` takes dates, read as UTC midnights; for a viewer far from UTC an event within a few hours of the week's edges is fetched for the neighbouring week only. Needs local bounds from the app.
 - `GET /calendar` has no cap on the range.
+
+## Areas 3 and 4 log: offline sync, lists and items (2026-12-09)
+
+One pass over the outbox, the new list op batches (plans/050) and the list item paths, reading the code
+and the tests; each fix landed after a test that failed (handler tests against Postgres, `flutter test`).
+
+Fixed:
+- A list item edit's answer carried the updated_at from before the write, so the next edit of the same
+  item after the visit's ops went out (app paused, a photo, generating an expense) was refused as
+  "changed by someone else" and landed in the conflict sheet. The SSE echo used to refetch the real
+  stamp; the app now skips its own echoes. The server returns the stamp it wrote.
+- A reorder bumped updated_at on every item it moved, so an edit queued behind it (reorder, fix an
+  amount, leave the list), or made while a housemate reordered, was refused the same way. Moving items
+  no longer counts as an edit.
+- A refresh whose GET was in flight while a create, delete, edit or clear synced dropped the new item,
+  brought back the deleted or cleared one, or put back the old value: what was pending was read only
+  after the answer. It is now also taken before the GET.
+- Items added side by side (scan, recipe, quick add) read the list before their transaction and took
+  one position; the card counted one, and the same new word added twice made two lines. The read is in
+  the write's transaction now.
+- An op backing off after a failure was overtaken by later ops of the same entity (an untick sent
+  before the tick it followed, then overwritten by the tick's retry). The outbox holds them back.
+
+Open follow-ups (not fixed):
+- `refreshItems` prunes against the first page even when it is full (500 items), so a list longer
+  than that loses its tail on the device until it shrinks.
+- The batch's own clear of checked items is not echoed back, so items a housemate checked that this
+  device never heard of stay shown here until the next refresh.
+- A reorder naming an item a housemate deleted is refused (400) and dead-lettered whole.
+- An op on a list a housemate deleted dead-letters as "Failed to save" instead of being dropped.
+- "Keep mine" on a conflict re-queues the edit without an idempotency key.
