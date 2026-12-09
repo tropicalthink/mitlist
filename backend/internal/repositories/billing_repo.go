@@ -90,8 +90,10 @@ func (r *BillingRepository) UpsertSubscription(ctx context.Context, s *models.Bi
 			ends_at = EXCLUDED.ends_at,
 			provider_modified_at = EXCLUDED.provider_modified_at,
 			updated_at = NOW()
+		-- An undated delivery (a Polar object never modified since it was
+		-- created) is older than any dated state, so it only replaces another
+		-- undated one.
 		WHERE billing_subscriptions.provider_modified_at IS NULL
-		   OR EXCLUDED.provider_modified_at IS NULL
 		   OR EXCLUDED.provider_modified_at >= billing_subscriptions.provider_modified_at
 		RETURNING ` + billingSubscriptionColumns
 
@@ -322,7 +324,6 @@ func (r *BillingRepository) UpsertSupporterPurchase(ctx context.Context, p *mode
 			provider_modified_at = EXCLUDED.provider_modified_at,
 			updated_at = NOW()
 		WHERE billing_supporter_purchases.provider_modified_at IS NULL
-		   OR EXCLUDED.provider_modified_at IS NULL
 		   OR EXCLUDED.provider_modified_at >= billing_supporter_purchases.provider_modified_at
 		RETURNING ` + supporterPurchaseColumns
 
