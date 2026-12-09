@@ -33,16 +33,14 @@ void main() {
       );
     });
 
-    test('an unsupported device language reports what the app falls back to',
-        () {
-      // MaterialApp shows the first supported locale when nothing matches;
-      // the server must get that same language, not a guess.
-      final shown = basicLocaleListResolution(
-        const [Locale('it')],
-        const [Locale('de'), Locale('en'), Locale('es')],
-      ).languageCode;
-      expect(shown, 'de');
-      expect(effectiveLanguageCode(null, const [Locale('it')]), 'de');
+    test('an unsupported device language falls back to English', () {
+      // Not to the first shipped translation: gen-l10n sorts those, so an
+      // Italian or Japanese phone was shown German and mailed in German.
+      expect(effectiveLanguageCode(null, const [Locale('it')]), 'en');
+      expect(
+        effectiveLanguageCode(null, const [Locale('ja'), Locale('pl')]),
+        'en',
+      );
     });
   });
 
