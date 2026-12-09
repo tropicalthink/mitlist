@@ -169,4 +169,28 @@ void main() {
     // Dinner is planned already: only the planned row says Dinner.
     expect(find.text(l10n.mealPlanDinner), findsOneWidget);
   });
+
+  // Journey 4: removing a planned meal is one tap, so it can be taken back.
+  testWidgets('a removed meal can be put back', (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.byTooltip(l10n.commonRemove));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(find.text('Thai green curry'), findsNothing);
+    expect(
+      find.text(l10n.mealPlanRemovedSnackbar('Thai green curry')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text(l10n.commonUndo));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(find.text('Thai green curry'), findsOneWidget);
+    expect(find.text(l10n.mealPlanServings(4)), findsOneWidget);
+  });
 }

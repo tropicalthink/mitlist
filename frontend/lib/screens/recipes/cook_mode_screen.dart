@@ -14,6 +14,7 @@ import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -29,12 +30,17 @@ class CookModeScreen extends ConsumerStatefulWidget {
   final List<RecipeIngredient>? ingredients;
   final List<RecipeStep>? steps;
 
+  /// Servings to start from, such as the ones a meal plan set; the recipe's
+  /// own when null.
+  final int? servings;
+
   const CookModeScreen({
     super.key,
     required this.recipeId,
     this.recipe,
     this.ingredients,
     this.steps,
+    this.servings,
   });
 
   @override
@@ -76,7 +82,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _recipe = widget.recipe;
       _ingredients = widget.ingredients!;
       _steps = widget.steps!;
-      _selectedServings = _recipe!.servings.clamp(1, 9999);
+      _selectedServings = (widget.servings ?? _recipe!.servings).clamp(1, 9999);
       _isLoading = false;
       _initStepKeys();
     } else {
@@ -123,7 +129,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
         _recipe = recipe;
         _ingredients = ingredients;
         _steps = steps;
-        _selectedServings = recipe.servings.clamp(1, 9999);
+        _selectedServings = (widget.servings ?? recipe.servings).clamp(1, 9999);
         _isLoading = false;
         _initStepKeys();
       });
@@ -380,8 +386,45 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   // Build
   // ---------------------------------------------------------------------------
 
+  /// Leaving stops running timers, so back and the close button ask first
+  /// while one is running; otherwise they leave at once.
+  Future<void> _confirmLeave() async {
+    final l10n = AppLocalizations.of(context)!;
+    final leave = await showAppDialog<bool>(
+      context: context,
+      title: l10n.cookModeLeaveTitle,
+      body: Text(l10n.cookModeLeaveBody),
+      actions: [
+        AppButton(
+          text: l10n.cookModeKeepCooking,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        AppButton(
+          text: l10n.cookModeLeaveConfirm,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (leave != true || !mounted) return;
+    _ticker?.cancel();
+    _timers.clear();
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _activeTimers.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: _buildPhase(context),
+    );
+  }
+
+  Widget _buildPhase(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) return const _LoadingView();
     if (_hasError || _recipe == null) {
@@ -427,7 +470,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
     // Phase B: finished?
     if (_currentStepIndex >= _steps.length) {
-      return _FinishedView(onExit: () => Navigator.of(context).pop());
+      return _FinishedView(onExit: () => Navigator.of(context).maybePop());
     }
 
     return _CookFlowView(
@@ -962,7 +1005,7 @@ class _GlanceBar extends StatelessWidget {
           IconButton(
             icon: AppIcon(name: 'xMark', color: colorScheme.onSurface),
             tooltip: l10n.cookModeExitTooltip,
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
         ],
       ),

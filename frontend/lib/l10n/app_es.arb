@@ -374,14 +374,6 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreNothingOnYouDesc": "Tu hogar tiene tareas, pero ninguna te ha sido asignada.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "Ver las tareas de todos",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "choreDoneSnackbar": "{choreTitle} hecha",
   "@choreDoneSnackbar": {
     "choreDoneRecently": "Hecho recientemente",
@@ -1800,6 +1792,10 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "¿Dejar de cocinar?",
+  "cookModeLeaveBody": "Tus temporizadores en marcha se detendrán.",
+  "cookModeLeaveConfirm": "Dejar de cocinar",
+  "cookModeKeepCooking": "Seguir cocinando",
   "cookModeTimerDone": "¡Temporizador terminado!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -2875,6 +2871,7 @@
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
   },
+  "mealPlanRemovedSnackbar": "Quitado: {title}",
   "mealPlanCouldNotUpdate": "No se pudo actualizar la comida.",
   "@mealPlanCouldNotUpdate": {
     "description": "Snackbar when updating meal fails"
@@ -6129,6 +6126,11 @@
   "choreBackOnDate": "vuelve el {date}",
   "choreDetailRhythm": "Se repite",
   "choreDoneBackSnackbar": "{choreTitle} hecha — vuelve el {date}",
+  "choreDoneNextSnackbar": "{choreTitle} hecho. Siguiente: {name}, {date}",
+  "choreSkippedSnackbar": "Omitida: {choreTitle}",
+  "choreSkippedNextSnackbar": "Omitida: {choreTitle}. Siguiente: {name}",
+  "choreMovedToTomorrowSnackbar": "{choreTitle} pasa a mañana",
+  "choreUndoneSnackbar": "{choreTitle} vuelve a estar pendiente",
   "choreDoneRecently": "Hechas hace poco",
   "choreLedgerDoneBy": "{who} · {when}",
   "choreLedgerHoursAgo": "hace {count} h",

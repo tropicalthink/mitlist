@@ -298,6 +298,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           nextTurnName: entry.nextAssigneeUserId != null
               ? _memberNames[entry.nextAssigneeUserId]
               : null,
+          nextTurnIsMine: entry.nextAssigneeUserId != null &&
+              entry.nextAssigneeUserId == _myUserId,
         ));
       }
 
@@ -347,7 +349,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     });
   }
 
-  Future<void> _onRefresh() => _loadChores();
+  /// Pull to refresh keeps the rows on screen and asks the server again;
+  /// only a screen with nothing to keep reloads from scratch.
+  Future<void> _onRefresh() async {
+    final gid = _groupId;
+    if (gid == null || _hasError || !_hasHousehold) return _loadChores();
+    unawaited(_loadMemberNames(gid));
+    if (_insideShell) unawaited(_loadFairnessContext(gid));
+    await _refreshQuietly();
+  }
 
   /// True for failures that mean the server was never reached.
   static bool _isOffline(Object e) =>
@@ -506,10 +516,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final nextAssigneeId =
         cached?.nextAssigneeUserId ?? details?.nextAssigneeUserId;
     final supplies = choreForEdit?.supplies ?? chore.supplies;
+    final choreTitle = choreForEdit?.name ?? chore.title;
     await ChoreDetailSheet.show(
       context,
       choreId: id,
-      title: choreForEdit?.name ?? chore.title,
+      title: choreTitle,
       statusLabel: _statusLabel(
           cached?.dueStatus ?? details?.dueStatus, chore.completed),
       // A placeholder assignment (completed before the create synced) has no
@@ -546,17 +557,17 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           ? null
           : (reason) async {
               Navigator.of(context).pop();
-              await _skipChore(id, reason: reason);
+              await _skipChore(id, choreTitle, reason: reason);
             },
       onRescheduleTomorrow: chore.completed
           ? null
           : () async {
               Navigator.of(context).pop();
-              await _rescheduleTomorrow(id);
+              await _rescheduleTomorrow(id, choreTitle);
             },
       onUndo: () async {
         Navigator.of(context).pop();
-        await _undoLastExecution(id);
+        await _undoLastExecution(id, announce: choreTitle);
       },
       // Subtask edits are local + queued, so they work offline; a failure
       // here is a local storage error, not the network.
@@ -597,8 +608,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               Navigator.of(context).pop();
               await _editChore(id, chore: choreForEdit);
             },
-      onDelete: () =>
-          _deleteChore(id, name: choreForEdit?.name ?? chore!.title),
+      onDelete: () => _deleteChore(id, name: choreTitle),
     );
   }
 
@@ -670,12 +680,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         ));
       }
       if (!mounted) return;
-      final isRecurring =
-          chore.frequency != 'none' && chore.frequency != 'adaptive';
-      final backLabel = isRecurring
-          ? l10n.choreDoneBackSnackbar(chore.title,
-              _formatDate(_fallbackDueDate(DateTime.now(), chore.frequency)))
-          : l10n.choreDoneSnackbar(chore.title);
+      // Says where the turn went, so the rotation moving on is confirmed
+      // where the person is looking.
+      final back =
+          _formatDate(_fallbackDueDate(DateTime.now(), chore.frequency));
+      final next = _nextTurnFirstName(chore);
+      final backLabel = !chore.recurs
+          ? l10n.choreDoneSnackbar(chore.title)
+          : next != null
+              ? l10n.choreDoneNextSnackbar(chore.title, next, back)
+              : l10n.choreDoneBackSnackbar(chore.title, back);
       AppToast.undo(
         context,
         message: backLabel,
@@ -710,9 +724,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           byUserId: _myUserId ?? '',
           byLabel: null, // null + byIsMe renders as "You"
           byIsMe: true,
-          nextDueDate: null,
-          nextTurnName: null,
-          nextTurnIsMine: false,
+          // The server rotates the real turn; until it answers, the ledger
+          // shows the turn the queue row already named as next.
+          nextDueDate: chore.recurs
+              ? _fallbackDueDate(DateTime.now(), chore.frequency)
+              : null,
+          nextTurnName: chore.recurs ? chore.nextTurnName : null,
+          nextTurnIsMine: chore.recurs && chore.nextTurnIsMine,
           restoreChore: chore,
         ),
       );
@@ -750,15 +768,32 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
-  Future<void> _skipChore(String id, {String? reason}) async {
+  /// The first name the turn passes to next, or null when it is mine or
+  /// unknown.
+  String? _nextTurnFirstName(_Chore? chore) {
+    if (chore == null || chore.nextTurnIsMine) return null;
+    return _firstName(chore.nextTurnName);
+  }
+
+  Future<void> _skipChore(String id, String title, {String? reason}) async {
     if (_isMutating) return;
     _isMutating = true;
     try {
+      final next = _nextTurnFirstName(
+          _chores.firstWhereOrNull((c) => c.id == id && c.hasAssignee));
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.skipOfflineFirst(
         id,
         reason: reason != null && reason.isNotEmpty ? reason : null,
         groupId: _groupId,
+      );
+      if (!mounted) return;
+      AppToast.undo(
+        context,
+        message: next != null
+            ? _l10n.choreSkippedNextSnackbar(title, next)
+            : _l10n.choreSkippedSnackbar(title),
+        onUndo: () => _undoLastExecution(id),
       );
     } catch (e) {
       if (!mounted) return;
@@ -885,13 +920,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
-  Future<void> _rescheduleTomorrow(String id) async {
+  Future<void> _rescheduleTomorrow(String id, String title) async {
     if (_isMutating) return;
     _isMutating = true;
     try {
       final tomorrow = DateTime.now().add(const Duration(days: 1));
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.rescheduleOfflineFirst(id, tomorrow, groupId: _groupId);
+      if (!mounted) return;
+      AppToast.success(context, _l10n.choreMovedToTomorrowSnackbar(title));
     } catch (e) {
       if (!mounted) return;
       unawaited(Haptics.failure());
@@ -901,12 +938,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
-  Future<void> _undoLastExecution(String id) async {
+  /// Takes back the chore's last completion or skip. [announce] is the
+  /// chore's title when nothing else on screen confirms it (the detail
+  /// sheet's button); a toast's own Undo needs no second toast.
+  Future<void> _undoLastExecution(String id, {String? announce}) async {
     if (_isMutating) return;
     _isMutating = true;
     try {
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.undoOfflineFirst(id, groupId: _groupId);
+      if (announce != null && mounted) {
+        AppToast.success(context, _l10n.choreUndoneSnackbar(announce));
+      }
     } catch (e) {
       if (!mounted) return;
       _showChoreActionError(_l10n.choreFailedUndo);
@@ -1611,6 +1654,10 @@ class _Chore {
   /// Display name of who the turn passes to next, when the rotation is
   /// deterministic — the wheel's "whose turn is coming" read, as a label.
   final String? nextTurnName;
+  final bool nextTurnIsMine;
+
+  /// Comes back after it is done, so finishing it passes a turn on.
+  bool get recurs => frequency != 'none' && frequency != 'adaptive';
 
   _Chore({
     required this.id,
@@ -1628,6 +1675,7 @@ class _Chore {
     this.lastActionLabel,
     this.supplies = const [],
     this.nextTurnName,
+    this.nextTurnIsMine = false,
   });
 
   /// Short label for whose turn it is: "Your turn", "Sam's turn", or null when

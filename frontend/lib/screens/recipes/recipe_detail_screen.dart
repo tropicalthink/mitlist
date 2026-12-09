@@ -41,7 +41,16 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
   /// frame while the full copy loads.
   final Recipe? initial;
 
-  const RecipeDetailScreen({super.key, required this.recipeId, this.initial});
+  /// The servings a meal plan set for this recipe, when opened from it:
+  /// cook mode and "Add to list" start from it instead of the recipe's own.
+  final int? plannedServings;
+
+  const RecipeDetailScreen({
+    super.key,
+    required this.recipeId,
+    this.initial,
+    this.plannedServings,
+  });
 
   @override
   ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
@@ -118,10 +127,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       if (_recipe != null) {
         setState(() => _isLoading = false);
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.recipeDetailCouldNotLoad)),
-        );
+        AppToast.error(
+            context, AppLocalizations.of(context)!.recipeDetailCouldNotLoad);
         return;
       }
       setState(() {
@@ -234,12 +241,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      unawaited(Haptics.failure());
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(friendlyErrorMessage(e, AppLocalizations.of(context)!))),
-      );
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
   }
 
@@ -253,6 +256,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         'recipe': recipe,
         'ingredients': _ingredients,
         'steps': _steps,
+        'servings': widget.plannedServings,
       },
     );
   }
@@ -265,7 +269,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       context,
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      defaultServings: recipe.servings,
+      defaultServings: widget.plannedServings ?? recipe.servings,
     );
   }
 

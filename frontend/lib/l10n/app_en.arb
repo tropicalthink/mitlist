@@ -496,14 +496,6 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreNothingOnYouDesc": "Your household has chores, but none are assigned to you.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "See everyone's chores",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "choreDoneSnackbar": "{choreTitle} done",
   "@choreDoneSnackbar": {
     "description": "Snackbar when a chore is marked done",
@@ -575,6 +567,60 @@
         "type": "String"
       },
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreDoneNextSnackbar": "{choreTitle} done. Next: {name}, {date}",
+  "@choreDoneNextSnackbar": {
+    "description": "Toast: chore done, the turn passed to name, back on date",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSkippedSnackbar": "{choreTitle} skipped",
+  "@choreSkippedSnackbar": {
+    "description": "Toast: chore skipped",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSkippedNextSnackbar": "{choreTitle} skipped. Next: {name}",
+  "@choreSkippedNextSnackbar": {
+    "description": "Toast: chore skipped, the turn passed to name",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreMovedToTomorrowSnackbar": "{choreTitle} moved to tomorrow",
+  "@choreMovedToTomorrowSnackbar": {
+    "description": "Toast: chore rescheduled to tomorrow",
+    "placeholders": {
+      "choreTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "choreUndoneSnackbar": "{choreTitle} is open again",
+  "@choreUndoneSnackbar": {
+    "description": "Toast: the last completion or skip of a chore was undone",
+    "placeholders": {
+      "choreTitle": {
         "type": "String"
       }
     }
@@ -2281,6 +2327,22 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
+  "cookModeLeaveTitle": "Stop cooking?",
+  "@cookModeLeaveTitle": {
+    "description": "Dialog title when leaving cook mode with timers running"
+  },
+  "cookModeLeaveBody": "Your running timers will stop.",
+  "@cookModeLeaveBody": {
+    "description": "Dialog body when leaving cook mode with timers running"
+  },
+  "cookModeLeaveConfirm": "Stop cooking",
+  "@cookModeLeaveConfirm": {
+    "description": "Button: leave cook mode and stop timers"
+  },
+  "cookModeKeepCooking": "Keep cooking",
+  "@cookModeKeepCooking": {
+    "description": "Button: stay in cook mode"
+  },
   "cookModeTimerDone": "Timer done!",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
@@ -3410,6 +3472,15 @@
   "mealPlanCouldNotRemove": "Couldn't remove meal.",
   "@mealPlanCouldNotRemove": {
     "description": "Snackbar when removing meal fails"
+  },
+  "mealPlanRemovedSnackbar": "{title} removed",
+  "@mealPlanRemovedSnackbar": {
+    "description": "Toast: a planned meal was removed, with Undo",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "mealPlanCouldNotUpdate": "Couldn't update meal.",
   "@mealPlanCouldNotUpdate": {
