@@ -108,7 +108,19 @@ class ResponseCacheInterceptor extends Interceptor {
   })  : _store = store,
         _isKnownOffline = isKnownOffline ?? (() => false);
 
+  /// Request extra: answer from the cache alone, never the network. A miss
+  /// fails with a [DioExceptionType.cancel] error. Set implicitly inside
+  /// [savedOnly].
+  static const String savedOnlyExtra = 'savedOnly';
+
   static const Symbol _liveOnlyZoneKey = #mitlistResponseCacheLiveOnly;
+  static const Symbol _savedOnlyZoneKey = #mitlistResponseCacheSavedOnly;
+
+  /// Runs [body] with every request it makes answered from the cache only,
+  /// for a screen that paints what it showed last time while its real
+  /// request is still out. Never use it for anything that persists.
+  static Future<T> savedOnly<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_savedOnlyZoneKey: true});
 
   /// Runs [body] with every request it makes marked [liveOnlyExtra], however
   /// deep in a service the request is built. For refreshes that write the
@@ -160,6 +172,23 @@ class ResponseCacheInterceptor extends Interceptor {
     // error path sees it too.
     if (Zone.current[_liveOnlyZoneKey] == true) {
       options.extra[liveOnlyExtra] = true;
+    }
+    if (Zone.current[_savedOnlyZoneKey] == true) {
+      options.extra[savedOnlyExtra] = true;
+    }
+    if (options.extra[savedOnlyExtra] == true) {
+      final hit =
+          _cacheable(options) ? await _readSafely(cacheKey(options)) : null;
+      if (hit != null) {
+        handler.resolve(_toResponse(options, hit));
+      } else {
+        handler.reject(DioException(
+          requestOptions: options,
+          type: DioExceptionType.cancel,
+          message: 'Nothing saved for this request',
+        ));
+      }
+      return;
     }
     if (!_mayServe(options) || !_isKnownOffline()) {
       handler.next(options);

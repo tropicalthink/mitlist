@@ -15,6 +15,8 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/notification_service.dart';
+import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
@@ -137,6 +139,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
       _ensureLiveUpdates(groups);
       final service = await ref.read(notificationServiceProviderAsync.future);
+      if (!hadContent) unawaited(_paintSaved(service, request));
       // Offline this is the last page the server gave (the response cache);
       // reads and deletes still queued go back on top of it.
       final fetched =
@@ -154,7 +157,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(unreadNotificationCountProvider);
     } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
-      if (hadContent) {
+      if (_items.isNotEmpty) {
         setState(() => _isLoading = false);
         // Offline, the inbox on screen is all there is; a refresh that could
         // not reach the server is not news.
@@ -169,6 +172,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  /// Paints the page saved from the last visit while the fresh one loads,
+  /// unless the fresh one got there first.
+  Future<void> _paintSaved(NotificationService service, int request) async {
+    try {
+      final saved = await _withPendingWrites(
+        await ResponseCacheInterceptor.savedOnly(
+          () => service.listNotifications(limit: _pageLimit, offset: 0),
+        ),
+      );
+      if (!mounted || !_loadGuard.isCurrent(request) || !_isLoading) return;
+      if (saved.isEmpty) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(saved);
+        _hasMore = saved.length == _pageLimit;
+        _isLoading = false;
+      });
+    } catch (_) {
+      // Nothing saved yet: the fresh page is all there is.
     }
   }
 
