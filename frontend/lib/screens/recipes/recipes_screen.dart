@@ -122,6 +122,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String? _groupId;
 
   bool _tabLoadStarted = false;
+  bool _householdChangedWhileHidden = false;
 
   @override
   void initState() {
@@ -547,9 +548,22 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     ref.listen(shellVisitedTabsProvider, (previous, next) {
       _activateTabIfNeeded();
     });
+    // A household switch reloads this tab now only while it is on screen;
+    // a hidden tab (kept alive by the shell with tickers off) reloads when it
+    // is shown again.
+    final visible = TickerMode.of(context);
+    if (visible && _householdChangedWhileHidden) {
+      _householdChangedWhileHidden = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadKitchen();
+      });
+    }
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
-      if (previous != next && _tabLoadStarted) {
+      if (previous == next || !_tabLoadStarted) return;
+      if (visible) {
         _loadKitchen();
+      } else {
+        _householdChangedWhileHidden = true;
       }
     });
     return Scaffold(

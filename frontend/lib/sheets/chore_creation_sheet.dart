@@ -366,10 +366,10 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         return;
       }
 
-      // Queue locally and give an online rejection a short window to reach
-      // the editor. Offline requests remain durable and finish in the outbox.
+      // Queued locally; the sheet closes on the local write. The outbox sends
+      // it, and a rejection shows in the sync status sheet.
       final choreRepo = await ref.read(choreRepositoryProvider.future);
-      final result = await choreRepo.createOfflineFirst(
+      await choreRepo.createOfflineFirst(
         CreateChoreRequest(
           groupId: groupId,
           name: _nameController.text.trim(),
@@ -389,48 +389,13 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           supplies: List.unmodifiable(_supplies),
           category: _category,
         ),
-        syncWindow: const Duration(milliseconds: 1500),
       );
-
-      // Best-effort: name who the chore landed on, so a new chore reads as part
-      // of the household rotation rather than an isolated entry. Never blocks
-      // the success path. Skipped while the create is still queued -- the
-      // server assigns the rotation, so until it has the chore there is no
-      // assignee to name, and asking would stall on a connection we already
-      // know is not answering.
-      String? assignee;
-      if (result.synced) {
-        try {
-          final choreService = await ref.read(choreServiceProviderAsync.future);
-          final details = await choreService.getChoreDetails(result.chore.id);
-          if (details.assignedToMe) {
-            assignee = _l10n.expenseCreationSummaryYou;
-          } else {
-            final assigneeId = details.pendingAssignment?.userId;
-            if (assigneeId != null) {
-              final groupService =
-                  await ref.read(groupServiceProviderAsync.future);
-              final members = await groupService.listMembers(groupId);
-              assignee = members
-                  .firstWhereOrNull((m) => m.userId == assigneeId)
-                  ?.displayName;
-            }
-          }
-        } catch (_) {
-          // Confirmation is a nicety; fall back to the plain message.
-        }
-      }
 
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       // Toast before the pop: the messenger sits above this route, so the
       // confirmation outlives the sheet and lands on the list behind it.
-      AppToast.success(
-        context,
-        assignee == null
-            ? _l10n.choreCreationChoreAdded
-            : _l10n.choreCreationChoreAddedNextUp(assignee),
-      );
+      AppToast.success(context, _l10n.choreCreationChoreAdded);
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;

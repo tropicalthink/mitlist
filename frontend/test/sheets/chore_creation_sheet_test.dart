@@ -56,6 +56,7 @@ void main() {
     addTearDown(groceryDb.close);
     final suggestions = _CapturingSuggestions(groceryDb);
     final chores = _FakeChoreService();
+    final choreRepo = _FakeChoreRepository(chores);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -68,8 +69,7 @@ void main() {
           // The sheet creates through the repository now (offline-first), so
           // that is where the request is captured. The repository→service leg
           // is covered by chore_repository_offline_test.
-          choreRepositoryProvider
-              .overrideWith((ref) async => _FakeChoreRepository(chores)),
+          choreRepositoryProvider.overrideWith((ref) async => choreRepo),
           grocerySeedProvider.overrideWith((ref) async {}),
           grocerySuggestionServiceProvider.overrideWithValue(
             suggestions,
@@ -109,6 +109,9 @@ void main() {
     }
 
     expect(chores.lastCreate?.supplies, ['Dish soap']);
+    expect(choreRepo.lastSyncWindow, Duration.zero,
+        reason: 'the sheet closes on the local write, without waiting for '
+            'the server');
   });
 
   testWidgets('editing sends the full chore back through updateChore',
@@ -214,12 +217,14 @@ class _FakeChoreRepository implements ChoreRepository {
   _FakeChoreRepository(this._chores);
 
   final _FakeChoreService _chores;
+  Duration? lastSyncWindow;
 
   @override
   Future<ChoreCreateResult> createOfflineFirst(
     CreateChoreRequest req, {
     Duration syncWindow = Duration.zero,
   }) async {
+    lastSyncWindow = syncWindow;
     return ChoreCreateResult(
       chore: await _chores.createChore(req),
       synced: true,

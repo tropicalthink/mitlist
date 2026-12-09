@@ -1506,6 +1506,84 @@ void main() {
     expect(find.text('Water the plants'), findsOneWidget);
   });
 
+  testWidgets('a cached chore opens its details before the server answers',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Water the plants',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ])
+      ..detailsGate = Completer<void>().future;
+    final choreRepo = FakeChoreRepository(choreService);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    await tester.tap(find.text('Water the plants'));
+    await _pumpAfter(tester);
+
+    expect(find.text('Chore details'), findsOneWidget);
+  });
+
+  testWidgets('a hidden chores tab does not reload on a household switch',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final other = Group(
+      id: '22222222-2222-2222-2222-222222222222',
+      name: 'Cabin',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final groupService =
+        FakeGroupService(groups: [group, other], groupDetail: group);
+    final choreService = FakeChoreService(chores: []);
+    final choreRepo = FakeChoreRepository(choreService);
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+
+    await _pumpScreen(
+      tester,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: shown,
+        builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+        child: const ChoresScreen(),
+      ),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+    final loads = choreRepo.watchCalls;
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ChoresScreen)));
+
+    shown.value = false;
+    await _pumpAfter(tester);
+    await container.read(currentGroupIdProvider.notifier).set(other.id);
+    await _pumpAfter(tester);
+    expect(choreRepo.watchCalls, loads,
+        reason: 'a hidden tab reloads when it is shown again');
+    expect(find.text('No chores yet'), findsOneWidget,
+        reason: 'what the hidden tab shows is left alone');
+  });
+
   testWidgets('chores screen shows empty state when no chores exist',
       (tester) async {
     await _setLargeSurface(tester);
@@ -2384,6 +2462,9 @@ class FakeChoreService implements ChoreService {
   final List<Chore> _chores;
   final bool shouldThrow;
   final bool assignedToMe;
+
+  /// When set, [getChoreDetails] waits for it, as on a slow network.
+  Future<void>? detailsGate;
   CreateChoreRequest? lastCreateRequest;
   final List<String> completedIds = [];
 
@@ -2434,6 +2515,12 @@ class FakeChoreService implements ChoreService {
   @override
   Future<Chore> getChore(String id) async {
     return _chores.firstWhere((c) => c.id == id);
+  }
+
+  @override
+  Future<ChoreDetails> getChoreDetails(String id, {int dueSoonDays = 7}) async {
+    await detailsGate;
+    throw Exception('details unavailable');
   }
 
   @override
@@ -2951,6 +3038,9 @@ class FakePinwallService implements PinwallService {
 class FakeChoreRepository implements ChoreRepository {
   final ChoreService _service;
   final bool assignedToMe;
+
+  /// How many times a screen subscribed to the chore list.
+  int watchCalls = 0;
   final StreamController<List<CurrentChore>> _controller;
 
   FakeChoreRepository(this._service, {this.assignedToMe = true})
@@ -2966,6 +3056,7 @@ class FakeChoreRepository implements ChoreRepository {
 
   @override
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
+    watchCalls++;
     final chores = await _service.listChores(groupId);
     yield _toCurrent(chores);
     yield* _controller.stream;

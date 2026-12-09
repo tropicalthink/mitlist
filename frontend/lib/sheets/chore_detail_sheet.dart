@@ -15,6 +15,22 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/chip.dart';
 
+/// The figures only the server knows about a chore: how often it was done,
+/// when and by whom.
+class ChoreDetailStats {
+  const ChoreDetailStats({
+    this.trackedCount,
+    this.lastTrackedAt,
+    this.lastDoneByLabel,
+    this.averageFrequencyHours,
+  });
+
+  final int? trackedCount;
+  final DateTime? lastTrackedAt;
+  final String? lastDoneByLabel;
+  final double? averageFrequencyHours;
+}
+
 class ChoreDetailSheet extends StatefulWidget {
   const ChoreDetailSheet({
     super.key,
@@ -31,6 +47,8 @@ class ChoreDetailSheet extends StatefulWidget {
     this.lastDoneByLabel,
     this.averageFrequencyHours,
     this.subtasks = const [],
+    this.statsLater,
+    this.subtasksLater,
     this.supplies = const [],
     this.onMarkDone,
     this.onSkip,
@@ -66,6 +84,14 @@ class ChoreDetailSheet extends StatefulWidget {
   final String? lastDoneByLabel;
   final double? averageFrequencyHours;
   final List<ChoreSubtask> subtasks;
+
+  /// Server figures that arrive after the sheet opened from the cache; they
+  /// replace the ones given directly.
+  final Future<ChoreDetailStats?>? statsLater;
+
+  /// The server's subtasks, arriving after the sheet opened with the cached
+  /// ones. Ignored once the person has changed a subtask here.
+  final Future<List<ChoreSubtask>?>? subtasksLater;
   final List<String> supplies;
   final VoidCallback? onMarkDone;
   final ValueChanged<String?>? onSkip;
@@ -94,6 +120,8 @@ class ChoreDetailSheet extends StatefulWidget {
     String? lastDoneByLabel,
     double? averageFrequencyHours,
     List<ChoreSubtask> subtasks = const [],
+    Future<ChoreDetailStats?>? statsLater,
+    Future<List<ChoreSubtask>?>? subtasksLater,
     List<String> supplies = const [],
     VoidCallback? onMarkDone,
     ValueChanged<String?>? onSkip,
@@ -125,6 +153,8 @@ class ChoreDetailSheet extends StatefulWidget {
         lastDoneByLabel: lastDoneByLabel,
         averageFrequencyHours: averageFrequencyHours,
         subtasks: subtasks,
+        statsLater: statsLater,
+        subtasksLater: subtasksLater,
         supplies: supplies,
         onMarkDone: onMarkDone,
         onSkip: onSkip,
@@ -151,11 +181,28 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   bool _showAddSubtask = false;
   bool _isDeleting = false;
   bool _isSavingSubtask = false;
+  bool _subtasksEdited = false;
+  ChoreDetailStats? _lateStats;
+
+  int? get _trackedCount => _lateStats?.trackedCount ?? widget.trackedCount;
+  DateTime? get _lastTrackedAt =>
+      _lateStats?.lastTrackedAt ?? widget.lastTrackedAt;
+  String? get _lastDoneByLabel =>
+      _lateStats?.lastDoneByLabel ?? widget.lastDoneByLabel;
+  double? get _averageFrequencyHours =>
+      _lateStats?.averageFrequencyHours ?? widget.averageFrequencyHours;
 
   @override
   void initState() {
     super.initState();
     _subtasks = List.from(widget.subtasks);
+    widget.statsLater?.then((stats) {
+      if (mounted && stats != null) setState(() => _lateStats = stats);
+    }, onError: (Object _) {});
+    widget.subtasksLater?.then((subtasks) {
+      if (!mounted || subtasks == null || _subtasksEdited) return;
+      setState(() => _subtasks = List.from(subtasks));
+    }, onError: (Object _) {});
   }
 
   @override
@@ -208,6 +255,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleToggleSubtask(String subtaskId) {
+    _subtasksEdited = true;
     bool newCompleted = false;
     setState(() {
       final idx = _subtasks.indexWhere((s) => s.id == subtaskId);
@@ -222,6 +270,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleAddSubtask() async {
+    _subtasksEdited = true;
     if (!_showAddSubtask) {
       setState(() => _showAddSubtask = true);
       return;
@@ -251,6 +300,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleDeleteSubtask(String subtaskId) {
+    _subtasksEdited = true;
     setState(() {
       _subtasks.removeWhere((s) => s.id == subtaskId);
     });
@@ -312,31 +362,29 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
                 label: l10n.choreDetailDue,
                 value: DateFormat.yMMMd().format(widget.dueDate),
               ),
-              if (widget.trackedCount != null) ...[
+              if (_trackedCount != null) ...[
                 const AppDivider(),
                 _DetailRow(
                     label: l10n.choreDetailTracked,
-                    value: widget.trackedCount.toString()),
+                    value: _trackedCount.toString()),
               ],
-              if (widget.lastTrackedAt != null) ...[
+              if (_lastTrackedAt != null) ...[
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailLastDone,
-                  value: DateFormat.yMMMd().format(widget.lastTrackedAt!),
+                  value: DateFormat.yMMMd().format(_lastTrackedAt!),
                 ),
               ],
-              if (widget.lastDoneByLabel != null &&
-                  widget.lastDoneByLabel!.isNotEmpty) ...[
+              if (_lastDoneByLabel != null && _lastDoneByLabel!.isNotEmpty) ...[
                 const AppDivider(),
                 _DetailRow(
-                    label: l10n.choreDetailLastBy,
-                    value: widget.lastDoneByLabel!),
+                    label: l10n.choreDetailLastBy, value: _lastDoneByLabel!),
               ],
-              if (widget.averageFrequencyHours != null) ...[
+              if (_averageFrequencyHours != null) ...[
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailAverage,
-                  value: _formatAverageFrequency(widget.averageFrequencyHours!),
+                  value: _formatAverageFrequency(_averageFrequencyHours!),
                 ),
               ],
             ],

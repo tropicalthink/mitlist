@@ -97,6 +97,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// The rows last applied, kept to relabel them when member names arrive.
   List<CurrentChore> _current = const [];
+  bool _householdChangedWhileHidden = false;
   List<ChoreLoadEntry> _load = const [];
   String? _myUserId;
 
@@ -447,20 +448,51 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final cached = gid == null ? null : await repo.getCachedChore(gid, id);
     // The cache already swapped in the server id if the create has synced.
     final serverId = cached?.chore.id ?? id;
-    ChoreDetails? details;
-    if (!serverId.startsWith('local-')) {
+    Future<ChoreDetails?> fetchDetails() async {
+      if (serverId.startsWith('local-')) return null;
       try {
         final service = await ref.read(choreServiceProviderAsync.future);
-        details = await service.getChoreDetails(serverId);
+        return await service.getChoreDetails(serverId);
       } catch (_) {
         // Keep the sheet available offline or when an older API does not
         // expose details yet.
+        return null;
       }
     }
+
+    Future<List<ChoreSubtask>?> fetchSubtasks() async {
+      try {
+        return await repo.loadSubtasks(id);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    ChoreDetails? details;
     List<ChoreSubtask> subtasks = const [];
-    try {
-      subtasks = await repo.loadSubtasks(id);
-    } catch (_) {}
+    Future<ChoreDetailStats?>? statsLater;
+    Future<List<ChoreSubtask>?>? subtasksLater;
+    if (cached != null) {
+      // Everything the sheet leads with is cached: open it now and let the
+      // server's stats and subtasks fill in.
+      try {
+        subtasks = await repo.getCachedSubtasks(id);
+      } catch (_) {}
+      statsLater = fetchDetails().then((d) => d == null
+          ? null
+          : ChoreDetailStats(
+              trackedCount: d.stats.trackedCount,
+              lastTrackedAt: d.stats.lastTrackedAt,
+              lastDoneByLabel: d.stats.lastDoneByUserId != null
+                  ? _shortUserLabel(d.stats.lastDoneByUserId!)
+                  : null,
+              averageFrequencyHours: d.stats.averageFrequencyHours,
+            ));
+      subtasksLater = fetchSubtasks();
+    } else {
+      details = await fetchDetails();
+      subtasks = await fetchSubtasks() ?? const [];
+    }
     if (!mounted) return;
     unawaited(Haptics.light());
     // Editing needs the full chore to prefill the sheet; the cache has it even
@@ -497,6 +529,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           : null,
       averageFrequencyHours: details?.stats.averageFrequencyHours,
       subtasks: subtasks,
+      statsLater: statsLater,
+      subtasksLater: subtasksLater,
       supplies: supplies,
       onMarkDone: chore.completed
           ? null
@@ -1010,9 +1044,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     ref.listen(shellVisitedTabsProvider, (previous, next) {
       _activateTabIfNeeded();
     });
+    // A household switch reloads this tab now only while it is the one on
+    // screen; a hidden tab (the shell keeps it alive with tickers off)
+    // reloads when it is shown again.
+    final visible = TickerMode.of(context);
+    if (visible && _householdChangedWhileHidden) {
+      _householdChangedWhileHidden = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadChores();
+      });
+    }
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
-      if (previous != next) {
+      if (previous == next) return;
+      if (visible) {
         _loadChores();
+      } else {
+        _householdChangedWhileHidden = true;
       }
     });
 
