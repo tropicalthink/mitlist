@@ -12,6 +12,7 @@ import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
 
@@ -43,6 +44,11 @@ class ChoreRepository {
   SseService? _sseService;
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
+
+  /// Chore events carry only ids, so each one means a refetch of the current
+  /// chores. A burst of them (a housemate ticking off a few) costs one fetch.
+  late final _sseRefreshes =
+      CoalescedRefresh<String>((groupId) => refreshCurrentChores(groupId));
 
   /// Chore ops, all drained in one createdAt-ordered pass and replayed in the
   /// same order over every server snapshot (see [_withPendingOps]).
@@ -1152,6 +1158,7 @@ class ChoreRepository {
   void attachSse(SseService sseService, String groupId) {
     if (_sseService == sseService && _sseGroupId == groupId) return;
     _sseSub?.cancel();
+    _sseRefreshes.cancel();
     _sseService = sseService;
     _sseGroupId = groupId;
     // SSE connection is shared with ListRepository; connect is idempotent.
@@ -1164,15 +1171,20 @@ class ChoreRepository {
     _sseSub = null;
     _sseService = null;
     _sseGroupId = null;
+    _sseRefreshes.cancel();
   }
 
-  Future<void> _handleSseEvent(SseEvent event) async {
+  void _handleSseEvent(SseEvent event) {
     if (_sseGroupId == null || event.groupId != _sseGroupId) return;
     switch (event.type) {
+      case 'chore:created':
+      case 'chore:updated':
+      case 'chore:deleted':
+      case 'chore:rotated':
       case 'chore:completed':
       case 'chore:skipped':
       case 'chore:rescheduled':
-        await refreshCurrentChores(_sseGroupId!);
+        _sseRefreshes.schedule(event.groupId);
     }
   }
 

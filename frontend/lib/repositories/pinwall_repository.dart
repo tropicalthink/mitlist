@@ -9,6 +9,7 @@ import '../services/pinwall_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
@@ -24,6 +25,11 @@ class PinwallRepository {
   SseService? _sseService;
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
+
+  /// Post events carry only an id, so each one means a refetch of the board.
+  /// A burst of them (a housemate dragging notes around) costs one fetch.
+  late final _sseRefreshes =
+      CoalescedRefresh<String>((groupId) => refreshPosts(groupId));
 
   PinwallRepository({
     required AppDatabase db,
@@ -42,6 +48,7 @@ class PinwallRepository {
   void attachSse(SseService sseService, String groupId) {
     if (_sseService == sseService && _sseGroupId == groupId) return;
     _sseSub?.cancel();
+    _sseRefreshes.cancel();
     _sseService = sseService;
     _sseGroupId = groupId;
     sseService.connect(groupId);
@@ -54,6 +61,7 @@ class PinwallRepository {
     _sseSub = null;
     _sseService = null;
     _sseGroupId = null;
+    _sseRefreshes.cancel();
   }
 
   Future<void> _handleSseEvent(SseEvent event) async {
@@ -64,7 +72,7 @@ class PinwallRepository {
       case 'pinwall:post_updated':
         // The event body is untrusted, so refetch the canonical list — this
         // also carries the new positions so open boards reconcile a move.
-        await refreshPosts(event.groupId).catchError((_) {});
+        _sseRefreshes.schedule(event.groupId);
       case 'pinwall:post_deleted':
         final id = event.payload['post_id'] as String?;
         if (id != null) {
