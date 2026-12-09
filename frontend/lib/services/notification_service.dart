@@ -56,8 +56,13 @@ class NotificationService {
     await _dio.patch('/notifications/$id/read');
   }
 
-  Future<void> markAllAsRead() async {
-    await _dio.patch('/notifications/read-all');
+  /// Marks the inbox read. [before] is when the person asked: the request
+  /// may be sent much later, and what arrived since stays unread.
+  Future<void> markAllAsRead({DateTime? before}) async {
+    await _dio.patch(
+      '/notifications/read-all',
+      data: before == null ? null : {'before': before.toUtc().toIso8601String()},
+    );
   }
 
   Future<void> deleteNotification(String id) async {

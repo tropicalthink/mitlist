@@ -61,7 +61,7 @@ class _CountingNotificationService implements NotificationService {
   Future<int> countUnreadNotifications() async => 0;
 
   @override
-  Future<void> markAllAsRead() async {}
+  Future<void> markAllAsRead({DateTime? before}) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(

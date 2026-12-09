@@ -450,7 +450,9 @@ class AccountRepository {
             await _db.deleteOutboxOp(op.id);
           },
           markAllNotificationsReadOp: (op, payload) async {
-            await notifications.markAllAsRead();
+            await notifications.markAllAsRead(
+              before: DateTime.tryParse(payload['before'] as String? ?? ''),
+            );
             await _db.deleteOutboxOp(op.id);
           },
           deleteNotificationOp: (op, payload) async {
