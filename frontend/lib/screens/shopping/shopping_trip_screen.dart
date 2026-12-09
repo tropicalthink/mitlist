@@ -15,7 +15,8 @@ import '../../providers/list_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../repositories/list_repository.dart';
 import '../../repositories/outbox_error_classifier.dart';
-import '../../storage/app_database.dart' show AppDatabase, kGlobalGroupId;
+import '../../storage/app_database.dart'
+    show StoreAislesTableData, kGlobalGroupId;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/animations.dart';
 import '../../theme/shadows.dart';
@@ -51,6 +52,11 @@ class _AisleGroup {
   final List<ListItem> items;
   _AisleGroup(this.aisle, this.sortOrder, this.items);
 }
+
+/// Canonical ids the trip resolved from the words of unlinked items, by
+/// household and words, for the session.
+final _tripCanonicalByWordsProvider =
+    Provider<Map<String, String?>>((ref) => {});
 
 class ShoppingTripScreen extends ConsumerStatefulWidget {
   const ShoppingTripScreen({super.key});
@@ -256,6 +262,14 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (open.isNotEmpty) itemsByList[list.id] = open;
     }
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
+    // With a store chosen, the items paint in their aisles, not under "Other"
+    // and then again in their aisles. Grocery data still being installed (the
+    // first open after an update) does not hold the trip back: it sorts once
+    // that is done.
+    final aisleRequest = _aisleGuard.begin();
+    final groceryReady = ref.read(grocerySeedProvider).hasValue;
+    final aisles = groceryReady ? await _aislesFor(itemsByList) : null;
+    if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
 
     final shownIds = {
       for (final items in itemsByList.values)
@@ -278,103 +292,146 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       _checkedItemIds.removeWhere(
         (id) => !shownIds.contains(id) || uncheckedIds.contains(id),
       );
+      if (aisles != null && _aisleGuard.isCurrent(aisleRequest)) {
+        _aisleByItemId = aisles;
+      }
       _hasHousehold = true;
       _isLoading = false;
       _error = null;
     });
-    unawaited(_recomputeAisles());
+    final wordsToResolve = itemsByList.values.any((items) => items.any((i) =>
+        i.canonicalItemId == null &&
+        !_canonicalByWords.containsKey(_wordsKey(i.name))));
+    if (!groceryReady || wordsToResolve) unawaited(_recomputeAisles());
     _syncLiveActivity();
     return lists.isNotEmpty;
   }
 
+  /// Canonical ids resolved from the words of unlinked items, kept for the
+  /// session so a refresh, a change of store or the next trip does not
+  /// resolve the same words again.
+  Map<String, String?> get _canonicalByWords =>
+      ref.read(_tripCanonicalByWordsProvider);
+
+  String _wordsKey(String name) =>
+      '${_groupId ?? ''}|${name.trim().toLowerCase()}';
+
+  /// Re-sorts the trip after the store changes, or once the words of
+  /// unlinked items are resolved.
+  Future<void> _recomputeAisles() async {
+    await _resolveWords(_itemsByList);
+    if (!mounted) return;
+    final request = _aisleGuard.begin();
+    final result = await _aislesFor(_itemsByList);
+    if (result == null || !mounted || !_aisleGuard.isCurrent(request)) return;
+    if (result.isEmpty && _aisleByItemId.isEmpty) return;
+    setState(() => _aisleByItemId = result);
+  }
+
+  /// Resolves the words of items with no canonical link, for [_aislesFor]:
+  /// free-entered items sort by what they were typed as.
+  Future<void> _resolveWords(Map<String, List<ListItem>> itemsByList) async {
+    final groupId = _groupId;
+    if (groupId == null || ref.read(selectedStoreIdProvider) == null) return;
+    final items = [for (final items in itemsByList.values) ...items];
+    final unresolved = [
+      for (final item in items)
+        if (item.canonicalItemId == null &&
+            !_canonicalByWords.containsKey(_wordsKey(item.name)))
+          item,
+    ];
+    if (unresolved.isEmpty) return;
+    await ref.read(grocerySeedProvider.future);
+    if (!mounted) return;
+    final resolver = ref.read(canonicalResolverServiceProvider);
+    final ctx = await resolver.prepareContext(groupId, listContext: [
+      for (final item in items)
+        if (item.canonicalItemId != null) item.canonicalItemId!,
+    ]);
+    for (final item in unresolved) {
+      final key = _wordsKey(item.name);
+      if (_canonicalByWords.containsKey(key)) continue;
+      _canonicalByWords[key] =
+          (await resolver.resolve(item.name, groupId, context: ctx))
+              .canonicalItemId;
+    }
+  }
+
   /// Resolves each open item to an aisle for the selected store so the trip can
   /// be walked in shopping-path order. Runs off the canonical graph + global
-  /// store layout; items that don't resolve fall into an "Other" bucket.
-  Future<void> _recomputeAisles() async {
-    final request = _aisleGuard.begin();
+  /// store layout; items that don't resolve fall into an "Other" bucket, and
+  /// so does an item with no link until [_resolveWords] has read its words:
+  /// that runs the on-device classifier, too slow to hold a paint for.
+  /// Empty with no store chosen; null once the screen has gone.
+  Future<Map<String, _ItemAisle>?> _aislesFor(
+    Map<String, List<ListItem>> itemsByList,
+  ) async {
     final storeId = ref.read(selectedStoreIdProvider);
     final groupId = _groupId;
-    if (storeId == null || groupId == null) {
-      if (mounted &&
-          _aisleGuard.isCurrent(request) &&
-          _aisleByItemId.isNotEmpty) {
-        setState(() => _aisleByItemId = {});
-      }
-      return;
-    }
+    if (storeId == null || groupId == null) return const {};
 
     await ref.read(grocerySeedProvider.future);
-    if (!mounted || !_aisleGuard.isCurrent(request)) return;
+    if (!mounted) return null;
     final db = ref.read(appDatabaseProvider);
-    final resolver = ref.read(canonicalResolverServiceProvider);
-    final linkedIds = [
-      for (final items in _itemsByList.values)
-        for (final item in items)
-          if (item.canonicalItemId != null) item.canonicalItemId!,
+    // The store's whole layout in two reads, the household's own aisles first
+    // so they win over the shipped ones, instead of a read per item.
+    final layout = [
+      ...await db.getStoreAisles(groupId: groupId, storeId: storeId),
+      ...await db.getStoreAisles(groupId: kGlobalGroupId, storeId: storeId),
     ];
-    final ctx = await resolver.prepareContext(groupId, listContext: linkedIds);
-    final result = <String, _ItemAisle>{};
-    final categoryAisles = await _categoryAislesFor(db, storeId);
-    final pending = <String, String>{};
+    final rowByCanonicalId = <String, StoreAislesTableData>{};
+    for (final row in layout) {
+      rowByCanonicalId.putIfAbsent(row.canonicalItemId, () => row);
+    }
 
-    for (final items in _itemsByList.values) {
-      for (final item in items) {
-        // Prefer the canonical link stored on the item (set when added from a
-        // suggestion — e.g. "Pringles" → potato_chips) so a preserved brand
-        // name still sorts into the right aisle. Fall back to resolving the
-        // typed text for free-entered items with no link.
-        final canonicalId = item.canonicalItemId ??
-            (await resolver.resolve(item.name, groupId, context: ctx))
-                .canonicalItemId;
-        if (canonicalId == null) continue;
-        final row = await db.getStoreAisle(
-          groupId: groupId,
-          storeId: storeId,
-          canonicalItemId: canonicalId,
-        );
-        if (row != null && row.aisle.isNotEmpty) {
-          result[item.id] = _ItemAisle(row.aisle, row.sortOrder);
-        } else {
-          pending[item.id] = canonicalId;
-        }
+    final items = [for (final items in itemsByList.values) ...items];
+    // Prefer the canonical link stored on the item (set when added from a
+    // suggestion — e.g. "Pringles" → potato_chips) so a preserved brand
+    // name still sorts into the right aisle; else the words it was typed
+    // with, as resolved before.
+    final result = <String, _ItemAisle>{};
+    final pending = <String, String>{};
+    for (final item in items) {
+      final canonicalId =
+          item.canonicalItemId ?? _canonicalByWords[_wordsKey(item.name)];
+      if (canonicalId == null) continue;
+      final row = rowByCanonicalId[canonicalId];
+      if (row != null && row.aisle.isNotEmpty) {
+        result[item.id] = _ItemAisle(row.aisle, row.sortOrder);
+      } else {
+        pending[item.id] = canonicalId;
       }
     }
 
     // Shipped layouts list only a few hundred items per store. Anything not
     // listed walks with its category: it joins the aisle where most of that
     // category's listed items are, instead of piling up under "Other".
-    if (pending.isNotEmpty && categoryAisles.isNotEmpty) {
-      final items = await db.getCanonicalItemsByIds(pending.values.toSet());
-      final categoryById = {for (final item in items) item.id: item.category};
+    if (pending.isNotEmpty && layout.isNotEmpty) {
+      final categoryById = {
+        for (final item in await db.getCanonicalItemsByIds({
+          for (final row in layout) row.canonicalItemId,
+          ...pending.values,
+        }))
+          item.id: item.category,
+      };
+      final categoryAisles = _categoryAisles(layout, categoryById);
       for (final entry in pending.entries) {
         final aisle = categoryAisles[categoryById[entry.value]];
         if (aisle != null) result[entry.key] = aisle;
       }
     }
-
-    if (!mounted || !_aisleGuard.isCurrent(request)) return;
-    setState(() => _aisleByItemId = result);
+    return result;
   }
 
   /// For each category, the aisle holding most of its items in this store's
   /// layout (household overrides included), at that aisle's first position.
-  Future<Map<String, _ItemAisle>> _categoryAislesFor(
-    AppDatabase db,
-    String storeId,
-  ) async {
-    final groupId = _groupId;
-    final rows = [
-      if (groupId != null)
-        ...await db.getStoreAisles(groupId: groupId, storeId: storeId),
-      ...await db.getStoreAisles(groupId: kGlobalGroupId, storeId: storeId),
-    ];
-    if (rows.isEmpty) return const {};
-    final items =
-        await db.getCanonicalItemsByIds(rows.map((r) => r.canonicalItemId));
-    final categoryById = {for (final item in items) item.id: item.category};
+  static Map<String, _ItemAisle> _categoryAisles(
+    List<StoreAislesTableData> layout,
+    Map<String, String> categoryById,
+  ) {
     final votes = <String, Map<String, int>>{};
     final firstSort = <String, int>{};
-    for (final row in rows) {
+    for (final row in layout) {
       final category = categoryById[row.canonicalItemId];
       if (category == null || category.isEmpty || row.aisle.isEmpty) continue;
       final counts = votes.putIfAbsent(category, () => {});
