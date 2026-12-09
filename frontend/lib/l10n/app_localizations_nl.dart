@@ -6730,6 +6730,39 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tourFinishEmail => 'Doorgaan met e-mail';
 
   @override
+  String get tourSampleYou => 'Jij';
+
+  @override
+  String get tourSampleListName => 'Weekendboodschappen';
+
+  @override
+  String get tourSampleItemOatMilk => 'Havermelk';
+
+  @override
+  String get tourSampleItemBananas => 'Bananen';
+
+  @override
+  String get tourSampleItemCoffeeBeans => 'Koffiebonen';
+
+  @override
+  String get tourSampleItemDishSoap => 'Afwasmiddel';
+
+  @override
+  String get tourSampleItemRice => 'Rijst';
+
+  @override
+  String get tourSampleItemToiletPaper => 'Wc-papier';
+
+  @override
+  String get tourSampleChoreBins => 'Vuilnis buitenzetten';
+
+  @override
+  String get tourSampleChoreBathroom => 'Badkamer schoonmaken';
+
+  @override
+  String get tourSampleChorePlants => 'Planten water geven';
+
+  @override
   String get supporterTitle => 'Supporterspakket';
 
   @override

@@ -6763,6 +6763,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tourFinishEmail => 'Mit E-Mail fortfahren';
 
   @override
+  String get tourSampleYou => 'Du';
+
+  @override
+  String get tourSampleListName => 'Wochenendeinkauf';
+
+  @override
+  String get tourSampleItemOatMilk => 'Hafermilch';
+
+  @override
+  String get tourSampleItemBananas => 'Bananen';
+
+  @override
+  String get tourSampleItemCoffeeBeans => 'Kaffeebohnen';
+
+  @override
+  String get tourSampleItemDishSoap => 'Spülmittel';
+
+  @override
+  String get tourSampleItemRice => 'Reis';
+
+  @override
+  String get tourSampleItemToiletPaper => 'Toilettenpapier';
+
+  @override
+  String get tourSampleChoreBins => 'Müll rausbringen';
+
+  @override
+  String get tourSampleChoreBathroom => 'Bad putzen';
+
+  @override
+  String get tourSampleChorePlants => 'Pflanzen gießen';
+
+  @override
   String get supporterTitle => 'Unterstützer-Paket';
 
   @override

@@ -6665,6 +6665,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tourFinishEmail => 'Continue with email';
 
   @override
+  String get tourSampleYou => 'You';
+
+  @override
+  String get tourSampleListName => 'Weekend groceries';
+
+  @override
+  String get tourSampleItemOatMilk => 'Oat milk';
+
+  @override
+  String get tourSampleItemBananas => 'Bananas';
+
+  @override
+  String get tourSampleItemCoffeeBeans => 'Coffee beans';
+
+  @override
+  String get tourSampleItemDishSoap => 'Dish soap';
+
+  @override
+  String get tourSampleItemRice => 'Rice';
+
+  @override
+  String get tourSampleItemToiletPaper => 'Toilet paper';
+
+  @override
+  String get tourSampleChoreBins => 'Take out bins';
+
+  @override
+  String get tourSampleChoreBathroom => 'Clean bathroom';
+
+  @override
+  String get tourSampleChorePlants => 'Water plants';
+
+  @override
   String get supporterTitle => 'Supporter pack';
 
   @override

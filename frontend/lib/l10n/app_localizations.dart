@@ -11373,6 +11373,72 @@ abstract class AppLocalizations {
   /// **'Continue with email'**
   String get tourFinishEmail;
 
+  /// The reader, as a member of the tour sample household
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get tourSampleYou;
+
+  /// Name of the tour sample shopping list
+  ///
+  /// In en, this message translates to:
+  /// **'Weekend groceries'**
+  String get tourSampleListName;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Oat milk'**
+  String get tourSampleItemOatMilk;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Bananas'**
+  String get tourSampleItemBananas;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee beans'**
+  String get tourSampleItemCoffeeBeans;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Dish soap'**
+  String get tourSampleItemDishSoap;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Rice'**
+  String get tourSampleItemRice;
+
+  /// Tour sample list item
+  ///
+  /// In en, this message translates to:
+  /// **'Toilet paper'**
+  String get tourSampleItemToiletPaper;
+
+  /// Tour sample chore
+  ///
+  /// In en, this message translates to:
+  /// **'Take out bins'**
+  String get tourSampleChoreBins;
+
+  /// Tour sample chore
+  ///
+  /// In en, this message translates to:
+  /// **'Clean bathroom'**
+  String get tourSampleChoreBathroom;
+
+  /// Tour sample chore
+  ///
+  /// In en, this message translates to:
+  /// **'Water plants'**
+  String get tourSampleChorePlants;
+
   /// Sheet title for the one-time supporter purchase
   ///
   /// In en, this message translates to:

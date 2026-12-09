@@ -8935,6 +8935,50 @@
   "@tourFinishEmail": {
     "description": "Email sign-up button on the last tour page"
   },
+  "tourSampleYou": "You",
+  "@tourSampleYou": {
+    "description": "The reader, as a member of the tour sample household"
+  },
+  "tourSampleListName": "Weekend groceries",
+  "@tourSampleListName": {
+    "description": "Name of the tour sample shopping list"
+  },
+  "tourSampleItemOatMilk": "Oat milk",
+  "@tourSampleItemOatMilk": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleItemBananas": "Bananas",
+  "@tourSampleItemBananas": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleItemCoffeeBeans": "Coffee beans",
+  "@tourSampleItemCoffeeBeans": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleItemDishSoap": "Dish soap",
+  "@tourSampleItemDishSoap": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleItemRice": "Rice",
+  "@tourSampleItemRice": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleItemToiletPaper": "Toilet paper",
+  "@tourSampleItemToiletPaper": {
+    "description": "Tour sample list item"
+  },
+  "tourSampleChoreBins": "Take out bins",
+  "@tourSampleChoreBins": {
+    "description": "Tour sample chore"
+  },
+  "tourSampleChoreBathroom": "Clean bathroom",
+  "@tourSampleChoreBathroom": {
+    "description": "Tour sample chore"
+  },
+  "tourSampleChorePlants": "Water plants",
+  "@tourSampleChorePlants": {
+    "description": "Tour sample chore"
+  },
   "supporterTitle": "Supporter pack",
   "@supporterTitle": {
     "description": "Sheet title for the one-time supporter purchase"
