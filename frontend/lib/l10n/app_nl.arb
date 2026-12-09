@@ -6755,5 +6755,17 @@
   "scanReviewAddItems": "{count, plural, =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
   "scanReviewAddItemsToList": "{count, plural, =1{1 artikel aan een lijst toevoegen} other{{count} artikelen aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
-  "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit."
+  "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
+  "choreNothingOnYouDesc": "Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "Bekijk ieders klusjes",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  },
+  "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
+  "pinwallDeleteNote": "Notitie verwijderen",
+  "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
+  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}"
 }

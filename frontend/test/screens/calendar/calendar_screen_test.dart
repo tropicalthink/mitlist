@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/calendar_models.dart';
@@ -449,5 +450,111 @@ void main() {
     await selectDay(tester, d);
     expect(variantOf(d), AppCardVariant.filled);
     expect(variantOf(t), AppCardVariant.outlined);
+  });
+
+  testWidgets('a pinwall reminder opens the board on its note', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final reminder = CalendarEvent(
+      id: 'pinwall_p1',
+      type: CalendarEventType.pinwallReminder,
+      title: 'Call the landlord',
+      date: DateTime.now(),
+      groupId: groupId,
+      pinwallReminder: const CalendarPinwallReminder(
+        postId: 'p1',
+        userId: 'me',
+        content: 'Call the landlord',
+        sent: false,
+      ),
+    );
+    final router = GoRouter(
+      initialLocation: '/calendar',
+      routes: [
+        GoRoute(path: '/calendar', builder: (_, __) => const CalendarScreen()),
+        GoRoute(
+          path: '/home',
+          name: 'home',
+          builder: (_, __) => const Text('home'),
+          routes: [
+            GoRoute(
+              path: 'pinwall',
+              name: 'pinwallBoard',
+              builder: (_, state) =>
+                  Text('board ${state.uri.queryParameters['note']}'),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [group()]),
+          calendarEventsProvider.overrideWith((ref, range) async => [reminder]),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+          boardMembersProvider.overrideWith((ref, id) async => const []),
+          currentUserIdProvider.overrideWith((ref) async => 'me'),
+          calendarConnectionsProvider.overrideWith((ref) async => sharing),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.tap(find.text('Call the landlord').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('board p1'), findsOneWidget);
+  });
+
+  testWidgets('a week still loading shows placeholders, not "nothing planned"',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var calls = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [group()]),
+          // This week answers; every other week is still on its way.
+          calendarEventsProvider.overrideWith((ref, range) {
+            calls++;
+            if (calls == 1) return Future.value([todayEvent()]);
+            return Completer<List<CalendarEvent>>().future;
+          }),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+          boardMembersProvider.overrideWith((ref, id) async => const []),
+          currentUserIdProvider.overrideWith((ref) async => 'me'),
+          calendarConnectionsProvider.overrideWith((ref) async => sharing),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CalendarScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final l10n =
+        AppLocalizations.of(tester.element(find.byType(CalendarScreen)))!;
+    expect(find.text('Team dinner'), findsWidgets);
+
+    await tester.tap(find.byTooltip(l10n.calendarNextWeek));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text(l10n.calendarNothingAhead), findsNothing);
+    expect(find.byType(AppSkeleton), findsWidgets);
   });
 }

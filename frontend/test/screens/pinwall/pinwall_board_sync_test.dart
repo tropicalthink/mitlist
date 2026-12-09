@@ -19,6 +19,7 @@ import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
 import 'package:mitlist/services/pinwall_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 
 /// Records position syncs and succeeds, so a test can tell "the outbox op was
 /// drained" apart from "the op is sitting in the queue". The shared
@@ -87,6 +88,21 @@ class _RecordingPinwallService implements PinwallService {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('unexpected call: ${invocation.memberName}');
+}
+
+/// A repository whose note moves never save, to see what the board says.
+class _FailingMoveRepository extends PinwallRepository {
+  _FailingMoveRepository({required super.db, required super.remote});
+
+  @override
+  Future<void> updatePostPositionOfflineFirst(
+    String groupId,
+    String postId,
+    double x,
+    double y,
+  ) async {
+    throw StateError('disk full');
+  }
 }
 
 void main() {
@@ -256,5 +272,67 @@ void main() {
     expect(service.createdPosts.single.content, 'Buy candles');
     expect(await db.outboxCount(), 0,
         reason: 'a drained create should be removed from the queue');
+  });
+
+  testWidgets('a move that cannot be saved puts the note back and says so',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    final repo =
+        _FailingMoveRepository(db: db, remote: _RecordingPinwallService());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pinwallRepositoryProvider.overrideWith((ref) async => repo),
+          pinwallPostsByGroupProvider(groupId)
+              .overrideWith((ref) => Stream.value([post])),
+          pinwallMediaByPostProvider((groupId: groupId, postId: postId))
+              .overrideWith((ref) async => const <PinwallMediaItem>[]),
+          presentMembersProvider((groupId: groupId, meId: userId))
+              .overrideWithValue(const []),
+          cachedCurrentChoresByGroupProvider(groupId)
+              .overrideWith((ref) => Stream.value(const [])),
+          cachedFinanceSummaryByGroupProvider(groupId)
+              .overrideWith((ref) => Stream.value(null)),
+          cachedListsByGroupProvider(groupId)
+              .overrideWith((ref) => Stream.value(const [])),
+          todayMealPlansProvider(groupId).overrideWith((ref) async => const []),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PinwallBoardScreen(groupId: groupId, me: user, posts: [post]),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final before = tester.getTopLeft(find.text('Remember milk'));
+    await tester.drag(find.text('Remember milk'), const Offset(80, 60));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.getTopLeft(find.text('Remember milk')), before);
+    // The app's error toast (its warning swatch), not a bare SnackBar.
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.byWidgetPredicate(
+            (w) => w is AppIcon && w.name == 'exclamationTriangle'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 6));
   });
 }

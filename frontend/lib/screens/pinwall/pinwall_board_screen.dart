@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
 import '../../models/pinwall_models.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/pinwall_provider.dart';
@@ -19,10 +21,14 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../l10n/app_localizations.dart';
+import '../../router.dart' show currentGroupIdProvider;
+import '../../services/group_id_validator.dart';
+import '../../utils/active_group_context.dart';
 import '../../utils/haptics.dart';
 import '../../utils/hub_helpers.dart';
 import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/pinwall/pinwall_composer.dart';
 import '../../widgets/hub/pinned_memo_card.dart';
 import '../../widgets/pinwall/pinwall_note_card.dart';
@@ -82,11 +88,31 @@ class PinwallBoardScreen extends ConsumerStatefulWidget {
     required this.groupId,
     required this.me,
     required this.posts,
+    this.focusPostId,
   });
 
   final String groupId;
   final User? me;
   final List<PinwallPost> posts;
+
+  /// A note to bring into view on opening: the one a reminder was about.
+  final String? focusPostId;
+
+  /// The board as the `pinwallBoard` route (`/home/pinwall?note=<id>`),
+  /// which a note's reminder (the notification, the calendar) opens. It
+  /// floats over Home like the board Home's "All notes" opens.
+  static Page<void> page({LocalKey? key, String? focusPostId}) {
+    return CustomTransitionPage<void>(
+      key: key,
+      opaque: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: _kZoomDuration,
+      reverseTransitionDuration: _kZoomDuration,
+      child: _PinwallBoardRoute(focusPostId: focusPostId),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+  }
 
   static Future<void> show(
     BuildContext context, {
@@ -151,6 +177,10 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
   // Shown briefly on first open to hint at pan/zoom
   bool _showHint = true;
+
+  /// The note to bring into view, until it has been.
+  late String? _pendingFocus = widget.focusPostId;
+  final GlobalKey _focusKey = GlobalKey(debugLabel: 'pinwall-focus-note');
 
   @override
   void initState() {
@@ -481,11 +511,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         _positions[postId] = previous;
         _persistedPositions[postId] = previous;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.commonSomethingWentWrong),
-        ),
-      );
+      AppToast.error(
+          context, AppLocalizations.of(context)!.pinwallCouldNotMoveNote);
     }
   }
 
@@ -531,6 +558,37 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     return isLive ? _PinOnEntrance(child: card) : card;
   }
 
+  /// Brings [PinwallBoardScreen.focusPostId] into view once it is on the
+  /// board (it may arrive with the live list after the first frame): the
+  /// phone column scrolls to it, the free board centres on it.
+  void _focusAfterFrame({required bool phone}) {
+    final id = _pendingFocus;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _pendingFocus != id) return;
+      if (phone) {
+        final ctx = _focusKey.currentContext;
+        if (ctx == null) return;
+        _pendingFocus = null;
+        unawaited(Scrollable.ensureVisible(ctx, alignment: 0.2));
+        return;
+      }
+      final pos = _positions[id];
+      final post = _posts.firstWhereOrNull((p) => p.id == id);
+      if (pos == null || post == null) return;
+      _pendingFocus = null;
+      final size = MediaQuery.sizeOf(context);
+      final scale = _transformCtrl.value
+          .getMaxScaleOnAxis()
+          .clamp(_kMinReadableScale, 1.0);
+      final centre = Offset(pos.dx + _noteWidth(post) / 2, pos.dy + _cardH / 2);
+      _transformCtrl.value = Matrix4.identity()
+        ..translateByDouble(size.width / 2 - centre.dx * scale,
+            size.height / 2 - centre.dy * scale, 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
+    });
+  }
+
   /// The phone layout: every note at full size in one column on the cork,
   /// newest first. Notes are read here, not arranged; arranging is the free
   /// board's job on a bigger screen.
@@ -561,7 +619,9 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                 if (_posts.isEmpty) _EmptyBoardHint(dark: dark),
                 for (var i = 0; i < newestFirst.length; i++)
                   Padding(
-                    key: ValueKey(newestFirst[i].id),
+                    key: newestFirst[i].id == widget.focusPostId
+                        ? _focusKey
+                        : ValueKey(newestFirst[i].id),
                     padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
                     child: Center(
                       child: _noteCard(
@@ -665,6 +725,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
     final phone =
         MediaQuery.sizeOf(context).shortestSide < _kFreeBoardMinShortestSide;
+    _focusAfterFrame(phone: phone);
 
     // Keep the board in sync with the realtime stream while it's open, so a
     // flatmate pinning or removing a note repaints here without a reopen.
@@ -815,6 +876,41 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Resolves what the board needs from the app's state when it opens as a
+/// route: the household on screen, the signed-in person, and the notes so
+/// far (the board follows the live list from there).
+class _PinwallBoardRoute extends ConsumerWidget {
+  const _PinwallBoardRoute({this.focusPostId});
+
+  final String? focusPostId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final groups = ref.watch(cachedGroupsProvider).valueOrNull;
+    final groupId = groups == null
+        ? null
+        : resolveActiveGroupId(groups, ref.watch(currentGroupIdProvider));
+    if (!isValidGroupId(groupId)) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return ColoredBox(
+        color:
+            dark ? MitlistColors.pinwallBoardDark : MitlistColors.pinwallBoard,
+      );
+    }
+    final me = ref.watch(authServiceProviderAsync).valueOrNull?.cachedMe;
+    final posts =
+        ref.watch(pinwallPostsByGroupProvider(groupId!)).valueOrNull ??
+            const <PinwallPost>[];
+    return PinwallBoardScreen(
+      key: ValueKey(groupId),
+      groupId: groupId,
+      me: me,
+      posts: posts,
+      focusPostId: focusPostId,
     );
   }
 }

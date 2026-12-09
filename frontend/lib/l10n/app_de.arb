@@ -2831,5 +2831,11 @@
   "scanReviewAddItems": "{count, plural, =1{1 Artikel hinzufügen} other{{count} Artikel hinzufügen}}",
   "scanReviewAddItemsToList": "{count, plural, =1{1 Artikel zu einer Liste hinzufügen} other{{count} Artikel zu einer Liste hinzufügen}}",
   "accountDeleteNeedsSync": "Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und lösche dann dein Konto.",
-  "accountLogoutNeedsSync": "Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und melde dich dann ab."
+  "accountLogoutNeedsSync": "Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und melde dich dann ab.",
+  "choreNothingOnYouDesc": "Dein Haushalt hat Aufgaben, aber keine ist dir zugewiesen.",
+  "choreSeeEveryonesChores": "Alle Aufgaben anzeigen",
+  "pinwallCouldNotMoveNote": "Notiz konnte nicht verschoben werden.",
+  "pinwallDeleteNote": "Notiz löschen",
+  "pinwallPhotosAdded": "{count, plural, =1{1 Foto hinzugefügt} other{{count} Fotos hinzugefügt}}",
+  "pinwallNothingToLink": "{type, select, chore{Noch keine Aufgaben zum Verknüpfen.} list{Noch keine Listen zum Verknüpfen.} other{Noch keine Ausgaben zum Verknüpfen.}}"
 }

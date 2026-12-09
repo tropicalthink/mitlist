@@ -6755,5 +6755,17 @@
   "scanReviewAddItems": "{count, plural, =1{Ajouter 1 article} other{Ajouter {count} articles}}",
   "scanReviewAddItemsToList": "{count, plural, =1{Ajouter 1 article à une liste} other{Ajouter {count} articles à une liste}}",
   "accountDeleteNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis supprime ton compte.",
-  "accountLogoutNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis déconnecte-toi."
+  "accountLogoutNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis déconnecte-toi.",
+  "choreNothingOnYouDesc": "Votre foyer a des tâches, mais aucune ne t'est attribuée.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "Voir les tâches de tout le monde",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  },
+  "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
+  "pinwallDeleteNote": "Supprimer la note",
+  "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
+  "pinwallNothingToLink": "{type, select, chore{Aucune tâche à lier pour le moment.} list{Aucune liste à lier pour le moment.} other{Aucune dépense à lier pour le moment.}}"
 }

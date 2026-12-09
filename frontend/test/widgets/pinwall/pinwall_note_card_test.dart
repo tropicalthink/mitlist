@@ -70,6 +70,8 @@ Future<void> _pumpCard(
   void Function(BuildContext)? onOpenLinkedEntity,
   double? width,
   List<GroupMemberProfile> roster = const [],
+  VoidCallback? onEdit,
+  Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -79,6 +81,7 @@ Future<void> _pumpCard(
         boardMembersProvider(_groupId).overrideWith((ref) async => roster),
       ],
       child: MaterialApp(
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -90,6 +93,7 @@ Future<void> _pumpCard(
             post: post,
             width: width,
             onOpenLinkedEntity: onOpenLinkedEntity ?? (_) {},
+            onEdit: onEdit,
           ),
         ),
       ),
@@ -174,15 +178,50 @@ void main() {
       expect(find.byIcon(Icons.more_horiz), findsOneWidget);
     });
 
-    testWidgets('renders an inline "Open <entity>" row when linked',
+    testWidgets('a linked note carries the same link chip as on the board',
         (tester) async {
+      var opened = false;
       await _pumpCard(
         tester,
         variant: PinwallNoteCardVariant.hub,
         post: _post(linkedEntityType: 'list', linkedEntityId: 'list-1'),
+        onOpenLinkedEntity: (_) => opened = true,
       );
 
-      expect(find.textContaining('Open'), findsOneWidget);
+      expect(find.byType(PinwallLinkChip), findsOneWidget);
+      expect(find.text('Linked list'), findsOneWidget);
+      await tester.tap(find.byType(PinwallLinkChip));
+      await tester.pump();
+      expect(opened, isTrue);
+    });
+
+    testWidgets('tapping the note opens its editor, as on the board',
+        (tester) async {
+      var edited = 0;
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(content: 'Buy oat milk'),
+        onEdit: () => edited++,
+      );
+
+      await tester.tap(find.text('Buy oat milk'));
+      await tester.pump();
+      expect(edited, 1);
+    });
+
+    testWidgets('the reminder time reads the way the language writes it',
+        (tester) async {
+      // 15:00 local on Jan 3.
+      final remindAt = DateTime(2026, 1, 3, 15);
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(remindAt: remindAt),
+        locale: const Locale('de'),
+      );
+      expect(find.textContaining('15:00'), findsOneWidget);
+      expect(find.textContaining('PM'), findsNothing);
     });
   });
 

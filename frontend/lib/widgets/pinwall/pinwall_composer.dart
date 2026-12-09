@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
@@ -23,6 +23,7 @@ import '../app_bottom_sheet.dart';
 import '../app_button.dart';
 import '../app_toast.dart';
 import '../hub/pinned_memo_card.dart';
+import 'pinwall_note_card.dart' show pinwallReminderLabel;
 
 /// The full pinwall note composer: text, reminder, linked entity
 /// (chore/list/expense), and photo attachments. Shared between the hub's
@@ -35,6 +36,7 @@ class PinwallComposer extends ConsumerStatefulWidget {
     required this.me,
     this.autofocus = false,
     this.onPosted,
+    this.pickImages,
   });
 
   final String groupId;
@@ -47,6 +49,9 @@ class PinwallComposer extends ConsumerStatefulWidget {
   /// Called once a post has been queued offline-first (its photos upload
   /// afterwards). The board sheet closes on it.
   final VoidCallback? onPosted;
+
+  /// Picks photos for the note; the gallery's multi-picker by default.
+  final Future<List<XFile>> Function()? pickImages;
 
   /// The composer in a sheet with the text field focused: the board's "Add a
   /// note" and the hub's Quick add. The sheet closes once the note is
@@ -78,7 +83,10 @@ class PinwallComposer extends ConsumerStatefulWidget {
 
 class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   final TextEditingController _controller = TextEditingController();
-  final List<XFile> _pendingMedia = [];
+
+  /// Photos picked for the note, read once so they show on it before it is
+  /// pinned.
+  final List<({XFile file, Uint8List bytes})> _pendingMedia = [];
   DateTime? _remindAt;
   String? _linkedEntityType;
   String? _linkedEntityId;
@@ -238,7 +246,11 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
           return;
       }
 
-      if (!mounted || options.isEmpty) return;
+      if (!mounted) return;
+      if (options.isEmpty) {
+        AppToast.info(context, l10n.pinwallNothingToLink(typeAction));
+        return;
+      }
 
       final picked = await showAppBottomSheet<_EntityOption>(
         context: context,
@@ -274,10 +286,19 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   }
 
   Future<void> _pickMedia() async {
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage();
-    if (!mounted || files.isEmpty) return;
-    setState(() => _pendingMedia.addAll(files));
+    final pick = widget.pickImages ?? () => ImagePicker().pickMultiImage();
+    final files = await pick();
+    if (files.isEmpty) return;
+    final picked = [
+      for (final f in files) (file: f, bytes: await f.readAsBytes()),
+    ];
+    if (!mounted) return;
+    setState(() => _pendingMedia.addAll(picked));
+  }
+
+  void _removeMedia(int index) {
+    unawaited(Haptics.light());
+    setState(() => _pendingMedia.removeAt(index));
   }
 
   /// The offline-first pin, done optimistically: the composer empties on the
@@ -299,7 +320,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
       id: _linkedEntityId,
       label: _linkedEntityLabel,
     );
-    final restoreMedia = List<XFile>.of(_pendingMedia);
+    final restoreMedia = List.of(_pendingMedia);
 
     _controller.clear();
     _clearReminder();
@@ -308,9 +329,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
     unawaited(Haptics.light());
 
     try {
-      final photos = [
-        for (final f in restoreMedia) (file: f, bytes: await f.readAsBytes()),
-      ];
+      final photos = restoreMedia;
       final repo = await ref.read(pinwallRepositoryProvider.future);
       final hasLink = restoreLink.id?.isNotEmpty ?? false;
       final groupId = widget.groupId;
@@ -397,7 +416,8 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
     return _PinwallComposerNote(
       controller: _controller,
       autofocus: widget.autofocus,
-      pendingCount: _pendingMedia.length,
+      pendingPhotos: [for (final m in _pendingMedia) m.bytes],
+      onRemovePhoto: _removeMedia,
       remindAt: _remindAt,
       linkedEntityType: _linkedEntityType,
       linkedEntityLabel: _linkedEntityLabel,
@@ -414,7 +434,8 @@ class _PinwallComposerNote extends StatelessWidget {
   const _PinwallComposerNote({
     required this.controller,
     required this.autofocus,
-    required this.pendingCount,
+    required this.pendingPhotos,
+    required this.onRemovePhoto,
     required this.remindAt,
     this.linkedEntityType,
     this.linkedEntityLabel,
@@ -427,7 +448,8 @@ class _PinwallComposerNote extends StatelessWidget {
 
   final TextEditingController controller;
   final bool autofocus;
-  final int pendingCount;
+  final List<Uint8List> pendingPhotos;
+  final void Function(int index) onRemovePhoto;
   final DateTime? remindAt;
   final String? linkedEntityType;
   final String? linkedEntityLabel;
@@ -457,9 +479,9 @@ class _PinwallComposerNote extends StatelessWidget {
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.38)
         : MitlistColors.pinwallNoteTextLight.withValues(alpha: 0.45);
     final dividerColor = border.withValues(alpha: dark ? 0.5 : 0.4);
-    final reminderLabel = remindAt == null
-        ? null
-        : DateFormat('MMM d · h:mm a').format(remindAt!);
+    final pendingCount = pendingPhotos.length;
+    final reminderLabel =
+        remindAt == null ? null : pinwallReminderLabel(remindAt!, l10n);
 
     return Stack(
       clipBehavior: Clip.none,
@@ -514,6 +536,29 @@ class _PinwallComposerNote extends StatelessWidget {
                   ),
                 ),
               ),
+              if (pendingPhotos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    MitlistSpacing.md,
+                    0,
+                    MitlistSpacing.md,
+                    MitlistSpacing.sm,
+                  ),
+                  child: SizedBox(
+                    height: _kPickedPhotoSize,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: pendingPhotos.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(width: MitlistSpacing.sm),
+                      itemBuilder: (context, i) => _PickedPhoto(
+                        bytes: pendingPhotos[i],
+                        removeLabel: l10n.listItemRemovePhoto,
+                        onRemove: () => onRemovePhoto(i),
+                      ),
+                    ),
+                  ),
+                ),
               Divider(height: 1, thickness: 1, color: dividerColor),
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -564,7 +609,7 @@ class _PinwallComposerNote extends StatelessWidget {
                       ),
                     IconButton(
                       tooltip: linkedEntityLabel != null
-                          ? 'Linked to $linkedEntityLabel'
+                          ? l10n.pinwallLinkedTo(linkedEntityLabel!)
                           : l10n.pinwallLinkToChore,
                       icon: Icon(
                         linkedEntityType != null
@@ -580,7 +625,7 @@ class _PinwallComposerNote extends StatelessWidget {
                     IconButton(
                       tooltip: pendingCount == 0
                           ? l10n.pinwallAttachPhoto
-                          : '$pendingCount photo${pendingCount == 1 ? '' : 's'} added',
+                          : l10n.pinwallPhotosAdded(pendingCount),
                       icon: Icon(
                         pendingCount > 0
                             ? Icons.photo_library_outlined
@@ -621,6 +666,66 @@ class _PinwallComposerNote extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+const double _kPickedPhotoSize = 72;
+
+/// A photo picked for the note before it is pinned, with a way to take it
+/// off again.
+class _PickedPhoto extends StatelessWidget {
+  const _PickedPhoto({
+    required this.bytes,
+    required this.removeLabel,
+    required this.onRemove,
+  });
+
+  final Uint8List bytes;
+  final String removeLabel;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox.square(
+      dimension: _kPickedPhotoSize,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            cacheWidth:
+                (_kPickedPhotoSize * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+            errorBuilder: (_, __, ___) =>
+                ColoredBox(color: scheme.surfaceContainerLow),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              tooltip: removeLabel,
+              onPressed: onRemove,
+              icon: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: MitlistColors.neutral950.withValues(alpha: 0.6),
+                  shape: BoxShape.circle,
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.all(2),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: MitlistColors.surfaceSoft,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

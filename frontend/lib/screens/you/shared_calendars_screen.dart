@@ -381,6 +381,10 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
       await ref.read(deviceCalendarSyncProvider).syncNow();
       await _load();
       _afterChange();
+      // Same word as adding a link: it worked, and nothing is shared yet.
+      if (mounted) {
+        AppToast.success(context, l10n.sharedCalendarsAddedNotShared);
+      }
     } catch (e) {
       if (mounted) AppToast.error(context, friendlyErrorMessage(e, l10n));
     } finally {
