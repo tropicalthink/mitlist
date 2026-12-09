@@ -39,7 +39,7 @@ final pinwallMediaByPostProvider = FutureProvider.family<List<PinwallMediaItem>,
     // links may have expired.
     List<PinwallMediaItem>? cached;
     try {
-      cached = await ResponseCacheInterceptor.cachedOnly(fetch);
+      cached = await ResponseCacheInterceptor.savedOnly(fetch);
     } catch (_) {}
     if (cached == null || cached.isNotEmpty) return fetch();
     var disposed = false;

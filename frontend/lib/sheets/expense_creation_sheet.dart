@@ -324,7 +324,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       final cachedGroup = groups.where((g) => g.id == groupId).firstOrNull;
       List<GroupMemberProfile>? cachedMembers;
       try {
-        cachedMembers = await ResponseCacheInterceptor.cachedOnly(
+        cachedMembers = await ResponseCacheInterceptor.savedOnly(
             () => groupService.listMembers(groupId));
       } catch (_) {}
       if (!mounted) return;

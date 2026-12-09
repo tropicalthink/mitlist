@@ -112,7 +112,7 @@ void main() {
       final dio = _client(adapter, store);
 
       await expectLater(
-        ResponseCacheInterceptor.cachedOnly(() => dio.get('/notes/1/photos')),
+        ResponseCacheInterceptor.savedOnly(() => dio.get('/notes/1/photos')),
         throwsA(isA<DioException>()),
         reason: 'nothing cached yet',
       );
@@ -121,7 +121,7 @@ void main() {
       await dio.get('/notes/1/photos');
       await Future<void>.delayed(Duration.zero);
       adapter.script = _offline;
-      final cached = await ResponseCacheInterceptor.cachedOnly(
+      final cached = await ResponseCacheInterceptor.savedOnly(
           () => dio.get('/notes/1/photos'));
       expect(cached.data, isEmpty);
       expect(cached.extra[ResponseCacheInterceptor.fromCacheExtra], isTrue);
