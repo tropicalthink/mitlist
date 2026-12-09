@@ -4612,11 +4612,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authOnboardingNameTitle => 'Gib deinem Haushalt einen Namen';
 
   @override
-  String get authOnboardingNameBody =>
-      'Schreib ihn auf den Zettel. Du kannst ihn später ändern.';
+  String get authOnboardingNameBody => 'Du kannst ihn später ändern.';
 
   @override
-  String get authOnboardingPinIt => 'An die Pinnwand heften';
+  String get authOnboardingPinIt => 'Haushalt erstellen';
 
   @override
   String get authOnboardingInviteTitle => 'Hol deine Mitbewohner dazu';
@@ -4629,7 +4628,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Weiter';
 
   @override
-  String get authOnboardingResolving => 'Deine Pinnwand wird geöffnet…';
+  String get authOnboardingResolving => 'Dein Haushalt wird geöffnet…';
 
   @override
   String get hubChecklistTitle => 'So kommt der Haushalt in Gang';
@@ -8171,4 +8170,58 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Beleg wurde nicht hochgeladen';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name hat dir $amount gezahlt';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Bestätige, sobald es angekommen ist';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Bestätigt: $name hat dir $amount gezahlt';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel erledigt',
+      one: '1 Artikel erledigt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel hinzufügen',
+      one: '1 Artikel hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Artikel zu einer Liste hinzufügen',
+      one: '1 Artikel zu einer Liste hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und lösche dann dein Konto.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und melde dich dann ab.';
 }

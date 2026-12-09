@@ -21,6 +21,7 @@ import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -143,9 +144,46 @@ class _FakeFinanceRepository implements FinanceRepository {
     );
   }
 
+  final refreshed = <String>[];
+
+  @override
+  Future<int> refreshGroup(String groupId,
+      {int limit = 50, int offset = 0}) async {
+    refreshed.add(groupId);
+    return 0;
+  }
+
+  @override
+  Future<List<Settlement>> loadSettlements(String groupId) async => const [];
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+class _FakeFinanceService implements FinanceService {
+  final confirmed = <String>[];
+
+  @override
+  Future<Settlement> confirmSettlement(String settlementId) async {
+    confirmed.add(settlementId);
+    return _samPaidMe;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Sam says they paid the caller 20.00; the caller has to confirm it.
+final _samPaidMe = Settlement(
+  id: 's-2',
+  groupId: _groupId,
+  fromUserId: 'user-2',
+  toUserId: _meId,
+  amount: 2000,
+  status: SettlementStatus.pending,
+  createdBy: 'user-2',
+  createdAt: _created,
+);
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -158,6 +196,7 @@ Future<void> _pump(
   List<TodayMeal> meals = const [],
   _FakeChoreRepository? choreRepo,
   _FakeFinanceRepository? financeRepo,
+  _FakeFinanceService? financeService,
   Size surface = const Size(800, 1400),
 }) async {
   await tester.binding.setSurfaceSize(surface);
@@ -193,6 +232,8 @@ Future<void> _pump(
             .overrideWith((ref) async => choreRepo ?? _FakeChoreRepository()),
         financeRepositoryProvider.overrideWith(
             (ref) async => financeRepo ?? _FakeFinanceRepository()),
+        financeServiceProviderAsync.overrideWith(
+            (ref) async => financeService ?? _FakeFinanceService()),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -345,6 +386,29 @@ void main() {
 
     expect(_rows('money'), findsNothing);
     expect(find.text('All caught up'), findsOneWidget);
+  });
+
+  testWidgets('a payment someone says they made asks the caller to confirm it',
+      (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository();
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [_samPaidMe],
+      financeService: service,
+      financeRepo: repo,
+    );
+
+    expect(_rows('confirm'), findsOneWidget);
+    expect(find.text('Sam paid you €20.00'), findsOneWidget);
+
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+
+    expect(service.confirmed, ['s-2']);
+    expect(repo.refreshed, [_groupId]);
+    expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
   });
 
   testWidgets('Done completes the chore through the offline-first repository',

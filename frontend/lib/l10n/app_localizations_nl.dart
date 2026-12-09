@@ -333,7 +333,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubCalendarTooltip => 'Kalender';
 
   @override
-  String get myHouseholdsTitle => 'Mijn Huishoudens';
+  String get myHouseholdsTitle => 'Mijn huishoudens';
 
   @override
   String get groupsJoinWithCode => 'Lid worden met code';
@@ -4581,11 +4581,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authOnboardingNameTitle => 'Geef je huishouden een naam';
 
   @override
-  String get authOnboardingNameBody =>
-      'Schrijf hem op het briefje. Je kunt hem later aanpassen.';
+  String get authOnboardingNameBody => 'Je kunt hem later aanpassen.';
 
   @override
-  String get authOnboardingPinIt => 'Prik hem op het prikbord';
+  String get authOnboardingPinIt => 'Huishouden aanmaken';
 
   @override
   String get authOnboardingInviteTitle => 'Haal je huisgenoten erbij';
@@ -4598,7 +4597,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Verder';
 
   @override
-  String get authOnboardingResolving => 'Je prikbord wordt geopend…';
+  String get authOnboardingResolving => 'Je huishouden wordt geopend…';
 
   @override
   String get hubChecklistTitle => 'Breng het huis op gang';
@@ -8136,4 +8135,58 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Bon niet geüpload';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name heeft je $amount betaald';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Bevestig zodra het binnen is';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Bevestigd: $name heeft je $amount betaald';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen klaar',
+      one: '1 artikel klaar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen toevoegen',
+      one: '1 artikel toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen aan een lijst toevoegen',
+      one: '1 artikel aan een lijst toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.';
 }

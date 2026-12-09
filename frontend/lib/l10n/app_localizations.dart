@@ -683,7 +683,7 @@ abstract class AppLocalizations {
   /// AppBar title for the groups/landing screen
   ///
   /// In en, this message translates to:
-  /// **'My Households'**
+  /// **'My households'**
   String get myHouseholdsTitle;
 
   /// Button tooltip to join via invite code
@@ -4410,7 +4410,7 @@ abstract class AppLocalizations {
   /// AppBar title for meal plan screen
   ///
   /// In en, this message translates to:
-  /// **'Meal Plan'**
+  /// **'Meal plan'**
   String get mealPlanAppBarTitle;
 
   /// Tooltip for generating shopping list
@@ -4824,7 +4824,7 @@ abstract class AppLocalizations {
   /// Menu row: change password
   ///
   /// In en, this message translates to:
-  /// **'Change Password'**
+  /// **'Change password'**
   String get accountChangePasswordRow;
 
   /// Menu row: app version
@@ -5088,7 +5088,7 @@ abstract class AppLocalizations {
   /// AppBar title for notification preferences
   ///
   /// In en, this message translates to:
-  /// **'Notification Preferences'**
+  /// **'Notification preferences'**
   String get notifPrefAppBarTitle;
 
   /// Error when preferences fail to load
@@ -5238,7 +5238,7 @@ abstract class AppLocalizations {
   /// AppBar title for shopping trip
   ///
   /// In en, this message translates to:
-  /// **'Shopping Trip'**
+  /// **'Shopping trip'**
   String get shoppingTripAppBarTitle;
 
   /// Tooltip to pick a store
@@ -6678,7 +6678,7 @@ abstract class AppLocalizations {
   /// Dialog title for sync status details
   ///
   /// In en, this message translates to:
-  /// **'Sync Status'**
+  /// **'Sync status'**
   String get offlineBannerTitle;
 
   /// Sync status label: offline
@@ -7374,7 +7374,7 @@ abstract class AppLocalizations {
   /// Bottom sheet title for password reset
   ///
   /// In en, this message translates to:
-  /// **'Reset Password'**
+  /// **'Reset password'**
   String get authLoginResetPasswordTitle;
 
   /// Button to send password reset code
@@ -7974,13 +7974,13 @@ abstract class AppLocalizations {
   /// Inline create stage helper text
   ///
   /// In en, this message translates to:
-  /// **'Write it on the note. You can change it later.'**
+  /// **'You can change it later.'**
   String get authOnboardingNameBody;
 
   /// Create household submit button on the sticky note
   ///
   /// In en, this message translates to:
-  /// **'Pin it to the board'**
+  /// **'Create household'**
   String get authOnboardingPinIt;
 
   /// Invite stage title on the torn slip
@@ -8004,7 +8004,7 @@ abstract class AppLocalizations {
   /// Hint shown while onboarding checks whether the account already belongs to a household
   ///
   /// In en, this message translates to:
-  /// **'Opening your board…'**
+  /// **'Opening your household…'**
   String get authOnboardingResolving;
 
   /// Hub first-run checklist heading
@@ -13182,7 +13182,7 @@ abstract class AppLocalizations {
   /// Open system settings
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open settings'**
   String get sharedCalendarsOpenSettings;
 
   /// Rename dialog title
@@ -13730,6 +13730,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt didn\'t upload'**
   String get expenseReceiptUploadFailed;
+
+  /// Home Needs you row: a housemate says they paid the caller; the caller confirms it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you {amount}'**
+  String needsYouPaidYou(String name, String amount);
+
+  /// Detail line under needsYouPaidYou
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm once it has arrived'**
+  String get needsYouPaidYouDetail;
+
+  /// Toast after confirming a settlement from Home
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed: {name} paid you {amount}'**
+  String needsYouPaidYouConfirmed(String name, String amount);
+
+  /// Toast after finishing a shopping trip whose items had no prices
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item done} other{{count} items done}}'**
+  String shoppingTripItemsDone(int count);
+
+  /// Scan review button that adds the reviewed items to the list it was opened from
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item} other{Add {count} items}}'**
+  String scanReviewAddItems(int count);
+
+  /// Scan review button when no list was chosen yet; asks which list next
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}'**
+  String scanReviewAddItemsToList(int count);
+
+  /// Delete account refused because local changes are still waiting to sync
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes haven’t synced yet. Go online, let them sync, then delete your account.'**
+  String get accountDeleteNeedsSync;
+
+  /// Log out refused because local changes are still waiting to sync
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes haven’t synced yet. Go online, let them sync, then log out.'**
+  String get accountLogoutNeedsSync;
 }
 
 class _AppLocalizationsDelegate

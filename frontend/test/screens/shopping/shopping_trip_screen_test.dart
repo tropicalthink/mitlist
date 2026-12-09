@@ -12,6 +12,7 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
+import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,7 +57,8 @@ class _Repo implements ListRepository {
     writes.add((itemId, req.checked!));
     final list = items[listId]!;
     final i = list.indexWhere((e) => e.id == itemId);
-    list[i] = _item(itemId, list[i].name, checked: req.checked!);
+    list[i] = _item(itemId, list[i].name,
+        checked: req.checked!, priceCents: list[i].priceCents);
     return list[i];
   }
 
@@ -64,19 +66,23 @@ class _Repo implements ListRepository {
   dynamic noSuchMethod(Invocation invocation) => Future<dynamic>.value(0);
 }
 
-ListItem _item(String id, String name, {bool checked = false}) => ListItem(
+ListItem _item(String id, String name,
+        {bool checked = false, int? priceCents}) =>
+    ListItem(
       id: id,
       listId: 'l1',
       name: name,
       quantity: 1,
       unit: '',
       checked: checked,
+      priceCents: priceCents,
       position: 0,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
-Future<_Repo> _open(WidgetTester tester, {SyncScheduler? scheduler}) async {
+Future<_Repo> _open(WidgetTester tester,
+    {SyncScheduler? scheduler, int? milkPriceCents}) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -87,7 +93,10 @@ Future<_Repo> _open(WidgetTester tester, {SyncScheduler? scheduler}) async {
   );
   addTearDown(db.close);
   final repo = _Repo({
-    'l1': [_item('a', 'Milk'), _item('b', 'Eggs')],
+    'l1': [
+      _item('a', 'Milk', priceCents: milkPriceCents),
+      _item('b', 'Eggs'),
+    ],
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -129,6 +138,41 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('finishing a priced trip opens the expense with its total',
+      (tester) async {
+    await _open(tester, milkPriceCents: 249);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2.49');
+    expect(sheet.initialDescription, 'Groceries');
+  });
+
+  testWidgets('finishing a trip without prices still offers the expense',
+      (tester) async {
+    await _open(tester);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    expect(find.text('1 item done'), findsOneWidget);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, isNull);
+    expect(sheet.initialDescription, 'Groceries');
+  });
+
   testWidgets('a tick is saved the moment it is made', (tester) async {
     final repo = await _open(tester);
 

@@ -404,7 +404,7 @@
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
   },
-  "myHouseholdsTitle": "My Households",
+  "myHouseholdsTitle": "My households",
   "@myHouseholdsTitle": {
     "description": "AppBar title for the groups/landing screen"
   },
@@ -3345,7 +3345,7 @@
       }
     }
   },
-  "mealPlanAppBarTitle": "Meal Plan",
+  "mealPlanAppBarTitle": "Meal plan",
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
@@ -3630,7 +3630,7 @@
   "@accountBoldTextHint": {
     "description": "Subtitle explaining the bold text toggle"
   },
-  "accountChangePasswordRow": "Change Password",
+  "accountChangePasswordRow": "Change password",
   "@accountChangePasswordRow": {
     "description": "Menu row: change password"
   },
@@ -3831,7 +3831,7 @@
       }
     }
   },
-  "notifPrefAppBarTitle": "Notification Preferences",
+  "notifPrefAppBarTitle": "Notification preferences",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
   },
@@ -3931,7 +3931,7 @@
   "@notifPrefEmailNotificationsDesc": {
     "description": "Toggle subtitle for email notifications"
   },
-  "shoppingTripAppBarTitle": "Shopping Trip",
+  "shoppingTripAppBarTitle": "Shopping trip",
   "@shoppingTripAppBarTitle": {
     "description": "AppBar title for shopping trip"
   },
@@ -5056,7 +5056,7 @@
   "@navKitchen": {
     "description": "Bottom navigation label for recipes/kitchen"
   },
-  "offlineBannerTitle": "Sync Status",
+  "offlineBannerTitle": "Sync status",
   "@offlineBannerTitle": {
     "description": "Dialog title for sync status details"
   },
@@ -5553,7 +5553,7 @@
       }
     }
   },
-  "authLoginResetPasswordTitle": "Reset Password",
+  "authLoginResetPasswordTitle": "Reset password",
   "@authLoginResetPasswordTitle": {
     "description": "Bottom sheet title for password reset"
   },
@@ -5978,11 +5978,11 @@
   "@authOnboardingNameTitle": {
     "description": "Inline create stage title on the sticky note"
   },
-  "authOnboardingNameBody": "Write it on the note. You can change it later.",
+  "authOnboardingNameBody": "You can change it later.",
   "@authOnboardingNameBody": {
     "description": "Inline create stage helper text"
   },
-  "authOnboardingPinIt": "Pin it to the board",
+  "authOnboardingPinIt": "Create household",
   "@authOnboardingPinIt": {
     "description": "Create household submit button on the sticky note"
   },
@@ -5998,7 +5998,7 @@
   "@authOnboardingGoToBoard": {
     "description": "CTA from the invite stage to the final orientation"
   },
-  "authOnboardingResolving": "Opening your board…",
+  "authOnboardingResolving": "Opening your household…",
   "@authOnboardingResolving": {
     "description": "Hint shown while onboarding checks whether the account already belongs to a household"
   },
@@ -10172,7 +10172,7 @@
   "@sharedCalendarsPermissionDeniedBody": {"description":"Dialog body when permission was denied"},
   "sharedCalendarsPermissionRestricted": "Calendar access is blocked on this phone (for example by Screen Time or device management). You can add a calendar link instead.",
   "@sharedCalendarsPermissionRestricted": {"description":"Dialog body when access is restricted"},
-  "sharedCalendarsOpenSettings": "Open Settings",
+  "sharedCalendarsOpenSettings": "Open settings",
   "@sharedCalendarsOpenSettings": {"description":"Open system settings"},
   "sharedCalendarsRenameTitle": "Rename calendar",
   "@sharedCalendarsRenameTitle": {"description":"Rename dialog title"},
@@ -10363,5 +10363,68 @@
   "expenseReceiptUploadFailed": "Receipt didn't upload",
   "@expenseReceiptUploadFailed": {
     "description": "On an expense row when its scanned receipt failed to upload, next to Retry"
+  },
+  "needsYouPaidYou": "{name} paid you {amount}",
+  "@needsYouPaidYou": {
+    "description": "Home Needs you row: a housemate says they paid the caller; the caller confirms it",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouPaidYouDetail": "Confirm once it has arrived",
+  "@needsYouPaidYouDetail": {
+    "description": "Detail line under needsYouPaidYou"
+  },
+  "needsYouPaidYouConfirmed": "Confirmed: {name} paid you {amount}",
+  "@needsYouPaidYouConfirmed": {
+    "description": "Toast after confirming a settlement from Home",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingTripItemsDone": "{count, plural, =1{1 item done} other{{count} items done}}",
+  "@shoppingTripItemsDone": {
+    "description": "Toast after finishing a shopping trip whose items had no prices",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewAddItems": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
+  "@scanReviewAddItems": {
+    "description": "Scan review button that adds the reviewed items to the list it was opened from",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewAddItemsToList": "{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}",
+  "@scanReviewAddItemsToList": {
+    "description": "Scan review button when no list was chosen yet; asks which list next",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountDeleteNeedsSync": "Some changes haven’t synced yet. Go online, let them sync, then delete your account.",
+  "@accountDeleteNeedsSync": {
+    "description": "Delete account refused because local changes are still waiting to sync"
+  },
+  "accountLogoutNeedsSync": "Some changes haven’t synced yet. Go online, let them sync, then log out.",
+  "@accountLogoutNeedsSync": {
+    "description": "Log out refused because local changes are still waiting to sync"
   }
 }

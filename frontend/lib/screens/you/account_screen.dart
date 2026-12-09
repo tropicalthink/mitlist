@@ -434,9 +434,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final pending = await db.outboxCount();
       if (pending > 0) {
         if (mounted) {
-          AppToast.error(
+          AppToast.info(
             context,
-            AppLocalizations.of(context)!.offlineBannerStatusPending,
+            AppLocalizations.of(context)!.accountLogoutNeedsSync,
           );
         }
         _isSaving = false;
@@ -495,9 +495,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       if (await ref.read(appDatabaseProvider).outboxCount() > 0) {
         if (mounted) {
-          AppToast.error(
+          AppToast.info(
             context,
-            AppLocalizations.of(context)!.offlineBannerStatusPending,
+            AppLocalizations.of(context)!.accountDeleteNeedsSync,
           );
         }
         _isSaving = false;

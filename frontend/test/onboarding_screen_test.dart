@@ -133,7 +133,7 @@ void main() {
     await tap(tester, 'Create a household');
     await tester.enterText(find.byType(TextField).first, 'Flat 4B');
     await tester.pumpAndSettle();
-    await tap(tester, 'Pin it to the board');
+    await tap(tester, 'Create household');
     return service;
   }
 
@@ -168,12 +168,12 @@ void main() {
 
       // Slow check: the hint paper appears rather than dead cork.
       await tester.pump(const Duration(milliseconds: 750));
-      expect(find.text('Opening your board…'), findsOneWidget);
+      expect(find.text('Opening your household…'), findsOneWidget);
 
       groupsCompleter.complete(const []);
       await tester.pumpAndSettle();
 
-      expect(find.text('Opening your board…'), findsNothing);
+      expect(find.text('Opening your household…'), findsNothing);
       // Join and create on one screen, the code field right there.
       expect(find.text('Have an invite code?'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
@@ -201,7 +201,7 @@ void main() {
       expectCalm();
       await tester.enterText(find.byType(TextField).first, 'Flat 4B');
       await tester.pumpAndSettle();
-      await tap(tester, 'Pin it to the board');
+      await tap(tester, 'Create household');
       expectCalm();
     });
 
@@ -291,7 +291,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Flat 4B');
       await tester.pumpAndSettle();
-      await tap(tester, 'Pin it to the board');
+      await tap(tester, 'Create household');
 
       expect(service.created?.name, 'Flat 4B');
       expect(find.text('Bring in your flatmates'), findsOneWidget);

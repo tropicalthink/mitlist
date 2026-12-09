@@ -706,7 +706,7 @@ void main() {
     );
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
     // Kitchen and Lists once shared near-identical list icons (plans/051).
     expect(
@@ -727,7 +727,7 @@ void main() {
     await tester.tap(_navTab('Home'));
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
   });
 
@@ -758,7 +758,7 @@ void main() {
 
     expect(find.text('Language'), findsOneWidget);
 
-    await tester.tap(find.text('Change Password'));
+    await tester.tap(find.text('Change password'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(0), 'oldpassword');
     await tester.enterText(find.byType(TextField).at(1), 'Newpassword123!');
@@ -881,7 +881,7 @@ void main() {
     expect(authService.lastConfirmPasswordResetPassword, 'Freshpassword1!');
     // The emailed code proved the address: the sheet closes and the person is
     // signed in, instead of being told to go and log in.
-    expect(find.text('Reset Password'), findsNothing);
+    expect(find.text('Reset password'), findsNothing);
     expect(find.text("Password updated. You're signed in."), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 700));
     expect(container.read(authStateProvider), isTrue);

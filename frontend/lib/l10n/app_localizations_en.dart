@@ -328,7 +328,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubCalendarTooltip => 'Calendar';
 
   @override
-  String get myHouseholdsTitle => 'My Households';
+  String get myHouseholdsTitle => 'My households';
 
   @override
   String get groupsJoinWithCode => 'Join with code';
@@ -2515,7 +2515,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mealPlanAppBarTitle => 'Meal Plan';
+  String get mealPlanAppBarTitle => 'Meal plan';
 
   @override
   String get mealPlanGenerateShoppingList => 'Generate shopping list';
@@ -2741,7 +2741,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Heavier type across the app for easier reading';
 
   @override
-  String get accountChangePasswordRow => 'Change Password';
+  String get accountChangePasswordRow => 'Change password';
 
   @override
   String get accountVersion => 'Version';
@@ -2888,7 +2888,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Notification Preferences';
+  String get notifPrefAppBarTitle => 'Notification preferences';
 
   @override
   String get notifPrefFailedLoad => 'Failed to load notification preferences.';
@@ -2970,7 +2970,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Receive important reminders by email';
 
   @override
-  String get shoppingTripAppBarTitle => 'Shopping Trip';
+  String get shoppingTripAppBarTitle => 'Shopping trip';
 
   @override
   String get shoppingTripChooseStore => 'Choose store';
@@ -3797,7 +3797,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navKitchen => 'Kitchen';
 
   @override
-  String get offlineBannerTitle => 'Sync Status';
+  String get offlineBannerTitle => 'Sync status';
 
   @override
   String get offlineBannerStatusOffline => 'Offline';
@@ -4199,7 +4199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get authLoginResetPasswordTitle => 'Reset Password';
+  String get authLoginResetPasswordTitle => 'Reset password';
 
   @override
   String get authLoginSendResetCode => 'Send reset code';
@@ -4541,11 +4541,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authOnboardingNameTitle => 'Name your household';
 
   @override
-  String get authOnboardingNameBody =>
-      'Write it on the note. You can change it later.';
+  String get authOnboardingNameBody => 'You can change it later.';
 
   @override
-  String get authOnboardingPinIt => 'Pin it to the board';
+  String get authOnboardingPinIt => 'Create household';
 
   @override
   String get authOnboardingInviteTitle => 'Bring in your flatmates';
@@ -4558,7 +4557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Continue';
 
   @override
-  String get authOnboardingResolving => 'Opening your board…';
+  String get authOnboardingResolving => 'Opening your household…';
 
   @override
   String get hubChecklistTitle => 'Get the house going';
@@ -7721,7 +7720,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Calendar access is blocked on this phone (for example by Screen Time or device management). You can add a calendar link instead.';
 
   @override
-  String get sharedCalendarsOpenSettings => 'Open Settings';
+  String get sharedCalendarsOpenSettings => 'Open settings';
 
   @override
   String get sharedCalendarsRenameTitle => 'Rename calendar';
@@ -8060,4 +8059,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Receipt didn\'t upload';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name paid you $amount';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Confirm once it has arrived';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Confirmed: $name paid you $amount';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items done',
+      one: '1 item done',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items',
+      one: 'Add 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items to a list',
+      one: 'Add 1 item to a list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Some changes haven’t synced yet. Go online, let them sync, then delete your account.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Some changes haven’t synced yet. Go online, let them sync, then log out.';
 }

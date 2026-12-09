@@ -4594,11 +4594,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authOnboardingNameTitle => 'Donne un nom à ton foyer';
 
   @override
-  String get authOnboardingNameBody =>
-      'Écris-le sur la note. Tu pourras le changer plus tard.';
+  String get authOnboardingNameBody => 'Tu pourras le changer plus tard.';
 
   @override
-  String get authOnboardingPinIt => 'Épingle-le au tableau';
+  String get authOnboardingPinIt => 'Créer le foyer';
 
   @override
   String get authOnboardingInviteTitle => 'Fais venir tes colocs';
@@ -4611,7 +4610,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authOnboardingGoToBoard => 'Continuer';
 
   @override
-  String get authOnboardingResolving => 'Ouverture de ton tableau…';
+  String get authOnboardingResolving => 'Ouverture de ton foyer…';
 
   @override
   String get hubChecklistTitle => 'Mets la maison en route';
@@ -8157,4 +8156,58 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expenseReceiptUploadFailed => 'Le ticket n\'a pas été envoyé';
+
+  @override
+  String needsYouPaidYou(String name, String amount) {
+    return '$name t’a payé $amount';
+  }
+
+  @override
+  String get needsYouPaidYouDetail => 'Confirme une fois reçu';
+
+  @override
+  String needsYouPaidYouConfirmed(String name, String amount) {
+    return 'Confirmé : $name t’a payé $amount';
+  }
+
+  @override
+  String shoppingTripItemsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articles faits',
+      one: '1 article fait',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $count articles',
+      one: 'Ajouter 1 article',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewAddItemsToList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $count articles à une liste',
+      one: 'Ajouter 1 article à une liste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountDeleteNeedsSync =>
+      'Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis supprime ton compte.';
+
+  @override
+  String get accountLogoutNeedsSync =>
+      'Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis déconnecte-toi.';
 }

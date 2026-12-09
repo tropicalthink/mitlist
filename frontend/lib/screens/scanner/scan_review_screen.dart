@@ -476,8 +476,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         ? l10n.scanReviewAddToList(widget.targetListName!)
         : l10n.scanReviewReviewItems;
     final ctaLabel = widget.targetListId != null
-        ? l10n.commonItemCount(_items.length)
-        : '${l10n.commonItemCount(_items.length)} ${l10n.recipeAddToList.toLowerCase()}';
+        ? l10n.scanReviewAddItems(_items.length)
+        : l10n.scanReviewAddItemsToList(_items.length);
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
