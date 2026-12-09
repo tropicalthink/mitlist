@@ -28,7 +28,7 @@ what was found.
 | 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | todo |
 | 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | todo |
-| 11 | Calendar and shared calendars (aggregation, iCal import, recurrence, time zones, device sync) | `screens/calendar/`, `handlers/calendar.go`, `external_calendar.go`, `services/ical/` | todo |
+| 11 | Calendar and shared calendars (aggregation, iCal import, recurrence, time zones, device sync) | `screens/calendar/`, `handlers/calendar.go`, `external_calendar.go`, `services/ical/` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 
 ## Tier 3: the rest
 
@@ -36,7 +36,7 @@ what was found.
 |---|------|-------|--------|
 | 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | todo |
-| 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | todo |
+| 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | done 2026-12-09: 3 bugs fixed with a failing test first (see below) |
 | 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
 | 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | done 2026-12-09: 2 bugs fixed with a failing test first (see below) |
 | 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | done 2026-12-09: 6 bugs across 17-19 fixed with a failing test first (secrets in the startup log, German fallback locale, tour sample data untranslated, hard-coded version, weekly digest reaching former members, template PATCH wiping fields) |
@@ -127,3 +127,27 @@ Open follow-ups (not fixed):
 - While a read-all is queued the app's badge shows 0 even for notifications that arrived after the tap.
 - Web push: `service_worker.js` opens `/` for the weekly summary (no `weeklySummary` case) and has no localized copy for list reminders and digests (server English is shown).
 - `ListRepository.createItemOfflineFirst` reads the list's positions outside its transaction, so any other caller that creates items concurrently gets the same position.
+
+## Area 14 log: pinwall (2026-12-09)
+
+Fixed:
+- A note linked to a chore, list or expense was refused by the server (the create body did not accept the link fields, and strict decoding answered 400), so the app dead-lettered the whole note. The link is now stored when it names an entity of the note's household and left out of reads once that entity is deleted.
+- A note pinned offline whose reminder time passed before it synced (or from a phone whose clock runs behind) was refused with 400 and lost in the outbox. It is kept and the reminder fires at once.
+- An edit or move of a note a housemate deleted meanwhile failed for good (404) and stayed in the sync sheet. It is dropped and the note leaves the board.
+
+Also: deleting an account or retiring a guest now cancels its Polar subscription at period end (after the response, retried every 15 minutes until Polar takes it); the delete dialog tells App Store and Google Play subscribers to cancel there first.
+
+Open follow-ups (not fixed):
+- The board and Home read the 50 newest notes; older notes vanish from the board (their reminders still fire). Paging or a higher cap touches the Home aggregate's size.
+- A reminder set inside a DST gap (02:30 on the spring-forward night) expands to a zero-length occurrence in an imported calendar.
+
+## Area 11 log: calendar and shared calendars (2026-12-09)
+
+Fixed:
+- The app asks for a week as from=Monday&to=Sunday; expenses, recurring bills, pinwall and list reminders and chores due after midnight UTC on that Sunday were never returned. The timestamped sources now read up to the next midnight.
+
+Checked and found correct: the iCal parser on DST crossings (Europe, US, custom VTIMEZONE, Windows zone names), EXDATE in zone and UTC form, RECURRENCE-ID moves, UNTIL in UTC, monthly 31st and -1FR rules, all-day spans; the two visibility rules agree; device all-day dates.
+
+Open follow-ups (not fixed):
+- `GET /calendar` takes dates, read as UTC midnights; for a viewer far from UTC an event within a few hours of the week's edges is fetched for the neighbouring week only. Needs local bounds from the app.
+- `GET /calendar` has no cap on the range.
