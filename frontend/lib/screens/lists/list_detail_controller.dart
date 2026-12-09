@@ -170,6 +170,9 @@ class ListDetailController extends ChangeNotifier {
   Future<List<Product>>? _productCatalogFuture;
   Timer? _suggestDebounce;
   final Map<String, List<ListItemPhoto>> _photosByItemId = {};
+
+  /// Photos picked on this screen whose upload has not landed yet.
+  final Map<String, Uint8List> _pendingPhotos = {};
   final Set<String> _photoLoadAttempted = {};
   bool _batchPhotosSupported = true;
   bool _canonicalBackfillStarted = false;
@@ -244,6 +247,10 @@ class ListDetailController extends ChangeNotifier {
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
+
+  /// A photo picked for [itemId] that is still uploading, shown from the
+  /// device until the server's copy lands.
+  Uint8List? pendingPhotoFor(String itemId) => _pendingPhotos[itemId];
   String? categoryFor(ListItem item) {
     final canonicalId = item.canonicalItemId;
     return canonicalId == null ? null : _categoryByCanonicalId[canonicalId];
@@ -327,22 +334,26 @@ class ListDetailController extends ChangeNotifier {
       _followItemIds(repo);
       await _watchItems(repo);
 
-      final cached = await repo.getItemsByListOnce(listId);
+      // The cached list and its rows in one read, beside the reminder still
+      // queued here: the rows show a frame into the push.
+      final (cached, queuedReminder) = await (
+        repo.getListWithItemsOnce(listId),
+        _queuedReminder(repo),
+      ).wait;
       if (_disposed) return;
-      final cachedGroupId = await repo.getGroupId(listId);
-      if (_disposed) return;
-      final cachedListType = await repo.getListType(listId);
-      if (_disposed) return;
-      _hasLocalSnapshot = _hasLocalSnapshot || cachedGroupId != null;
+      final cachedList = cached.list;
+      _hasLocalSnapshot = _hasLocalSnapshot || cachedList != null;
       _sectionsDirty = true;
       _items
         ..clear()
-        ..addAll(cached);
-      _isLoading = cached.isEmpty && !_hasLocalSnapshot;
-      if (cachedGroupId != null) _groupId = cachedGroupId;
-      _listType = cachedListType;
-      await _applyCachedListState(repo);
-      if (_disposed) return;
+        ..addAll(cached.items);
+      _isLoading = cached.items.isEmpty && !_hasLocalSnapshot;
+      _listType = cachedList?.type;
+      if (cachedList != null) {
+        if (cachedList.name.isNotEmpty) _listName = cachedList.name;
+        _groupId = cachedList.groupId;
+      }
+      _applyQueuedReminder(queuedReminder);
       _notify();
       if (_listType == 'shopping') {
         unawaited(_ensureGroceryCategories());
@@ -431,6 +442,11 @@ class ListDetailController extends ChangeNotifier {
         _adoptedItemIds[change.from] = change.to;
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
+        final pending = _pendingPhotos.remove(change.from);
+        if (pending != null) _pendingPhotos[change.to] = pending;
+        // Created just now: the server has no photos for it that this
+        // screen did not attach itself.
+        _photoLoadAttempted.add(change.to);
         // Before the watch stream drops the old row: the screen moves an
         // open edit over to the new id instead of closing it.
         onItemIdAdopted?.call(change.from, change.to);
@@ -458,7 +474,7 @@ class ListDetailController extends ChangeNotifier {
         if (!landed) _items.add(pending);
       }
       _notify();
-      unawaited(_loadPhotosForItems(items));
+      unawaited(_loadPhotosForItems(repo, items));
       unawaited(_ensureGroceryCategories());
     });
   }
@@ -474,13 +490,24 @@ class ListDetailController extends ChangeNotifier {
         _listType = cachedList.type;
         _groupId ??= cachedList.groupId;
       }
-      final queued = await repo.queuedListReminder(listId);
-      if (queued != null) {
-        _reminderQueued = true;
-        _remindAt = queued.remindAt;
-        _reminderSentAt = null;
-      }
+      _applyQueuedReminder(await repo.queuedListReminder(listId));
     } catch (_) {}
+  }
+
+  /// The reminder change still queued here; best-effort.
+  Future<({DateTime? remindAt})?> _queuedReminder(ListRepository repo) async {
+    try {
+      return await repo.queuedListReminder(listId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _applyQueuedReminder(({DateTime? remindAt})? queued) {
+    if (queued == null) return;
+    _reminderQueued = true;
+    _remindAt = queued.remindAt;
+    _reminderSentAt = null;
   }
 
   /// Live updates and household context for the open list: SSE, the signed-in
@@ -526,7 +553,7 @@ class ListDetailController extends ChangeNotifier {
         _notify();
       }
     } catch (_) {}
-    unawaited(_loadPhotosForItems(_items));
+    unawaited(_loadPhotosForItems(repo, _items));
   }
 
   Future<void> _ensureGroceryCategories() async {
@@ -581,15 +608,20 @@ class ListDetailController extends ChangeNotifier {
     return failed;
   }
 
-  Future<void> _loadPhotosForItems(List<ListItem> items) async {
+  Future<void> _loadPhotosForItems(
+      ListRepository repo, List<ListItem> items) async {
     final groupId = _groupId;
     final service = _service;
     if (groupId == null || service == null) return;
     // Photos live on the server only; a list it does not have yet has none.
     if (ListRepository.isLocalListId(listId)) return;
 
-    final toLoad =
-        items.where((item) => !_photoLoadAttempted.contains(item.id)).toList();
+    // An item added in this run that has not synced has nothing there yet.
+    final toLoad = items
+        .where((item) =>
+            !_photoLoadAttempted.contains(item.id) &&
+            !repo.isUnsentItem(item.id))
+        .toList();
     if (toLoad.isEmpty) return;
     for (final item in toLoad) {
       _photoLoadAttempted.add(item.id);
@@ -767,6 +799,9 @@ class ListDetailController extends ChangeNotifier {
     } else {
       _cancelSettle(item.id);
     }
+    // The box ticks on this frame; the write and its re-emit follow.
+    final undoShown =
+        _showPatched(item.id, UpdateListItemRequest(checked: value));
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
@@ -786,8 +821,30 @@ class ListDetailController extends ChangeNotifier {
     } catch (e) {
       if (_disposed) return;
       _cancelSettle(item.id);
+      undoShown?.call();
       rethrow;
     }
+  }
+
+  /// Shows [edit] on the row of [itemId] now, before the write that stores
+  /// it: the stream re-emits the stored row a few frames later. Returns what
+  /// puts the row back after a failed write (unless the stream has replaced
+  /// it since), or null when the row is not shown.
+  void Function()? _showPatched(String itemId, UpdateListItemRequest edit) {
+    final index = _items.indexWhere((i) => i.id == itemId);
+    if (index < 0) return null;
+    final before = _items[index];
+    final after = edit.applyTo(before, at: before.updatedAt);
+    _items[index] = after;
+    _sectionsDirty = true;
+    _notify();
+    return () {
+      final now = _items.indexWhere((i) => identical(i, after));
+      if (now < 0 || _disposed) return;
+      _items[now] = before;
+      _sectionsDirty = true;
+      _notify();
+    };
   }
 
   /// Ticks the joiner checklist's step on Home (plans/048 stage 7).
@@ -1132,17 +1189,23 @@ class ListDetailController extends ChangeNotifier {
     final before = ListItemFields.of(
       _items.firstWhere((i) => i.id == item.id, orElse: () => item),
     );
-    var after = await repo.updateItemOfflineFirst(
-      listId,
-      item.id,
-      UpdateListItemRequest(
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        note: note,
-        priceCents: priceCents,
-      ),
+    final edit = UpdateListItemRequest(
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      note: note,
+      priceCents: priceCents,
     );
+    // The closed line shows the new words on the frame it closes on, not the
+    // old ones until the write's re-emit.
+    final undoShown = _showPatched(item.id, edit);
+    ListItem after;
+    try {
+      after = await repo.updateItemOfflineFirst(listId, item.id, edit);
+    } catch (_) {
+      undoShown?.call();
+      rethrow;
+    }
     if (name != null &&
         name.trim().toLowerCase() != item.name.trim().toLowerCase()) {
       try {
@@ -1364,40 +1427,53 @@ class ListDetailController extends ChangeNotifier {
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
 
-    // An item added this visit may still be queued (the list holds the
-    // outbox while open). Send just its create, now, so the photo has a
-    // server row to hang off; the rest of the visit's changes stay queued.
-    // Undoing that add later deletes the server row instead of withdrawing
-    // the create.
-    final repo = await ref.read(listRepositoryProvider.future);
-    var itemId = item.id;
-    if (await repo.hasQueuedCreate(itemId)) {
-      itemId = await repo.sendItemCreateNow(itemId);
-      if (await repo.hasQueuedCreate(itemId)) {
-        throw const ListNotSyncedException();
-      }
-    }
-
+    // The photo shows on its line at once, from the device, with a ring
+    // until the server's copy replaces it.
     final bytes = await file.readAsBytes();
-    final attachmentRepo = await ref.read(attachmentRepositoryProvider.future);
-    final attachment = await attachmentRepo.uploadAttachment(
-      groupId: groupId,
-      purpose: 'list_item_photo',
-      filename: file.name,
-      contentType: file.mimeType ?? '',
-      bytes: Uint8List.fromList(bytes),
-    );
-    final svc = await ref.read(listServiceProviderAsync.future);
-    await svc.attachItemPhoto(
-      groupId: groupId,
-      itemId: itemId,
-      attachmentId: attachment.id,
-    );
-
-    final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
     if (_disposed) return;
-    _photosByItemId[itemId] = photos;
+    _pendingPhotos[item.id] = bytes;
     _notify();
+    var itemId = item.id;
+    try {
+      // An item added this visit may still be queued (the list holds the
+      // outbox while open). Send just its create, now, so the photo has a
+      // server row to hang off; the rest of the visit's changes stay queued.
+      // Undoing that add later deletes the server row instead of withdrawing
+      // the create.
+      final repo = await ref.read(listRepositoryProvider.future);
+      if (await repo.hasQueuedCreate(itemId)) {
+        itemId = await repo.sendItemCreateNow(itemId);
+        if (await repo.hasQueuedCreate(itemId)) {
+          throw const ListNotSyncedException();
+        }
+      }
+      final attachmentRepo =
+          await ref.read(attachmentRepositoryProvider.future);
+      final attachment = await attachmentRepo.uploadAttachment(
+        groupId: groupId,
+        purpose: 'list_item_photo',
+        filename: file.name,
+        contentType: file.mimeType ?? '',
+        bytes: bytes,
+      );
+      final svc = await ref.read(listServiceProviderAsync.future);
+      await svc.attachItemPhoto(
+        groupId: groupId,
+        itemId: itemId,
+        attachmentId: attachment.id,
+      );
+
+      final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
+      if (_disposed) return;
+      _photosByItemId[itemId] = photos;
+    } finally {
+      // The pending photo moved with the item if its create synced meanwhile.
+      _pendingPhotos
+        ..remove(item.id)
+        ..remove(itemId)
+        ..remove(_adoptedItemIds[item.id]);
+      _notify();
+    }
   }
 
   Future<void> removeItemPhoto(ListItem item) async {
@@ -1868,7 +1944,9 @@ class ListDetailController extends ChangeNotifier {
     // Invalidate already-running work immediately. Waiting until the debounce
     // fires leaves a window where results for the previous text can repaint.
     final generation = ++_suggestGeneration;
-    _suggestDebounce = Timer(const Duration(milliseconds: 180),
+    // Suggestions query the database; wait out a quick burst of keys, no
+    // longer than a person notices.
+    _suggestDebounce = Timer(const Duration(milliseconds: 100),
         () => _refreshSuggestions(query, generation));
   }
 

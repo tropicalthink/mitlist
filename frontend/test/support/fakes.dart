@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:mitlist/models/finance_models.dart' as finance;
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/repositories/list_repository.dart'
+    show sendListOpsOneByOne;
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -219,6 +221,17 @@ class FakeListService implements ListService {
   /// When set, [updateItem] parks until the completer resolves. Lets a test
   /// hold a sync in flight while it queues more work behind it.
   Completer<void>? updateItemGate;
+
+  /// Number of [sendListOps] requests.
+  int listOpsRequests = 0;
+
+  /// Runs each op through this fake's own single-op methods, as the server
+  /// runs a batch.
+  @override
+  Future<List<ListOpOutcome>> sendListOps(List<ListOp> ops) {
+    listOpsRequests++;
+    return sendListOpsOneByOne(this, ops);
+  }
 
   @override
   Future<ListItem> createItem(String listId, CreateListItemRequest req,

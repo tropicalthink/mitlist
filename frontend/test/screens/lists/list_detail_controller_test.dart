@@ -4,8 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/list_item_photo_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
+import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
@@ -16,6 +19,7 @@ import 'package:mitlist/services/restock_service.dart';
 import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
+import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -135,10 +139,23 @@ class _ControlledListRepository implements ListRepository {
   Future<List<ListItem>> getItemsByListOnce(String listId) async => cachedItems;
 
   @override
-  Future<String?> getGroupId(String listId) async => cachedGroupId;
-
-  @override
-  Future<String?> getListType(String listId) async => cachedListType;
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+      String listId) async {
+    final groupId = cachedGroupId;
+    return (
+      list: groupId == null
+          ? null
+          : ItemList(
+              id: listId,
+              groupId: groupId,
+              name: '',
+              type: cachedListType ?? 'shopping',
+              createdAt: DateTime.utc(2026, 1, 1),
+              updatedAt: DateTime.utc(2026, 1, 1),
+            ),
+      items: cachedItems,
+    );
+  }
 
   @override
   Future<void> refreshListDetail(String listId) async {
@@ -313,6 +330,53 @@ class _NoBundledSuggestions extends BundledGrocerySuggestionService {
   Future<List<GrocerySuggestion>> suggest(String query,
           {int limit = 8}) async =>
       const [];
+}
+
+/// [FakeListService] counting every photo request the list screen makes.
+class _PhotoCountingService extends FakeListService {
+  int photoFetches = 0;
+
+  @override
+  Future<Map<String, List<ListItemPhoto>>> listAllItemPhotos({
+    required String groupId,
+    required String listId,
+  }) async {
+    photoFetches++;
+    return {};
+  }
+
+  @override
+  Future<List<ListItemPhoto>> listItemPhotos({
+    required String groupId,
+    required String itemId,
+  }) async {
+    photoFetches++;
+    return [];
+  }
+
+  @override
+  Future<void> flushListNotifications(String listId) async {}
+
+  @override
+  Future<ItemList> getList(String id) async => ItemList(
+        id: id,
+        groupId: 'group-1',
+        name: 'Groceries',
+        type: 'shopping',
+        itemCount: 2,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
+}
+
+class _SilentSse extends SseService {
+  _SilentSse() : super(FakeTokenStore());
+
+  @override
+  Stream<SseEvent> get events => const Stream.empty();
+
+  @override
+  Future<void> connect(String groupId) async {}
 }
 
 void main() {
@@ -1290,5 +1354,88 @@ void main() {
       expect(c.undoStack.canRedo, isFalse);
       expect((await c.redo()).outcome, ListUndoOutcome.nothing);
     });
+  });
+
+  testWidgets('adding items and syncing them fetches no photos',
+      (tester) async {
+    final db = AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    await db.upsertListsRows([
+      ListsTableCompanion(
+        id: const drift.Value('list-1'),
+        groupId: const drift.Value('group-1'),
+        name: const drift.Value('Groceries'),
+        type: const drift.Value('shopping'),
+        createdAt: drift.Value(DateTime.utc(2026)),
+        updatedAt: drift.Value(DateTime.utc(2026)),
+      ),
+    ]);
+    final seeded = [_item('a', 0), _item('b', 1)];
+    await db.upsertListItemsRows([
+      for (final item in seeded)
+        ListItemsTableCompanion(
+          id: drift.Value(item.id),
+          listId: drift.Value(item.listId),
+          name: drift.Value(item.name),
+          quantity: drift.Value(item.quantity),
+          unit: drift.Value(item.unit),
+          checked: drift.Value(item.checked),
+          position: drift.Value(item.position),
+          createdAt: drift.Value(item.createdAt),
+          updatedAt: drift.Value(item.updatedAt),
+        ),
+    ]);
+    final service = _PhotoCountingService()..itemsToReturn = seeded;
+    final repo = ListRepository(db: db, remote: service, autoSync: false);
+    ListDetailController? controller;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        grocerySeedProvider.overrideWith((ref) async {}),
+        listServiceProviderAsync.overrideWith((ref) async => service),
+        listRepositoryProvider.overrideWith((ref) async => repo),
+        sseServiceProvider.overrideWithValue(_SilentSse()),
+        authServiceProviderAsync.overrideWith((ref) => throw StateError('')),
+        groupServiceProviderAsync.overrideWith((ref) => throw StateError('')),
+        canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
+        bundledGrocerySuggestionServiceProvider
+            .overrideWithValue(_NoBundledSuggestions()),
+      ],
+      child: MaterialApp(
+        home: Consumer(builder: (context, ref, _) {
+          controller ??= ListDetailController(ref: ref, listId: 'list-1');
+          return const SizedBox.shrink();
+        }),
+      ),
+    ));
+    // Drift and the drain run on real timers, as on a phone.
+    await tester.runAsync(() async {
+      await controller!.load();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final onOpen = service.photoFetches;
+
+      for (var i = 0; i < 5; i++) {
+        await controller!.addItem('eggs $i');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(controller!.items, hasLength(7));
+      expect(service.photoFetches, onOpen,
+          reason: 'the server has no photos for items it does not have');
+
+      await repo.drainOutboxOnce();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(controller!.items.where((i) => i.id.startsWith('server-item-')),
+          hasLength(5));
+      expect(service.photoFetches, onOpen,
+          reason: 'nor for items it has just created');
+    });
+
+    controller!.dispose();
+    controller = null;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
   });
 }

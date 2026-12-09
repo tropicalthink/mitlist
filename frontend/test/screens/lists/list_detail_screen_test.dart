@@ -56,10 +56,19 @@ class _Repo implements ListRepository {
   Future<List<ListItem>> getItemsByListOnce(String listId) async => items;
 
   @override
-  Future<String?> getGroupId(String listId) async => _gid;
-
-  @override
-  Future<String?> getListType(String listId) async => 'shopping';
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (
+        list: ItemList(
+          id: _lid,
+          groupId: _gid,
+          name: 'Groceries',
+          type: 'shopping',
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+        items: items,
+      );
 
   @override
   Future<void> refreshListDetail(String listId) async {}

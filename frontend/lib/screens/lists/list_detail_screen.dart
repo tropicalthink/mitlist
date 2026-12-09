@@ -1449,7 +1449,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   Widget _buildBodyContent() {
     if (_controller.isLoading) {
-      return _wrapForRefresh(const ListDetailSkeleton());
+      // Rows this device holds arrive a frame or two into the push: the
+      // skeleton fades in only once a load has run long enough to notice,
+      // instead of flashing before them.
+      return _wrapForRefresh(TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 250),
+        curve: const Interval(0.6, 1),
+        builder: (context, opacity, skeleton) =>
+            Opacity(opacity: opacity, child: skeleton),
+        child: const ListDetailSkeleton(),
+      ));
     }
     if (_controller.hasError) {
       return _wrapForRefresh(ListDetailErrorView(
@@ -1654,6 +1664,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onSubmitEdit: () => _commitEdit(thenAddNext: true),
       onSubmitNote: _commitEdit,
       photoUrl: thumbUrl,
+      photoBytes: _controller.pendingPhotoFor(item.id),
       onPhotoTap: thumbUrl != null ? () => _viewEditPhoto(item) : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,

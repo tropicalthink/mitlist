@@ -238,6 +238,28 @@ class UpdateListItemRequest {
     if (expectedUpdatedAt != null) m['expected_updated_at'] = expectedUpdatedAt;
     return m;
   }
+
+  /// [item] with this edit applied, as the device stores it: a rename drops
+  /// the canonical link, which no longer describes the words.
+  ListItem applyTo(ListItem item, {required DateTime at}) => ListItem(
+        id: item.id,
+        listId: item.listId,
+        name: name ?? item.name,
+        quantity: quantity ?? item.quantity,
+        unit: unit ?? item.unit,
+        note: note ?? item.note,
+        checked: checked ?? item.checked,
+        position: position ?? item.position,
+        priceCents: priceCents ?? item.priceCents,
+        canonicalItemId: name != null &&
+                name!.trim().toLowerCase() != item.name.trim().toLowerCase()
+            ? null
+            : item.canonicalItemId,
+        claimedBy: item.claimedBy,
+        addedBy: item.addedBy,
+        createdAt: item.createdAt,
+        updatedAt: at,
+      );
 }
 
 class AddListItemAmountRequest {

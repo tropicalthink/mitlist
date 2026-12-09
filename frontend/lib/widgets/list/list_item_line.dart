@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../animated_check_toggle.dart';
 import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
+import '../spinner.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -39,6 +42,7 @@ class ListItemLine extends ConsumerWidget {
     this.onSubmitNote,
     this.editTapRegionGroupId,
     this.photoUrl,
+    this.photoBytes,
     this.onPhotoTap,
     this.currencySymbol = '\$',
     this.claimed = false,
@@ -78,6 +82,10 @@ class ListItemLine extends ConsumerWidget {
   final Object? editTapRegionGroupId;
 
   final String? photoUrl;
+
+  /// A photo just picked for this item, shown from the device with a ring
+  /// until its upload lands, instead of nothing.
+  final Uint8List? photoBytes;
   final VoidCallback? onPhotoTap;
   final String currencySymbol;
   final bool claimed;
@@ -97,6 +105,20 @@ class ListItemLine extends ConsumerWidget {
   final bool? checked;
 
   static String formatQuantity(double value) => formatItemAmount(value);
+
+  Widget _thumbnail(BuildContext context) {
+    final cacheWidth =
+        (32 * MediaQuery.devicePixelRatioOf(context) * 1.5).round();
+    Widget broken(BuildContext _, Object __, StackTrace? ___) =>
+        const AppIcon(name: 'imageNotSupportedOutline', size: 16);
+    final bytes = photoBytes;
+    if (bytes != null) {
+      return Image.memory(bytes,
+          fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: broken);
+    }
+    return Image.network(photoUrl!,
+        fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: broken);
+  }
 
   /// The character of [text] under [position] when laid out like the
   /// line's name in [maxWidth].
@@ -279,12 +301,12 @@ class ListItemLine extends ConsumerWidget {
               ),
             ),
           ),
-          if (photoUrl != null)
+          if (photoUrl != null || photoBytes != null)
             Semantics(
               button: true,
               label: l10n.listItemViewPhotoFor(item.name),
               child: GestureDetector(
-                onTap: onPhotoTap,
+                onTap: photoUrl == null ? null : onPhotoTap,
                 child: SizedBox(
                   width: 44,
                   height: 44,
@@ -293,17 +315,15 @@ class ListItemLine extends ConsumerWidget {
                       child: SizedBox(
                         width: 32,
                         height: 32,
-                        child: Image.network(
-                          photoUrl!,
-                          fit: BoxFit.cover,
-                          cacheWidth: (32 *
-                                  MediaQuery.devicePixelRatioOf(context) *
-                                  1.5)
-                              .round(),
-                          errorBuilder: (_, __, ___) => const AppIcon(
-                            name: 'imageNotSupportedOutline',
-                            size: 16,
-                          ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _thumbnail(context),
+                            if (photoBytes != null)
+                              const Center(
+                                child: AppSpinner(size: AppSpinnerSize.sm),
+                              ),
+                          ],
                         ),
                       ),
                     ),

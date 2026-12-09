@@ -3314,10 +3314,9 @@ class FakeListRepository implements ListRepository {
   Future<void> resolveConflictKeepLocal(Conflict conflict) async {}
 
   @override
-  Future<String?> getGroupId(String listId) async => null;
-
-  @override
-  Future<String?> getListType(String listId) async => null;
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (list: null, items: const <ListItem>[]);
 
   @override
   Future<ListItem> addItemAmountOfflineFirst(
