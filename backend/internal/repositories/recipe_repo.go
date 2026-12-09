@@ -79,7 +79,8 @@ func recipeColumns(alias string) string {
 		alias += "."
 	}
 	return fmt.Sprintf(`%[1]sid, %[1]suser_id, %[1]sgroup_id, %[1]svisibility, %[1]stitle, %[1]sdescription,
-	       %[1]sdescription_short, %[1]sauthor, %[1]srating_value, %[1]srating_count,
+	       %[1]sdescription_short, %[1]sauthor,
+	       COALESCE(%[1]srating_value, 0), COALESCE(%[1]srating_count, 0),
 	       COALESCE(%[1]snutrition_json, '{}'::jsonb)::text,
 	       %[1]svideo_url,
 	       COALESCE(%[1]sequipment_json, '{}'::jsonb)::text,
