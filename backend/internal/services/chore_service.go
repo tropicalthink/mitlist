@@ -660,6 +660,16 @@ func (s *ChoreService) UndoLastChoreExecution(ctx context.Context, user *models.
 	if latestFinished == nil {
 		return &api.NotFoundError{Resource: "finished assignment", ID: choreID.String()}
 	}
+	// An unassigned chore's executions are records, not turns: undoing one
+	// removes it, completion and all, rather than handing the chore to
+	// whoever had done it.
+	if chore.AssignmentType == "no-assignment" {
+		if err := s.choreRepo.DeleteAssignment(ctx, latestFinished.ID); err != nil {
+			return fmt.Errorf("failed to remove execution: %w", err)
+		}
+		s.publishChore("chore:rescheduled", chore.GroupID, choreID)
+		return nil
+	}
 
 	var successorUserID *uuid.UUID
 	if pending, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID); err == nil && pending.ID != latestFinished.ID {

@@ -493,21 +493,33 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 	return assignments, nil
 }
 
-// UpdateAssignment updates a chore assignment.
+// UpdateAssignment updates a chore assignment. A completion records that an
+// assignment was done, so an assignment set to any other status (undo puts
+// it back to pending) loses its completion in the same statement, and stops
+// counting in the chore's history, the household's load and the feed.
 func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
 	query := `
-		UPDATE chore_assignments
-		SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5
-		WHERE id = $6
+		WITH updated AS (
+			UPDATE chore_assignments
+			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5
+			WHERE id = $6
+			RETURNING id, status
+		), undone AS (
+			DELETE FROM chore_completions cc
+			USING updated u
+			WHERE cc.assignment_id = u.id AND u.status <> 'completed'
+		)
+		SELECT COUNT(*) FROM updated
 	`
-	tag, err := r.pool.Exec(ctx, query,
+	var updated int
+	err := r.pool.QueryRow(ctx, query,
 		assignment.UserID, assignment.Status, assignment.DueDate,
 		assignment.CompletedAt, assignment.SkipReason, assignment.ID,
-	)
+	).Scan(&updated)
 	if err != nil {
 		return fmt.Errorf("failed to update assignment: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	if updated == 0 {
 		return fmt.Errorf("assignment not found")
 	}
 	return nil
