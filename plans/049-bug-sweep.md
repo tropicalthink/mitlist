@@ -24,7 +24,7 @@ what was found.
 
 | # | Area | Where | Status |
 |---|------|-------|--------|
-| 7 | Shopping trips and grocery resolution (suggestions, canonical ids, purchases, aisles) | `screens/shopping/`, `handlers/grocery.go`, grocery reference DB | todo |
+| 7 | Shopping trips and grocery resolution (suggestions, canonical ids, purchases, aisles) | `screens/shopping/`, `handlers/grocery.go`, grocery reference DB | done 2026-12-09 (with 15): 1 bug fixed (aisle feedback naming an item twice failed the whole batch) |
 | 8 | Chores (scheduling, rotation, assignments, subtasks, supplies, zones, scheduler job) | `screens/chores/`, `handlers/chore.go`, `internal/jobs/` | done 2026-12-09 (with 13): 4 bugs fixed (every-N-weeks repeated weekly; undone completion still counted; undo on an unassigned chore left a turn; editing who does a chore kept the old rotation) |
 | 9 | Notifications and push (FCM, APNs, web push, preferences, batching, inbox) | `services/fcm_service.dart`, `handlers/notification.go`, `vapid.go` | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 10 | Home hub and onboarding (first run, quick add, app areas, activity) | `screens/home/`, `screens/tour/`, `handlers/home.go`, `activity.go` | done 2026-12-09 (with 13): no bugs found; activity feed rewrite checked |
@@ -37,7 +37,7 @@ what was found.
 | 12 | Home screen widgets (credential, snapshot, queued ops, Android + iOS) | `services/widgets/`, `handlers/widget.go`, native widget code | done 2026-12-09: 1 bug fixed with a failing test first (see below) |
 | 13 | Recipes and meal plans (create, share links, cookbooks, generate shopping list) | `screens/recipes/`, `screens/meal_plans/`, `handlers/recipe.go`, `meal_plan.go` | done 2026-12-09 (with 8, 10): 3 bugs fixed (generate-shopping-list order/duplicates/revived rows on the server; the app misread its answer; meal planner weeks off by a day across DST) |
 | 14 | Pinwall (notes, media, reminders, entity links, live presence) | `screens/pinwall/`, `handlers/pinwall.go`, `pinwall_media.go` | done 2026-12-09: 3 bugs fixed with a failing test first (see below) |
-| 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | todo |
+| 15 | Attachments and storage quota (S3/R2 and local disk) | `handlers/attachment.go`, `list_item_photos.go` | done 2026-12-09 (with 7): 4 bugs fixed (finalize failed under quotas of 3 GB+; deleted notes/lists kept photos and quota; deleted households left files in storage; long non-Latin file names 500) + MAX_FILE_SIZE_MB honoured |
 | 16 | Scanner and OCR (lists, receipts, recipes) | `screens/scanner/`, `services/scan/` | done 2026-12-09: 2 bugs fixed with a failing test first (see below) |
 | 17 | Templates, share target, weekly summary, email (unsubscribe, re-engagement) | `handlers/template.go`, `weekly_summary.go`, `email_unsubscribe.go` | done 2026-12-09: 6 bugs across 17-19 fixed with a failing test first (secrets in the startup log, German fallback locale, tour sample data untranslated, hard-coded version, weekly digest reaching former members, template PATCH wiping fields) |
 | 18 | You/account, settings, localization, feedback (reqtrack), product events | `screens/you/`, `lib/l10n/`, `handlers/product_event.go` | done 2026-12-09 (with 17) |
@@ -186,3 +186,7 @@ Open follow-ups (not fixed):
 ## Areas 13, 8, 10 log (2026-12-09)
 
 One agent, branch fix/049-a13-8-10 (8 fixes, each after a failing test; also the Money skeleton flash from plans/050). Open follow-ups: no household time zone for chores (UTC weekday and overdue cut-off, same gap as area 5); the scheduler ignores random and least-done assignment types; meal plan edits accept servings <= 0 and a cook outside the household; add-to-list accepts servings <= 0; recipe create/save-shared is not one transaction; weekMealPlansSummaryProvider titles every meal "Meal"; Home and chores "tomorrow" add 24 h; the activity feed still shows deleted list items.
+
+## Areas 7, 15 log (2026-12-09)
+
+One agent, branch fix/049-a7-15, 8 commits (tests first). Open follow-ups: uploads that finish but are never attached are never reaped (needs a grace period); finalize is not idempotent (a retry after a lost response reads as failed); grocery corrections are not idempotent (retry double-counts alias weight); local-disk files with no stored content type are served by extension; files still uploading when a household is deleted stay stored; delta apply merges global rows twice per apply (cost only).
