@@ -106,7 +106,13 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 }
 
 // householdEvents is GetCalendar once membership is checked.
+//
+// to is the last day shown, so everything before the next midnight belongs
+// in: meal plans are dated (date <= to); the timestamped sources read the
+// half-open [from, end), and chores, whose query includes its bound, stop
+// just before end.
 func (s *CalendarService) householdEvents(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time) ([]models.CalendarEvent, error) {
+	end := to.AddDate(0, 0, 1)
 	queryCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var (
@@ -156,27 +162,27 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 	})
 	run(func() error {
 		var err error
-		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(queryCtx, groupID, from, to)
+		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(queryCtx, groupID, from, end.Add(-time.Microsecond))
 		return err
 	})
 	run(func() error {
 		var err error
-		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(queryCtx, groupID, from, to)
+		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(queryCtx, groupID, from, to)
+		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		expenses, err = s.financeRepo.ListExpensesByDateRange(queryCtx, groupID, from, to)
+		expenses, err = s.financeRepo.ListExpensesByDateRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(queryCtx, groupID, from, to)
+		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
 		return err
 	})
 	wg.Wait()
