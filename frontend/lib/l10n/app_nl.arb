@@ -4014,7 +4014,6 @@
   "pinwallCouldNotLoadEntities": "Kon entiteiten niet laden.",
   "pinwallPinned": "Aan de muur geprikt",
   "pinwallAllNotes": "Alle notities",
-  "pinwallOpenBoardBtn": "Bord openen",
   "pinwallPostHint": "Plaats een notitie voor het huishouden…",
   "pinwallAddReminder": "Herinnering toevoegen",
   "pinwallReminderSet": "Herinnering ingesteld voor {label}. Tik om te wijzigen.",
@@ -6418,7 +6417,7 @@
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
   "hubChecklistLater": "Later:",
-  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Open het prikbord om er een op te prikken.",
+  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"

@@ -3736,9 +3736,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pinwallAllNotes => 'Alle Notizen';
 
   @override
-  String get pinwallOpenBoardBtn => 'Board öffnen';
-
-  @override
   String get pinwallPostHint => 'Eine Notiz an den Haushalt senden…';
 
   @override
@@ -7497,7 +7494,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Hier landen Notizen für alle im Haushalt. Öffne die Pinnwand, um eine anzupinnen.';
+      'Hier landen Notizen für alle im Haushalt. Tippe auf „Alle Notizen“, um eine anzupinnen.';
 
   @override
   String get widgetsPageTitle => 'Widgets für den Startbildschirm';

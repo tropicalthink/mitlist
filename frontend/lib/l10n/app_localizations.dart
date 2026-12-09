@@ -6423,12 +6423,6 @@ abstract class AppLocalizations {
   /// **'All notes'**
   String get pinwallAllNotes;
 
-  /// Button/semantics to open full pinwall board
-  ///
-  /// In en, this message translates to:
-  /// **'Open board'**
-  String get pinwallOpenBoardBtn;
-
   /// Placeholder for pinwall composer input
   ///
   /// In en, this message translates to:
@@ -12630,7 +12624,7 @@ abstract class AppLocalizations {
   /// Home pinwall in a household with nothing in it yet (no note box shown)
   ///
   /// In en, this message translates to:
-  /// **'Notes for the whole house go here. Open the board to pin one.'**
+  /// **'Notes for the whole house go here. Tap All notes to pin one.'**
   String get pinwallHubEmptyIntro;
 
   /// Title of the Widgets page (You > Home screen widgets)

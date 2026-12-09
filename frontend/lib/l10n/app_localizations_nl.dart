@@ -3708,9 +3708,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pinwallAllNotes => 'Alle notities';
 
   @override
-  String get pinwallOpenBoardBtn => 'Bord openen';
-
-  @override
   String get pinwallPostHint => 'Plaats een notitie voor het huishouden…';
 
   @override
@@ -7463,7 +7460,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Hier komen notities voor het hele huis. Open het prikbord om er een op te prikken.';
+      'Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.';
 
   @override
   String get widgetsPageTitle => 'Widgets voor je beginscherm';

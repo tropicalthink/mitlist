@@ -4912,10 +4912,6 @@
   "@pinwallAllNotes": {
     "description": "Home pinwall header action that opens the board with every note"
   },
-  "pinwallOpenBoardBtn": "Open board",
-  "@pinwallOpenBoardBtn": {
-    "description": "Button/semantics to open full pinwall board"
-  },
   "pinwallPostHint": "Post a note to the household…",
   "@pinwallPostHint": {
     "description": "Placeholder for pinwall composer input"
@@ -9923,7 +9919,7 @@
   "@hubChecklistLater": {
     "description": "Home quick start: label before the other open steps, shown as small buttons under the next step"
   },
-  "pinwallHubEmptyIntro": "Notes for the whole house go here. Open the board to pin one.",
+  "pinwallHubEmptyIntro": "Notes for the whole house go here. Tap All notes to pin one.",
   "@pinwallHubEmptyIntro": {
     "description": "Home pinwall in a household with nothing in it yet (no note box shown)"
   },

@@ -4014,7 +4014,6 @@
   "pinwallCouldNotLoadEntities": "No se pudieron cargar las entidades.",
   "pinwallPinned": "Fijado al muro",
   "pinwallAllNotes": "Todas las notas",
-  "pinwallOpenBoardBtn": "Abrir tablero",
   "pinwallPostHint": "Publicar una nota para el hogar…",
   "pinwallAddReminder": "Añadir recordatorio",
   "pinwallReminderSet": "Recordatorio para {label}. Toca para cambiar.",
@@ -6418,7 +6417,7 @@
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
   "hubChecklistLater": "Después:",
-  "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Abre el tablón para fijar una.",
+  "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"

@@ -105,7 +105,6 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     // Home previews the newest notes; the board holds them all. Notes are
     // pinned from Quick add or the board, so Home carries no composer.
     final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
-    final hasPosts = posts.valueOrNull?.isNotEmpty ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,8 +118,7 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                     Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
               ),
               AppButton(
-                text:
-                    hasPosts ? l10n.pinwallAllNotes : l10n.pinwallOpenBoardBtn,
+                text: l10n.pinwallAllNotes,
                 semanticLabel: l10n.pinwallOpenBoard,
                 variant: AppButtonVariant.ghost,
                 size: AppButtonSize.sm,

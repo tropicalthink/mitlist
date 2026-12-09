@@ -64,7 +64,8 @@ void main() {
         userId: theoId, displayName: 'Theo Laurent', role: 'member'),
   ];
 
-  Future<void> pumpSection(WidgetTester tester) async {
+  Future<void> pumpSection(WidgetTester tester,
+      {List<PinwallPost>? posts}) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -73,7 +74,7 @@ void main() {
           pinwallRepositoryProvider
               .overrideWith((ref) => Completer<PinwallRepository>().future),
           pinwallPostsByGroupProvider(groupId)
-              .overrideWith((ref) => Stream.value(notes)),
+              .overrideWith((ref) => Stream.value(posts ?? notes)),
           boardMembersProvider(groupId).overrideWith((ref) async => roster),
           householdInUseProvider(groupId).overrideWithValue(true),
         ],
@@ -108,6 +109,17 @@ void main() {
     );
     // Notes are pinned from Quick add or the board, not an inline composer.
     expect(find.byType(PinwallComposer), findsNothing);
+  });
+
+  testWidgets('an empty board is reached the same way as a full one',
+      (tester) async {
+    await pumpSection(tester, posts: const []);
+
+    expect(
+      find.byWidgetPredicate((w) => w is AppButton && w.text == 'All notes'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Tap All notes to pin one'), findsOneWidget);
   });
 
   testWidgets("Home names each housemate's note by first name", (tester) async {

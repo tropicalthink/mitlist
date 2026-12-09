@@ -4014,7 +4014,6 @@
   "pinwallCouldNotLoadEntities": "Impossible de charger les entités.",
   "pinwallPinned": "Épinglé au mur",
   "pinwallAllNotes": "Toutes les notes",
-  "pinwallOpenBoardBtn": "Ouvrir le tableau",
   "pinwallPostHint": "Publier une note pour le foyer…",
   "pinwallAddReminder": "Ajouter un rappel",
   "pinwallReminderSet": "Rappel défini pour {label}. Appuyez pour modifier.",
@@ -6418,7 +6417,7 @@
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
   "hubChecklistLater": "Ensuite :",
-  "pinwallHubEmptyIntro": "Les notes pour toute la maison vont ici. Ouvrez le tableau pour en épingler une.",
+  "pinwallHubEmptyIntro": "Les notes pour toute la maison vont ici. Touche « Toutes les notes » pour en épingler une.",
   "widgetsPageTitle": "Widgets de l'écran d'accueil",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"

@@ -3719,9 +3719,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pinwallAllNotes => 'Toutes les notes';
 
   @override
-  String get pinwallOpenBoardBtn => 'Ouvrir le tableau';
-
-  @override
   String get pinwallPostHint => 'Publier une note pour le foyer…';
 
   @override
@@ -7482,7 +7479,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pinwallHubEmptyIntro =>
-      'Les notes pour toute la maison vont ici. Ouvrez le tableau pour en épingler une.';
+      'Les notes pour toute la maison vont ici. Touche « Toutes les notes » pour en épingler une.';
 
   @override
   String get widgetsPageTitle => 'Widgets de l\'écran d\'accueil';

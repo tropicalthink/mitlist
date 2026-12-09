@@ -1012,7 +1012,6 @@
   "pinwallCouldNotLoadEntities": "Entitäten konnten nicht geladen werden.",
   "pinwallPinned": "An die Wand gepinnt",
   "pinwallAllNotes": "Alle Notizen",
-  "pinwallOpenBoardBtn": "Board öffnen",
   "pinwallPostHint": "Eine Notiz an den Haushalt senden…",
   "pinwallAddReminder": "Erinnerung hinzufügen",
   "pinwallReminderSet": "Erinnerung für {label} gesetzt. Zum Ändern tippen.",
@@ -2494,7 +2493,7 @@
   "appAreasBody": "Ausgeblendetes bleibt erhalten. Wenn jemand eine Ausgabe mit dir einträgt oder du bei einer Aufgabe dran bist, erscheint der Bereich trotzdem.",
   "appAreasAll": "Alles",
   "hubChecklistLater": "Später:",
-  "pinwallHubEmptyIntro": "Hier landen Notizen für alle im Haushalt. Öffne die Pinnwand, um eine anzupinnen.",
+  "pinwallHubEmptyIntro": "Hier landen Notizen für alle im Haushalt. Tippe auf „Alle Notizen“, um eine anzupinnen.",
   "widgetsPageTitle": "Widgets für den Startbildschirm",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
