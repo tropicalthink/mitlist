@@ -323,37 +323,21 @@ func (h *TemplateHandler) UpdateChoreTemplate(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	var req struct {
-		Name           string   `json:"name"`
-		Description    *string  `json:"description"`
-		RotationType   string   `json:"rotation_type"`
-		Frequency      string   `json:"frequency"`
-		PeriodInterval int      `json:"period_interval"`
-		PeriodConfig   []string `json:"period_config"`
-		TrackDateOnly  bool     `json:"track_date_only"`
-		Rollover       bool     `json:"rollover"`
-		AssignmentType string   `json:"assignment_type"`
-		Category       *string  `json:"category"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
+	var patch services.ChoreTemplatePatch
+	if err := decodeJSON(r, &patch); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-
-	ct := &models.ChoreTemplate{
-		ID:             id,
-		Name:           req.Name,
-		Description:    req.Description,
-		RotationType:   req.RotationType,
-		Frequency:      req.Frequency,
-		PeriodInterval: normalizeTemplateInterval(req.PeriodInterval),
-		PeriodConfig:   req.PeriodConfig,
-		TrackDateOnly:  req.TrackDateOnly,
-		Rollover:       req.Rollover,
-		AssignmentType: defaultAssignmentType(req.AssignmentType),
-		Category:       req.Category,
+	if patch.PeriodInterval != nil {
+		interval := normalizeTemplateInterval(*patch.PeriodInterval)
+		patch.PeriodInterval = &interval
 	}
-	ct, err = h.service.UpdateChoreTemplate(r.Context(), user, ct)
+	if patch.AssignmentType != nil {
+		assignment := defaultAssignmentType(*patch.AssignmentType)
+		patch.AssignmentType = &assignment
+	}
+
+	ct, err := h.service.UpdateChoreTemplate(r.Context(), user, id, patch)
 	if err != nil {
 		api.RespondError(w, err)
 		return

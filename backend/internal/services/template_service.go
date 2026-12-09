@@ -232,25 +232,73 @@ func (s *TemplateService) ListChoreTemplates(ctx context.Context, user *models.U
 	return s.templateRepo.ListChoreTemplates(ctx, groupID, limit, offset)
 }
 
-// UpdateChoreTemplate updates a chore template.
-func (s *TemplateService) UpdateChoreTemplate(ctx context.Context, user *models.User, ct *models.ChoreTemplate) (*models.ChoreTemplate, error) {
+// ChoreTemplatePatch is an edit of a chore template: a nil field keeps the
+// template's value.
+type ChoreTemplatePatch struct {
+	Name           *string   `json:"name"`
+	Description    *string   `json:"description"`
+	RotationType   *string   `json:"rotation_type"`
+	Frequency      *string   `json:"frequency"`
+	PeriodInterval *int      `json:"period_interval"`
+	PeriodConfig   *[]string `json:"period_config"`
+	TrackDateOnly  *bool     `json:"track_date_only"`
+	Rollover       *bool     `json:"rollover"`
+	AssignmentType *string   `json:"assignment_type"`
+	Category       *string   `json:"category"`
+}
+
+func (p ChoreTemplatePatch) applyTo(ct *models.ChoreTemplate) {
+	if p.Name != nil {
+		ct.Name = *p.Name
+	}
+	if p.Description != nil {
+		ct.Description = p.Description
+	}
+	if p.RotationType != nil {
+		ct.RotationType = *p.RotationType
+	}
+	if p.Frequency != nil {
+		ct.Frequency = *p.Frequency
+	}
+	if p.PeriodInterval != nil {
+		ct.PeriodInterval = *p.PeriodInterval
+	}
+	if p.PeriodConfig != nil {
+		ct.PeriodConfig = *p.PeriodConfig
+	}
+	if p.TrackDateOnly != nil {
+		ct.TrackDateOnly = *p.TrackDateOnly
+	}
+	if p.Rollover != nil {
+		ct.Rollover = *p.Rollover
+	}
+	if p.AssignmentType != nil {
+		ct.AssignmentType = *p.AssignmentType
+	}
+	if p.Category != nil {
+		ct.Category = p.Category
+	}
+}
+
+// UpdateChoreTemplate applies patch to a chore template.
+func (s *TemplateService) UpdateChoreTemplate(ctx context.Context, user *models.User, templateID uuid.UUID, patch ChoreTemplatePatch) (*models.ChoreTemplate, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	existing, err := s.templateRepo.GetChoreTemplateByID(ctx, ct.ID)
+	ct, err := s.templateRepo.GetChoreTemplateByID(ctx, templateID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "chore template", ID: ct.ID.String()}
+			return nil, &api.NotFoundError{Resource: "chore template", ID: templateID.String()}
 		}
 		return nil, fmt.Errorf("failed to get chore template: %w", err)
 	}
-	if err := s.requireMembership(ctx, user.ID, existing.GroupID); err != nil {
+	if err := s.requireMembership(ctx, user.ID, ct.GroupID); err != nil {
 		return nil, err
 	}
+	patch.applyTo(ct)
 	if ct.Name == "" {
 		return nil, &api.ValidationError{Field: "name", Message: "chore template name is required"}
 	}
-	ct.GroupID = existing.GroupID
 	if err := s.templateRepo.UpdateChoreTemplate(ctx, ct); err != nil {
 		return nil, fmt.Errorf("failed to update chore template: %w", err)
 	}

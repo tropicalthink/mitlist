@@ -162,8 +162,8 @@ func TestTemplateService_UpdateChoreTemplate(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 		templateRepo.On("UpdateChoreTemplate", ctx, mock.AnythingOfType("*models.ChoreTemplate")).Return(nil)
 
-		ct := &models.ChoreTemplate{ID: templateID, Name: "Updated"}
-		updated, err := svc.UpdateChoreTemplate(ctx, user, ct)
+		name := "Updated"
+		updated, err := svc.UpdateChoreTemplate(ctx, user, templateID, ChoreTemplatePatch{Name: &name})
 		require.NoError(t, err)
 		assert.Equal(t, "Updated", updated.Name)
 	})
