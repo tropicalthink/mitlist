@@ -358,8 +358,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final showSettlementsNudge =
         canSettle && (_controller.suggestions.isNotEmpty);
     // Before the first expense, a $0.00 balance and a Settlements tab only
-    // add things to read around the one thing to do: add an expense.
-    final showBalance = !canSettle || _controller.hasMoneyActivity;
+    // add things to read around the one thing to do: add an expense. A
+    // failed load has no balance to show: the error and Retry are the
+    // screen, never a made-up "All square" (plans/051).
+    final showBalance = _controller.errorMessage == null &&
+        (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
 
     return Scaffold(
