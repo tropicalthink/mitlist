@@ -602,36 +602,36 @@ class ListRepository {
     final tempId = _uuid.v4();
     final now = DateTime.now();
 
-    // Read existing rows once and reuse them for both the append position and
-    // the list-card preview, instead of re-reading the table inside the preview
-    // patch. The new row appends one past the highest local position so it lands
-    // at the bottom and does not jump when the create syncs.
-    final existingRows = await _db.getItemsByListOnce(listId);
-    var maxPos = -1;
-    for (final r in existingRows) {
-      if (r.position > maxPos) maxPos = r.position;
-    }
-
-    final local = ListItem(
-      id: tempId,
-      listId: listId,
-      name: req.name,
-      quantity: req.quantity,
-      unit: req.unit,
-      note: req.note,
-      checked: false,
-      position: maxPos + 1,
-      priceCents: req.priceCents,
-      canonicalItemId: req.canonicalItemId,
-      addedBy: addedBy,
-      createdAt: now,
-      updatedAt: now,
-    );
-
     // The local row and its durable sync intent are one atomic state change.
     // Otherwise a process death or enqueue failure between the writes leaves
-    // an item that can never reach the server.
+    // an item that can never reach the server. The rows it appends to are read
+    // in the same transaction: read before it, items added side by side (a
+    // scan, a recipe) all took the same place and the card counted one.
+    late final ListItem local;
     await _db.transaction(() async {
+      // Read once and reused for both the append position and the list-card
+      // preview. The new row appends one past the highest local position so
+      // it lands at the bottom and does not jump when the create syncs.
+      final existingRows = await _db.getItemsByListOnce(listId);
+      var maxPos = -1;
+      for (final r in existingRows) {
+        if (r.position > maxPos) maxPos = r.position;
+      }
+      local = ListItem(
+        id: tempId,
+        listId: listId,
+        name: req.name,
+        quantity: req.quantity,
+        unit: req.unit,
+        note: req.note,
+        checked: false,
+        position: maxPos + 1,
+        priceCents: req.priceCents,
+        canonicalItemId: req.canonicalItemId,
+        addedBy: addedBy,
+        createdAt: now,
+        updatedAt: now,
+      );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromItems(
         listId,
@@ -695,58 +695,61 @@ class ListRepository {
   }) async {
     listId = resolveListId(listId);
     final now = DateTime.now();
-    final existingRows = await _db.getItemsByListOnce(listId);
-    final match = existingRows
-        .where((r) => r.name == name && r.unit == unit)
-        .sorted((a, b) => a.position.compareTo(b.position))
-        .firstOrNull;
-
-    final ListItem local;
-    final String entityId;
+    // Read in the transaction that writes, as in [createItemOfflineFirst]:
+    // the same word added twice side by side tops up one line instead of
+    // making two at one position.
+    late final ListItem local;
     String? tempId;
-    if (match != null) {
-      final existing = _toListItem(match);
-      local = ListItem(
-        id: existing.id,
-        listId: existing.listId,
-        name: existing.name,
-        quantity: existing.quantity + amount,
-        unit: existing.unit,
-        note: note.isNotEmpty ? note : existing.note,
-        checked: false,
-        position: existing.position,
-        priceCents: existing.priceCents,
-        canonicalItemId: existing.canonicalItemId ?? canonicalItemId,
-        claimedBy: existing.claimedBy,
-        addedBy: existing.addedBy,
-        createdAt: existing.createdAt,
-        updatedAt: now,
-      );
-      entityId = existing.id;
-    } else {
-      tempId = _uuid.v4();
-      var maxPos = -1;
-      for (final r in existingRows) {
-        if (r.position > maxPos) maxPos = r.position;
-      }
-      local = ListItem(
-        id: tempId,
-        listId: listId,
-        name: name,
-        quantity: amount,
-        unit: unit,
-        note: note,
-        checked: false,
-        position: maxPos + 1,
-        canonicalItemId: canonicalItemId,
-        addedBy: addedBy,
-        createdAt: now,
-        updatedAt: now,
-      );
-      entityId = tempId;
-    }
-
     await _db.transaction(() async {
+      final existingRows = await _db.getItemsByListOnce(listId);
+      final match = existingRows
+          .where((r) => r.name == name && r.unit == unit)
+          .sorted((a, b) => a.position.compareTo(b.position))
+          .firstOrNull;
+
+      final String entityId;
+      if (match != null) {
+        final existing = _toListItem(match);
+        local = ListItem(
+          id: existing.id,
+          listId: existing.listId,
+          name: existing.name,
+          quantity: existing.quantity + amount,
+          unit: existing.unit,
+          note: note.isNotEmpty ? note : existing.note,
+          checked: false,
+          position: existing.position,
+          priceCents: existing.priceCents,
+          canonicalItemId: existing.canonicalItemId ?? canonicalItemId,
+          claimedBy: existing.claimedBy,
+          addedBy: existing.addedBy,
+          createdAt: existing.createdAt,
+          updatedAt: now,
+        );
+        entityId = existing.id;
+      } else {
+        tempId = _uuid.v4();
+        var maxPos = -1;
+        for (final r in existingRows) {
+          if (r.position > maxPos) maxPos = r.position;
+        }
+        local = ListItem(
+          id: tempId!,
+          listId: listId,
+          name: name,
+          quantity: amount,
+          unit: unit,
+          note: note,
+          checked: false,
+          position: maxPos + 1,
+          canonicalItemId: canonicalItemId,
+          addedBy: addedBy,
+          createdAt: now,
+          updatedAt: now,
+        );
+        entityId = tempId!;
+      }
+
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromLocalItems(listId);
       await _db.enqueueOutbox(
@@ -769,7 +772,8 @@ class ListRepository {
       );
     });
 
-    if (tempId != null) _unsentItemIds.add(tempId);
+    final addedId = tempId;
+    if (addedId != null) _unsentItemIds.add(addedId);
     if (!deferImmediateSync) _afterLocalWrite();
     return local;
   }
