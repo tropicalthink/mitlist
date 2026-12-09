@@ -407,6 +407,12 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 	if err := s.choreRepo.UpdateChore(ctx, chore); err != nil {
 		return nil, fmt.Errorf("failed to update chore: %w", err)
 	}
+	// Who does the chore decides who its turns go to, as at creation.
+	if !slices.Equal(existing.AssignmentConfig, chore.AssignmentConfig) {
+		if err := s.RebuildMemberOrdersForGroup(ctx, chore.GroupID); err != nil {
+			return nil, err
+		}
+	}
 	s.publishChore("chore:updated", chore.GroupID, chore.ID)
 	return chore, nil
 }
