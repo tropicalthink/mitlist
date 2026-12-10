@@ -186,6 +186,22 @@ func TestRegister_RefusesBadKeysFullStoresAndFloods(t *testing.T) {
 	require.NotEmpty(t, rec.Header().Get("Retry-After"))
 }
 
+func TestRegister_OneIPv6NetworkSharesOneAllowance(t *testing.T) {
+	r := newRelay(t, func(c *Config) { c.Limits.RegisterPerHour = 3 })
+	from := func(addr string) int {
+		pub, _, _ := ed25519.GenerateKey(rand.Reader)
+		req := registerRequest(pub)
+		req.RemoteAddr = addr
+		return r.do(req).Code
+	}
+	// A host holds a whole /64: each of its addresses is the same client.
+	for _, addr := range []string{"[2001:db8:1:2::1]:4000", "[2001:db8:1:2::2]:4000", "[2001:db8:1:2:a::3]:4000"} {
+		require.Equal(t, http.StatusOK, from(addr), addr)
+	}
+	require.Equal(t, http.StatusTooManyRequests, from("[2001:db8:1:2:ffff:ffff:ffff:9]:4000"))
+	require.Equal(t, http.StatusOK, from("[2001:db8:1:3::1]:4000"), "another network has its own allowance")
+}
+
 func TestPush_AlertShowsOnlyThePlaceholder(t *testing.T) {
 	r := newRelay(t, nil)
 	rec := r.push(PushRequest{Kind: KindAlert, Platform: "ios", Token: "device-a", Lang: "de", Ciphertext: "c2VhbGVk", Collapse: "0123abcd"})
