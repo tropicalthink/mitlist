@@ -152,6 +152,21 @@ func (h *Hub) Close() {
 	})
 }
 
+// HeadReader is implemented by stores that can say where the log stands.
+type HeadReader interface {
+	Head(ctx context.Context) (string, error)
+}
+
+// Head returns the newest event id in the durable log, "" without one. A
+// stream that starts from it has a replay cursor before its first event.
+func (h *Hub) Head(ctx context.Context) (string, error) {
+	reader, ok := h.store.(HeadReader)
+	if !ok {
+		return "", nil
+	}
+	return reader.Head(ctx)
+}
+
 // Replay returns events after cursor for a group. A nil store simply reports
 // no replay, preserving the behavior of lightweight/test deployments.
 func (h *Hub) Replay(ctx context.Context, groupID, afterID string, limit int) ([]Event, error) {

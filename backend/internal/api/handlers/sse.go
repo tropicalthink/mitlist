@@ -33,6 +33,9 @@ type SSEHandler struct {
 	keepAlive time.Duration
 	// accessCheck is how often an open stream re-proves its access.
 	accessCheck time.Duration
+	// replayLimit is the most events a reconnect is replayed; a client that
+	// missed more is told to start over (409 cursor_expired).
+	replayLimit int
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -49,6 +52,7 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		credentialService: credentials,
 		keepAlive:         25 * time.Second,
 		accessCheck:       5 * time.Minute,
+		replayLimit:       1000,
 	}
 }
 
@@ -122,7 +126,12 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// Subscribe before loading the replay. Events arriving while the query is
 	// running are buffered in ch; the sent-ID set below removes the overlap and
 	// guarantees that no mutation falls between the replay and live stream.
-	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, 1000)
+	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, h.replayLimit+1)
+	if replayErr == nil && len(replay) > h.replayLimit {
+		// More than one replay holds: sending the first part would lose the
+		// rest without telling the client.
+		replayErr = sse.ErrCursorExpired
+	}
 	if replayErr != nil {
 		h.hub.Unsubscribe(groupID, ch)
 		if errors.Is(replayErr, sse.ErrCursorExpired) {
@@ -184,6 +193,17 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 		data, marshalErr := json.Marshal(event)
 		if marshalErr != nil || !write(sseFrame(event.ID, data)) {
+			return
+		}
+	}
+
+	// Where the log stands: an id-only frame, so the client has a replay
+	// cursor even before this household's first event and a reconnect
+	// replays the gap instead of refetching everything. Sent after the
+	// replay, so it is the newest id this client has seen. Old clients skip
+	// a frame without data.
+	if head, err := h.hub.Head(r.Context()); err == nil && head != "" {
+		if !write("id: " + head + "\n\n") {
 			return
 		}
 	}

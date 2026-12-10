@@ -94,6 +94,18 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	return event, nil
 }
 
+// Head returns the newest event id, "0" for an empty log.
+func (s *PostgresStore) Head(ctx context.Context) (string, error) {
+	if s == nil || s.db == nil {
+		return "", fmt.Errorf("sse postgres store is not configured")
+	}
+	var id int64
+	if err := s.db.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM sse_events`).Scan(&id); err != nil {
+		return "", err
+	}
+	return strconv.FormatInt(id, 10), nil
+}
+
 func (s *PostgresStore) ListAfter(ctx context.Context, groupID, afterID string, limit int) ([]Event, error) {
 	if s == nil || s.db == nil {
 		return nil, fmt.Errorf("sse postgres store is not configured")
