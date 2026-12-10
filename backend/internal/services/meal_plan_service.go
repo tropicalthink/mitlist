@@ -122,14 +122,36 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if mp.Slot == "" {
 		mp.Slot = "dinner"
 	}
-	if mp.Servings <= 0 {
+	if mp.Servings == 0 {
 		mp.Servings = 1
+	}
+	if err := s.validatePlan(ctx, mp); err != nil {
+		return err
 	}
 	if err := s.mealPlanRepo.CreateMealPlan(ctx, mp); err != nil {
 		return err
 	}
 	publishDomainEvent(s.hub, "meal_plan:created", mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
 	s.notifyChanged(ctx, user.ID, mp)
+	return nil
+}
+
+// validatePlan refuses a plan that serves nobody or is cooked by someone
+// outside its household: the shopping list scales by servings, and a cook is
+// the member whose turn the plan is.
+func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
+	if mp.Servings <= 0 {
+		return &api.ValidationError{Field: "servings", Message: "servings must be at least 1"}
+	}
+	if mp.CookUserID != nil {
+		if err := requireGroupMember(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID); err != nil {
+			var denied *api.PermissionDeniedError
+			if errors.As(err, &denied) {
+				return &api.ValidationError{Field: "cook_user_id", Message: "the cook must be a member of the household"}
+			}
+			return err
+		}
+	}
 	return nil
 }
 
@@ -183,6 +205,9 @@ func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User,
 		if _, err := s.readableRecipe(ctx, user.ID, mp.RecipeID); err != nil {
 			return err
 		}
+	}
+	if err := s.validatePlan(ctx, mp); err != nil {
+		return err
 	}
 	if err := s.mealPlanRepo.UpdateMealPlan(ctx, mp); err != nil {
 		return err
