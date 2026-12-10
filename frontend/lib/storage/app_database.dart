@@ -857,7 +857,7 @@ FROM recipes_table;
             // Guarded like the recipes step: a partial database (migration
             // tests build one) may not have the table.
             final hasHistory = await customSelect(
-              "SELECT 1 FROM sqlite_master "
+              'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'purchase_history_table';",
             ).get();
             if (hasHistory.isNotEmpty) {

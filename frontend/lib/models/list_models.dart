@@ -175,9 +175,21 @@ class ListItem {
       other.updatedAt == updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, listId, name, quantity, unit, note,
-      priceCents, canonicalItemId, checked, position, claimedBy, addedBy,
-      createdAt, updatedAt);
+  int get hashCode => Object.hash(
+      id,
+      listId,
+      name,
+      quantity,
+      unit,
+      note,
+      priceCents,
+      canonicalItemId,
+      checked,
+      position,
+      claimedBy,
+      addedBy,
+      createdAt,
+      updatedAt);
 }
 
 class CreateListRequest {
