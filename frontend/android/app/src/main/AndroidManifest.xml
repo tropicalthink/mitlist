@@ -212,6 +212,12 @@
         <receiver
             android:name=".widgets.WidgetPinnedReceiver"
             android:exported="false" />
+        <!-- The barcode model is not bundled (gradle.properties
+             useUnbundled): Play services downloads it when the app installs,
+             so the first invite QR scan does not wait for it. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
