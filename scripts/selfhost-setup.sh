@@ -5,10 +5,12 @@
 # that is already set, so it cannot rotate a key out from under a running
 # install.
 #
-#   ./scripts/selfhost-setup.sh                      # asks two questions
-#   MITLIST_URL=https://mitlist.example.com HTTPS=caddy ./scripts/selfhost-setup.sh
+#   ./scripts/selfhost-setup.sh                      # asks up to three questions
+#   MITLIST_URL=https://mitlist.example.com HTTPS=caddy SIGNUP_MODE=invite ./scripts/selfhost-setup.sh
 #
-# Non-interactive variables: MITLIST_URL, HTTPS=caddy|proxy (https URLs only).
+# Non-interactive variables: MITLIST_URL, HTTPS=caddy|proxy (https URLs only),
+# SIGNUP_MODE=open|invite|closed, and MITLIST_IMAGE + MITLIST_TAG to run
+# published images instead of building them here.
 # Full guide: docs/SELF_HOSTING.md
 set -eu
 
@@ -156,6 +158,33 @@ if [ -z "$(get VAPID_PRIVATE_KEY)" ] || [ -z "$(get VAPID_PUBLIC_KEY)" ]; then
   generated="$generated VAPID_KEYS"
 fi
 set_if_empty PASSWORD_AUTH_ENABLED true || true
+
+# --- Who may sign up -----------------------------------------------------------
+signup=${SIGNUP_MODE:-$(get SIGNUP_MODE)}
+if [ -z "$signup" ]; then
+  say ""
+  say "Who may create an account? You always can: the first account gets in."
+  say "  1) Anyone who can reach $url"
+  say "  2) Only people you invite to a household (they bring the invite code)"
+  say "  3) Nobody else: new accounts close after yours"
+  printf 'Choice [1]: '
+  read -r choice
+  case "${choice:-1}" in 2) signup=invite ;; 3) signup=closed ;; *) signup=open ;; esac
+fi
+case "$signup" in
+  open|invite|closed) ;;
+  *) die "SIGNUP_MODE must be open, invite or closed (got '$signup')" ;;
+esac
+set_var SIGNUP_MODE "$signup"
+
+# --- Prebuilt images (optional) ---------------------------------------------
+image=${MITLIST_IMAGE:-$(get MITLIST_IMAGE)}
+tag=${MITLIST_TAG:-$(get MITLIST_TAG)}
+if [ -n "$image" ]; then
+  [ -n "$tag" ] || die "MITLIST_IMAGE needs MITLIST_TAG, the version to run (for example 1.2.3)"
+  set_var MITLIST_IMAGE "$image"
+  set_var MITLIST_TAG "$tag"
+fi
 chmod 600 "$ENV_FILE"
 
 # --- Summary -----------------------------------------------------------------
@@ -163,6 +192,8 @@ say ""
 say "Wrote $ENV_FILE"
 say "  URL:       $url"
 say "  Services:  $profiles"
+say "  Sign-up:   $signup"
+if [ -n "$image" ]; then say "  Images:    $image-backend / $image-frontend, version $tag"; fi
 if [ -n "$generated" ]; then say "  Generated:$generated"; fi
 say ""
 case "$mode" in
@@ -175,6 +206,11 @@ if [ -z "$(get SMTP_HOST)" ] && [ -z "$(get AWS_SES_REGION)" ]; then
   say "Add SMTP_* to $ENV_FILE to turn both on (docs/SELF_HOSTING.md#email)."
 fi
 say ""
-say "Start (the first run builds the images, which takes a while):"
-say "  docker compose up -d --build"
+if [ -n "$image" ]; then
+  say "Start:"
+  say "  docker compose pull && docker compose up -d"
+else
+  say "Start (the first run builds the images, which takes a while):"
+  say "  docker compose up -d --build"
+fi
 say "Then open $url and create your account."

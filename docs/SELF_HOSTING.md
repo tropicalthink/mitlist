@@ -6,6 +6,8 @@ PostgreSQL. The iOS and Android apps connect to it too.
 
 - [What you need](#what-you-need)
 - [Install](#install)
+- [Use prebuilt images](#use-prebuilt-images)
+- [Who can sign up](#who-can-sign-up)
 - [HTTPS](#https)
 - [Connect the mobile apps](#connect-the-mobile-apps)
 - [Email](#email)
@@ -56,6 +58,51 @@ rest from it.
 
 Migrations run automatically on every start. `docker compose logs backend`
 prints an `integration status` line on startup listing what is on and off.
+
+## Use prebuilt images
+
+Instead of building on your server, you can run published images: no 2 GB
+build, no 10–20 minute wait, and the same image on amd64 and arm64 (a
+Raspberry Pi 4/5 with a 64-bit OS works). Images are published per release as
+`<name>-backend:<version>` and `<name>-frontend:<version>`; the release notes
+say where. To publish your own (for a fork, or before the project publishes
+any), set the repository variable `SELFHOST_IMAGE` and the secrets
+`SELFHOST_REGISTRY_USER` / `SELFHOST_REGISTRY_TOKEN`, and push a `vX.Y.Z` tag:
+[.forgejo/workflows/release-images.yml](../.forgejo/workflows/release-images.yml)
+builds both for linux/amd64 and linux/arm64.
+
+```bash
+git clone https://github.com/tropicalthink/mitlist.git
+cd mitlist
+MITLIST_IMAGE=registry.example.com/someone/mitlist MITLIST_TAG=1.2.3 ./scripts/selfhost-setup.sh
+docker compose pull
+docker compose up -d
+```
+
+The checkout is still needed for `docker-compose.yml` and the setup script,
+not to build. Pin an exact version (`1.2.3`); there is no `latest`, because
+migrations only run forward and an upgrade should be one you chose. To upgrade,
+check out the matching release (`git checkout v1.2.4`), set
+`MITLIST_TAG=1.2.4` in `.env`, then `docker compose pull && docker compose up
+-d`. Images built this way leave out the official service's keys: the web app
+calls the address it is served from and sends no error reports or feedback to
+the project.
+
+## Who can sign up
+
+The setup script asks, and writes the answer to `.env` as `SIGNUP_MODE`:
+
+| `SIGNUP_MODE` | Who can create an account |
+| --- | --- |
+| `open` (default) | Anyone who can reach your URL. |
+| `invite` | You, then only people who bring a household invite code that still works: they open the invite link, then sign up (or sign in with Google or Apple the first time). |
+| `closed` | You, then nobody new. Switch to `invite` when someone should join. |
+
+The first account always gets in, so a fresh server can be set up in every
+mode. Signing in, a guest's upgrade to a full account and password reset are
+never affected. Guest accounts (`GUEST_AUTH_ENABLED`) are new accounts too:
+`invite` lets one in only with a working invite code, `closed` not at all.
+Change the mode in `.env` and run `docker compose up -d` to apply it.
 
 ## HTTPS
 
@@ -216,6 +263,8 @@ docker compose exec -T backend tar -C /app/data/uploads -xzf - < backups/uploads
 git pull
 docker compose up -d --build
 ```
+
+With prebuilt images, see [Use prebuilt images](#use-prebuilt-images) instead.
 
 Database migrations apply on start. Read [CHANGELOG.md](../CHANGELOG.md) first
 for anything marked as needing a config change, and take a backup before

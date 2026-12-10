@@ -1,0 +1,169 @@
+# Publish versioned self-host images: the API and the web app, for
+# linux/amd64 and linux/arm64, to a registry this repository names in its
+# settings. Nothing is hardcoded and nothing is published until those are set,
+# so a fork or a mirror runs this harmlessly.
+#
+# Repository variables (Settings > Actions > Variables):
+#   SELFHOST_IMAGE      image name without the -backend/-frontend suffix,
+#                       e.g. registry.example.com/someone/mitlist. Unset: the
+#                       job says so and stops without failing.
+#   SELFHOST_PLATFORMS  optional, default linux/amd64,linux/arm64.
+# Repository secrets:
+#   SELFHOST_REGISTRY_USER, SELFHOST_REGISTRY_TOKEN  push credentials for the
+#                       registry host in SELFHOST_IMAGE.
+#
+# Each release pushes <image>-backend and <image>-frontend tagged X.Y.Z and
+# X.Y. A self-host runs them with MITLIST_IMAGE=<image> and MITLIST_TAG=X.Y.Z
+# (docs/SELF_HOSTING.md#use-prebuilt-images). There is no "latest": migrations
+# only run forward, so an upgrade should be a version someone chose.
+#
+# These images are for self-hosts and differ from the official service's
+# (build-prod.yml): the web app is built without API_BASE_URL, so it calls the
+# origin it is served from, and without the project's GlitchTip DSN, feedback
+# key or Turnstile key, so a self-host sends nothing to the project.
+#
+# Runner notes (see build-prod.yml): `dind` maps to docker:28-cli, which has
+# git and the buildx plugin but no node, hence the manual checkout. Other
+# architectures run under QEMU (tonistiigi/binfmt); the Go and Flutter stages
+# build natively and cross-compile, so only the small final stages are
+# emulated.
+name: release-images
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish (X.Y.Z); defaults to the tag that triggered the run
+        required: false
+
+jobs:
+  images:
+    runs-on: dind
+    steps:
+      - name: Settings
+        id: settings
+        env:
+          IMAGE: ${{ vars.SELFHOST_IMAGE }}
+          PLATFORMS: ${{ vars.SELFHOST_PLATFORMS }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          if [ -z "$IMAGE" ]; then
+            echo "SELFHOST_IMAGE is not set: no registry to publish to, nothing done."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=${INPUT_VERSION:-$REF_NAME}
+          version=${version#v}
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "not a release version: '$version' (want X.Y.Z)" >&2
+            exit 1
+          fi
+          # The registry is the first path segment when it looks like a host
+          # (has a dot or a port, or is localhost); otherwise Docker Hub.
+          first=${IMAGE%%/*}
+          case "$first" in
+            *.*|*:*|localhost) registry=$first ;;
+            *) registry=docker.io ;;
+          esac
+          {
+            echo "enabled=true"
+            echo "image=$IMAGE"
+            echo "registry=$registry"
+            echo "version=$version"
+            echo "minor=${version%.*}"
+            echo "platforms=${PLATFORMS:-linux/amd64,linux/arm64}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          SERVER_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          server=$(printf '%s' "$SERVER_URL" | sed -E 's#^https?://##')
+          git init -q .
+          git remote add origin "https://$ACTOR:$TOKEN@$server/$REPO.git"
+          git fetch -q --depth 1 origin "$SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: Point at the dind daemon and set up buildx
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          PLATFORMS: ${{ steps.settings.outputs.platforms }}
+        run: |
+          set -eu
+          echo "DOCKER_HOST=tcp://$(ip route | awk '/default/{print $3}'):2375" >> "$GITHUB_ENV"
+          export DOCKER_HOST="tcp://$(ip route | awk '/default/{print $3}'):2375"
+          case "$PLATFORMS" in
+            *,*) docker run --privileged --rm tonistiigi/binfmt --install all ;;
+          esac
+          docker buildx create --name mitlist-release --driver docker-container --use
+          docker buildx inspect --bootstrap
+
+      - name: Log in to the registry
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          REGISTRY: ${{ steps.settings.outputs.registry }}
+          REGISTRY_USER: ${{ secrets.SELFHOST_REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.SELFHOST_REGISTRY_TOKEN }}
+        run: |
+          set -eu
+          test -n "$REGISTRY_USER"
+          test -n "$REGISTRY_TOKEN"
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+
+      - name: Build and push the API
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          VERSION: ${{ steps.settings.outputs.version }}
+          MINOR: ${{ steps.settings.outputs.minor }}
+          PLATFORMS: ${{ steps.settings.outputs.platforms }}
+        run: |
+          set -eu
+          docker buildx build \
+            --platform "$PLATFORMS" \
+            --build-arg VERSION="$VERSION" \
+            -f backend/Dockerfile.prod \
+            -t "$IMAGE-backend:$VERSION" \
+            -t "$IMAGE-backend:$MINOR" \
+            --push \
+            backend
+
+      - name: Build and push the web app
+        if: steps.settings.outputs.enabled == 'true'
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          VERSION: ${{ steps.settings.outputs.version }}
+          MINOR: ${{ steps.settings.outputs.minor }}
+          PLATFORMS: ${{ steps.settings.outputs.platforms }}
+        run: |
+          set -eu
+          docker buildx build \
+            --platform "$PLATFORMS" \
+            --build-arg ENVIRONMENT=production \
+            -f frontend/Dockerfile.prod \
+            -t "$IMAGE-frontend:$VERSION" \
+            -t "$IMAGE-frontend:$MINOR" \
+            --push \
+            frontend
+
+      - name: How to run it
+        if: steps.settings.outputs.enabled == 'true'
+        run: |
+          echo "Published. A self-host runs this release with, in .env:"
+          echo "  MITLIST_IMAGE=${{ steps.settings.outputs.image }}"
+          echo "  MITLIST_TAG=${{ steps.settings.outputs.version }}"
+          echo "then: docker compose pull && docker compose up -d"
+
+      - name: Log out
+        if: always() && steps.settings.outputs.enabled == 'true'
+        run: docker logout "${{ steps.settings.outputs.registry }}" || true

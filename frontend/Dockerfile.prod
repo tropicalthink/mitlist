@@ -1,6 +1,8 @@
 # Installable PWA (Flutter web + nginx). Set PRODUCTION_API_BASE_URL at build time
 # so the app calls your API (dart-define API_BASE_URL — see lib/config/api_config.dart).
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+# The web build is the same files on every architecture, so it runs once on the
+# build machine; only the nginx stage below is per platform.
+FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:stable AS build
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
 # `onnxruntime` is a path dependency, and pub resolves a path dep by reading
