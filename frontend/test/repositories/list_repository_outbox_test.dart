@@ -346,7 +346,7 @@ void main() {
       await _insertList(db, listId);
 
       // Create item offline — make first API call fail so temp row stays.
-      remote.throwOnCreateItem = fakeDioException(statusCode: 503);
+      remote.throwOnCreateItem = fakeDioException(statusCode: 500);
       final localItem = await repo.createItemOfflineFirst(
         listId,
         const CreateListItemRequest(name: 'Milk', quantity: 1, unit: 'L'),
@@ -502,7 +502,7 @@ void main() {
       const listId = 'list-005';
       await _insertList(db, listId);
 
-      remote.throwOnCreateItem = fakeDioException(statusCode: 503);
+      remote.throwOnCreateItem = fakeDioException(statusCode: 500);
       final result = await repo.createItemOfflineFirst(
         listId,
         const CreateListItemRequest(name: 'Eggs', quantity: 12, unit: 'pcs'),
@@ -589,7 +589,7 @@ void main() {
       await insertItem(listId, 'a', 0);
       await insertItem(listId, 'b', 1);
 
-      remote.throwOnReorderItems = fakeDioException(statusCode: 503);
+      remote.throwOnReorderItems = fakeDioException(statusCode: 500);
 
       // Must NOT throw even though sync will fail.
       await repo.reorderItemsOfflineFirst(listId, ['b', 'a']);
@@ -602,7 +602,7 @@ void main() {
 
       await repo.drainOutboxOnce();
 
-      // 503 is transient: op stays with incremented attempt_count.
+      // 500 is transient: op stays with incremented attempt_count.
       final ops = await db.getOutboxBatch(limit: 10);
       final reorderOps = ops.where((o) => o.type == 'reorderItems').toList();
       expect(reorderOps.length, equals(1));

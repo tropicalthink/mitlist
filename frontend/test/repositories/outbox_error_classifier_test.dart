@@ -54,7 +54,8 @@ void main() {
           equals(OutboxErrorDisposition.permanent));
     });
 
-    test('409 with Retry-After (replay still processing) is transient', () {
+    test('409 with Retry-After (replay still processing) spends no attempt',
+        () {
       final requestOptions = RequestOptions(path: '/fake');
       final error = DioException(
         requestOptions: requestOptions,
@@ -68,23 +69,25 @@ void main() {
           }),
         ),
       );
-      expect(
-          classifyOutboxError(error), equals(OutboxErrorDisposition.transient));
+      // The same op sent again after a lost reply, while the first send
+      // still runs: it resolves on its own.
+      expect(classifyOutboxError(error),
+          equals(OutboxErrorDisposition.unreachable));
     });
 
-    test('408 and 429 are transient', () {
-      expect(classifyOutboxError(fakeDioException(statusCode: 408)),
-          equals(OutboxErrorDisposition.transient));
-      expect(classifyOutboxError(fakeDioException(statusCode: 429)),
-          equals(OutboxErrorDisposition.transient));
-    });
-
-    test('5xx are transient', () {
-      for (final code in [500, 502, 503]) {
+    test('a server that did not judge the op spends no attempt', () {
+      // Timed out reading the request, rate limiting, or a gateway saying
+      // the server is down: retried with backoff, never dead-lettered.
+      for (final code in [408, 429, 502, 503, 504]) {
         expect(classifyOutboxError(fakeDioException(statusCode: code)),
-            equals(OutboxErrorDisposition.transient),
-            reason: 'status $code should be transient');
+            equals(OutboxErrorDisposition.unreachable),
+            reason: 'status $code');
       }
+    });
+
+    test('a server error answering the op is transient', () {
+      expect(classifyOutboxError(fakeDioException(statusCode: 500)),
+          equals(OutboxErrorDisposition.transient));
     });
 
     test('transport failures are unreachable, not transient', () {
@@ -95,6 +98,8 @@ void main() {
         DioExceptionType.connectionError,
         DioExceptionType.connectionTimeout,
         DioExceptionType.cancel,
+        // A captive portal breaking TLS: a write made on hotel wifi was lost.
+        DioExceptionType.badCertificate,
       ]) {
         expect(
           classifyOutboxError(
@@ -106,8 +111,10 @@ void main() {
       }
     });
 
-    test('stalls after the server was reached stay transient', () {
-      // We connected, so the server saw the request; that is real evidence.
+    test('stalls spend no attempt', () {
+      // One bar in a supermarket stalls many requests; ten of them used to
+      // dead-letter a good write. The idempotency key makes the retry safe
+      // even when the server applied the first send.
       for (final type in [
         DioExceptionType.sendTimeout,
         DioExceptionType.receiveTimeout,
@@ -116,8 +123,8 @@ void main() {
           classifyOutboxError(
             DioException(requestOptions: RequestOptions(path: '/'), type: type),
           ),
-          equals(OutboxErrorDisposition.transient),
-          reason: '$type happened after a connection was established',
+          equals(OutboxErrorDisposition.unreachable),
+          reason: '$type',
         );
       }
     });

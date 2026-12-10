@@ -75,6 +75,16 @@ class NotOurServer implements Exception {
   String toString() => 'NotOurServer(${kind.name}, $statusCode)';
 }
 
+/// The wait our server asked for with `Retry-After` (whole seconds; the
+/// HTTP-date form is not sent by our server and is ignored), at most ten
+/// minutes so a bad header cannot stop sync for long. Null without one.
+Duration? retryAfterOf(Response<dynamic>? response) {
+  final value = response?.headers.value('retry-after');
+  final seconds = value == null ? null : int.tryParse(value.trim());
+  if (seconds == null || seconds < 0) return null;
+  return Duration(seconds: seconds.clamp(0, 600));
+}
+
 Exception apiException(DioException e) => ApiException(
       ApiErrorMapper.fromDio(e),
       serverMessage: ApiErrorMapper.serverMessage(e),

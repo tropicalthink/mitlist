@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
+import 'retry_backoff.dart';
 
 /// Connectivity state manager.
 ///
@@ -33,8 +36,6 @@ class ConnectivityService {
   final Duration _debounce;
   final int _failureThreshold;
 
-  final Duration _recoveryInterval;
-
   StreamSubscription<List<ConnectivityResult>>? _sub;
   Timer? _debounceTimer;
 
@@ -45,8 +46,13 @@ class ConnectivityService {
   /// While the verdict is offline with an interface up, nothing else will
   /// notice the server coming back (a known-offline client serves reads from
   /// cache and skips drains), so this probes on a backoff until it answers.
+  /// Jittered, so phones that lost the same server do not all probe it in the
+  /// same second when it returns.
   Timer? _recoveryTimer;
-  Duration? _recoveryDelay;
+  final RetryBackoff _recoveryBackoff;
+
+  /// Until when our server asked to be left alone; see [reportRetryAfter].
+  DateTime? _askedToWaitUntil;
   final _controller = StreamController<bool>.broadcast();
 
   bool? _cachedReachable;
@@ -66,12 +72,14 @@ class ConnectivityService {
     Duration debounce = const Duration(milliseconds: 600),
     int failureThreshold = 2,
     Duration recoveryInterval = const Duration(seconds: 5),
+    Random? random,
   })  : _connectivity = connectivity ?? Connectivity(),
         _probe = reachabilityProbe ?? _defaultProbe,
         _cacheTtl = cacheTtl,
         _debounce = debounce,
         _failureThreshold = failureThreshold,
-        _recoveryInterval = recoveryInterval {
+        _recoveryBackoff = RetryBackoff(
+            base: recoveryInterval, cap: _maxRecoveryDelay, random: random) {
     _sub = _connectivity.onConnectivityChanged.listen(_onInterfaceChange);
   }
 
@@ -177,7 +185,7 @@ class ConnectivityService {
     if (!forceProbe &&
         _cachedReachable != null &&
         _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+        clock.now().difference(_cachedAt!) < _cacheTtl) {
       // Replay the last verdict without touching the streak, so hysteresis
       // counts independent probes rather than poll ticks sharing one result.
       return _reported;
@@ -203,7 +211,7 @@ class ConnectivityService {
 
   void _remember(bool reachable) {
     _cachedReachable = reachable;
-    _cachedAt = DateTime.now();
+    _cachedAt = clock.now();
   }
 
   /// Evidence from a real API request: any HTTP response proves the server
@@ -267,12 +275,28 @@ class ConnectivityService {
     _reported = true;
   }
 
+  /// Our server asked (`Retry-After` on a 429 or 503) to be left alone for
+  /// [wait]. Background sync holds off until then; see [serverAskedToWait].
+  void reportRetryAfter(Duration wait) {
+    final until = clock.now().add(wait);
+    final current = _askedToWaitUntil;
+    if (current == null || until.isAfter(current)) _askedToWaitUntil = until;
+  }
+
+  /// How much longer our server asked background work to wait, or null when
+  /// it asked for nothing (or the wait is over).
+  Duration? get serverAskedToWait {
+    final until = _askedToWaitUntil;
+    if (until == null) return null;
+    final left = until.difference(clock.now());
+    if (left > Duration.zero) return left;
+    _askedToWaitUntil = null;
+    return null;
+  }
+
   void _scheduleRecovery() {
     if (_recoveryTimer?.isActive ?? false) return;
-    final delay = _recoveryDelay ?? _recoveryInterval;
-    _recoveryDelay =
-        delay * 2 > _maxRecoveryDelay ? _maxRecoveryDelay : delay * 2;
-    _recoveryTimer = Timer(delay, () async {
+    _recoveryTimer = Timer(_recoveryBackoff.next(), () async {
       _recoveryTimer = null;
       if (_controller.isClosed || _reported) return;
       final results = await _connectivity.checkConnectivity();
@@ -282,12 +306,14 @@ class ConnectivityService {
     });
   }
 
-  static const _maxRecoveryDelay = Duration(minutes: 1);
+  /// Full jitter waits half the ceiling on average, so a two-minute cap
+  /// probes about once a minute once the backoff is at its ceiling.
+  static const _maxRecoveryDelay = Duration(minutes: 2);
 
   void _stopRecovery() {
     _recoveryTimer?.cancel();
     _recoveryTimer = null;
-    _recoveryDelay = null;
+    _recoveryBackoff.reset();
   }
 
   void dispose() {

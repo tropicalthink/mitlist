@@ -55,6 +55,13 @@ class FakeConnectivityService implements ConnectivityService {
   @override
   void reportRequestOutcome({required bool reachable}) {}
 
+  /// Set directly by a test standing in for a server's `Retry-After`.
+  @override
+  Duration? serverAskedToWait;
+
+  @override
+  void reportRetryAfter(Duration wait) => serverAskedToWait = wait;
+
   @override
   void dispose() {
     _controller.close();

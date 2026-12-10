@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -1010,7 +1011,7 @@ FROM recipes_table;
     Duration minBackoff = const Duration(seconds: 5),
     int maxAttempts = 10,
   }) {
-    final cutoff = DateTime.now().subtract(minBackoff);
+    final cutoff = clock.now().subtract(minBackoff);
     // An op whose entity has an earlier op still backing off waits for it:
     // sent ahead, a later change of the same item (an untick after a tick
     // the server failed on) would land first and then be overwritten by the
@@ -1090,7 +1091,7 @@ FROM recipes_table;
   }) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
-        lastAttemptAt: Value(DateTime.now()),
+        lastAttemptAt: Value(clock.now()),
         attemptCount: const Value.absent(),
         lastError: Value(error),
       ),
@@ -1107,7 +1108,7 @@ FROM recipes_table;
       {String? error, int threshold = 10}) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
-        lastAttemptAt: Value(DateTime.now()),
+        lastAttemptAt: Value(clock.now()),
         attemptCount: Value(threshold),
         lastError: Value(error),
       ),
@@ -1257,6 +1258,16 @@ FROM recipes_table;
           failed: row.read<int>('f'),
           conflicts: row.read<int>('c'),
         ));
+  }
+
+  /// Ids of the still-queued ops (not dead-lettered). Compared before and
+  /// after a drain pass, they tell whether the pass got anything through.
+  Future<Set<String>> outboxPendingIds({int maxAttempts = 10}) async {
+    final rows = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.id])
+          ..where(outboxOps.attemptCount.isSmallerThanValue(maxAttempts)))
+        .get();
+    return {for (final row in rows) row.read(outboxOps.id)!};
   }
 
   Future<int> outboxPendingCount({int maxAttempts = 10}) async {

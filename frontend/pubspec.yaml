@@ -44,6 +44,7 @@ dependencies:
   intl: ^0.20.2
   shared_preferences: ^2.3.5
   collection: ^1.19.0
+  clock: ^1.1.2
   archive: ^3.6.1
   confetti: ^0.8.0
   dio: ^5.4.0

@@ -90,7 +90,7 @@ void main() {
     test(
         'createExpenseOfflineFirst: local row still written when API throws; op stays with attempt_count=1',
         () async {
-      remote.throwOnCreate = fakeDioException(statusCode: 503);
+      remote.throwOnCreate = fakeDioException(statusCode: 500);
 
       final result = await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce();
@@ -125,7 +125,7 @@ void main() {
         'drainOutboxOnce after recovery: op completed and deleted; no duplicate expense',
         () async {
       // First call: API throws.
-      remote.throwOnCreate = fakeDioException(statusCode: 503);
+      remote.throwOnCreate = fakeDioException(statusCode: 500);
       await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce(); // consumes the one-shot throw (attempt 1)
 
@@ -1274,6 +1274,6 @@ class _OfflineFinanceService extends FakeFinanceService {
 class _ThrowingDeleteFinanceService extends FakeFinanceService {
   @override
   Future<void> deleteExpense(String id, {String? idempotencyKey}) async {
-    throw fakeDioException(statusCode: 503);
+    throw fakeDioException(statusCode: 500);
   }
 }

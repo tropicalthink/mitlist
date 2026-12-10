@@ -14,12 +14,19 @@ import '../repositories/recipe_repository.dart';
 import '../repositories/widget_ops_repository.dart';
 import '../storage/app_database.dart';
 import 'connectivity_service.dart';
+import 'retry_backoff.dart';
 import 'sync_scheduler.dart';
 
 /// How long the app waits after the last local write before draining a sync
 /// session on its own, when nothing else (leaving the screen, pausing the app)
 /// has flushed it first.
 const kSyncSessionIdleWindow = Duration(seconds: 20);
+
+/// The automatic retry after a drain pass that left changes queued waits up
+/// to this long after the first failure, doubling per pass that got nothing
+/// through, up to [kOutboxRetryCap]; see [RetryBackoff].
+const kOutboxRetryBase = Duration(seconds: 2);
+const kOutboxRetryCap = Duration(minutes: 2);
 
 /// Global outbox coordinator that drains pending writes across all domains.
 ///
@@ -80,6 +87,12 @@ class OutboxCoordinator {
   bool _owedWhileHeld = false;
 
   Timer? _retryTimer;
+
+  /// Spaces the automatic retries. A link that keeps failing (one bar, a
+  /// proxy whose backend is down) was retried every five seconds forever;
+  /// now each pass that gets nothing through waits longer, with jitter, and
+  /// the first pass that does, or the connection coming back, starts over.
+  final RetryBackoff _retryBackoff;
   Timer? _sessionTimer;
   bool _isDraining = false;
   final _drainingChanges = StreamController<bool>.broadcast();
@@ -101,7 +114,10 @@ class OutboxCoordinator {
     bool Function()? isSignedIn,
     this.sessionIdleWindow = kSyncSessionIdleWindow,
     SyncScheduler? scheduler,
+    RetryBackoff? retryBackoff,
   })  : _db = db,
+        _retryBackoff = retryBackoff ??
+            RetryBackoff(base: kOutboxRetryBase, cap: kOutboxRetryCap),
         _scheduler = scheduler ?? SyncScheduler(),
         _accountRepo = accountRepo,
         _widgetOpsRepo = widgetOpsRepo,
@@ -157,6 +173,7 @@ class OutboxCoordinator {
     _connectivitySub = _connectivity.onStatusChange.listen((online) {
       if (online) {
         _logger.i('Connectivity restored; draining outbox');
+        _retryBackoff.reset();
         drain();
       }
     });
@@ -248,12 +265,21 @@ class OutboxCoordinator {
       // [force] is used by an explicit user "Retry" — attempt even if the
       // reachability probe is being conservative; the user knows they're online.
       if (!force) {
+        // Our server asked to be left alone for a while (Retry-After).
+        final asked = _connectivity.serverAskedToWait;
+        if (asked != null) {
+          _logger
+              .i('Server asked to wait ${asked.inSeconds}s; deferring drain');
+          _scheduleRetry(asked);
+          return;
+        }
         final online = await _connectivity.isOnline();
         if (!online) {
           _logger.i('Offline; skipping outbox drain');
           return;
         }
       }
+      final queued = await _db.outboxPendingIds();
       // Drain in dependency order: lists first (other entities may reference them)
       await _listRepo.drainOutboxOnce();
       await _recipeRepo.drainOutboxOnce();
@@ -267,17 +293,22 @@ class OutboxCoordinator {
       await _groupRepo?.drainOutboxOnce();
       await _widgetOpsRepo?.drainOutboxOnce();
 
-      // Schedule a follow-up in case new ops were queued during drain.
-      // Dead-lettered ops wait for an explicit retry and do not count: with
-      // them included, one failed change kept a drain (and a network probe)
-      // running every five seconds for as long as the app was open.
-      final remaining = await _db.outboxPendingCount();
-      if (remaining > 0) {
-        _scheduleRetry(const Duration(seconds: 5));
+      // Schedule a follow-up for what is still queued: ops that failed, and
+      // ops queued during the drain. Dead-lettered ops wait for an explicit
+      // retry and do not count: with them included, one failed change kept a
+      // drain (and a network probe) running for as long as the app was open.
+      final remaining = await _db.outboxPendingIds();
+      if (remaining.isEmpty) {
+        _retryBackoff.reset();
+        return;
       }
+      // Something queued before the pass left the queue (sent, or settled
+      // for good): the server is answering, so the follow-up comes soon.
+      if (queued.any((id) => !remaining.contains(id))) _retryBackoff.reset();
+      _scheduleRetry(_retryBackoff.next());
     } catch (e) {
       _logger.e('Outbox drain failed: $e');
-      _scheduleRetry(const Duration(seconds: 10));
+      _scheduleRetry(_retryBackoff.next());
     } finally {
       _setDraining(false);
     }
@@ -287,12 +318,14 @@ class OutboxCoordinator {
   /// at the failure threshold, so the banner's "Retry" must reset them first —
   /// otherwise the button is a no-op for the very failures it offers to retry.
   Future<void> retryFailed() async {
+    _retryBackoff.reset();
     await _db.resetFailedOutboxOps();
     await drain(force: true);
   }
 
   /// Re-arms a single dead-lettered op and drains.
   Future<void> retryOp(String opId) async {
+    _retryBackoff.reset();
     await _db.resetFailedOutboxOps(id: opId);
     await drain(force: true);
   }
@@ -353,9 +386,11 @@ class OutboxCoordinator {
     }
   }
 
+  /// Arms the automatic retry, no sooner than our server asked for.
   void _scheduleRetry(Duration delay) {
+    final asked = _connectivity.serverAskedToWait;
     _retryTimer?.cancel();
-    _retryTimer = Timer(delay, drain);
+    _retryTimer = Timer(asked != null && asked > delay ? asked : delay, drain);
   }
 
   void dispose() {

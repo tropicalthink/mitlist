@@ -266,6 +266,37 @@ class FakeNetwork implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Pumps [tester] in [step]s until [future] completes, and returns its value
+/// with the (fake) time that took. For code that waits on timeouts and
+/// backoffs, which only fake time can run in a test's budget.
+Future<(T, Duration)> pumpUntilDone<T>(
+  WidgetTester tester,
+  Future<T> future, {
+  Duration step = const Duration(milliseconds: 100),
+  Duration max = const Duration(minutes: 10),
+}) async {
+  var done = false;
+  T? value;
+  Object? error;
+  StackTrace? stack;
+  unawaited(future.then((v) {
+    value = v;
+    done = true;
+  }, onError: (Object e, StackTrace s) {
+    error = e;
+    stack = s;
+    done = true;
+  }));
+  var elapsed = Duration.zero;
+  while (!done) {
+    if (elapsed > max) throw TimeoutException('still running', max);
+    await tester.pump(step);
+    elapsed += step;
+  }
+  if (error != null) Error.throwWithStackTrace(error!, stack!);
+  return (value as T, elapsed);
+}
+
 /// Pumps [tester] in [step]s until [finder] finds something, and returns the
 /// (fake) time that took, or null when [max] passed first. The before/after
 /// number for "how long does this screen leave the person waiting".

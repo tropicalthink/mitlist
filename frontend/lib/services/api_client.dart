@@ -156,11 +156,15 @@ class ForeignAnswerInterceptor extends Interceptor {
 /// answered (answers from anything else were already turned into connection
 /// failures by [ForeignAnswerInterceptor]); only a failure to connect counts
 /// against it (a slow response or a cancelled request says nothing about
-/// reachability).
+/// reachability). A `Retry-After` on our server's 429 or 503 is passed on,
+/// so background sync waits as long as the server asked.
 class ReachabilityInterceptor extends Interceptor {
-  ReachabilityInterceptor(this._report);
+  ReachabilityInterceptor(this._report,
+      {void Function(Duration wait)? onRetryAfter})
+      : _onRetryAfter = onRetryAfter;
 
   final void Function({required bool reachable}) _report;
+  final void Function(Duration wait)? _onRetryAfter;
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
@@ -172,8 +176,13 @@ class ReachabilityInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.response != null) {
+    final response = err.response;
+    if (response != null) {
       _report(reachable: true);
+      final status = response.statusCode;
+      final wait =
+          status == 429 || status == 503 ? retryAfterOf(response) : null;
+      if (wait != null) _onRetryAfter?.call(wait);
     } else if (err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout ||
         // A captive portal breaking the TLS handshake.
@@ -347,6 +356,8 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
       ({required bool reachable}) => ref
           .read(connectivityServiceProvider)
           .reportRequestOutcome(reachable: reachable),
+      onRetryAfter: (wait) =>
+          ref.read(connectivityServiceProvider).reportRetryAfter(wait),
     ));
     dio.interceptors.add(ResponseCacheInterceptor(
       store: () => DriftResponseCacheStore(ref.read(appDatabaseProvider)),
