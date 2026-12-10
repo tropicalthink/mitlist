@@ -463,7 +463,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -523,6 +523,7 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX IF NOT EXISTS idx_purchase_history_table_group_id ON purchase_history_table(group_id);');
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_purchase_history_table_canonical_item_id ON purchase_history_table(canonical_item_id);');
+    await _createPurchaseHistoryListItemIndex();
     // item_cooccurrence_table — PK covers (group_id, item_a_id, item_b_id) but
     // queries also filter on item_b_id alone; add a covering index on group_id.
     await customStatement(
@@ -532,6 +533,12 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_local_item_signals_group_id ON local_item_signals_table(group_id);');
   }
+
+  /// Every check-off asks whether its row already made a purchase since a
+  /// cut-off; without this the question scanned the household's whole
+  /// purchase history.
+  Future<void> _createPurchaseHistoryListItemIndex() => customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_history_list_item ON purchase_history_table(list_item_id, purchased_at);');
 
   /// Creates the FTS5 virtual table that powers word-level prefix search over
   /// alias text (e.g. "pad" matches "Breast Pads", "pringles" matches nothing
@@ -845,6 +852,17 @@ FROM recipes_table;
             // (and undoing that edit) starts from the note it really has.
             // Existing rows read '' until the next refresh fills them in.
             await m.addColumn(listItemsTable, listItemsTable.note);
+          }
+          if (from < 19) {
+            // Guarded like the recipes step: a partial database (migration
+            // tests build one) may not have the table.
+            final hasHistory = await customSelect(
+              "SELECT 1 FROM sqlite_master "
+              "WHERE type = 'table' AND name = 'purchase_history_table';",
+            ).get();
+            if (hasHistory.isNotEmpty) {
+              await _createPurchaseHistoryListItemIndex();
+            }
           }
         },
         beforeOpen: (details) async {
