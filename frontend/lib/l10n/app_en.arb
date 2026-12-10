@@ -5797,6 +5797,22 @@
     "description": "Loading state for signup button"
   },
   "authSignupHaveAccount": "Have an account?",
+  "authSignupClosedTitle": "This server isn't taking new accounts",
+  "@authSignupClosedTitle": {
+    "description": "Sign-up on a server with SIGNUP_MODE=closed: heading"
+  },
+  "authSignupClosedBody": "Sign in if you already have an account, or ask whoever runs this server.",
+  "@authSignupClosedBody": {
+    "description": "Sign-up on a closed server: what to do instead"
+  },
+  "authSignupInviteTitle": "New accounts here need an invite",
+  "@authSignupInviteTitle": {
+    "description": "Sign-up on an invite-only server reached without an invite: heading"
+  },
+  "authSignupInviteBody": "Open the invite link someone in your household sent you, then sign up from there.",
+  "@authSignupInviteBody": {
+    "description": "Sign-up on an invite-only server without an invite: what to do"
+  },
   "@authSignupHaveAccount": {
     "description": "Link to login"
   },
@@ -6759,6 +6775,45 @@
     }
   },
   "activityLoggedExpense": "Logged {name} · {when}",
+  "activityChangedExpenseAmount": "Changed {name} from {before} to {after} · {when}",
+  "@activityChangedExpenseAmount": {
+    "description": "Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityEditedExpense": "Edited {name} · {when}",
+  "@activityEditedExpense": {
+    "description": "Activity feed on Home: someone edited an expense (not its amount)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityEditedExpenseGeneric": "Edited an expense · {when}",
+  "@activityEditedExpenseGeneric": {
+    "description": "Activity feed on Home: someone edited an expense with no name",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {

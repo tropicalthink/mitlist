@@ -4430,6 +4430,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authSignupHaveAccount => 'Heb je al een account?';
 
   @override
+  String get authSignupClosedTitle =>
+      'Deze server neemt geen nieuwe accounts aan';
+
+  @override
+  String get authSignupClosedBody =>
+      'Log in als je al een account hebt, of vraag het aan wie deze server beheert.';
+
+  @override
+  String get authSignupInviteTitle =>
+      'Nieuwe accounts hebben hier een uitnodiging nodig';
+
+  @override
+  String get authSignupInviteBody =>
+      'Open de uitnodigingslink die iemand uit je huishouden je stuurde en meld je daar aan.';
+
+  @override
   String get authSignupSignInLink => 'Inloggen';
 
   @override
@@ -5176,6 +5192,22 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String activityLoggedExpense(String name, String when) {
     return 'Heeft $name geregistreerd · $when';
+  }
+
+  @override
+  String activityChangedExpenseAmount(
+      String name, String before, String after, String when) {
+    return 'Heeft $name van $before naar $after gewijzigd · $when';
+  }
+
+  @override
+  String activityEditedExpense(String name, String when) {
+    return 'Heeft $name bewerkt · $when';
+  }
+
+  @override
+  String activityEditedExpenseGeneric(String when) {
+    return 'Heeft een uitgave bewerkt · $when';
   }
 
   @override

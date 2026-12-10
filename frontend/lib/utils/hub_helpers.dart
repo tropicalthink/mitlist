@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
+import 'format_currency.dart';
 
 String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
   final when = relativeDay(a.createdAt, l10n);
@@ -25,6 +26,31 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
       return name != null
           ? l10n.activityLoggedExpense(name, when)
           : l10n.activityLoggedExpenseGeneric(when);
+    case 'expense_edited':
+      // Anyone may change an expense amount (D-22); the feed says so.
+      final change = a.change;
+      final changed = (change?['changed'] as List?) ?? const [];
+      final before = (change?['amount_before'] as num?)?.toInt();
+      final after = (change?['amount_after'] as num?)?.toInt();
+      final currency = change?['currency'] as String?;
+      if (name != null &&
+          changed.contains('amount') &&
+          before != null &&
+          after != null &&
+          currency != null &&
+          (before != after || change?['currency_before'] != null)) {
+        final beforeCurrency =
+            (change?['currency_before'] as String?) ?? currency;
+        return l10n.activityChangedExpenseAmount(
+          name,
+          formatCurrency(before, beforeCurrency, locale: l10n.localeName),
+          formatCurrency(after, currency, locale: l10n.localeName),
+          when,
+        );
+      }
+      return name != null
+          ? l10n.activityEditedExpense(name, when)
+          : l10n.activityEditedExpenseGeneric(when);
     case 'chore_completed':
       return name != null
           ? l10n.activityCompletedChore(name, when)

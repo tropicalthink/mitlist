@@ -4393,6 +4393,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignupHaveAccount => 'Have an account?';
 
   @override
+  String get authSignupClosedTitle => 'This server isn\'t taking new accounts';
+
+  @override
+  String get authSignupClosedBody =>
+      'Sign in if you already have an account, or ask whoever runs this server.';
+
+  @override
+  String get authSignupInviteTitle => 'New accounts here need an invite';
+
+  @override
+  String get authSignupInviteBody =>
+      'Open the invite link someone in your household sent you, then sign up from there.';
+
+  @override
   String get authSignupSignInLink => 'Sign in';
 
   @override
@@ -5131,6 +5145,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activityLoggedExpense(String name, String when) {
     return 'Logged $name · $when';
+  }
+
+  @override
+  String activityChangedExpenseAmount(
+      String name, String before, String after, String when) {
+    return 'Changed $name from $before to $after · $when';
+  }
+
+  @override
+  String activityEditedExpense(String name, String when) {
+    return 'Edited $name · $when';
+  }
+
+  @override
+  String activityEditedExpenseGeneric(String when) {
+    return 'Edited an expense · $when';
   }
 
   @override

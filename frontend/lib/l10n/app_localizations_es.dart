@@ -4418,6 +4418,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authSignupHaveAccount => '¿Ya tienes cuenta?';
 
   @override
+  String get authSignupClosedTitle => 'Este servidor no acepta cuentas nuevas';
+
+  @override
+  String get authSignupClosedBody =>
+      'Inicia sesión si ya tienes una cuenta o pregunta a quien gestiona este servidor.';
+
+  @override
+  String get authSignupInviteTitle =>
+      'Aquí las cuentas nuevas necesitan una invitación';
+
+  @override
+  String get authSignupInviteBody =>
+      'Abre el enlace de invitación que te envió alguien de tu hogar y regístrate desde ahí.';
+
+  @override
   String get authSignupSignInLink => 'Iniciar sesión';
 
   @override
@@ -5161,6 +5176,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String activityLoggedExpense(String name, String when) {
     return 'Registró $name · $when';
+  }
+
+  @override
+  String activityChangedExpenseAmount(
+      String name, String before, String after, String when) {
+    return 'Cambió $name de $before a $after · $when';
+  }
+
+  @override
+  String activityEditedExpense(String name, String when) {
+    return 'Editó $name · $when';
+  }
+
+  @override
+  String activityEditedExpenseGeneric(String when) {
+    return 'Editó un gasto · $when';
   }
 
   @override

@@ -7683,6 +7683,30 @@ abstract class AppLocalizations {
   /// **'Have an account?'**
   String get authSignupHaveAccount;
 
+  /// Sign-up on a server with SIGNUP_MODE=closed: heading
+  ///
+  /// In en, this message translates to:
+  /// **'This server isn\'t taking new accounts'**
+  String get authSignupClosedTitle;
+
+  /// Sign-up on a closed server: what to do instead
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in if you already have an account, or ask whoever runs this server.'**
+  String get authSignupClosedBody;
+
+  /// Sign-up on an invite-only server reached without an invite: heading
+  ///
+  /// In en, this message translates to:
+  /// **'New accounts here need an invite'**
+  String get authSignupInviteTitle;
+
+  /// Sign-up on an invite-only server without an invite: what to do
+  ///
+  /// In en, this message translates to:
+  /// **'Open the invite link someone in your household sent you, then sign up from there.'**
+  String get authSignupInviteBody;
+
   /// Link to sign in
   ///
   /// In en, this message translates to:
@@ -8978,6 +9002,25 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Logged {name} · {when}'**
   String activityLoggedExpense(String name, String when);
+
+  /// Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts
+  ///
+  /// In en, this message translates to:
+  /// **'Changed {name} from {before} to {after} · {when}'**
+  String activityChangedExpenseAmount(
+      String name, String before, String after, String when);
+
+  /// Activity feed on Home: someone edited an expense (not its amount)
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {name} · {when}'**
+  String activityEditedExpense(String name, String when);
+
+  /// Activity feed on Home: someone edited an expense with no name
+  ///
+  /// In en, this message translates to:
+  /// **'Edited an expense · {when}'**
+  String activityEditedExpenseGeneric(String when);
 
   /// Activity: generic expense logged
   ///

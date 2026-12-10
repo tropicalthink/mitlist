@@ -4226,6 +4226,9 @@
     }
   },
   "activityLoggedExpense": "A enregistré {name} · {when}",
+  "activityChangedExpenseAmount": "A modifié {name} de {before} à {after} · {when}",
+  "activityEditedExpense": "A modifié {name} · {when}",
+  "activityEditedExpenseGeneric": "A modifié une dépense · {when}",
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {
@@ -4644,6 +4647,10 @@
     "description": "Generic signup error message"
   },
   "authSignupHaveAccount": "Tu as déjà un compte ?",
+  "authSignupClosedTitle": "Ce serveur n'accepte pas de nouveaux comptes",
+  "authSignupClosedBody": "Connecte-toi si tu as déjà un compte, ou demande à la personne qui gère ce serveur.",
+  "authSignupInviteTitle": "Ici, un nouveau compte demande une invitation",
+  "authSignupInviteBody": "Ouvre le lien d'invitation qu'une personne de ton foyer t'a envoyé, puis inscris-toi depuis ce lien.",
   "@authSignupHaveAccount": {
     "description": "Link to login"
   },

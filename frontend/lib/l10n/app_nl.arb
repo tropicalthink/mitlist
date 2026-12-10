@@ -4226,6 +4226,9 @@
     }
   },
   "activityLoggedExpense": "Heeft {name} geregistreerd · {when}",
+  "activityChangedExpenseAmount": "Heeft {name} van {before} naar {after} gewijzigd · {when}",
+  "activityEditedExpense": "Heeft {name} bewerkt · {when}",
+  "activityEditedExpenseGeneric": "Heeft een uitgave bewerkt · {when}",
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {
@@ -4644,6 +4647,10 @@
     "description": "Generic signup error message"
   },
   "authSignupHaveAccount": "Heb je al een account?",
+  "authSignupClosedTitle": "Deze server neemt geen nieuwe accounts aan",
+  "authSignupClosedBody": "Log in als je al een account hebt, of vraag het aan wie deze server beheert.",
+  "authSignupInviteTitle": "Nieuwe accounts hebben hier een uitnodiging nodig",
+  "authSignupInviteBody": "Open de uitnodigingslink die iemand uit je huishouden je stuurde en meld je daar aan.",
   "@authSignupHaveAccount": {
     "description": "Link to login"
   },
