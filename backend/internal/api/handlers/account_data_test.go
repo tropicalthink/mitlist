@@ -260,3 +260,102 @@ func requireNothingPersonal(t *testing.T, links []userLink, f accountFixture) {
 	require.False(t, exists(`SELECT 1 FROM group_memberships WHERE user_id = $1 AND left_at IS NULL`, f.gone), "the account leaves its households")
 	require.True(t, exists(`SELECT 1 FROM splits WHERE user_id = $1`, f.housemate), "the housemate's money is untouched")
 }
+
+// The export holds the person's own data and their household's content as
+// they see it in the app, and none of the secrets, housemates' private
+// things or other households.
+func TestDataExport_EverythingTheirsAndNoSecrets(t *testing.T) {
+	clearTables(t)
+	ctx := context.Background()
+	authRouter, _ := newAuthRouter(t)
+	me := createTestUser(t, "export-me@example.com", "Password123!")
+	housemate := createTestUser(t, "export-housemate@example.com", "Password123!")
+	outsider := createTestUser(t, "export-outsider@example.com", "Password123!")
+	seedEverything(t, me.ID, housemate.ID)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		_, err := testDB.Exec(ctx, q, args...)
+		require.NoError(t, err, q)
+	}
+	elsewhere := uuid.New()
+	exec(`INSERT INTO groups (id, name, created_by) VALUES ($1, 'Elsewhere', $2)`, elsewhere, outsider.ID)
+	exec(`INSERT INTO group_memberships (group_id, user_id, role) VALUES ($1, $2, 'admin')`, elsewhere, outsider.ID)
+	exec(`INSERT INTO lists (group_id, name, type) VALUES ($1, 'Outsider list', 'shopping')`, elsewhere)
+	exec(`INSERT INTO recipes (user_id, title, visibility) VALUES ($1, 'Housemate secret', 'private')`, housemate.ID)
+	var passwordHash string
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, me.ID).Scan(&passwordHash))
+
+	rec := execRequest(t, authRouter, "GET", "/api/v1/auth/me/export", nil, generateTestToken(me.ID))
+	requireStatus(t, rec, http.StatusOK)
+	require.Contains(t, rec.Header().Get("Content-Disposition"), "attachment")
+	body := rec.Body.String()
+	for _, secret := range []string{passwordHash, "del-widget", "apns-widget-token", "del-fcm", "push.example", "del-reset", "del-verify", "del-handoff"} {
+		require.NotContains(t, body, secret)
+	}
+	for _, notMine := range []string{"Outsider list", "Elsewhere", "Housemate secret", "export-housemate@example.com"} {
+		require.NotContains(t, body, notMine)
+	}
+
+	type named struct {
+		Name  string `json:"name"`
+		Title string `json:"title"`
+	}
+	var export struct {
+		Format  string `json:"format"`
+		Account struct {
+			Email        string  `json:"email"`
+			PasswordHash *string `json:"password_hash"`
+		} `json:"account"`
+		Recipes        []named `json:"recipes"`
+		CalendarEvents []named `json:"calendar_events"`
+		Notifications  []named `json:"notifications"`
+		Integrations   []named `json:"integrations"`
+		SignInMethods  []struct {
+			Provider string `json:"provider"`
+		} `json:"sign_in_methods"`
+		Households []struct {
+			Household named `json:"household"`
+			Members   []struct {
+				UserID uuid.UUID `json:"user_id"`
+			} `json:"members"`
+			Lists []struct {
+				Name  string  `json:"name"`
+				Items []named `json:"items"`
+			} `json:"lists"`
+			Expenses []struct {
+				Description string `json:"description"`
+				Splits      []struct {
+					Amount int64 `json:"amount"`
+				} `json:"splits"`
+			} `json:"expenses"`
+			Chores      []named `json:"chores"`
+			PinwallNote []struct {
+				Content string `json:"content"`
+			} `json:"pinwall_notes"`
+		} `json:"households"`
+	}
+	parseJSONResponse(t, rec, &export)
+	require.Equal(t, "mitlist-export", export.Format)
+	require.Equal(t, me.Email, export.Account.Email)
+	require.Nil(t, export.Account.PasswordHash)
+	require.ElementsMatch(t, []named{{Title: "Secret soup"}, {Title: "Shared stew"}}, export.Recipes)
+	require.Equal(t, []named{{Title: "Dentist"}}, export.CalendarEvents)
+	require.Equal(t, []named{{Title: "Dishes"}}, export.Notifications)
+	require.Equal(t, []named{{Name: "Phone widgets"}}, export.Integrations)
+	require.Len(t, export.SignInMethods, 1)
+	require.Equal(t, "google", export.SignInMethods[0].Provider)
+
+	require.Len(t, export.Households, 1)
+	h := export.Households[0]
+	require.Equal(t, "Flat", h.Household.Name)
+	require.Len(t, h.Members, 2)
+	require.Len(t, h.Lists, 1)
+	require.Equal(t, "Groceries", h.Lists[0].Name)
+	require.Equal(t, []named{{Name: "Milk"}}, h.Lists[0].Items)
+	require.Len(t, h.Expenses, 1)
+	require.Equal(t, "Groceries", h.Expenses[0].Description)
+	require.Len(t, h.Expenses[0].Splits, 2)
+	require.Equal(t, []named{{Name: "Dishes"}}, h.Chores)
+	require.Len(t, h.PinwallNote, 1)
+	require.Equal(t, "Hello", h.PinwallNote[0].Content)
+}

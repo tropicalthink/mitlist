@@ -360,6 +360,7 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 	oauthSvc := services.NewOAuthService(userRepo, authRepo, jwtSvc, nil, nil)
 
 	h := NewAuthHandler(cfg, userSvc, guestSvc, oauthSvc, jwtSvc)
+	h.SetDataExport(repositories.NewDataExportRepository(testDB))
 	if cfg.SignupMode != "" {
 		policy := services.NewSignupPolicy(cfg.SignupMode, userRepo, newTestGroupRepo())
 		userSvc.SetSignupPolicy(policy)

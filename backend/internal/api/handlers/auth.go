@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
@@ -33,10 +34,15 @@ type AuthHandler struct {
 	// signup decides whether a new guest may be made (SIGNUP_MODE); nil is
 	// open.
 	signup *services.SignupPolicy
+	// dataExport serves GET /auth/me/export; nil leaves the route out.
+	dataExport *repositories.DataExportRepository
 }
 
 // SetSignupPolicy sets who may create a guest account.
 func (h *AuthHandler) SetSignupPolicy(p *services.SignupPolicy) { h.signup = p }
+
+// SetDataExport enables the signed-in person's data export.
+func (h *AuthHandler) SetDataExport(e *repositories.DataExportRepository) { h.dataExport = e }
 
 // NewAuthHandler creates an AuthHandler with explicit dependencies.
 func NewAuthHandler(
@@ -142,6 +148,9 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 			r.Get("/me", h.GetMe)
 			r.Patch("/me", h.UpdateMe)
 			r.Delete("/me", h.DeleteMe)
+			if h.dataExport != nil {
+				r.Get("/me/export", h.ExportMe)
+			}
 			r.With(h.requirePasswordAuth).Post("/change-password", h.ChangePassword)
 			r.With(h.requirePasswordAuth).Post("/guest/convert", h.ConvertGuest)
 			r.With(h.requirePasswordAuth).Post("/claim-account", h.ClaimAccount)
@@ -630,6 +639,26 @@ func (h *AuthHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ExportMe answers with everything the person may take with them, as one
+// JSON file (see repositories.DataExportRepository). Session only: the
+// route sits behind the session middleware, never a widget or integration
+// credential.
+func (h *AuthHandler) ExportMe(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	data, err := h.dataExport.Export(r.Context(), userID, time.Now())
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="mitlist-export.json"`)
+	w.Header().Set("Cache-Control", "no-store")
+	api.RespondJSON(w, http.StatusOK, data)
 }
 
 func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {

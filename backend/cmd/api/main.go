@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/server"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
@@ -217,6 +218,7 @@ func main() {
 	turnstileVerifier := turnstileservice.New(cfg)
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
+	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
 		authHandler.RegisterRoutes(r)
 		// Unsubscribe from the tips series: the token in the link is the
