@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +72,8 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     super.dispose();
   }
 
+  /// Loads the cookbook: last visit's copy (with this device's queued
+  /// changes) at once, then the server's.
   Future<void> _load() async {
     final request = _loadGuard.begin();
     final hadContent = _recipes.isNotEmpty;
@@ -77,14 +81,28 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       _isLoading = !hadContent;
       _error = null;
     });
+    var liveLanded = false;
     try {
       // Through the repository so filings and renames made offline show,
       // and a cookbook created offline opens at all.
       final repo = await ref.read(recipeRepositoryProvider.future);
+      unawaited(repo.loadSavedCollection(widget.collectionId).then((saved) {
+        final recipes = saved.recipes;
+        if (recipes == null || liveLanded) return;
+        if (!mounted || !_loadGuard.isCurrent(request)) return;
+        setState(() {
+          _recipes
+            ..clear()
+            ..addAll(recipes);
+          _collection = saved.collection ?? _collection;
+          _isLoading = false;
+        });
+      }));
       final results = await Future.wait([
         repo.loadCollectionRecipes(widget.collectionId),
         repo.loadCollection(widget.collectionId),
       ]);
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _recipes
@@ -94,9 +112,10 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
-      if (hadContent) {
+      if (hadContent || _recipes.isNotEmpty) {
         setState(() => _isLoading = false);
         AppToast.error(context, message);
         return;
@@ -289,7 +308,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     );
     if (changed == true && mounted) {
       _changed = true;
-      await _load();
+      unawaited(_load());
     }
   }
 
@@ -301,7 +320,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       await repo.removeRecipeFromCollectionOfflineFirst(
           widget.collectionId, r.id);
       _changed = true;
-      await _load();
+      unawaited(_load());
       if (!mounted) return;
       AppToast.success(context, l10n.cookbookRecipeRemoved);
     } catch (e) {
@@ -320,7 +339,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     );
     if (added == true && mounted) {
       _changed = true;
-      await _load();
+      unawaited(_load());
     }
   }
 }

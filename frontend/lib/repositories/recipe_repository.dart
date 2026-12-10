@@ -531,6 +531,34 @@ class RecipeRepository {
     return _overlayCollections(base, groupId: groupId);
   }
 
+  /// The cookbooks as the last visit saw them (the response cache), with this
+  /// device's queued changes on top; null when nothing was saved. Never goes
+  /// to the network: a screen paints this while [loadCollections] answers,
+  /// and again right after a queued change.
+  Future<List<api.RecipeCollection>?> loadSavedCollections({
+    int limit = 100,
+    String? groupId,
+  }) =>
+      ResponseCacheInterceptor.savedOnly(
+              () => loadCollections(limit: limit, groupId: groupId))
+          .then<List<api.RecipeCollection>?>((c) => c)
+          .catchError((Object _) => null);
+
+  /// One cookbook and its recipes as the last visit saw them, with queued
+  /// changes on top; either is null when nothing was saved.
+  Future<({api.RecipeCollection? collection, List<api.Recipe>? recipes})>
+      loadSavedCollection(String collectionId) async {
+    Future<T?> saved<T>(Future<T> Function() load) =>
+        ResponseCacheInterceptor.savedOnly(load)
+            .then<T?>((value) => value)
+            .catchError((Object _) => null);
+    final (collection, recipes) = await (
+      saved(() => loadCollection(collectionId)),
+      saved(() => loadCollectionRecipes(collectionId)),
+    ).wait;
+    return (collection: collection, recipes: recipes);
+  }
+
   /// One cookbook's header. A cookbook made offline answers from its op.
   Future<api.RecipeCollection> loadCollection(String collectionId) async {
     collectionId = resolveCollectionId(collectionId);

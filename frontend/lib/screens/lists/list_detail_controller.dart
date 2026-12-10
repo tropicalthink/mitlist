@@ -27,6 +27,7 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../widgets/attachment_image.dart' show AttachmentImageCache;
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
 
@@ -1527,6 +1528,8 @@ class ListDetailController extends ChangeNotifier {
         contentType: file.mimeType ?? '',
         bytes: bytes,
       );
+      // The server's copy then paints from these bytes, not a download.
+      unawaited(AttachmentImageCache.instance.remember(attachment.id, bytes));
       final svc = await ref.read(listServiceProviderAsync.future);
       await svc.attachItemPhoto(
         groupId: groupId,
@@ -1554,26 +1557,35 @@ class ListDetailController extends ChangeNotifier {
     if (photos == null || photos.isEmpty) return;
     final attachmentId = photos.first.attachmentId;
 
-    final svc = await ref.read(listServiceProviderAsync.future);
-    await svc.detachItemPhoto(
-      groupId: groupId,
-      itemId: item.id,
-      attachmentId: attachmentId,
-    );
-
-    // Best-effort cleanup: avoid orphaned attachments.
+    // The photo leaves the line at once; if the server refuses, it comes
+    // back and the error is the caller's to show.
+    _photosByItemId[item.id] = photos.sublist(1);
+    _notify();
     try {
-      final attachSvc = await ref.read(attachmentServiceProviderAsync.future);
-      await attachSvc.deleteAttachment(
+      final svc = await ref.read(listServiceProviderAsync.future);
+      await svc.detachItemPhoto(
         groupId: groupId,
+        itemId: item.id,
         attachmentId: attachmentId,
       );
-    } catch (_) {}
+    } catch (_) {
+      if (!_disposed) {
+        _photosByItemId[item.id] = photos;
+        _notify();
+      }
+      rethrow;
+    }
 
-    final updated = await svc.listItemPhotos(groupId: groupId, itemId: item.id);
-    if (_disposed) return;
-    _photosByItemId[item.id] = updated;
-    _notify();
+    // Best-effort cleanup, behind the change: avoid orphaned attachments.
+    unawaited(() async {
+      try {
+        final attachSvc = await ref.read(attachmentServiceProviderAsync.future);
+        await attachSvc.deleteAttachment(
+          groupId: groupId,
+          attachmentId: attachmentId,
+        );
+      } catch (_) {}
+    }());
   }
 
   // ---- Reorder --------------------------------------------------------------

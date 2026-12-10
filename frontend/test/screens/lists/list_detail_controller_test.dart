@@ -8,6 +8,7 @@ import 'package:mitlist/models/list_item_photo_models.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -15,6 +16,7 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_controller.dart';
+import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
@@ -1706,4 +1708,197 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  group('removing a photo with the server one second away', () {
+    Future<
+        ({
+          ListDetailController controller,
+          _PhotoServer server,
+          Future<void> Function() close,
+        })> open(WidgetTester tester) async {
+      final db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      addTearDown(db.close);
+      await db.upsertListsRows([
+        ListsTableCompanion(
+          id: const drift.Value('list-1'),
+          groupId: const drift.Value('group-1'),
+          name: const drift.Value('Groceries'),
+          type: const drift.Value('shopping'),
+          createdAt: drift.Value(DateTime.utc(2026)),
+          updatedAt: drift.Value(DateTime.utc(2026)),
+        ),
+      ]);
+      final seeded = [_item('a', 0)];
+      await db.upsertListItemsRows([
+        for (final item in seeded)
+          ListItemsTableCompanion(
+            id: drift.Value(item.id),
+            listId: drift.Value(item.listId),
+            name: drift.Value(item.name),
+            quantity: drift.Value(item.quantity),
+            unit: drift.Value(item.unit),
+            checked: drift.Value(item.checked),
+            position: drift.Value(item.position),
+            createdAt: drift.Value(item.createdAt),
+            updatedAt: drift.Value(item.updatedAt),
+          ),
+      ]);
+      final server = _PhotoServer()..itemsToReturn = seeded;
+      final repo = ListRepository(db: db, remote: server, autoSync: false);
+      ListDetailController? controller;
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          grocerySeedProvider.overrideWith((ref) async {}),
+          listServiceProviderAsync.overrideWith((ref) async => server),
+          listRepositoryProvider.overrideWith((ref) async => repo),
+          attachmentServiceProviderAsync
+              .overrideWith((ref) async => server.attachments),
+          sseServiceProvider.overrideWithValue(_SilentSse()),
+          authServiceProviderAsync.overrideWith((ref) => throw StateError('')),
+          groupServiceProviderAsync.overrideWith((ref) => throw StateError('')),
+          canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
+          bundledGrocerySuggestionServiceProvider
+              .overrideWithValue(_NoBundledSuggestions()),
+        ],
+        child: MaterialApp(
+          home: Consumer(builder: (context, ref, _) {
+            controller ??= ListDetailController(ref: ref, listId: 'list-1');
+            return const SizedBox.shrink();
+          }),
+        ),
+      ));
+      await tester.runAsync(() async {
+        await controller!.load();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      expect(controller!.photosFor('a'), hasLength(1));
+      server.latency = const Duration(seconds: 1);
+      return (
+        controller: controller!,
+        server: server,
+        close: () async {
+          controller!.dispose();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(seconds: 1));
+        },
+      );
+    }
+
+    testWidgets('the photo leaves the line at once', (tester) async {
+      final (:controller, :server, :close) = await open(tester);
+      await tester.runAsync(() async {
+        final clock = Stopwatch()..start();
+        final removal = controller.removeItemPhoto(controller.items.single);
+        while ((controller.photosFor('a') ?? const []).isNotEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        final goneMs = clock.elapsedMilliseconds;
+        await removal;
+        await Future<void>.delayed(const Duration(milliseconds: 1100));
+        // ignore: avoid_print
+        print('F1 photo remove: gone $goneMs ms, '
+            '${server.requestsAfterOpen} requests');
+        expect(goneMs, lessThan(100));
+        expect(server.detached, ['att-1']);
+        expect(server.attachments.deleted, ['att-1']);
+      });
+      await close();
+    });
+
+    testWidgets('a photo the server keeps comes back', (tester) async {
+      final (:controller, :server, :close) = await open(tester);
+      server.failDetach = true;
+      await tester.runAsync(() async {
+        await expectLater(
+          controller.removeItemPhoto(controller.items.single),
+          throwsA(isA<DioException>()),
+        );
+      });
+      expect(controller.photosFor('a')?.single.attachmentId, 'att-1');
+      expect(server.attachments.deleted, isEmpty);
+      await close();
+    });
+  });
+}
+
+/// The server for photos: item a has one, and every request takes [latency].
+class _PhotoServer extends _PhotoCountingService {
+  Duration latency = Duration.zero;
+  bool failDetach = false;
+  int requestsAfterOpen = 0;
+  final detached = <String>[];
+  late final attachments = _SlowAttachments(this);
+
+  Future<void> roundTrip() async {
+    if (latency == Duration.zero) return;
+    requestsAfterOpen++;
+    await Future<void>.delayed(latency);
+  }
+
+  @override
+  Future<Map<String, List<ListItemPhoto>>> listAllItemPhotos({
+    required String groupId,
+    required String listId,
+  }) async {
+    await roundTrip();
+    return {
+      'a': [
+        ListItemPhoto(
+          attachmentId: 'att-1',
+          contentType: 'image/jpeg',
+          byteSize: 10,
+          createdAt: DateTime.utc(2026),
+          url: 'https://files.test/att-1',
+        ),
+      ],
+    };
+  }
+
+  @override
+  Future<List<ListItemPhoto>> listItemPhotos({
+    required String groupId,
+    required String itemId,
+  }) async {
+    await roundTrip();
+    return [];
+  }
+
+  @override
+  Future<void> detachItemPhoto({
+    required String groupId,
+    required String itemId,
+    required String attachmentId,
+  }) async {
+    await roundTrip();
+    if (failDetach) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/photos'),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    detached.add(attachmentId);
+  }
+}
+
+class _SlowAttachments implements AttachmentService {
+  _SlowAttachments(this.server);
+
+  final _PhotoServer server;
+  final deleted = <String>[];
+
+  @override
+  Future<void> deleteAttachment({
+    required String groupId,
+    required String attachmentId,
+  }) async {
+    await server.roundTrip();
+    deleted.add(attachmentId);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

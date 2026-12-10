@@ -466,6 +466,29 @@ class FinanceRepository {
     return _decodeSettlements(row?.settlementsJson);
   }
 
+  /// Confirms or declines [settlementId]. Online only, unlike recording one:
+  /// it asserts the money arrived (or did not) right now, so the server must
+  /// decide; a failure throws and changes nothing here. The server's answer
+  /// replaces the cached row, so screens reading the cache change as soon as
+  /// it has decided, before any refresh.
+  Future<api.Settlement> respondToSettlement(
+    String groupId,
+    String settlementId, {
+    required bool approve,
+  }) async {
+    final answered = approve
+        ? await _remote.confirmSettlement(settlementId)
+        : await _remote.declineSettlement(settlementId);
+    final current = await getSettlementsOnce(groupId);
+    await _db.upsertSettlements(
+      groupId: groupId,
+      settlementsJson: jsonEncode([
+        for (final s in current) s.id == answered.id ? answered : s,
+      ].map((s) => s.toJson()).toList()),
+    );
+    return answered;
+  }
+
   /// Fetches settlements and persists them, re-splicing any still-queued local
   /// ones. Returns the cache instead of throwing when the network fails, so the
   /// tab keeps rendering offline.

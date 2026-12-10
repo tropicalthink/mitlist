@@ -486,11 +486,13 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     unawaited(Haptics.light());
     setState(() => _busy.add(id));
     try {
-      final service = await ref.read(financeServiceProviderAsync.future);
-      await service.confirmSettlement(s.id);
+      // The server decides; its answer leaves the cache (and this card) at
+      // once, and the balances catch up behind the confirmation.
       final repo = await ref.read(financeRepositoryProvider.future);
-      await repo.loadSettlements(_groupId);
-      await repo.refreshGroup(_groupId);
+      await repo.respondToSettlement(_groupId, s.id, approve: true);
+      unawaited(repo
+          .refreshGroup(_groupId)
+          .then<void>((_) {}, onError: (Object _) {}));
       _trackAction('money_confirm');
       if (!mounted) return;
       AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));

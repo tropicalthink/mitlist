@@ -87,11 +87,28 @@ class _CookbookAddRecipesScreenState
         // Personal recipes still list without a household.
       }
       final repo = await ref.read(recipeRepositoryProvider.future);
+      // The kitchen this device saved paints at once; the server's answer
+      // replaces it.
+      var liveLanded = false;
+      unawaited(repo.cachedRecipesPage(groupId: groupId).then((cached) {
+        if (cached == null || liveLanded || !mounted) return;
+        setState(() {
+          _recipes
+            ..clear()
+            ..addAll(cached.recipes);
+          _isLoading = false;
+        });
+      }).catchError((Object _) {}));
       // The household's recipes are as fileable as the user's own; without
       // the group id they would simply never appear here. The repository
       // adds recipes made offline and answers from the cache offline.
-      final recipes =
-          (await repo.loadRecipesPage(limit: 200, groupId: groupId)).recipes;
+      final List<Recipe> recipes;
+      try {
+        recipes =
+            (await repo.loadRecipesPage(limit: 200, groupId: groupId)).recipes;
+      } finally {
+        liveLanded = true;
+      }
       if (!mounted) return;
       setState(() {
         _recipes
@@ -101,6 +118,12 @@ class _CookbookAddRecipesScreenState
       });
     } catch (e) {
       if (!mounted) return;
+      if (_recipes.isNotEmpty) {
+        setState(() => _isLoading = false);
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        return;
+      }
       setState(() {
         _error = friendlyErrorMessage(e, AppLocalizations.of(context)!);
         _isLoading = false;

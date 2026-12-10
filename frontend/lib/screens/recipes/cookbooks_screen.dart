@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +69,9 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     return null;
   }
 
+  /// Loads the cookbooks: last visit's copy (with this device's queued
+  /// changes) at once, then the server's. Also how a change made here shows:
+  /// the queued op is already in the saved copy's overlay.
   Future<void> _load() async {
     final request = _loadGuard.begin();
     final hadContent = _items.isNotEmpty;
@@ -74,6 +79,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       _isLoading = !hadContent;
       _error = null;
     });
+    var liveLanded = false;
     try {
       final household = await _resolveHousehold();
       // The repository lays cookbook changes made offline over the server's
@@ -82,10 +88,24 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       // Without the household the list would only ever show cookbooks the
       // user created, and the kitchen tab would count more than this screen
       // could show.
+      unawaited(repo
+          .loadSavedCollections(limit: 100, groupId: household?.id)
+          .then((saved) {
+        if (saved == null || liveLanded) return;
+        if (!mounted || !_loadGuard.isCurrent(request)) return;
+        setState(() {
+          _household = household;
+          _items
+            ..clear()
+            ..addAll(saved);
+          _isLoading = false;
+        });
+      }));
       final items = await repo.loadCollections(
         limit: 100,
         groupId: household?.id,
       );
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _household = household;
@@ -95,9 +115,10 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
-      if (hadContent) {
+      if (hadContent || _items.isNotEmpty) {
         setState(() => _isLoading = false);
         AppToast.error(context, message);
         return;
@@ -235,7 +256,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       extra: c,
     );
     // Recipes may have been filed or removed; keep the counts honest.
-    if (mounted) await _load();
+    if (mounted) unawaited(_load());
   }
 
   Future<void> _openCreateSheet() async {
@@ -253,7 +274,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         name: result.name,
         groupId: result.shareWithHousehold ? _household?.id : null,
       ));
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -283,7 +304,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
           makePrivate: !result.shareWithHousehold && c.isSharedWithHousehold,
         ),
       );
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -320,7 +341,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     try {
       final repo = await ref.read(recipeRepositoryProvider.future);
       await repo.deleteCollectionOfflineFirst(c.id);
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       AppToast.error(context, l10n.cookbooksCouldNotDelete);

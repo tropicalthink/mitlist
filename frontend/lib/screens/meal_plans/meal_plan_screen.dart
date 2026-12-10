@@ -35,6 +35,7 @@ import '../../widgets/attachment_image.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/spinner.dart';
 import '../../exceptions.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
@@ -626,8 +627,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         title: Text(l10n.mealPlanAppBarTitle),
         showStandardActions: false,
         actions: [
+          // The server builds the list (its grocery matching decides what
+          // goes on it), so the tap shows it is working until it answers.
           IconButton(
-            icon: const AppIcon(name: 'shoppingCart'),
+            icon: _activeOperations.contains('generate')
+                ? const AppSpinner(size: AppSpinnerSize.sm)
+                : const AppIcon(name: 'shoppingCart'),
             tooltip: l10n.mealPlanGenerateShoppingList,
             onPressed: _activeOperations.contains('generate')
                 ? null

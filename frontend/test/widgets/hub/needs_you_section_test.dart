@@ -25,6 +25,8 @@ import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/frame_clock.dart';
+
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _meId = 'user-1';
 final _created = DateTime.utc(2026, 1, 1);
@@ -122,7 +124,18 @@ class _FakeChoreRepository implements ChoreRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// How far away the server is for the fakes below; zero unless a test
+/// measures waiting.
+var _latency = Duration.zero;
+
+Future<void> _roundTrip() async {
+  if (_latency > Duration.zero) await Future<void>.delayed(_latency);
+}
+
 class _FakeFinanceRepository implements FinanceRepository {
+  _FakeFinanceRepository({this.service});
+
+  final _FakeFinanceService? service;
   final recorded = <CreateSettlementRequest>[];
 
   @override
@@ -149,14 +162,24 @@ class _FakeFinanceRepository implements FinanceRepository {
   @override
   Future<int> refreshGroup(String groupId,
       {int limit = 50, int offset = 0}) async {
+    await _roundTrip();
     refreshed.add(groupId);
     return 0;
   }
+
+  @override
+  Future<Settlement> respondToSettlement(
+    String groupId,
+    String settlementId, {
+    required bool approve,
+  }) =>
+      service!.confirmSettlement(settlementId);
 
   final loadedSettlements = <String>[];
 
   @override
   Future<List<Settlement>> loadSettlements(String groupId) async {
+    await _roundTrip();
     loadedSettlements.add(groupId);
     return const [];
   }
@@ -170,6 +193,7 @@ class _FakeFinanceService implements FinanceService {
 
   @override
   Future<Settlement> confirmSettlement(String settlementId) async {
+    await _roundTrip();
     confirmed.add(settlementId);
     return _samPaidMe;
   }
@@ -405,7 +429,7 @@ void main() {
   testWidgets('a payment someone says they made asks the caller to confirm it',
       (tester) async {
     final service = _FakeFinanceService();
-    final repo = _FakeFinanceRepository();
+    final repo = _FakeFinanceRepository(service: service);
     await _pump(
       tester,
       finance: _iOweSam,
@@ -423,6 +447,34 @@ void main() {
     expect(service.confirmed, ['s-2']);
     expect(repo.refreshed, [_groupId]);
     expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
+  });
+
+  testWidgets(
+      'confirming a payment says so once the server, one second away, has '
+      'decided', (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository(service: service);
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [_samPaidMe],
+      financeService: service,
+      financeRepo: repo,
+    );
+    _latency = const Duration(seconds: 1);
+    addTearDown(() => _latency = Duration.zero);
+
+    await tester.tap(find.text('Confirm'));
+    final toastMs = await pumpUntil(
+        tester,
+        () =>
+            find.text('Confirmed: Sam paid you €20.00').evaluate().isNotEmpty);
+    // ignore: avoid_print
+    print('P1 confirm payment: confirmation $toastMs ms');
+
+    expect(service.confirmed, ['s-2']);
+    expect(toastMs, lessThanOrEqualTo(1000 + 16));
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('Done completes the chore through the offline-first repository',

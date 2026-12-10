@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import '../../providers/notification_provider.dart';
 import '../../services/api_client.dart' show dioProvider;
 import '../../services/push_permission.dart';
 import '../../services/push_prompt_gate.dart';
+import '../../services/response_cache_interceptor.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -144,20 +147,45 @@ class _NotificationPreferencesScreenState
 
       final notificationService =
           await ref.read(notificationServiceProviderAsync.future);
-
-      // Offline this is the last answer the server gave (the response
-      // cache); toggles still queued go back on top of it.
-      var prefs = await notificationService.getPreferences();
-      try {
-        final account = await ref.read(accountRepositoryProvider.future);
-        prefs = await account.withPendingPreferences(prefs);
-      } catch (_) {}
-      if (!mounted) return;
-
       final names = <String, String>{};
       for (final g in groups) {
         names[g.id] = g.name;
       }
+
+      // Toggles still queued go back on top of whatever the server said.
+      Future<List<NotificationPreferenceModel>> withPending(
+          List<NotificationPreferenceModel> prefs) async {
+        try {
+          final account = await ref.read(accountRepositoryProvider.future);
+          return await account.withPendingPreferences(prefs);
+        } catch (_) {
+          return prefs;
+        }
+      }
+
+      // Last visit's answer paints at once; the server's replaces it.
+      var liveLanded = false;
+      unawaited(ResponseCacheInterceptor.savedOnly(
+              () => notificationService.getPreferences())
+          .then(withPending)
+          .then((saved) {
+        if (liveLanded || !mounted || _savingKeys.isNotEmpty) return;
+        setState(() {
+          _preferences = saved;
+          _groupNames = names;
+          _isLoading = false;
+        });
+      }).catchError((Object _) {}));
+
+      // Offline this is the last answer the server gave (the response
+      // cache).
+      final List<NotificationPreferenceModel> prefs;
+      try {
+        prefs = await withPending(await notificationService.getPreferences());
+      } finally {
+        liveLanded = true;
+      }
+      if (!mounted) return;
 
       setState(() {
         _preferences = prefs;
@@ -166,6 +194,11 @@ class _NotificationPreferencesScreenState
       });
     } catch (e) {
       if (!mounted) return;
+      if (_preferences.isNotEmpty) {
+        setState(() => _isLoading = false);
+        AppToast.error(context, l10n.notifPrefFailedLoad);
+        return;
+      }
       setState(() {
         _error = l10n.notifPrefFailedLoad;
         _isLoading = false;

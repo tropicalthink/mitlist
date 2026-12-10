@@ -15,6 +15,7 @@ import 'package:mitlist/utils/external_calendar_visibility.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_external_calendar.dart';
+import '../../support/frame_clock.dart';
 
 final _home = Group(
   id: 'g1',
@@ -173,6 +174,48 @@ void main() {
         find.text('${l10n.sharedCalendarsExplainBusy('Home')} '
             '${l10n.sharedCalendarsExplainDetails('Flat')}'),
         findsOneWidget);
+  });
+
+  testWidgets(
+      'a share choice shows at once while the server, one second away, '
+      'confirms it', (tester) async {
+    api.connections = [_work()];
+    api.shareLatency = const Duration(seconds: 1);
+    await pump(tester);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await tester.tap(find.byKey(const ValueKey('share-k1-g1-busy')));
+    final shownMs = await pumpUntil(
+        tester,
+        () => find
+            .text(l10n.sharedCalendarsExplainBusy('Home'))
+            .evaluate()
+            .isNotEmpty);
+    // ignore: avoid_print
+    print('S1 share choice: shown $shownMs ms');
+    expect(shownMs, lessThanOrEqualTo(16));
+
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(api.shareCalls.single.$2, const [
+      CalendarShare(groupId: 'g1', visibility: ShareVisibility.busy),
+    ]);
+    expect(find.text(l10n.sharedCalendarsExplainBusy('Home')), findsOneWidget);
+  });
+
+  testWidgets('a share choice the server refuses goes back, with an error',
+      (tester) async {
+    api.connections = [_work()];
+    api.failures['shares'] = const ApiException('x');
+    await pump(tester);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await tester.tap(find.byKey(const ValueKey('share-k1-g1-busy')));
+    await settle(tester);
+
+    expect(find.text(l10n.sharedCalendarsExplainBusy('Home')), findsNothing);
+    expect(find.text(l10n.sharedCalendarsNotSharedAnywhere), findsOneWidget);
+    expect(api.connections.single.calendars.single.shares, isEmpty);
   });
 
   testWidgets('upcoming events say what each household sees; overrides save',

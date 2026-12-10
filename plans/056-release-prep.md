@@ -73,3 +73,22 @@ Reporting already existed (`SENTRY_DSN`, off when empty); this closes what it le
 ### 1. Error reporting
 
 Crash and error reports are real and off by default. `ErrorReporter.start` wraps `runApp`; with no `GLITCHTIP_DSN` it only runs the app (Sentry never starts). With a DSN: Flutter, zone/platform and native errors, release (`<package>@<version>+<build>`) and environment tags; no user, request, device name, screenshots, sessions or tracing; emails, tokens, query strings and Drift SQL parameters scrubbed from messages; breadcrumbs are route templates only. Removed the unused `widgets/error_boundary.dart` (it replaced Sentry's handlers if mounted). Test: `test/services/error_reporter_test.dart`. Flags: `docs/build-configuration.md`.
+
+### 2. Taps that waited on the network
+
+Harness: `test/perf/saved_copy_first_test.dart` (the app's real Dio stack and response cache, server 1 s away, fake time) plus timing tests in the screens' own tests. Before = the same tests run against d7e069c8's `lib/`.
+
+| Tap | Before | After |
+|---|---|---|
+| Cookbooks list (saved copy first) | 1008 ms | 16 ms (fresh 1008) |
+| Cookbook detail | 1008 ms | 16 ms |
+| Add recipes to a cookbook (kitchen from Drift) | 1008 ms | 16 ms |
+| Cookbook create/rename/delete/remove recipe | held until a network reload | shows from the queued op at once, reload behind |
+| Notification preferences | 1008 ms | 16 ms |
+| Household settings open (saved household, members) | 1008 ms | 16 ms |
+| Household rename confirmed (server decides: admin only, currency lock) | 2000 ms | 1008 ms (group list refreshes behind) |
+| Needs you: confirm a payment (server decides) | 3008 ms, 3 round trips | 1008 ms, 1; the server's answer replaces the cached settlement; balances refresh behind. Money tab's confirm/decline does the same |
+| Shared calendar share choice | 1008 ms | 16 ms; a refusal puts the old choice back with an error |
+| Remove a photo from an item | 3004 ms, 3 requests | 0 ms, 2 requests (no refetch); a refusal puts it back |
+| Add a photo to an item | already shown at once from the device | uploaded bytes kept in the image cache, so the server copy is not downloaded again |
+| Meal plan "Generate shopping list" | icon greyed, no progress | spinner on the button while the server builds the list. Left server-first: its grocery matching decides the list's contents |

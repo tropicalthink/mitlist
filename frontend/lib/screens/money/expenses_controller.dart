@@ -823,13 +823,14 @@ class ExpensesController extends ChangeNotifier {
     _isRespondingToSettlement = true;
     _notify();
     try {
-      final service = await ref.read(financeServiceProviderAsync.future);
-      if (approve) {
-        await service.confirmSettlement(settlementId);
-      } else {
-        await service.declineSettlement(settlementId);
-      }
-      await load(l10n);
+      final groupId = _groupId;
+      if (groupId == null) return;
+      // The server's answer replaces the cached row at once; balances and
+      // the rest refresh behind it.
+      final repo = await ref.read(financeRepositoryProvider.future);
+      await repo.respondToSettlement(groupId, settlementId, approve: approve);
+      await _reloadSettlementsFromCache(repo, groupId);
+      unawaited(load(l10n));
     } finally {
       if (!_disposed) {
         _isRespondingToSettlement = false;

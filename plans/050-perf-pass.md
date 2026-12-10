@@ -54,7 +54,7 @@ Measured and left:
 - App l10n is 427 KB of main.dart.js (5 languages) and flutter_localizations 304 KB. gen-l10n `use-deferred-loading` would save about 330 KB but adds a round trip before the first localized frame on web; no clear win.
 - InterVariable.ttf is 880 KB (462 KB gzipped). Subsetting to Latin would change how Cyrillic or Greek household content renders; left.
 - Android split APK: the build image has no Android SDK, so APK size was not measured. Assets: `seed.json` (4.7 MB, web only) ships in the APK and `grocery_ref.sqlite.gz` (11.3 MB, native only) in the web image (never fetched by a browser).
-- Felt-speed audit leftovers (each waits on the network today): meal plan "Generate shopping list" (server grocery matching), Needs you "confirm payment" (two refreshes before the toast), cookbook screens network-first, photo add/remove on existing items, household settings sheet, notification preferences, shared-calendar share choice.
+- Felt-speed audit leftovers (each waits on the network today): meal plan "Generate shopping list" (server grocery matching), Needs you "confirm payment" (two refreshes before the toast), cookbook screens network-first, photo add/remove on existing items, household settings sheet, notification preferences, shared-calendar share choice. Done in plans/056 (`feat/056-app`, item 2).
 
 | 4 | Felt-speed audit: every tap path, waits before the screen responds | auditing 2026-12-09 |
 | 5 | 055 last pass: backend code added since area 3 | done 2026-12-10, see below |

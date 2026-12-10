@@ -28,6 +28,7 @@ import '../l10n/app_localizations.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/api_error_mapper.dart' show ApiException;
 import '../services/device_time_zone.dart';
+import '../services/response_cache_interceptor.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
@@ -91,16 +92,62 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     super.dispose();
   }
 
+  /// Shows [group] and the rest, keeping whatever the person is editing.
+  void _show(
+    Group group,
+    List<GroupMemberProfile> members,
+    String? meId,
+    StorageUsage? storageUsage,
+  ) {
+    if (!_nameChanged) _nameController.text = group.name;
+    if (!_descChanged) {
+      _descriptionController.text = group.description ?? '';
+    }
+    setState(() {
+      _group = group;
+      if (!_currencyChanged) _groupCurrency = group.currency;
+      _members = members;
+      _meId = meId;
+      _storageUsage = storageUsage;
+      _isLoading = false;
+    });
+  }
+
   Future<void> _loadData() async {
     setState(() {
-      _isLoading = true;
+      _isLoading = _group == null;
       _error = null;
     });
+    var liveLanded = false;
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       final repo = await ref.read(groupRepositoryProvider.future);
       final attachmentSvc =
           await ref.read(attachmentServiceProviderAsync.future);
+      Future<String?> meId() => ref
+          .read(currentUserIdProvider.future)
+          .then<String?>((id) => id)
+          .catchError((_) => null);
+
+      // The household as this device saved it, with last visit's members
+      // and storage, paints at once; the server's answers replace it.
+      Future<T?> saved<T>(Future<T> Function() load) =>
+          ResponseCacheInterceptor.savedOnly(load)
+              .then<T?>((value) => value)
+              .catchError((Object _) => null);
+      unawaited(() async {
+        final (cached, members, me, storage) = await (
+          repo.getCachedGroup(widget.groupId),
+          saved(() => svc.listMembers(widget.groupId)),
+          meId(),
+          saved(() => attachmentSvc.getStorageUsage(groupId: widget.groupId)),
+        ).wait;
+        if (cached == null || liveLanded || !mounted) return;
+        final group = await repo.applyPendingEdits(cached);
+        if (liveLanded || !mounted) return;
+        _show(group, members ?? const [], me, storage);
+      }()
+          .catchError((Object _) {}));
       // Offline the household's details come from the device's cache, so
       // the sheet still opens (and a rename can be queued); only the parts
       // the server alone knows (members, storage) may be missing.
@@ -126,37 +173,32 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final results = await Future.wait<Object?>([
         loadGroup(),
         loadMembers(),
-        ref
-            .read(currentUserIdProvider.future)
-            .then<String?>((id) => id)
-            .catchError((_) => null),
+        meId(),
         attachmentSvc
             .getStorageUsage(groupId: widget.groupId)
             .then<StorageUsage?>((value) => value)
             .catchError((_) => null),
       ]);
+      liveLanded = true;
       if (!mounted) return;
       // A rename still queued offline is newer than any server answer.
       final group = await repo.applyPendingEdits(results[0] as Group);
       if (!mounted) return;
-      final members = results[1] as List<GroupMemberProfile>;
-      final meId = results[2] as String?;
-      final storageUsage = results[3] as StorageUsage?;
-      _nameController.text = group.name;
-      _descriptionController.text = group.description ?? '';
-      setState(() {
-        _group = group;
-        _groupCurrency = group.currency;
-        _members = members;
-        _meId = meId;
-        _storageUsage = storageUsage;
-        _isLoading = false;
-        _nameChanged = false;
-        _descChanged = false;
-        _currencyChanged = false;
-      });
+      _show(
+        group,
+        results[1] as List<GroupMemberProfile>,
+        results[2] as String?,
+        results[3] as StorageUsage?,
+      );
     } catch (e) {
+      liveLanded = true;
       if (!mounted) return;
+      if (_group != null) {
+        setState(() => _isLoading = false);
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        return;
+      }
       setState(() {
         _error = friendlyErrorMessage(e, AppLocalizations.of(context)!);
         _isLoading = false;
@@ -203,9 +245,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         // on a network that is not there.
         ref.invalidate(cachedGroupsProvider);
       } else {
-        await refreshCachedGroups(ref);
+        // The server has the change; the household list catches up behind
+        // the confirmation.
+        unawaited(refreshCachedGroups(ref).catchError((Object _) {}));
       }
-      if (!mounted) return;
       AppToast.success(context, l10n.sheetGroupSettingsSaved);
     } catch (e) {
       if (!mounted) return;

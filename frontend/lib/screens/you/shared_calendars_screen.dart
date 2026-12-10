@@ -317,22 +317,36 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
     if (shareChoiceOf(calendar, groupId) == choice) return;
     if (_savingCalendars.contains(calendar.id)) return;
     final l10n = AppLocalizations.of(context)!;
+    // The choice shows at once; the server confirms it, and a refusal puts
+    // the old one back.
+    void showShares(List<CalendarShare> shares) {
+      final current = [
+        for (final c in _connections ?? const <CalendarConnection>[])
+          if (c.id == connection.id) c,
+      ].firstOrNull;
+      if (current == null) return;
+      _replaceConnection(current.copyWith(calendars: [
+        for (final c in current.calendars)
+          c.id == calendar.id ? c.copyWith(shares: shares) : c,
+      ]));
+    }
+
+    final wanted = sharesWith(calendar, groupId, choice);
     setState(() => _savingCalendars.add(calendar.id));
+    showShares(wanted);
     try {
       final service = await ref.read(externalCalendarServiceProvider.future);
-      final saved = await service.setShares(
-          calendar.id, sharesWith(calendar, groupId, choice));
+      final saved = await service.setShares(calendar.id, wanted);
       if (!mounted) return;
-      _replaceConnection(connection.copyWith(calendars: [
-        for (final c in connection.calendars)
-          c.id == calendar.id ? c.copyWith(shares: saved.shares) : c,
-      ]));
+      showShares(saved.shares);
       _afterChange();
       // This phone filters before uploading: send what the new choice allows.
-      if (_isThisPhone(connection)) await _syncThisPhone();
+      if (_isThisPhone(connection)) unawaited(_syncThisPhone());
       unawaited(_loadUpcoming());
     } catch (e) {
-      if (mounted) AppToast.error(context, friendlyErrorMessage(e, l10n));
+      if (!mounted) return;
+      showShares(calendar.shares);
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
     } finally {
       if (mounted) setState(() => _savingCalendars.remove(calendar.id));
     }
