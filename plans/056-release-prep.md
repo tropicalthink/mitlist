@@ -104,3 +104,7 @@ At least 10 characters, nothing else (`PasswordPolicy`, counted in code points l
 ### C. Product events opt-in (D-25)
 
 `ProductEvents` sends only for a signed-in person who turned "Share how you use mitlist" on (You > Data, one sentence of what is sent, pref `product_events_consent:<userId>`, default off); the `MITLIST_PRODUCT_EVENTS` build flag stays the outer gate and hides the switch when off. Events while off or signed out are dropped, not queued, so the welcome/tour/sign-up steps (before anyone can opt in) are no longer reported. Tests: `test/services/product_events_test.dart`.
+
+### B. seed.json out of the phone builds
+
+`pubspec.yaml` lists `assets/grocery/` per file with `platforms:` (Flutter 3.44 supports it; CI pins 3.44.0): `seed.json` web only, `grocery_ref.sqlite.gz` native only. Measured with `flutter build bundle --target-platform linux-x64` (the ada image has no Android SDK, so no APK/IPA): native asset bundle 168,417,341 -> 163,737,302 bytes (-4.68 MB raw; about -0.83 MB compressed inside an APK/IPA, gzip -9 of seed.json). `flutter build web`: seed.json still there, grocery_ref.sqlite.gz (11.3 MB) no longer in the web assets (24.2 MB). Tests still load seed.json (flutter test bundles every asset). Guard: `test/assets_manifest_test.dart`.

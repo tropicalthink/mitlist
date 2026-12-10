@@ -50,6 +50,7 @@ docker compose up -d        # Start postgres
 - **State**: Riverpod (`flutter_riverpod`)
 - **Routing**: `go_router` — see `frontend/lib/router.dart`
 - **Local DB**: Drift (SQLite) — caching layer
+- **Grocery assets**: `pubspec.yaml` lists `assets/grocery/` file by file: `seed.json` ships only on web (`GrocerySeedLoader`), `grocery_ref.sqlite.gz` only on native. A new file there must be added to the list (`test/assets_manifest_test.dart` fails otherwise).
 - **Theme**: `frontend/lib/theme/` — design tokens (`colors.dart`, `spacing.dart`, `typography.dart`, `theme.dart`)
 - **Widgets**: `frontend/lib/widgets/` — design system components
 - **Hub Widgets**: `frontend/lib/widgets/hub/` — `pinwall_section`, `activity_wall`, `stats_grid`, `hub_skeleton`, `quick_add_sheet`, `hub_create_actions` (shared "create a list / add to a list / add an expense" launchers: use these from Home, checklists and empty states instead of re-implementing them)
