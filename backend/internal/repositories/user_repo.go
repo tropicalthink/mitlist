@@ -272,11 +272,12 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // foreign keys. It also advances auth_valid_after so already-issued access
 // tokens stop working immediately, and revokes refresh sessions and recovery
 // credentials in the same transaction. The account leaves every household it
-// was in, and a household it ran keeps an admin.
-func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
+// was in, and a household it ran keeps an admin; the households it left are
+// returned for the caller to tell.
+func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 	now := time.Now().UTC()
@@ -289,10 +290,10 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 		WHERE id = $2 AND deleted_at IS NULL
 	`, now, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return nil, fmt.Errorf("user not found")
 	}
 	for _, query := range []string{
 		`DELETE FROM auth_sessions WHERE user_id = $1`,
@@ -308,16 +309,17 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 		`DELETE FROM calendar_connections WHERE user_id = $1`,
 	} {
 		if _, err := tx.Exec(ctx, query, id); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	if err := EndAccountMemberships(ctx, tx, []uuid.UUID{id}); err != nil {
-		return err
+	left, err := EndAccountMemberships(ctx, tx, []uuid.UUID{id})
+	if err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return err
+		return nil, err
 	}
-	return nil
+	return left, nil
 }
 
 // TouchGuestActivity records authenticated use at most once per hour without

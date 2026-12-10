@@ -53,7 +53,7 @@ func TestGuestCleanup_RetiresOnlyGuestsPastLockedGrace(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	pool.ExpectQuery(`UPDATE group_memberships SET left_at = now\(\)`).
 		WithArgs([]uuid.UUID{guestID}).
-		WillReturnRows(pgxmock.NewRows([]string{"group_id"}))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}))
 	for _, table := range []string{
 		"auth_sessions", "password_reset_tokens", "email_verification_tokens",
 		"push_subscriptions", "device_tokens", "oauth_accounts", "calendar_connections",

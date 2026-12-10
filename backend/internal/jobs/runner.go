@@ -9,6 +9,7 @@ import (
 
 	"github.com/getsentry/sentry-go"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 	"github.com/robfig/cron/v3"
 )
@@ -23,7 +24,13 @@ type Runner struct {
 	jobs       []jobMeta
 	entryNames map[cron.EntryID]string
 	sentryOn   bool
+	// hub carries the events jobs publish to open apps; nil publishes none.
+	hub *sse.Hub
 }
+
+// SetHub gives jobs that change a household the SSE hub to tell it with.
+// Call before RegisterAll.
+func (r *Runner) SetHub(h *sse.Hub) { r.hub = h }
 
 // EnableSentryMonitoring turns on GlitchTip cron check-ins and panic capture for
 // scheduled jobs. Call before Start. It is a no-op unless Sentry is initialized.
@@ -127,6 +134,7 @@ func (r *Runner) RegisterAll() {
 	// Guest lifecycle — daily at 03:15. Guests are locked after 30 days without
 	// activity and retained for a 180-day recovery grace period before cleanup.
 	gc := NewGuestCleanup(r.db, r.log)
+	gc.SetHub(r.hub)
 	r.register("guest-cleanup", "15 3 * * *", gc.Run, true)
 
 	// Weekly household activation number (plans/048 stage 8) — Monday 08:00.

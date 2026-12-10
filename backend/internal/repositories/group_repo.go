@@ -302,13 +302,21 @@ func (r *GroupRepository) UpdateMembership(ctx context.Context, m *models.GroupM
 // calendars again; they choose afresh. (Calendar reads also check
 // membership at query time.)
 func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error {
-	return endMemberships(ctx, r.pool, "id = $1", id)
+	_, err := endMemberships(ctx, r.pool, "id = $1", id)
+	return err
+}
+
+// EndedMembership is a person who has just left a household.
+type EndedMembership struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
 }
 
 // EndAccountMemberships ends every household membership of accounts that are
-// being deleted or retired, in the caller's transaction. A household they
-// leave keeps an admin (see endMemberships).
-func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) error {
+// being deleted or retired, in the caller's transaction, and returns who left
+// which household so the caller can tell those households once it commits.
+// A household they leave keeps an admin (see endMemberships).
+func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) ([]EndedMembership, error) {
 	return endMemberships(ctx, db, "user_id = ANY($1)", userIDs)
 }
 
@@ -322,12 +330,12 @@ func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) er
 //
 // The households are locked first, in id order, so two admins leaving one
 // household at once cannot each count the other as the admin who stays.
-func endMemberships(ctx context.Context, db DBTX, match string, arg any) error {
+func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]EndedMembership, error) {
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM groups
 		WHERE id IN (SELECT group_id FROM group_memberships WHERE left_at IS NULL AND `+match+`)
 		ORDER BY id FOR UPDATE`, arg); err != nil {
-		return fmt.Errorf("lock households: %w", err)
+		return nil, fmt.Errorf("lock households: %w", err)
 	}
 	rows, err := db.Query(ctx, `
 		WITH ended AS (
@@ -338,13 +346,22 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) error {
 			USING ended, external_calendars c
 			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
 		)
-		SELECT DISTINCT group_id FROM ended`, arg)
+		SELECT DISTINCT group_id, user_id FROM ended ORDER BY group_id, user_id`, arg)
 	if err != nil {
-		return fmt.Errorf("end memberships: %w", err)
+		return nil, fmt.Errorf("end memberships: %w", err)
 	}
-	groupIDs, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	if err != nil || len(groupIDs) == 0 {
-		return err
+	ended, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (EndedMembership, error) {
+		var e EndedMembership
+		return e, row.Scan(&e.GroupID, &e.UserID)
+	})
+	if err != nil || len(ended) == 0 {
+		return nil, err
+	}
+	var groupIDs []uuid.UUID
+	for _, e := range ended {
+		if len(groupIDs) == 0 || groupIDs[len(groupIDs)-1] != e.GroupID {
+			groupIDs = append(groupIDs, e.GroupID)
+		}
 	}
 	if _, err := db.Exec(ctx, `
 		UPDATE group_memberships gm SET role = 'admin'
@@ -359,9 +376,12 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) error {
 			SELECT 1 FROM group_memberships a
 			WHERE a.group_id = heir.group_id AND a.left_at IS NULL AND a.role = 'admin'
 		  )`, groupIDs); err != nil {
-		return fmt.Errorf("hand households to a new admin: %w", err)
+		return nil, fmt.Errorf("hand households to a new admin: %w", err)
 	}
-	return passOnFormerMembersChoreTurns(ctx, db, groupIDs)
+	if err := passOnFormerMembersChoreTurns(ctx, db, groupIDs); err != nil {
+		return nil, err
+	}
+	return ended, nil
 }
 
 // passOnFormerMembersChoreTurns takes people who are no longer members out of

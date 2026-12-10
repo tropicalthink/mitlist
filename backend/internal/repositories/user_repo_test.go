@@ -403,11 +403,12 @@ func TestUserRepository_SoftDelete(t *testing.T) {
 	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectQuery("UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND user_id = ANY").
 		WithArgs([]uuid.UUID{id}).
-		WillReturnRows(pgxmock.NewRows([]string{"group_id"}))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}))
 	mock.ExpectCommit()
 
-	err := repo.SoftDelete(context.Background(), id)
+	left, err := repo.SoftDelete(context.Background(), id)
 	require.NoError(t, err)
+	assert.Empty(t, left)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -422,7 +423,7 @@ func TestUserRepository_SoftDelete_NotFound(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectRollback()
 
-	err := repo.SoftDelete(context.Background(), id)
+	_, err := repo.SoftDelete(context.Background(), id)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())

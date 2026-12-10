@@ -86,6 +86,7 @@ func main() {
 
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	runner.EnableSentryMonitoring(sentryOn)
+	runner.SetHub(cnt.SSEHub())
 	runner.RegisterAll()
 	runner.RegisterAttachmentCleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)

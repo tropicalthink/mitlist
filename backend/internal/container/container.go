@@ -425,6 +425,7 @@ func (c *Container) UserService() *services.UserService {
 		c.userService.SetFrontendURL(c.cfg.FrontendURL)
 		c.userService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.userService.SetBillingStopper(c.BillingService())
+		c.userService.SetHub(c.SSEHub())
 	})
 	return c.userService
 }

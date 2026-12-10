@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -130,6 +133,51 @@ func TestGroupLifecycle_RetiredGuestAdminHandsOver(t *testing.T) {
 
 	names := map[uuid.UUID]string{guest.ID: "retired guest", mem.ID: "member"}
 	require.Equal(t, map[string]string{"member": "admin"}, activeRoles(t, router, memTok, gid, names))
+}
+
+// Housemates' open apps hear that a deleted account and a retired guest left
+// the household, as they do when someone leaves it themselves.
+func TestGroupLifecycle_DeletionAndRetirementPublishMemberLeft(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	gone := createTestUser(t, "lc-gone@example.com", "Password123!")
+	guest := createTestUser(t, "lc-guest3@example.com", "Password123!")
+	mem := createTestUser(t, "lc-mem3@example.com", "Password123!")
+	goneTok, guestTok, memTok := generateTestToken(gone.ID), generateTestToken(guest.ID), generateTestToken(mem.ID)
+	gid := createGroupViaAPI(t, router, memTok, "House")
+	code := mintInviteViaAPI(t, router, memTok, gid)
+	requireStatus(t, joinViaAPI(t, router, goneTok, code), http.StatusOK)
+	requireStatus(t, joinViaAPI(t, router, guestTok, code), http.StatusOK)
+
+	hub := sse.New()
+	var mu sync.Mutex
+	var left []string
+	hub.OnPublish(func(e sse.Event) {
+		if e.Type != "member:left" || e.GroupID != gid.String() {
+			return
+		}
+		var payload map[string]string
+		_ = json.Unmarshal(e.Payload, &payload)
+		mu.Lock()
+		left = append(left, payload["user_id"])
+		mu.Unlock()
+	})
+
+	users := services.NewUserService(newTestUserRepo(), nil, nil, nil, nil)
+	users.SetHub(hub)
+	require.NoError(t, users.DeleteMe(context.Background(), gone.ID))
+
+	_, err := testDB.Exec(context.Background(), `
+		UPDATE users SET is_guest = TRUE, is_active = FALSE, guest_locked_at = now() - interval '181 days'
+		WHERE id = $1`, guest.ID)
+	require.NoError(t, err)
+	cleanup := jobs.NewGuestCleanup(testDB, logger.New("test"))
+	cleanup.SetHub(hub)
+	cleanup.Run()
+
+	mu.Lock()
+	defer mu.Unlock()
+	require.Equal(t, []string{gone.ID.String(), guest.ID.String()}, left)
 }
 
 // Accounts deleted before the fix left active memberships behind. The

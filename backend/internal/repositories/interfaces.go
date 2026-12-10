@@ -16,7 +16,7 @@ type UserRepo interface {
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
 	GetByOAuth(ctx context.Context, provider, providerUserID string) (*models.User, error)
 	Update(ctx context.Context, user *models.User) error
-	SoftDelete(ctx context.Context, id uuid.UUID) error
+	SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error)
 	TouchGuestActivity(ctx context.Context, id uuid.UUID) error
 	TouchActivity(ctx context.Context, id uuid.UUID) error
 	SetLanguage(ctx context.Context, id uuid.UUID, language *string) error

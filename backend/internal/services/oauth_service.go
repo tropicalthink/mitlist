@@ -413,7 +413,7 @@ func (s *OAuthService) processOAuthUser(
 	// provider only to establish identity and has no post-login provider API use.
 	if err := s.authRepo.CreateOAuthAccount(ctx, account); err != nil {
 		if createdUser {
-			_ = s.userRepo.SoftDelete(ctx, user.ID)
+			_, _ = s.userRepo.SoftDelete(ctx, user.ID)
 		}
 		return nil, fmt.Errorf("link oauth account: %w", err)
 	}

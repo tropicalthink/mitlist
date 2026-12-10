@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -40,6 +41,8 @@ type UserService struct {
 	// billing stops a deleted account's web subscription; nil on a server
 	// without billing.
 	billing billingStopper
+	// hub tells households an account left them.
+	hub *sse.Hub
 }
 
 type billingStopper interface {
@@ -67,6 +70,9 @@ func (s *UserService) EmailConfigured() bool {
 var errPasswordResetUnavailable = &api.EmailUnavailableError{
 	Message: "password reset is unavailable because this server has no email provider configured",
 }
+
+// SetHub lets account deletion tell the households the account leaves.
+func (s *UserService) SetHub(h *sse.Hub) { s.hub = h }
 
 // SetFrontendURL adds a clickable signup/recovery link to email messages while
 // retaining the short code for clients that cannot open app links.
@@ -621,9 +627,11 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 			return err
 		}
 	}
-	if err := s.userRepo.SoftDelete(ctx, userID); err != nil {
+	left, err := s.userRepo.SoftDelete(ctx, userID)
+	if err != nil {
 		return err
 	}
+	PublishMembersLeft(s.hub, left)
 	// After the answer and never failing it: the billing job retries.
 	if s.billing != nil {
 		s.afterResponse(ctx, "stop billing of a deleted account", s.billing.StopBillingOfDeletedAccounts)

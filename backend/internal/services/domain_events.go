@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
@@ -34,6 +35,19 @@ func publishDomainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, paylo
 		GroupID: groupID.String(),
 		Payload: data,
 	})
+}
+
+// PublishMembersLeft tells each household that a member left it, as leaving
+// does, so open apps drop them from the roster and the calendar: for account
+// deletion and guest retirement, which end memberships without the person
+// leaving through the household.
+func PublishMembersLeft(hub *sse.Hub, left []repositories.EndedMembership) {
+	for _, m := range left {
+		payload := map[string]string{"user_id": m.UserID.String()}
+		publishDomainEvent(hub, "member:left", m.GroupID, payload)
+		// Their calendar shares with the household ended with the membership.
+		publishDomainEvent(hub, EventCalendarExternalChanged, m.GroupID, payload)
+	}
 }
 
 type writerKey struct{}

@@ -472,7 +472,7 @@ func TestUserService_DeleteMe(t *testing.T) {
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
-		userRepo.On("SoftDelete", ctx, userID).Return(nil)
+		userRepo.On("SoftDelete", ctx, userID).Return(nil, nil)
 
 		err := svc.DeleteMe(ctx, userID)
 		require.NoError(t, err)

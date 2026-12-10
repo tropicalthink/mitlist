@@ -264,7 +264,7 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND id = .*DELETE FROM external_calendar_shares").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"group_id"}).AddRow(groupID))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, uuid.New()))
 	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
 		WithArgs([]uuid.UUID{groupID}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))

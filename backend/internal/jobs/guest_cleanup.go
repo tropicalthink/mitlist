@@ -6,6 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -15,11 +17,16 @@ import (
 type GuestCleanup struct {
 	db  repositories.DBTX
 	log *logger.Logger
+	// hub tells the households a retired guest leaves; nil publishes nothing.
+	hub *sse.Hub
 }
 
 func NewGuestCleanup(db repositories.DBTX, log *logger.Logger) *GuestCleanup {
 	return &GuestCleanup{db: db, log: log}
 }
+
+// SetHub lets the job tell households that a retired guest left them.
+func (j *GuestCleanup) SetHub(h *sse.Hub) { j.hub = h }
 
 func (j *GuestCleanup) Run() {
 	if j.db == nil {
@@ -119,7 +126,8 @@ func (j *GuestCleanup) Run() {
 		j.log.WithError(err).Error().Msg("retire expired guests failed")
 		return
 	}
-	if err := repositories.EndAccountMemberships(ctx, tx, retiredIDs); err != nil {
+	left, err := repositories.EndAccountMemberships(ctx, tx, retiredIDs)
+	if err != nil {
 		j.log.WithError(err).Error().Msg("end retired guests' memberships failed")
 		return
 	}
@@ -138,5 +146,6 @@ func (j *GuestCleanup) Run() {
 		j.log.WithError(err).Error().Msg("commit guest cleanup failed")
 		return
 	}
+	services.PublishMembersLeft(j.hub, left)
 	j.log.Info().Int("guests", len(retiredIDs)).Msg("locked guests retired")
 }

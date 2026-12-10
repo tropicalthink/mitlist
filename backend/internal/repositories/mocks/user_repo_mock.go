@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -56,9 +57,10 @@ func (m *MockUserRepo) Update(ctx context.Context, user *models.User) error {
 	return args.Error(0)
 }
 
-func (m *MockUserRepo) SoftDelete(ctx context.Context, id uuid.UUID) error {
+func (m *MockUserRepo) SoftDelete(ctx context.Context, id uuid.UUID) ([]repositories.EndedMembership, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	left, _ := args.Get(0).([]repositories.EndedMembership)
+	return left, args.Error(1)
 }
 
 func (m *MockUserRepo) TouchGuestActivity(ctx context.Context, id uuid.UUID) error {
