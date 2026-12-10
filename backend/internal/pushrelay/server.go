@@ -287,17 +287,25 @@ func forgetFull[K comparable](m map[K]*bucket, now time.Time, perSecond, burst f
 	}
 }
 
+// clientAddr is who a registration counts against: the IPv4 address, or
+// the /64 of an IPv6 one, since a single host usually holds a whole /64.
 func (s *Server) clientAddr(r *http.Request) string {
+	addr := ""
 	if s.trustProxy {
-		if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); real != "" {
-			return real
+		addr = strings.TrimSpace(r.Header.Get("X-Real-IP"))
+	}
+	if addr == "" {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			host = r.RemoteAddr
 		}
+		addr = host
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
+	ip := net.ParseIP(addr)
+	if ip == nil || ip.To4() != nil {
+		return addr
 	}
-	return host
+	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 }
 
 var errInvalid = errors.New("pushrelay: invalid push request")
