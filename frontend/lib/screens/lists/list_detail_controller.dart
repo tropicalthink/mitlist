@@ -285,7 +285,6 @@ class ListDetailController extends ChangeNotifier {
     return uploads;
   }
 
-
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
 
   /// True once the initial load has resolved the list service — guards actions
