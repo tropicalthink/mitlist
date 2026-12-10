@@ -75,4 +75,33 @@ void main() {
     expect(result.canonicalItemId, 'milk');
     expect(result.score, greaterThanOrEqualTo(scorer.tauAuto));
   });
+
+  test('a three-letter abbreviation is offered but never linked silently',
+      () async {
+    await canonical('plum', de: 'Pflaume', en: 'Plum', fr: 'Prune');
+    await alias('plum', 'prn');
+
+    final result =
+        await EnsembleResolver(db, scorer: scorer).resolve('prn', groupId);
+
+    expect(result.canonicalItemId, 'plum');
+    expect(result.score, lessThan(scorer.tauAuto));
+  });
+
+  test('a short word that is an item name or a household alias still links',
+      () async {
+    await canonical('tea', de: 'Tee', en: 'Tea', fr: 'Thé', es: 'Té');
+    await alias('tea', 'tee');
+    await canonical('garlic', de: 'Knoblauch', en: 'Garlic');
+    await alias('garlic', 'kno', group: groupId);
+    final resolver = EnsembleResolver(db, scorer: scorer);
+
+    final tea = await resolver.resolve('tee', groupId);
+    final garlic = await resolver.resolve('kno', groupId);
+
+    expect(tea.canonicalItemId, 'tea');
+    expect(tea.score, greaterThanOrEqualTo(scorer.tauAuto));
+    expect(garlic.canonicalItemId, 'garlic');
+    expect(garlic.score, greaterThanOrEqualTo(scorer.tauAuto));
+  });
 }

@@ -1,0 +1,205 @@
+# Held-out-friendly resolution set: everyday shopping words and shorthand in German, Dutch, French and Spanish.
+# "split": "tune" rows may guide catalog and ranking fixes; "holdout" rows are only measured.
+# "accept": [] means the line is not groceries and must never auto-link.
+{"text":"tk erbsen","accept":["frozen_peas","peas"],"lang":"de","split":"tune"}
+{"text":"h-milch","accept":["uht_milk","milk"],"lang":"de","split":"holdout"}
+{"text":"schlagsahne","accept":["whipping_cream","cream"],"lang":"de","split":"tune"}
+{"text":"hackfleisch","accept":["ground_beef","mixed_minced_meat","mixed_ground_meat"],"lang":"de","split":"holdout"}
+{"text":"hack","accept":["ground_beef","mixed_minced_meat","mixed_ground_meat"],"lang":"de","split":"tune"}
+{"text":"klopapier","accept":["toilet_paper"],"lang":"de","split":"holdout"}
+{"text":"zewa","accept":["kitchen_roll"],"lang":"de","split":"tune"}
+{"text":"tempos","accept":["facial_tissue"],"lang":"de","split":"holdout"}
+{"text":"nudeln","accept":["pasta"],"lang":"de","split":"tune"}
+{"text":"reis","accept":["rice"],"lang":"de","split":"holdout"}
+{"text":"mehl","accept":["flour","wheat_flour"],"lang":"de","split":"tune"}
+{"text":"zucker","accept":["sugar"],"lang":"de","split":"holdout"}
+{"text":"pfeffer","accept":["pepper","ground_black_pepper"],"lang":"de","split":"tune"}
+{"text":"rapsöl","accept":["canola_oil","cold_pressed_rapeseed_oil"],"lang":"de","split":"holdout"}
+{"text":"essig","accept":["vinegar"],"lang":"de","split":"tune"}
+{"text":"senf","accept":["mustard"],"lang":"de","split":"holdout"}
+{"text":"schoki","accept":["chocolate"],"lang":"de","split":"tune"}
+{"text":"o-saft","accept":["orange_juice"],"lang":"de","split":"holdout"}
+{"text":"sprudel","accept":["mineral_water","water"],"lang":"de","split":"tune"}
+{"text":"mineralwasser","accept":["mineral_water"],"lang":"de","split":"holdout"}
+{"text":"bier","accept":["beer"],"lang":"de","split":"tune"}
+{"text":"weichspüler","accept":["fabric_softener"],"lang":"de","split":"holdout"}
+{"text":"duschgel","accept":["shower_gel"],"lang":"de","split":"tune"}
+{"text":"hähnchen","accept":["chicken"],"lang":"de","split":"holdout"}
+{"text":"lachs","accept":["salmon"],"lang":"de","split":"tune"}
+{"text":"thunfisch","accept":["tuna"],"lang":"de","split":"holdout"}
+{"text":"lauch","accept":["leek"],"lang":"de","split":"tune"}
+{"text":"rote beete","accept":["beetroot"],"lang":"de","split":"holdout"}
+{"text":"honig","accept":["honey"],"lang":"de","split":"tune"}
+{"text":"marmelade","accept":["jam"],"lang":"de","split":"holdout"}
+{"text":"spülmaschinentabs","accept":["dishwasher_tablets"],"lang":"de","split":"tune"}
+{"text":"schinken","accept":["ham"],"lang":"de","split":"holdout"}
+{"text":"kidneybohnen","accept":["kidney_beans"],"lang":"de","split":"tune"}
+{"text":"mais","accept":["corn","canned_corn"],"lang":"de","split":"holdout"}
+{"text":"oliven","accept":["canned_olives","black_olives_pitted","kalamata_olives"],"lang":"de","split":"tune"}
+{"text":"vollkornbrot","accept":["whole_grain_bread"],"lang":"de","split":"holdout"}
+{"text":"kaffeebohnen","accept":["coffee_beans"],"lang":"de","split":"tune"}
+{"text":"birnen","accept":["pear"],"lang":"de","split":"holdout"}
+{"text":"weintrauben","accept":["grape"],"lang":"de","split":"tune"}
+{"text":"putzmittel","accept":["all_purpose_cleaner"],"lang":"de","split":"holdout"}
+{"text":"melk","accept":["milk"],"lang":"nl","split":"tune"}
+{"text":"volle melk","accept":["whole_milk"],"lang":"nl","split":"holdout"}
+{"text":"brood","accept":["bread"],"lang":"nl","split":"tune"}
+{"text":"boter","accept":["butter"],"lang":"nl","split":"holdout"}
+{"text":"kaas","accept":["cheese"],"lang":"nl","split":"tune"}
+{"text":"eieren","accept":["eggs","egg"],"lang":"nl","split":"holdout"}
+{"text":"appels","accept":["apple"],"lang":"nl","split":"tune"}
+{"text":"bananen","accept":["banana"],"lang":"nl","split":"holdout"}
+{"text":"sinaasappels","accept":["orange"],"lang":"nl","split":"tune"}
+{"text":"citroenen","accept":["lemon"],"lang":"nl","split":"holdout"}
+{"text":"aardbeien","accept":["strawberry"],"lang":"nl","split":"tune"}
+{"text":"tomaten","accept":["tomato"],"lang":"nl","split":"holdout"}
+{"text":"aardappelen","accept":["potato"],"lang":"nl","split":"tune"}
+{"text":"aardappels","accept":["potato"],"lang":"nl","split":"holdout"}
+{"text":"uien","accept":["onion"],"lang":"nl","split":"tune"}
+{"text":"knoflook","accept":["garlic"],"lang":"nl","split":"holdout"}
+{"text":"wortels","accept":["carrot","carrots"],"lang":"nl","split":"tune"}
+{"text":"komkommer","accept":["cucumber"],"lang":"nl","split":"holdout"}
+{"text":"sla","accept":["head_lettuce"],"lang":"nl","split":"tune"}
+{"text":"spinazie","accept":["spinach"],"lang":"nl","split":"holdout"}
+{"text":"kip","accept":["chicken"],"lang":"nl","split":"tune"}
+{"text":"kipfilet","accept":["chicken_breast","chicken_breast_fillet"],"lang":"nl","split":"holdout"}
+{"text":"gehakt","accept":["ground_beef","mixed_minced_meat","mixed_ground_meat"],"lang":"nl","split":"tune"}
+{"text":"zalm","accept":["salmon"],"lang":"nl","split":"holdout"}
+{"text":"rijst","accept":["rice"],"lang":"nl","split":"tune"}
+{"text":"suiker","accept":["sugar"],"lang":"nl","split":"holdout"}
+{"text":"zout","accept":["salt"],"lang":"nl","split":"tune"}
+{"text":"koffie","accept":["coffee"],"lang":"nl","split":"holdout"}
+{"text":"thee","accept":["tea"],"lang":"nl","split":"tune"}
+{"text":"sinaasappelsap","accept":["orange_juice"],"lang":"nl","split":"holdout"}
+{"text":"bier","accept":["beer"],"lang":"nl","split":"tune"}
+{"text":"wijn","accept":["wine","red_wine","white_wine"],"lang":"nl","split":"holdout"}
+{"text":"pindakaas","accept":["peanut_butter"],"lang":"nl","split":"tune"}
+{"text":"wc papier","accept":["toilet_paper"],"lang":"nl","split":"holdout"}
+{"text":"keukenrol","accept":["kitchen_roll"],"lang":"nl","split":"tune"}
+{"text":"afwasmiddel","accept":["dish_soap"],"lang":"nl","split":"holdout"}
+{"text":"wasmiddel","accept":["laundry_detergent"],"lang":"nl","split":"tune"}
+{"text":"tandpasta","accept":["toothpaste"],"lang":"nl","split":"holdout"}
+{"text":"vuilniszakken","accept":["trash_bags"],"lang":"nl","split":"tune"}
+{"text":"luiers","accept":["diapers"],"lang":"nl","split":"holdout"}
+{"text":"yoghurt","accept":["yogurt","plain_yogurt"],"lang":"nl","split":"tune"}
+{"text":"hagelslag","accept":["chocolate"],"lang":"nl","split":"holdout"}
+{"text":"olijfolie","accept":["olive_oil"],"lang":"nl","split":"tune"}
+{"text":"champignons","accept":["mushrooms"],"lang":"nl","split":"holdout"}
+{"text":"lait","accept":["milk"],"lang":"fr","split":"tune"}
+{"text":"lait entier","accept":["whole_milk"],"lang":"fr","split":"holdout"}
+{"text":"pain","accept":["bread"],"lang":"fr","split":"tune"}
+{"text":"beurre","accept":["butter"],"lang":"fr","split":"holdout"}
+{"text":"fromage","accept":["cheese"],"lang":"fr","split":"tune"}
+{"text":"oeufs","accept":["eggs","egg"],"lang":"fr","split":"holdout"}
+{"text":"œufs","accept":["eggs","egg"],"lang":"fr","split":"tune"}
+{"text":"yaourt","accept":["yogurt","plain_yogurt"],"lang":"fr","split":"holdout"}
+{"text":"pommes","accept":["apple"],"lang":"fr","split":"tune"}
+{"text":"bananes","accept":["banana"],"lang":"fr","split":"holdout"}
+{"text":"citrons","accept":["lemon"],"lang":"fr","split":"tune"}
+{"text":"fraises","accept":["strawberry"],"lang":"fr","split":"holdout"}
+{"text":"tomates","accept":["tomato"],"lang":"fr","split":"tune"}
+{"text":"pommes de terre","accept":["potato"],"lang":"fr","split":"holdout"}
+{"text":"pdt","accept":["potato"],"lang":"fr","split":"tune"}
+{"text":"oignons","accept":["onion"],"lang":"fr","split":"holdout"}
+{"text":"ail","accept":["garlic"],"lang":"fr","split":"tune"}
+{"text":"carottes","accept":["carrot","carrots"],"lang":"fr","split":"holdout"}
+{"text":"concombre","accept":["cucumber"],"lang":"fr","split":"tune"}
+{"text":"epinards","accept":["spinach"],"lang":"fr","split":"holdout"}
+{"text":"poulet","accept":["chicken"],"lang":"fr","split":"tune"}
+{"text":"blanc de poulet","accept":["chicken_breast","chicken_breast_fillet"],"lang":"fr","split":"holdout"}
+{"text":"steak haché","accept":["ground_beef"],"lang":"fr","split":"tune"}
+{"text":"jambon","accept":["ham"],"lang":"fr","split":"holdout"}
+{"text":"saumon","accept":["salmon"],"lang":"fr","split":"tune"}
+{"text":"thon","accept":["tuna"],"lang":"fr","split":"holdout"}
+{"text":"riz","accept":["rice"],"lang":"fr","split":"tune"}
+{"text":"pâtes","accept":["pasta"],"lang":"fr","split":"holdout"}
+{"text":"pates","accept":["pasta"],"lang":"fr","split":"tune"}
+{"text":"farine","accept":["flour","wheat_flour"],"lang":"fr","split":"holdout"}
+{"text":"sucre","accept":["sugar"],"lang":"fr","split":"tune"}
+{"text":"sel","accept":["salt"],"lang":"fr","split":"holdout"}
+{"text":"huile d'olive","accept":["olive_oil"],"lang":"fr","split":"tune"}
+{"text":"vinaigre","accept":["vinegar"],"lang":"fr","split":"holdout"}
+{"text":"café","accept":["coffee"],"lang":"fr","split":"tune"}
+{"text":"thé","accept":["tea"],"lang":"fr","split":"holdout"}
+{"text":"jus d'orange","accept":["orange_juice"],"lang":"fr","split":"tune"}
+{"text":"bière","accept":["beer"],"lang":"fr","split":"holdout"}
+{"text":"vin rouge","accept":["red_wine"],"lang":"fr","split":"tune"}
+{"text":"chocolat","accept":["chocolate"],"lang":"fr","split":"holdout"}
+{"text":"miel","accept":["honey"],"lang":"fr","split":"tune"}
+{"text":"confiture","accept":["jam"],"lang":"fr","split":"holdout"}
+{"text":"moutarde","accept":["mustard"],"lang":"fr","split":"tune"}
+{"text":"papier toilette","accept":["toilet_paper"],"lang":"fr","split":"holdout"}
+{"text":"sopalin","accept":["kitchen_roll"],"lang":"fr","split":"tune"}
+{"text":"liquide vaisselle","accept":["dish_soap"],"lang":"fr","split":"holdout"}
+{"text":"lessive","accept":["laundry_detergent"],"lang":"fr","split":"tune"}
+{"text":"dentifrice","accept":["toothpaste"],"lang":"fr","split":"holdout"}
+{"text":"sacs poubelle","accept":["trash_bags"],"lang":"fr","split":"tune"}
+{"text":"couches","accept":["diapers"],"lang":"fr","split":"holdout"}
+{"text":"crème fraîche","accept":["creme_fraiche","sour_cream"],"lang":"fr","split":"tune"}
+{"text":"yaourts","accept":["yogurt","plain_yogurt"],"lang":"fr","split":"holdout"}
+{"text":"leche","accept":["milk"],"lang":"es","split":"tune"}
+{"text":"leche entera","accept":["whole_milk"],"lang":"es","split":"holdout"}
+{"text":"pan","accept":["bread"],"lang":"es","split":"tune"}
+{"text":"mantequilla","accept":["butter"],"lang":"es","split":"holdout"}
+{"text":"queso","accept":["cheese"],"lang":"es","split":"tune"}
+{"text":"huevos","accept":["eggs","egg"],"lang":"es","split":"holdout"}
+{"text":"yogur","accept":["yogurt","plain_yogurt"],"lang":"es","split":"tune"}
+{"text":"manzanas","accept":["apple"],"lang":"es","split":"holdout"}
+{"text":"plátanos","accept":["banana"],"lang":"es","split":"tune"}
+{"text":"platanos","accept":["banana"],"lang":"es","split":"holdout"}
+{"text":"naranjas","accept":["orange"],"lang":"es","split":"tune"}
+{"text":"limones","accept":["lemon"],"lang":"es","split":"holdout"}
+{"text":"fresas","accept":["strawberry"],"lang":"es","split":"tune"}
+{"text":"tomates","accept":["tomato"],"lang":"es","split":"holdout"}
+{"text":"patatas","accept":["potato"],"lang":"es","split":"tune"}
+{"text":"cebollas","accept":["onion"],"lang":"es","split":"holdout"}
+{"text":"ajo","accept":["garlic"],"lang":"es","split":"tune"}
+{"text":"zanahorias","accept":["carrot","carrots"],"lang":"es","split":"holdout"}
+{"text":"pepino","accept":["cucumber"],"lang":"es","split":"tune"}
+{"text":"lechuga","accept":["head_lettuce"],"lang":"es","split":"holdout"}
+{"text":"espinacas","accept":["spinach"],"lang":"es","split":"tune"}
+{"text":"champiñones","accept":["mushrooms"],"lang":"es","split":"holdout"}
+{"text":"pollo","accept":["chicken"],"lang":"es","split":"tune"}
+{"text":"pechuga de pollo","accept":["chicken_breast","chicken_breast_fillet"],"lang":"es","split":"holdout"}
+{"text":"carne picada","accept":["ground_beef","mixed_minced_meat","mixed_ground_meat"],"lang":"es","split":"tune"}
+{"text":"jamón","accept":["ham"],"lang":"es","split":"holdout"}
+{"text":"salmón","accept":["salmon"],"lang":"es","split":"tune"}
+{"text":"atún","accept":["tuna"],"lang":"es","split":"holdout"}
+{"text":"arroz","accept":["rice"],"lang":"es","split":"tune"}
+{"text":"harina","accept":["flour","wheat_flour"],"lang":"es","split":"holdout"}
+{"text":"azúcar","accept":["sugar"],"lang":"es","split":"tune"}
+{"text":"azucar","accept":["sugar"],"lang":"es","split":"holdout"}
+{"text":"sal","accept":["salt"],"lang":"es","split":"tune"}
+{"text":"aceite de oliva","accept":["olive_oil"],"lang":"es","split":"holdout"}
+{"text":"vinagre","accept":["vinegar"],"lang":"es","split":"tune"}
+{"text":"café","accept":["coffee"],"lang":"es","split":"holdout"}
+{"text":"zumo de naranja","accept":["orange_juice"],"lang":"es","split":"tune"}
+{"text":"agua","accept":["water","mineral_water"],"lang":"es","split":"holdout"}
+{"text":"cerveza","accept":["beer"],"lang":"es","split":"tune"}
+{"text":"vino tinto","accept":["red_wine"],"lang":"es","split":"holdout"}
+{"text":"miel","accept":["honey"],"lang":"es","split":"tune"}
+{"text":"mermelada","accept":["jam"],"lang":"es","split":"holdout"}
+{"text":"mostaza","accept":["mustard"],"lang":"es","split":"tune"}
+{"text":"papel higiénico","accept":["toilet_paper"],"lang":"es","split":"holdout"}
+{"text":"papel de cocina","accept":["kitchen_roll"],"lang":"es","split":"tune"}
+{"text":"detergente","accept":["laundry_detergent"],"lang":"es","split":"holdout"}
+{"text":"pasta de dientes","accept":["toothpaste"],"lang":"es","split":"tune"}
+{"text":"bolsas de basura","accept":["trash_bags"],"lang":"es","split":"holdout"}
+{"text":"pañales","accept":["diapers"],"lang":"es","split":"tune"}
+{"text":"galletas","accept":["cookies"],"lang":"es","split":"holdout"}
+{"text":"vollmilh","accept":["whole_milk"],"lang":"de","split":"tune"}
+{"text":"kartofel","accept":["potato"],"lang":"de","split":"holdout"}
+{"text":"melck","accept":["milk"],"lang":"nl","split":"tune"}
+{"text":"aardapels","accept":["potato"],"lang":"nl","split":"holdout"}
+{"text":"fromages","accept":["cheese"],"lang":"fr","split":"tune"}
+{"text":"yahourt","accept":["yogurt","plain_yogurt"],"lang":"fr","split":"holdout"}
+{"text":"tomate","accept":["tomato"],"lang":"es","split":"tune"}
+{"text":"cebolla","accept":["onion"],"lang":"es","split":"holdout"}
+{"text":"bel mama","accept":[],"lang":"nl","split":"tune"}
+{"text":"verjaardagscadeau","accept":[],"lang":"nl","split":"holdout"}
+{"text":"appeler maman","accept":[],"lang":"fr","split":"tune"}
+{"text":"rdv dentiste","accept":[],"lang":"fr","split":"holdout"}
+{"text":"llamar a mamá","accept":[],"lang":"es","split":"tune"}
+{"text":"pagar alquiler","accept":[],"lang":"es","split":"holdout"}
+{"text":"auto waschen","accept":[],"lang":"de","split":"tune"}
+{"text":"paket abholen","accept":[],"lang":"de","split":"holdout"}
