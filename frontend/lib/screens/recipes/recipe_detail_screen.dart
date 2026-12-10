@@ -21,11 +21,8 @@ import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
-import '../../widgets/app_divider.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
@@ -444,28 +441,27 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppChip(
-          label: recipe.isSharedWithHousehold
-              ? l10n.recipeDetailSharedLabel
-              : l10n.recipeDetailPrivateLabel,
-          selected: true,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
         Text(
           recipe.title,
           style: theme.textTheme.headlineSmall,
         ),
-        if (recipe.author.isNotEmpty) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            l10n.recipeDetailBy(recipe.author),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
+        const SizedBox(height: MitlistSpacing.xs),
+        // Who sees it and who wrote it, as words under the title rather than
+        // a black pill that looked like a button (plans/053).
+        Text(
+          [
+            recipe.isSharedWithHousehold
+                ? l10n.recipeDetailSharedLabel
+                : l10n.recipeDetailPrivateLabel,
+            if (recipe.author.isNotEmpty) l10n.recipeDetailBy(recipe.author),
+            if (recipe.tags.isNotEmpty) recipe.tags.join(', '),
+          ].join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
           ),
-        ],
+        ),
         if (recipe.ratingValue > 0) ...[
           const SizedBox(height: MitlistSpacing.xs),
           Row(
@@ -503,16 +499,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
           ),
         ],
-        if (recipe.tags.isNotEmpty) ...[
-          const SizedBox(height: MitlistSpacing.md),
-          Wrap(
-            spacing: MitlistSpacing.sm,
-            runSpacing: MitlistSpacing.sm,
-            children: recipe.tags
-                .map((tag) => AppChip(label: tag, selected: false))
-                .toList(),
-          ),
-        ],
         if (recipe.description.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
           Text(
@@ -520,64 +506,56 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             style: theme.textTheme.bodyMedium,
           ),
         ],
-        const SizedBox(height: MitlistSpacing.md),
-        AppCard(
-          variant: AppCardVariant.outlined,
-          padding: AppCardPadding.md,
-          child: Column(
-            children: [
-              _DetailRow(
+        const SizedBox(height: MitlistSpacing.lg),
+        // Prep, cook and servings side by side: three facts, one glance.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _Fact(
                   label: l10n.recipeDetailPrep,
                   value: _formatMinutes(recipe.prepTime, l10n)),
-              const AppDivider(),
-              _DetailRow(
+            ),
+            Expanded(
+              child: _Fact(
                   label: l10n.recipeDetailCook,
                   value: _formatMinutes(recipe.cookTime, l10n)),
-              const AppDivider(),
-              _DetailRow(
+            ),
+            Expanded(
+              child: _Fact(
                   label: l10n.recipeDetailServings,
                   value: recipe.servings.toString()),
-            ],
-          ),
+            ),
+          ],
         ),
         if (nutritionMap.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
           _SectionHeader(title: l10n.recipeDetailNutrition),
           const SizedBox(height: MitlistSpacing.xs),
-          Wrap(
-            spacing: MitlistSpacing.sm,
-            runSpacing: MitlistSpacing.sm,
-            children: nutritionMap.entries
-                .map((e) =>
-                    AppChip(label: '${e.key}: ${e.value}', selected: false))
-                .toList(),
+          Text(
+            nutritionMap.entries.map((e) => '${e.key}: ${e.value}').join(' · '),
+            style: theme.textTheme.bodyMedium,
           ),
         ],
         if (equipmentList.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
           _SectionHeader(title: l10n.recipeDetailEquipment),
           const SizedBox(height: MitlistSpacing.xs),
-          Wrap(
-            spacing: MitlistSpacing.sm,
-            runSpacing: MitlistSpacing.sm,
-            children: equipmentList
-                .map((e) => AppChip(label: e, selected: false))
-                .toList(),
+          Text(
+            equipmentList.join(', '),
+            style: theme.textTheme.bodyMedium,
           ),
         ],
         if (_ingredients.isNotEmpty) ...[
-          const SizedBox(height: MitlistSpacing.md),
+          const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailIngredients,
             count: _ingredients.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
-          AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.none,
+          _PlainRows(
             child: Semantics(
-              label:
-                  '${_ingredients.length} ingredient${_ingredients.length == 1 ? '' : 's'}',
+              label: l10n.recipeDetailIngredientCount(_ingredients.length),
               child: Column(
                 children: _ingredients.asMap().entries.map((entry) {
                   final idx = entry.key;
@@ -592,7 +570,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.md,
                           vertical: MitlistSpacing.sm,
                         ),
                         child: Row(
@@ -607,8 +584,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               const SizedBox(width: MitlistSpacing.sm),
                               Text(
                                 amount,
-                                style: MitlistTypography.figure(
-                                  color: colorScheme.primary,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
                                 ),
                               ),
                             ],
@@ -629,15 +609,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ),
         ],
         if (_steps.isNotEmpty) ...[
-          const SizedBox(height: MitlistSpacing.md),
+          const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailSteps,
             count: _steps.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
-          AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.none,
+          _PlainRows(
             child: Semantics(
               label: l10n.recipeDetailStepCount(_steps.length),
               child: Column(
@@ -651,18 +629,18 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.md,
                           vertical: MitlistSpacing.sm,
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SizedBox(
-                              width: 28,
+                              width: MitlistSpacing.lg,
                               child: Text(
-                                '${idx + 1}.',
-                                style: MitlistTypography.figure(
-                                  color: colorScheme.primary,
+                                '${idx + 1}',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -724,7 +702,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (minutes <= 0) {
       return l10n.recipeDetailNotSet;
     }
-    return '$minutes min';
+    return l10n.recipeMinLabel(minutes);
   }
 
   static Map<String, String> _parseNutrition(String jsonStr) {
@@ -783,29 +761,53 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+/// One of the facts under the title: the value large, its name small.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      child: Row(
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          ),
           Text(
             value,
-            style: MitlistTypography.figure(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Rows under a section heading: a hairline above and below, no box.
+class _PlainRows extends StatelessWidget {
+  const _PlainRows({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final line =
+        BorderSide(color: Theme.of(context).colorScheme.outlineVariant);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(top: line, bottom: line)),
+      child: child,
     );
   }
 }

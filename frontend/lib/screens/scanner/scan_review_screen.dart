@@ -20,7 +20,6 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/app_dropdown.dart';
 import '../../widgets/app_icon.dart';
@@ -472,16 +471,17 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         .length;
     final flatEntries = _buildFlatEntries();
 
-    final appBarTitle = widget.targetListName != null
-        ? l10n.scanReviewAddToList(widget.targetListName!)
-        : l10n.scanReviewReviewItems;
+    // The list's name goes on the button, which has the width for it; in the
+    // title it was cut to "Add to Weekly ...".
     final ctaLabel = widget.targetListId != null
-        ? l10n.scanReviewAddItems(_items.length)
+        ? (widget.targetListName != null
+            ? l10n.scanReviewAddItemsTo(_items.length, widget.targetListName!)
+            : l10n.scanReviewAddItems(_items.length))
         : l10n.scanReviewAddItemsToList(_items.length);
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
-        appBarTitle,
+        l10n.scanReviewReviewItems,
         showStandardActions: false,
         leading: IconButton(
           icon: const AppIcon(name: 'arrowLeft'),
@@ -620,9 +620,12 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: AppButton(
-                text: _isAdding ? l10n.commonAdding : ctaLabel,
-                onPressed: _items.isEmpty || _isAdding ? null : _addToList,
+              child: SizedBox(
+                width: double.infinity,
+                child: AppButton(
+                  text: _isAdding ? l10n.commonAdding : ctaLabel,
+                  onPressed: _items.isEmpty || _isAdding ? null : _addToList,
+                ),
               ),
             ),
           ),
@@ -708,29 +711,7 @@ class _AisleHeader extends StatelessWidget {
         top: MitlistSpacing.md,
         bottom: MitlistSpacing.xs,
       ),
-      child: Row(
-        children: [
-          AppIcon(
-              name: 'shoppingCartOutline',
-              size: 12,
-              color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: MitlistSpacing.xs),
-          Text(
-            label.toUpperCase(),
-            style: MitlistTypography.labelXSmall(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.xs),
-          Expanded(
-            child: Divider(
-              color:
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
-              height: 1,
-            ),
-          ),
-        ],
-      ),
+      child: _HeadingText(label),
     );
   }
 }
@@ -748,10 +729,30 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(
           top: MitlistSpacing.lg, bottom: MitlistSpacing.xs),
+      child: _HeadingText(label),
+    );
+  }
+}
+
+/// A section heading in the review, styled like the shopping trip's: the
+/// words in sentence case, muted, no rule or icon.
+class _HeadingText extends StatelessWidget {
+  const _HeadingText(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
       child: Text(
         label,
-        style: MitlistTypography.labelXSmall(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -836,144 +837,125 @@ class _PredictionTile extends StatelessWidget {
         prediction.displayName.toLowerCase() !=
             prediction.cleanName.toLowerCase();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-      child: AppCard(
-        padding: AppCardPadding.none,
-        child: InkWell(
-          onTap: needsAction || allowReview ? () => _openEditor(context) : null,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: stateColor, width: 3),
-              ),
+    // A plain row like a list line. One mark says how sure the reading is:
+    // a check when it is, a pencil (amber, or red when it could not be
+    // read) when it wants a look.
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: needsAction || allowReview ? () => _openEditor(context) : null,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant),
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.sm,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                // Drag handle (Phase 5)
-                ReorderableDragStartListener(
-                  index: index,
+          ),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+          child: Row(
+            children: [
+              ReorderableDragStartListener(
+                index: index,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
                   child: AppIcon(
                     name: 'dragHandle',
                     size: 18,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: MitlistSpacing.xs),
-
-                // State dot
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: stateColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              headline,
-                              style: textTheme.titleSmall,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            headline,
+                            style: textTheme.titleSmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (prediction.quantity > 1 ||
+                            prediction.unit.isNotEmpty)
+                          Text(
+                            _qtyLabel(),
+                            style: MitlistTypography.figure(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
-                          if (prediction.quantity > 1 ||
-                              prediction.unit.isNotEmpty)
-                            Text(
-                              _qtyLabel(),
-                              style: MitlistTypography.figure(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                        ],
+                      ],
+                    ),
+                    if (showGuess)
+                      Text(
+                        l10n.scanReviewBestGuess(prediction.displayName),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else if (needsAction &&
+                        prediction.rawText.toLowerCase() !=
+                            prediction.displayName.toLowerCase())
+                      Text(
+                        l10n.scanReviewReadAs(prediction.rawText),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (showGuess)
-                        Text(
-                          l10n.scanReviewBestGuess(prediction.displayName),
-                          style: textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      else if (needsAction &&
-                          prediction.rawText.toLowerCase() !=
-                              prediction.displayName.toLowerCase())
-                        Text(
-                          '"${prediction.rawText}"',
-                          style: textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      if (needsAction && prediction.alternatives.isNotEmpty)
-                        Padding(
-                          padding:
-                              const EdgeInsets.only(top: MitlistSpacing.xs),
-                          child: Wrap(
-                            spacing: MitlistSpacing.xs,
-                            runSpacing: MitlistSpacing.xs,
-                            children: prediction.alternatives
-                                .take(3)
-                                .map((alt) => AppChip(
-                                      label: alt.displayName,
-                                      onSelected: (_) => onChanged(
-                                        prediction.copyWith(
-                                          displayName: alt.displayName,
-                                          canonicalItemId: alt.canonicalItemId,
-                                          confidenceLevel:
-                                              ConfidenceLevel.autoAccept,
-                                          confidenceScore: 1.0,
-                                        ),
+                    if (needsAction && prediction.alternatives.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+                        child: Wrap(
+                          spacing: MitlistSpacing.xs,
+                          runSpacing: MitlistSpacing.xs,
+                          children: prediction.alternatives
+                              .take(3)
+                              .map((alt) => AppChip(
+                                    label: alt.displayName,
+                                    onSelected: (_) => onChanged(
+                                      prediction.copyWith(
+                                        displayName: alt.displayName,
+                                        canonicalItemId: alt.canonicalItemId,
+                                        confidenceLevel:
+                                            ConfidenceLevel.autoAccept,
+                                        confidenceScore: 1.0,
                                       ),
-                                    ))
-                                .toList(),
-                          ),
+                                    ),
+                                  ))
+                              .toList(),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-
-                if (needsAction || allowReview)
-                  AppIcon(name: 'editOutline', size: 18, color: stateColor)
-                else
-                  AppIcon(
-                      name: 'checkCircleOutline', size: 18, color: stateColor),
-                const SizedBox(width: MitlistSpacing.xs),
-                Semantics(
-                  button: true,
-                  label: AppLocalizations.of(context)!
-                      .scanReviewRemoveItem(prediction.displayName),
-                  child: GestureDetector(
-                    onTap: onRemove,
-                    child: AppIcon(
-                        name: 'minusCircleOutline',
-                        size: 18,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              if (needsAction || allowReview)
+                AppIcon(name: 'editOutline', size: 18, color: stateColor)
+              else
+                AppIcon(
+                    name: 'checkCircleOutline', size: 18, color: stateColor),
+              IconButton(
+                tooltip: l10n.scanReviewRemoveItem(prediction.displayName),
+                onPressed: onRemove,
+                icon: AppIcon(
+                    name: 'xMark',
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
       ),

@@ -325,8 +325,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final operation = 'add:${_formatDate(date)}';
     if (!_beginOperation(operation)) return;
     try {
-      final picked = await _RecipePickerSheet.show(context,
-          date: date, slots: freeSlots);
+      final picked =
+          await _RecipePickerSheet.show(context, date: date, slots: freeSlots);
       if (picked == null || !mounted) return;
       final recipe = picked.recipe;
       final slot = picked.slot ?? _defaultSlot(freeSlots);

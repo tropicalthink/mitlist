@@ -2886,7 +2886,7 @@ abstract class AppLocalizations {
   /// Chip label for private recipe
   ///
   /// In en, this message translates to:
-  /// **'Private'**
+  /// **'Only you'**
   String get recipeDetailPrivateLabel;
 
   /// Author attribution
@@ -3060,7 +3060,7 @@ abstract class AppLocalizations {
   /// Button to advance to next step
   ///
   /// In en, this message translates to:
-  /// **'Done →'**
+  /// **'Next step'**
   String get cookModeDoneArrow;
 
   /// Finish button on last step
@@ -5346,7 +5346,7 @@ abstract class AppLocalizations {
   /// Snackbar when items are checked off with prices
   ///
   /// In en, this message translates to:
-  /// **'{amount} worth of items marked as done'**
+  /// **'Trip done, {amount} in the basket'**
   String shoppingTripItemsWorthDone(String amount);
 
   /// Snackbar action to create expense
@@ -5358,7 +5358,7 @@ abstract class AppLocalizations {
   /// Stamp text when shopping complete
   ///
   /// In en, this message translates to:
-  /// **'DONE'**
+  /// **'Done'**
   String get shoppingTripStampDone;
 
   /// Stamp item count
@@ -5676,7 +5676,7 @@ abstract class AppLocalizations {
   /// Store label prefix
   ///
   /// In en, this message translates to:
-  /// **'Store:'**
+  /// **'Store'**
   String get scanReviewStoreLabel;
 
   /// Section label for suggestions
@@ -5688,7 +5688,7 @@ abstract class AppLocalizations {
   /// Section label for ignored items
   ///
   /// In en, this message translates to:
-  /// **'Ignored'**
+  /// **'Left out'**
   String get scanReviewIgnored;
 
   /// Bottom sheet title for new list creation
@@ -5748,7 +5748,7 @@ abstract class AppLocalizations {
   /// Original OCR text for reference
   ///
   /// In en, this message translates to:
-  /// **'OCR saw: \"{text}\"'**
+  /// **'On the paper: \"{text}\"'**
   String scanReviewOCRSaw(String text);
 
   /// Input label for item name
@@ -13794,7 +13794,7 @@ abstract class AppLocalizations {
   /// Toast after finishing a shopping trip whose items had no prices
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item done} other{{count} items done}}'**
+  /// **'{count, plural, =1{Trip done, 1 item} other{Trip done, {count} items}}'**
   String shoppingTripItemsDone(int count);
 
   /// Scan review button that adds the reviewed items to the list it was opened from
@@ -13927,6 +13927,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change recipe'**
   String get mealPlanChangeRecipe;
+
+  /// Scan review button when the scan goes to a known list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 item to {list}} other{Add {count} items to {list}}}'**
+  String scanReviewAddItemsTo(int count, String list);
+
+  /// Scan review: what the scanner read on the paper, under the matched item
+  ///
+  /// In en, this message translates to:
+  /// **'Read as \"{text}\"'**
+  String scanReviewReadAs(String text);
+
+  /// Screen reader label for the ingredient list on a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ingredient} other{{count} ingredients}}'**
+  String recipeDetailIngredientCount(int count);
 }
 
 class _AppLocalizationsDelegate

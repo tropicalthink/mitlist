@@ -16,13 +16,13 @@ import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/plain_row.dart';
 import 'cookbook_detail_screen.dart' show RecipeThumbnail;
 
 /// Full-screen picker for filing recipes into a cookbook.
@@ -271,8 +271,7 @@ class _CookbookAddRecipesScreenState
                     MitlistSpacing.md,
                   ),
                   itemCount: visible.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: MitlistSpacing.sm),
+                  separatorBuilder: (_, __) => const SizedBox.shrink(),
                   itemBuilder: (context, index) {
                     final r = visible[index];
                     final alreadyIn = widget.excludedRecipeIds.contains(r.id);
@@ -309,18 +308,14 @@ class _PickRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final subtitle = alreadyIn
+    final String? subtitle = alreadyIn
         ? l10n.cookbookAddRecipesAlreadyIn
-        : (recipe.isSharedWithHousehold
-            ? l10n.recipeDetailSharedLabel
-            : l10n.recipeDetailPrivateLabel);
+        : (recipe.isSharedWithHousehold ? null : l10n.recipeDetailPrivateLabel);
+    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
 
     return Opacity(
       opacity: alreadyIn ? 0.55 : 1,
-      child: AppCard(
-        variant: AppCardVariant.outlined,
-        padding: AppCardPadding.md,
-        interactive: onTap != null,
+      child: PlainRow(
         onTap: onTap,
         semanticLabel: recipe.title,
         child: Row(
@@ -329,13 +324,15 @@ class _PickRow extends StatelessWidget {
               value: selected || alreadyIn,
               onChanged: onTap == null ? null : (_) => onTap!(),
             ),
-            const SizedBox(width: MitlistSpacing.sm),
-            RecipeThumbnail(
-              imageUrl: recipe.imageUrl,
-              title: recipe.title,
-              size: MitlistSpacing.space12,
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
+            const SizedBox(width: MitlistSpacing.md),
+            if (hasImage) ...[
+              RecipeThumbnail(
+                imageUrl: recipe.imageUrl,
+                title: recipe.title,
+                size: MitlistSpacing.space12,
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,19 +340,22 @@ class _PickRow extends StatelessWidget {
                 children: [
                   Text(
                     recipe.title,
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  if (subtitle != null) ...[
+                    const SizedBox(height: MitlistSpacing.space1),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),

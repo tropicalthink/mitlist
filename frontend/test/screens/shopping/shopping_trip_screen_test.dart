@@ -163,7 +163,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('trip-finish')));
     await _settle(tester);
-    expect(find.text('1 item done'), findsOneWidget);
+    expect(find.text('Trip done, 1 item'), findsOneWidget);
     await tester.tap(find.text('Add expense'));
     await _settle(tester);
 

@@ -9,8 +9,8 @@ import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -260,9 +260,8 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         MitlistSpacing.fabClearance,
       ),
       itemCount: _recipes.length + 1,
-      separatorBuilder: (_, index) => index == 0
-          ? const SizedBox.shrink()
-          : const SizedBox(height: MitlistSpacing.sm),
+      separatorBuilder: (_, index) =>
+          index == 0 ? const SizedBox.shrink() : const SizedBox.shrink(),
       itemBuilder: (context, index) {
         if (index == 0) return _buildHeader();
         final r = _recipes[index - 1];
@@ -344,9 +343,7 @@ class _RecipeRow extends StatelessWidget {
     final minutes = recipe.prepTime + recipe.cookTime;
     if (minutes > 0) parts.add(l10n.recipeMinLabel(minutes));
     if (recipe.servings > 0) parts.add(l10n.recipeServesLabel(recipe.servings));
-    parts.add(recipe.isSharedWithHousehold
-        ? l10n.recipeDetailSharedLabel
-        : l10n.recipeDetailPrivateLabel);
+    if (!recipe.isSharedWithHousehold) parts.add(l10n.recipeDetailPrivateLabel);
     return parts.join(' · ');
   }
 
@@ -356,17 +353,20 @@ class _RecipeRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: !isSubmitting,
-      animated: true,
+    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
+    return PlainRow(
       onTap: isSubmitting ? null : onOpen,
       semanticLabel: l10n.recipeOpenRecipe(recipe.title),
       child: Row(
         children: [
-          RecipeThumbnail(imageUrl: recipe.imageUrl, title: recipe.title),
-          const SizedBox(width: MitlistSpacing.sm),
+          if (hasImage) ...[
+            RecipeThumbnail(
+              imageUrl: recipe.imageUrl,
+              title: recipe.title,
+              size: MitlistSpacing.space14,
+            ),
+            const SizedBox(width: MitlistSpacing.md),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +374,8 @@ class _RecipeRow extends StatelessWidget {
               children: [
                 Text(
                   recipe.title,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w500),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -401,7 +402,11 @@ class _RecipeRow extends StatelessWidget {
             )
           else
             IconButton(
-              icon: const AppIcon(name: 'minusCircleOutline'),
+              icon: AppIcon(
+                name: 'minusCircleOutline',
+                size: 20,
+                color: colorScheme.onSurfaceVariant,
+              ),
               tooltip: l10n.cookbookRemoveRecipe,
               onPressed: onRemove,
             ),

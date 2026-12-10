@@ -14,8 +14,6 @@ import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
-import '../../theme/typography.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/haptics.dart';
@@ -694,8 +692,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ),
               sliver: SliverList.separated(
                 itemCount: visible.length + footerCount,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: MitlistSpacing.sm),
+                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (context, index) {
                   if (index >= visible.length) {
                     return _buildLoadMoreFooter();
@@ -743,10 +740,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   /// order, so they belong together and next to the list they act on.
   Widget _buildFilterRow() {
     final l10n = AppLocalizations.of(context)!;
+    // Shared and Private only filter when the kitchen holds both kinds;
+    // with every recipe shared they were three chips that changed nothing.
+    final shared = _recipes.where((r) => r.isSharedWithHousehold).length;
+    final mixed = shared > 0 && shared < _recipes.length;
     final filters = <_FilterOption, String>{
-      _FilterOption.all: l10n.recipeFilterAll,
-      _FilterOption.household: l10n.recipeFilterShared,
-      _FilterOption.private: l10n.recipeFilterPrivate,
+      if (mixed || _filter != _FilterOption.all) ...{
+        _FilterOption.all: l10n.recipeFilterAll,
+        _FilterOption.household: l10n.recipeFilterShared,
+        _FilterOption.private: l10n.recipeFilterPrivate,
+      },
     };
 
     return SingleChildScrollView(
@@ -853,15 +856,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(width: MitlistSpacing.sm),
-        Text(
-          l10n.recipeSharedPrivate(shared, total - shared),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        if (shared > 0 && shared < total) ...[
+          const SizedBox(width: MitlistSpacing.sm),
+          Text(
+            l10n.recipeSharedPrivate(shared, total - shared),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ],
     );
   }
@@ -1109,20 +1114,7 @@ class _QuickActionTile extends StatelessWidget {
       semanticLabel: title,
       child: Row(
         children: [
-          Container(
-            width: MitlistSpacing.space10,
-            height: MitlistSpacing.space10,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              border: Border.all(color: colorScheme.outline, width: 2),
-            ),
-            alignment: Alignment.center,
-            child: AppIcon(
-              name: icon,
-              size: 20,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
+          AppIcon(name: icon, size: 22, color: colorScheme.primary),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Column(
@@ -1140,7 +1132,7 @@ class _QuickActionTile extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -1157,41 +1149,19 @@ class _LoadingListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
+    // The shape of the recipe rows it stands in for.
+    return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(MitlistSpacing.md),
       itemCount: 8,
-      separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.sm),
-      itemBuilder: (_, __) => AppCard(
-        child: Row(
+      itemBuilder: (_, __) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: MitlistSpacing.md),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const AppSkeleton(
-              width: MitlistSpacing.space20,
-              height: MitlistSpacing.space20,
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const AppSkeleton(
-                    width: double.infinity,
-                    height: MitlistSpacing.space5,
-                  ),
-                  const SizedBox(height: MitlistSpacing.space6),
-                  const AppSkeleton(
-                    width: MitlistSpacing.space16,
-                    height: MitlistSpacing.space4,
-                  ),
-                  const SizedBox(height: MitlistSpacing.space6),
-                  const AppSkeleton(
-                    width: double.infinity,
-                    height: MitlistSpacing.space4,
-                  ),
-                ],
-              ),
-            ),
+            AppSkeleton(width: 200, height: MitlistSpacing.space5),
+            SizedBox(height: MitlistSpacing.xs),
+            AppSkeleton(width: 140, height: MitlistSpacing.space4),
           ],
         ),
       ),
@@ -1210,205 +1180,124 @@ class _RecipeCard extends StatelessWidget {
     this.onAddToList,
   });
 
-  Widget _thumbnail(BuildContext context) {
+  static const double _thumb = MitlistSpacing.space14;
+
+  /// A photo when the recipe has one; no grey placeholder box when it has
+  /// none, so a kitchen without photos reads as a clean list.
+  Widget? _thumbnail(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final hasImage = recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty;
-
-    if (!hasImage) {
-      return Container(
-        width: MitlistSpacing.space20,
-        height: MitlistSpacing.space20,
-        color: colorScheme.surfaceContainerHighest,
-        alignment: Alignment.center,
-        child: AppIcon(
-          name: 'restaurantOutline',
-          color: colorScheme.onSurfaceVariant,
-        ),
-      );
-    }
+    if (!hasImage) return null;
 
     return Semantics(
       label: l10n.recipeImageSemantics(recipe.title),
       child: AttachmentImage(
         cacheKey: recipe.imageUrl!,
         url: recipe.imageUrl!,
-        width: MitlistSpacing.space20,
-        height: MitlistSpacing.space20,
+        width: _thumb,
+        height: _thumb,
         fit: BoxFit.cover,
-        cacheWidth: (MitlistSpacing.space20 *
-                MediaQuery.devicePixelRatioOf(context) *
-                1.5)
-            .round(),
+        cacheWidth:
+            (_thumb * MediaQuery.devicePixelRatioOf(context) * 1.5).round(),
         placeholder: Container(
-          width: MitlistSpacing.space20,
-          height: MitlistSpacing.space20,
+          width: _thumb,
+          height: _thumb,
           color: colorScheme.surfaceContainerHighest,
         ),
-        errorBuilder: (context, error, stackTrace) {
-          return Container(
-            width: MitlistSpacing.space20,
-            height: MitlistSpacing.space20,
-            color: colorScheme.surfaceContainerHighest,
-            alignment: Alignment.center,
-            child: AppIcon(
-              name: 'imageNotSupportedOutline',
-              color: colorScheme.onSurfaceVariant,
-            ),
-          );
-        },
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: _thumb,
+          height: _thumb,
+          color: colorScheme.surfaceContainerHighest,
+        ),
       ),
     );
   }
 
+  /// Time and servings, then tags; "Only you" only on a private recipe,
+  /// since shared is what a household kitchen holds by default.
   String _metaLine(AppLocalizations l10n) {
     final parts = <String>[
-      recipe.isSharedWithHousehold
-          ? l10n.recipeDetailSharedLabel
-          : l10n.recipeDetailPrivateLabel,
+      if (!recipe.isSharedWithHousehold) l10n.recipeDetailPrivateLabel,
+      if (recipe.totalMinutes > 0) l10n.recipeMinLabel(recipe.totalMinutes),
+      if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
+      if (recipe.ratingValue > 0 && recipe.ratingCount > 0)
+        l10n.recipeRatingLabel(
+            recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
     ];
-    if (recipe.totalMinutes > 0) {
-      parts.add(l10n.recipeMinLabel(recipe.totalMinutes));
-    }
-    if (recipe.servings > 0) {
-      parts.add(l10n.recipeServesLabel(recipe.servings));
-    }
-    if (recipe.ratingValue > 0 && recipe.ratingCount > 0) {
-      parts.add(l10n.recipeRatingLabel(
-          recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount));
-    }
     return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final tags = recipe.tags;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall
+        ?.copyWith(color: colorScheme.onSurfaceVariant);
+    final thumbnail = _thumbnail(context);
+    final meta = _metaLine(l10n);
 
-    return AppCard(
-      interactive: true,
-      animated: true,
-      onTap: onTap,
-      semanticLabel: l10n.recipeOpenRecipe(recipe.title),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          _thumbnail(context),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  recipe.title,
-                  style: Theme.of(context).textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: MitlistSpacing.space6),
-                Row(
-                  children: [
-                    AppIcon(
-                      name: recipe.isSharedWithHousehold
-                          ? 'userGroup'
-                          : 'keyOutline',
-                      size: 14,
-                      color: colorScheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      label: l10n.recipeOpenRecipe(recipe.title),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: colorScheme.outlineVariant),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              if (thumbnail != null) ...[
+                thumbnail,
+                const SizedBox(width: MitlistSpacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      recipe.title,
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w500),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: MitlistSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        _metaLine(l10n),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(meta,
+                          style: muted,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                    ],
+                    if (recipe.tags.isNotEmpty)
+                      Text(
+                        recipe.tags.join(', '),
+                        style: muted,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
                   ],
                 ),
-                if (tags.isNotEmpty) ...[
-                  const SizedBox(height: MitlistSpacing.xs),
-                  _RecipeCardTags(tags: tags),
-                ],
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: l10n.recipeAddToList,
+                icon: AppIcon(
+                  name: 'shoppingCartOutline',
+                  size: 20,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onPressed: onAddToList,
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: l10n.recipeAddToList,
-            icon: const AppIcon(name: 'shoppingCart'),
-            onPressed: onAddToList,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RecipeCardTags extends StatelessWidget {
-  static const int _maxVisible = 2;
-
-  final List<String> tags;
-
-  const _RecipeCardTags({required this.tags});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final visible = tags.take(_maxVisible).toList();
-    final overflow = tags.length - visible.length;
-
-    return Row(
-      children: [
-        for (var i = 0; i < visible.length; i++) ...[
-          if (i > 0) const SizedBox(width: MitlistSpacing.xs),
-          Flexible(
-            child: _CompactTagChip(label: visible[i]),
-          ),
-        ],
-        if (overflow > 0) ...[
-          const SizedBox(width: MitlistSpacing.xs),
-          Text(
-            '+$overflow',
-            style: MitlistTypography.labelXSmall(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CompactTagChip extends StatelessWidget {
-  final String label;
-
-  const _CompactTagChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: MitlistSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outline, width: 1),
-        borderRadius:
-            const BorderRadius.all(Radius.circular(MitlistTheme.radiusSm)),
-      ),
-      child: Text(
-        label,
-        style: MitlistTypography.labelXSmall(
-          color: colorScheme.onSurfaceVariant,
         ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }

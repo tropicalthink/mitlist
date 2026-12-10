@@ -64,7 +64,7 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    await tester.tap(find.text('Add 1 item'));
+    await tester.tap(find.text('Add 1 item to Groceries'));
     await tester.pump();
 
     expect(listRepository.createItemCalls, hasLength(1));
@@ -114,7 +114,7 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    await tester.tap(find.text('Add 3 items'));
+    await tester.tap(find.text('Add 3 items to Groceries'));
     await tester.pump();
     await tester.pump();
 
@@ -226,7 +226,7 @@ void main() {
 
     await tester.tap(find.text('Oat Milk'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add 1 item'));
+    await tester.tap(find.text('Add 1 item to Groceries'));
     await tester.pump();
 
     expect(listRepository.createItemCalls, hasLength(1));

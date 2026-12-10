@@ -584,15 +584,12 @@ class _MiseEnPlaceView extends StatelessWidget {
                         width: MitlistSpacing.space11,
                         height: MitlistSpacing.space11,
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: colorScheme.outline,
-                            width: 2,
-                          ),
+                          border: Border.all(color: colorScheme.outline),
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Center(
                           child: AppIcon(
-                            name: 'minusCircleOutline',
+                            name: 'minus',
                             color: selectedServings > 1
                                 ? colorScheme.onSurface
                                 : colorScheme.onSurface.withValues(alpha: 0.3),
@@ -621,16 +618,13 @@ class _MiseEnPlaceView extends StatelessWidget {
                         width: MitlistSpacing.space11,
                         height: MitlistSpacing.space11,
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: colorScheme.outline,
-                            width: 2,
-                          ),
+                          border: Border.all(color: colorScheme.outline),
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Center(
                           child: AppIcon(
                             name: 'plus',
-                            color: colorScheme.primary,
+                            color: colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -1264,17 +1258,17 @@ class _StepRow extends StatelessWidget {
         text: text.substring(m.start, m.end),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ));
-      // Inline quantity suffix
+      // How much, in brackets after the name: "the onion (1)" reads as a
+      // note, where " · 1" in orange read like a stray mark.
       if (ing.quantity > 0) {
         final qty = formatScaledQuantity(ing.quantity, scale);
         final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
         spans.add(TextSpan(
-          text: ' · $qty$unit',
-          style: MitlistTypography.figure(
-            color: colorScheme.primary,
-          ).copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+          text: ' ($qty$unit)',
+          style: TextStyle(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w400,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ));
       }

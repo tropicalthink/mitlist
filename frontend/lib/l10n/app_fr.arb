@@ -1683,7 +1683,7 @@
   "@recipeDetailSharedLabel": {
     "description": "Chip label for shared recipe"
   },
-  "recipeDetailPrivateLabel": "Privée",
+  "recipeDetailPrivateLabel": "Vous seul",
   "@recipeDetailPrivateLabel": {
     "description": "Chip label for private recipe"
   },
@@ -1800,7 +1800,7 @@
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
-  "cookModeDoneArrow": "Fait →",
+  "cookModeDoneArrow": "Étape suivante",
   "@cookModeDoneArrow": {
     "description": "Button to advance to next step"
   },
@@ -3365,7 +3365,7 @@
       }
     }
   },
-  "shoppingTripItemsWorthDone": "{amount} d'articles marqués comme achetés",
+  "shoppingTripItemsWorthDone": "Courses faites, {amount} dans le panier",
   "@shoppingTripItemsWorthDone": {
     "description": "Snackbar when items are checked off with prices",
     "placeholders": {
@@ -3378,7 +3378,7 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "FAIT",
+  "shoppingTripStampDone": "Fait",
   "@shoppingTripStampDone": {
     "description": "Stamp text when shopping complete"
   },
@@ -3640,7 +3640,7 @@
       }
     }
   },
-  "scanReviewStoreLabel": "Magasin :",
+  "scanReviewStoreLabel": "Magasin",
   "@scanReviewStoreLabel": {
     "description": "Store label prefix"
   },
@@ -3648,7 +3648,7 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
-  "scanReviewIgnored": "Ignorés",
+  "scanReviewIgnored": "Laissé de côté",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"
   },
@@ -3693,7 +3693,7 @@
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
   },
-  "scanReviewOCRSaw": "OCR a vu : « {text} »",
+  "scanReviewOCRSaw": "Sur le papier : « {text} »",
   "@scanReviewOCRSaw": {
     "description": "Original OCR text for reference",
     "placeholders": {
@@ -6750,7 +6750,7 @@
   "needsYouPaidYou": "{name} t’a payé {amount}",
   "needsYouPaidYouDetail": "Confirme une fois reçu",
   "needsYouPaidYouConfirmed": "Confirmé : {name} t’a payé {amount}",
-  "shoppingTripItemsDone": "{count, plural, =1{1 article fait} other{{count} articles faits}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Courses faites, 1 article} other{Courses faites, {count} articles}}",
   "scanReviewAddItems": "{count, plural, =1{Ajouter 1 article} other{Ajouter {count} articles}}",
   "scanReviewAddItemsToList": "{count, plural, =1{Ajouter 1 article à une liste} other{Ajouter {count} articles à une liste}}",
   "accountDeleteNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Connecte-toi, laisse-les se synchroniser, puis supprime ton compte.",
@@ -6778,5 +6778,9 @@
   "notifPrefSectionWhat": "De quoi vous informer",
   "authLoginHeading": "Bon retour",
   "authSignupHeading": "Créez votre compte",
-  "mealPlanChangeRecipe": "Changer de recette"
+  "mealPlanChangeRecipe": "Changer de recette",
+  "mealPlanChangeRecipe": "Changer de recette",
+  "scanReviewAddItemsTo": "{count, plural, =1{Ajouter 1 article à {list}} other{Ajouter {count} articles à {list}}}",
+  "scanReviewReadAs": "Lu comme « {text} »",
+  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrédient} other{{count} ingrédients}}"
 }

@@ -188,9 +188,9 @@ void main() {
     testWidgets('tapping Done advances to step 2', (tester) async {
       await startCooking(tester);
       expect(find.text('Step 1 of 3'), findsOneWidget);
-      // Done zone shows "Done →" text.
-      expect(find.text('Done →'), findsOneWidget);
-      await tester.tap(find.text('Done →'));
+      // The advance zone says "Next step".
+      expect(find.text('Next step'), findsOneWidget);
+      await tester.tap(find.text('Next step'));
       await tester.pump();
       expect(find.text('Step 2 of 3'), findsOneWidget);
     });
@@ -207,9 +207,9 @@ void main() {
     testWidgets('finishing last step shows finished state', (tester) async {
       await startCooking(tester);
       // Advance through steps 1 and 2.
-      await tester.tap(find.text('Done →'));
+      await tester.tap(find.text('Next step'));
       await tester.pump();
-      await tester.tap(find.text('Done →'));
+      await tester.tap(find.text('Next step'));
       await tester.pump();
       // Now on last step (step 3), button shows "Finish".
       // On last step, the Done zone shows "Finish".
@@ -235,8 +235,8 @@ void main() {
         (tester) async {
       await startCooking(tester);
       for (int i = 0; i < _steps.length - 1; i++) {
-        expect(find.text('Done →'), findsOneWidget);
-        await tester.tap(find.text('Done →'));
+        expect(find.text('Next step'), findsOneWidget);
+        await tester.tap(find.text('Next step'));
         await tester.pump();
       }
       // On last step, Done zone shows "Finish".

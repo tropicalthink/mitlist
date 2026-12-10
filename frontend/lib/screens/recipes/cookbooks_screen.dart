@@ -15,9 +15,9 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -211,14 +211,13 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         MitlistSpacing.fabClearance,
       ),
       itemCount: _items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.sm),
+      separatorBuilder: (_, __) => const SizedBox.shrink(),
       itemBuilder: (context, index) {
         final c = _items[index];
         return ListEntrance(
           index: index,
           child: _CookbookCard(
             collection: c,
-            householdName: _household?.name,
             isSubmitting: _submittingId == c.id,
             onOpen: () => _openDetail(c),
             onEdit: () => _openEditSheet(c),
@@ -335,7 +334,6 @@ enum _CookbookMenuAction { edit, delete }
 
 class _CookbookCard extends StatelessWidget {
   final RecipeCollection collection;
-  final String? householdName;
   final bool isSubmitting;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
@@ -343,7 +341,6 @@ class _CookbookCard extends StatelessWidget {
 
   const _CookbookCard({
     required this.collection,
-    required this.householdName,
     required this.isSubmitting,
     required this.onOpen,
     required this.onEdit,
@@ -356,36 +353,20 @@ class _CookbookCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final shared = collection.isSharedWithHousehold;
-    final scopeLabel = shared && householdName != null
-        ? l10n.cookbookDetailSharedWith(householdName!)
-        : (shared ? l10n.recipeDetailSharedLabel : l10n.cookbookDetailPersonal);
+    // "Shared" is enough in a household's kitchen; the household's name was
+    // cut to "Shared with Lindenstraße..." on a phone.
+    final scopeLabel =
+        shared ? l10n.recipeDetailSharedLabel : l10n.cookbookDetailPersonal;
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: !isSubmitting,
-      animated: true,
+    return PlainRow(
       onTap: isSubmitting ? null : onOpen,
       semanticLabel: l10n.cookbooksOpen(collection.name),
       child: Row(
         children: [
-          Container(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            decoration: BoxDecoration(
-              color: shared
-                  ? colorScheme.primaryContainer
-                  : colorScheme.surfaceContainerHighest,
-              border: Border.all(color: colorScheme.outline, width: 2),
-            ),
-            alignment: Alignment.center,
-            child: AppIcon(
-              name: shared ? 'userGroup' : 'squares2x2',
-              size: 22,
-              color: shared
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
-            ),
+          AppIcon(
+            name: shared ? 'userGroup' : 'squares2x2',
+            size: 22,
+            color: colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
@@ -395,7 +376,8 @@ class _CookbookCard extends StatelessWidget {
               children: [
                 Text(
                   collection.name,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

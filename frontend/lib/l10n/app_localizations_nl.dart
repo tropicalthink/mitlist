@@ -1674,7 +1674,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeDetailSharedLabel => 'Gedeeld';
 
   @override
-  String get recipeDetailPrivateLabel => 'Privé';
+  String get recipeDetailPrivateLabel => 'Alleen jij';
 
   @override
   String recipeDetailBy(String author) {
@@ -1766,7 +1766,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeTimerDone => 'Timer klaar!';
 
   @override
-  String get cookModeDoneArrow => 'Klaar →';
+  String get cookModeDoneArrow => 'Volgende stap';
 
   @override
   String get cookModeFinish => 'Voltooien';
@@ -3079,14 +3079,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String shoppingTripItemsWorthDone(String amount) {
-    return '$amount aan artikelen gemarkeerd als gedaan';
+    return 'Boodschappen klaar, $amount in de mand';
   }
 
   @override
   String get shoppingTripAddExpense => 'Uitgave toevoegen';
 
   @override
-  String get shoppingTripStampDone => 'KLAAR';
+  String get shoppingTripStampDone => 'Klaar';
 
   @override
   String shoppingTripStampItems(num count) {
@@ -3284,13 +3284,13 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get scanReviewStoreLabel => 'Winkel:';
+  String get scanReviewStoreLabel => 'Winkel';
 
   @override
   String get scanReviewYouMightNeed => 'Misschien ook nodig';
 
   @override
-  String get scanReviewIgnored => 'Genegeerd';
+  String get scanReviewIgnored => 'Weggelaten';
 
   @override
   String get scanReviewNewList => 'Nieuwe lijst';
@@ -3323,7 +3323,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String scanReviewOCRSaw(String text) {
-    return 'OCR zag: \"$text\"';
+    return 'Op het papiertje: \"$text\"';
   }
 
   @override
@@ -8194,8 +8194,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count artikelen klaar',
-      one: '1 artikel klaar',
+      other: 'Boodschappen klaar, $count artikelen',
+      one: 'Boodschappen klaar, 1 artikel',
     );
     return '$_temp0';
   }
@@ -8305,4 +8305,31 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get authSignupHeading => 'Maak je account aan';
   String get mealPlanChangeRecipe => 'Recept wijzigen';
+
+  @override
+  String scanReviewAddItemsTo(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items toevoegen aan $list',
+      one: '1 item toevoegen aan $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewReadAs(String text) {
+    return 'Gelezen als \"$text\"';
+  }
+
+  @override
+  String recipeDetailIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingrediënten',
+      one: '1 ingrediënt',
+    );
+    return '$_temp0';
+  }
 }

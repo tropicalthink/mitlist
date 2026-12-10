@@ -1656,7 +1656,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeDetailSharedLabel => 'Shared';
 
   @override
-  String get recipeDetailPrivateLabel => 'Private';
+  String get recipeDetailPrivateLabel => 'Only you';
 
   @override
   String recipeDetailBy(String author) {
@@ -1748,7 +1748,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeTimerDone => 'Timer done!';
 
   @override
-  String get cookModeDoneArrow => 'Done →';
+  String get cookModeDoneArrow => 'Next step';
 
   @override
   String get cookModeFinish => 'Finish';
@@ -3050,14 +3050,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shoppingTripItemsWorthDone(String amount) {
-    return '$amount worth of items marked as done';
+    return 'Trip done, $amount in the basket';
   }
 
   @override
   String get shoppingTripAddExpense => 'Add expense';
 
   @override
-  String get shoppingTripStampDone => 'DONE';
+  String get shoppingTripStampDone => 'Done';
 
   @override
   String shoppingTripStampItems(num count) {
@@ -3255,13 +3255,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanReviewStoreLabel => 'Store:';
+  String get scanReviewStoreLabel => 'Store';
 
   @override
   String get scanReviewYouMightNeed => 'You might also need';
 
   @override
-  String get scanReviewIgnored => 'Ignored';
+  String get scanReviewIgnored => 'Left out';
 
   @override
   String get scanReviewNewList => 'New list';
@@ -3294,7 +3294,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scanReviewOCRSaw(String text) {
-    return 'OCR saw: \"$text\"';
+    return 'On the paper: \"$text\"';
   }
 
   @override
@@ -8118,8 +8118,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items done',
-      one: '1 item done',
+      other: 'Trip done, $count items',
+      one: 'Trip done, 1 item',
     );
     return '$_temp0';
   }
@@ -8228,4 +8228,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authSignupHeading => 'Create your account';
   String get mealPlanChangeRecipe => 'Change recipe';
+
+  @override
+  String scanReviewAddItemsTo(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items to $list',
+      one: 'Add 1 item to $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewReadAs(String text) {
+    return 'Read as \"$text\"';
+  }
+
+  @override
+  String recipeDetailIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients',
+      one: '1 ingredient',
+    );
+    return '$_temp0';
+  }
 }

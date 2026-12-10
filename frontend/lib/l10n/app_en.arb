@@ -2218,7 +2218,7 @@
   "@recipeDetailSharedLabel": {
     "description": "Chip label for shared recipe"
   },
-  "recipeDetailPrivateLabel": "Private",
+  "recipeDetailPrivateLabel": "Only you",
   "@recipeDetailPrivateLabel": {
     "description": "Chip label for private recipe"
   },
@@ -2347,7 +2347,7 @@
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
-  "cookModeDoneArrow": "Done →",
+  "cookModeDoneArrow": "Next step",
   "@cookModeDoneArrow": {
     "description": "Button to advance to next step"
   },
@@ -4053,7 +4053,7 @@
       }
     }
   },
-  "shoppingTripItemsWorthDone": "{amount} worth of items marked as done",
+  "shoppingTripItemsWorthDone": "Trip done, {amount} in the basket",
   "@shoppingTripItemsWorthDone": {
     "description": "Snackbar when items are checked off with prices",
     "placeholders": {
@@ -4066,7 +4066,7 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "DONE",
+  "shoppingTripStampDone": "Done",
   "@shoppingTripStampDone": {
     "description": "Stamp text when shopping complete"
   },
@@ -4328,7 +4328,7 @@
       }
     }
   },
-  "scanReviewStoreLabel": "Store:",
+  "scanReviewStoreLabel": "Store",
   "@scanReviewStoreLabel": {
     "description": "Store label prefix"
   },
@@ -4336,7 +4336,7 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
-  "scanReviewIgnored": "Ignored",
+  "scanReviewIgnored": "Left out",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"
   },
@@ -4381,7 +4381,7 @@
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
   },
-  "scanReviewOCRSaw": "OCR saw: \"{text}\"",
+  "scanReviewOCRSaw": "On the paper: \"{text}\"",
   "@scanReviewOCRSaw": {
     "description": "Original OCR text for reference",
     "placeholders": {
@@ -10459,7 +10459,7 @@
       }
     }
   },
-  "shoppingTripItemsDone": "{count, plural, =1{1 item done} other{{count} items done}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Trip done, 1 item} other{Trip done, {count} items}}",
   "@shoppingTripItemsDone": {
     "description": "Toast after finishing a shopping trip whose items had no prices",
     "placeholders": {
@@ -10553,5 +10553,35 @@
   "mealPlanChangeRecipe": "Change recipe",
   "@mealPlanChangeRecipe": {
     "description": "Meal plan row menu: swap the planned recipe"
+  },
+  "scanReviewAddItemsTo": "{count, plural, =1{Add 1 item to {list}} other{Add {count} items to {list}}}",
+  "@scanReviewAddItemsTo": {
+    "description": "Scan review button when the scan goes to a known list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReviewReadAs": "Read as \"{text}\"",
+  "@scanReviewReadAs": {
+    "description": "Scan review: what the scanner read on the paper, under the matched item",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeDetailIngredientCount": "{count, plural, =1{1 ingredient} other{{count} ingredients}}",
+  "@recipeDetailIngredientCount": {
+    "description": "Screen reader label for the ingredient list on a recipe",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

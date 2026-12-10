@@ -1683,7 +1683,7 @@
   "@recipeDetailSharedLabel": {
     "description": "Chip label for shared recipe"
   },
-  "recipeDetailPrivateLabel": "Privé",
+  "recipeDetailPrivateLabel": "Alleen jij",
   "@recipeDetailPrivateLabel": {
     "description": "Chip label for private recipe"
   },
@@ -1800,7 +1800,7 @@
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
-  "cookModeDoneArrow": "Klaar →",
+  "cookModeDoneArrow": "Volgende stap",
   "@cookModeDoneArrow": {
     "description": "Button to advance to next step"
   },
@@ -3365,7 +3365,7 @@
       }
     }
   },
-  "shoppingTripItemsWorthDone": "{amount} aan artikelen gemarkeerd als gedaan",
+  "shoppingTripItemsWorthDone": "Boodschappen klaar, {amount} in de mand",
   "@shoppingTripItemsWorthDone": {
     "description": "Snackbar when items are checked off with prices",
     "placeholders": {
@@ -3378,7 +3378,7 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "KLAAR",
+  "shoppingTripStampDone": "Klaar",
   "@shoppingTripStampDone": {
     "description": "Stamp text when shopping complete"
   },
@@ -3640,7 +3640,7 @@
       }
     }
   },
-  "scanReviewStoreLabel": "Winkel:",
+  "scanReviewStoreLabel": "Winkel",
   "@scanReviewStoreLabel": {
     "description": "Store label prefix"
   },
@@ -3648,7 +3648,7 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
-  "scanReviewIgnored": "Genegeerd",
+  "scanReviewIgnored": "Weggelaten",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"
   },
@@ -3693,7 +3693,7 @@
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
   },
-  "scanReviewOCRSaw": "OCR zag: \"{text}\"",
+  "scanReviewOCRSaw": "Op het papiertje: \"{text}\"",
   "@scanReviewOCRSaw": {
     "description": "Original OCR text for reference",
     "placeholders": {
@@ -6750,7 +6750,7 @@
   "needsYouPaidYou": "{name} heeft je {amount} betaald",
   "needsYouPaidYouDetail": "Bevestig zodra het binnen is",
   "needsYouPaidYouConfirmed": "Bevestigd: {name} heeft je {amount} betaald",
-  "shoppingTripItemsDone": "{count, plural, =1{1 artikel klaar} other{{count} artikelen klaar}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Boodschappen klaar, 1 artikel} other{Boodschappen klaar, {count} artikelen}}",
   "scanReviewAddItems": "{count, plural, =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
   "scanReviewAddItemsToList": "{count, plural, =1{1 artikel aan een lijst toevoegen} other{{count} artikelen aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
@@ -6778,5 +6778,9 @@
   "notifPrefSectionWhat": "Waarover we je laten weten",
   "authLoginHeading": "Welkom terug",
   "authSignupHeading": "Maak je account aan",
-  "mealPlanChangeRecipe": "Recept wijzigen"
+  "mealPlanChangeRecipe": "Recept wijzigen",
+  "mealPlanChangeRecipe": "Recept wijzigen",
+  "scanReviewAddItemsTo": "{count, plural, =1{1 item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
+  "scanReviewReadAs": "Gelezen als \"{text}\"",
+  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}"
 }
