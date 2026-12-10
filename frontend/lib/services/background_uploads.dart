@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../utils/connection_trouble.dart';
 import '../widgets/attachment_image.dart';
 
 /// A photo that already belongs to something on screen (a pinwall note, an
@@ -32,9 +33,22 @@ class PendingPhoto {
 }
 
 /// Photo uploads that carry on after the sheet or composer that started them
-/// has closed. Each photo uploads, then attaches to its owner; a failure
-/// keeps it here, failed, until [retry] gets it through.
+/// has closed. Each photo uploads, then attaches to its owner. A bad
+/// connection (one bar, a dropped request) is tried again on its own after
+/// each of [retryDelays]; only after the last, or a failure that is not the
+/// connection's, is the photo marked failed for [retry] to get it through.
 class BackgroundUploads extends ChangeNotifier {
+  /// The waits before each automatic try of a photo that met a bad
+  /// connection. A try again can at worst store the same file twice; the
+  /// owner still gets one attachment, as attaching runs once.
+  static const retryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+    Duration(seconds: 60),
+  ];
+
   final List<PendingPhoto> _photos = [];
   bool _disposed = false;
 
@@ -70,20 +84,29 @@ class BackgroundUploads extends ChangeNotifier {
   }
 
   Future<void> _send(PendingPhoto photo) async {
-    try {
-      var attachmentId = photo.attachmentId;
-      if (attachmentId == null) {
-        attachmentId = await photo._upload();
-        photo.attachmentId = attachmentId;
-        // The owner shows the attachment next: paint it from the bytes this
-        // device just sent instead of downloading them back.
-        unawaited(
-            AttachmentImageCache.instance.remember(attachmentId, photo.bytes));
+    for (var attempt = 0;; attempt++) {
+      try {
+        var attachmentId = photo.attachmentId;
+        if (attachmentId == null) {
+          attachmentId = await photo._upload();
+          photo.attachmentId = attachmentId;
+          // The owner shows the attachment next: paint it from the bytes this
+          // device just sent instead of downloading them back.
+          unawaited(AttachmentImageCache.instance
+              .remember(attachmentId, photo.bytes));
+        }
+        await photo._attach(attachmentId);
+        _photos.remove(photo);
+        break;
+      } catch (error) {
+        if (_disposed) return;
+        if (!isConnectionTrouble(error) || attempt >= retryDelays.length) {
+          photo.failed = true;
+          break;
+        }
+        await Future<void>.delayed(retryDelays[attempt]);
+        if (_disposed || !_photos.contains(photo)) return;
       }
-      await photo._attach(attachmentId);
-      _photos.remove(photo);
-    } catch (_) {
-      photo.failed = true;
     }
     if (!_disposed) notifyListeners();
   }
