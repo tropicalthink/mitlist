@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/theme/colors.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 import 'package:mitlist/widgets/app_toast.dart';
 
 /// Pumps a screen with a button that fires [fire], then taps it.
@@ -39,18 +40,27 @@ Future<BuildContext> _fire(
   return captured;
 }
 
-/// The tone swatch is the only box painted in one of the tone colours.
-Color? _swatchColor(WidgetTester tester) {
-  final tones = <Color>{
-    MitlistColors.success700,
-    MitlistColors.error600,
-    MitlistColors.primary700,
-  };
-  for (final w in tester.widgetList<Container>(find.byType(Container))) {
-    final d = w.decoration;
-    if (d is BoxDecoration && tones.contains(d.color)) return d.color;
+final _tones = <Color>{
+  MitlistColors.success700,
+  MitlistColors.error600,
+  MitlistColors.primary700,
+};
+
+/// The tone is carried by the glyph itself: its colour.
+Color? _toneIconColor(WidgetTester tester) {
+  for (final w in tester.widgetList<AppIcon>(find.byType(AppIcon))) {
+    if (_tones.contains(w.color)) return w.color;
   }
   return null;
+}
+
+/// A box filled with a tone colour: what made the tick read as a checkbox.
+bool _hasFilledToneBox(WidgetTester tester) {
+  for (final w in tester.widgetList<Container>(find.byType(Container))) {
+    final d = w.decoration;
+    if (d is BoxDecoration && _tones.contains(d.color)) return true;
+  }
+  return false;
 }
 
 List<String> _hapticSpy(WidgetTester tester) {
@@ -74,13 +84,21 @@ void main() {
       (tester) async {
     // The whole point of the layer: Material gave both the same grey pill.
     await _fire(tester, (c) => AppToast.success(c, 'Settlement recorded'));
-    expect(_swatchColor(tester), MitlistColors.success700);
+    expect(_toneIconColor(tester), MitlistColors.success700);
 
     await _fire(tester, (c) => AppToast.error(c, 'Settlement failed'));
-    expect(_swatchColor(tester), MitlistColors.error600);
+    expect(_toneIconColor(tester), MitlistColors.error600);
 
     await _fire(tester, (c) => AppToast.info(c, 'Timer done'));
-    expect(_swatchColor(tester), MitlistColors.primary700);
+    expect(_toneIconColor(tester), MitlistColors.primary700);
+  });
+
+  testWidgets('a success reads as done, not as a ticked checkbox',
+      (tester) async {
+    await _fire(tester, (c) => AppToast.success(c, 'Trip finished'));
+    final icons = tester.widgetList<AppIcon>(find.byType(AppIcon));
+    expect(icons.map((i) => i.name), contains('checkCircle'));
+    expect(_hasFilledToneBox(tester), isFalse);
   });
 
   testWidgets('errors stay on screen longer than confirmations',

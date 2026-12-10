@@ -8352,6 +8352,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Créez votre compte';
+
+  @override
   String get mealPlanChangeRecipe => 'Changer de recette';
 
   @override

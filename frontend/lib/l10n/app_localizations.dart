@@ -13958,6 +13958,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create your account'**
   String get authSignupHeading;
+
   /// Meal plan row menu: swap the planned recipe
   ///
   /// In en, this message translates to:

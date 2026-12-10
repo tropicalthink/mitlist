@@ -8364,6 +8364,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Dein Konto anlegen';
+
+  @override
   String get mealPlanChangeRecipe => 'Rezept ändern';
 
   @override

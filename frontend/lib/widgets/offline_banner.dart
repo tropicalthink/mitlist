@@ -36,7 +36,14 @@ class OfflineBanner extends ConsumerWidget {
           return switch (initialSync) {
             InitialSyncStatus.syncing =>
               const _InitialSyncBanner(failed: false),
-            InitialSyncStatus.failed => const _InitialSyncBanner(failed: true),
+            // A screen that already shows its own load error (and Retry)
+            // says it once; a red bar above it would say it twice.
+            InitialSyncStatus.failed => ValueListenableBuilder<int>(
+                valueListenable: ScreenErrorShown._shown,
+                builder: (context, shown, _) => shown > 0
+                    ? const SizedBox.shrink()
+                    : const _InitialSyncBanner(failed: true),
+              ),
             _ => const SizedBox.shrink(),
           };
         }
@@ -46,6 +53,38 @@ class OfflineBanner extends ConsumerWidget {
       error: (_, __) => const SizedBox.shrink(),
     );
   }
+}
+
+/// Wrap a screen's full load-error state (message and Retry) in this. While
+/// one is on screen the bar's "Couldn't refresh" stays away, so the error
+/// is said once, where the Retry is.
+class ScreenErrorShown extends StatefulWidget {
+  const ScreenErrorShown({super.key, required this.child});
+
+  final Widget child;
+
+  static final ValueNotifier<int> _shown = ValueNotifier<int>(0);
+
+  @override
+  State<ScreenErrorShown> createState() => _ScreenErrorShownState();
+}
+
+class _ScreenErrorShownState extends State<ScreenErrorShown> {
+  @override
+  void initState() {
+    super.initState();
+    // Not during build: the bar listening to this would rebuild mid-frame.
+    scheduleMicrotask(() => ScreenErrorShown._shown.value++);
+  }
+
+  @override
+  void dispose() {
+    scheduleMicrotask(() => ScreenErrorShown._shown.value--);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Banner extends ConsumerWidget {

@@ -8330,6 +8330,8 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Maak je account aan';
+
+  @override
   String get mealPlanChangeRecipe => 'Recept wijzigen';
 
   @override

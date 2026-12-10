@@ -2,10 +2,44 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/providers/initial_sync_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/router.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+
+import '../support/fakes.dart' show FakeConnectivityService;
+
+class _FailedSync extends InitialSyncNotifier {
+  _FailedSync(super.ref) {
+    state = InitialSyncStatus.failed;
+  }
+}
+
+/// A failed cold-start refresh under [home].
+Widget _failedSyncHarness(Widget home) {
+  return ProviderScope(
+    overrides: [
+      outboxStateProvider.overrideWith((ref) =>
+          Stream.value(const OutboxState(status: OutboxStatus.online))),
+      connectivityServiceProvider
+          .overrideWithValue(FakeConnectivityService(initiallyOnline: true)),
+      initialSyncProvider.overrideWith((ref) => _FailedSync(ref)),
+    ],
+    child: MaterialApp(
+      navigatorKey: rootNavigatorKey,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => Column(
+        children: [
+          const OfflineBanner(),
+          Expanded(child: child!),
+        ],
+      ),
+      home: Scaffold(body: home),
+    ),
+  );
+}
 
 /// The banner is mounted above the Navigator, exactly as in `app.dart`, so a
 /// modal barrier never covers it and the guard in the banner itself is the
@@ -80,5 +114,30 @@ void main() {
     await tester.tap(find.byType(OfflineBanner), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Sync status'), findsOneWidget);
+  });
+
+  testWidgets('a failed refresh shows the red bar on a screen that has data',
+      (tester) async {
+    await tester.pumpWidget(_failedSyncHarness(const SizedBox.expand()));
+    await tester.pump();
+    expect(find.text("Couldn't refresh — tap to retry"), findsOneWidget);
+  });
+
+  testWidgets(
+      'a screen showing its own load error gets no second red bar over it',
+      (tester) async {
+    await tester.pumpWidget(_failedSyncHarness(
+      const ScreenErrorShown(child: Text('Lists did not load')),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Lists did not load'), findsOneWidget);
+    expect(find.text("Couldn't refresh — tap to retry"), findsNothing);
+
+    // Once the screen recovers the bar may speak again.
+    await tester.pumpWidget(_failedSyncHarness(const SizedBox.expand()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text("Couldn't refresh — tap to retry"), findsOneWidget);
   });
 }

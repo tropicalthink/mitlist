@@ -198,16 +198,21 @@ class _ToastBody extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Deep enough that the white glyph clears AA against every one of them
-  /// (5.5:1, 4.8:1, 5.2:1), in both themes, without swapping per mode.
-  Color get _toneColor => switch (tone) {
-        AppToastTone.success => MitlistColors.success700,
-        AppToastTone.error => MitlistColors.error600,
-        AppToastTone.info => MitlistColors.primary700,
+  /// The glyph's colour on the toast's own surface: the deep shades on the
+  /// light surface, the bright ones on the dark.
+  Color _toneColor(bool isDark) => switch (tone) {
+        AppToastTone.success =>
+          isDark ? MitlistColors.success400 : MitlistColors.success700,
+        AppToastTone.error =>
+          isDark ? MitlistColors.error400 : MitlistColors.error600,
+        AppToastTone.info =>
+          isDark ? MitlistColors.primary400 : MitlistColors.primary700,
       };
 
+  // A circled tick, not a bare tick in a filled square: that read as a
+  // ticked checkbox, as if the toast itself could be unticked.
   String get _iconName => switch (tone) {
-        AppToastTone.success => 'check',
+        AppToastTone.success => 'checkCircle',
         AppToastTone.error => 'exclamationTriangle',
         AppToastTone.info => 'informationCircle',
       };
@@ -236,7 +241,13 @@ class _ToastBody extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _ToneSwatch(color: _toneColor, iconName: _iconName, ink: ink),
+            ExcludeSemantics(
+              child: AppIcon(
+                name: _iconName,
+                size: MitlistSpacing.space6,
+                color: _toneColor(isDark),
+              ),
+            ),
             const SizedBox(width: MitlistSpacing.space3),
             Expanded(
               child: Column(
@@ -267,38 +278,6 @@ class _ToastBody extends StatelessWidget {
             ],
           ],
         ));
-  }
-}
-
-/// A bordered square, not a coloured stripe down the edge. The tone reads at a
-/// glance and the toast still belongs to the same drawing as the nav badge.
-class _ToneSwatch extends StatelessWidget {
-  const _ToneSwatch({
-    required this.color,
-    required this.iconName,
-    required this.ink,
-  });
-
-  final Color color;
-  final String iconName;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: MitlistSpacing.space6,
-      height: MitlistSpacing.space6,
-      decoration: BoxDecoration(
-        color: color,
-      ),
-      child: Center(
-        child: AppIcon(
-          name: iconName,
-          size: 14,
-          color: MitlistColors.textOnPrimary,
-        ),
-      ),
-    );
   }
 }
 

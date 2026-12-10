@@ -28,6 +28,7 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -810,25 +811,27 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppAlert(
-                        type: AppAlertType.error,
-                        message: l10n.hubLoadError,
-                      ),
-                      const SizedBox(height: MitlistSpacing.md),
-                      AppButton(
-                        text: l10n.commonRetry,
-                        onPressed: () {
-                          setState(() {
-                            _isLoading = true;
-                            _error = null;
-                          });
-                          _resolveAndLoad();
-                        },
-                      ),
-                    ],
+                  child: ScreenErrorShown(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AppAlert(
+                          type: AppAlertType.error,
+                          message: l10n.hubLoadError,
+                        ),
+                        const SizedBox(height: MitlistSpacing.md),
+                        AppButton(
+                          text: l10n.commonRetry,
+                          onPressed: () {
+                            setState(() {
+                              _isLoading = true;
+                              _error = null;
+                            });
+                            _resolveAndLoad();
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -840,19 +843,21 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(MitlistSpacing.md),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AppAlert(
-                                type: AppAlertType.error,
-                                message: l10n.hubLoadError,
-                              ),
-                              const SizedBox(height: MitlistSpacing.md),
-                              AppButton(
-                                text: l10n.commonRetry,
-                                onPressed: _loadData,
-                              ),
-                            ],
+                          child: ScreenErrorShown(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AppAlert(
+                                  type: AppAlertType.error,
+                                  message: l10n.hubLoadError,
+                                ),
+                                const SizedBox(height: MitlistSpacing.md),
+                                AppButton(
+                                  text: l10n.commonRetry,
+                                  onPressed: _loadData,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       )

@@ -8313,6 +8313,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Crea tu cuenta';
+
+  @override
   String get mealPlanChangeRecipe => 'Cambiar receta';
 
   @override

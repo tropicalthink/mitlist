@@ -8253,6 +8253,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Create your account';
+
+  @override
   String get mealPlanChangeRecipe => 'Change recipe';
 
   @override

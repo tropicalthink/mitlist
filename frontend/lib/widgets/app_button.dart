@@ -250,16 +250,25 @@ class _AppButtonState extends State<AppButton> {
     final foreground = quietDisabled
         ? colorScheme.onSurfaceVariant
         : _foregroundColor(colorScheme, MitlistTones.of(context));
+    // A solid grey block: an empty outline read like a text field, and a
+    // tint close to the page made the button look missing.
     final fill = quietDisabled
-        ? colorScheme.surfaceContainerHighest
+        ? Color.alphaBlend(
+            colorScheme.onSurface.withValues(alpha: 0.08),
+            colorScheme.surface,
+          )
         : _backgroundColor(colorScheme);
     // A pressed button lays a faint wash of its label colour over its fill.
     final background = _pressed
         ? Color.alphaBlend(foreground.withValues(alpha: 0.12), fill)
         : fill;
     final padding = _padding;
+    // Same border width as when it is on (in the fill's colour), so a button
+    // that turns on does not grow by two pixels and shove its row.
     final border = quietDisabled
-        ? Border.all(color: colorScheme.outlineVariant)
+        ? (widget.variant == AppButtonVariant.solid
+            ? Border.all(color: fill, width: 2)
+            : null)
         : _border(colorScheme);
 
     final disableAnimations = MediaQuery.of(context).disableAnimations;

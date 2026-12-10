@@ -19,6 +19,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -607,17 +608,19 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(MitlistSpacing.md),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppAlert(type: AppAlertType.error, message: _error!),
-                        const SizedBox(height: MitlistSpacing.md),
-                        AppButton(
-                          text: l10n.commonRetry,
-                          icon: const AppIcon(name: 'arrowPath'),
-                          onPressed: _loadLists,
-                        ),
-                      ],
+                    child: ScreenErrorShown(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppAlert(type: AppAlertType.error, message: _error!),
+                          const SizedBox(height: MitlistSpacing.md),
+                          AppButton(
+                            text: l10n.commonRetry,
+                            icon: const AppIcon(name: 'arrowPath'),
+                            onPressed: _loadLists,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
