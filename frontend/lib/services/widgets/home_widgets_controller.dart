@@ -45,6 +45,12 @@ class HomeWidgetsController {
 
   /// Set by [start] once it knows widgets may run for this session.
   bool _enabled = false;
+
+  /// False while native code reports no widget on the home screen: then only
+  /// [start] fetches a snapshot, and later changes wait until one is placed.
+  /// Read again on every resume, since widgets are placed from the launcher;
+  /// a placed widget fetches its own first snapshot.
+  bool _widgetsShown = true;
   final Future<bool> Function(String userId) _credentialIssuedFor;
 
   bool get isSupported => _bridge.isSupported;
@@ -67,6 +73,7 @@ class HomeWidgetsController {
     _enabled = true;
     await ensureCredential();
     await importOps();
+    await _readShown();
     if (_isSignedIn()) await _snapshots.refreshNow();
   }
 
@@ -75,25 +82,36 @@ class HomeWidgetsController {
   Future<void> onResumed() async {
     if (!_enabled || !_isSignedIn()) return;
     await ensureCredential();
-    if (_isSignedIn()) _snapshots.schedule();
+    await _readShown();
+    if (_widgetsShown && _isSignedIn()) _snapshots.schedule();
   }
 
   /// Leaving the app: write the freshest snapshot while the network is ours.
   void onPaused() {
-    if (!_enabled || !_isSignedIn()) return;
+    if (!_enabled || !_widgetsShown || !_isSignedIn()) return;
     unawaited(_snapshots.refreshNow());
   }
 
   /// Something the widgets show changed: a drained outbox, a live update, a
   /// household joined or left.
   void onDataChanged() {
-    if (_enabled && _isSignedIn()) _snapshots.schedule();
+    if (_enabled && _widgetsShown && _isSignedIn()) _snapshots.schedule();
   }
 
   Future<void> onHouseholdsChanged() async {
     if (!_enabled || !_isSignedIn()) return;
     await ensureCredential();
-    _snapshots.schedule();
+    if (_widgetsShown) _snapshots.schedule();
+  }
+
+  /// Native code that cannot tell (null) counts as a widget being shown.
+  Future<void> _readShown() async {
+    try {
+      final kinds = await _bridge.installedWidgets();
+      _widgetsShown = kinds == null || kinds.isNotEmpty;
+    } catch (_) {
+      _widgetsShown = true;
+    }
   }
 
   /// Moves the native queue into the outbox, but only for the person the

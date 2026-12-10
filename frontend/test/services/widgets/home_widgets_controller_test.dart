@@ -66,13 +66,16 @@ void main() {
 
   tearDown(() => db.close());
 
-  HomeWidgetsController controller() {
+  HomeWidgetsController controller({
+    Duration debounce = const Duration(seconds: 2),
+  }) {
     final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test/api/v1'))
       ..httpClientAdapter = adapter;
     return HomeWidgetsController(
       bridge: bridge,
       provisioner: WidgetCredentialProvisioner(dio: dio, bridge: bridge),
-      snapshots: WidgetSnapshotSync(dio: dio, bridge: bridge),
+      snapshots:
+          WidgetSnapshotSync(dio: dio, bridge: bridge, debounce: debounce),
       ops: WidgetOpsRepository(
         db: db,
         bridge: bridge,
@@ -127,6 +130,65 @@ void main() {
     controller().onPaused();
     expect(adapter.paths, isEmpty);
     expect(bridge.queue, hasLength(1));
+  });
+
+  group('snapshot fetches after start', () {
+    int snapshotGets() =>
+        adapter.paths.where((p) => p == 'GET /widget/snapshot').length;
+
+    Future<void> everyTrigger(HomeWidgetsController widgets) async {
+      widgets.onDataChanged();
+      widgets.onPaused();
+      await widgets.onResumed();
+      await widgets.onHouseholdsChanged();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+
+    test('with no widget on the home screen, only start fetches a snapshot',
+        () async {
+      bridge.installed = const [];
+      final widgets = controller(debounce: const Duration(milliseconds: 10));
+      await widgets.start();
+      expect(snapshotGets(), 1);
+
+      await everyTrigger(widgets);
+
+      expect(snapshotGets(), 1);
+    });
+
+    test('a widget on the home screen keeps it current', () async {
+      bridge.installed = const ['chores'];
+      final widgets = controller(debounce: const Duration(milliseconds: 10));
+      await widgets.start();
+
+      await everyTrigger(widgets);
+
+      expect(snapshotGets(), greaterThan(1));
+    });
+
+    test('when native code cannot tell, changes still fetch', () async {
+      bridge.installed = null;
+      final widgets = controller(debounce: const Duration(milliseconds: 10));
+      await widgets.start();
+
+      widgets.onDataChanged();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(snapshotGets(), 2);
+    });
+
+    test('a widget placed while the app was away counts from the resume',
+        () async {
+      bridge.installed = const [];
+      final widgets = controller(debounce: const Duration(milliseconds: 10));
+      await widgets.start();
+
+      bridge.installed = const ['quick_add'];
+      await widgets.onResumed();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(snapshotGets(), 2);
+    });
   });
 
   test('a session that is not remembered gets no widgets at all', () async {
