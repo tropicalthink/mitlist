@@ -16,6 +16,10 @@ import '../services/home_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 
+/// The notes GET /home carries at most: the server's newest 50
+/// (HomeService). Fewer means Home has the whole board.
+const homePinwallLimit = 50;
+
 class HubRepository {
   final AppDatabase _db;
   final GroupService _groups;
@@ -138,13 +142,21 @@ class HubRepository {
         hadError: snapshot.activityError,
       );
       if (!snapshot.pinwallError) {
+        // Home carries only the newest notes; the board's older ones stay.
+        final cached = await _db.getPinwallPostsOnce(groupId);
+        final merged = PinwallRepository.mergeNewestPosts(
+          [
+            if (cached != null)
+              for (final e in jsonDecode(cached.postsJson) as List)
+                (e as Map).cast<String, dynamic>(),
+          ],
+          [for (final post in snapshot.pinwallPosts) post.toJson()],
+          complete: snapshot.pinwallPosts.length < homePinwallLimit,
+        );
         await _db.upsertPinwallPosts(
           groupId: groupId,
-          postsJson: jsonEncode(await PinwallRepository.withPendingWrites(
-            _db,
-            groupId,
-            [for (final post in snapshot.pinwallPosts) post.toJson()],
-          )),
+          postsJson: jsonEncode(
+              await PinwallRepository.withPendingWrites(_db, groupId, merged)),
         );
       }
       if (!snapshot.todayMealError) {

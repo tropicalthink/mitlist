@@ -111,19 +111,21 @@ class PinwallRepository {
     return _decode(row.postsJson);
   }
 
-  /// Replaces the cached post list for [groupId] with the server's.
-  ///
-  /// [limit] matches the server's own default. It must not be lowered per
-  /// caller: the cache is a single shared blob, so a smaller refresh doesn't
-  /// just fetch less — it overwrites the cache and drops every note past the
-  /// limit for the board too.
-  Future<void> refreshPosts(String groupId,
-      {int limit = 50, int offset = 0}) async {
+  /// Notes asked for per request: the most the server sends in one page.
+  static const pageSize = 500;
+
+  /// The most pages one refresh reads, so a runaway board cannot loop.
+  static const maxPages = 40;
+
+  /// Replaces the cached post list for [groupId] with the server's whole
+  /// board, read page by page: the cache is one shared blob, so a refresh
+  /// that read only the newest notes would drop every older one from it.
+  Future<void> refreshPosts(String groupId) async {
     // Live only (the service also marks the request): a stale offline body
     // would roll the board back. Offline the refresh fails and the cache
     // stands.
-    final posts = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listPosts(groupId, limit: limit, offset: offset));
+    final posts =
+        await ResponseCacheInterceptor.liveOnly(() => _listWholeBoard(groupId));
     final entries = await withPendingWrites(
       _db,
       groupId,
@@ -133,6 +135,55 @@ class PinwallRepository {
       groupId: groupId,
       postsJson: jsonEncode(entries),
     );
+  }
+
+  /// Every note of [groupId], newest first. A page shorter than [pageSize]
+  /// is the last; a page with nothing new (a server that ignores offset)
+  /// ends the read too. A note that moved between pages is kept once.
+  Future<List<PinwallPost>> _listWholeBoard(String groupId) async {
+    final seen = <String>{};
+    final posts = <PinwallPost>[];
+    for (var page = 0; page < maxPages; page++) {
+      final batch = await _remote.listPosts(groupId,
+          limit: pageSize, offset: page * pageSize);
+      var added = 0;
+      for (final post in batch) {
+        if (seen.add(post.id)) {
+          posts.add(post);
+          added++;
+        }
+      }
+      if (batch.length < pageSize || added == 0) break;
+    }
+    return posts;
+  }
+
+  /// Lays a server's newest notes ([newest], newest first, as Home's
+  /// aggregate sends them) over the cached board without dropping the older
+  /// notes the aggregate leaves out. [complete] says [newest] is the whole
+  /// board (fewer notes than the aggregate's limit), so the cache becomes
+  /// exactly it. Otherwise a cached note older than every note in [newest]
+  /// stays; a newer one missing from it was deleted.
+  static List<Map<String, dynamic>> mergeNewestPosts(
+    List<Map<String, dynamic>> cached,
+    List<Map<String, dynamic>> newest, {
+    required bool complete,
+  }) {
+    if (complete || newest.isEmpty) return newest;
+    DateTime? createdAt(Map<String, dynamic> e) =>
+        DateTime.tryParse(e['created_at'] as String? ?? '');
+    final oldest = newest
+        .map(createdAt)
+        .whereType<DateTime>()
+        .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    if (oldest == null) return newest;
+    final ids = {for (final e in newest) e['id']};
+    return [
+      ...newest,
+      for (final e in cached)
+        if (!ids.contains(e['id']) && (createdAt(e)?.isBefore(oldest) ?? false))
+          e,
+    ];
   }
 
   /// Every op type this repository queues, in no particular order.

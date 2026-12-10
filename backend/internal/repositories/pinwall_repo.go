@@ -62,7 +62,7 @@ func (r *PinwallRepository) CreatePost(ctx context.Context, p *models.PinwallPos
 func (r *PinwallRepository) ListPostsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
 	q := pinwallPostSelect + `
 		WHERE p.group_id = $1
-		ORDER BY p.created_at DESC
+		ORDER BY p.created_at DESC, p.id DESC
 		LIMIT $2 OFFSET $3
 	`
 	rows, err := r.db.Query(ctx, q, groupID, limit, offset)
