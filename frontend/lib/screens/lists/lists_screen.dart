@@ -1169,7 +1169,6 @@ class _ListCard extends ConsumerWidget {
       );
     } catch (_) {
       if (context.mounted) {
-        unawaited(Haptics.failure());
         AppToast.error(context, l10n.listCouldNotRename);
       }
     }
@@ -1201,7 +1200,6 @@ class _ListCard extends ConsumerWidget {
       await repo.deleteListOfflineFirst(list.id);
     } catch (_) {
       if (context.mounted) {
-        unawaited(Haptics.failure());
         AppToast.error(context, l10n.listCouldNotDelete);
       }
     }

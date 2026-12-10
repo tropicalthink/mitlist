@@ -385,7 +385,7 @@
     "choreLedgerYesterday": "ayer",
     "choreBackOnDate": "vuelve el {date}",
     "choreUpForGrabs": "Sin asignar",
-    "choreDoneBackSnackbar": "{choreTitle} hecho — vuelve el {date}",
+    "choreDoneBackSnackbar": "{choreTitle} hecho, vuelve el {date}",
     "choreWhoEveryone": "Todos",
     "choreWhoNoOne": "Nadie",
     "choreWhoAlways": "Siempre {name}",
@@ -479,7 +479,7 @@
   "choreSomeonesTurn": "Turno de {name}",
   "choreRefreshFailed": "No se pudo actualizar. Mostrando tareas guardadas.",
   "choreDoneLast30Days": "{count} hechas, últimos 30 días",
-  "choreYoureClear": "Estás al día",
+  "choreYoureClear": "Nada pendiente ahora",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
   },
@@ -646,7 +646,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "Llevas {my} de {total} tareas pendientes",
+  "choreCarryingShare": "{my} de {total} tareas abiertas son tuyas",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -850,7 +850,7 @@
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
-  "choreCreationNotesHint": "Notas (opcional) — pasos, recordatorios, lo que sea útil",
+  "choreCreationNotesHint": "Notas (opcional): pasos, recordatorios, lo que sea útil",
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
@@ -1032,7 +1032,7 @@
   "@choreDetailMoveToTomorrow": {
     "description": "Button to reschedule for tomorrow"
   },
-  "choreDetailUndoLast": "Deshacer última ejecución",
+  "choreDetailUndoLast": "Deshacer el último turno",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
   },
@@ -2015,7 +2015,7 @@
   "@expenseSuggestedPaymentsTitle": {
     "description": "Section title for suggested settlements"
   },
-  "expenseSuggestedPaymentsDesc": "Calculado a partir de cada gasto, reparto y liquidación registrada en este hogar.",
+  "expenseSuggestedPaymentsDesc": "Los mínimos pagos que saldan todo. Registra uno cuando esté pagado.",
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
@@ -2104,7 +2104,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Añade un gasto recurrente para hacer seguimiento de pagos regulares",
+  "recurringNoRecurringDesc": "Alquiler, suscripciones, internet: añádelos una vez y aparecen en la cronología cuando toca.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -2764,7 +2764,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings} pers. ",
+  "calendarServingsPpl": "{servings, plural, =1{1 porción} other{{servings} porciones}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -3976,7 +3976,7 @@
   "@pinwallCloseBoard": {
     "description": "Button/semantics to close pinwall"
   },
-  "pinwallEmptyBoard": "El muro está vacío.\nFija una nota desde el inicio para empezar.",
+  "pinwallEmptyBoard": "Aún no hay nada fijado.\nDeja una nota para la casa: la clave del WiFi, un recordatorio, un gracias.",
   "@pinwallEmptyBoard": {
     "description": "Empty state for pinwall board"
   },
@@ -6788,5 +6788,17 @@
   "mealPlanChangeRecipe": "Cambiar receta",
   "scanReviewAddItemsTo": "{count, plural, =1{Añadir 1 artículo a {list}} other{Añadir {count} artículos a {list}}}",
   "scanReviewReadAs": "Leído como «{text}»",
-  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediente} other{{count} ingredientes}}"
+  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediente} other{{count} ingredientes}}",
+  "expenseRowYouPaid": "Pagaste tú",
+  "expenseSettlementPaidYou": "{name} te pagó",
+  "expenseSettlementYouPaid": "Le pagaste a {name}",
+  "expenseSuggestYouPay": "Le pagas a {name}",
+  "expenseSuggestPaysYou": "{name} te paga",
+  "expenseSuggestPays": "{payer} le paga a {payee}",
+  "expenseRecordShort": "Registrar",
+  "recurringPaused": "En pausa",
+  "loadErrorExpenses": "No se pudieron cargar los gastos",
+  "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
+  "loadErrorChores": "No se pudieron cargar las tareas",
+  "loadErrorCalendar": "No se pudo cargar el calendario"
 }

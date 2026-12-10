@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/spacing.dart';
-import '../theme/typography.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_button_pair.dart';
 import '../widgets/app_dialog.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/app_icon.dart';
 
 class SettlementConfirmationDialog extends StatefulWidget {
   const SettlementConfirmationDialog({
@@ -68,11 +67,11 @@ class _SettlementConfirmationDialogState
     if (payer == payee) {
       description = l10n.settlementAlreadySettled(payer);
     } else if (widget.payerIsMe) {
-      description = l10n.settlementYouWillPay(payee, amount);
+      description = l10n.expenseSuggestYouPay(payee);
     } else if (widget.payeeIsMe) {
-      description = l10n.settlementWillPayYou(payer, amount);
+      description = l10n.expenseSuggestPaysYou(payer);
     } else {
-      description = l10n.settlementPays(payer, payee, amount);
+      description = l10n.expenseSuggestPays(payer, payee);
     }
 
     return Column(
@@ -86,93 +85,47 @@ class _SettlementConfirmationDialogState
           style: Theme.of(context).textTheme.displayMedium,
         ),
         Padding(
-          padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+          padding: const EdgeInsets.only(top: MitlistSpacing.xs),
           child: Text(
             description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        const SizedBox(height: MitlistSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: _PartyBlock(label: l10n.sheetSettlementFrom, name: payer),
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-            AppIcon(
-              name: 'arrowRight',
-              size: MitlistSpacing.space5,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: _PartyBlock(label: l10n.sheetSettlementTo, name: payee),
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+          child: Text(
+            l10n.expenseRecordHelper,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
         ),
         const SizedBox(height: MitlistSpacing.lg),
-        Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.lg,
-                text: l10n.commonCancel,
-                onPressed: _isConfirming
-                    ? null
-                    : () => Navigator.of(context).pop(false),
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: AppButton(
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.success,
-                size: AppButtonSize.lg,
-                text: _isConfirming
-                    ? l10n.settlementConfirming
-                    : l10n.commonConfirm,
-                isLoading: _isConfirming,
-                onPressed: _isConfirming || payer == payee
-                    ? null
-                    : () {
-                        setState(() => _isConfirming = true);
-                        Navigator.of(context).pop(true);
-                      },
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _PartyBlock extends StatelessWidget {
-  const _PartyBlock({required this.label, required this.name});
-
-  final String label;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: MitlistTypography.labelXSmall(
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleMedium,
+        AppButtonPair(
+          secondary: AppButton(
+            variant: AppButtonVariant.outline,
+            color: AppButtonColor.neutral,
+            size: AppButtonSize.lg,
+            text: l10n.commonCancel,
+            onPressed:
+                _isConfirming ? null : () => Navigator.of(context).pop(false),
+          ),
+          primary: AppButton(
+            variant: AppButtonVariant.solid,
+            color: AppButtonColor.success,
+            size: AppButtonSize.lg,
+            text:
+                _isConfirming ? l10n.settlementConfirming : l10n.commonConfirm,
+            isLoading: _isConfirming,
+            onPressed: _isConfirming || payer == payee
+                ? null
+                : () {
+                    setState(() => _isConfirming = true);
+                    Navigator.of(context).pop(true);
+                  },
+          ),
         ),
       ],
     );

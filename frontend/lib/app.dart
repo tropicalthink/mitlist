@@ -32,6 +32,7 @@ import 'providers/external_calendar_provider.dart'
 import 'providers/home_widgets_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
 
 import 'widgets/app_toast.dart';
@@ -463,11 +464,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           content = MediaQuery(data: data, child: content);
         }
 
-        return Column(
-          children: [
-            const OfflineBanner(),
-            Expanded(child: content),
-          ],
+        return IntlLocaleScope(
+          child: Column(
+            children: [
+              const OfflineBanner(),
+              Expanded(child: content),
+            ],
+          ),
         );
       },
     );

@@ -10,6 +10,7 @@ import '../providers/chore_provider.dart';
 import '../providers/group_provider.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/scan/grocery_suggestion_service.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/haptics.dart';
@@ -440,7 +441,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
       AppToast.success(context, _l10n.choreEditSaved);
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -704,7 +704,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           ],
           const SizedBox(height: MitlistSpacing.xs),
           Padding(
-            padding: const EdgeInsets.only(left: MitlistSpacing.space14),
+            padding: EdgeInsets.only(left: _chipColumnInset(context)),
             child: Text(
               _whoHint,
               style: textTheme.bodySmall?.copyWith(
@@ -724,8 +724,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           onTap: () => setState(() => _showRecurrence = !_showRecurrence),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: MitlistAnimations.fast,
+          curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: recurrenceOpen
               ? Padding(
@@ -779,8 +779,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                       if (_recurrence != _Recurrence.none) ...[
                         const SizedBox(height: MitlistSpacing.xs),
                         Padding(
-                          padding: const EdgeInsets.only(
-                              left: MitlistSpacing.space14),
+                          padding: EdgeInsets.only(
+                            left: _chipColumnInset(context),
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -814,42 +815,35 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                               ),
                               if (_recurrence == _Recurrence.weekly) ...[
                                 const SizedBox(height: MitlistSpacing.sm),
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      for (final day in [
-                                        ('monday', l10n.choreDayMon),
-                                        ('tuesday', l10n.choreDayTue),
-                                        ('wednesday', l10n.choreDayWed),
-                                        ('thursday', l10n.choreDayThu),
-                                        ('friday', l10n.choreDayFri),
-                                        ('saturday', l10n.choreDaySat),
-                                        ('sunday', l10n.choreDaySun),
-                                      ])
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                              right: MitlistSpacing.xs),
-                                          child: AppChip(
-                                            label: day.$2,
-                                            selected:
-                                                _weekdays.contains(day.$1),
-                                            onSelected: (_) {
-                                              setState(() {
-                                                if (_weekdays
-                                                        .contains(day.$1) &&
-                                                    _weekdays.length > 1) {
-                                                  _weekdays.remove(day.$1);
-                                                } else {
-                                                  _weekdays.add(day.$1);
-                                                }
-                                              });
-                                              _markDirty();
-                                            },
-                                          ),
-                                        ),
-                                    ],
-                                  ),
+                                Wrap(
+                                  spacing: MitlistSpacing.xs,
+                                  runSpacing: MitlistSpacing.xs,
+                                  children: [
+                                    for (final day in [
+                                      ('monday', l10n.choreDayMon),
+                                      ('tuesday', l10n.choreDayTue),
+                                      ('wednesday', l10n.choreDayWed),
+                                      ('thursday', l10n.choreDayThu),
+                                      ('friday', l10n.choreDayFri),
+                                      ('saturday', l10n.choreDaySat),
+                                      ('sunday', l10n.choreDaySun),
+                                    ])
+                                      AppChip(
+                                        label: day.$2,
+                                        selected: _weekdays.contains(day.$1),
+                                        onSelected: (_) {
+                                          setState(() {
+                                            if (_weekdays.contains(day.$1) &&
+                                                _weekdays.length > 1) {
+                                              _weekdays.remove(day.$1);
+                                            } else {
+                                              _weekdays.add(day.$1);
+                                            }
+                                          });
+                                          _markDirty();
+                                        },
+                                      ),
+                                  ],
                                 ),
                               ],
                             ],
@@ -888,8 +882,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                 const SizedBox(width: MitlistSpacing.xs),
                 AnimatedRotation(
                   turns: _showAdvanced ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
+                  duration: MitlistAnimations.fast,
+                  curve: MitlistAnimations.easeMove,
                   child: Icon(
                     Icons.expand_more,
                     size: 18,
@@ -901,8 +895,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: MitlistAnimations.fast,
+          curve: MitlistAnimations.easeMove,
           child: _showAdvanced
               ? Padding(
                   padding: const EdgeInsets.only(top: MitlistSpacing.sm),
@@ -918,8 +912,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                         onTap: () => setState(() => _showZone = !_showZone),
                       ),
                       AnimatedSize(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeInOut,
+                        duration: MitlistAnimations.fast,
+                        curve: MitlistAnimations.easeMove,
                         alignment: Alignment.topCenter,
                         child: _showZone
                             ? Padding(
@@ -959,8 +953,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                     ),
                                     if (groupZones.isNotEmpty)
                                       Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: MitlistSpacing.space14,
+                                        padding: EdgeInsets.only(
+                                          left: _chipColumnInset(context),
                                           top: MitlistSpacing.space1,
                                         ),
                                         child: Text(
@@ -1031,9 +1025,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                 controller: _supplyController,
                                 focusNode: _supplyFocusNode,
                                 groupId: _groupId!,
+                                // The heading above already says Supplies.
                                 suggestionContext:
                                     GrocerySuggestionContext.choreSupply,
-                                label: l10n.choreDetailSupplies,
                                 onSubmitted: _addSupply,
                                 submitOnSelect: true,
                               ),
@@ -1133,8 +1127,8 @@ class _SummaryLine extends StatelessWidget {
               const SizedBox(width: MitlistSpacing.sm),
               AnimatedRotation(
                 turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
+                duration: MitlistAnimations.fast,
+                curve: MitlistAnimations.easeMove,
                 child: Icon(
                   Icons.expand_more,
                   size: 18,
@@ -1160,37 +1154,48 @@ class _ChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final labelText = Text(
+      label,
+      style: Theme.of(context)
+          .textTheme
+          .labelSmall
+          ?.copyWith(color: colorScheme.onSurfaceVariant),
+    );
+    // Chips wrap instead of scrolling off the edge, so every option shows.
+    final chips = Wrap(
+      spacing: MitlistSpacing.xs,
+      runSpacing: MitlistSpacing.xs,
+      children: children,
+    );
+    // Large text: the label takes its own line rather than breaking a word
+    // inside the 56dp column.
+    if (_chipColumnInset(context) == 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          labelText,
+          const SizedBox(height: MitlistSpacing.xs),
+          chips,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
-          width:
-              MitlistSpacing.space14, // 56px — keeps chips aligned across rows
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final child in children)
-                  Padding(
-                    padding: const EdgeInsets.only(right: MitlistSpacing.xs),
-                    child: child,
-                  ),
-              ],
-            ),
-          ),
-        ),
+        // 56dp keeps the chips aligned across rows.
+        SizedBox(width: MitlistSpacing.space14, child: labelText),
+        Expanded(child: chips),
       ],
     );
   }
 }
+
+/// Where the chips of a labelled row start: past the 56dp label column, or
+/// at the edge once large text stacks the label above them.
+double _chipColumnInset(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) > 1.3
+        ? 0
+        : MitlistSpacing.space14;
 
 class _OptionToggle extends StatelessWidget {
   final bool value;

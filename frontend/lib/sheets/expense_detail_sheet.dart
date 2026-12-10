@@ -310,17 +310,22 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
       children: [
         Text(
           widget.description,
-          style: textTheme.headlineSmall,
+          style: textTheme.titleLarge,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: MitlistSpacing.sm),
+        const SizedBox(height: MitlistSpacing.xs),
+        // The amount is what the sheet is about: the largest thing on it.
         Text(
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: MitlistTypography.money(
-              color: Theme.of(context).colorScheme.onSurface),
+            color: Theme.of(context).colorScheme.onSurface,
+          ).copyWith(
+            fontSize: textTheme.headlineMedium?.fontSize,
+            height: textTheme.headlineMedium?.height,
+          ),
         ),
         if (widget.convertedLabel != null) ...[
           const SizedBox(height: MitlistSpacing.xs),

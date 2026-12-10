@@ -121,7 +121,7 @@ void main() {
     final finance = _FakeRecurringFinanceService(groupId, userId);
     await pumpScreen(tester, finance);
 
-    await tester.tap(find.text('Add expense'));
+    await tester.tap(find.text('Add recurring'));
     await tester.pumpAndSettle();
 
     // The shared editor opened locked to a schedule.
@@ -167,7 +167,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.text('Add expense'));
+    await tester.tap(find.text('Add recurring'));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextField);

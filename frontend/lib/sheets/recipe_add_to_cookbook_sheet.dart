@@ -12,7 +12,6 @@ import '../services/group_id_validator.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
-import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -108,7 +107,6 @@ class _RecipeAddToCookbookSheetState
       final repo = await ref.read(recipeRepositoryProvider.future);
       await repo.addRecipeToCollectionOfflineFirst(c.id, widget.recipeId);
       if (!mounted) return;
-      unawaited(Haptics.success());
       Navigator.of(context).pop();
       AppToast.success(context, l10n.recipeAddedToCookbook(c.name));
     } catch (_) {
@@ -134,7 +132,6 @@ class _RecipeAddToCookbookSheetState
       );
       await repo.addRecipeToCollectionOfflineFirst(created.id, widget.recipeId);
       if (!mounted) return;
-      unawaited(Haptics.success());
       Navigator.of(context).pop();
       AppToast.success(context, l10n.recipeAddedToCookbook(created.name));
     } catch (_) {

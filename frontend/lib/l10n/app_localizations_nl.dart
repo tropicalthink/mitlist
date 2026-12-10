@@ -1955,7 +1955,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseSuggestedPaymentsDesc =>
-      'Berekend op basis van elke uitgave, splitsing en vastgelegde vereffening in dit huishouden.';
+      'Zo min mogelijk betalingen om alles te vereffenen. Leg er een vast zodra hij betaald is.';
 
   @override
   String get expenseAllSettled => 'Alles vereffend!';
@@ -2024,7 +2024,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recurringNoRecurringDesc =>
-      'Voeg een terugkerende uitgave toe om regelmatige betalingen bij te houden';
+      'Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze verschuldigd zijn.';
 
   @override
   String get recurringAddExpense => 'Uitgave toevoegen';
@@ -2547,7 +2547,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calendarServingsPpl(num servings) {
-    return '$servings pers. ';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: '$servings porties',
+      one: '1 portie',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8360,4 +8366,49 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+  String get expenseRowYouPaid => 'Jij betaalde';
+
+  @override
+  String expenseSettlementPaidYou(String name) {
+    return '$name heeft je betaald';
+  }
+
+  @override
+  String expenseSettlementYouPaid(String name) {
+    return 'Jij hebt $name betaald';
+  }
+
+  @override
+  String expenseSuggestYouPay(String name) {
+    return 'Jij betaalt $name';
+  }
+
+  @override
+  String expenseSuggestPaysYou(String name) {
+    return '$name betaalt jou';
+  }
+
+  @override
+  String expenseSuggestPays(String payer, String payee) {
+    return '$payer betaalt $payee';
+  }
+
+  @override
+  String get expenseRecordShort => 'Vastleggen';
+
+  @override
+  String get recurringPaused => 'Gepauzeerd';
+
+  @override
+  String get loadErrorExpenses => 'Uitgaven konden niet worden geladen';
+
+  @override
+  String get loadErrorRecurring =>
+      'Terugkerende uitgaven konden niet worden geladen';
+
+  @override
+  String get loadErrorChores => 'Taken konden niet worden geladen';
+
+  @override
+  String get loadErrorCalendar => 'De agenda kon niet worden geladen';
 }

@@ -7,7 +7,6 @@ import '../models/recipe_models.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/recipe_provider.dart';
 import '../theme/spacing.dart';
-import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../utils/friendly_error.dart';
@@ -93,7 +92,6 @@ class _RecipeCreationSheetState extends ConsumerState<RecipeCreationSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       AppToast.success(context, l10n.recipeCreationCreated);
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);

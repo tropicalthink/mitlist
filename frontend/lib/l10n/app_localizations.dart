@@ -3360,7 +3360,7 @@ abstract class AppLocalizations {
   /// Description of how suggestions are computed
   ///
   /// In en, this message translates to:
-  /// **'Calculated from every expense, split, and recorded settlement in this household.'**
+  /// **'The fewest payments that settle every balance. Record one once it is paid.'**
   String get expenseSuggestedPaymentsDesc;
 
   /// Empty state when no settlements needed
@@ -3486,7 +3486,7 @@ abstract class AppLocalizations {
   /// Description for no recurring expenses
   ///
   /// In en, this message translates to:
-  /// **'Add a recurring expense to track regular payments'**
+  /// **'Rent, subscriptions, the internet bill: add each once and it lands on the timeline when it is due.'**
   String get recurringNoRecurringDesc;
 
   /// CTA to add first recurring expense
@@ -4422,7 +4422,7 @@ abstract class AppLocalizations {
   /// Meal servings in calendar
   ///
   /// In en, this message translates to:
-  /// **'{servings} ppl '**
+  /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
   String calendarServingsPpl(num servings);
 
   /// No-household description for calendar
@@ -13982,6 +13982,77 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 ingredient} other{{count} ingredients}}'**
   String recipeDetailIngredientCount(int count);
+  /// Polish round 2 (expenseRowYouPaid)
+  ///
+  /// In en, this message translates to:
+  /// **'You paid'**
+  String get expenseRowYouPaid;
+
+  /// Polish round 2 (expenseSettlementPaidYou)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you'**
+  String expenseSettlementPaidYou(String name);
+
+  /// Polish round 2 (expenseSettlementYouPaid)
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {name}'**
+  String expenseSettlementYouPaid(String name);
+
+  /// Polish round 2 (expenseSuggestYouPay)
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {name}'**
+  String expenseSuggestYouPay(String name);
+
+  /// Polish round 2 (expenseSuggestPaysYou)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays you'**
+  String expenseSuggestPaysYou(String name);
+
+  /// Polish round 2 (expenseSuggestPays)
+  ///
+  /// In en, this message translates to:
+  /// **'{payer} pays {payee}'**
+  String expenseSuggestPays(String payer, String payee);
+
+  /// Polish round 2 (expenseRecordShort)
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get expenseRecordShort;
+
+  /// Polish round 2 (recurringPaused)
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get recurringPaused;
+
+  /// Polish round 2 (loadErrorExpenses)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load expenses'**
+  String get loadErrorExpenses;
+
+  /// Polish round 2 (loadErrorRecurring)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load recurring expenses'**
+  String get loadErrorRecurring;
+
+  /// Polish round 2 (loadErrorChores)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load chores'**
+  String get loadErrorChores;
+
+  /// Polish round 2 (loadErrorCalendar)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the calendar'**
+  String get loadErrorCalendar;
 }
 
 class _AppLocalizationsDelegate

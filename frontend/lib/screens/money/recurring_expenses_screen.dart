@@ -21,6 +21,7 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 
@@ -207,15 +208,17 @@ class _RecurringExpensesScreenState
     return Scaffold(
       appBar: MitlistAppBar(title: Text(l10n.recurringAppBarTitle)),
       body: _buildBody(),
-      floatingActionButton: !_hasHousehold || _isLoading
-          ? null
-          : AppButton(
-              size: AppButtonSize.lg,
-              onPressed: () => _openSheet(),
-              text: l10n.recurringAddRecurring,
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.recurringAddRecurringTooltip,
-            ),
+      // The empty state carries its own add button; one is enough.
+      floatingActionButton:
+          !_hasHousehold || _isLoading || _error != null || _items.isEmpty
+              ? null
+              : AppButton(
+                  size: AppButtonSize.lg,
+                  onPressed: () => _openSheet(),
+                  text: l10n.recurringAddRecurring,
+                  icon: const AppIcon(name: 'plus'),
+                  tooltip: l10n.recurringAddRecurringTooltip,
+                ),
     );
   }
 
@@ -256,20 +259,10 @@ class _RecurringExpensesScreenState
     }
     if (_error != null) {
       return _wrapForRefresh(
-        Center(
-          child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/404.lottie',
-            icon: const AppIcon(name: 'alertCircleOutline'),
-            title: l10n.commonSomethingWentWrong,
-            description: _error,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
-          ),
+        LoadErrorState(
+          title: l10n.loadErrorRecurring,
+          message: _error,
+          onRetry: _load,
         ),
       );
     }
@@ -295,9 +288,8 @@ class _RecurringExpensesScreenState
             description: l10n.recurringNoRecurringDesc,
             actions: [
               AppButton(
-                text: l10n.recurringAddExpense,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
+                text: l10n.recurringAddRecurring,
+                icon: const AppIcon(name: 'plus'),
                 onPressed: () => _openSheet(),
               ),
             ],
@@ -305,7 +297,8 @@ class _RecurringExpensesScreenState
         ),
       );
     }
-    return ListView.builder(
+    final divider = Theme.of(context).colorScheme.outlineVariant;
+    return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         MitlistSpacing.md,
@@ -313,19 +306,28 @@ class _RecurringExpensesScreenState
         MitlistSpacing.md,
         MitlistSpacing.fabClearance,
       ),
-      itemCount: _items.length,
-      itemBuilder: (context, index) {
-        final item = _items[index];
-        return _RecurringCard(
-          item: item,
-          payerName: _userLabels[item.payerId] ?? item.payerId,
-          formatFrequency: _formatFrequency,
-          onEdit: () => _openSheet(existing: item),
-          onToggle: () => _toggleActive(item),
-          onDelete: () => _deleteItem(item.id),
-          isSubmitting: _submittingId == item.id,
-        );
-      },
+      children: [
+        AppCard(
+          variant: AppCardVariant.outlined,
+          padding: AppCardPadding.none,
+          child: Column(
+            children: [
+              for (var i = 0; i < _items.length; i++) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: divider),
+                _RecurringRow(
+                  item: _items[i],
+                  payerName: _userLabels[_items[i].payerId] ?? '',
+                  formatFrequency: _formatFrequency,
+                  onEdit: () => _openSheet(existing: _items[i]),
+                  onToggle: () => _toggleActive(_items[i]),
+                  onDelete: () => _deleteItem(_items[i].id),
+                  isSubmitting: _submittingId == _items[i].id,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -344,7 +346,12 @@ class _RecurringExpensesScreenState
   }
 }
 
-class _RecurringCard extends StatelessWidget {
+enum _RecurringAction { toggle, delete }
+
+/// One rule as a row: what it is and how much on the first line, how often
+/// and when next on the second. Pausing and deleting sit behind one menu so
+/// the row has a single tap target besides itself.
+class _RecurringRow extends StatelessWidget {
   final RecurringExpense item;
   final String payerName;
   final String Function(String frequency) formatFrequency;
@@ -353,7 +360,7 @@ class _RecurringCard extends StatelessWidget {
   final VoidCallback onDelete;
   final bool isSubmitting;
 
-  const _RecurringCard({
+  const _RecurringRow({
     required this.item,
     required this.payerName,
     required this.formatFrequency,
@@ -363,102 +370,142 @@ class _RecurringCard extends StatelessWidget {
     required this.isSubmitting,
   });
 
+  Future<void> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      title: l10n.recurringDeleteTitle,
+      body: Text(l10n.recurringDeleteBody),
+      actions: [
+        AppButton(
+          text: l10n.commonCancel,
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        AppButton(
+          text: l10n.commonDelete,
+          color: AppButtonColor.error,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (confirmed == true) onDelete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final isActive = item.isActive;
+    final muted = scheme.onSurfaceVariant;
+    final meta = [
+      formatFrequency(item.frequency),
+      isActive
+          ? l10n.recurringNextDate(_formatDate(item.nextDue, l10n))
+          : l10n.recurringPaused,
+      if (payerName.isNotEmpty) payerName,
+    ].join(' · ');
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-      child: AppCard(
-        variant: AppCardVariant.outlined,
-        padding: AppCardPadding.md,
-        interactive: !isSubmitting,
-        onTap: isSubmitting ? null : onEdit,
-        semanticLabel: l10n.recurringEditTooltip,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.description,
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      decoration: isActive ? null : TextDecoration.lineThrough,
-                      color: isActive
-                          ? Theme.of(context).colorScheme.onSurface
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+    return InkWell(
+      onTap: isSubmitting ? null : onEdit,
+      child: Semantics(
+        button: true,
+        hint: l10n.recurringEditTooltip,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MitlistSpacing.md,
+            MitlistSpacing.sm,
+            MitlistSpacing.xs,
+            MitlistSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.description,
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: isActive ? scheme.onSurface : muted,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(
+                          formatCurrency(item.amount, item.currency),
+                          maxLines: 1,
+                          style: MitlistTypography.money(
+                            color: isActive ? scheme.onSurface : muted,
+                          ),
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    '${formatCurrency(item.amount, item.currency)} · ${formatFrequency(item.frequency)} · $payerName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MitlistTypography.labelXSmall(),
-                  ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    l10n.recurringNextDate(_formatDate(item.nextDue, l10n)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MitlistTypography.labelXSmall(),
-                  ),
-                ],
-              ),
-            ),
-            if (isSubmitting)
-              SizedBox(
-                width: MitlistSpacing.space5,
-                height: MitlistSpacing.space5,
-                child: const CircularProgressIndicator(strokeWidth: 2),
-              )
-            else ...[
-              IconButton(
-                icon: AppIcon(
-                  name: isActive ? 'pauseCircleOutline' : 'playCircleOutline',
+                    const SizedBox(height: MitlistSpacing.space0_5),
+                    Text(
+                      meta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
                 ),
-                tooltip: isActive
-                    ? l10n.recurringPauseTooltip
-                    : l10n.recurringResumeTooltip,
-                onPressed: onToggle,
               ),
-              IconButton(
-                icon: const AppIcon(name: 'trashOutline'),
-                tooltip: l10n.recurringDeleteTooltip,
-                onPressed: () async {
-                  final confirmed = await showAppDialog<bool>(
-                    context: context,
-                    title: l10n.recurringDeleteTitle,
-                    body: Text(l10n.recurringDeleteBody),
-                    actions: [
-                      AppButton(
-                        text: l10n.commonCancel,
-                        variant: AppButtonVariant.outline,
-                        onPressed: () =>
-                            Navigator.of(context, rootNavigator: true)
-                                .pop(false),
+              if (isSubmitting)
+                const SizedBox(
+                  width: MitlistSpacing.space11,
+                  height: MitlistSpacing.space11,
+                  child: Center(
+                    child: SizedBox(
+                      width: MitlistSpacing.space5,
+                      height: MitlistSpacing.space5,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                )
+              else
+                PopupMenuButton<_RecurringAction>(
+                  icon: AppIcon(name: 'ellipsisVertical', color: muted),
+                  tooltip: l10n.commonOptions,
+                  onSelected: (action) {
+                    switch (action) {
+                      case _RecurringAction.toggle:
+                        onToggle();
+                      case _RecurringAction.delete:
+                        _confirmDelete(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _RecurringAction.toggle,
+                      child: Text(
+                        isActive
+                            ? l10n.recurringPauseTooltip
+                            : l10n.recurringResumeTooltip,
                       ),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      AppButton(
-                        text: l10n.commonDelete,
-                        color: AppButtonColor.error,
-                        onPressed: () =>
-                            Navigator.of(context, rootNavigator: true)
-                                .pop(true),
+                    ),
+                    PopupMenuItem(
+                      value: _RecurringAction.delete,
+                      child: Text(
+                        l10n.recurringDeleteTooltip,
+                        style: TextStyle(color: scheme.error),
                       ),
-                    ],
-                  );
-                  if (confirmed == true) onDelete();
-                },
-              ),
+                    ),
+                  ],
+                ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -472,6 +519,8 @@ class _RecurringCard extends StatelessWidget {
     if (diff == 0) return l10n.expenseToday;
     if (diff == 1) return l10n.recurringTomorrow;
     if (diff == -1) return l10n.expenseYesterday;
-    return DateFormat('MMM d, y').format(date);
+    return d.year == today.year
+        ? DateFormat.MMMd().format(date)
+        : DateFormat.yMMMd().format(date);
   }
 }

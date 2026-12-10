@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../l10n/app_localizations.dart';
+import 'format_currency.dart';
 
 class NotificationText {
   const NotificationText({required this.title, required this.body});
@@ -33,7 +34,12 @@ NotificationText resolveNotificationText({
 
   final actor = value('actor_name');
   final group = value('group_name');
-  final amount = value('amount');
+  final amount = _money(
+    value('amount'),
+    minor: value('amount_minor'),
+    currency: value('currency'),
+    locale: l10n.localeName,
+  );
   switch (template) {
     case 'chore_due_soon':
       final chore = value('chore_name');
@@ -230,4 +236,28 @@ Map<String, String>? _stringMap(dynamic value) {
     result[entry.key] = entry.value as String;
   }
   return result;
+}
+
+/// An amount as money in the reader's language. Servers send minor units and
+/// the currency code; older ones sent only "20.00 EUR", which is read back
+/// into the same parts. Anything else is shown as sent.
+String? _money(
+  String? sent, {
+  String? minor,
+  String? currency,
+  required String locale,
+}) {
+  final cents = int.tryParse(minor ?? '');
+  if (cents != null && currency != null) {
+    return formatCurrency(cents, currency, locale: locale);
+  }
+  if (sent == null) return null;
+  final legacy = RegExp(r'^(-?\d+(?:\.\d{1,2})?) ([A-Z]{3})$').firstMatch(sent);
+  if (legacy == null) return sent;
+  final major = double.parse(legacy.group(1)!);
+  return formatCurrency(
+    (major * 100).round(),
+    legacy.group(2)!,
+    locale: locale,
+  );
 }

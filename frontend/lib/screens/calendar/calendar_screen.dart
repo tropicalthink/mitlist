@@ -21,19 +21,22 @@ import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
 import '../../providers/group_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../theme/animations.dart';
 import '../../theme/colors.dart';
-import '../../theme/member_colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/member_badge.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
@@ -247,7 +250,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         from = DateTime(_monthStart.year, _monthStart.month, 1);
         to = DateTime(_monthStart.year, _monthStart.month + 1, 0);
       case _CalendarView.agenda:
-        from = _agendaAnchor.subtract(const Duration(days: 30));
+        from = _agendaAnchor;
         to = _agendaAnchor.add(const Duration(days: 120));
       case _CalendarView.week:
         final ws = _weekStart;
@@ -434,7 +437,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _setViewMode(_CalendarView mode) {
     if (mode == _viewMode) return;
-    unawaited(Haptics.light());
+    unawaited(Haptics.selection());
     setState(() => _viewMode = mode);
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('calendar_view_mode', mode.name);
@@ -454,7 +457,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// Selects [day] for "who's around" (pinned above the week) and brings
   /// its card into view.
   void _selectDay(DateTime day) {
-    unawaited(Haptics.light());
+    unawaited(Haptics.selection());
     setState(() => _selectedDay = day);
     _scrollToDay(day);
   }
@@ -463,18 +466,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _dayKeys[day]?.currentContext;
       if (ctx == null || !mounted) return;
-      unawaited(Scrollable.ensureVisible(
-        ctx,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        duration: MediaQuery.of(context).disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 250),
-      ));
-      unawaited(Scrollable.ensureVisible(
-        ctx,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        duration: Duration.zero,
-      ));
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : MitlistAnimations.medium,
+          curve: MitlistAnimations.easeMove,
+        ),
+      );
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+          duration: Duration.zero,
+        ),
+      );
     });
   }
 
@@ -693,25 +701,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Widget _errorState(AppLocalizations l10n, Object? error) {
-    return Center(
-      child: AppEmptyState(
-        lottieAsset: 'assets/animations/lottie/404.lottie',
-        icon: AppIcon(name: 'alertCircleOutline'),
-        title: l10n.commonSomethingWentWrong,
-        description: error == null ? null : friendlyErrorMessage(error, l10n),
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: () {
-              // An explicit Retry means the user wants a real network attempt,
-              // not the cache we already failed with.
-              unawaited(refreshCachedGroups(ref).catchError((_) {}));
-              ref.invalidate(calendarEventsProvider);
-            },
-          ),
-        ],
-      ),
+    return LoadErrorState(
+      title: l10n.loadErrorCalendar,
+      message: error == null ? null : friendlyErrorMessage(error, l10n),
+      onRetry: () {
+        // An explicit Retry means the user wants a real network attempt,
+        // not the cache we already failed with.
+        unawaited(refreshCachedGroups(ref).catchError((_) {}));
+        ref.invalidate(calendarEventsProvider);
+      },
     );
   }
 
@@ -1027,13 +1025,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
           child: Container(
             margin: const EdgeInsets.all(MitlistSpacing.space0_5),
+            // No box per day: a grid of outlines reads as a spreadsheet.
+            // Today alone gets a fill.
             decoration: BoxDecoration(
               color: isToday ? cs.primaryContainer : Colors.transparent,
               borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-              border: Border.all(
-                color: isToday ? cs.primary : cs.outlineVariant,
-                width: isToday ? 2 : 1,
-              ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.start,
@@ -1148,7 +1144,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   Widget _buildAgendaView() {
     final l10n = AppLocalizations.of(context)!;
-    if (_sortedDays.isEmpty) {
+    // An agenda is what is ahead: it starts today, like Reminders and
+    // Calendar's list view. Earlier days live in the week and month views.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = [
+      for (final entry in _sortedDays)
+        if (!entry.key.isBefore(today)) entry,
+    ];
+    if (days.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -1176,9 +1180,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: _sortedDays.length,
+      itemCount: days.length,
       itemBuilder: (context, index) {
-        final entry = _sortedDays[index];
+        final entry = days[index];
         final day = entry.key;
         final dayEvents = entry.value;
         final isToday = _isToday(day);
@@ -1282,7 +1286,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 if (e.type == CalendarEventType.recurringExpense &&
                     e.recurringExpense != null)
                   Text(
-                    (e.recurringExpense!.amount / 100).toStringAsFixed(2),
+                    formatCurrency(
+                      e.recurringExpense!.amount,
+                      e.recurringExpense!.currency,
+                    ),
                     style: MitlistTypography.money(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -1375,7 +1382,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ref.invalidate(calendarEventsProvider);
     } catch (e) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     } finally {
@@ -1605,8 +1611,7 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// A small initials badge for a household member, in their own colour
-/// (distinct within the household, see [MemberColors]).
+/// A small initials badge for a household member, in their own colour.
 class _PersonBadge extends StatelessWidget {
   const _PersonBadge({
     required this.userId,
@@ -1619,28 +1624,11 @@ class _PersonBadge extends StatelessWidget {
   final List<String> roster;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = MemberColors.of(userId, theme.brightness, roster);
-    return ExcludeSemantics(
-      child: Container(
-        width: MitlistSpacing.space6,
-        height: MitlistSpacing.space6,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.background,
-          shape: BoxShape.circle,
-          border: Border.all(color: theme.colorScheme.outline, width: 1),
-        ),
-        child: Text(
-          name.isEmpty ? '?' : avatarInitials(name),
-          maxLines: 1,
-          style: MitlistTypography.labelXSmall(color: colors.foreground)
-              .copyWith(fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MemberBadge(
+        userId: userId,
+        initials: name.isEmpty ? '?' : avatarInitials(name),
+        roster: roster,
+      );
 }
 
 /// The "Busy" tag a busy-only block shows in place of a title.
@@ -1656,9 +1644,9 @@ class _BusyTag extends StatelessWidget {
         horizontal: MitlistSpacing.sm,
         vertical: MitlistSpacing.space0_5,
       ),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outline, width: 2),
+        shape: const StadiumBorder(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2185,8 +2173,14 @@ class _EventRow extends StatelessWidget {
               if (event.type == CalendarEventType.recurringExpense &&
                   event.recurringExpense != null)
                 Text(
-                  (event.recurringExpense!.amount / 100).toStringAsFixed(2),
-                  style: MitlistTypography.labelXSmall(),
+                  formatCurrency(
+                    event.recurringExpense!.amount,
+                    event.recurringExpense!.currency,
+                  ),
+                  style: MitlistTypography.money(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    weight: FontWeight.w500,
+                  ),
                 ),
             ],
           ),

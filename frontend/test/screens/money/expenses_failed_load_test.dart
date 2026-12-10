@@ -105,7 +105,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    expect(find.textContaining(l10n.expenseLoadError), findsOneWidget);
+    expect(find.text(l10n.loadErrorExpenses), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) => w is AppButton && w.text == l10n.commonRetry,

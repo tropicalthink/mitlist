@@ -350,7 +350,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         _recipeCache[recipe.id] = recipe;
         _plans.add(plan);
       });
-      unawaited(Haptics.success());
     } catch (e) {
       if (mounted) {
         AppToast.error(

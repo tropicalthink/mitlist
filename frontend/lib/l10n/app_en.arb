@@ -559,7 +559,7 @@
   "@choreUpForGrabs": {
     "description": "Chore with no assignee — anyone can claim it"
   },
-  "choreDoneBackSnackbar": "{choreTitle} done — back {date}",
+  "choreDoneBackSnackbar": "{choreTitle} done, back {date}",
   "@choreDoneBackSnackbar": {
     "description": "Snackbar: chore done, comes back on date",
     "placeholders": {
@@ -769,7 +769,7 @@
       }
     }
   },
-  "choreYoureClear": "You're clear",
+  "choreYoureClear": "Nothing due right now",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
   },
@@ -936,7 +936,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "Carrying {my} of {total} open chores",
+  "choreCarryingShare": "{my} of {total} open chores are yours",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1157,7 +1157,7 @@
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
-  "choreCreationNotesHint": "Notes (optional) — steps, reminders, anything useful",
+  "choreCreationNotesHint": "Notes (optional): steps, reminders, anything useful",
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
@@ -1339,7 +1339,7 @@
   "@choreDetailMoveToTomorrow": {
     "description": "Button to reschedule for tomorrow"
   },
-  "choreDetailUndoLast": "Undo last execution",
+  "choreDetailUndoLast": "Undo the last turn",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
   },
@@ -2603,7 +2603,7 @@
   "@expenseSuggestedPaymentsTitle": {
     "description": "Section title for suggested settlements"
   },
-  "expenseSuggestedPaymentsDesc": "Calculated from every expense, split, and recorded settlement in this household.",
+  "expenseSuggestedPaymentsDesc": "The fewest payments that settle every balance. Record one once it is paid.",
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
@@ -2692,7 +2692,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Add a recurring expense to track regular payments",
+  "recurringNoRecurringDesc": "Rent, subscriptions, the internet bill: add each once and it lands on the timeline when it is due.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -3366,7 +3366,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings} ppl ",
+  "calendarServingsPpl": "{servings, plural, =1{1 serving} other{{servings} servings}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -4825,7 +4825,7 @@
   "@pinwallCloseBoard": {
     "description": "Button/semantics to close pinwall"
   },
-  "pinwallEmptyBoard": "The wall is clear.\nPin a note from the hub to get started.",
+  "pinwallEmptyBoard": "Nothing pinned yet.\nAdd a note for the house: the WiFi code, a reminder, a thank-you.",
   "@pinwallEmptyBoard": {
     "description": "Empty state for pinwall board"
   },
@@ -10591,7 +10591,55 @@
       "count": {
         "type": "int"
       },
-      "list": {
+      "list": {,
+  "expenseRowYouPaid": "You paid",
+  "@expenseRowYouPaid": {
+    "description": "Polish round 2 (expenseRowYouPaid)"
+  },
+  "expenseSettlementPaidYou": "{name} paid you",
+  "@expenseSettlementPaidYou": {
+    "description": "Polish round 2 (expenseSettlementPaidYou)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSettlementYouPaid": "You paid {name}",
+  "@expenseSettlementYouPaid": {
+    "description": "Polish round 2 (expenseSettlementYouPaid)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSuggestYouPay": "You pay {name}",
+  "@expenseSuggestYouPay": {
+    "description": "Polish round 2 (expenseSuggestYouPay)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSuggestPaysYou": "{name} pays you",
+  "@expenseSuggestPaysYou": {
+    "description": "Polish round 2 (expenseSuggestPaysYou)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSuggestPays": "{payer} pays {payee}",
+  "@expenseSuggestPays": {
+    "description": "Polish round 2 (expenseSuggestPays)",
+    "placeholders": {
+      "payer": {
+        "type": "String"
+      },
+      "payee": {
         "type": "String"
       }
     }
@@ -10612,6 +10660,29 @@
       "count": {
         "type": "int"
       }
-    }
+    },
+  "expenseRecordShort": "Record",
+  "@expenseRecordShort": {
+    "description": "Polish round 2 (expenseRecordShort)"
+  },
+  "recurringPaused": "Paused",
+  "@recurringPaused": {
+    "description": "Polish round 2 (recurringPaused)"
+  },
+  "loadErrorExpenses": "Couldn't load expenses",
+  "@loadErrorExpenses": {
+    "description": "Polish round 2 (loadErrorExpenses)"
+  },
+  "loadErrorRecurring": "Couldn't load recurring expenses",
+  "@loadErrorRecurring": {
+    "description": "Polish round 2 (loadErrorRecurring)"
+  },
+  "loadErrorChores": "Couldn't load chores",
+  "@loadErrorChores": {
+    "description": "Polish round 2 (loadErrorChores)"
+  },
+  "loadErrorCalendar": "Couldn't load the calendar",
+  "@loadErrorCalendar": {
+    "description": "Polish round 2 (loadErrorCalendar)"
   }
 }

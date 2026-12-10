@@ -123,7 +123,7 @@ void main() {
 
     calls.clear();
     await _fire(tester, (c) => AppToast.error(c, 'Nope'));
-    expect(calls, ['vibrate']);
+    expect(calls, ['HapticFeedbackType.heavyImpact']);
 
     // Info is a state notice, not something the user did. It stays silent.
     calls.clear();

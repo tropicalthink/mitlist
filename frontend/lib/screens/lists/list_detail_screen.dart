@@ -724,7 +724,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       await _controller.deleteItem(item);
     } catch (e) {
       if (mounted) {
-        unawaited(Haptics.failure());
         AppToast.error(
             context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       }
@@ -773,7 +772,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
     } catch (_) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(
         context,
         undo ? l10n.listUndoCouldNotUndo : l10n.listUndoCouldNotRedo,

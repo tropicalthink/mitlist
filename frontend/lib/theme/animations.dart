@@ -4,6 +4,10 @@ class MitlistAnimations {
   // ---- Durations -----------------------------------------------------------
 
   static const Duration micro = Duration(milliseconds: 150);
+
+  // A small state change in place: a chevron turning, a section folding, a
+  // row resizing. Quicker than [medium] because nothing moves far.
+  static const Duration fast = Duration(milliseconds: 200);
   static const Duration medium = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 500);
   static const Duration banner = Duration(milliseconds: 350);
@@ -59,6 +63,10 @@ class MitlistAnimations {
 
   // Quick exit — faster than entrance (≈ 75 %).
   static const Cubic easeExit = Cubic(0.4, 0.0, 0.2, 1.0);
+
+  // Something already on screen changing shape or place (expand, collapse,
+  // rotate, resize): starts promptly, settles softly.
+  static const Cubic easeMove = Cubic(0.2, 0.0, 0.0, 1.0);
 
   // Gentle sine-like wave for ambient looping (breathe / float).
   static const Cubic easeBreathe = Cubic(0.37, 0.0, 0.63, 1.0);

@@ -174,78 +174,71 @@ class _ChoreZonesSheetState extends ConsumerState<ChoreZonesSheet> {
     }
 
     if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppAlert(type: AppAlertType.error, message: _error!),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(text: l10n.commonRetry, onPressed: _loadZones),
-          ],
-        ),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppAlert(type: AppAlertType.error, message: _error!),
+          const SizedBox(height: MitlistSpacing.md),
+          AppButton(text: l10n.commonRetry, onPressed: _loadZones),
+        ],
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.sheetGroupSettingsChoreZonesDesc,
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+    // The sheet already pads its body; a second inset pushed the text in
+    // past the title.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.sheetGroupSettingsChoreZonesDesc,
+          style: textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          if (_zones.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Wrap(
-              spacing: MitlistSpacing.sm,
-              runSpacing: MitlistSpacing.sm,
-              children: [
-                for (final zone in _zones)
-                  AppChip(
-                    label: zone,
-                    onSelected: (_) => _removeZone(zone),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: MitlistSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        ),
+        if (_zones.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
             children: [
-              Expanded(
-                child: AppInput(
-                  label: l10n.sheetGroupSettingsAddZone,
-                  hint: l10n.sheetGroupSettingsZoneHint,
-                  controller: _zoneInputController,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _addZone(),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              AppButton(
-                text: l10n.commonAdd,
-                size: AppButtonSize.sm,
-                onPressed: _addZone,
-              ),
+              for (final zone in _zones)
+                AppChip(label: zone, onSelected: (_) => _removeZone(zone)),
             ],
           ),
-          if (_zonesChanged) ...[
-            const SizedBox(height: MitlistSpacing.md),
+        ],
+        const SizedBox(height: MitlistSpacing.md),
+        Text(l10n.sheetGroupSettingsAddZone, style: textTheme.labelMedium),
+        const SizedBox(height: MitlistSpacing.xs),
+        Row(
+          children: [
+            Expanded(
+              child: AppInput(
+                hint: l10n.sheetGroupSettingsZoneHint,
+                controller: _zoneInputController,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addZone(),
+              ),
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
             AppButton(
-              text: _isSaving
-                  ? l10n.commonSaving
-                  : l10n.sheetGroupSettingsSaveZones,
-              isLoading: _isSaving,
-              onPressed: _isSaving ? null : _saveZones,
+              text: l10n.commonAdd,
+              variant: AppButtonVariant.outline,
+              onPressed: _addZone,
             ),
           ],
+        ),
+        if (_zonesChanged) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          AppButton(
+            text: _isSaving
+                ? l10n.commonSaving
+                : l10n.sheetGroupSettingsSaveZones,
+            isLoading: _isSaving,
+            onPressed: _isSaving ? null : _saveZones,
+          ),
         ],
-      ),
+      ],
     );
   }
 }

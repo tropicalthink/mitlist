@@ -1957,7 +1957,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expenseSuggestedPaymentsDesc =>
-      'Calculé à partir de chaque dépense, partage et règlement enregistré dans ce foyer.';
+      'Le moins de paiements possible pour tout régler. Enregistre-en un une fois payé.';
 
   @override
   String get expenseAllSettled => 'Tout est réglé !';
@@ -2026,7 +2026,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recurringNoRecurringDesc =>
-      'Ajoute une dépense récurrente pour suivre les paiements réguliers';
+      'Loyer, abonnements, internet : ajoute-les une fois et ils arrivent dans la chronologie à échéance.';
 
   @override
   String get recurringAddExpense => 'Ajouter une dépense';
@@ -2548,7 +2548,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calendarServingsPpl(num servings) {
-    return '$servings pers. ';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: '$servings portions',
+      one: '1 portion',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8382,4 +8388,49 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+  String get expenseRowYouPaid => 'Tu as payé';
+
+  @override
+  String expenseSettlementPaidYou(String name) {
+    return '$name t’a payé';
+  }
+
+  @override
+  String expenseSettlementYouPaid(String name) {
+    return 'Tu as payé $name';
+  }
+
+  @override
+  String expenseSuggestYouPay(String name) {
+    return 'Tu paies $name';
+  }
+
+  @override
+  String expenseSuggestPaysYou(String name) {
+    return '$name te paie';
+  }
+
+  @override
+  String expenseSuggestPays(String payer, String payee) {
+    return '$payer paie $payee';
+  }
+
+  @override
+  String get expenseRecordShort => 'Enregistrer';
+
+  @override
+  String get recurringPaused => 'En pause';
+
+  @override
+  String get loadErrorExpenses => 'Impossible de charger les dépenses';
+
+  @override
+  String get loadErrorRecurring =>
+      'Impossible de charger les dépenses récurrentes';
+
+  @override
+  String get loadErrorChores => 'Impossible de charger les tâches';
+
+  @override
+  String get loadErrorCalendar => 'Impossible de charger le calendrier';
 }

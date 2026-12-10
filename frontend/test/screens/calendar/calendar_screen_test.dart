@@ -132,8 +132,38 @@ void main() {
     }
   }
 
-  testWidgets('renders the loaded events (week view, no lingering skeleton)',
-      (tester) async {
+  testWidgets('the agenda starts today: days already past are not listed', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'calendar_view_mode': 'agenda'});
+    final now = DateTime.now();
+    await pumpCalendar(
+      tester,
+      events: [
+        CalendarEvent(
+          id: 'past',
+          type: CalendarEventType.chore,
+          title: 'Last month bins',
+          date: now.subtract(const Duration(days: 12)),
+          groupId: groupId,
+        ),
+        CalendarEvent(
+          id: 'soon',
+          type: CalendarEventType.chore,
+          title: 'Water the plants',
+          date: now.add(const Duration(days: 2)),
+          groupId: groupId,
+        ),
+      ],
+    );
+
+    expect(find.text('Water the plants'), findsOneWidget);
+    expect(find.text('Last month bins'), findsNothing);
+  });
+
+  testWidgets('renders the loaded events (week view, no lingering skeleton)', (
+    tester,
+  ) async {
     await pumpCalendar(tester, events: [todayEvent()]);
 
     expect(find.text('Team dinner'), findsWidgets);

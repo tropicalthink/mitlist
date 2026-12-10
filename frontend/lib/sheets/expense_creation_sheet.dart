@@ -21,6 +21,7 @@ import '../providers/list_provider.dart' show grocerySeedProvider;
 import '../repositories/finance_repository.dart';
 import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
@@ -682,8 +683,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       unawaited(
         Scrollable.ensureVisible(
           summaryContext,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
+          duration: MitlistAnimations.medium,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.5,
         ),
       );
@@ -781,7 +782,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             ? l10n.expenseCreationRecurringSaved
             : l10n.expenseCreationRecurringAdded,
       );
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -874,7 +874,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
       AppToast.success(context, l10n.expenseCreationExpenseAdded);
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -1244,36 +1243,31 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               setState(() => _showCategoryEditor = !_showCategoryEditor),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: MitlistAnimations.fast,
+          curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: _showCategoryEditor
               ? Padding(
                   padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final key in expenseCategoryKeys)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(right: MitlistSpacing.xs),
-                            child: AppChip(
-                              label: expenseCategoryLabel(l10n, key),
-                              selected: _category == key,
-                              onSelected: (_) {
-                                setState(() {
-                                  _category = key;
-                                  _categoryWasChosen = true;
-                                  _categoryWasSuggested = false;
-                                });
-                                _categoryDebounce?.cancel();
-                                _markDirty();
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
+                  child: Wrap(
+                    spacing: MitlistSpacing.xs,
+                    runSpacing: MitlistSpacing.xs,
+                    children: [
+                      for (final key in expenseCategoryKeys)
+                        AppChip(
+                          label: expenseCategoryLabel(l10n, key),
+                          selected: _category == key,
+                          onSelected: (_) {
+                            setState(() {
+                              _category = key;
+                              _categoryWasChosen = true;
+                              _categoryWasSuggested = false;
+                            });
+                            _categoryDebounce?.cancel();
+                            _markDirty();
+                          },
+                        ),
+                    ],
                   ),
                 )
               : const SizedBox.shrink(),
@@ -1316,8 +1310,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onTap: () => setState(() => _showSplitEditor = !_showSplitEditor),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
+            duration: MitlistAnimations.fast,
+            curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: splitEditorOpen
                 ? Padding(
@@ -1388,8 +1382,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onTap: () => setState(() => _showRepeatEditor = !_showRepeatEditor),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
+            duration: MitlistAnimations.fast,
+            curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: _showRepeatEditor
                 ? Padding(
@@ -1833,16 +1827,16 @@ class _SplitOptions extends StatelessWidget {
               ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
-            Text(
-              totalCents == null
-                  ? l10n.expenseCreationSplitTotal('—')
-                  : l10n.expenseCreationSplitTotal(
-                      formatCurrency(totalCents!, currency),
-                    ),
-              style: textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+            // Nothing to reconcile against until there is an amount.
+            if (totalCents != null)
+              Text(
+                l10n.expenseCreationSplitTotal(
+                  formatCurrency(totalCents!, currency),
+                ),
+                style: textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.sm),
@@ -2052,8 +2046,8 @@ class _SummaryLine extends StatelessWidget {
               if (expandable)
                 AnimatedRotation(
                   turns: expanded ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
+                  duration: MitlistAnimations.fast,
+                  curve: MitlistAnimations.easeMove,
                   child: Icon(
                     Icons.expand_more,
                     size: 18,
@@ -2150,6 +2144,7 @@ class _CompactCurrencyButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final items = currencyDropdownItems(l10n);
     return DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,
@@ -2162,7 +2157,16 @@ class _CompactCurrencyButton extends StatelessWidget {
           size: 16,
           color: colorScheme.onSurfaceVariant,
         ),
-        items: currencyDropdownItems(l10n),
+        items: items,
+        // Closed, it shows only the code ("EUR"), so the amount keeps the
+        // row's width; the open menu still names each currency.
+        selectedItemBuilder: (context) => [
+          for (final item in items)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(item.value ?? '', maxLines: 1),
+            ),
+        ],
         onChanged: onChanged,
       ),
     );
@@ -2217,21 +2221,17 @@ class _PaidByRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: members.map((member) {
-              final selected = member.userId == payerId;
-              return Padding(
-                padding: const EdgeInsets.only(right: MitlistSpacing.xs),
-                child: AppChip(
-                  label: member.displayName,
-                  selected: selected,
-                  onSelected: (_) => onChanged(member.userId),
-                ),
-              );
-            }).toList(),
-          ),
+        Wrap(
+          spacing: MitlistSpacing.xs,
+          runSpacing: MitlistSpacing.xs,
+          children: [
+            for (final member in members)
+              AppChip(
+                label: member.displayName,
+                selected: member.userId == payerId,
+                onSelected: (_) => onChanged(member.userId),
+              ),
+          ],
         ),
       ],
     );

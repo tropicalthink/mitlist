@@ -8,6 +8,7 @@ import '../theme/typography.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_button_pair.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/animated_check_toggle.dart';
@@ -316,16 +317,20 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppChip(
-          label: widget.statusLabel,
-          selected: true,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
         Text(
           widget.title,
           style: textTheme.headlineSmall,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: MitlistSpacing.space1),
+        // The state reads as a line under the name, not a filled pill: the
+        // sheet's one loud thing is Mark done.
+        Text(
+          widget.statusLabel,
+          style: textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         // The one thing people open the sheet for, first and never below the
         // fold (plans/051); Skip and Move to tomorrow share the row under it.
@@ -345,31 +350,32 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
         ],
         if (widget.onSkip != null || widget.onRescheduleTomorrow != null) ...[
           const SizedBox(height: MitlistSpacing.sm),
-          Row(
-            children: [
-              if (widget.onSkip != null)
-                Expanded(
-                  child: AppButton(
-                    variant: AppButtonVariant.outline,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.md,
-                    text: l10n.commonSkip,
-                    onPressed: _handleSkip,
-                  ),
-                ),
-              if (widget.onSkip != null && widget.onRescheduleTomorrow != null)
-                const SizedBox(width: MitlistSpacing.sm),
-              if (widget.onRescheduleTomorrow != null)
-                Expanded(
-                  child: AppButton(
-                    variant: AppButtonVariant.outline,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.md,
-                    text: l10n.choreDetailMoveToTomorrow,
-                    onPressed: widget.onRescheduleTomorrow,
-                  ),
-                ),
-            ],
+          Builder(
+            builder: (context) {
+              final skip = widget.onSkip == null
+                  ? null
+                  : AppButton(
+                      variant: AppButtonVariant.outline,
+                      color: AppButtonColor.neutral,
+                      size: AppButtonSize.md,
+                      text: l10n.commonSkip,
+                      onPressed: _handleSkip,
+                    );
+              final tomorrow = widget.onRescheduleTomorrow == null
+                  ? null
+                  : AppButton(
+                      variant: AppButtonVariant.outline,
+                      color: AppButtonColor.neutral,
+                      size: AppButtonSize.md,
+                      text: l10n.choreDetailMoveToTomorrow,
+                      onPressed: widget.onRescheduleTomorrow,
+                    );
+              if (skip != null && tomorrow != null) {
+                // Equal heights when one label wraps; stacked at large text.
+                return AppButtonPair(secondary: skip, primary: tomorrow);
+              }
+              return SizedBox(width: double.infinity, child: skip ?? tomorrow);
+            },
           ),
         ],
         const SizedBox(height: MitlistSpacing.md),
@@ -405,7 +411,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
               ],
               _DetailRow(
                 label: l10n.choreDetailDue,
-                value: DateFormat.yMMMd().format(widget.dueDate),
+                value: _dateLabel(widget.dueDate),
               ),
               if (_trackedCount != null) ...[
                 const AppDivider(),
@@ -417,7 +423,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailLastDone,
-                  value: DateFormat.yMMMd().format(_lastTrackedAt!),
+                  value: _dateLabel(_lastTrackedAt!),
                 ),
               ],
               if (_lastDoneByLabel != null && _lastDoneByLabel!.isNotEmpty) ...[
@@ -585,6 +591,11 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
     return '${weeks.toStringAsFixed(weeks >= 10 ? 0 : 1)} wk';
   }
 }
+
+/// "Dec 13", with the year only when it is not this year.
+String _dateLabel(DateTime date) => date.year == DateTime.now().year
+    ? DateFormat.MMMd().format(date)
+    : DateFormat.yMMMd().format(date);
 
 class _DetailRow extends StatelessWidget {
   const _DetailRow({required this.label, required this.value});

@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/finance_models.dart';
+import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
-import '../../../theme/typography.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/member_badge.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 import 'expense_timeline_body.dart';
@@ -23,6 +25,13 @@ class ExpenseSettlementsBody extends StatelessWidget {
   final List<SettlementDisplay> recentSettlements;
   final List<BalanceDisplayEntry> balances;
   final String currency;
+
+  /// The signed-in user, so a suggestion reads "You pay Aylin".
+  final String? currentUserId;
+
+  /// Initials per user id and the household's member ids, for the badges.
+  final Map<String, String> initials;
+  final Iterable<String> roster;
 
   /// False while the household has recorded no expense or settlement; the
   /// tab then shows "No expenses yet" instead of "All settled up!".
@@ -45,6 +54,9 @@ class ExpenseSettlementsBody extends StatelessWidget {
     required this.recentSettlements,
     required this.balances,
     required this.currency,
+    this.currentUserId,
+    this.initials = const {},
+    this.roster = const [],
     required this.hasMoneyActivity,
     required this.isSettling,
     required this.isResponding,
@@ -72,7 +84,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           MitlistSpacing.md,
-          MitlistSpacing.md,
+          MitlistSpacing.sm,
           MitlistSpacing.md,
           MitlistSpacing.fabClearance,
         ),
@@ -80,13 +92,9 @@ class ExpenseSettlementsBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (needsMyResponse.isNotEmpty) ...[
-              Text(
-                l10n.expenseSettlementNeedsYou,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-              ...needsMyResponse.map(
-                (s) => Padding(
+              _SectionTitle(l10n.expenseSettlementNeedsYou),
+              for (final s in needsMyResponse)
+                Padding(
                   padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
                   child: _PendingApprovalCard(
                     settlement: s,
@@ -96,30 +104,28 @@ class ExpenseSettlementsBody extends StatelessWidget {
                     onDecline: () => onRespondSettlement(s, false),
                   ),
                 ),
-              ),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            Text(
+            _SectionTitle(
               l10n.expenseSuggestedPaymentsTitle,
-              style: Theme.of(context).textTheme.titleMedium,
+              detail: suggestions.isEmpty
+                  ? null
+                  : l10n.expenseSuggestedPaymentsDesc,
             ),
-            const SizedBox(height: MitlistSpacing.xs),
-            Text(
-              l10n.expenseSuggestedPaymentsDesc,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
             if (suggestions.isNotEmpty)
-              ...suggestions.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                  child: _SuggestionCard(
-                    suggestion: s,
-                    currency: currency,
-                    isSettling: isSettling,
-                    onRecord: () => onRecordSettlement(s),
-                  ),
-                ),
+              _Rows(
+                children: [
+                  for (final s in suggestions)
+                    _SuggestionRow(
+                      suggestion: s,
+                      currency: currency,
+                      currentUserId: currentUserId,
+                      initials: initials[s.from] ?? '',
+                      roster: roster,
+                      isSettling: isSettling,
+                      onRecord: () => onRecordSettlement(s),
+                    ),
+                ],
               )
             else
               Stack(
@@ -142,43 +148,31 @@ class ExpenseSettlementsBody extends StatelessWidget {
                 ],
               ),
             if (awaitingOthers.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.md),
-              Text(
-                l10n.expenseSettlementWaiting,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-              ...awaitingOthers.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                  child: _WaitingSettlementRow(
-                    settlement: s,
-                    currency: currency,
-                    onCancel: () => onCancelSettlement(s),
-                  ),
-                ),
+              const SizedBox(height: MitlistSpacing.lg),
+              _SectionTitle(l10n.expenseSettlementWaiting),
+              _Rows(
+                children: [
+                  for (final s in awaitingOthers)
+                    _WaitingSettlementRow(
+                      settlement: s,
+                      currency: currency,
+                      onCancel: () => onCancelSettlement(s),
+                    ),
+                ],
               ),
             ],
             if (recentSettlements.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.md),
-              Text(
-                l10n.expenseSettlementHistory,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-              AppCard(
-                variant: AppCardVariant.outlined,
-                child: Column(
-                  children: [
-                    for (final s in recentSettlements)
-                      _ResolvedSettlementRow(settlement: s, currency: currency),
-                  ],
-                ),
+              const SizedBox(height: MitlistSpacing.lg),
+              _SectionTitle(l10n.expenseSettlementHistory),
+              _Rows(
+                children: [
+                  for (final s in recentSettlements)
+                    _ResolvedSettlementRow(settlement: s, currency: currency),
+                ],
               ),
             ],
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             _BalancesSection(balances: balances, currency: currency),
-            const SizedBox(height: MitlistSpacing.space12),
           ],
         ),
       ),
@@ -186,15 +180,88 @@ class ExpenseSettlementsBody extends StatelessWidget {
   }
 }
 
-class _SuggestionCard extends StatelessWidget {
+/// "Jonas paid you", "You paid Aylin", "Theo paid Aylin".
+String settlementSentence(AppLocalizations l10n, SettlementDisplay s) {
+  if (s.toIsMe) return l10n.expenseSettlementPaidYou(s.fromLabel);
+  if (s.fromIsMe) return l10n.expenseSettlementYouPaid(s.toLabel);
+  return l10n.expenseSettlementRow(s.fromLabel, s.toLabel);
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.detail});
+
+  final String title;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: textTheme.titleMedium),
+          if (detail != null) ...[
+            const SizedBox(height: MitlistSpacing.space1),
+            Text(
+              detail!,
+              style: textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Rows on one plain surface, divided by hairlines.
+class _Rows extends StatelessWidget {
+  const _Rows({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = Theme.of(context).colorScheme.outlineVariant;
+    return AppCard(
+      variant: AppCardVariant.outlined,
+      padding: AppCardPadding.none,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: divider),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+TextStyle? _amountStyle(BuildContext context, {Color? color}) =>
+    Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+      color: color,
+    );
+
+class _SuggestionRow extends StatelessWidget {
   final SettlementSuggestionDisplay suggestion;
   final String currency;
+  final String? currentUserId;
+  final String initials;
+  final Iterable<String> roster;
   final bool isSettling;
   final VoidCallback onRecord;
 
-  const _SuggestionCard({
+  const _SuggestionRow({
     required this.suggestion,
     required this.currency,
+    required this.currentUserId,
+    required this.initials,
+    required this.roster,
     required this.isSettling,
     required this.onRecord,
   });
@@ -202,141 +269,64 @@ class _SuggestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      variant: AppCardVariant.elevated,
-      animated: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Spacer(),
-              Text(
-                formatExpenseCurrency(suggestion.amount, currency: currency),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MitlistTypography.money(
-                  color: Theme.of(context).colorScheme.primary,
+    final me = currentUserId;
+    final sentence = me != null && suggestion.from == me
+        ? l10n.expenseSuggestYouPay(suggestion.toLabel)
+        : me != null && suggestion.to == me
+            ? l10n.expenseSuggestPaysYou(suggestion.fromLabel)
+            : l10n.expenseSuggestPays(suggestion.fromLabel, suggestion.toLabel);
+    final amount = formatExpenseCurrency(suggestion.amount, currency: currency);
+    return Semantics(
+      container: true,
+      label: '$sentence, $amount',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            MemberBadge(
+              userId: suggestion.from,
+              initials: initials.isEmpty ? '?' : initials,
+              roster: roster,
+              size: MitlistSpacing.space8,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            Expanded(
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sentence,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    Text(amount, maxLines: 1, style: _amountStyle(context)),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 360;
-              final from = _SettlementParty(
-                label: suggestion.fromLabel,
-                helper: suggestion.from == suggestion.to
-                    ? l10n.expenseSameAccount
-                    : l10n.expenseFrom,
-                tone: Theme.of(context).colorScheme.error,
-              );
-              final to = _SettlementParty(
-                label: suggestion.toLabel,
-                helper: l10n.expenseTo,
-                tone: Theme.of(context).colorScheme.tertiary,
-              );
-
-              if (compact) {
-                return Column(
-                  children: [
-                    from,
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm),
-                      child: AppIcon(name: 'arrowDown', size: 20),
-                    ),
-                    to,
-                  ],
-                );
-              }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(child: from),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.sm),
-                    child: AppIcon(name: 'arrowRight', size: 20),
-                  ),
-                  Expanded(child: to),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          Text(
-            l10n.expenseRecordHelper,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: AppButton(
-              variant: AppButtonVariant.solid,
-              color: AppButtonColor.success,
-              text: isSettling
-                  ? l10n.expenseRecording
-                  : l10n.expenseRecordSettlement,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            AppButton(
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              text: l10n.expenseRecordShort,
+              tooltip: l10n.expenseRecordSettlement,
               isLoading: isSettling,
               onPressed: isSettling ? null : onRecord,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SettlementParty extends StatelessWidget {
-  final String label;
-  final String helper;
-  final Color tone;
-
-  const _SettlementParty({
-    required this.label,
-    required this.helper,
-    required this.tone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(minHeight: MitlistSpacing.space14),
-      padding: const EdgeInsets.all(MitlistSpacing.sm),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant, width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            helper,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: tone,
-                ),
-          ),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A pending settlement the current user must confirm or decline.
+/// A pending settlement the current user must confirm or decline: the one
+/// highlighted card of the tab.
 class _PendingApprovalCard extends StatelessWidget {
   final SettlementDisplay settlement;
   final String currency;
@@ -355,6 +345,7 @@ class _PendingApprovalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
     return AppCard(
       variant: AppCardVariant.elevated,
       animated: true,
@@ -362,47 +353,46 @@ class _PendingApprovalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
-                  l10n.expenseSettlementRow(
-                      settlement.fromLabel, settlement.toLabel),
-                  style: Theme.of(context).textTheme.titleSmall,
+                  settlementSentence(l10n, settlement),
+                  style: textTheme.titleSmall,
                 ),
               ),
               const SizedBox(width: MitlistSpacing.sm),
               Text(
                 formatExpenseCurrency(settlement.amount, currency: currency),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MitlistTypography.money(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                style: _amountStyle(context),
               ),
             ],
           ),
+          if (settlement.toIsMe) ...[
+            const SizedBox(height: MitlistSpacing.space1),
+            Text(
+              l10n.needsYouPaidYouDetail,
+              style: textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: MitlistSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  variant: AppButtonVariant.outline,
-                  color: AppButtonColor.error,
-                  text: l10n.expenseSettlementDeclineAction,
-                  onPressed: isResponding ? null : onDecline,
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  variant: AppButtonVariant.solid,
-                  color: AppButtonColor.success,
-                  text: l10n.expenseSettlementConfirmAction,
-                  isLoading: isResponding,
-                  onPressed: isResponding ? null : onConfirm,
-                ),
-              ),
-            ],
+          AppButtonPair(
+            secondary: AppButton(
+              variant: AppButtonVariant.outline,
+              color: AppButtonColor.error,
+              text: l10n.expenseSettlementDeclineAction,
+              onPressed: isResponding ? null : onDecline,
+            ),
+            primary: AppButton(
+              variant: AppButtonVariant.solid,
+              color: AppButtonColor.success,
+              text: l10n.expenseSettlementConfirmAction,
+              isLoading: isResponding,
+              onPressed: isResponding ? null : onConfirm,
+            ),
           ),
         ],
       ),
@@ -425,8 +415,15 @@ class _WaitingSettlementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      variant: AppCardVariant.outlined,
+    final textTheme = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.sm,
+        MitlistSpacing.xs,
+        MitlistSpacing.sm,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -434,31 +431,27 @@ class _WaitingSettlementRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.expenseSettlementRow(
-                      settlement.fromLabel, settlement.toLabel),
+                  settlementSentence(l10n, settlement),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium,
+                ),
+                Text(
+                  // Distinguish "the other person hasn't answered yet" from
+                  // "this hasn't left your device yet".
+                  settlement.isPendingSync
+                      ? '${formatExpenseCurrency(settlement.amount, currency: currency)} · ${l10n.offlineBannerStatusPending}'
+                      : formatExpenseCurrency(
+                          settlement.amount,
+                          currency: currency,
+                        ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  formatExpenseCurrency(settlement.amount, currency: currency),
-                  style: MitlistTypography.money(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                // Distinguish "the other person hasn't answered yet" from
-                // "this hasn't left your device yet" — otherwise an unsynced
-                // settlement looks like it is already awaiting a reply.
-                if (settlement.isPendingSync) ...[
-                  const SizedBox(height: MitlistSpacing.xs),
-                  Text(
-                    l10n.offlineBannerStatusPending,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -466,6 +459,7 @@ class _WaitingSettlementRow extends StatelessWidget {
           AppButton(
             variant: AppButtonVariant.ghost,
             color: AppButtonColor.error,
+            size: AppButtonSize.sm,
             text: l10n.expenseSettlementCancelAction,
             onPressed: onCancel,
           ),
@@ -488,12 +482,14 @@ class _ResolvedSettlementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final confirmed = settlement.status == SettlementStatus.confirmed;
-    final statusColor = confirmed
-        ? Theme.of(context).colorScheme.tertiary
-        : Theme.of(context).colorScheme.error;
     return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: MitlistSpacing.md,
+        vertical: MitlistSpacing.sm,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -501,19 +497,18 @@ class _ResolvedSettlementRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.expenseSettlementRow(
-                      settlement.fromLabel, settlement.toLabel),
-                  maxLines: 1,
+                  settlementSentence(l10n, settlement),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: textTheme.bodyMedium,
                 ),
                 Text(
                   confirmed
                       ? l10n.expenseSettlementStatusConfirmed
                       : l10n.expenseSettlementStatusDeclined,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: statusColor,
-                      ),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: confirmed ? scheme.onSurfaceVariant : scheme.error,
+                  ),
                 ),
               ],
             ),
@@ -522,11 +517,11 @@ class _ResolvedSettlementRow extends StatelessWidget {
           Text(
             formatExpenseCurrency(settlement.amount, currency: currency),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.money(
-              color: confirmed
-                  ? Theme.of(context).colorScheme.onSurface
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            style: _amountStyle(
+              context,
+              color: confirmed ? scheme.onSurface : scheme.onSurfaceVariant,
+            )?.copyWith(
+              decoration: confirmed ? null : TextDecoration.lineThrough,
             ),
           ),
         ],
@@ -625,8 +620,8 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
                     turns: _expanded ? 0.5 : 0,
                     duration: disableAnimations
                         ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
+                        : MitlistAnimations.fast,
+                    curve: MitlistAnimations.easeMove,
                     child: AppIcon(name: 'chevronDown', size: 18),
                   ),
                 ],
@@ -690,7 +685,8 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
                                     currency: widget.currency),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: MitlistTypography.money(
+                                style: _amountStyle(
+                                  context,
                                   color: widget.balanceColor(context, b.amount),
                                 ),
                               ),
@@ -702,12 +698,10 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
           ),
           crossFadeState:
               _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
-          firstCurve: Curves.easeOutCubic,
-          secondCurve: Curves.easeOutCubic,
-          sizeCurve: Curves.easeOutCubic,
+          duration: disableAnimations ? Duration.zero : MitlistAnimations.fast,
+          firstCurve: MitlistAnimations.easeMove,
+          secondCurve: MitlistAnimations.easeMove,
+          sizeCurve: MitlistAnimations.easeMove,
         ),
       ],
     );

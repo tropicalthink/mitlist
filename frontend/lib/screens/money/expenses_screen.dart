@@ -198,7 +198,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           expense.id, AppLocalizations.of(context)!);
     } catch (e) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
@@ -216,6 +215,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   }
 
   void _onTabChanged(int tab) {
+    if (tab != _selectedTab) unawaited(Haptics.selection());
     setState(() => _selectedTab = tab);
     SharedPreferences.getInstance()
         .then((p) => p.setInt('expenses_selected_tab', tab));
@@ -267,7 +267,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       await _controller.recordSettlement(
           suggestion, AppLocalizations.of(context)!);
       if (!mounted) return;
-      unawaited(Haptics.success());
       final l10n = AppLocalizations.of(context)!;
       AppToast.success(context, l10n.expenseSettlementRecorded);
     } catch (e) {
@@ -454,6 +453,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     .load(AppLocalizations.of(context)!),
                                 onAddExpense: _openCreateExpense,
                                 onOpenExpense: _openExpenseDetail,
+                                initials: _controller.initialsByMember,
+                                roster: _controller.roster,
                               )
                             : ExpenseSettlementsBody(
                                 suggestions: _controller.suggestions,
@@ -465,6 +466,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     _controller.recentSettlements,
                                 balances: _controller.balances,
                                 currency: _controller.groupCurrency,
+                                currentUserId: _controller.currentUserId,
+                                initials: _controller.initialsByMember,
+                                roster: _controller.roster,
                                 hasMoneyActivity: _controller.hasMoneyActivity,
                                 isSettling: _controller.isSettling,
                                 isResponding:

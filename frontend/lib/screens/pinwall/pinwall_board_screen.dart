@@ -73,10 +73,10 @@ const double _kFreeBoardMinShortestSide = 600;
 const double _kColumnNoteMaxW = 480;
 
 /// The board's zoom out of its hub card, in and out.
-const Duration _kZoomDuration = Duration(milliseconds: 250);
+const Duration _kZoomDuration = MitlistAnimations.checkToggle;
 
 /// Every note's pin-in, start to finish, whatever the note count.
-const Duration _kPinInDuration = Duration(milliseconds: 300);
+const Duration _kPinInDuration = MitlistAnimations.medium;
 double get _kSummaryRight =>
     _kMargin + _kSummaryStatsW + _kSummaryGap + _kSummaryTonightW;
 
@@ -852,8 +852,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
             // Pan/zoom hint
             if (_posts.isNotEmpty && !phone)
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOut,
+                duration: MitlistAnimations.medium,
+                curve: MitlistAnimations.easeEnter,
                 bottom: _showHint ? 32 : -40,
                 left: 0,
                 right: 0,

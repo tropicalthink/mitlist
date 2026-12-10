@@ -657,7 +657,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(find.text(r'$16.09'), findsWidgets);
-    expect(find.text('Jonas Becker'), findsWidgets);
+    expect(find.text('You pay Jonas'), findsWidgets);
 
     await tester.tap(
         find.byWidgetPredicate((w) => w is AppButton && w.text == 'Confirm'));

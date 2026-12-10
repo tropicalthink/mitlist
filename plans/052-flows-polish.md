@@ -207,3 +207,40 @@ Left for later: the list error state shows the red refresh banner and the
 error card together (shared banner); the trip's disabled Finish looks broken
 (AppButton disabled style, round 1); the finish toast's check looks like a
 checkbox (AppToast); AppChip has no button semantics.
+
+
+## Polish round 2: Money (timeline, settlements, settle up, expense sheet, receipts, recurring; payment notification shows "20.00 EUR": format with the currency), Chores (list, detail, creation, stats, zones), Calendar and shared calendars, the Pinwall board itself (cork stays there), plus app-wide motion and haptics consistency (you own the motion/haptic tokens; the others ask you before changing them)
+
+Audited every Money, Chores, Calendar and board screen, sheet and dialog in the empty, lived-in, loading, offline and error states, light and dark, at 390 and 360 wide, in German, and at text scale 1.3 and 2.0 (197 shots, before and after). Fixes went to the root: a shared widget or token wherever a flaw repeated.
+
+**Formatting, app-wide**
+- Money follows the app language. `IntlLocaleScope` (`widgets/intl_locale_scope.dart`, mounted in `app.dart`) keeps `Intl.defaultLocale` on the app's locale, and `formatCurrency` formats through `NumberFormat.currency`: German reads "56,85 €", English "€56.85", letter symbols get a space ("CHF 12.00", "Ft 900"). Dates use skeletons (`MMMMd`, `MMMd`) instead of English patterns, so every screen that formats a date without a locale now follows the app's language.
+- The payment notification no longer says "20.00 EUR". The server formats settlement amounts with the symbol (`services/money_format.go`) and also sends `amount_minor` and `currency`; the app renders them in the reader's language (`utils/notification_copy.dart`) and repairs the old "20.00 EUR" strings already in inboxes.
+
+**Money**
+- Timeline: each day is a `SliverMainAxisGroup`, so a date header pins only while its day is on screen instead of stacking up. Rows show the payer's initials in their member colour (`widgets/member_badge.dart`, shared with the calendar), first names ("Paid by Jonas", "You paid"), and no "Other" category.
+- Settlements tab: one plain surface of rows instead of boxed cards; sentences say who pays whom from the reader's side ("Jonas paid you", "You pay Aylin"); amounts in the text colour, not orange; the one highlighted card is the payment that needs your confirmation.
+- Settle up dialog: the amount once, "You pay Aylin" under it, equal-height buttons that stack at large text (`widgets/app_button_pair.dart`). The balance header stacks its Settle up button under the amount at large text.
+- Expense sheet: category and payer chips wrap instead of clipping off the edge; the currency selector shows only the code, so the amount field keeps its width at large text; the split no longer shows "Total —" before there is an amount. Expense detail: the amount is the largest thing on the sheet.
+- Recurring: rows on one surface with the amount on the right and "Monthly · Next: Dec 15 · Mira" under the name; pause and delete moved behind one menu; empty state says what recurring is for and offers "Add recurring" (the FAB steps aside while it shows).
+- One error design for Money, Recurring, Chores and Calendar (`widgets/load_error_state.dart`): what failed, a reason, Retry.
+
+**Chores**
+- No "Households" button while the list loads or fails; the add button shows only over a list.
+- Hero: no boxed icon; "Nothing due right now · 6 of 8 open chores are yours" instead of "You're clear · Carrying 6 of 8".
+- Rows: red only when overdue, the accent only when due today; your own rows read bold instead of all orange.
+- Detail: the state is a quiet line under the name instead of a black pill; dates drop the year when it is this year; "Undo the last turn"; Skip and Move to tomorrow keep equal heights and stack at large text.
+- Add chore: Who, Order and weekday chips wrap; at large text the row labels sit above their chips instead of breaking a word ("Orde/r"); Supplies is named once; the zones sheet lines up with its title.
+- Toast and hint copy without long dashes.
+
+**Calendar**
+- Agenda starts today. Month cells lost their outlines (today alone is filled). Meals say "4 servings", not "4 ppl". Recurring amounts carry their currency. The Busy tag is a rounded chip.
+
+**Board**
+- The note editor's colours and sizes wrap, so the editor no longer overflows on a 360 phone; sizes are standard chips. The empty board invites a first note instead of sending people back to the hub.
+
+**Motion and haptics**
+- Haptic vocabulary (`utils/haptics.dart`): `selection` for choosing among options (calendar view and day, Me/Everyone, Money tabs, note colour and size), `light` for small actions, `medium` for weight, `success` now medium instead of heavy, `failure` a firm heavy impact instead of the system buzz. 21 call sites played a haptic right before a toast that plays its own; they no longer do, and `test/structure/one_haptic_per_toast_test.dart` keeps it that way.
+- Motion tokens: `MitlistAnimations.fast` (200 ms) and `easeMove` for in-place changes (folds, resizes, scrolls into view). The expense and chore sheets, the settlements tab, the calendar and the board use tokens instead of hard-coded durations and curves.
+
+Left for a later round: the fairness strip still reads as a progress bar when one person did everything; the "Add a note" pill floats over the board as before; empty and error states still sit in an outlined box (shared `AppEmptyState`).

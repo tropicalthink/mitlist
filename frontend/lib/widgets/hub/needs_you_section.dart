@@ -432,7 +432,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       );
     } catch (_) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(context, l10n.choreFailedComplete);
     } finally {
       if (mounted) setState(() => _busy.remove(id));
@@ -470,7 +469,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       );
       _trackAction('money_settle');
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.expenseSettlementRecorded);
     } catch (_) {
       if (mounted) AppToast.error(context, l10n.expenseSettlementFailed);
@@ -495,7 +493,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       await repo.refreshGroup(_groupId);
       _trackAction('money_confirm');
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));
     } catch (_) {
       if (mounted) {

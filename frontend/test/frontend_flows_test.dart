@@ -1948,7 +1948,7 @@ void main() {
       ],
     );
 
-    expect(find.text('Failed to load. Please try again.'), findsOneWidget);
+    expect(find.text("Couldn't load chores"), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 

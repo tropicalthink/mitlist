@@ -447,7 +447,8 @@ void main() {
 
     await tester.tap(find.text('Settle'));
     await _settle(tester);
-    expect(find.text('You’ll pay Sam €12.50'), findsOneWidget);
+    expect(find.text('You pay Sam'), findsOneWidget);
+    expect(find.text('€12.50'), findsWidgets);
 
     await tester.tap(find.text('Confirm'));
     await _settle(tester);

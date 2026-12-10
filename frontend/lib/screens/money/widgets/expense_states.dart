@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
-import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/load_error_state.dart';
 import '../../../widgets/skeleton.dart';
 
 /// Skeleton placeholder shown while the first page of expenses loads.
@@ -53,20 +53,16 @@ class ExpenseErrorBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      child: Column(
-        children: [
-          AppAlert(
-            type: AppAlertType.error,
-            message: message ?? l10n.commonFailedToLoad,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: LoadErrorState(
+            title: l10n.loadErrorExpenses,
+            onRetry: onRetry,
           ),
-          const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            text: l10n.commonRetry,
-            onPressed: onRetry,
-          ),
-        ],
+        ),
       ),
     );
   }

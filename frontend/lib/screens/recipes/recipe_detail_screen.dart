@@ -196,7 +196,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           sharePositionOrigin: origin,
         ),
       );
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       AppToast.error(context, friendlyErrorMessage(e, l10n));

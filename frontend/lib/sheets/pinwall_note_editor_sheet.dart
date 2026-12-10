@@ -6,12 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../models/pinwall_models.dart';
 import '../providers/pinwall_provider.dart';
+import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
-import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
+import '../widgets/chip.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
 
@@ -202,20 +203,20 @@ class _PinwallNoteEditorBodyState
           ),
         ),
         const SizedBox(height: MitlistSpacing.sm),
-        Row(
+        // Wraps: seven 44dp swatches do not fit a 360dp phone in one row.
+        Wrap(
+          spacing: MitlistSpacing.xs,
+          runSpacing: MitlistSpacing.xs,
           children: [
             for (final name in kPinwallNoteColors)
-              Padding(
-                padding: const EdgeInsets.only(right: MitlistSpacing.sm),
-                child: _ColorSwatch(
-                  color: paletteByName[name]!,
-                  label: _colorLabel(l10n, name),
-                  selected: _color == name,
-                  onTap: () {
-                    unawaited(Haptics.light());
-                    setState(() => _color = name);
-                  },
-                ),
+              _ColorSwatch(
+                color: paletteByName[name]!,
+                label: _colorLabel(l10n, name),
+                selected: _color == name,
+                onTap: () {
+                  unawaited(Haptics.selection());
+                  setState(() => _color = name);
+                },
               ),
           ],
         ),
@@ -228,19 +229,18 @@ class _PinwallNoteEditorBodyState
           ),
         ),
         const SizedBox(height: MitlistSpacing.sm),
-        Row(
+        Wrap(
+          spacing: MitlistSpacing.sm,
+          runSpacing: MitlistSpacing.sm,
           children: [
             for (final name in kPinwallNoteSizes)
-              Padding(
-                padding: const EdgeInsets.only(right: MitlistSpacing.sm),
-                child: _SizeChip(
-                  label: _sizeLabel(l10n, name),
-                  selected: _size == name,
-                  onTap: () {
-                    unawaited(Haptics.light());
-                    setState(() => _size = name);
-                  },
-                ),
+              AppChip(
+                label: _sizeLabel(l10n, name),
+                selected: _size == name,
+                onSelected: (_) {
+                  unawaited(Haptics.selection());
+                  setState(() => _size = name);
+                },
               ),
           ],
         ),
@@ -292,7 +292,7 @@ class _ColorSwatch extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
+              duration: MitlistAnimations.micro,
               width: 32,
               height: 32,
               decoration: BoxDecoration(
@@ -307,58 +307,6 @@ class _ColorSwatch extends StatelessWidget {
                   ? Icon(Icons.check, size: 16, color: scheme.primary)
                   : null,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SizeChip extends StatelessWidget {
-  const _SizeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected
-                ? scheme.primary.withValues(alpha: 0.12)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-            border: Border.all(
-              color: selected ? scheme.primary : MitlistColors.borderSubtle,
-              width: selected ? 2 : 1.5,
-            ),
-          ),
-          child: Text(
-            label,
-            style: textTheme.labelMedium?.copyWith(
-              color: selected ? scheme.primary : scheme.onSurface,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),

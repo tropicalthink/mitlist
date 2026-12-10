@@ -13,12 +13,23 @@ void main() {
 
     test('formats zero-decimal currencies without minor units', () {
       expect(formatCurrency(50000, 'JPY'), '¥500');
-      expect(formatCurrency(120000, 'KRW'), '₩1200');
-      expect(formatCurrency(90000, 'HUF'), 'Ft900');
+      expect(formatCurrency(120000, 'KRW'), '₩1,200');
+      expect(formatCurrency(90000, 'HUF'), 'Ft\u{a0}900');
     });
 
     test('formats negative zero-decimal currencies', () {
       expect(formatCurrency(-50000, 'JPY'), '-¥500');
+    });
+
+    test('writes money the way the language does', () {
+      String plain(String s) => s.replaceAll('\u{a0}', ' ');
+      expect(plain(formatCurrency(5685, 'EUR', locale: 'de')), '56,85 €');
+      expect(formatCurrency(5685, 'EUR', locale: 'en'), '€56.85');
+      expect(plain(formatCurrency(123456, 'EUR', locale: 'de')), '1.234,56 €');
+    });
+
+    test('keeps a letter symbol apart from the number', () {
+      expect(formatCurrency(1200, 'CHF', locale: 'en'), 'CHF\u{a0}12.00');
     });
 
     test('keeps postfix currency placement', () {

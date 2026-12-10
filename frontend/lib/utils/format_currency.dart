@@ -1,16 +1,39 @@
-String formatCurrency(int cents, String currencyCode) {
+import 'package:intl/intl.dart';
+
+/// Formats a minor-unit amount in [currencyCode] the way the reader's language
+/// writes money: `€20.00` in English, `20,00 €` in German. [locale] defaults
+/// to `Intl.defaultLocale`, which the app keeps in step with its language
+/// (`IntlLocaleScope`), so screens and sheets need not pass it.
+String formatCurrency(int cents, String currencyCode, {String? locale}) {
   final isNegative = cents < 0;
   final absCents = cents.abs().clamp(0, 999999999);
-  final code = currencyCode.toUpperCase();
-  final symbol = currencySymbol(currencyCode);
-  final value = _zeroDecimalCurrencies.contains(code)
-      ? (absCents / 100).toStringAsFixed(0)
-      : (absCents / 100).toStringAsFixed(2);
+  final code = currencyCode.trim().isEmpty ? 'USD' : currencyCode.toUpperCase();
+  final digits = _zeroDecimalCurrencies.contains(code) ? 0 : 2;
+  final value = absCents / 100;
+  final loc = Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
   final prefix = isNegative ? '-' : '';
   if (_postfixCurrencies.contains(code)) {
-    return '$prefix$value $symbol';
+    final number = NumberFormat.decimalPatternDigits(
+      locale: loc,
+      decimalDigits: digits,
+    ).format(value);
+    return '$prefix$number ${currencySymbol(code)}';
   }
-  return '$prefix$symbol$value';
+  final symbol = currencySymbol(code).trim();
+  final formatted = NumberFormat.currency(
+    locale: loc,
+    symbol: symbol,
+    decimalDigits: digits,
+  ).format(value);
+  // A letter symbol ("CHF", an unknown code) glued to the number reads as one
+  // word: "CHF 12.00", not "CHF12.00".
+  final spaced = RegExp(r'^\p{L}{2,}$', unicode: true).hasMatch(symbol)
+      ? formatted.replaceFirst(
+          RegExp('^${RegExp.escape(symbol)}(?=\\d)'),
+          '$symbol\u{a0}',
+        )
+      : formatted;
+  return '$prefix$spaced';
 }
 
 /// Single source of truth for currency glyphs across the app (money screens via

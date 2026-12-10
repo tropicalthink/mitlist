@@ -607,7 +607,8 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if s.dispatcher != nil && !counterpartyLeft {
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName := s.householdName(ctx, settlement.GroupID)
-		amount := s.formatGroupAmount(ctx, settlement.GroupID, settlement.Amount)
+		currency := s.groupCurrency(ctx, settlement.GroupID)
+		amount := formatMoney(settlement.Amount, currency)
 		var body string
 		var template string
 		if settlement.CreatedBy == settlement.FromUserID {
@@ -618,11 +619,8 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			template = models.NotificationTemplateSettlementYouPaid
 		}
 		payload := s.settlementPayload(settlement)
-		payload.Copy = models.NewNotificationCopy(template, map[string]string{
-			"actor_name": creatorName,
-			"amount":     amount,
-			"group_name": householdName,
-		})
+		payload.Copy = models.NewNotificationCopy(template,
+			settlementCopyParams(creatorName, householdName, settlement.Amount, currency))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
 	}
@@ -682,7 +680,8 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	if s.dispatcher != nil && settlement.CreatedBy != userID {
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName := s.householdName(ctx, settlement.GroupID)
-		amount := s.formatGroupAmount(ctx, settlement.GroupID, settlement.Amount)
+		currency := s.groupCurrency(ctx, settlement.GroupID)
+		amount := formatMoney(settlement.Amount, currency)
 		nType, title, verb := models.NotificationTypeSettlementConfirmed, "Settlement confirmed", "confirmed"
 		if !approve {
 			nType, title, verb = models.NotificationTypeSettlementDeclined, "Settlement declined", "declined"
@@ -693,11 +692,8 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		if !approve {
 			template = models.NotificationTemplateSettlementDeclined
 		}
-		payload.Copy = models.NewNotificationCopy(template, map[string]string{
-			"actor_name": responderName,
-			"amount":     amount,
-			"group_name": householdName,
-		})
+		payload.Copy = models.NewNotificationCopy(template,
+			settlementCopyParams(responderName, householdName, settlement.Amount, currency))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.CreatedBy}, settlement.GroupID,
 			nType, title, body, payload)
 	}
@@ -799,17 +795,25 @@ func (s *FinanceService) householdName(ctx context.Context, groupID uuid.UUID) s
 	return "your household"
 }
 
-// formatGroupAmount renders an integer minor-unit amount in the group currency.
-func (s *FinanceService) formatGroupAmount(ctx context.Context, groupID uuid.UUID, amount int64) string {
-	currency := ""
+// groupCurrency is the household's currency code, empty when unknown.
+func (s *FinanceService) groupCurrency(ctx context.Context, groupID uuid.UUID) string {
 	if group, err := s.groupRepo.GetGroupByID(ctx, groupID); err == nil {
-		currency = group.Currency
+		return group.Currency
 	}
-	value := strconv.FormatFloat(float64(amount)/100, 'f', 2, 64)
-	if currency == "" {
-		return value
+	return ""
+}
+
+// settlementCopyParams are the notification copy params of a settlement: the
+// amount as server text ("€20.00") for older apps, and in minor units with its
+// currency so an app writes it in the reader's language.
+func settlementCopyParams(actorName, householdName string, amount int64, currency string) map[string]string {
+	return map[string]string{
+		"actor_name":   actorName,
+		"amount":       formatMoney(amount, currency),
+		"amount_minor": strconv.FormatInt(amount, 10),
+		"currency":     currency,
+		"group_name":   householdName,
 	}
-	return value + " " + currency
 }
 
 // publishSettlement emits an SSE event for a settlement state change.

@@ -1936,7 +1936,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseSuggestedPaymentsDesc =>
-      'Calculated from every expense, split, and recorded settlement in this household.';
+      'The fewest payments that settle every balance. Record one once it is paid.';
 
   @override
   String get expenseAllSettled => 'All settled up!';
@@ -2004,7 +2004,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringNoRecurringDesc =>
-      'Add a recurring expense to track regular payments';
+      'Rent, subscriptions, the internet bill: add each once and it lands on the timeline when it is due.';
 
   @override
   String get recurringAddExpense => 'Add expense';
@@ -2524,7 +2524,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calendarServingsPpl(num servings) {
-    return '$servings ppl ';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: '$servings servings',
+      one: '1 serving',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8283,4 +8289,48 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+  String get expenseRowYouPaid => 'You paid';
+
+  @override
+  String expenseSettlementPaidYou(String name) {
+    return '$name paid you';
+  }
+
+  @override
+  String expenseSettlementYouPaid(String name) {
+    return 'You paid $name';
+  }
+
+  @override
+  String expenseSuggestYouPay(String name) {
+    return 'You pay $name';
+  }
+
+  @override
+  String expenseSuggestPaysYou(String name) {
+    return '$name pays you';
+  }
+
+  @override
+  String expenseSuggestPays(String payer, String payee) {
+    return '$payer pays $payee';
+  }
+
+  @override
+  String get expenseRecordShort => 'Record';
+
+  @override
+  String get recurringPaused => 'Paused';
+
+  @override
+  String get loadErrorExpenses => 'Couldn\'t load expenses';
+
+  @override
+  String get loadErrorRecurring => 'Couldn\'t load recurring expenses';
+
+  @override
+  String get loadErrorChores => 'Couldn\'t load chores';
+
+  @override
+  String get loadErrorCalendar => 'Couldn\'t load the calendar';
 }

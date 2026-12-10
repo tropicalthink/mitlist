@@ -21,6 +21,8 @@ import '../../services/group_id_validator.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -36,6 +38,10 @@ class ExpenseDisplay {
   final double fxRate;
   final String baseCurrency;
   final String payer;
+
+  /// The payer's user id, for their colour and initials.
+  final String payerId;
+  final bool payerIsMe;
   final String currency;
   final String category;
   final DateTime date;
@@ -49,6 +55,8 @@ class ExpenseDisplay {
     required this.fxRate,
     required this.baseCurrency,
     required this.payer,
+    this.payerId = '',
+    this.payerIsMe = false,
     required this.currency,
     required this.category,
     required this.date,
@@ -90,6 +98,8 @@ class SettlementDisplay {
   final String id;
   final String fromLabel;
   final String toLabel;
+  final bool fromIsMe;
+  final bool toIsMe;
   final double amount;
   final SettlementStatus status;
 
@@ -111,6 +121,8 @@ class SettlementDisplay {
     required this.id,
     required this.fromLabel,
     required this.toLabel,
+    this.fromIsMe = false,
+    this.toIsMe = false,
     required this.amount,
     required this.status,
     required this.needsMyResponse,
@@ -179,6 +191,7 @@ class ExpensesController extends ChangeNotifier {
   String _groupCurrency = 'USD';
   Map<String, String> _userLabels = {};
   Map<String, String> _memberNames = {};
+  Map<String, String> _memberFullNames = {};
   final List<ExpenseDisplay> _timelineExpenses = [];
   List<ExpenseGroupDisplay> _timelineGroups = [];
   List<SettlementSuggestionDisplay> _suggestions = [];
@@ -221,6 +234,15 @@ class ExpensesController extends ChangeNotifier {
       _balances.isNotEmpty || _timelineGroups.isNotEmpty;
   String get groupCurrency => _groupCurrency;
   Map<String, String> get userLabels => _userLabels;
+
+  /// Initials per user id, from the full name ("AD" for Aylin Demir).
+  Map<String, String> get initialsByMember => {
+        for (final e in _memberFullNames.entries)
+          e.key: avatarInitials(e.value),
+      };
+
+  /// Member ids, the stable order [MemberColors] numbers colours by.
+  Iterable<String> get roster => _memberFullNames.keys;
   List<ExpenseGroupDisplay> get timelineGroups => _timelineGroups;
   List<BalanceDisplayEntry> get balances => _balances;
   bool get isRespondingToSettlement => _isRespondingToSettlement;
@@ -260,20 +282,23 @@ class ExpensesController extends ChangeNotifier {
   List<SettlementDisplay> _settlementDisplays() {
     final me = _currentUserId;
     return _settlements
-        .map((s) => SettlementDisplay(
-              id: s.id,
-              fromLabel: _userLabels[s.fromUserId] ?? s.fromUserId,
-              toLabel: _userLabels[s.toUserId] ?? s.toUserId,
-              amount: s.amount / 100.0,
-              status: s.status,
-              // An unsynced settlement can never need my response: I recorded
-              // it, and the counterparty cannot see it until it syncs.
-              needsMyResponse:
-                  !s.isLocal && me != null && s.counterpartyId == me,
-              isMine: me != null && s.createdBy == me,
-              createdAt: s.createdAt,
-              isPendingSync: s.isLocal,
-            ))
+        .map(
+          (s) => SettlementDisplay(
+            id: s.id,
+            fromLabel: _userLabels[s.fromUserId] ?? s.fromUserId,
+            toLabel: _userLabels[s.toUserId] ?? s.toUserId,
+            fromIsMe: me != null && s.fromUserId == me,
+            toIsMe: me != null && s.toUserId == me,
+            amount: s.amount / 100.0,
+            status: s.status,
+            // An unsynced settlement can never need my response: I recorded
+            // it, and the counterparty cannot see it until it syncs.
+            needsMyResponse: !s.isLocal && me != null && s.counterpartyId == me,
+            isMine: me != null && s.createdBy == me,
+            createdAt: s.createdAt,
+            isPendingSync: s.isLocal,
+          ),
+        )
         .toList();
   }
 
@@ -491,10 +516,12 @@ class ExpensesController extends ChangeNotifier {
     if (resolvedMe != null) _currentUserId = resolvedMe.id;
     final fetched = members;
     if (fetched != null) {
+      _memberFullNames = {for (final m in fetched) m.userId: m.displayName};
+      final short = shortMemberNames(_memberFullNames);
       _memberNames = {
         for (final m in fetched)
           m.userId:
-              m.userId == _currentUserId ? l10n.activityYou : m.displayName,
+              m.userId == _currentUserId ? l10n.activityYou : short[m.userId]!,
       };
     }
     if (resolvedMe == null && fetched == null) return;
@@ -585,6 +612,15 @@ class ExpensesController extends ChangeNotifier {
       return;
     }
 
+    // Housemates by first name; the summary may know people the member list
+    // no longer has (someone who left), so both feed one set of short names.
+    final shortNames = shortMemberNames({
+      for (final b in summary.balances) b.userId: b.displayName,
+      ..._memberFullNames,
+    });
+    String short(String userId, String displayName) =>
+        shortNames[userId] ?? displayName;
+
     final currentUserBalance = summary.balances
         .where((balance) => balance.userId == currentUserId)
         .toList();
@@ -593,33 +629,39 @@ class ExpensesController extends ChangeNotifier {
     _openBalanceCount =
         summary.balances.where((balance) => balance.total != 0).length;
     _suggestions = summary.reimbursements
-        .map((suggestion) => SettlementSuggestionDisplay(
-              from: suggestion.fromUserId,
-              to: suggestion.toUserId,
-              fromLabel: suggestion.fromUserId == currentUserId
-                  ? l10n.activityYou
-                  : suggestion.fromDisplayName,
-              toLabel: suggestion.toUserId == currentUserId
-                  ? l10n.activityYou
-                  : suggestion.toDisplayName,
-              amount: suggestion.amount / 100.0,
-            ))
+        .map(
+          (suggestion) => SettlementSuggestionDisplay(
+            from: suggestion.fromUserId,
+            to: suggestion.toUserId,
+            fromLabel: suggestion.fromUserId == currentUserId
+                ? l10n.activityYou
+                : short(suggestion.fromUserId, suggestion.fromDisplayName),
+            toLabel: suggestion.toUserId == currentUserId
+                ? l10n.activityYou
+                : short(suggestion.toUserId, suggestion.toDisplayName),
+            amount: suggestion.amount / 100.0,
+          ),
+        )
         .toList();
     _balances = summary.balances
-        .map((balance) => BalanceDisplayEntry(
-              userId: balance.userId,
-              name: balance.userId == currentUserId
-                  ? l10n.activityYou
-                  : balance.displayName,
-              amount: balance.total / 100.0,
-            ))
+        .map(
+          (balance) => BalanceDisplayEntry(
+            userId: balance.userId,
+            name: balance.userId == currentUserId
+                ? l10n.activityYou
+                : short(balance.userId, balance.displayName),
+            amount: balance.total / 100.0,
+          ),
+        )
         .toList();
 
     _userLabels = {
       // Member names are the base layer; summary display names take precedence.
       ..._memberNames,
       for (final b in summary.balances)
-        b.userId: b.userId == currentUserId ? l10n.activityYou : b.displayName,
+        b.userId: b.userId == currentUserId
+            ? l10n.activityYou
+            : short(b.userId, b.displayName),
     };
   }
 
@@ -670,6 +712,8 @@ class ExpensesController extends ChangeNotifier {
       fxRate: exp.fxRate,
       baseCurrency: _groupCurrency,
       payer: _userLabels[exp.payerId] ?? exp.payerId,
+      payerId: exp.payerId,
+      payerIsMe: exp.payerId == _currentUserId,
       currency: exp.currency,
       category: exp.category,
       date: exp.date,
@@ -712,7 +756,10 @@ class ExpensesController extends ChangeNotifier {
     if (d == today.subtract(const Duration(days: 1))) {
       return l10n.expenseYesterday;
     }
-    return DateFormat('MMMM d').format(date);
+    // The skeleton, not a pattern: German writes "8. Dezember".
+    return date.year == now.year
+        ? DateFormat.MMMMd().format(date)
+        : DateFormat.yMMMMd().format(date);
   }
 
   // ---- Mutations (throw on failure) -----------------------------------------

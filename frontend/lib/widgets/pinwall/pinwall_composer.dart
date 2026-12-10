@@ -391,7 +391,6 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
           ..clear()
           ..addAll(restoreMedia);
       });
-      unawaited(Haptics.failure());
       AppToast.error(context, friendlyErrorMessage(e, l10n));
     }
   }

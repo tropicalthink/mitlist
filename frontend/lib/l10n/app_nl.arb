@@ -385,7 +385,7 @@
     "choreLedgerYesterday": "gisteren",
     "choreBackOnDate": "terug op {date}",
     "choreUpForGrabs": "Voor het oprapen",
-    "choreDoneBackSnackbar": "{choreTitle} gedaan — terug op {date}",
+    "choreDoneBackSnackbar": "{choreTitle} gedaan, terug op {date}",
     "choreWhoEveryone": "Iedereen",
     "choreWhoNoOne": "Niemand",
     "choreWhoAlways": "Altijd {name}",
@@ -479,7 +479,7 @@
   "choreSomeonesTurn": "{name} is aan de beurt",
   "choreRefreshFailed": "Vernieuwen mislukt. Opgeslagen taken worden getoond.",
   "choreDoneLast30Days": "{count} gedaan, afgelopen 30 dagen",
-  "choreYoureClear": "Je bent vrij",
+  "choreYoureClear": "Nu niets te doen",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
   },
@@ -646,7 +646,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "Draagt {my} van {total} open klusjes",
+  "choreCarryingShare": "{my} van de {total} open taken zijn van jou",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -850,7 +850,7 @@
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
-  "choreCreationNotesHint": "Notities (optioneel) — stappen, herinneringen, alles wat nuttig is",
+  "choreCreationNotesHint": "Notities (optioneel): stappen, herinneringen, alles wat nuttig is",
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
@@ -1032,7 +1032,7 @@
   "@choreDetailMoveToTomorrow": {
     "description": "Button to reschedule for tomorrow"
   },
-  "choreDetailUndoLast": "Laatste uitvoering ongedaan maken",
+  "choreDetailUndoLast": "Laatste beurt ongedaan maken",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
   },
@@ -2015,7 +2015,7 @@
   "@expenseSuggestedPaymentsTitle": {
     "description": "Section title for suggested settlements"
   },
-  "expenseSuggestedPaymentsDesc": "Berekend op basis van elke uitgave, splitsing en vastgelegde vereffening in dit huishouden.",
+  "expenseSuggestedPaymentsDesc": "Zo min mogelijk betalingen om alles te vereffenen. Leg er een vast zodra hij betaald is.",
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
@@ -2104,7 +2104,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Voeg een terugkerende uitgave toe om regelmatige betalingen bij te houden",
+  "recurringNoRecurringDesc": "Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze verschuldigd zijn.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -2764,7 +2764,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings} pers. ",
+  "calendarServingsPpl": "{servings, plural, =1{1 portie} other{{servings} porties}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -3976,7 +3976,7 @@
   "@pinwallCloseBoard": {
     "description": "Button/semantics to close pinwall"
   },
-  "pinwallEmptyBoard": "Het bord is leeg.\nPrik een notitie vanuit de hub om te beginnen.",
+  "pinwallEmptyBoard": "Nog niets geprikt.\nLaat een notitie achter voor het huis: de wifi-code, een herinnering, een bedankje.",
   "@pinwallEmptyBoard": {
     "description": "Empty state for pinwall board"
   },
@@ -6788,5 +6788,17 @@
   "mealPlanChangeRecipe": "Recept wijzigen",
   "scanReviewAddItemsTo": "{count, plural, =1{1 item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
   "scanReviewReadAs": "Gelezen als \"{text}\"",
-  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}"
+  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}",
+  "expenseRowYouPaid": "Jij betaalde",
+  "expenseSettlementPaidYou": "{name} heeft je betaald",
+  "expenseSettlementYouPaid": "Jij hebt {name} betaald",
+  "expenseSuggestYouPay": "Jij betaalt {name}",
+  "expenseSuggestPaysYou": "{name} betaalt jou",
+  "expenseSuggestPays": "{payer} betaalt {payee}",
+  "expenseRecordShort": "Vastleggen",
+  "recurringPaused": "Gepauzeerd",
+  "loadErrorExpenses": "Uitgaven konden niet worden geladen",
+  "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
+  "loadErrorChores": "Taken konden niet worden geladen",
+  "loadErrorCalendar": "De agenda kon niet worden geladen"
 }

@@ -147,7 +147,6 @@ class _CookbookAddRecipesScreenState
         );
       }
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.cookbookRecipesAdded(selected.length));
       context.pop(true);
     } catch (e) {

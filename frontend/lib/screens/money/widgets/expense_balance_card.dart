@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/skeleton.dart';
 import '../expense_format.dart';
 
@@ -102,23 +103,36 @@ class ExpenseBalanceCard extends StatelessWidget {
       ],
     );
 
+    final settleUp = onSettleUp == null
+        ? null
+        : AppButton(text: l10n.expenseSettleUp, onPressed: onSettleUp);
+    // Large text needs the whole width for the amount; the button goes under.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >
+        AppButtonPair.stackAboveTextScale;
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: details),
-            if (onSettleUp != null) ...[
-              const SizedBox(width: MitlistSpacing.md),
-              AppButton(
-                text: l10n.expenseSettleUp,
-                onPressed: onSettleUp,
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  details,
+                  if (settleUp != null) ...[
+                    const SizedBox(height: MitlistSpacing.md),
+                    settleUp,
+                  ],
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: details),
+                  if (settleUp != null) ...[
+                    const SizedBox(width: MitlistSpacing.md),
+                    settleUp,
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -164,6 +164,7 @@ void main() {
     required List<CurrentChore> chores,
     Future<List<GroupMemberProfile>> Function()? members,
     Map<String, Object> prefs = const {},
+    Future<List<Group>> Function()? groups,
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': _groupId,
@@ -175,9 +176,12 @@ void main() {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => true),
-          cachedGroupsProvider.overrideWith((ref) async => [_group]),
-          choreRepositoryProvider
-              .overrideWith((ref) async => repo = _Repo(chores)),
+          cachedGroupsProvider.overrideWith(
+            (ref) async => groups != null ? await groups() : [_group],
+          ),
+          choreRepositoryProvider.overrideWith(
+            (ref) async => repo = _Repo(chores),
+          ),
           choreServiceProviderAsync.overrideWith((ref) async => _Chores()),
           groupServiceProviderAsync.overrideWith(
             (ref) async => _Groups(
@@ -213,6 +217,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
   }
+
+  testWidgets('while chores load there is no stray button', (tester) async {
+    final never = Completer<List<Group>>();
+    await pump(tester, chores: const [], groups: () => never.future);
+
+    // Not "Households": the screen does not know yet whether there is one.
+    expect(find.text(l10n.choreAddHouseholds), findsNothing);
+    expect(find.text(l10n.choreAddChore), findsNothing);
+  });
 
   testWidgets('opens on everyone when nothing is on me', (tester) async {
     await pump(

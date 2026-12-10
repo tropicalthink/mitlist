@@ -34,7 +34,6 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -43,6 +42,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/list/list_settle_collapse.dart';
@@ -1024,6 +1024,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // An automatic widening (see _addChore) is a transient view change, not a
     // preference the user expressed.
     if (!persist) return;
+    unawaited(Haptics.selection());
     setState(() => _filterChosen = true);
     SharedPreferences.getInstance()
         .then((p) => p.setBool('chores_filter_me', value));
@@ -1151,10 +1152,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final hasAny = _chores.isNotEmpty || _recentlyDone.isNotEmpty;
 
     final showHeader = _hasHousehold && !_isLoading && !_hasError && hasAny;
-    // The no-household and no-chores states carry their own button; one
-    // primary action per screen, so the FAB waits until there is a list.
-    final showsEmptyState =
-        !_isLoading && !_hasError && (!_hasHousehold || !hasAny);
 
     // Size the pinned section header against the user's actual text scale so
     // larger accessibility font settings don't clip the label.
@@ -1193,20 +1190,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
             ),
         ],
       ),
-      floatingActionButton: showsEmptyState
+      // Only over a list: the empty states carry their own button, and
+      // while loading or failed the screen does not know which one applies.
+      floatingActionButton: !showHeader
           ? null
           : AppButton(
               size: AppButtonSize.lg,
-              onPressed: _hasHousehold
-                  ? _addChore
-                  : () => context.goNamed('groupsList'),
-              icon: AppIcon(
-                name: _hasHousehold ? 'plus' : 'userGroup',
-              ),
-              text:
-                  _hasHousehold ? l10n.choreAddChore : l10n.choreAddHouseholds,
-              tooltip:
-                  _hasHousehold ? l10n.choreAddChore : l10n.choreAddHouseholds,
+              onPressed: _addChore,
+              icon: const AppIcon(name: 'plus'),
+              text: l10n.choreAddChore,
+              tooltip: l10n.choreAddChore,
             ),
       body: RefreshIndicator(
         color: Theme.of(context).colorScheme.primary,
@@ -1233,22 +1226,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                 ),
               ),
             ] else if (_hasError) ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: Column(
-                    children: [
-                      AppAlert(
-                        type: AppAlertType.error,
-                        message: l10n.commonFailedToLoad,
-                      ),
-                      const SizedBox(height: MitlistSpacing.md),
-                      AppButton(
-                        text: l10n.commonRetry,
-                        onPressed: () => _loadChores(),
-                      ),
-                    ],
-                  ),
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: LoadErrorState(
+                  title: l10n.loadErrorChores,
+                  onRetry: () => _loadChores(),
                 ),
               ),
             ] else if (!_hasHousehold) ...[
@@ -1772,16 +1754,8 @@ class _TurnHero extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: MitlistSpacing.space11,
-                  height: MitlistSpacing.space11,
-                  decoration: BoxDecoration(
-                    color: caughtUp
-                        ? colorScheme.surfaceContainerHighest
-                        : colorScheme.surface,
-                    border: Border.all(color: colorScheme.outline, width: 2),
-                  ),
-                  alignment: Alignment.center,
+                Padding(
+                  padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
                   child: AppIcon(
                     name: caughtUp ? 'checkCircle' : 'cleaningServices',
                     size: 24,
@@ -2315,6 +2289,7 @@ class _ChoreItem extends StatelessWidget {
     final today = DateUtils.dateOnly(DateTime.now());
     final overdue =
         !isComplete && DateUtils.dateOnly(chore.dueDate).isBefore(today);
+    final dueToday = DateUtils.dateOnly(chore.dueDate) == today;
     final who = !chore.hasAssignee
         ? l10n.choreUpForGrabs
         : chore.isMine
@@ -2364,15 +2339,18 @@ class _ChoreItem extends StatelessWidget {
                         rowLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        // Colour means "act now": red when overdue, the accent
+                        // only when due today. Mine reads bold, not orange.
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: overdue
                                   ? colorScheme.error
-                                  : chore.isMine && !isComplete
+                                  : dueToday && !isComplete
                                       ? colorScheme.primary
                                       : colorScheme.onSurfaceVariant,
-                              fontWeight: overdue || chore.isMine
-                                  ? FontWeight.w600
-                                  : null,
+                              fontWeight:
+                                  overdue || (chore.isMine && !isComplete)
+                                      ? FontWeight.w600
+                                      : null,
                             ),
                       ),
                     ],

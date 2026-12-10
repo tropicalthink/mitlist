@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +12,8 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/list_entrance.dart';
+import '../../../widgets/member_badge.dart';
+import '../../../utils/hub_helpers.dart' show avatarInitials;
 import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
@@ -25,6 +29,11 @@ class ExpenseTimelineBody extends StatelessWidget {
   final VoidCallback onAddExpense;
   final ValueChanged<ExpenseDisplay> onOpenExpense;
 
+  /// Initials per payer id and the household's member ids, for the payer
+  /// badges' colours.
+  final Map<String, String> initials;
+  final Iterable<String> roster;
+
   const ExpenseTimelineBody({
     super.key,
     required this.groups,
@@ -34,6 +43,8 @@ class ExpenseTimelineBody extends StatelessWidget {
     required this.onRefresh,
     required this.onAddExpense,
     required this.onOpenExpense,
+    this.initials = const {},
+    this.roster = const [],
   });
 
   @override
@@ -52,44 +63,56 @@ class ExpenseTimelineBody extends StatelessWidget {
       child: CustomScrollView(
         controller: controller,
         slivers: [
-          for (final group in groups) ...[
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _StickyDateHeaderDelegate(
-                height: MitlistSpacing.space10,
-                child: Container(
-                  color: Theme.of(context).colorScheme.surface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: MitlistSpacing.md,
-                  ),
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    group.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+          // One group per day: its header pins only while the day's rows are on
+          // screen, then scrolls away with them instead of stacking up.
+          for (final group in groups)
+            SliverMainAxisGroup(
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickyDateHeaderDelegate(
+                    // Grows with the text so a large font never clips the date.
+                    height: math.max(
+                      MitlistSpacing.space10,
+                      MediaQuery.textScalerOf(context).scale(20) +
+                          MitlistSpacing.md,
+                    ),
+                    child: Container(
+                      color: Theme.of(context).colorScheme.surface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MitlistSpacing.md,
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        group.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final expense = group.expenses[index];
+                    return ListEntrance(
+                      index: index,
+                      child: _ExpenseRow(
+                        expense: expense,
+                        initials: initials[expense.payerId] ??
+                            avatarInitials(expense.payer),
+                        roster: roster,
+                        onTap: () => onOpenExpense(expense),
+                      ),
+                    );
+                  }, childCount: group.expenses.length),
+                ),
+              ],
             ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final expense = group.expenses[index];
-                  return ListEntrance(
-                    index: index,
-                    child: _ExpenseRow(
-                      expense: expense,
-                      onTap: () => onOpenExpense(expense),
-                    ),
-                  );
-                },
-                childCount: group.expenses.length,
-              ),
-            ),
-          ],
           if (isLoadingMore || hasPageError)
             SliverPadding(
               padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -141,41 +164,20 @@ class _StickyDateHeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _StickyDateHeaderDelegate oldDelegate) => true;
 }
 
-class _PayerBadge extends StatelessWidget {
-  final String label;
-  const _PayerBadge({required this.label});
-
-  String get _initials {
-    final parts = label.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-    final letters =
-        parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
-    return letters.isEmpty ? '?' : letters;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: MitlistSpacing.space10,
-      height: MitlistSpacing.space10,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: Text(
-        _initials,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-      ),
-    );
-  }
-}
-
 /// One expense as a flat row: payer initials, description, who paid and
 /// the category, and the amount.
 class _ExpenseRow extends ConsumerWidget {
   final ExpenseDisplay expense;
+  final String initials;
+  final Iterable<String> roster;
   final VoidCallback onTap;
 
-  const _ExpenseRow({required this.expense, required this.onTap});
+  const _ExpenseRow({
+    required this.expense,
+    required this.initials,
+    required this.roster,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -199,7 +201,12 @@ class _ExpenseRow extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              _PayerBadge(label: expense.payer),
+              MemberBadge(
+                userId: expense.payerId,
+                initials: initials,
+                roster: roster,
+                size: MitlistSpacing.space10,
+              ),
               const SizedBox(width: MitlistSpacing.md),
               Expanded(
                 child: Column(
@@ -212,8 +219,13 @@ class _ExpenseRow extends ConsumerWidget {
                       style: textTheme.titleSmall,
                     ),
                     Text(
-                      '${l10n.expensePaidBy(expense.payer)} · '
-                      '${expenseCategoryLabel(l10n, expense.category)}',
+                      [
+                        expense.payerIsMe
+                            ? l10n.expenseRowYouPaid
+                            : l10n.expensePaidBy(expense.payer),
+                        if (isNamedExpenseCategory(expense.category))
+                          expenseCategoryLabel(l10n, expense.category),
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall
