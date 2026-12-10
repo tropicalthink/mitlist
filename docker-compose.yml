@@ -67,9 +67,12 @@ services:
       # Attachments live on local disk unless S3_BUCKET_NAME is set in .env.
       STORAGE_LOCAL_PATH: /app/data/uploads
       # Requests arrive through the frontend's nginx (and usually a TLS proxy
-      # in front of it), so the client IP is in X-Forwarded-For. Trusting the
-      # private ranges keeps per-IP rate limits per person, not per proxy.
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7}
+      # in front of it), so the client IP is in X-Forwarded-For. Trusting
+      # this stack's own Docker network (own-networks: the web container,
+      # Caddy, and the host's gateway for a reverse proxy on the host) keeps
+      # per-IP rate limits per person, not per proxy, without believing an
+      # address a device elsewhere on the LAN claims.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,::1/128,own-networks}
       # Recipe import falls back to FlareSolverr for sites that block plain
       # fetches. Opt in by adding the scraper profile (see flaresolverr below).
       SCRAPER_FLARESOLVER_URL: ${SCRAPER_FLARESOLVER_URL:-}

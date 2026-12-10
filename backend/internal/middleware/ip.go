@@ -8,11 +8,24 @@ import (
 
 var trustedProxies []*net.IPNet
 
+// OwnNetworks is the TRUSTED_PROXIES entry for the networks this process is
+// attached to. In the self-host compose that is the stack's own Docker
+// network, where the web container, Caddy and the host's gateway (a reverse
+// proxy on the host) reach the API, and nothing else: a device on the LAN is
+// a client, so the address it claims in X-Forwarded-For is not believed.
+const OwnNetworks = "own-networks"
+
+// SetTrustedProxies sets the peers whose X-Real-IP and X-Forwarded-For are
+// believed: CIDRs, bare addresses, and OwnNetworks.
 func SetTrustedProxies(cidrs []string) {
 	trustedProxies = make([]*net.IPNet, 0, len(cidrs))
 	for _, cidr := range cidrs {
 		cidr = strings.TrimSpace(cidr)
 		if cidr == "" {
+			continue
+		}
+		if cidr == OwnNetworks {
+			trustedProxies = append(trustedProxies, ownNetworks()...)
 			continue
 		}
 		_, ipNet, err := net.ParseCIDR(cidr)
@@ -29,6 +42,21 @@ func SetTrustedProxies(cidrs []string) {
 			trustedProxies = append(trustedProxies, ipNet)
 		}
 	}
+}
+
+// ownNetworks lists the subnets of this host's interfaces.
+func ownNetworks() []*net.IPNet {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil
+	}
+	var out []*net.IPNet
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLinkLocalUnicast() {
+			out = append(out, &net.IPNet{IP: n.IP.Mask(n.Mask), Mask: n.Mask})
+		}
+	}
+	return out
 }
 
 func isTrustedProxy(ip net.IP) bool {

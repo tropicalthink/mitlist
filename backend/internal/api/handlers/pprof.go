@@ -27,6 +27,7 @@ func NewPprofHandler() http.Handler {
 		pprof.Trace(w, r)
 	})
 	r.Get("/goroutine", pprof.Handler("goroutine").ServeHTTP)
+	r.Get("/allocs", pprof.Handler("allocs").ServeHTTP)
 	r.Get("/heap", pprof.Handler("heap").ServeHTTP)
 	r.Get("/threadcreate", pprof.Handler("threadcreate").ServeHTTP)
 	r.Get("/block", pprof.Handler("block").ServeHTTP)

@@ -96,9 +96,10 @@ location / {
 }
 ```
 
-If your proxy runs on another machine, or in Docker on a network outside the
-private ranges, add its address to `TRUSTED_PROXIES` in `.env` so rate limits
-see the real client address.
+If your proxy runs on another machine, or in another Docker network, add its
+address to `TRUSTED_PROXIES` in `.env` (keep `own-networks`, the stack's own
+network, in the list) so rate limits see the real client address. Only list
+proxies: the API believes the client address a trusted peer forwards.
 
 **No public ports.** A tunnel gives you HTTPS without opening the firewall:
 `tailscale serve --bg 8080` on the server serves it at
