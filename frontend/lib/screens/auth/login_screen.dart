@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'auth_page.dart';
 import 'package:flutter/foundation.dart';
@@ -10,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
+import '../../providers/outbox_provider.dart' show serverProbeProvider;
 import '../../services/api_client.dart';
 import '../../services/api_error_mapper.dart';
 import '../../sheets/email_verification_sheet.dart';
@@ -412,12 +412,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               error = null;
             });
             try {
-              final dio = Dio(BaseOptions(
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 8),
-              ));
-              await dio.getUri(Uri.parse('$raw/healthz'));
-              dio.close();
+              // The same question the app asks of its server everywhere:
+              // a captive portal's page or any other website is not one.
+              if (!await ref.read(serverProbeProvider)(raw)) {
+                throw StateError('no mitlist server at this address');
+              }
               await apply(raw);
             } catch (_) {
               setSheetState(() {
@@ -475,7 +474,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           );
         },
       ),
-    ).whenComplete(urlController.dispose);
+    ).whenComplete(() {
+      // The sheet still draws the field while it slides away; disposing the
+      // controller at once tripped "used after being disposed".
+      Future.delayed(MitlistAnimations.slow, urlController.dispose);
+    });
   }
 
   @override

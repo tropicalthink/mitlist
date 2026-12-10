@@ -22,6 +22,12 @@ final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
   return svc;
 });
 
+/// Whether a mitlist server answers at a base URL (its `/healthz` says
+/// "ok"). The login screen's server picker asks it before switching servers;
+/// a provider so a test can point it at a scripted network.
+final serverProbeProvider = Provider<Future<bool> Function(String baseUrl)>(
+    (ref) => ConnectivityService.probeServer);
+
 final outboxCoordinatorProvider =
     FutureProvider<OutboxCoordinator>((ref) async {
   final db = ref.watch(appDatabaseProvider);
