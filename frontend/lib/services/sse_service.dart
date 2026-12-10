@@ -57,6 +57,13 @@ class SseService {
   /// starts again from the shortest one.
   bool _wakeRequested = false;
 
+  /// Set by [suspend]: no stream is open until [reconnect].
+  bool _suspended = false;
+
+  /// The id of the last durable event received for [_currentGroupId], sent as
+  /// `Last-Event-ID` so a reconnect replays what happened while closed.
+  String? _lastEventId;
+
   /// Bounds the TCP connect on a dead uplink. Without it a captive or
   /// silently dropped network held each attempt for the OS default (over a
   /// minute) before the backoff even started.
@@ -84,9 +91,11 @@ class SseService {
   Future<void> connect(String groupId) async {
     if (_currentGroupId == groupId) return;
     _currentGroupId = groupId;
+    _lastEventId = null;
     _httpClient?.close(force: true);
     _httpClient = null;
     final gen = ++_generation;
+    if (_suspended) return;
     unawaited(_startLoop(groupId, gen));
   }
 
@@ -188,10 +197,19 @@ class SseService {
     request.headers.set('Authorization', 'Bearer $token');
     request.headers.set('Accept', 'text/event-stream');
     request.headers.set('Cache-Control', 'no-cache');
+    final lastEventId = _lastEventId;
+    if (lastEventId != null) {
+      request.headers.set('Last-Event-ID', lastEventId);
+    }
 
     final response = await request.close();
     if (response.statusCode == 401) {
       throw _SseUnauthorizedException();
+    }
+    if (response.statusCode == 409 && lastEventId != null) {
+      // The server no longer holds events that old: start from now.
+      _lastEventId = null;
+      throw const HttpException('SSE cursor expired');
     }
     if (response.statusCode != 200) {
       throw HttpException('SSE returned ${response.statusCode}');
@@ -219,6 +237,11 @@ class SseService {
   void _parseAndEmit(String raw) {
     if (raw.isEmpty || raw.startsWith(':')) return; // comment / keep-alive
     for (final line in raw.split('\n')) {
+      if (line.startsWith('id:')) {
+        final id = line.substring(3).trim();
+        if (id.isNotEmpty) _lastEventId = id;
+        continue;
+      }
       if (line.startsWith('data:')) {
         final json = line.substring(5).trim();
         try {
@@ -241,12 +264,29 @@ class SseService {
   /// Call on app resume to recover from connections silently dropped by the OS
   /// while the app was backgrounded.
   void reconnect() {
-    if (_currentGroupId == null || _disposed) return;
+    final groupId = _currentGroupId;
+    if (groupId == null || _disposed) return;
+    if (_suspended) {
+      _suspended = false;
+      unawaited(_startLoop(groupId, ++_generation));
+      return;
+    }
     _httpClient?.close(force: true);
     _httpClient = null;
     // A loop sitting out a long backoff (the app was offline for a while)
     // would otherwise stay disconnected for up to a minute after resume.
     _wakeRequested = true;
+  }
+
+  /// The app went to the background: close the stream, so the phone is not
+  /// woken by every keep-alive and housemates stop seeing this person as
+  /// present. [reconnect] opens it again and replays what was missed.
+  void suspend() {
+    if (_suspended || _disposed) return;
+    _suspended = true;
+    _generation++;
+    _httpClient?.close(force: true);
+    _httpClient = null;
   }
 
   /// The network is back: retry now instead of finishing the current backoff.

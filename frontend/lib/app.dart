@@ -319,6 +319,12 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      // Nothing in the background reads live updates (widgets get pushes),
+      // and an open stream wakes the phone for every keep-alive. Resume
+      // reopens it and replays what was missed.
+      ref.read(sseServiceProvider).suspend();
+    }
     if (state == AppLifecycleState.paused && ref.read(authStateProvider)) {
       // Leaving the app ends whatever editing session was open (a list, the
       // meal plan, expenses): release the batched notifications now so the
@@ -357,8 +363,8 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       } else {
         coordinator?.drain();
       }
-      // Force-reconnect SSE — the OS may have silently killed the connection
-      // while the app was backgrounded.
+      // Reopen SSE, closed on pause; a resume without a pause (inactive only)
+      // force-reconnects in case the OS silently dropped the connection.
       ref.read(sseServiceProvider).reconnect();
       if (IapService.isSupported && ref.read(authStateProvider)) {
         unawaited(
