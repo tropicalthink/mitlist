@@ -8,15 +8,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/cook_mode_screen.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/services/api_client.dart' show dioProvider;
+import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fakes.dart';
 import '../../support/frame_clock.dart';
 
 const _id = 'recipe-1';
@@ -104,7 +111,8 @@ class _SlowServer implements HttpClientAdapter {
 
 /// A device that opened the recipe before: the recipe row in Drift and the
 /// last visit's ingredients and steps in the response cache.
-Future<({RecipeRepository repo, _SlowServer server})> _visitedBefore(
+Future<({RecipeRepository repo, _SlowServer server, AppDatabase db})>
+    _visitedBefore(
   WidgetTester tester,
 ) async {
   final server = _SlowServer();
@@ -129,7 +137,7 @@ Future<({RecipeRepository repo, _SlowServer server})> _visitedBefore(
   await repo.cacheRecipes([_recipe]);
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  return (repo: repo, server: server);
+  return (repo: repo, server: server, db: db);
 }
 
 Widget _app(RecipeRepository repo, Widget home) => ProviderScope(
@@ -144,10 +152,12 @@ Widget _app(RecipeRepository repo, Widget home) => ProviderScope(
 bool _shows(String text) => find.textContaining(text).evaluate().isNotEmpty;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets(
       'a recipe opened from the kitchen shows last visit\'s ingredients and '
       'steps at once, then the fresh ones', (tester) async {
-    final (:repo, :server) = await _visitedBefore(tester);
+    final (:repo, :server, db: _) = await _visitedBefore(tester);
 
     await tester.pumpWidget(
         _app(repo, RecipeDetailScreen(recipeId: _id, initial: _recipe)));
@@ -166,7 +176,7 @@ void main() {
   testWidgets(
       'cook mode opened without the recipe (Tonight\'s Cook) shows the saved '
       'recipe at once and the fresh one after one round trip', (tester) async {
-    final (:repo, :server) = await _visitedBefore(tester);
+    final (:repo, :server, db: _) = await _visitedBefore(tester);
 
     await tester.pumpWidget(_app(repo, const CookModeScreen(recipeId: _id)));
 
@@ -174,6 +184,55 @@ void main() {
     final freshMs = await pumpUntil(tester, () => _shows('Cumin')) + savedMs;
     // ignore: avoid_print
     print('B4 cook mode: ingredients $savedMs ms, fresh $freshMs ms, '
+        '${server.requests} requests');
+
+    expect(savedMs, lessThanOrEqualTo(16));
+    expect(freshMs, lessThanOrEqualTo(_latency.inMilliseconds + 16));
+  });
+
+  testWidgets(
+      'Add to list from the kitchen shows last visit\'s ingredients at once, '
+      'then the fresh ones', (tester) async {
+    final (:repo, :server, :db) = await _visitedBefore(tester);
+    final now = DateTime.utc(2026, 1, 1);
+    await db.into(db.listsTable).insert(ListsTableCompanion.insert(
+          id: 'groceries',
+          groupId: 'g1',
+          name: 'Groceries',
+          type: 'shopping',
+          createdAt: now,
+          updatedAt: now,
+        ));
+    final lists =
+        ListRepository(db: db, remote: FakeListService(), autoSync: false);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        recipeRepositoryProvider.overrideWith((ref) async => repo),
+        listRepositoryProvider.overrideWith((ref) async => lists),
+        cachedGroupsProvider.overrideWith((ref) async => [
+              Group(id: 'g1', name: 'Home', createdAt: now, updatedAt: now),
+            ]),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: RecipeAddToListSheet(
+              recipeId: _id,
+              recipeTitle: 'Lentil soup',
+              defaultServings: 4,
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    final savedMs = await pumpUntil(tester, () => _shows('Red lentils'));
+    final freshMs = await pumpUntil(tester, () => _shows('Cumin')) + savedMs;
+    // ignore: avoid_print
+    print('B5 add to list: ingredients $savedMs ms, fresh $freshMs ms, '
         '${server.requests} requests');
 
     expect(savedMs, lessThanOrEqualTo(16));

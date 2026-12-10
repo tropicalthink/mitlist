@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,11 +32,16 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeTitle;
   final int defaultServings;
 
+  /// The ingredients the opener already shows (the recipe screen); fetched
+  /// when null or empty.
+  final List<RecipeIngredient>? ingredients;
+
   const RecipeAddToListSheet({
     super.key,
     required this.recipeId,
     required this.recipeTitle,
     required this.defaultServings,
+    this.ingredients,
   });
 
   static Future<void> show(
@@ -42,6 +49,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required String recipeId,
     required String recipeTitle,
     required int defaultServings,
+    List<RecipeIngredient>? ingredients,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     return showAppBottomSheet(
@@ -51,6 +59,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
         recipeId: recipeId,
         recipeTitle: recipeTitle,
         defaultServings: defaultServings,
+        ingredients: ingredients,
       ),
     );
   }
@@ -104,7 +113,18 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // the local list cache, which the lists screen keeps current.
       final recipeRepo = await ref.read(recipeRepositoryProvider.future);
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final ingredients = await recipeRepo.loadIngredients(widget.recipeId);
+      var ingredients = widget.ingredients ?? const <RecipeIngredient>[];
+      Future<List<RecipeIngredient>>? live;
+      if (ingredients.isEmpty) {
+        // Last visit's copy paints at once; the live answer replaces it.
+        live = recipeRepo.loadIngredients(widget.recipeId)..ignore();
+        ingredients =
+            (await recipeRepo.loadSavedDetail(widget.recipeId)).ingredients;
+        if (ingredients.isEmpty) {
+          ingredients = await live;
+          live = null;
+        }
+      }
 
       final groupId = await _resolveGroupId();
       _groupId = groupId;
@@ -138,6 +158,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
       });
+      if (live != null) unawaited(_takeLive(live));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -145,6 +166,30 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _isLoading = false;
       });
     }
+  }
+
+  /// Swaps the saved ingredients for the server's, keeping the person's
+  /// unticks. Ingredients new since the last visit start ticked.
+  Future<void> _takeLive(Future<List<RecipeIngredient>> live) async {
+    final List<RecipeIngredient> fresh;
+    try {
+      fresh = await live;
+    } catch (_) {
+      return;
+    }
+    if (!mounted || _isBusy || fresh.isEmpty) return;
+    final unticked = _ingredients
+        .map((i) => i.id)
+        .where((id) => !_selectedIngredientIds.contains(id))
+        .toSet();
+    setState(() {
+      _ingredients
+        ..clear()
+        ..addAll(fresh);
+      _selectedIngredientIds
+        ..clear()
+        ..addAll(fresh.map((i) => i.id).where((id) => !unticked.contains(id)));
+    });
   }
 
   Future<String?> _resolveGroupId() async {
