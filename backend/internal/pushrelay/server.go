@@ -67,6 +67,7 @@ type Server struct {
 	addrs     map[string]*bucket
 	seen      map[string]time.Time
 	lastSweep time.Time
+	lastSave  time.Time
 }
 
 // NewServer opens the instance store in cfg.DataDir.
@@ -74,17 +75,18 @@ func NewServer(cfg Config) (*Server, error) {
 	if cfg.Provider == nil {
 		return nil, errors.New("pushrelay: a provider is required")
 	}
-	st, err := openStore(cfg.DataDir, cfg.Limits.MaxInstances)
+	now := cfg.Now
+	if now == nil {
+		now = time.Now
+	}
+	ttl := idleTTL{Used: cfg.Limits.InstanceIdle, Unused: cfg.Limits.UnusedInstanceIdle}
+	st, err := openStore(cfg.DataDir, cfg.Limits.MaxInstances, ttl, now())
 	if err != nil {
 		return nil, err
 	}
 	log := cfg.Log
 	if log == nil {
 		log = slog.Default()
-	}
-	now := cfg.Now
-	if now == nil {
-		now = time.Now
 	}
 	revoked := make(map[string]bool, len(cfg.Revoked))
 	for _, id := range cfg.Revoked {
@@ -166,12 +168,12 @@ func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusForbidden, CodeRevoked)
 		return
 	}
-	pub, ok := s.store.key(instance)
+	now := s.now()
+	pub, ok := s.store.key(instance, now)
 	if !ok {
 		refuse(w, http.StatusUnauthorized, CodeUnknownInstance)
 		return
 	}
-	now := s.now()
 	unix, err := strconv.ParseInt(r.Header.Get(HeaderTimestamp), 10, 64)
 	if err != nil || math.Abs(now.Sub(time.Unix(unix, 0)).Seconds()) > MaxSkew.Seconds() {
 		refuse(w, http.StatusUnauthorized, CodeStale)
@@ -201,6 +203,7 @@ func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 	err = s.deliver(ctx, req)
 	switch {
 	case err == nil:
+		s.store.touched(instance, now)
 		w.WriteHeader(http.StatusNoContent)
 	case errors.Is(err, push.ErrDeviceUnregistered), errors.Is(err, push.ErrAPNSUnregistered):
 		refuse(w, http.StatusGone, CodeUnregistered)
@@ -254,7 +257,8 @@ func (s *Server) take(now time.Time, pick func() *bucket, perSecond, burst float
 }
 
 // sweep forgets, once a minute, replay ids past their window and buckets
-// that have refilled, so memory follows recent traffic only.
+// that have refilled, so memory follows recent traffic only; once an hour
+// it forgets idle instances and saves when pushes were delivered.
 func (s *Server) sweep(now time.Time) {
 	if now.Sub(s.lastSweep) < time.Minute {
 		return
@@ -268,6 +272,12 @@ func (s *Server) sweep(now time.Time) {
 	forgetFull(s.instances, now, s.limits.InstancePerMinute/60, s.limits.InstanceBurst)
 	forgetFull(s.tokens, now, s.limits.TokenPerMinute/60, s.limits.TokenBurst)
 	forgetFull(s.addrs, now, s.limits.RegisterPerHour/3600, s.limits.RegisterPerHour)
+	if now.Sub(s.lastSave) >= time.Hour {
+		s.lastSave = now
+		if err := s.store.maintain(now); err != nil {
+			s.log.Error("instance store not saved", "err", err)
+		}
+	}
 }
 
 func bucketFor[K comparable](m map[K]*bucket, key K) *bucket {

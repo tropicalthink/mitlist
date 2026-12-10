@@ -15,6 +15,11 @@ type Limits struct {
 	RegisterPerHour float64
 	// MaxInstances refuses new instances past this many (0: no cap).
 	MaxInstances int
+	// An instance is forgotten InstanceIdle after the last push a provider
+	// accepted from it, or UnusedInstanceIdle after registering if it never
+	// delivered one (0: never). Its server registers again on its next push.
+	InstanceIdle       time.Duration
+	UnusedInstanceIdle time.Duration
 }
 
 // DefaultLimits suit a self-host of a few hundred people: an instance may
@@ -22,12 +27,14 @@ type Limits struct {
 // once and 20 a minute after that.
 func DefaultLimits() Limits {
 	return Limits{
-		InstancePerMinute: 600,
-		InstanceBurst:     300,
-		TokenPerMinute:    20,
-		TokenBurst:        30,
-		RegisterPerHour:   20,
-		MaxInstances:      100000,
+		InstancePerMinute:  600,
+		InstanceBurst:      300,
+		TokenPerMinute:     20,
+		TokenBurst:         30,
+		RegisterPerHour:    20,
+		MaxInstances:       100000,
+		InstanceIdle:       90 * 24 * time.Hour,
+		UnusedInstanceIdle: 24 * time.Hour,
 	}
 }
 
