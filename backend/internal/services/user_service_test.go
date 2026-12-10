@@ -682,10 +682,10 @@ func TestUserServicePushRegistrationInputCaps(t *testing.T) {
 	authRepo.AssertNotCalled(t, "CreatePushSubscription", mock.Anything, mock.Anything)
 
 	tooLongToken := strings.Repeat("t", 4097)
-	_, err = svc.SaveDeviceToken(ctx, userID, "android", tooLongToken)
+	_, err = svc.SaveDeviceToken(ctx, userID, "android", tooLongToken, nil)
 	require.ErrorAs(t, err, &validationErr)
 	assert.Equal(t, "token", validationErr.Field)
-	authRepo.AssertNotCalled(t, "SaveDeviceToken", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	authRepo.AssertNotCalled(t, "SaveDeviceToken", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestUserService_NoEmailProvider(t *testing.T) {

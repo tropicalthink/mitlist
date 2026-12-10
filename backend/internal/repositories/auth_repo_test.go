@@ -185,15 +185,15 @@ func TestAuthRepository_SaveDeviceTokenPrunesOldRegistrations(t *testing.T) {
 		WithArgs(userID).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(userID))
 	mock.ExpectQuery("INSERT INTO device_tokens").
-		WithArgs(userID, "android", "fcm-token").
-		WillReturnRows(pgxmock.NewRows([]string{"id", "user_id", "platform", "token", "created_at"}).
-			AddRow(fixedUUID(), userID, "android", "fcm-token", createdAt))
+		WithArgs(userID, "android", "fcm-token", []byte(nil)).
+		WillReturnRows(pgxmock.NewRows([]string{"id", "user_id", "platform", "token", "created_at", "relay_key"}).
+			AddRow(fixedUUID(), userID, "android", "fcm-token", createdAt, []byte(nil)))
 	mock.ExpectExec("DELETE FROM device_tokens").
 		WithArgs(userID, MaxDeviceTokensPerUser).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 	mock.ExpectCommit()
 
-	dt, err := repo.SaveDeviceToken(context.Background(), userID, "android", "fcm-token")
+	dt, err := repo.SaveDeviceToken(context.Background(), userID, "android", "fcm-token", nil)
 	require.NoError(t, err)
 	require.NotNil(t, dt)
 	assert.Equal(t, "fcm-token", dt.Token)

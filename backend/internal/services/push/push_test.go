@@ -89,7 +89,7 @@ func (r *stubAuthRepo) ListPushSubscriptionsByUser(_ context.Context, _ uuid.UUI
 func (r *stubAuthRepo) ListPushSubscriptionsByUserIDs(_ context.Context, _ []uuid.UUID) (map[uuid.UUID][]models.PushSubscription, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) SaveDeviceToken(_ context.Context, _ uuid.UUID, _, _ string) (*models.DeviceToken, error) {
+func (r *stubAuthRepo) SaveDeviceToken(_ context.Context, _ uuid.UUID, _, _ string, _ []byte) (*models.DeviceToken, error) {
 	panic("not impl")
 }
 func (r *stubAuthRepo) ListDeviceTokensByUser(_ context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {

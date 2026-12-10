@@ -132,8 +132,8 @@ func (m *MockAuthRepo) DeletePushSubscription(ctx context.Context, id uuid.UUID)
 	return args.Error(0)
 }
 
-func (m *MockAuthRepo) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
-	args := m.Called(ctx, userID, platform, token)
+func (m *MockAuthRepo) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
+	args := m.Called(ctx, userID, platform, token, relayKey)
 	if dt := args.Get(0); dt != nil {
 		return dt.(*models.DeviceToken), args.Error(1)
 	}

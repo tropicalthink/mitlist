@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"time"
@@ -894,12 +895,22 @@ func (h *AuthHandler) CreateDeviceToken(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		Platform string `json:"platform"`
 		Token    string `json:"token"`
+		// RelayKey is the install's push relay key, base64 (plans/057).
+		RelayKey *string `json:"relay_key"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	dt, err := h.userService.SaveDeviceToken(r.Context(), userID, req.Platform, req.Token)
+	var relayKey []byte
+	if req.RelayKey != nil {
+		relayKey, err = base64.StdEncoding.DecodeString(*req.RelayKey)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "relay_key", Message: "relay_key must be base64"})
+			return
+		}
+	}
+	dt, err := h.userService.SaveDeviceToken(r.Context(), userID, req.Platform, req.Token, relayKey)
 	if err != nil {
 		api.RespondError(w, err)
 		return

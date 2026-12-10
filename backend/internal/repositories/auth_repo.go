@@ -562,8 +562,9 @@ func (r *AuthRepository) DeletePushSubscription(ctx context.Context, id uuid.UUI
 // Device tokens (FCM — mobile push)
 // ---------------------------------------------------------------------------
 
-// SaveDeviceToken upserts an FCM device token for a user.
-func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
+// SaveDeviceToken upserts an FCM device token for a user. relayKey is the
+// install's push relay key, or nil; registering again without one clears it.
+func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -573,17 +574,18 @@ func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, 
 		return nil, err
 	}
 	query := `
-		INSERT INTO device_tokens (user_id, platform, token)
-		VALUES ($1, $2, $3)
+		INSERT INTO device_tokens (user_id, platform, token, relay_key)
+		VALUES ($1, $2, $3, $4)
 		ON CONFLICT (token) DO UPDATE SET
 			user_id = EXCLUDED.user_id,
 			platform = EXCLUDED.platform,
+			relay_key = EXCLUDED.relay_key,
 			created_at = NOW()
-		RETURNING id, user_id, platform, token, created_at
+		RETURNING id, user_id, platform, token, created_at, relay_key
 	`
 	var dt models.DeviceToken
-	err = tx.QueryRow(ctx, query, userID, platform, token).Scan(
-		&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt,
+	err = tx.QueryRow(ctx, query, userID, platform, token, relayKey).Scan(
+		&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey,
 	)
 	if err != nil {
 		return nil, err
@@ -619,10 +621,11 @@ func lockPushRegistrationOwner(ctx context.Context, tx pgx.Tx, userID uuid.UUID)
 // ListDeviceTokensByUser returns all device tokens for a user.
 func (r *AuthRepository) ListDeviceTokensByUser(ctx context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {
 	query := `
-		SELECT id, user_id, platform, token, created_at
-		FROM device_tokens
-		WHERE user_id = $1
-		ORDER BY created_at DESC
+		SELECT dt.id, dt.user_id, dt.platform, dt.token, dt.created_at, dt.relay_key, COALESCE(u.language, '')
+		FROM device_tokens dt
+		JOIN users u ON u.id = dt.user_id
+		WHERE dt.user_id = $1
+		ORDER BY dt.created_at DESC
 	`
 	rows, err := r.db.Query(ctx, query, userID)
 	if err != nil {
@@ -633,7 +636,7 @@ func (r *AuthRepository) ListDeviceTokensByUser(ctx context.Context, userID uuid
 	var tokens []models.DeviceToken
 	for rows.Next() {
 		var dt models.DeviceToken
-		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt); err != nil {
+		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey, &dt.Language); err != nil {
 			return nil, err
 		}
 		tokens = append(tokens, dt)
@@ -648,10 +651,11 @@ func (r *AuthRepository) ListDeviceTokensByUserIDs(ctx context.Context, userIDs 
 		return out, nil
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, platform, token, created_at
-		FROM device_tokens
-		WHERE user_id = ANY($1)
-		ORDER BY user_id ASC, created_at DESC
+		SELECT dt.id, dt.user_id, dt.platform, dt.token, dt.created_at, dt.relay_key, COALESCE(u.language, '')
+		FROM device_tokens dt
+		JOIN users u ON u.id = dt.user_id
+		WHERE dt.user_id = ANY($1)
+		ORDER BY dt.user_id ASC, dt.created_at DESC
 	`, userIDs)
 	if err != nil {
 		return nil, err
@@ -659,7 +663,7 @@ func (r *AuthRepository) ListDeviceTokensByUserIDs(ctx context.Context, userIDs 
 	defer rows.Close()
 	for rows.Next() {
 		var dt models.DeviceToken
-		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt); err != nil {
+		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey, &dt.Language); err != nil {
 			return nil, err
 		}
 		out[dt.UserID] = append(out[dt.UserID], dt)

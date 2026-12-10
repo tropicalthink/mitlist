@@ -912,8 +912,9 @@ func (s *UserService) DeletePushSubscription(ctx context.Context, userID, subID 
 // Device tokens (FCM — mobile push)
 // ---------------------------------------------------------------------------
 
-// SaveDeviceToken upserts an FCM device token for the current user.
-func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
+// SaveDeviceToken upserts an FCM device token for the current user, with
+// the install's push relay key when the app sent one (32 bytes).
+func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
 	if userID == uuid.Nil {
 		return nil, &api.ValidationError{Field: "user_id", Message: "user_id is required"}
 	}
@@ -927,7 +928,10 @@ func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, pla
 	if len(token) > maxDeviceTokenLength {
 		return nil, &api.ValidationError{Field: "token", Message: "token exceeds maximum length of 4096 bytes"}
 	}
-	return s.authRepo.SaveDeviceToken(ctx, userID, platform, token)
+	if relayKey != nil && len(relayKey) != 32 {
+		return nil, &api.ValidationError{Field: "relay_key", Message: "relay_key must be 32 bytes"}
+	}
+	return s.authRepo.SaveDeviceToken(ctx, userID, platform, token, relayKey)
 }
 
 // DeleteDeviceToken removes a device token by ID, scoped to the owning user.
