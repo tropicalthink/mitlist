@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -70,4 +71,60 @@ func TestWidgetSnapshot_QueryBudget(t *testing.T) {
 	require.Len(t, snapshot.Households, 1)
 	t.Logf("widget snapshot statements: %d", db.n.Load())
 	require.LessOrEqual(t, db.n.Load(), int64(9))
+}
+
+// The snapshot shows a list's first open items in list order, skipping ticked
+// and deleted ones, and counts every open item, not only the ones it shows.
+func TestWidgetSnapshot_OpenItems(t *testing.T) {
+	if testDB == nil {
+		t.Skip("test database not connected")
+	}
+	clearTables(t)
+	ctx := context.Background()
+	user := createTestUser(t, "widget-open@example.com", "Password123!")
+	now := time.Now().UTC()
+	group := &models.Group{ID: uuid.New(), Name: "Flat", CreatedBy: user.ID, CreatedAt: now, UpdatedAt: now}
+	require.NoError(t, newTestGroupRepo().CreateGroup(ctx, group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	listRepo := newTestListRepo()
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Groceries", Type: "shopping", CreatedAt: now, UpdatedAt: now}
+	require.NoError(t, listRepo.CreateList(ctx, list))
+
+	// 60 items inserted in reverse list order; every fourth is ticked and item
+	// 1 is deleted, which leaves 44 open ones, more than a widget shows.
+	var open []string
+	for pos := 59; pos >= 0; pos-- {
+		item := &models.ListItem{ID: uuid.New(), ListID: list.ID, Name: fmt.Sprintf("item %02d", pos), Quantity: 1, Position: pos, Checked: pos%4 == 0, CreatedAt: now, UpdatedAt: now}
+		require.NoError(t, listRepo.CreateItem(ctx, item))
+		if pos == 1 {
+			require.NoError(t, listRepo.SoftDeleteItem(ctx, item.ID))
+		}
+	}
+	for pos := 0; pos < 60; pos++ {
+		if pos%4 != 0 && pos != 1 {
+			open = append(open, fmt.Sprintf("item %02d", pos))
+		}
+	}
+
+	groupRepo, recipeRepo := newTestGroupRepo(), newTestRecipeRepo()
+	svc := services.NewWidgetService(
+		services.NewGroupService(groupRepo, newTestUserRepo()),
+		services.NewListService(listRepo, groupRepo),
+		services.NewChoreService(newTestChoreRepo(), groupRepo, listRepo),
+	).WithHouseholdToday(
+		services.NewMealPlanService(repositories.NewMealPlanRepo(testDB), groupRepo, recipeRepo, listRepo),
+		recipeRepo,
+		services.NewFinanceService(newTestFinanceRepo(), groupRepo),
+	)
+	snapshot, err := svc.GetSnapshot(ctx, user, nil)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Households, 1)
+	require.Len(t, snapshot.Households[0].Lists, 1)
+	shown := snapshot.Households[0].Lists[0]
+	require.Equal(t, 44, shown.OpenCount)
+	var names []string
+	for _, item := range shown.Items {
+		names = append(names, item.Name)
+	}
+	require.Equal(t, open[:30], names)
 }

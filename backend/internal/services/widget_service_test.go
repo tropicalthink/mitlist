@@ -54,10 +54,20 @@ func (f *widgetListsFake) ListLists(_ context.Context, _ *models.User, groupID u
 	return lists, nil
 }
 
-func (f *widgetListsFake) ListItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, _ int) (map[uuid.UUID][]models.ListItem, error) {
-	out := make(map[uuid.UUID][]models.ListItem, len(listIDs))
+func (f *widgetListsFake) OpenItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
 	for _, id := range listIDs {
-		out[id] = f.items[id]
+		var open models.OpenListItems
+		for i, item := range f.items[id] {
+			if i >= window || item.Checked {
+				continue
+			}
+			open.OpenCount++
+			if len(open.Items) < show {
+				open.Items = append(open.Items, item)
+			}
+		}
+		out[id] = open
 	}
 	return out, nil
 }

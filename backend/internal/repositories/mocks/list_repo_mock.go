@@ -116,10 +116,10 @@ func (m *MockListRepo) ListItemsByListIDs(ctx context.Context, listIDs []uuid.UU
 	return nil, args.Error(1)
 }
 
-func (m *MockListRepo) FirstItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error) {
-	args := m.Called(ctx, groupID, listIDs, perList)
+func (m *MockListRepo) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	args := m.Called(ctx, groupID, listIDs, window, show)
 	if i := args.Get(0); i != nil {
-		return i.(map[uuid.UUID][]models.ListItem), args.Error(1)
+		return i.(map[uuid.UUID]models.OpenListItems), args.Error(1)
 	}
 	return nil, args.Error(1)
 }

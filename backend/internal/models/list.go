@@ -44,6 +44,13 @@ type ListItem struct {
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
+// OpenListItems is the start of a list's open items and how many open items
+// it has.
+type OpenListItems struct {
+	Items     []ListItem
+	OpenCount int
+}
+
 type ShoppingLocation struct {
 	ID        uuid.UUID `json:"id"`
 	GroupID   uuid.UUID `json:"group_id"`

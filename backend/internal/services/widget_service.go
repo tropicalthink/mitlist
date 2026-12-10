@@ -110,7 +110,7 @@ type widgetGroupReader interface {
 
 type widgetListReader interface {
 	ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	ListItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error)
+	OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 }
 
 type widgetChoreReader interface {
@@ -223,7 +223,7 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 	for i, list := range lists {
 		listIDs[i] = list.ID
 	}
-	items, err := s.lists.ListItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit)
+	items, err := s.lists.OpenItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit, widgetMaxItemsPerList)
 	if err != nil {
 		return nil, err
 	}
@@ -323,18 +323,11 @@ func widgetBalance(summary *models.FinanceSummary, userID uuid.UUID, currency st
 	return balance
 }
 
-// widgetList keeps the open items in list order. OpenCount counts every open
-// item fetched, not only the ones that fit in the widget.
-func widgetList(list models.List, items []models.ListItem, names map[uuid.UUID]string) WidgetList {
-	out := WidgetList{ID: list.ID, Name: list.Name, Type: list.Type, Items: []WidgetListItem{}}
-	for _, item := range items {
-		if item.Checked {
-			continue
-		}
-		out.OpenCount++
-		if len(out.Items) >= widgetMaxItemsPerList {
-			continue
-		}
+// widgetList is a list's open items in list order. OpenCount counts the
+// list's open items, not only the ones that fit in the widget.
+func widgetList(list models.List, open models.OpenListItems, names map[uuid.UUID]string) WidgetList {
+	out := WidgetList{ID: list.ID, Name: list.Name, Type: list.Type, OpenCount: open.OpenCount, Items: make([]WidgetListItem, 0, len(open.Items))}
+	for _, item := range open.Items {
 		entry := WidgetListItem{ID: item.ID, Name: item.Name, Quantity: item.Quantity, Unit: item.Unit}
 		if item.AddedBy != nil {
 			entry.AddedByName = names[*item.AddedBy]

@@ -439,37 +439,51 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	return items, nil
 }
 
-// FirstItemsOfGroupLists returns, for each of listIDs that belongs to
-// groupID, its first perList live items in list order (position, then id),
-// keyed by list id: what ListItemsByList returns per list, in one query.
-func (r *ListRepository) FirstItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]models.ListItem, error) {
-	out := make(map[uuid.UUID][]models.ListItem, len(listIDs))
+// OpenItemsOfGroupLists returns, for each of listIDs that belongs to groupID,
+// its first show open (unchecked) items in list order (position, then id)
+// and how many open items are among its first window live items: what a
+// list preview shows, without reading the items it would skip.
+func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
 	if len(listIDs) == 0 {
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at
+		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, open_count
 		FROM (
-			SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
-			       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at,
-			       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
-			FROM list_items li
-			JOIN lists l ON l.id = li.list_id
-			WHERE li.list_id = ANY($1) AND l.group_id = $2 AND li.deleted_at IS NULL
-		) ranked
-		WHERE rn <= $3
-		ORDER BY list_id, rn
-	`, listIDs, groupID, perList)
+			SELECT live.*,
+			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
+			       COUNT(*) OVER (PARTITION BY list_id) AS open_count
+			FROM (
+				SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
+				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at,
+				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
+				FROM list_items li
+				JOIN lists l ON l.id = li.list_id
+				WHERE li.list_id = ANY($1) AND l.group_id = $2 AND li.deleted_at IS NULL
+			) live
+			WHERE live.rn <= $3 AND NOT live.checked
+		) open
+		WHERE open_rn <= $4
+		ORDER BY list_id, open_rn
+	`, listIDs, groupID, window, show)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var i models.ListItem
-		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt); err != nil {
+		var openCount int
+		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &openCount); err != nil {
 			return nil, err
 		}
-		out[i.ListID] = append(out[i.ListID], i)
+		open := out[i.ListID]
+		if open.Items == nil {
+			open.Items = make([]models.ListItem, 0, min(openCount, show))
+		}
+		open.Items = append(open.Items, i)
+		open.OpenCount = openCount
+		out[i.ListID] = open
 	}
 	return out, rows.Err()
 }
