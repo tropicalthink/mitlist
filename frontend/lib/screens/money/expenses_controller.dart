@@ -411,9 +411,8 @@ class ExpensesController extends ChangeNotifier {
       final expenses = validGroupId == null
           ? <Expense>[]
           : await repo.getExpensesByGroupOnce(validGroupId);
-      final summary = validGroupId == null
-          ? null
-          : await repo.watchSummaryByGroup(validGroupId).first;
+      final summary =
+          validGroupId == null ? null : await repo.getSummaryOnce(validGroupId);
 
       // Cache first (queued local settlements included); the network
       // refresh runs below with the other background work, so an offline
@@ -534,7 +533,7 @@ class ExpensesController extends ChangeNotifier {
 
     // Re-label what is already painted from the local cache.
     final expenses = await repo.getExpensesByGroupOnce(groupId);
-    final summary = await repo.watchSummaryByGroup(groupId).first;
+    final summary = await repo.getSummaryOnce(groupId);
     if (_disposed || _groupId != groupId) return;
     _applyFinanceSummary(summary, _currentUserId, l10n);
     // refreshGroup clears local rows before upserting; skip the transient
