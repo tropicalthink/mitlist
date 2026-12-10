@@ -239,6 +239,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _cardCache.clear();
+    _itemCache.clear();
 
     // Cards grow with the viewer's text size (the app's own "Text size" setting
     // composes into the platform scaler, so this picks up both). A rebuild
@@ -528,6 +530,20 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     );
   }
 
+  /// Each note's card as last built. Dragging a note rebuilds the board every
+  /// frame; a card whose note, place in the order and width are unchanged is
+  /// handed back as the same widget, so only the moved note's position
+  /// changes.
+  final Map<String, ({PinwallPost post, int index, double width, Widget card})>
+      _cardCache = {};
+
+  @override
+  void didUpdateWidget(covariant PinwallBoardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _cardCache.clear();
+    _itemCache.clear();
+  }
+
   /// One note as the board shows it. A note that arrived live (after the
   /// first paint) pins on by itself.
   Widget _noteCard(
@@ -536,7 +552,30 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     int index, {
     required double width,
   }) {
-    final Widget card = PinwallNoteCard(
+    final isLive =
+        _initialEntranceById[post.id] == null && _enteringIds.contains(post.id);
+    final cached = _cardCache[post.id];
+    final Widget card;
+    if (cached != null &&
+        identical(cached.post, post) &&
+        cached.index == index &&
+        cached.width == width) {
+      card = cached.card;
+    } else {
+      card = _buildNoteCard(context, post, index, width: width);
+      _cardCache[post.id] =
+          (post: post, index: index, width: width, card: card);
+    }
+    return isLive ? _PinOnEntrance(child: card) : card;
+  }
+
+  Widget _buildNoteCard(
+    BuildContext context,
+    PinwallPost post,
+    int index, {
+    required double width,
+  }) {
+    return PinwallNoteCard(
       variant: PinwallNoteCardVariant.board,
       index: index,
       groupId: widget.groupId,
@@ -553,9 +592,6 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         );
       },
     );
-    final isLive =
-        _initialEntranceById[post.id] == null && _enteringIds.contains(post.id);
-    return isLive ? _PinOnEntrance(child: card) : card;
   }
 
   /// Brings [PinwallBoardScreen.focusPostId] into view once it is on the
@@ -640,21 +676,69 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     );
   }
 
+  /// Each cork item as last built, with what it was built from. A drag
+  /// moves one item a frame; the others come back as the same widgets.
+  final Map<
+      String,
+      ({
+        Offset position,
+        bool active,
+        Animation<double>? entrance,
+        Object child,
+        Widget item,
+      })> _itemCache = {};
+
+  Widget _boardItem(
+    String id, {
+    required Offset position,
+    required Animation<double>? entrance,
+    required Object childKey,
+    required Widget Function() child,
+    required ValueChanged<DragUpdateDetails> onDrag,
+  }) {
+    final active = _activeId == id;
+    final cached = _itemCache[id];
+    if (cached != null &&
+        cached.position == position &&
+        cached.active == active &&
+        identical(cached.entrance, entrance) &&
+        cached.child == childKey) {
+      return cached.item;
+    }
+    final item = _BoardDraggableItem(
+      key: ValueKey(id),
+      position: position,
+      isActive: active,
+      entrance: entrance,
+      onLift: () => _lift(id),
+      onDrop: _drop,
+      onDrag: onDrag,
+      child: child(),
+    );
+    _itemCache[id] = (
+      position: position,
+      active: active,
+      entrance: entrance,
+      child: childKey,
+      item: item,
+    );
+    return item;
+  }
+
   /// All draggable cork items, sorted so the lifted card paints last.
   List<Widget> _buildBoardItems(BuildContext context, {required bool dark}) {
+    final summaryKey = (widget.groupId, widget.me?.id, dark);
     final layers = <({String id, int order, Widget child})>[
       (
         id: _statsId,
         order: 0,
-        child: _BoardDraggableItem(
-          key: const ValueKey(_statsId),
+        child: _boardItem(
+          _statsId,
           position: _statsPos,
-          isActive: _activeId == _statsId,
           entrance: _summaryAnim,
-          onLift: () => _lift(_statsId),
-          onDrop: _drop,
           onDrag: _onStatsDrag,
-          child: _BoardStatsCard(
+          childKey: summaryKey,
+          child: () => _BoardStatsCard(
             groupId: widget.groupId,
             currentUserId: widget.me?.id,
             dark: dark,
@@ -664,15 +748,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       (
         id: _tonightId,
         order: 1,
-        child: _BoardDraggableItem(
-          key: const ValueKey(_tonightId),
+        child: _boardItem(
+          _tonightId,
           position: _tonightPos,
-          isActive: _activeId == _tonightId,
           entrance: _summaryAnim,
-          onLift: () => _lift(_tonightId),
-          onDrop: _drop,
           onDrag: _onTonightDrag,
-          child: _BoardTonightTicket(groupId: widget.groupId, dark: dark),
+          childKey: summaryKey,
+          child: () => _BoardTonightTicket(groupId: widget.groupId, dark: dark),
         ),
       ),
       for (var i = 0; i < _posts.length; i++)
@@ -689,15 +771,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
           return (
             id: id,
             order: 2 + i,
-            child: _BoardDraggableItem(
-              key: ValueKey(id),
+            child: _boardItem(
+              id,
               position: _positions[id]!,
-              isActive: _activeId == id,
               entrance: initial,
-              onLift: () => _lift(id),
-              onDrop: _drop,
               onDrag: (d) => _onNoteDrag(id, d),
-              child: card,
+              childKey: card,
+              child: () => card,
             ),
           );
         }(),
