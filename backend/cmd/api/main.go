@@ -60,7 +60,7 @@ func main() {
 	flushSentry, sentryOn, sentryErr := observability.Init(cfg, version)
 	defer flushSentry()
 
-	var logOpts []logger.Option
+	logOpts := []logger.Option{logger.WithLevel(cfg.LogLevel)}
 	if sentryOn {
 		logOpts = append(logOpts, logger.WithSentryBridge())
 	}

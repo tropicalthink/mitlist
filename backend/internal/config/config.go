@@ -32,7 +32,7 @@ type Config struct {
 	TokenIssuer              string `env:"TOKEN_ISSUER" default:"mitlist"`
 	TokenAudience            string `env:"TOKEN_AUDIENCE" default:"mitlist-api"`
 	RunMigrationsOnStartup   bool   `env:"RUN_MIGRATIONS_ON_STARTUP" default:"true"`
-	LogLevel                 string `env:"LOG_LEVEL" default:"WARNING"`
+	LogLevel                 string `env:"LOG_LEVEL"`
 
 	// OAuth — Google
 	GoogleClientID     string `env:"GOOGLE_CLIENT_ID"`

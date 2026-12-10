@@ -250,7 +250,7 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 		}
 
 		start := time.Now()
-		r.log.Info().Str("job", name).Time("start", start).Msg("job started")
+		r.log.Debug().Str("job", name).Time("start", start).Msg("job started")
 
 		status := sentry.CheckInStatusOK
 		func() {
@@ -279,7 +279,7 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 				Duration:    duration,
 			}, monitorConfig)
 		}
-		r.log.Info().Str("job", name).Dur("duration", duration).Msg("job finished")
+		r.log.Debug().Str("job", name).Dur("duration", duration).Msg("job finished")
 	}
 }
 

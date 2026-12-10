@@ -37,7 +37,7 @@ type poolLogger struct {
 // It retries initial connectivity with exponential backoff and starts a
 // periodic pool-stat logger for operational visibility.
 func New(cfg *config.Config) (*pgxpool.Pool, error) {
-	log := logger.New(cfg.Environment)
+	log := logger.New(cfg.Environment, logger.WithLevel(cfg.LogLevel))
 
 	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {

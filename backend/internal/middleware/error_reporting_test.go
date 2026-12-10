@@ -109,3 +109,25 @@ func TestLoggingMiddleware_LogsTheServerMadeRequestID(t *testing.T) {
 		t.Fatalf("log line lacks the request id %q: %s", id, buf.String())
 	}
 }
+
+// The access line adds the outcome to the request logger's fields, so each
+// field appears once and JSON readers do not see duplicate keys.
+func TestLoggingMiddleware_WritesEachFieldOnce(t *testing.T) {
+	var buf bytes.Buffer
+	l := &logger.Logger{Logger: zerolog.New(&buf)}
+	h := RequestID(logger.Middleware(l)(LoggingMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/api/v1/lists", nil))
+	line := buf.String()
+	for _, field := range []string{"request_id", "method", "path", "status", "duration", "user_id"} {
+		if n := strings.Count(line, `"`+field+`":`); n != 1 {
+			t.Errorf("%s appears %d times in %s", field, n, line)
+		}
+	}
+	for _, want := range []string{`"level":"warn"`, `"method":"GET"`, `"path":"/api/v1/lists"`, `"status":404`, `"user_id":"anonymous"`} {
+		if !strings.Contains(line, want) {
+			t.Errorf("log line lacks %s: %s", want, line)
+		}
+	}
+}

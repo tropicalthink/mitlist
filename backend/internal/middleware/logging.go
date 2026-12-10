@@ -16,49 +16,29 @@ func LoggingMiddleware() func(next http.Handler) http.Handler {
 			next.ServeHTTP(rec, r)
 			duration := time.Since(start)
 
+			// The request logger already carries the request id, method and
+			// path (logger.Middleware), so the line adds only the outcome.
 			log := logger.FromContext(r.Context())
-			// RequestID keeps the id (the client's or a new one) in the
-			// context; the request header is empty when the server made it.
-			reqID := GetRequestID(r.Context())
-			if reqID == "" {
-				reqID = "-"
-			}
 			userID := UserIDFromContext(r.Context())
 			if userID == "" {
 				userID = "anonymous"
 			}
 
-			event := log.Info().
-				Str("method", r.Method).
-				Str("path", r.URL.Path).
-				Int("status", rec.statusCode).
-				Dur("duration", duration).
-				Str("request_id", reqID).
-				Str("user_id", userID)
-
+			event := log.Info()
 			if rec.statusCode >= 500 {
-				event = log.Error().
-					// The underlying error is captured richer via api.WriteError;
-					// skip the bridge so this summary line doesn't collapse every
-					// 5xx into one badly-grouped GlitchTip issue.
-					Bool(logger.SentrySkipField, true).
-					Str("method", r.Method).
-					Str("path", r.URL.Path).
-					Int("status", rec.statusCode).
-					Dur("duration", duration).
-					Str("request_id", reqID).
-					Str("user_id", userID)
+				// The underlying error is captured richer via api.WriteError;
+				// skip the bridge so this summary line doesn't collapse every
+				// 5xx into one badly-grouped GlitchTip issue.
+				event = log.Error().Bool(logger.SentrySkipField, true)
 			} else if rec.statusCode >= 400 {
-				event = log.Warn().
-					Str("method", r.Method).
-					Str("path", r.URL.Path).
-					Int("status", rec.statusCode).
-					Dur("duration", duration).
-					Str("request_id", reqID).
-					Str("user_id", userID)
+				event = log.Warn()
 			}
 
-			event.Msg("http_request")
+			event.
+				Int("status", rec.statusCode).
+				Dur("duration", duration).
+				Str("user_id", userID).
+				Msg("http_request")
 		})
 	}
 }
