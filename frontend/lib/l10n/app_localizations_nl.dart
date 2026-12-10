@@ -392,7 +392,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
-    return '$choreTitle gedaan — terug op $date';
+    return '$choreTitle gedaan, terug op $date';
   }
 
   @override
@@ -635,7 +635,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my van de $total open taken zijn van jou';
+    return '$my van de $total open klusjes zijn van jou';
   }
 
   @override
@@ -1236,7 +1236,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipePhotoNothingFound =>
-      'Geen recept gevonden op de foto. Probeer het dichterbij en rechter.';
+      'Geen recept gevonden op de foto. Probeer het van dichterbij en recht van boven.';
 
   @override
   String recipePhotoRead(int ingredients, int steps) {
@@ -1826,7 +1826,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recurringNoRecurringDesc =>
-      'Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze verschuldigd zijn.';
+      'Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn wanneer ze betaald moeten worden.';
 
   @override
   String get recurringPauseTooltip => 'Pauzeren';
@@ -2078,10 +2078,10 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'items',
-      one: 'item',
+      other: 'alle $count items',
+      one: 'het item',
     );
-    return 'Dit verwijdert alle $count $_temp0. Met de pijl Ongedaan maken zet je het terug zolang je de lijst niet verlaat.';
+    return 'Dit verwijdert $_temp0. Met de pijl Ongedaan maken zet je het terug zolang je de lijst niet verlaat.';
   }
 
   @override
@@ -2784,7 +2784,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Belangrijke herinneringen per e-mail ontvangen';
 
   @override
-  String get shoppingTripAppBarTitle => 'Boodschappentocht';
+  String get shoppingTripAppBarTitle => 'Boodschappen doen';
 
   @override
   String get shoppingTripChooseStore => 'Kies winkel';
@@ -3880,7 +3880,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignupEmailTaken =>
-      'Er bestaat al een account met dit e-mailadres. Log in plaats daarvan in.';
+      'Er bestaat al een account met dit e-mailadres. Log daarmee in.';
 
   @override
   String get authLoginResetFillAllFields =>
@@ -4262,7 +4262,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsTimeZoneDesc =>
-      'Taken vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.';
+      'Klusjes vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.';
 
   @override
   String sheetGroupSettingsUseDeviceTimeZone(String zone) {
@@ -7317,7 +7317,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calendarLinkStepsApple =>
-      'Tik in de Agenda-app op Agenda\'s en daarna op de infoknop naast de agenda. Zet Openbare agenda aan en kopieer de link. Iedereen met de link kan hem zien; op deze telefoon is \'Agenda\'s op deze telefoon\' privéer.';
+      'Tik in de Agenda-app op Agenda\'s en daarna op de infoknop naast de agenda. Zet Openbare agenda aan en kopieer de link. Iedereen met de link kan hem zien; op deze telefoon is \'Agenda\'s op deze telefoon\' meer privé.';
 
   @override
   String get calendarLinkStepsOutlookTitle => 'Outlook';
@@ -7586,7 +7586,7 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(
       type,
       {
-        'chore': 'Nog geen taken om te koppelen.',
+        'chore': 'Nog geen klusjes om te koppelen.',
         'list': 'Nog geen lijsten om te koppelen.',
         'other': 'Nog geen uitgaven om te koppelen.',
       },
@@ -7603,7 +7603,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get welcomePillarChores =>
-      'Taken rouleren, iedereen weet wie aan de beurt is.';
+      'Klusjes rouleren, iedereen weet wie aan de beurt is.';
 
   @override
   String get welcomePillarKitchen =>
@@ -7714,7 +7714,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Terugkerende uitgaven konden niet worden geladen';
 
   @override
-  String get loadErrorChores => 'Taken konden niet worden geladen';
+  String get loadErrorChores => 'Klusjes konden niet worden geladen';
 
   @override
   String get loadErrorCalendar => 'De agenda kon niet worden geladen';

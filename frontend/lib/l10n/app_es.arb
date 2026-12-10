@@ -1180,11 +1180,11 @@
   "recipeCreationFromPhotoDesc": "Haz una foto de una ficha o página de recetas. El texto se lee en este teléfono y no se envía a ninguna parte",
   "recipePhotoTitle": "Fotografía la receta",
   "recipePhotoReading": "Leyendo la receta…",
-  "recipePhotoNothingFound": "No se encontró ninguna receta en la foto. Prueba más cerca y más recto.",
+  "recipePhotoNothingFound": "No se encontró ninguna receta en la foto. Prueba más cerca y de frente.",
   "recipePhotoRead": "Se leyeron {ingredients, plural, =1{1 ingrediente} other{{ingredients} ingredientes}} y {steps, plural, =1{1 paso} other{{steps} pasos}}. Revísalos antes de guardar.",
   "receiptScanTitle": "Fotografía el tique",
   "receiptScanReading": "Leyendo el tique…",
-  "receiptScanNoTotal": "No se encontró el total en el tique. Introduce el importe tú mismo.",
+  "receiptScanNoTotal": "No se encontró el total en el tique. Introduce el importe a mano.",
   "receiptScanCheckTotal": "Las líneas del tique no suman su total. Revisa el importe y las notas.",
   "receiptRememberPurchases": "Recordar lo comprado",
   "receiptRememberPurchasesDesc": "Contar {count, plural, =1{1 artículo habitual} other{{count} artículos habituales}} como comprados, para reponer y sugerencias",
@@ -2443,7 +2443,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings, plural, =1{1 porción} other{{servings} porciones}}",
+  "calendarServingsPpl": "{servings, plural, =1{1 ración} other{{servings} raciones}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -2987,7 +2987,7 @@
   },
   "notifPrefEmailNotifications": "Notificaciones por correo",
   "notifPrefEmailNotificationsDesc": "Recibir recordatorios importantes por correo",
-  "shoppingTripAppBarTitle": "Viaje de compras",
+  "shoppingTripAppBarTitle": "De compras",
   "@shoppingTripAppBarTitle": {
     "description": "AppBar title for shopping trip"
   },
@@ -5353,8 +5353,8 @@
   "billingRestore": "Restaurar compras",
   "choreBackOnDate": "vuelve el {date}",
   "choreDetailRhythm": "Se repite",
-  "choreDoneBackSnackbar": "{choreTitle} hecha — vuelve el {date}",
-  "choreDoneNextSnackbar": "{choreTitle} hecho. Siguiente: {name}, {date}",
+  "choreDoneBackSnackbar": "Hecha: {choreTitle}. Vuelve el {date}",
+  "choreDoneNextSnackbar": "Hecha: {choreTitle}. Siguiente: {name}, {date}",
   "choreSkippedSnackbar": "Omitida: {choreTitle}",
   "choreSkippedNextSnackbar": "Omitida: {choreTitle}. Siguiente: {name}",
   "choreMovedToTomorrowSnackbar": "{choreTitle} pasa a mañana",
@@ -5631,7 +5631,7 @@
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
-  "hubChecklistLater": "Después",
+  "hubChecklistLater": "Más tarde",
   "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
@@ -5734,7 +5734,7 @@
   "@widgetsPageSampleHousehold": {
     "description": "Sample household name in widget previews when the real one is unknown"
   },
-  "widgetsPageSampleListName": "Supermercado",
+  "widgetsPageSampleListName": "Compra",
   "@widgetsPageSampleListName": {
     "description": "Sample list name in widget previews"
   },
@@ -5827,20 +5827,20 @@
   "calendarExternalUntil": "hasta las {time}",
   "calendarExternalFree": "libre",
   "calendarExternalYou": "Tú",
-  "calendarExternalSomeone": "Alguien de casa",
+  "calendarExternalSomeone": "Alguien del hogar",
   "calendarExternalSemantics": "{person}: {what}, {when}",
   "calendarExternalSemanticsFree": "{person}: {what}, {when}, marcado como libre",
   "calendarWhosAroundTitle": "Quién está · {day}",
   "calendarWhosAroundAway": "Fuera todo el día",
   "calendarWhosAroundBusy": "Ocupado {times}",
   "calendarWhosAroundSelectDay": "Ver quién está este día",
-  "calendarShareHintTitle": "Mirad cuándo estáis todos",
-  "calendarShareHintBody": "Comparte tu calendario de Google, Apple u Outlook con la casa, solo como horas ocupadas o con títulos. Tú eliges qué ven.",
+  "calendarShareHintTitle": "Mira cuándo está todo el mundo",
+  "calendarShareHintBody": "Comparte tu calendario de Google, Apple u Outlook con el hogar, solo como horas ocupadas o con títulos. Tú eliges qué ven.",
   "calendarShareHintAction": "Compartir mi calendario",
   "sharedCalendarsTitle": "Calendarios compartidos",
-  "sharedCalendarsAccountRowValue": "Muestra a la casa cuándo estás ocupado",
-  "sharedCalendarsIntro": "Conecta tus calendarios para que tu casa vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para una casa.",
-  "sharedCalendarsNoHouseholds": "Únete a una casa o crea una para compartir un calendario.",
+  "sharedCalendarsAccountRowValue": "Muestra al hogar cuándo estás ocupado",
+  "sharedCalendarsIntro": "Conecta tus calendarios para que tu hogar vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para un hogar.",
+  "sharedCalendarsNoHouseholds": "Únete a un hogar o crea uno para compartir un calendario.",
   "sharedCalendarsEmpty": "Aún no hay calendarios conectados.",
   "sharedCalendarsKindThisPhone": "En este teléfono",
   "sharedCalendarsKindOtherPhone": "En otro teléfono",
@@ -5864,7 +5864,7 @@
   "sharedCalendarsAddPhone": "Calendarios de este teléfono",
   "sharedCalendarsAddPhoneDesc": "Todas las cuentas de este teléfono: Google, iCloud, Outlook y más. Se leen en el teléfono; solo sale lo que compartes.",
   "sharedCalendarsAddLinkDesc": "Pega un enlace iCal privado de Google, iCloud u Outlook. Funciona en todos los dispositivos.",
-  "sharedCalendarsAddedNotShared": "Calendario añadido. Elige abajo qué ve cada casa.",
+  "sharedCalendarsAddedNotShared": "Calendario añadido. Elige abajo qué ve cada hogar.",
   "sharedCalendarsPhoneDefaultName": "Este teléfono",
   "sharedCalendarsPermissionDeniedTitle": "El acceso al calendario está desactivado",
   "sharedCalendarsPermissionDeniedBody": "Para compartir calendarios de este teléfono, permite en Ajustes que mitlist lea tus calendarios. O añade un enlace de calendario.",
@@ -5872,22 +5872,22 @@
   "sharedCalendarsOpenSettings": "Abrir Ajustes",
   "sharedCalendarsRenameTitle": "Cambiar nombre",
   "sharedCalendarsRemoveTitle": "¿Quitar {name}?",
-  "sharedCalendarsRemoveBody": "Sus eventos desaparecen de todos los calendarios de casa. Tu calendario no cambia.",
+  "sharedCalendarsRemoveBody": "Sus eventos desaparecen de todos los calendarios del hogar. Tu calendario no cambia.",
   "sharedCalendarsUpcomingTitle": "Próximos eventos",
-  "sharedCalendarsUpcomingIntro": "Lo que ve tu casa de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.",
+  "sharedCalendarsUpcomingIntro": "Lo que ve tu hogar de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.",
   "sharedCalendarsUpcomingFailed": "No se pudieron cargar los próximos eventos.",
   "sharedCalendarsUpcomingEmpty": "No hay próximos eventos en tus calendarios compartidos.",
   "sharedCalendarsSeesDetails": "{households}: título y hora",
   "sharedCalendarsSeesBusy": "{households}: solo ocupado",
-  "sharedCalendarsSeesNothing": "Tu casa no ve esto",
+  "sharedCalendarsSeesNothing": "Tu hogar no ve esto",
   "sharedCalendarsOverrideCalendar": "Ajuste del calendario",
   "sharedCalendarsOverrideHidden": "Oculto",
   "sharedCalendarsOverrideBusy": "Ocupado",
   "sharedCalendarsOverrideDetails": "Con título",
-  "sharedCalendarsOverrideCalendarDesc": "Como está compartido el calendario con cada casa.",
-  "sharedCalendarsOverrideHiddenDesc": "Ninguna casa lo ve.",
-  "sharedCalendarsOverrideBusyDesc": "Las casas que ven este calendario ven un bloque ocupado, sin título.",
-  "sharedCalendarsOverrideDetailsDesc": "Las casas que ven este calendario ven el título, aunque sea privado en tu calendario.",
+  "sharedCalendarsOverrideCalendarDesc": "Como está compartido el calendario con cada hogar.",
+  "sharedCalendarsOverrideHiddenDesc": "Ningún hogar lo ve.",
+  "sharedCalendarsOverrideBusyDesc": "Los hogares que ven este calendario ven un bloque ocupado, sin título.",
+  "sharedCalendarsOverrideDetailsDesc": "Los hogares que ven este calendario ven el título, aunque sea privado en tu calendario.",
   "sharedCalendarsEventNoTitle": "(Sin título)",
   "sharedCalendarsEventChoice": "Ajuste: {choice}",
   "calendarConnectionErrorFetchFailed": "No se pudo cargar este calendario en el último intento. Seguiremos intentándolo.",
@@ -5927,20 +5927,20 @@
   "calendarWhosAroundSharersEveningNone": "Por la noche no están libres todos los que comparten",
   "calendarWhosAroundTapHint": "Toca un día para consultarlo.",
   "calendarTourHome": "Novedad: mira cuándo está todo el mundo. Abre el calendario.",
-  "calendarTourShare": "Comparte aquí tu calendario para que tu casa sepa cuándo estás ocupado.",
+  "calendarTourShare": "Comparte aquí tu calendario para que tu hogar sepa cuándo estás ocupado.",
   "calendarTourAdd": "Añade los calendarios de tu teléfono o un enlace. No se comparte nada hasta que lo elijas.",
-  "calendarTourChoices": "Elige qué ve cada casa: solo ocupado o con títulos.",
+  "calendarTourChoices": "Elige qué ve cada hogar: solo ocupado o con títulos.",
   "calendarTourUpcoming": "Oculta lo privado, evento por evento.",
   "coachMarkNext": "Siguiente",
   "coachMarkSkip": "Omitir",
   "coachMarkDone": "Entendido",
   "sharedCalendarsShowMeHow": "Enséñame cómo",
   "sharedCalendarsIosPrivateNote": "El iPhone no distingue los eventos privados, así que pueden verse con título. Oculta cualquier evento abajo.",
-  "sharedCalendarsHideEvent": "Ocultar a tu casa",
+  "sharedCalendarsHideEvent": "Ocultar a tu hogar",
   "sharedCalendarsShowAgain": "Mostrar de nuevo",
   "sharedCalendarsEventPrivateNote": "Privado en tu calendario",
   "sharedCalendarsEventFreeNote": "Marcado como libre en tu calendario",
-  "sharedCalendarsNotSharedAnywhere": "Ninguna casa ve este calendario.",
+  "sharedCalendarsNotSharedAnywhere": "Ningún hogar ve este calendario.",
   "sharedCalendarsSyncedJustNow": "Sincronizado ahora mismo",
   "sharedCalendarsSyncedYesterday": "Sincronizado ayer",
   "coachMarkStepLabel": "Consejo {step} de {total}",
@@ -5965,8 +5965,8 @@
   "shoppingTripItemsDone": "{count, plural, =1{Compra hecha, 1 artículo} other{Compra hecha, {count} artículos}}",
   "scanReviewAddItems": "{count, plural, =1{Añadir 1 artículo} other{Añadir {count} artículos}}",
   "scanReviewAddItemsToList": "{count, plural, =1{Añadir 1 artículo a una lista} other{Añadir {count} artículos a una lista}}",
-  "accountDeleteNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego elimina tu cuenta.",
-  "accountLogoutNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego cierra sesión.",
+  "accountDeleteNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego elimina tu cuenta.",
+  "accountLogoutNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego cierra sesión.",
   "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
   "pinwallDeleteNote": "Eliminar nota",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
@@ -5999,5 +5999,815 @@
   "loadErrorExpenses": "No se pudieron cargar los gastos",
   "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
   "loadErrorChores": "No se pudieron cargar las tareas",
-  "loadErrorCalendar": "No se pudo cargar el calendario"
+  "loadErrorCalendar": "No se pudo cargar el calendario",
+  "commonEdit": "Editar",
+  "@commonEdit": {
+    "description": "Generic edit button tooltip"
+  },
+  "commonSettings": "Configuración",
+  "@commonSettings": {
+    "description": "Generic settings tooltip/label"
+  },
+  "commonNotes": "Notas",
+  "@commonNotes": {
+    "description": "Generic notes field label"
+  },
+  "commonAmount": "Importe",
+  "@commonAmount": {
+    "description": "Generic amount/price field label"
+  },
+  "commonShare": "Compartir",
+  "@commonShare": {
+    "description": "Generic share action"
+  },
+  "commonLoadingMembers": "Cargando miembros...",
+  "@commonLoadingMembers": {
+    "description": "Placeholder shown while household members load"
+  },
+  "welcomeCardTitle": "Listas, tareas, dinero.\nTodo en un solo lugar.",
+  "@welcomeCardTitle": {
+    "description": "Headline in the welcome card; contains a line break"
+  },
+  "welcomeCardBody": "Hecho para compañeros de piso que quieren menos fricción y más claridad.",
+  "@welcomeCardBody": {
+    "description": "Supporting body text in the welcome card"
+  },
+  "welcomeCreateHousehold": "Crear hogar gratis",
+  "@welcomeCreateHousehold": {
+    "description": "Primary CTA button on the welcome screen"
+  },
+  "hubWelcomeHeadline": "Bienvenido a mitlist",
+  "@hubWelcomeHeadline": {
+    "description": "Headline when user has no household yet"
+  },
+  "hubWelcomeDescription": "Crea o únete a un hogar para empezar a compartir listas, tareas y gastos.",
+  "@hubWelcomeDescription": {
+    "description": "Description when user has no household yet"
+  },
+  "hubCreateAHousehold": "Crear un hogar",
+  "@hubCreateAHousehold": {
+    "description": "Primary CTA to create a household"
+  },
+  "hubJoinWithInviteCode": "Unirse con código de invitación",
+  "@hubJoinWithInviteCode": {
+    "description": "Secondary CTA to join via invite code"
+  },
+  "choreRetry": "Reintentar",
+  "@choreRetry": {
+    "description": "Retry button on chores screen"
+  },
+  "choreDeleteTitle": "Eliminar tarea",
+  "@choreDeleteTitle": {
+    "description": "Dialog title for deleting a chore"
+  },
+  "choreDeleteBody": "Esto eliminará permanentemente esta tarea y su historial. No se puede deshacer.",
+  "@choreDeleteBody": {
+    "description": "Dialog body for chore deletion"
+  },
+  "choreCreationYourRoutines": "Tus rutinas",
+  "@choreCreationYourRoutines": {
+    "description": "Label for saved routines section"
+  },
+  "choreCreationStartFromRoutine": "Empezar desde una rutina",
+  "@choreCreationStartFromRoutine": {
+    "description": "Prompt to pick a routine"
+  },
+  "choreCreationSuggestions": "Sugerencias",
+  "@choreCreationSuggestions": {
+    "description": "Label for AI suggestions section"
+  },
+  "choreCreationZoneKitchen": "Cocina",
+  "@choreCreationZoneKitchen": {
+    "description": "Kitchen zone preset"
+  },
+  "choreCreationZoneBathroom": "Baño",
+  "@choreCreationZoneBathroom": {
+    "description": "Bathroom zone preset"
+  },
+  "choreCreationZoneLivingRoom": "Salón",
+  "@choreCreationZoneLivingRoom": {
+    "description": "Living room zone preset"
+  },
+  "choreCreationZoneBedroom": "Dormitorio",
+  "@choreCreationZoneBedroom": {
+    "description": "Bedroom zone preset"
+  },
+  "choreCreationZoneOutdoor": "Exterior",
+  "@choreCreationZoneOutdoor": {
+    "description": "Outdoor zone preset"
+  },
+  "choreCreationZoneShared": "Compartido",
+  "@choreCreationZoneShared": {
+    "description": "Shared space zone preset"
+  },
+  "choreCreationAssignNoAssignee": "Sin asignar",
+  "@choreCreationAssignNoAssignee": {
+    "description": "Unassigned option"
+  },
+  "choreCreationSaveAsRoutine": "Guardar como rutina",
+  "@choreCreationSaveAsRoutine": {
+    "description": "Button to save chore as reusable routine"
+  },
+  "choreCreationSaveAsRoutineSemantic": "Guardar esta tarea como rutina reutilizable",
+  "@choreCreationSaveAsRoutineSemantic": {
+    "description": "Semantic label for save-as-routine"
+  },
+  "choreCreationScanChoreSemantic": "Escanear tarea con la cámara",
+  "@choreCreationScanChoreSemantic": {
+    "description": "Semantic label for scan chore action"
+  },
+  "choreCreationChoreAddedNextUp": "Tarea añadida · siguiente: {assignee}",
+  "@choreCreationChoreAddedNextUp": {
+    "description": "Snackbar when chore is created with assignee",
+    "placeholders": {
+      "assignee": {
+        "type": "String"
+      }
+    }
+  },
+  "choreCreationEditRoutine": "Editar rutina",
+  "@choreCreationEditRoutine": {
+    "description": "Dialog title for editing a routine"
+  },
+  "choreLoadCountSingular": "{count} tarea",
+  "@choreLoadCountSingular": {
+    "description": "Singular chore count in load view",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "choreLoadCountPlural": "{count} tareas",
+  "@choreLoadCountPlural": {
+    "description": "Plural chore count in load view",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "recipeSearchLabel": "Buscar en la cocina",
+  "@recipeSearchLabel": {
+    "description": "TextField label for recipe search"
+  },
+  "recipeMealPlanTooltip": "Plan de comidas",
+  "@recipeMealPlanTooltip": {
+    "description": "Tooltip for meal plan navigation"
+  },
+  "recipeSearchTooltip": "Buscar",
+  "@recipeSearchTooltip": {
+    "description": "Tooltip for search toggle"
+  },
+  "recipeMealsPlanned": "{count, plural, =1{1 comida planificada esta semana} other{{count} comidas planificadas esta semana}}",
+  "@recipeMealsPlanned": {
+    "description": "Meal plan summary label",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "recipePlanButton": "Planificar",
+  "@recipePlanButton": {
+    "description": "Button text for planning recipes into meal plan"
+  },
+  "productsEmptyTitle": "Aún no hay productos",
+  "productsEmptyDesc": "Guarda los productos que compras a menudo para reutilizarlos en tus listas.",
+  "cookbooksButton": "Recetarios",
+  "cookbooksRenameSheetTitle": "Renombrar recetario",
+  "cookbooksRename": "Renombrar",
+  "cookbookAddRecipesEmpty": "Todas tus recetas ya están en este recetario.",
+  "recipeCookbooksLabel": " · {count} libros de cocina",
+  "@recipeCookbooksLabel": {
+    "description": "Cookbook count suffix",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "recipeCreationScanning": "Escaneando…",
+  "@recipeCreationScanning": {
+    "description": "Card title: scanning in progress"
+  },
+  "recipeCreationScanPhoto": "Escanear una foto",
+  "@recipeCreationScanPhoto": {
+    "description": "Card title: scan recipe photo"
+  },
+  "recipeCreationScanPhotoDesc": "Fotografía una tarjeta de receta o una página de libro de cocina",
+  "@recipeCreationScanPhotoDesc": {
+    "description": "Card subtitle: scan photo"
+  },
+  "recipeCreationCouldNotScan": "No se pudo escanear la receta.",
+  "@recipeCreationCouldNotScan": {
+    "description": "Snackbar when recipe scan fails"
+  },
+  "recipeCreationSaveForHouseholdDesc": "Todos en este hogar pueden encontrar y usar esta receta.",
+  "@recipeCreationSaveForHouseholdDesc": {
+    "description": "Switch subtitle when sharing"
+  },
+  "recipeCreationSharedWithGroups": "Compartido con {names}",
+  "@recipeCreationSharedWithGroups": {
+    "description": "Switch subtitle listing group names when recipe is public",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSameAccount": "Misma cuenta",
+  "@expenseSameAccount": {
+    "description": "Label when payment is within same account"
+  },
+  "expenseFrom": "De",
+  "@expenseFrom": {
+    "description": "Party label: sender"
+  },
+  "expenseTo": "Para",
+  "@expenseTo": {
+    "description": "Party label: receiver"
+  },
+  "expenseRecording": "Registrando...",
+  "@expenseRecording": {
+    "description": "Button text while recording settlement"
+  },
+  "recurringAddExpense": "Añadir gasto",
+  "@recurringAddExpense": {
+    "description": "CTA to add first recurring expense"
+  },
+  "recurringSheetTitle": "Añadir gasto recurrente",
+  "@recurringSheetTitle": {
+    "description": "Sheet title for creating recurring expense"
+  },
+  "recurringSheetDescription": "Descripción",
+  "@recurringSheetDescription": {
+    "description": "Input label for description"
+  },
+  "recurringSheetAmount": "Importe",
+  "@recurringSheetAmount": {
+    "description": "Input label for amount"
+  },
+  "recurringSheetFrequency": "Frecuencia",
+  "@recurringSheetFrequency": {
+    "description": "Dropdown label for frequency"
+  },
+  "recurringSheetPayer": "Pagador",
+  "@recurringSheetPayer": {
+    "description": "Dropdown label for payer"
+  },
+  "recurringValidationDesc": "Introduce una descripción.",
+  "@recurringValidationDesc": {
+    "description": "Validation: description required"
+  },
+  "recurringValidationAmount": "Introduce un importe.",
+  "@recurringValidationAmount": {
+    "description": "Validation: amount required"
+  },
+  "recurringValidationPayer": "Selecciona un pagador.",
+  "@recurringValidationPayer": {
+    "description": "Validation: payer required"
+  },
+  "recurringValidationAmountPositive": "Introduce un importe válido mayor que cero.",
+  "@recurringValidationAmountPositive": {
+    "description": "Validation: amount must be positive"
+  },
+  "listAddItemTo": "Añadir artículo a {name}",
+  "@listAddItemTo": {
+    "description": "Dialog title for adding item",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listItemName": "Nombre del artículo",
+  "@listItemName": {
+    "description": "Input label for item name"
+  },
+  "listCouldNotAddItem": "No se pudo añadir el artículo.",
+  "@listCouldNotAddItem": {
+    "description": "Snackbar when adding item fails"
+  },
+  "listDetailScanList": "Escanear lista",
+  "@listDetailScanList": {
+    "description": "Tooltip to scan list"
+  },
+  "calendarWeekdayMonday": "Lunes",
+  "@calendarWeekdayMonday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdayTuesday": "Martes",
+  "@calendarWeekdayTuesday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdayWednesday": "Miércoles",
+  "@calendarWeekdayWednesday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdayThursday": "Jueves",
+  "@calendarWeekdayThursday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdayFriday": "Viernes",
+  "@calendarWeekdayFriday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdaySaturday": "Sábado",
+  "@calendarWeekdaySaturday": {
+    "description": "Full weekday name"
+  },
+  "calendarWeekdaySunday": "Domingo",
+  "@calendarWeekdaySunday": {
+    "description": "Full weekday name"
+  },
+  "mealPlanAddMealFor": "Añadir comida para {slot}",
+  "@mealPlanAddMealFor": {
+    "description": "Semantics: add meal to slot",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsUnreadCount": "{count} nuevas",
+  "shoppingTripMarkNotPurchased": "Marcar {item} como no comprado",
+  "@shoppingTripMarkNotPurchased": {
+    "description": "Toggle item to not purchased",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingTripMarkPurchased": "Marcar {item} como comprado",
+  "@shoppingTripMarkPurchased": {
+    "description": "Toggle item to purchased",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "scannerScanReceipt": "Escanear recibo, receta o tarea",
+  "@scannerScanReceipt": {
+    "description": "Button to scan as receipt/etc"
+  },
+  "scannerAnalyzeThis": "Analizar esta imagen",
+  "@scannerAnalyzeThis": {
+    "description": "Button to analyze selected image"
+  },
+  "scannerTakeOrChoose": "Haz una foto o elige una",
+  "@scannerTakeOrChoose": {
+    "description": "Button prompt when no image selected"
+  },
+  "scannerPickDifferent": "Elegir otra imagen",
+  "@scannerPickDifferent": {
+    "description": "Button to change image"
+  },
+  "scannerAddScanTitle": "Añadir escaneo",
+  "@scannerAddScanTitle": {
+    "description": "Alternate bottom sheet title for scan"
+  },
+  "scannerTypeReceipt": "Recibo",
+  "@scannerTypeReceipt": {
+    "description": "Scan type label: receipt"
+  },
+  "scannerTypeShoppingList": "Lista de compras",
+  "@scannerTypeShoppingList": {
+    "description": "Scan type label: shopping list"
+  },
+  "scannerTypeRecipe": "Receta",
+  "@scannerTypeRecipe": {
+    "description": "Scan type label: recipe"
+  },
+  "scannerTypeChore": "Tarea",
+  "@scannerTypeChore": {
+    "description": "Scan type label: chore"
+  },
+  "scannerDetectedType": "Detectado: {type}",
+  "@scannerDetectedType": {
+    "description": "Label showing detected scan type",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "scannerItemCount": "{count, plural, =1{{count} artículo} other{{count} artículos}}",
+  "@scannerItemCount": {
+    "description": "Item count in scan result",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "scannerAndMore": "…y {count} más",
+  "@scannerAndMore": {
+    "description": "Truncation indicator for long item list",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "scannerStepCount": "{count, plural, =1{{count} paso} other{{count} pasos}}",
+  "@scannerStepCount": {
+    "description": "Step count in scan result",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "scannerTotal": "Total: {amount}",
+  "@scannerTotal": {
+    "description": "Total amount in scan result",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scannerAddToLists": "Añadir a listas",
+  "@scannerAddToLists": {
+    "description": "Action: add scan to lists"
+  },
+  "scannerCreateExpense": "Crear gasto",
+  "@scannerCreateExpense": {
+    "description": "Action: create expense from scan"
+  },
+  "scannerCreateRecipe": "Crear receta",
+  "@scannerCreateRecipe": {
+    "description": "Action: create recipe from scan"
+  },
+  "scannerCreateChore": "Crear tarea",
+  "@scannerCreateChore": {
+    "description": "Action: create chore from scan"
+  },
+  "scannerUseThis": "Usar esto",
+  "@scannerUseThis": {
+    "description": "Action: use scan result"
+  },
+  "scannerScanAgain": "Escanear de nuevo",
+  "@scannerScanAgain": {
+    "description": "Button to scan another item"
+  },
+  "scanReviewAddToList": "Añadir a {list}",
+  "@scanReviewAddToList": {
+    "description": "AppBar title when adding to list",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "scanReviewAdding": "Añadiendo…",
+  "@scanReviewAdding": {
+    "description": "Button text while adding items"
+  },
+  "expenseCreationReceiptButton": "Recibo",
+  "@expenseCreationReceiptButton": {
+    "description": "Button text for receipt scan"
+  },
+  "expenseCreationScanning": "Escaneando…",
+  "@expenseCreationScanning": {
+    "description": "Button text while scanning receipt"
+  },
+  "expenseCreationScanButton": "Escanear",
+  "@expenseCreationScanButton": {
+    "description": "Button text to scan receipt"
+  },
+  "expenseCreationReceiptAttached": "Recibo adjunto. Toca para volver a escanear.",
+  "@expenseCreationReceiptAttached": {
+    "description": "Button text when receipt is attached"
+  },
+  "expenseCreationScanReceiptSemantics": "Escanear recibo con la cámara",
+  "@expenseCreationScanReceiptSemantics": {
+    "description": "Semantics label for receipt scan"
+  },
+  "expenseCreationReceiptUploadFailed": "Gasto guardado, pero la subida del recibo falló.",
+  "@expenseCreationReceiptUploadFailed": {
+    "description": "Snackbar: expense saved without receipt"
+  },
+  "pinwallPinned": "Fijado al muro",
+  "pinwallUploading": "Subiendo…",
+  "pinwallPosting": "Publicando…",
+  "pinwallOpenLinkedEntity": "Abrir {entity} vinculada",
+  "tonightOpenRecipe": "Esta noche: {title}. Abrir receta",
+  "scannerCheckScan": "Revisar escaneo",
+  "@scannerCheckScan": {
+    "description": "Smart capture review title for general scan"
+  },
+  "notificationsDeleteNotification": "Eliminar notificación",
+  "@notificationsDeleteNotification": {
+    "description": "Etiqueta semántica para eliminar una notificación"
+  },
+  "listItemDeleteAction": "Eliminar",
+  "errorSomethingWentWrong": "Algo salió mal",
+  "filterRemoveLabel": "Quitar filtro {label}",
+  "captureHintClearer": "Prueba una foto más clara",
+  "captureHintHoldSteady": "Mantén firme",
+  "captureHintMoreLight": "Busca más luz",
+  "captureHintReduceGlare": "Reduce el reflejo",
+  "captureHintMoveCloser": "Acércate más",
+  "captureHintReady": "Listo para escanear",
+  "captureHintUsable": "Parece utilizable",
+  "appBottomSheetClose": "Cerrar",
+  "@appBottomSheetClose": {
+    "description": "Semantic label for bottom sheet close"
+  },
+  "appBottomSheetHandle": "Asa",
+  "@appBottomSheetHandle": {
+    "description": "Semantic label for bottom sheet drag handle"
+  },
+  "authJoinGuestWarning": "Las cuentas de invitado no pueden unirse a hogares.",
+  "@authJoinGuestWarning": {
+    "description": "Warning for guest users trying to join"
+  },
+  "authJoinInvitedBy": "{name} te invitó",
+  "@authJoinInvitedBy": {
+    "description": "Invitation header",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authJoinJoinNow": "Unirse ahora",
+  "@authJoinJoinNow": {
+    "description": "CTA to join the household"
+  },
+  "authJoinNotNow": "Ahora no",
+  "@authJoinNotNow": {
+    "description": "Dismiss button for join landing"
+  },
+  "authLoginCreateOne": "Crear una",
+  "@authLoginCreateOne": {
+    "description": "Link text to create account"
+  },
+  "authLoginNoAccount": "¿No tienes cuenta?",
+  "@authLoginNoAccount": {
+    "description": "Prompt to switch to signup"
+  },
+  "authLoginSignInButton": "Iniciar sesión",
+  "@authLoginSignInButton": {
+    "description": "Sign in submit button"
+  },
+  "authLoginSigningIn": "Iniciando sesión…",
+  "@authLoginSigningIn": {
+    "description": "Sign in button loading state"
+  },
+  "authLoginTitle": "Iniciar sesión",
+  "@authLoginTitle": {
+    "description": "Login screen title"
+  },
+  "authLoginYourPassword": "Tu contraseña",
+  "@authLoginYourPassword": {
+    "description": "Password placeholder"
+  },
+  "authOnboardingHomeIconSemantic": "Icono de inicio del hogar",
+  "welcomePillarsSemantic": "Listas, dinero, tareas y cocina compartidos. Todo en un solo lugar.",
+  "hubChecklistDone": "Hecho",
+  "@authOnboardingHomeIconSemantic": {
+    "description": "Semantic label for home icon"
+  },
+  "authOnboardingTitle": "Bienvenido",
+  "@authOnboardingTitle": {
+    "description": "Onboarding screen title"
+  },
+  "authSignupAccountCreated": "Cuenta creada. ¡Bienvenido!",
+  "@authSignupAccountCreated": {
+    "description": "Snackbar when account is created"
+  },
+  "authSignupCreatingAccount": "Creando cuenta…",
+  "@authSignupCreatingAccount": {
+    "description": "Loading state for signup button"
+  },
+  "authSignupFirstName": "Nombre",
+  "@authSignupFirstName": {
+    "description": "First name input label"
+  },
+  "authSignupFirstNameHint": "Alex",
+  "@authSignupFirstNameHint": {
+    "description": "First name placeholder"
+  },
+  "authSignupJoinTitle": "Unirse al hogar",
+  "@authSignupJoinTitle": {
+    "description": "Signup screen title when joining via invite"
+  },
+  "authSignupLastName": "Apellidos",
+  "@authSignupLastName": {
+    "description": "Last name input label"
+  },
+  "authSignupLastNameHint": "García",
+  "@authSignupLastNameHint": {
+    "description": "Last name placeholder"
+  },
+  "authSignupPasswordHint": "Al menos 10 caracteres",
+  "@authSignupPasswordHint": {
+    "description": "Password hint text"
+  },
+  "authSignupTitle": "Crear cuenta",
+  "@authSignupTitle": {
+    "description": "Signup screen title"
+  },
+  "conflictItemChanged": "Artículo modificado",
+  "@conflictItemChanged": {
+    "description": "Snackbar when conflict item was changed"
+  },
+  "conflictItemLabel": "Artículo: {name}",
+  "@conflictItemLabel": {
+    "description": "Label for conflict item name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictNoneToResolve": "No hay conflictos que resolver.",
+  "@conflictNoneToResolve": {
+    "description": "Empty state when no sync conflicts"
+  },
+  "createListScanFinished": "Escaneo completado",
+  "@createListScanFinished": {
+    "description": "Snackbar when scan completes"
+  },
+  "createListScanSemantics": "Escanear lista con la cámara",
+  "@createListScanSemantics": {
+    "description": "Semantics label for scan list button"
+  },
+  "createListScanned": "Escaneado \"{name}\"",
+  "@createListScanned": {
+    "description": "Snackbar after scanning into a list",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorBoundaryDesc": "Ha ocurrido un error inesperado. Inténtalo de nuevo.",
+  "@errorBoundaryDesc": {
+    "description": "Error boundary fallback description"
+  },
+  "errorBoundaryTitle": "Algo salió mal",
+  "@errorBoundaryTitle": {
+    "description": "Error boundary fallback title"
+  },
+  "expenseCreationRemoveAddSplitter": "Quitar/Añadir {name} del/al reparto",
+  "@expenseCreationRemoveAddSplitter": {
+    "description": "Checkbox label for adding/removing splitters",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hubOnboardingDescription": "Todo empieza aquí. Elige lo que más importa.",
+  "@hubOnboardingDescription": {
+    "description": "Onboarding card description"
+  },
+  "hubOnboardingDone": "Todo listo",
+  "@hubOnboardingDone": {
+    "description": "Onboarding card: done tile"
+  },
+  "hubOnboardingDoneDesc": "Tareas, saldos, listas — todo en un solo lugar, bajo control.",
+  "@hubOnboardingDoneDesc": {
+    "description": "Done tile description"
+  },
+  "hubOnboardingGetStarted": "Empezar",
+  "@hubOnboardingGetStarted": {
+    "description": "Onboarding card header"
+  },
+  "hubOnboardingSettle": "Saldar",
+  "@hubOnboardingSettle": {
+    "description": "Onboarding card: settle tile"
+  },
+  "hubOnboardingSettleDesc": "Paga a todos de una vez con liquidaciones sugeridas.",
+  "@hubOnboardingSettleDesc": {
+    "description": "Settle tile description"
+  },
+  "hubOnboardingSwap": "Intercambiar",
+  "@hubOnboardingSwap": {
+    "description": "Onboarding card: swap tile"
+  },
+  "hubOnboardingSwapDesc": "Elige al compañero que menos deba para que se haga cargo de esta tarea.",
+  "@hubOnboardingSwapDesc": {
+    "description": "Swap tile description"
+  },
+  "hubStatsMeals": "Comidas",
+  "@hubStatsMeals": {
+    "description": "Stats grid: meals planned label"
+  },
+  "hubStatsPlanned": "planificadas",
+  "@hubStatsPlanned": {
+    "description": "Stats grid: planned this week"
+  },
+  "recipeCreationScanRecipe": "Escanear receta",
+  "@recipeCreationScanRecipe": {
+    "description": "Button text to scan a recipe"
+  },
+  "recipeCreationScanRecipeViaCamera": "Escanear receta con la cámara",
+  "@recipeCreationScanRecipeViaCamera": {
+    "description": "Semantics label for scanning a recipe"
+  },
+  "recurringCouldNotCreate": "No se pudo crear el gasto recurrente.",
+  "@recurringCouldNotCreate": {
+    "description": "Error when creating recurring expense fails"
+  },
+  "scannerCouldNotAnalyze": "No se pudo analizar la imagen. Inténtalo de nuevo con una foto más clara.",
+  "@scannerCouldNotAnalyze": {
+    "description": "Error when AI image analysis fails in scanner"
+  },
+  "sheetCreateListCreate": "Crear lista",
+  "@sheetCreateListCreate": {
+    "description": "Create list button"
+  },
+  "sheetExpenseDetailSplitsCount": "{count, plural, =1{{count} reparto} other{{count} repartos}}",
+  "@sheetExpenseDetailSplitsCount": {
+    "description": "Split count",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "sheetFailedChangesDiscardAll": "Descartar todo",
+  "@sheetFailedChangesDiscardAll": {
+    "description": "Discard all failed changes"
+  },
+  "sheetGroupSettingsCouldNotSave": "No se pudieron guardar los ajustes.",
+  "@sheetGroupSettingsCouldNotSave": {
+    "description": "Error when saving fails"
+  },
+  "sheetJoinCodeHint": "Pega el código de invitación",
+  "@sheetJoinCodeHint": {
+    "description": "Invite code placeholder"
+  },
+  "sheetRecipeAddToListCouldNotAdd": "No se pudieron añadir los ingredientes.",
+  "@sheetRecipeAddToListCouldNotAdd": {
+    "description": "Error when adding ingredients fails"
+  },
+  "sheetSettlementConfirm": "Confirmar liquidación",
+  "@sheetSettlementConfirm": {
+    "description": "Confirm settlement button"
+  },
+  "sheetSettlementFrom": "De",
+  "@sheetSettlementFrom": {
+    "description": "Party label: from"
+  },
+  "sheetSettlementRecordPayment": "Registra esta liquidación después de realizar el pago.",
+  "@sheetSettlementRecordPayment": {
+    "description": "Settlement helper text"
+  },
+  "sheetSettlementTo": "Para",
+  "@sheetSettlementTo": {
+    "description": "Party label: to"
+  },
+  "storePickerNoMatch": "Ninguna tienda coincide con tu búsqueda.",
+  "@storePickerNoMatch": {
+    "description": "No store search results"
+  },
+  "storePickerSearchHint": "Nombre...",
+  "@storePickerSearchHint": {
+    "description": "Store search hint"
+  },
+  "storePickerSearchLabel": "Buscar tiendas",
+  "@storePickerSearchLabel": {
+    "description": "Store search label"
+  },
+  "runningLowHeading": "Se acaba",
+  "@runningLowHeading": {
+    "description": "Section header for the restock suggestion strip above the list"
+  },
+  "feedbackCardTitle": "Ayuda a mejorar mitlist",
+  "feedbackCardBody": "Pide una función, informa de un error o comparte una idea — llega directo al equipo.",
+  "billingPremiumTitle": "mitlist premium",
+  "billingChooseHousehold": "Elige tu casa premium",
+  "recipeTagsClear": "Quitar etiquetas",
+  "recipeTagsMore": "+{count} más",
+  "recipeTagsLess": "Mostrar menos",
+  "cookbookDetailSharedWith": "Compartido con {name}",
+  "homeAssistantCreated": "Conexión con Home Assistant creada",
+  "homeAssistantSaveFailed": "No se pudo crear la conexión. Inténtalo de nuevo.",
+  "settlementYouWillPay": "Pagarás {amount} a {name}",
+  "settlementWillPayYou": "{name} te pagará {amount}",
+  "settlementPays": "{payer} paga {amount} a {payee}",
+  "needsYouNotSetUp": "Aún sin configurar",
+  "needsYouNotSetUpDesc": "Añade una lista, una tarea o un gasto, y aquí aparecerá lo que te toque.",
+  "authOnboardingIntentTitle": "¿Qué quieres organizar primero?",
+  "authOnboardingIntentBody": "Irá primero en tu lista de Inicio.",
+  "authOnboardingIntentJustLooking": "Solo estoy mirando",
+  "calendarWhosAroundFree": "Libre",
+  "sharedCalendarsEventPrivate": "privado",
+  "sharedCalendarsEventFree": "marcado como libre",
+  "choreNothingOnYouDesc": "Tu hogar tiene tareas, pero ninguna te ha sido asignada.",
+  "@choreNothingOnYouDesc": {
+    "description": "Description when no chores assigned to user"
+  },
+  "choreSeeEveryonesChores": "Ver las tareas de todos",
+  "@choreSeeEveryonesChores": {
+    "description": "Button to show all household chores"
+  }
 }

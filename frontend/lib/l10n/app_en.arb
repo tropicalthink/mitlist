@@ -2756,7 +2756,7 @@
   "@listDetailClearTitle": {
     "description": "Dialog title for clearing list"
   },
-  "listDetailClearBody": "This will remove all {count} {count, plural, =1{item} other{items}}. You can take it back with the undo arrow until you leave the list.",
+  "listDetailClearBody": "This will remove {count, plural, =1{the item} other{all {count} items}}. You can take it back with the undo arrow until you leave the list.",
   "@listDetailClearBody": {
     "description": "Dialog body for clearing list",
     "placeholders": {

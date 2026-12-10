@@ -3582,7 +3582,7 @@ abstract class AppLocalizations {
   /// Dialog body for clearing list
   ///
   /// In en, this message translates to:
-  /// **'This will remove all {count} {count, plural, =1{item} other{items}}. You can take it back with the undo arrow until you leave the list.'**
+  /// **'This will remove {count, plural, =1{the item} other{all {count} items}}. You can take it back with the undo arrow until you leave the list.'**
   String listDetailClearBody(num count);
 
   /// Confirmation button to clear list

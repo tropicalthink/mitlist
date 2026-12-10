@@ -391,12 +391,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
-    return '$choreTitle hecha — vuelve el $date';
+    return 'Hecha: $choreTitle. Vuelve el $date';
   }
 
   @override
   String choreDoneNextSnackbar(String choreTitle, String name, String date) {
-    return '$choreTitle hecho. Siguiente: $name, $date';
+    return 'Hecha: $choreTitle. Siguiente: $name, $date';
   }
 
   @override
@@ -1225,7 +1225,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipePhotoNothingFound =>
-      'No se encontró ninguna receta en la foto. Prueba más cerca y más recto.';
+      'No se encontró ninguna receta en la foto. Prueba más cerca y de frente.';
 
   @override
   String recipePhotoRead(int ingredients, int steps) {
@@ -1252,7 +1252,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get receiptScanNoTotal =>
-      'No se encontró el total en el tique. Introduce el importe tú mismo.';
+      'No se encontró el total en el tique. Introduce el importe a mano.';
 
   @override
   String get receiptScanCheckTotal =>
@@ -2274,8 +2274,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       servings,
       locale: localeName,
-      other: '$servings porciones',
-      one: '1 porción',
+      other: '$servings raciones',
+      one: '1 ración',
     );
     return '$_temp0';
   }
@@ -2772,7 +2772,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Recibir recordatorios importantes por correo';
 
   @override
-  String get shoppingTripAppBarTitle => 'Viaje de compras';
+  String get shoppingTripAppBarTitle => 'De compras';
 
   @override
   String get shoppingTripChooseStore => 'Elegir tienda';
@@ -6788,7 +6788,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appAreasAll => 'Todo';
 
   @override
-  String get hubChecklistLater => 'Después';
+  String get hubChecklistLater => 'Más tarde';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -6881,7 +6881,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get widgetsPageSampleHousehold => 'Nuestra casa';
 
   @override
-  String get widgetsPageSampleListName => 'Supermercado';
+  String get widgetsPageSampleListName => 'Compra';
 
   @override
   String get widgetsPageSampleItem1 => 'Leche de avena';
@@ -6999,7 +6999,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarExternalYou => 'Tú';
 
   @override
-  String get calendarExternalSomeone => 'Alguien de casa';
+  String get calendarExternalSomeone => 'Alguien del hogar';
 
   @override
   String calendarExternalSemantics(String person, String what, String when) {
@@ -7029,11 +7029,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarWhosAroundSelectDay => 'Ver quién está este día';
 
   @override
-  String get calendarShareHintTitle => 'Mirad cuándo estáis todos';
+  String get calendarShareHintTitle => 'Mira cuándo está todo el mundo';
 
   @override
   String get calendarShareHintBody =>
-      'Comparte tu calendario de Google, Apple u Outlook con la casa, solo como horas ocupadas o con títulos. Tú eliges qué ven.';
+      'Comparte tu calendario de Google, Apple u Outlook con el hogar, solo como horas ocupadas o con títulos. Tú eliges qué ven.';
 
   @override
   String get calendarShareHintAction => 'Compartir mi calendario';
@@ -7043,15 +7043,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsAccountRowValue =>
-      'Muestra a la casa cuándo estás ocupado';
+      'Muestra al hogar cuándo estás ocupado';
 
   @override
   String get sharedCalendarsIntro =>
-      'Conecta tus calendarios para que tu casa vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para una casa.';
+      'Conecta tus calendarios para que tu hogar vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para un hogar.';
 
   @override
   String get sharedCalendarsNoHouseholds =>
-      'Únete a una casa o crea una para compartir un calendario.';
+      'Únete a un hogar o crea uno para compartir un calendario.';
 
   @override
   String get sharedCalendarsEmpty => 'Aún no hay calendarios conectados.';
@@ -7138,7 +7138,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsAddedNotShared =>
-      'Calendario añadido. Elige abajo qué ve cada casa.';
+      'Calendario añadido. Elige abajo qué ve cada hogar.';
 
   @override
   String get sharedCalendarsPhoneDefaultName => 'Este teléfono';
@@ -7168,14 +7168,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsRemoveBody =>
-      'Sus eventos desaparecen de todos los calendarios de casa. Tu calendario no cambia.';
+      'Sus eventos desaparecen de todos los calendarios del hogar. Tu calendario no cambia.';
 
   @override
   String get sharedCalendarsUpcomingTitle => 'Próximos eventos';
 
   @override
   String get sharedCalendarsUpcomingIntro =>
-      'Lo que ve tu casa de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.';
+      'Lo que ve tu hogar de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.';
 
   @override
   String get sharedCalendarsUpcomingFailed =>
@@ -7196,7 +7196,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get sharedCalendarsSeesNothing => 'Tu casa no ve esto';
+  String get sharedCalendarsSeesNothing => 'Tu hogar no ve esto';
 
   @override
   String get sharedCalendarsOverrideCalendar => 'Ajuste del calendario';
@@ -7212,18 +7212,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsOverrideCalendarDesc =>
-      'Como está compartido el calendario con cada casa.';
+      'Como está compartido el calendario con cada hogar.';
 
   @override
-  String get sharedCalendarsOverrideHiddenDesc => 'Ninguna casa lo ve.';
+  String get sharedCalendarsOverrideHiddenDesc => 'Ningún hogar lo ve.';
 
   @override
   String get sharedCalendarsOverrideBusyDesc =>
-      'Las casas que ven este calendario ven un bloque ocupado, sin título.';
+      'Los hogares que ven este calendario ven un bloque ocupado, sin título.';
 
   @override
   String get sharedCalendarsOverrideDetailsDesc =>
-      'Las casas que ven este calendario ven el título, aunque sea privado en tu calendario.';
+      'Los hogares que ven este calendario ven el título, aunque sea privado en tu calendario.';
 
   @override
   String get sharedCalendarsEventNoTitle => '(Sin título)';
@@ -7377,7 +7377,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarTourShare =>
-      'Comparte aquí tu calendario para que tu casa sepa cuándo estás ocupado.';
+      'Comparte aquí tu calendario para que tu hogar sepa cuándo estás ocupado.';
 
   @override
   String get calendarTourAdd =>
@@ -7385,7 +7385,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarTourChoices =>
-      'Elige qué ve cada casa: solo ocupado o con títulos.';
+      'Elige qué ve cada hogar: solo ocupado o con títulos.';
 
   @override
   String get calendarTourUpcoming => 'Oculta lo privado, evento por evento.';
@@ -7407,7 +7407,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'El iPhone no distingue los eventos privados, así que pueden verse con título. Oculta cualquier evento abajo.';
 
   @override
-  String get sharedCalendarsHideEvent => 'Ocultar a tu casa';
+  String get sharedCalendarsHideEvent => 'Ocultar a tu hogar';
 
   @override
   String get sharedCalendarsShowAgain => 'Mostrar de nuevo';
@@ -7421,7 +7421,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsNotSharedAnywhere =>
-      'Ninguna casa ve este calendario.';
+      'Ningún hogar ve este calendario.';
 
   @override
   String get sharedCalendarsSyncedJustNow => 'Sincronizado ahora mismo';
@@ -7540,11 +7540,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeleteNeedsSync =>
-      'Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego elimina tu cuenta.';
+      'Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego elimina tu cuenta.';
 
   @override
   String get accountLogoutNeedsSync =>
-      'Algunos cambios aún no se han sincronizado. Conéctate, deja que se sincronicen y luego cierra sesión.';
+      'Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego cierra sesión.';
 
   @override
   String get pinwallCouldNotMoveNote => 'No se pudo mover la nota.';

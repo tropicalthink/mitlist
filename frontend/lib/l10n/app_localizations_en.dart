@@ -2055,10 +2055,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'items',
-      one: 'item',
+      other: 'all $count items',
+      one: 'the item',
     );
-    return 'This will remove all $count $_temp0. You can take it back with the undo arrow until you leave the list.';
+    return 'This will remove $_temp0. You can take it back with the undo arrow until you leave the list.';
   }
 
   @override

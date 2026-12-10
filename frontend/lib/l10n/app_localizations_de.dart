@@ -1239,7 +1239,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipePhotoNothingFound =>
-      'Auf dem Foto wurde kein Rezept gefunden. Versuch es näher und gerader.';
+      'Auf dem Foto wurde kein Rezept gefunden. Versuch es näher dran und gerade von oben.';
 
   @override
   String recipePhotoRead(int ingredients, int steps) {
@@ -2085,10 +2085,10 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Einträge',
-      one: 'Eintrag',
+      other: 'alle $count Einträge',
+      one: 'den Eintrag',
     );
-    return 'Dies entfernt alle $count $_temp0. Bis du die Liste verlässt, kannst du das mit dem Rückgängig-Pfeil zurücknehmen.';
+    return 'Dies entfernt $_temp0. Bis du die Liste verlässt, kannst du das mit dem Rückgängig-Pfeil zurücknehmen.';
   }
 
   @override
@@ -2945,7 +2945,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get scanReviewStoreLabel => 'Laden';
+  String get scanReviewStoreLabel => 'Geschäft';
 
   @override
   String get scanReviewYouMightNeed => 'Das könntest du auch brauchen';
@@ -4307,7 +4307,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedCurrency(String expense) {
-    return '$expense wurde pausiert: Sie ist nicht in der Währung des Haushalts. Ein Admin kann sie anpassen und fortsetzen.';
+    return '$expense wurde pausiert, weil sie nicht in der Währung des Haushalts ist. Ein Admin kann sie anpassen und fortsetzen.';
   }
 
   @override
@@ -6820,7 +6820,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authOnboardingAreasBody =>
-      'Wähle so viele du willst. Nur die siehst du; den Rest kannst du jederzeit unter Du einschalten.';
+      'Wähle so viele, wie du willst. Nur die siehst du; den Rest kannst du jederzeit unter Du einschalten.';
 
   @override
   String get authOnboardingAreasKitchen => 'Rezepte und Mahlzeiten';
@@ -7082,7 +7082,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get calendarWhosAroundSelectDay => 'Zeigen, wer an diesem Tag da ist';
 
   @override
-  String get calendarShareHintTitle => 'Seht, wann alle da sind';
+  String get calendarShareHintTitle => 'Sieh, wann alle da sind';
 
   @override
   String get calendarShareHintBody =>
@@ -7451,7 +7451,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get coachMarkDone => 'Verstanden';
 
   @override
-  String get sharedCalendarsShowMeHow => 'Zeig mir, wie';
+  String get sharedCalendarsShowMeHow => 'Zeig mir, wie\'s geht';
 
   @override
   String get sharedCalendarsIosPrivateNote =>

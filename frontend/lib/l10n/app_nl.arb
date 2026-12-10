@@ -582,7 +582,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} van de {total} open taken zijn van jou",
+  "choreCarryingShare": "{my} van de {total} open klusjes zijn van jou",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1180,7 +1180,7 @@
   "recipeCreationFromPhotoDesc": "Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op deze telefoon gelezen en nergens heen gestuurd",
   "recipePhotoTitle": "Fotografeer het recept",
   "recipePhotoReading": "Recept wordt gelezen…",
-  "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het dichterbij en rechter.",
+  "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het van dichterbij en recht van boven.",
   "recipePhotoRead": "{ingredients, plural, =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =1{1 stap} other{{steps} stappen}} gelezen. Controleer ze voor het opslaan.",
   "receiptScanTitle": "Fotografeer de kassabon",
   "receiptScanReading": "Kassabon wordt gelezen…",
@@ -1872,7 +1872,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze verschuldigd zijn.",
+  "recurringNoRecurringDesc": "Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn wanneer ze betaald moeten worden.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -2194,7 +2194,7 @@
   "@listDetailClearTitle": {
     "description": "Dialog title for clearing list"
   },
-  "listDetailClearBody": "Dit verwijdert alle {count} {count, plural, =1{item} other{items}}. Met de pijl Ongedaan maken zet je het terug zolang je de lijst niet verlaat.",
+  "listDetailClearBody": "Dit verwijdert {count, plural, =1{het item} other{alle {count} items}}. Met de pijl Ongedaan maken zet je het terug zolang je de lijst niet verlaat.",
   "@listDetailClearBody": {
     "description": "Dialog body for clearing list",
     "placeholders": {
@@ -2987,7 +2987,7 @@
   },
   "notifPrefEmailNotifications": "E-mailmeldingen",
   "notifPrefEmailNotificationsDesc": "Belangrijke herinneringen per e-mail ontvangen",
-  "shoppingTripAppBarTitle": "Boodschappentocht",
+  "shoppingTripAppBarTitle": "Boodschappen doen",
   "@shoppingTripAppBarTitle": {
     "description": "AppBar title for shopping trip"
   },
@@ -3944,7 +3944,7 @@
     "description": "Success message after requesting reset code"
   },
   "authLoginResetUnavailable": "Deze server kan geen e-mail versturen, dus je wachtwoord kan hier niet worden hersteld. Vraag de beheerder om hulp.",
-  "authSignupEmailTaken": "Er bestaat al een account met dit e-mailadres. Log in plaats daarvan in.",
+  "authSignupEmailTaken": "Er bestaat al een account met dit e-mailadres. Log daarmee in.",
   "authLoginResetFillAllFields": "Vul de code en beide wachtwoordvelden in.",
   "@authLoginResetFillAllFields": {
     "description": "Validation: all reset fields required"
@@ -5014,7 +5014,7 @@
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
   "sheetGroupSettingsTimeZone": "Tijdzone",
-  "sheetGroupSettingsTimeZoneDesc": "Taken vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
+  "sheetGroupSettingsTimeZoneDesc": "Klusjes vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
   "sheetGroupSettingsUseDeviceTimeZone": "Tijdzone van deze telefoon gebruiken ({zone})",
   "notificationRecurringExpensePausedTitle": "Terugkerende uitgave gepauzeerd",
   "notificationRecurringExpensePausedMemberLeft": "{expense} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.",
@@ -5353,7 +5353,7 @@
   "billingRestore": "Aankopen herstellen",
   "choreBackOnDate": "terug op {date}",
   "choreDetailRhythm": "Herhaalt",
-  "choreDoneBackSnackbar": "{choreTitle} gedaan — terug op {date}",
+  "choreDoneBackSnackbar": "{choreTitle} gedaan, terug op {date}",
   "choreDoneNextSnackbar": "{choreTitle} gedaan. Volgende: {name}, {date}",
   "choreSkippedSnackbar": "{choreTitle} overgeslagen",
   "choreSkippedNextSnackbar": "{choreTitle} overgeslagen. Volgende: {name}",
@@ -5908,7 +5908,7 @@
   "calendarLinkStepsGoogleTitle": "Google Agenda",
   "calendarLinkStepsGoogle": "Open op een computer Instellingen, kies je agenda onder 'Instellingen voor mijn agenda's' en kopieer bij Agenda integreren het 'Geheim adres in iCal-indeling'.",
   "calendarLinkStepsAppleTitle": "Apple iCloud-agenda",
-  "calendarLinkStepsApple": "Tik in de Agenda-app op Agenda's en daarna op de infoknop naast de agenda. Zet Openbare agenda aan en kopieer de link. Iedereen met de link kan hem zien; op deze telefoon is 'Agenda's op deze telefoon' privéer.",
+  "calendarLinkStepsApple": "Tik in de Agenda-app op Agenda's en daarna op de infoknop naast de agenda. Zet Openbare agenda aan en kopieer de link. Iedereen met de link kan hem zien; op deze telefoon is 'Agenda's op deze telefoon' meer privé.",
   "calendarLinkStepsOutlookTitle": "Outlook",
   "calendarLinkStepsOutlook": "Open in Outlook op het web Instellingen > Agenda > Gedeelde agenda's, publiceer de agenda ('Kan alle details bekijken' of 'Kan zien wanneer ik bezet ben') en kopieer de ICS-link.",
   "sharedCalendarsLimitReached": "Je hebt 10 agenda's gekoppeld, het maximum. Verwijder er een om een andere toe te voegen.",
@@ -5970,10 +5970,10 @@
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
-  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}",
+  "pinwallNothingToLink": "{type, select, chore{Nog geen klusjes om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}",
   "welcomePillarLists": "Iedereen voegt toe, wie in de winkel is koopt.",
   "welcomePillarMoney": "Deel kosten en zie wie wat schuldig is.",
-  "welcomePillarChores": "Taken rouleren, iedereen weet wie aan de beurt is.",
+  "welcomePillarChores": "Klusjes rouleren, iedereen weet wie aan de beurt is.",
   "welcomePillarKitchen": "Plan maaltijden en kook met gedeelde recepten.",
   "relativeToday": "vandaag",
   "relativeYesterday": "gisteren",
@@ -5998,6 +5998,6 @@
   "recurringPaused": "Gepauzeerd",
   "loadErrorExpenses": "Uitgaven konden niet worden geladen",
   "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
-  "loadErrorChores": "Taken konden niet worden geladen",
+  "loadErrorChores": "Klusjes konden niet worden geladen",
   "loadErrorCalendar": "De agenda kon niet worden geladen"
 }
