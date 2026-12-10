@@ -6,7 +6,6 @@ import (
 	"math"
 	"math/big"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -28,7 +27,17 @@ type FinanceService struct {
 	dispatcher  NotificationDispatcher // optional; nil disables persist+push dispatch
 	hub         *sse.Hub               // optional; nil disables SSE broadcasts
 	attachments attachmentDeleter      // optional; nil leaves a deleted expense's receipts stored
+	users       userLanguageReader     // optional; nil writes amounts in English
 }
+
+// userLanguageReader reads the app language a person last reported, so an
+// amount in their notification reads the way they write money.
+type userLanguageReader interface {
+	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
+}
+
+// SetUsers lets notifications write amounts in each recipient's language.
+func (s *FinanceService) SetUsers(u userLanguageReader) { s.users = u }
 
 // attachmentDeleter deletes attachments with their files and their share of
 // the household's storage (AttachmentService).
@@ -612,7 +621,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName := s.householdName(ctx, settlement.GroupID)
 		currency := s.groupCurrency(ctx, settlement.GroupID)
-		amount := formatMoney(settlement.Amount, currency)
+		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.Counterparty()))
 		var body string
 		var template string
 		if settlement.CreatedBy == settlement.FromUserID {
@@ -624,7 +633,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		}
 		payload := s.settlementPayload(settlement)
 		payload.Copy = models.NewNotificationCopy(template,
-			settlementCopyParams(creatorName, householdName, settlement.Amount, currency))
+			settlementCopyParams(creatorName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
 	}
@@ -685,7 +694,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName := s.householdName(ctx, settlement.GroupID)
 		currency := s.groupCurrency(ctx, settlement.GroupID)
-		amount := formatMoney(settlement.Amount, currency)
+		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
 		nType, title, verb := models.NotificationTypeSettlementConfirmed, "Settlement confirmed", "confirmed"
 		if !approve {
 			nType, title, verb = models.NotificationTypeSettlementDeclined, "Settlement declined", "declined"
@@ -697,7 +706,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 			template = models.NotificationTemplateSettlementDeclined
 		}
 		payload.Copy = models.NewNotificationCopy(template,
-			settlementCopyParams(responderName, householdName, settlement.Amount, currency))
+			settlementCopyParams(responderName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.CreatedBy}, settlement.GroupID,
 			nType, title, body, payload)
 	}
@@ -807,13 +816,24 @@ func (s *FinanceService) groupCurrency(ctx context.Context, groupID uuid.UUID) s
 	return ""
 }
 
+// userLanguage is the app language a member last reported, empty when unknown
+// (FormatMoney then writes English).
+func (s *FinanceService) userLanguage(ctx context.Context, userID uuid.UUID) string {
+	if s.users != nil {
+		if user, err := s.users.GetByID(ctx, userID); err == nil && user.Language != nil {
+			return *user.Language
+		}
+	}
+	return ""
+}
+
 // settlementCopyParams are the notification copy params of a settlement: the
-// amount as server text ("€20.00") for older apps, and in minor units with its
-// currency so an app writes it in the reader's language.
-func settlementCopyParams(actorName, householdName string, amount int64, currency string) map[string]string {
+// amount as text in the recipient's language ("€20.00", "20,00 €") for older
+// apps, and in minor units with its currency so an app writes it itself.
+func settlementCopyParams(actorName, householdName string, amount int64, currency, amountText string) map[string]string {
 	return map[string]string{
 		"actor_name":   actorName,
-		"amount":       formatMoney(amount, currency),
+		"amount":       amountText,
 		"amount_minor": strconv.FormatInt(amount, 10),
 		"currency":     currency,
 		"group_name":   householdName,
