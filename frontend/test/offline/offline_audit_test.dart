@@ -70,6 +70,10 @@ const List<_Condition> _conditions = [
     online: true
   ),
   (name: 'hang', link: Hang(), online: true),
+  // Recorded, not yet held to the bar: an HTML page answering a JSON read
+  // empties some screens until the API client refuses such pages (plans/058,
+  // workstream B).
+  (name: 'captive portal', link: CaptivePortal(), online: true),
 ];
 
 void main() {
@@ -93,6 +97,7 @@ void main() {
         final bannerAtContent = OfflineApp.bannerText(tester);
         await tester.pump(const Duration(seconds: 35));
         final bannerLater = OfflineApp.bannerText(tester);
+        final contentLater = found.evaluate().isNotEmpty;
         final errorLater = OfflineApp.showsError(tester);
         final unrouted = app.net.requests
             .skip(seen)
@@ -102,10 +107,20 @@ void main() {
         // ignore: avoid_print
         print('AUDIT|${screen.name}|${condition.name}'
             '|content=${t == null ? 'never' : '${t.inMilliseconds}ms'}'
-            '|spinner=$spinner|error=$error/$errorLater'
+            '|kept=$contentLater|spinner=$spinner|error=$error/$errorLater'
             '|banner=$bannerAtContent -> $bannerLater'
             '|requests=${app.net.requests.length - seen}'
             '|unrouted=$unrouted');
+        if (condition.name != 'captive portal') {
+          // The saved copy paints within a second and stays; nothing says
+          // "error" about a network that is only slow or gone.
+          expect(t, lessThanOrEqualTo(const Duration(seconds: 1)));
+          expect(contentLater, isTrue);
+          expect(error, isFalse);
+          expect(errorLater, isFalse);
+          expect(bannerAtContent, isNot(contains("Couldn't")));
+          expect(bannerLater, isNot(contains("Couldn't")));
+        }
         await app.dispose(tester);
       });
     }
