@@ -103,16 +103,6 @@ class FinanceService {
     }
   }
 
-  Future<Expense> getExpense(String id) async {
-    try {
-      final r = await _dio.get('/expenses/$id');
-      return Expense.fromJson(r.data);
-    } on DioException catch (e) {
-      _logger.e('Get expense failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<Expense> updateExpense(String id, UpdateExpenseRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -205,52 +195,6 @@ class FinanceService {
           .toList();
     } on DioException catch (e) {
       _logger.e('List splits failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> createSplit(String expenseId, CreateSplitRequest req) async {
-    try {
-      await _dio.post('/expenses/$expenseId/splits', data: req.toJson());
-    } on DioException catch (e) {
-      _logger.e('Create split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Split> createSplitReturn(
-      String expenseId, CreateSplitRequest req) async {
-    try {
-      final r =
-          await _dio.post('/expenses/$expenseId/splits', data: req.toJson());
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return Split.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Create split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Split> updateSplit(
-      String expenseId, String splitId, UpdateSplitRequest req) async {
-    try {
-      final r = await _dio.patch('/expenses/$expenseId/splits/$splitId',
-          data: req.toJson());
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return Split.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Update split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> deleteSplit(String expenseId, String splitId) async {
-    try {
-      await _dio.delete('/expenses/$expenseId/splits/$splitId');
-    } on DioException catch (e) {
-      _logger.e('Delete split failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
@@ -365,18 +309,6 @@ class FinanceService {
           .toList();
     } on DioException catch (e) {
       _logger.e('List recurring expenses failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<RecurringExpense> getRecurringExpense(String id) async {
-    try {
-      final r = await _dio.get('/recurring-expenses/$id');
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return RecurringExpense.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Get recurring expense failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

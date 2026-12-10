@@ -131,8 +131,6 @@ class MealPlanRepository {
         _autoSync = autoSync,
         _onLocalWrite = onLocalWrite;
 
-  static bool isLocalId(String id) => id.startsWith(localIdPrefix);
-
   /// The meal-plan API takes `from`/`to` as pre-formatted day strings, so they
   /// are already a stable key.
   static String rangeKey(String from, String to) => '${from}_$to';

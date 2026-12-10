@@ -101,9 +101,6 @@ class PremiumSampleState {
 
   PremiumMember get me => members.first;
 
-  PremiumMember get newcomer =>
-      members.lastWhere((m) => m.isNewcomer, orElse: () => members.last);
-
   PremiumMember member(String id) => members.firstWhere((m) => m.id == id);
 
   /// How many ways the expense is split, never below one.

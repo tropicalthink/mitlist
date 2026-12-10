@@ -159,4 +159,3 @@ class _TourScreenState extends ConsumerState<TourScreen> {
 /// with the premium flow. Kept under their tour names so the pages read the
 /// same as they always have.
 typedef TourPageSheet = BoardPageSheet;
-typedef TourEyebrow = BoardEyebrow;

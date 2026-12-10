@@ -229,7 +229,6 @@ class ListDetailController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get hasError => _hasError;
-  bool get refreshFailed => _refreshFailed;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
   String get searchQuery => _searchQuery;
@@ -258,10 +257,6 @@ class ListDetailController extends ChangeNotifier {
   /// A photo picked for [itemId] that is still uploading, shown from the
   /// device until the server's copy lands.
   Uint8List? pendingPhotoFor(String itemId) => _pendingPhotos[itemId];
-  String? categoryFor(ListItem item) {
-    final canonicalId = item.canonicalItemId;
-    return canonicalId == null ? null : _categoryByCanonicalId[canonicalId];
-  }
 
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
 

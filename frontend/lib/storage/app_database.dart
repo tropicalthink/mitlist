@@ -483,8 +483,6 @@ class AppDatabase extends _$AppDatabase {
     _reference = reference;
   }
 
-  bool get hasReference => _reference != null;
-
   /// Creates all hot-query indexes.  Called from both onCreate and the v4
   /// onUpgrade block so that fresh installs and upgrades both get the indexes.
   Future<void> _createIndexes() async {
@@ -606,20 +604,6 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ai;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ad;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_au;');
-  }
-
-  /// Drops the `item_aliases_table` secondary indexes for the duration of the
-  /// bulk seed insert — incremental index maintenance across ~280k inserts
-  /// costs more than one bulk sort per index afterwards. Callers MUST re-run
-  /// [createAliasIndexes] when the bulk insert is done; like the FTS triggers,
-  /// an interrupted seed leaves them missing only until the version-gated
-  /// re-run repairs them on the next launch.
-  Future<void> dropAliasIndexes() async {
-    await customStatement(
-        'DROP INDEX IF EXISTS idx_item_aliases_table_group_id;');
-    await customStatement(
-        'DROP INDEX IF EXISTS idx_item_aliases_table_alias_text;');
-    await customStatement('DROP INDEX IF EXISTS idx_item_aliases_group_alias;');
   }
 
   /// Recreates the indexes dropped by [dropAliasIndexes] (idempotent,
@@ -1842,8 +1826,6 @@ FROM recipes_table;
         .go();
   }
 
-  Future<void> clearResponseCache() => delete(responseCaches).go();
-
   Future<void> clearAllUserData() {
     return transaction(() async {
       await delete(hubActivityCaches).go();
@@ -2321,18 +2303,6 @@ INSERT INTO item_aliases_table
         .get();
   }
 
-  Future<List<CorrectionsTableData>> getUnappliedCorrections(String groupId) {
-    return (select(correctionsTable)
-          ..where((t) => t.groupId.equals(groupId) & t.appliedAt.isNull()))
-        .get();
-  }
-
-  Future<void> markCorrectionApplied(String id) async {
-    await (update(correctionsTable)..where((t) => t.id.equals(id))).write(
-      CorrectionsTableCompanion(appliedAt: Value(DateTime.now())),
-    );
-  }
-
   Future<void> upsertCorrections(
       Iterable<CorrectionsTableCompanion> rows) async {
     await batch((b) {
@@ -2484,20 +2454,6 @@ INSERT INTO item_aliases_table
               t.groupId.equals(groupId) &
               t.canonicalItemId.isNotNull() &
               t.purchasedAt.isBiggerOrEqualValue(since)))
-        .get();
-  }
-
-  Future<List<PurchaseHistoryTableData>> getRecentPurchases({
-    required String groupId,
-    required String canonicalItemId,
-    int limit = 20,
-  }) {
-    return (select(purchaseHistoryTable)
-          ..where((t) =>
-              t.groupId.equals(groupId) &
-              t.canonicalItemId.equals(canonicalItemId))
-          ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt)])
-          ..limit(limit))
         .get();
   }
 
@@ -2728,16 +2684,6 @@ INSERT INTO item_aliases_table
   // Grocery graph — scan artifacts
   // ---------------------------------------------------------------------------
 
-  Future<void> insertScanArtifact(ScanArtifactsTableCompanion row) async {
-    await into(scanArtifactsTable).insert(row, mode: InsertMode.insertOrIgnore);
-  }
-
-  Future<void> markScanArtifactSynced(String id) async {
-    await (update(scanArtifactsTable)..where((t) => t.id.equals(id))).write(
-      ScanArtifactsTableCompanion(syncedAt: Value(DateTime.now())),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Grocery graph — version tracking
   // ---------------------------------------------------------------------------
@@ -2785,35 +2731,6 @@ INSERT INTO item_aliases_table
                version = version + 1''',
       [groupId, a, b, now.millisecondsSinceEpoch ~/ 1000],
     );
-  }
-
-  /// Increments co-occurrence counts for multiple canonical item pairs in a
-  /// single transaction. Reuses [incrementCooccurrence] per pair.
-  Future<void> incrementCooccurrences({
-    required String groupId,
-    required String canonicalItemId,
-    required List<String> peerCanonicalIds,
-  }) async {
-    if (peerCanonicalIds.isEmpty) return;
-    await transaction(() async {
-      for (final peerId in peerCanonicalIds) {
-        await incrementCooccurrence(
-          groupId: groupId,
-          itemAId: canonicalItemId,
-          itemBId: peerId,
-        );
-      }
-    });
-  }
-
-  /// Returns all checked list items that have a canonicalItemId set.
-  Future<List<ListItemsTableData>> getCheckedItemsWithCanonical(String listId) {
-    return (select(listItemsTable)
-          ..where((t) =>
-              t.listId.equals(listId) &
-              t.checked.equals(true) &
-              t.canonicalItemId.isNotNull()))
-        .get();
   }
 
   /// Live per-list (open, total) item counts for a group — one grouped query

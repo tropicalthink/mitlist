@@ -79,19 +79,14 @@ class _DashedBox extends StatelessWidget {
 }
 
 class _DashedShapePainter extends CustomPainter {
-  const _DashedShapePainter({
-    required this.color,
-    this.circle = false,
-    this.strokeWidth = 2,
-    this.dash = 3.5,
-    this.gap = 3,
-  });
+  const _DashedShapePainter({required this.color, this.circle = false});
+
+  static const double strokeWidth = 2;
+  static const double dash = 3.5;
+  static const double gap = 3;
 
   final Color color;
   final bool circle;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -128,7 +123,5 @@ class _DashedShapePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedShapePainter oldDelegate) =>
-      color != oldDelegate.color ||
-      circle != oldDelegate.circle ||
-      strokeWidth != oldDelegate.strokeWidth;
+      color != oldDelegate.color || circle != oldDelegate.circle;
 }

@@ -11,22 +11,7 @@ import 'capture_preprocessor_service.dart';
 ///
 /// Returns the original bytes unchanged if decoding or enhancement fails.
 class EnhancementService {
-  final CapturePreprocessorService _preprocessor;
-
-  EnhancementService({
-    CapturePreprocessorService preprocessor =
-        const CapturePreprocessorService(),
-  }) : _preprocessor = preprocessor;
-
-  /// Synchronous variant — kept for use inside an isolate or test contexts
-  /// where [compute()] is already handled externally.
-  Uint8List enhanceSync(Uint8List bytes) {
-    try {
-      return _preprocessor.preprocess(bytes).processedBytes;
-    } catch (_) {
-      return bytes;
-    }
-  }
+  EnhancementService();
 
   /// Asynchronous variant — runs enhancement on a worker isolate so the
   /// main/UI isolate is never blocked by the CV hot loops.

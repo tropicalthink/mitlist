@@ -117,15 +117,6 @@ class RecipeService {
     }
   }
 
-  Future<void> shareRecipe(String id, ShareRecipeRequest req) async {
-    try {
-      await _dio.post('/recipes/$id/share', data: req.toJson());
-    } on DioException catch (e) {
-      _logger.e('Share recipe failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<List<RecipeCollection>> listCollections(
       {int limit = 50, int offset = 0, String? groupId}) async {
     try {
@@ -294,16 +285,6 @@ class RecipeService {
     }
   }
 
-  /// Invalidates every share link already handed out for this recipe.
-  Future<void> revokeShareLink(String recipeId) async {
-    try {
-      await _dio.delete('/recipes/$recipeId/share-link');
-    } on DioException catch (e) {
-      _logger.e('Revoke share link failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   /// Resolves a share link. Unauthenticated on the server — the token is the
   /// credential — so this works before the recipient has signed in.
   Future<SharedRecipe> getSharedRecipe(String token) async {
@@ -342,40 +323,6 @@ class RecipeService {
           (r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
       _logger.e('Clip recipe failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> addToList(
-    String recipeId,
-    String listId, {
-    int? servings,
-    List<String>? ingredientIds,
-  }) async {
-    try {
-      final data = <String, dynamic>{'list_id': listId};
-      if (servings != null) data['servings'] = servings;
-      if (ingredientIds != null && ingredientIds.isNotEmpty) {
-        data['ingredient_ids'] = ingredientIds;
-      }
-      final r = await _dio.post('/recipes/$recipeId/add-to-list', data: data);
-      return Map<String, dynamic>.from(r.data as Map);
-    } on DioException catch (e) {
-      _logger.e('Add recipe to list failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> addMissingToList(
-      String recipeId, String listId) async {
-    try {
-      final r = await _dio.post(
-        '/recipes/$recipeId/add-missing-to-list',
-        data: {'list_id': listId},
-      );
-      return Map<String, dynamic>.from(r.data as Map);
-    } on DioException catch (e) {
-      _logger.e('Add recipe missing products failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

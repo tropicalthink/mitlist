@@ -205,73 +205,6 @@ class RegisterRequest {
   }
 }
 
-/// Refresh token request payload.
-class RefreshTokenRequest {
-  final String refreshToken;
-
-  const RefreshTokenRequest({
-    required this.refreshToken,
-  });
-
-  factory RefreshTokenRequest.fromJson(Map<String, dynamic> json) {
-    return RefreshTokenRequest(
-      refreshToken: json['refresh_token'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'refresh_token': refreshToken,
-    };
-  }
-}
-
-/// Password reset request payload.
-class PasswordResetRequest {
-  final String email;
-
-  const PasswordResetRequest({
-    required this.email,
-  });
-
-  factory PasswordResetRequest.fromJson(Map<String, dynamic> json) {
-    return PasswordResetRequest(
-      email: json['email'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'email': email,
-    };
-  }
-}
-
-/// Password reset confirm request payload.
-class PasswordResetConfirmRequest {
-  final String token;
-  final String newPassword;
-
-  const PasswordResetConfirmRequest({
-    required this.token,
-    required this.newPassword,
-  });
-
-  factory PasswordResetConfirmRequest.fromJson(Map<String, dynamic> json) {
-    return PasswordResetConfirmRequest(
-      token: json['token'] as String,
-      newPassword: json['new_password'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'token': token,
-      'new_password': newPassword,
-    };
-  }
-}
-
 /// Update user request payload.
 class UpdateUserRequest {
   final String? firstName;
@@ -369,35 +302,6 @@ class ConvertGuestRequest {
   Map<String, dynamic> toJson() {
     return {
       'email': email,
-      'password': password,
-      'first_name': firstName,
-      'last_name': lastName,
-    };
-  }
-}
-
-/// Claim account request payload.
-class ClaimAccountRequest {
-  final String password;
-  final String firstName;
-  final String lastName;
-
-  const ClaimAccountRequest({
-    required this.password,
-    required this.firstName,
-    required this.lastName,
-  });
-
-  factory ClaimAccountRequest.fromJson(Map<String, dynamic> json) {
-    return ClaimAccountRequest(
-      password: json['password'] as String,
-      firstName: json['first_name'] as String,
-      lastName: json['last_name'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
       'password': password,
       'first_name': firstName,
       'last_name': lastName,

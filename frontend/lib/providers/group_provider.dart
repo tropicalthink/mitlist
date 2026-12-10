@@ -84,18 +84,6 @@ Future<void> refreshCachedGroups(WidgetRef ref, {Group? ensure}) async {
   ref.invalidate(cachedGroupsProvider);
 }
 
-/// Live stream of the cached household list for reactive widgets that want to
-/// react to cache updates without re-resolving the network.
-final watchGroupsProvider = StreamProvider<List<Group>>((ref) async* {
-  final isAuthenticated = ref.watch(authStateProvider);
-  if (!isAuthenticated) {
-    yield const [];
-    return;
-  }
-  final repo = await ref.read(groupRepositoryProvider.future);
-  yield* repo.watchGroups();
-});
-
 /// Active members of [groupId], or null while unknown. The household list
 /// carries the count since plans/051; an older server leaves it out, and then
 /// the roster answers (online only).

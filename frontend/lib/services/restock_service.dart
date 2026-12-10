@@ -23,8 +23,6 @@ class RestockSuggestion {
 
   final int daysSince;
   final RestockReason reason;
-
-  int get overdueDays => daysSince - intervalDays;
 }
 
 /// Ranks the household's purchase repertoire using the shared household prior.

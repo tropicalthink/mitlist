@@ -319,15 +319,6 @@ class ListService {
     }
   }
 
-  Future<void> unarchiveList(String id) async {
-    try {
-      await _dio.post('/lists/$id/unarchive');
-    } on DioException catch (e) {
-      _logger.e('Unarchive list failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<ItemList> updateList(String id, UpdateListRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -420,24 +411,6 @@ class ListService {
     }
   }
 
-  Future<void> claimItem(String listId, String itemId) async {
-    try {
-      await _dio.post('/lists/$listId/items/$itemId/claim');
-    } on DioException catch (e) {
-      _logger.e('Claim item failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> unclaimItem(String listId, String itemId) async {
-    try {
-      await _dio.post('/lists/$listId/items/$itemId/unclaim');
-    } on DioException catch (e) {
-      _logger.e('Unclaim item failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<void> reorderItems(String listId, ReorderItemsRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -492,15 +465,6 @@ class ListService {
     }
   }
 
-  Future<void> completeShoppingItems(List<String> itemIds) async {
-    try {
-      await _dio.post('/shopping/complete', data: {'item_ids': itemIds});
-    } on DioException catch (e) {
-      _logger.e('Complete shopping items failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<Map<String, dynamic>> clearItems(
     String listId, {
     bool onlyChecked = false,
@@ -539,20 +503,6 @@ class ListService {
       return ListItem.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Add item amount failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> removeItemAmount(
-    String listId,
-    RemoveListItemAmountRequest req,
-  ) async {
-    try {
-      final r =
-          await _dio.post('/lists/$listId/items/remove', data: req.toJson());
-      return Map<String, dynamic>.from(r.data as Map);
-    } on DioException catch (e) {
-      _logger.e('Remove item amount failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

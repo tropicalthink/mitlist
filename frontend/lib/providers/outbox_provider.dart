@@ -120,7 +120,6 @@ class OutboxState {
   });
 
   bool get isOffline => status == OutboxStatus.offline;
-  bool get isSyncing => status == OutboxStatus.syncing;
   bool get hasErrors => status == OutboxStatus.error || failedCount > 0;
   bool get hasConflicts => status == OutboxStatus.conflict || conflictCount > 0;
 }

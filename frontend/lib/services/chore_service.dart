@@ -71,61 +71,6 @@ class ChoreService {
     }
   }
 
-  Future<List<ChoreTemplate>> listChoreTemplates(
-    String groupId, {
-    int limit = 50,
-    int offset = 0,
-  }) async {
-    ensureValidGroupId(groupId);
-    try {
-      final r = await _dio.get('/chore-templates', queryParameters: {
-        'group_id': groupId,
-        'limit': limit,
-        'offset': offset,
-      });
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map(
-              (j) => ChoreTemplate.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    } on DioException catch (e) {
-      _logger.e('List chore templates failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<ChoreTemplate> createChoreTemplate(
-      CreateChoreTemplateRequest req) async {
-    try {
-      final r = await _dio.post('/chore-templates', data: req.toJson());
-      return ChoreTemplate.fromJson((r.data as Map).cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Create chore template failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<ChoreTemplate> updateChoreTemplate(
-      String id, UpdateChoreTemplateRequest req) async {
-    try {
-      final r = await _dio.patch('/chore-templates/$id', data: req.toJson());
-      return ChoreTemplate.fromJson((r.data as Map).cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Update chore template failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> deleteChoreTemplate(String id) async {
-    try {
-      await _dio.delete('/chore-templates/$id');
-    } on DioException catch (e) {
-      _logger.e('Delete chore template failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<List<ChoreLoadEntry>> getChoreLoad(
     String groupId, {
     int days = 30,
@@ -191,25 +136,6 @@ class ChoreService {
     }
   }
 
-  Future<List<ChoreAssignment>> listAssignments(String choreId,
-      {int limit = 50, int offset = 0}) async {
-    try {
-      final r = await _dio.get(
-        '/chores/$choreId/assignments',
-        queryParameters: {'limit': limit, 'offset': offset},
-      );
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map((j) =>
-              ChoreAssignment.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    } on DioException catch (e) {
-      _logger.e('List assignments failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<void> deleteChore(String id, {String? idempotencyKey}) async {
     try {
       await _dio.delete('/chores/$id', options: outboxOptions(idempotencyKey));
@@ -227,15 +153,6 @@ class ChoreService {
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> rotateChore(String id) async {
-    try {
-      await _dio.post('/chores/$id/rotate');
-    } on DioException catch (e) {
-      _logger.e('Rotate chore failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
@@ -339,26 +256,6 @@ class ChoreService {
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Delete subtask failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> reorderSubtasks(String choreId, List<String> subtaskIds) async {
-    try {
-      await _dio.put('/chores/$choreId/subtasks/reorder',
-          data: ReorderSubtasksRequest(subtaskIds: subtaskIds).toJson());
-    } on DioException catch (e) {
-      _logger.e('Reorder subtasks failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> addSuppliesToList(String choreId, String listId) async {
-    try {
-      await _dio.post('/chores/$choreId/add-supplies-to-list',
-          data: AddSuppliesToListRequest(listId: listId).toJson());
-    } on DioException catch (e) {
-      _logger.e('Add supplies to list failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

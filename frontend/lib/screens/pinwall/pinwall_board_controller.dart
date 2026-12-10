@@ -60,7 +60,6 @@ class PinwallBoardController extends ChangeNotifier {
   /// How much the note cards are enlarged so their text stays readable at the
   /// viewer's text size. 1.0 is the size the board was designed at.
   double _cardScale = BoardLayout.cardScaleMin;
-  double get cardScale => _cardScale;
 
   /// A medium note's footprint at the current text size. Everything that lays
   /// out, clamps or measures a card goes through these.

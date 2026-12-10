@@ -409,15 +409,6 @@ class AddRecipeToCollectionRequest {
   Map<String, dynamic> toJson() => {'recipe_id': recipeId};
 }
 
-class ShareRecipeRequest {
-  final String sharedWithUserId;
-  final String permission;
-  const ShareRecipeRequest(
-      {required this.sharedWithUserId, required this.permission});
-  Map<String, dynamic> toJson() =>
-      {'shared_with_user_id': sharedWithUserId, 'permission': permission};
-}
-
 class RecipeClipIngredient {
   final String rawText;
   final String name;

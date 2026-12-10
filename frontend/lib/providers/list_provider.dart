@@ -96,23 +96,3 @@ final cachedListsByGroupProvider =
   final repo = await ref.watch(listRepositoryProvider.future);
   yield* repo.watchListsByGroup(groupId);
 });
-
-final cachedListItemsProvider =
-    StreamProvider.family<List<ListItem>, String>((ref, listId) async* {
-  ref.keepAlive();
-  final repo = await ref.watch(listRepositoryProvider.future);
-  yield* repo.watchItemsByList(listId);
-});
-
-// Keep existing network-only providers for now (used in some flows).
-final listsByGroupProvider =
-    FutureProvider.family<List<ItemList>, String>((ref, groupId) async {
-  final service = await ref.read(listServiceProviderAsync.future);
-  return service.listLists(groupId);
-});
-
-final listItemsProvider =
-    FutureProvider.family<List<ListItem>, String>((ref, listId) async {
-  final service = await ref.read(listServiceProviderAsync.future);
-  return service.listItems(listId);
-});

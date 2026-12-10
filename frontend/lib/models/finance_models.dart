@@ -400,13 +400,6 @@ class CreateSettlementRequest {
       };
 }
 
-class CreateSplitRequest {
-  final String userId;
-  final int amount;
-  const CreateSplitRequest({required this.userId, required this.amount});
-  Map<String, dynamic> toJson() => {'user_id': userId, 'amount': amount};
-}
-
 class Split {
   final String id;
   final String expenseId;
@@ -440,18 +433,6 @@ class Split {
         'amount': amount,
         'is_settled': isSettled,
         'created_at': createdAt.toIso8601String(),
-      };
-}
-
-class UpdateSplitRequest {
-  final String? userId;
-  final int? amount;
-  final bool? isSettled;
-  const UpdateSplitRequest({this.userId, this.amount, this.isSettled});
-  Map<String, dynamic> toJson() => {
-        if (userId != null) 'user_id': userId,
-        if (amount != null) 'amount': amount,
-        if (isSettled != null) 'is_settled': isSettled,
       };
 }
 

@@ -372,14 +372,6 @@ class AuthService {
     }
   }
 
-  /// Stores an already-issued token pair from a backend OAuth redirect handoff.
-  Future<void> saveTokenPair(
-    TokenPair tokenPair, {
-    required bool rememberMe,
-  }) async {
-    await _saveTokens(tokenPair, persistSession: rememberMe);
-  }
-
   Future<TokenPair> exchangeOAuthHandoff(
     String code, {
     required bool rememberMe,
@@ -638,26 +630,6 @@ class AuthService {
       return tokenPair;
     } on DioException catch (e) {
       _logFailure('Convert guest', e);
-      throw apiException(e);
-    }
-  }
-
-  /// Claims an account (for users who signed up with a different method).
-  Future<TokenPair> claimAccount(
-    ClaimAccountRequest request, {
-    bool rememberMe = true,
-  }) async {
-    try {
-      final response = await _dio.post(
-        '/auth/claim-account',
-        data: request.toJson(),
-      );
-
-      final tokenPair = TokenPair.fromJson(response.data);
-      await _saveTokens(tokenPair, persistSession: rememberMe);
-      return tokenPair;
-    } on DioException catch (e) {
-      _logFailure('Claim account', e);
       throw apiException(e);
     }
   }

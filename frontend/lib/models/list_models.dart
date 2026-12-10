@@ -320,24 +320,6 @@ class AddListItemAmountRequest {
       };
 }
 
-class RemoveListItemAmountRequest {
-  final String name;
-  final double amount;
-  final String unit;
-
-  const RemoveListItemAmountRequest({
-    required this.name,
-    this.amount = 1,
-    this.unit = '',
-  });
-
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'amount': amount,
-        'unit': unit,
-      };
-}
-
 class ReorderItemsRequest {
   final List<String> itemIds;
   const ReorderItemsRequest({required this.itemIds});

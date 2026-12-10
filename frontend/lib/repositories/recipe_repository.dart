@@ -422,69 +422,6 @@ class RecipeRepository {
     return local;
   }
 
-  Future<api.Recipe> updateRecipeOfflineFirst(
-    String recipeId,
-    api.UpdateRecipeRequest req,
-  ) async {
-    recipeId = resolveRecipeId(recipeId);
-    // Optimistic patch
-    final existingRows = await (_db.select(_db.recipesTable)
-          ..where((t) => t.id.equals(recipeId)))
-        .get();
-    if (existingRows.isNotEmpty) {
-      final e = _toRecipe(existingRows.first);
-      final patched = api.Recipe(
-        id: e.id,
-        title: req.title ?? e.title,
-        description: req.description ?? e.description,
-        prepTime: req.prepTime ?? e.prepTime,
-        cookTime: req.cookTime ?? e.cookTime,
-        servings: req.servings ?? e.servings,
-        imageUrl: req.imageUrl ?? e.imageUrl,
-        tags: req.tags ?? e.tags,
-        visibility: req.visibility ?? e.visibility,
-        // A patch that only names a visibility of 'private' clears the group;
-        // otherwise keep whichever household the recipe already had.
-        groupId: req.visibility == api.RecipeVisibility.private
-            ? null
-            : (req.groupId ?? e.groupId),
-        createdAt: e.createdAt,
-        updatedAt: DateTime.now(),
-      );
-      await _db.transaction(() async {
-        await _db.upsertRecipesRows([_toRow(patched)]);
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'updateRecipe',
-          payload: {'recipeId': recipeId, 'patch': req.toJson()},
-          idempotencyKey:
-              'updateRecipe:$recipeId:${DateTime.now().toIso8601String()}',
-          entityType: 'recipe',
-          entityId: recipeId,
-        );
-      });
-    } else {
-      await _db.enqueueOutbox(
-        id: _uuid.v4(),
-        type: 'updateRecipe',
-        payload: {'recipeId': recipeId, 'patch': req.toJson()},
-        idempotencyKey:
-            'updateRecipe:$recipeId:${DateTime.now().toIso8601String()}',
-        entityType: 'recipe',
-        entityId: recipeId,
-      );
-    }
-
-    _afterLocalWrite();
-
-    final row = await (_db.select(_db.recipesTable)
-          ..where((t) => t.id.equals(recipeId)))
-        .getSingleOrNull();
-    return row == null
-        ? throw const NotFoundException('Recipe not found')
-        : _toRecipe(row);
-  }
-
   Future<void> deleteRecipeOfflineFirst(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
     await _db.transaction(() async {

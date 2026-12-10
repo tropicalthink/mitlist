@@ -181,48 +181,4 @@ class GroupService {
       throw apiException(e);
     }
   }
-
-  Future<void> updateMemberRole(
-      String groupId, String userId, UpdateMemberRoleRequest request) async {
-    try {
-      await _dio.patch('/groups/$groupId/members/$userId',
-          data: request.toJson());
-    } on DioException catch (e) {
-      _logger.e('Update member role failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<List<PendingClaim>> listPendingClaims(String groupId) async {
-    try {
-      final response = await _dio.get('/groups/$groupId/pending-claims');
-      final data = response.data;
-      if (data is! List) return [];
-      return data
-          .map((json) =>
-              PendingClaim.fromJson((json as Map).cast<String, dynamic>()))
-          .toList();
-    } on DioException catch (e) {
-      _logger.e('List pending claims failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> approveClaim(String groupId, String claimId) async {
-    try {
-      await _dio.post('/groups/$groupId/pending-claims/$claimId/approve');
-    } on DioException catch (e) {
-      _logger.e('Approve claim failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> rejectClaim(String groupId, String claimId) async {
-    try {
-      await _dio.post('/groups/$groupId/pending-claims/$claimId/reject');
-    } on DioException catch (e) {
-      _logger.e('Reject claim failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
 }

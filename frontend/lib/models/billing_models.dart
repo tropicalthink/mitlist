@@ -60,9 +60,6 @@ class BillingSubscription {
       cancelAtPeriodEnd: json['cancel_at_period_end'] as bool? ?? false,
     );
   }
-
-  /// Whether this subscription is pinned to [groupId].
-  bool coversGroup(String groupId) => primaryGroupId == groupId;
 }
 
 /// What one premium interval costs.

@@ -721,48 +721,6 @@ class PpOcrProcessor {
     return _logAdd(alpha[width - 1], alpha[width - 2]);
   }
 
-  /// Chooses between the recognizer's own reading and [lexicon] words by
-  /// posterior: visual likelihood (CTC forward) plus prior. The raw reading
-  /// always competes with prior [rawLogPrior], so a word the household has
-  /// never written ("Yildiz sauce") is kept as read, never forced onto the
-  /// nearest known word. Returns the winner first, with its posterior over
-  /// everything scored as the confidence.
-  static List<PpOcrDecodedText> decodeWithLexicon(
-    PpOcrLineEvidence evidence,
-    String rawText,
-    Iterable<OcrLexiconEntry> lexicon,
-    Map<String, int> positionsByCharacter, {
-    double rawLogPrior = -2.3,
-  }) {
-    final scored = <String, double>{};
-    void consider(String text, double logPrior) {
-      final likelihood = ctcLogLikelihood(evidence, text, positionsByCharacter);
-      if (likelihood == double.negativeInfinity) return;
-      final score = likelihood + logPrior;
-      final previous = scored[text];
-      if (previous == null || score > previous) scored[text] = score;
-    }
-
-    if (rawText.isNotEmpty) consider(rawText, rawLogPrior);
-    for (final entry in lexicon) {
-      // Handwriting capitalises freely; the prior belongs to the word.
-      for (final form in _caseForms(entry.text)) {
-        consider(form, entry.logPrior);
-      }
-    }
-    if (scored.isEmpty) return [PpOcrDecodedText(rawText, 0)];
-    final ranked = scored.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    var normaliser = double.negativeInfinity;
-    for (final entry in ranked) {
-      normaliser = _logAdd(normaliser, entry.value);
-    }
-    return [
-      for (final entry in ranked.take(6))
-        PpOcrDecodedText(entry.key, math.exp(entry.value - normaliser)),
-    ];
-  }
-
   /// Bullet marks a list line may begin with. They are scored as part of the
   /// reading so "-chicken thight" can still be "- chicken thighs"; extraction
   /// strips them afterwards.

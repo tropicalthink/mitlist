@@ -87,10 +87,6 @@ class MitlistTypography {
     return bold ? _bolder(base) : base;
   }
 
-  static TextTheme get lightTextTheme => lightTextThemeWith();
-
-  static TextTheme get darkTextTheme => darkTextThemeWith();
-
   static TextTheme _textTheme({
     required Color ink,
     required Color muted,
