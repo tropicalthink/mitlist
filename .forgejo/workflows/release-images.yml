@@ -1,12 +1,14 @@
 # Publish versioned self-host images: the API and the web app, for
 # linux/amd64 and linux/arm64, to a registry this repository names in its
 # settings. Nothing is hardcoded and nothing is published until those are set,
-# so a fork or a mirror runs this harmlessly.
+# so a fork or a mirror runs this harmlessly. The official images are built on
+# GitHub by .github/workflows/release-images.yml; this one is for forks.
 #
 # Repository variables (Settings > Actions > Variables):
 #   SELFHOST_IMAGE      image name without the -backend/-frontend suffix,
-#                       e.g. registry.example.com/someone/mitlist. Unset: the
-#                       job says so and stops without failing.
+#                       e.g. registry.example.com/someone/mitlist; the login
+#                       host is its first segment. Unset: the job says so and
+#                       stops without failing.
 #   SELFHOST_PLATFORMS  optional, default linux/amd64,linux/arm64.
 # Repository secrets:
 #   SELFHOST_REGISTRY_USER, SELFHOST_REGISTRY_TOKEN  push credentials for the

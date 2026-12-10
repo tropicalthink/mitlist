@@ -63,30 +63,43 @@ prints an `integration status` line on startup listing what is on and off.
 
 Instead of building on your server, you can run published images: no 2 GB
 build, no 10–20 minute wait, and the same image on amd64 and arm64 (a
-Raspberry Pi 4/5 with a 64-bit OS works). Images are published per release as
-`<name>-backend:<version>` and `<name>-frontend:<version>`; the release notes
-say where. To publish your own (for a fork, or before the project publishes
-any), set the repository variable `SELFHOST_IMAGE` and the secrets
-`SELFHOST_REGISTRY_USER` / `SELFHOST_REGISTRY_TOKEN`, and push a `vX.Y.Z` tag:
-[.forgejo/workflows/release-images.yml](../.forgejo/workflows/release-images.yml)
-builds both for linux/amd64 and linux/arm64.
+Raspberry Pi 4/5 with a 64-bit OS works). The official images are public
+packages on the GitHub container registry, published per release as
+`ghcr.io/tropicalthink/mitlist-backend:<version>` and
+`ghcr.io/tropicalthink/mitlist-frontend:<version>`, so `MITLIST_IMAGE` is
+`ghcr.io/tropicalthink/mitlist`.
+
+They are built from <https://github.com/tropicalthink/mitlist> by
+[.github/workflows/release-images.yml](../.github/workflows/release-images.yml)
+on every `vX.Y.Z` tag.
 
 ```bash
 git clone https://github.com/tropicalthink/mitlist.git
 cd mitlist
-MITLIST_IMAGE=registry.example.com/someone/mitlist MITLIST_TAG=1.2.3 ./scripts/selfhost-setup.sh
+MITLIST_IMAGE=ghcr.io/tropicalthink/mitlist MITLIST_TAG=1.2.3 ./scripts/selfhost-setup.sh
 docker compose pull
 docker compose up -d
 ```
 
 The checkout is still needed for `docker-compose.yml` and the setup script,
-not to build. Pin an exact version (`1.2.3`); there is no `latest`, because
-migrations only run forward and an upgrade should be one you chose. To upgrade,
+not to build. Pin an exact version (`1.2.3`), not `latest`: migrations only
+run forward and an upgrade should be one you chose. To upgrade,
 check out the matching release (`git checkout v1.2.4`), set
 `MITLIST_TAG=1.2.4` in `.env`, then `docker compose pull && docker compose up
 -d`. Images built this way leave out the official service's keys: the web app
 calls the address it is served from and sends no error reports or feedback to
 the project.
+
+To publish your own (for a fork): on GitHub the same workflow pushes to
+`ghcr.io/<owner>/mitlist` with the repository's own token; make the two new
+packages public once after the first run, as GHCR starts them private. On
+Forgejo, set the repository variable `SELFHOST_IMAGE` (for example
+`registry.example.com/someone/mitlist`) and the secrets
+`SELFHOST_REGISTRY_USER` / `SELFHOST_REGISTRY_TOKEN`, a login for the registry
+host named in `SELFHOST_IMAGE`, and push a `vX.Y.Z` tag:
+[.forgejo/workflows/release-images.yml](../.forgejo/workflows/release-images.yml)
+builds both for linux/amd64 and linux/arm64. Without the variable it does
+nothing.
 
 ## Who can sign up
 
@@ -172,6 +185,8 @@ What differs from the hosted service:
   inbox, live updates while the app is open, and email all still work. Browser
   push (the web app) works fully, using the VAPID keys the setup script
   generated. Home screen widgets don't get instant push refreshes either.
+  There is no push relay yet: in this release, the store apps get no mobile
+  push notifications from a self-hosted server at all.
 - **Sign in with Google/Apple** needs your own developer credentials (see the
   OAuth section of `backend/.env.example`). Email and password sign-in is on by
   default and needs nothing.
