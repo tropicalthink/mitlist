@@ -71,7 +71,7 @@ docker compose up -d        # Start postgres
 - **Handlers**: `backend/internal/api/handlers/`
 - **Services**: `backend/internal/services/`
 - **Migrations**: `backend/migrations/` — PostgreSQL (golang-migrate)
-- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary)
+- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `billing-webhook-prune` at 03:50 drops old billing webhook event ids)
 - **Infrastructure**: `docker-compose.yml` — postgres:16-alpine
 
 ## Design System
@@ -298,7 +298,9 @@ showAppDialog<bool>(
 | 000089 | Partial index on global canonical items' version, so a grocery delta page reads the household's and the global items from two index scans |
 | 000090 | Household time zone: `groups.time_zone` (set on create from the creator's device, editable in household settings) and `users.time_zone` (each app reports its device's IANA zone with its language); SQL `household_time_zone(group_id)` reads the household's, else its members' most common, else UTC. Chore due days and the overdue cut-off, recurring expense days, the weekly summary's days and widget "tonight" count in it |
 
-Latest migration: `000090_household_time_zone`.
+| 000095 | `stored_file_deletions`: object keys of a deleted household's uploads whose signed URL could still land a file; deleted once the URL has expired |
+
+Latest migration: `000095_stored_file_deletions`.
 
 ## Key API Endpoints Added
 
@@ -315,5 +317,9 @@ Latest migration: `000090_household_time_zone`.
 | `GET` | `/invites/{code}/preview` | Signed-out invite preview (plans/048 stage 7): `household_name`, `inviter_name` (first name, omitted if unknown or gone), `member_count`, `status`; no ids or emails; public, 20/min per IP |
 | `POST` | `/lists/{id}/items/{item_id}/restore` | List undo: puts a deleted item back with its id, position, checked state and photos; idempotent; publishes `list:item_created` only when a row came back |
 | `POST` | `/lists/ops` | List sync: up to 100 queued item writes (create, add amount, update, delete, clear, reorder) in one request, each answered on its own and stopping at one to retry; each op passes the idempotency middleware; events carry the `X-Mitlist-Client-Id` of the writer |
+| `POST` | `/lists/{id}/items/clear` | Answers `deleted` and `deleted_ids`, the rows it removed, so a device drops checked items it never heard of |
 | various | `/calendar/external/*` | Shared calendars (session auth only): `connections` (GET/POST/PATCH/DELETE, `/{id}/sync`, `/{id}/device-sync`), `calendars/{id}/shares` (PUT), `events/mine` (GET), `overrides` (GET/PUT); `GET /calendar?include=external` adds housemates' events |
+| `POST` | `/chores/{id}/complete` | Takes an optional `assignment_id` (the widget snapshot's chores carry the turn they show): a completion naming a turn that is no longer pending answers 409 and completes nothing |
+| `POST` | `/auth/guest/convert` | Answers with `claim`: the emailed code proves that conversion only, so the app passes it to verify |
+| `POST` | `/auth/register`, `/auth/verify-email`, `/oauth/google/callback`, `/oauth/apple/callback` (JSON), `/oauth/handoff/exchange` | Accept `remember_me` (sent by the web app only, as login already did). An older server refuses the unknown field, so deploy the server before the app |
 | `POST` | `/events` | First-party product events (plans/048 stage 8): public, optional session; app client `lib/services/product_events.dart` sends only when built with `--dart-define=MITLIST_PRODUCT_EVENTS=true` (off until the privacy policy covers it) |

@@ -57,13 +57,13 @@ Fixed:
 - On the device: a refused refresh, Remember me off, or an emailed link for another account left the previous account's households, queued writes and cached responses for the next account. Local data now records its owner and a different account's session wipes it first. Refresh used the server the app launched with; account deletion left widgets; a refused session kept push; an iOS reinstall opened signed in; web Remember me did nothing.
 
 Open follow-ups (not fixed):
-- Guest conversion's verify-by-code is not bound to the guest's claim: return `claim` from `/auth/guest/convert` and pass it through `account_screen.dart`.
-- The per-address code budget (3 per 15 min) can be spent by a stranger, delaying the owner's sign-up or reset code by 15 minutes.
-- Resend still stores and mails inside the request, which reveals a pending sign-up (not an account).
-- `UserService.Drain()` is not called on shutdown, so a code being mailed during shutdown can be lost.
-- On web, a session restored from the cookie does not record the local-data owner; its first token save (a password change) wipes its own queued writes once.
-- Web Remember me applies to password login only, not OAuth, register or verify.
-- Deploy order: the server must ship before an app build with the OAuth `app_state` check, or app sign-in with Google/Apple fails against the old server.
+- Guest conversion's verify-by-code is not bound to the guest's claim: return `claim` from `/auth/guest/convert` and pass it through `account_screen.dart`. **Fixed** c18e3ad7 (server), 2241ee0e (app passes the claim).
+- The per-address code budget (3 per 15 min) can be spent by a stranger, delaying the owner's sign-up or reset code by 15 minutes. **Fixed** c18e3ad7: the budget is per requester address too.
+- Resend still stores and mails inside the request, which reveals a pending sign-up (not an account). **Fixed** c18e3ad7: resend answers first, then stores and mails.
+- `UserService.Drain()` is not called on shutdown, so a code being mailed during shutdown can be lost. **Fixed** c18e3ad7.
+- On web, a session restored from the cookie does not record the local-data owner; its first token save (a password change) wipes its own queued writes once. **Fixed** 2241ee0e.
+- Web Remember me applies to password login only, not OAuth, register or verify. **Fixed** 2241ee0e (register, verify, Google/Apple, handoff; deploy the server first).
+- Deploy order: the server must ship before an app build with the OAuth `app_state` check, or app sign-in with Google/Apple fails against the old server. **Your call**: a release-order rule, not code (also holds for 2241ee0e's `remember_me`).
 
 ## Area 2 log: household membership and access control (2026-12-08)
 
@@ -104,11 +104,11 @@ Fixed:
 - App: a member left at 0 passed the sheet, then the server refused the expense after "Expense added" (a 0 now leaves them out); a refresh during a sync wiped the just-synced expense; "Load more" skipped a server expense while one was queued; "1,200" saved 12.00 (amounts follow the device locale and ask when ambiguous).
 
 Open follow-ups (not fixed):
-- The sheet does not refuse an amount too small to split (0.02 three ways); the server's 400 then dead-letters the expense. Expense rows have no per-row "failed to save" mark (list rows do).
-- A queued edit or delete that syncs while a refresh's GET is in flight is undone until the next refresh.
+- The sheet does not refuse an amount too small to split (0.02 three ways); the server's 400 then dead-letters the expense. Expense rows have no per-row "failed to save" mark (list rows do). **Fixed** ca74f920 (sheet refuses it), ee43dfb6 (rows marked "Failed to save").
+- A queued edit or delete that syncs while a refresh's GET is in flight is undone until the next refresh. **Fixed** baa8efaa.
 - Recurring days match in UTC; east of UTC a rule on the 29th-31st can land on the 1st locally. Needs a household time zone. Fixed 2026-12-10 (0e8c5d0b, migration 000090).
-- A currency change racing the household's first expense is not locked. The FX day cache grows until restart.
-- The API server does not exit on SIGTERM (area 19).
+- A currency change racing the household's first expense is not locked. The FX day cache grows until restart. **Fixed** 38ae3abd (both).
+- The API server does not exit on SIGTERM (area 19). **Already fixed** on new-main-fr (b38f4909: streams end at shutdown).
 - Handler tests sign in through a helper that times out under heavy load and then fail with 401; they pass alone. Fixed 2026-12-10 (7ebd7b86): the tests use the production middleware, and a session store error is a 5xx in production too, not a 401 that signs people out.
 
 ## Areas 9, 12, 16 log: notifications, widgets, scanner (2026-12-09)
@@ -122,11 +122,11 @@ Fixed:
 - Scanner: a receipt line OCR ran into a 20-digit number threw in `int.parse` and lost the whole receipt. More than nine whole digits is not read as a price.
 
 Open follow-ups (not fixed):
-- A widget's `chore.complete` op carries no assignment: replayed late (offline, after a housemate completed it and the turn moved on), it completes the next person's turn.
-- A widget snapshot fetch in flight at sign-out can land after the widgets were cleared and show the old account's household until the next snapshot.
-- While a read-all is queued the app's badge shows 0 even for notifications that arrived after the tap.
-- Web push: `service_worker.js` opens `/` for the weekly summary (no `weeklySummary` case) and has no localized copy for list reminders and digests (server English is shown).
-- `ListRepository.createItemOfflineFirst` reads the list's positions outside its transaction, so any other caller that creates items concurrently gets the same position.
+- A widget's `chore.complete` op carries no assignment: replayed late (offline, after a housemate completed it and the turn moved on), it completes the next person's turn. **Fixed** 73899ecd (Kotlin/Swift changes not run: no native toolchain here).
+- A widget snapshot fetch in flight at sign-out can land after the widgets were cleared and show the old account's household until the next snapshot. **Fixed** 4c2c4360.
+- While a read-all is queued the app's badge shows 0 even for notifications that arrived after the tap. **Fixed** 4c2c4360.
+- Web push: `service_worker.js` opens `/` for the weekly summary (no `weeklySummary` case) and has no localized copy for list reminders and digests (server English is shown). **Fixed** 4c2c4360.
+- `ListRepository.createItemOfflineFirst` reads the list's positions outside its transaction, so any other caller that creates items concurrently gets the same position. **Already fixed** on new-main-fr (65483963).
 
 ## Area 14 log: pinwall (2026-12-09)
 
@@ -175,13 +175,13 @@ Fixed:
   before the tick it followed, then overwritten by the tick's retry). The outbox holds them back.
 
 Open follow-ups (not fixed):
-- `refreshItems` prunes against the first page even when it is full (500 items), so a list longer
+- `refreshItems` prunes against the first page even when it is full (500 items), so a list longer **Fixed** 1ae45a92.
   than that loses its tail on the device until it shrinks.
-- The batch's own clear of checked items is not echoed back, so items a housemate checked that this
+- The batch's own clear of checked items is not echoed back, so items a housemate checked that this **Fixed** 1ae45a92.
   device never heard of stay shown here until the next refresh.
-- A reorder naming an item a housemate deleted is refused (400) and dead-lettered whole.
-- An op on a list a housemate deleted dead-letters as "Failed to save" instead of being dropped.
-- "Keep mine" on a conflict re-queues the edit without an idempotency key.
+- A reorder naming an item a housemate deleted is refused (400) and dead-lettered whole. **Fixed** 1ae45a92.
+- An op on a list a housemate deleted dead-letters as "Failed to save" instead of being dropped. **Fixed** 1ae45a92.
+- "Keep mine" on a conflict re-queues the edit without an idempotency key. **Fixed** 1ae45a92 (expenses too).
 
 ## Areas 13, 8, 10 log (2026-12-09)
 
@@ -189,7 +189,7 @@ One agent, branch fix/049-a13-8-10 (8 fixes, each after a failing test; also the
 
 ## Areas 7, 15 log (2026-12-09)
 
-One agent, branch fix/049-a7-15, 8 commits (tests first). Open follow-ups: uploads that finish but are never attached are never reaped (needs a grace period); finalize is not idempotent (a retry after a lost response reads as failed); grocery corrections are not idempotent (retry double-counts alias weight); local-disk files with no stored content type are served by extension; files still uploading when a household is deleted stay stored; delta apply merges global rows twice per apply (cost only).
+One agent, branch fix/049-a7-15, 8 commits (tests first). Open follow-ups: uploads that finish but are never attached are never reaped (needs a grace period); finalize is not idempotent (a retry after a lost response reads as failed); grocery corrections are not idempotent (retry double-counts alias weight); local-disk files with no stored content type are served by extension; files still uploading when a household is deleted stay stored; delta apply merges global rows twice per apply (cost only). **Backlog 054**: reaping, idempotent finalize, type by content, files of a deleted household fixed in a8fc757a; grocery corrections and the double merge in 82acdf2a.
 
 ## Backlog 054 log: time, scheduling, data rules, server hygiene (2026-12-10)
 
@@ -204,3 +204,13 @@ Fixed:
 Checked, no change: list templates. `/templates` (CRUD and apply) is registered and tested on the server, and the app still has `TemplateService`, its provider and models, but no screen, sheet or provider reads them since the tools flow was removed; Home Assistant does not use them. Only a direct API call reaches list templates. Chore templates are used by the app.
 
 Deploy order: the server before an app build that sends RFC 3339 calendar bounds (an older server answers 400). Self-hosts that relied on the old `TRUSTED_PROXIES` default with a proxy on another LAN machine must list it.
+
+## Area 6 log: billing (backlog 054, 2026-12-10)
+
+Branch `fix/054-backlog-money`, each fix after a failing test.
+
+Fixed:
+- Play purchases are acknowledged by the server, so a purchase verified while the app died is not refunded after 3 days; Apple and Play state is stamped only when the store says it happened; a restore no longer overwrites a newer period; notifications for another app get a 2xx instead of endless retries; a second live subscription is refused at checkout; a Polar purchase is credited to the buyer named by the checkout; the household member limit is checked under a lock; old webhook event ids are pruned nightly (`billing-webhook-prune`). 237f44be.
+- "Restore purchases" with nothing to restore spun forever; it now says so. A full household on a device that cannot buy showed a blank premium page; it now says where premium comes from. ca74f920.
+
+Also in money (area 5): settlement notifications wrote "20.00 EUR"; the amount is now written in the recipient's language ("€20.00", "20,00 €"). 21d61e95.
