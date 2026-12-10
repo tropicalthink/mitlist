@@ -111,16 +111,15 @@ void main() {
             '|banner=$bannerAtContent -> $bannerLater'
             '|requests=${app.net.requests.length - seen}'
             '|unrouted=$unrouted');
-        if (condition.name != 'captive portal') {
-          // The saved copy paints within a second and stays; nothing says
-          // "error" about a network that is only slow or gone.
-          expect(t, lessThanOrEqualTo(const Duration(seconds: 1)));
-          expect(contentLater, isTrue);
-          expect(error, isFalse);
-          expect(errorLater, isFalse);
-          expect(bannerAtContent, isNot(contains("Couldn't")));
-          expect(bannerLater, isNot(contains("Couldn't")));
-        }
+        // The saved copy paints within a second and stays; nothing says
+        // "error" about a network that is slow, gone or behind a sign-in
+        // page.
+        expect(t, lessThanOrEqualTo(const Duration(seconds: 1)));
+        expect(contentLater, isTrue);
+        expect(error, isFalse);
+        expect(errorLater, isFalse);
+        expect(bannerAtContent, isNot(contains("Couldn't")));
+        expect(bannerLater, isNot(contains("Couldn't")));
         await app.dispose(tester);
       });
     }
