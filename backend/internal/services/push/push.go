@@ -1,19 +1,14 @@
 package push
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"sync"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/google/uuid"
-	"golang.org/x/oauth2/google"
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -35,20 +30,22 @@ type Service struct {
 	groupRepo repositories.GroupRepo
 	notifRepo notifPrefRepo
 
-	fcmOnce       sync.Once
-	fcmCreds      *google.Credentials
-	fcmErr        error
+	// mobile delivers to Android and iOS devices: FCM with this server's own
+	// credentials, or the push relay. Nil when neither is configured.
+	mobile        MobileSender
 	webpushClient webpush.HTTPClient
 }
 
-// New creates a new push notification service.
-func New(cfg *config.Config, log *logger.Logger, authRepo repositories.AuthRepo, groupRepo repositories.GroupRepo, notifRepo notifPrefRepo) *Service {
+// New creates a new push notification service. mobile may be nil: then only
+// web push is sent.
+func New(cfg *config.Config, log *logger.Logger, authRepo repositories.AuthRepo, groupRepo repositories.GroupRepo, notifRepo notifPrefRepo, mobile MobileSender) *Service {
 	return &Service{
 		cfg:           cfg,
 		log:           log,
 		authRepo:      authRepo,
 		groupRepo:     groupRepo,
 		notifRepo:     notifRepo,
+		mobile:        mobile,
 		webpushClient: &http.Client{Timeout: 10 * time.Second},
 	}
 }
@@ -73,23 +70,17 @@ func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
 		}
 	}
 
-	// FCM (mobile)
-	if s.cfg.FirebaseProjectID != "" && s.cfg.FirebaseServiceAccount != "" {
+	// Mobile (FCM directly or through the push relay)
+	if s.mobile != nil {
 		tokens, err := s.authRepo.ListDeviceTokensByUser(ctx, userID)
 		if err != nil {
 			s.log.Error().Err(err).Str("user_id", userID.String()).Msg("failed to list device tokens")
 			deliveryErrors = append(deliveryErrors, err)
 		} else {
 			for _, dt := range tokens {
-				if err := s.sendFCMWithRetry(ctx, dt.Token, payload); err != nil {
+				if err := s.mobile.SendNotification(ctx, dt, payload); err != nil {
 					deliveryErrors = append(deliveryErrors, err)
-					s.log.Warn().Err(err).Str("user_id", userID.String()).Str("token", dt.Token[:min(8, len(dt.Token))]).Msg("FCM send failed")
-					var permanent *permanentFCMError
-					if errors.As(err, &permanent) {
-						if delErr := s.authRepo.DeleteDeviceToken(ctx, userID, dt.ID); delErr != nil {
-							s.log.Warn().Err(delErr).Str("token_id", dt.ID.String()).Msg("failed to prune invalid FCM token")
-						}
-					}
+					s.mobileFailed(ctx, userID, dt, err, "mobile push failed")
 				} else {
 					delivered++
 				}
@@ -153,7 +144,7 @@ func (s *Service) broadcastExcluding(groupID, excludeUserID uuid.UUID, payload s
 	}
 
 	var tokensByUser map[uuid.UUID][]models.DeviceToken
-	if s.cfg.FirebaseProjectID != "" && s.cfg.FirebaseServiceAccount != "" {
+	if s.mobile != nil {
 		tokensByUser, err = s.authRepo.ListDeviceTokensByUserIDs(ctx, targetUserIDs)
 		if err != nil {
 			s.log.Error().Err(err).Msg("broadcast: failed to list device tokens")
@@ -167,14 +158,8 @@ func (s *Service) broadcastExcluding(groupID, excludeUserID uuid.UUID, payload s
 			}
 		}
 		for _, dt := range tokensByUser[userID] {
-			if err := s.sendFCMWithRetry(ctx, dt.Token, payload); err != nil {
-				s.log.Warn().Err(err).Str("user_id", userID.String()).Str("token", dt.Token[:min(8, len(dt.Token))]).Msg("FCM send failed")
-				var permanent *permanentFCMError
-				if errors.As(err, &permanent) {
-					if delErr := s.authRepo.DeleteDeviceToken(ctx, userID, dt.ID); delErr != nil {
-						s.log.Warn().Err(delErr).Str("token_id", dt.ID.String()).Msg("failed to prune invalid FCM token")
-					}
-				}
+			if err := s.mobile.SendNotification(ctx, dt, payload); err != nil {
+				s.mobileFailed(ctx, userID, dt, err, "mobile push failed")
 			}
 		}
 	}
@@ -236,187 +221,16 @@ func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, 
 	return fmt.Errorf("web push %s exhausted retries", sub.ID)
 }
 
-// fcmTokenSource lazily initialises the Google credential from the service account JSON.
-func (s *Service) fcmTokenSource(ctx context.Context) (*google.Credentials, error) {
-	s.fcmOnce.Do(func() {
-		creds, err := google.CredentialsFromJSON(
-			ctx,
-			[]byte(s.cfg.FirebaseServiceAccount),
-			"https://www.googleapis.com/auth/firebase.messaging",
-		)
-		s.fcmCreds = creds
-		s.fcmErr = err
-	})
-	return s.fcmCreds, s.fcmErr
-}
-
-type fcmMessage struct {
-	Message struct {
-		Token        string            `json:"token"`
-		Notification *fcmNotification  `json:"notification,omitempty"`
-		Data         map[string]string `json:"data,omitempty"`
-		Android      *fcmAndroidConfig `json:"android,omitempty"`
-		APNS         *fcmAPNSConfig    `json:"apns,omitempty"`
-	} `json:"message"`
-}
-
-type fcmNotification struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
-}
-
-type fcmAndroidConfig struct {
-	CollapseKey string `json:"collapse_key,omitempty"`
-	Priority    string `json:"priority,omitempty"`
-}
-
-type fcmAPNSConfig struct {
-	Headers map[string]string `json:"headers"`
-	Payload map[string]any    `json:"payload,omitempty"`
-}
-
-func notificationCollapseKey(data map[string]string) string {
-	entityType := data["entity_type"]
-	entityID := data["id"]
-	if entityType == "" || entityID == "" {
-		return ""
+// mobileFailed logs a failed mobile delivery and forgets a device token the
+// provider no longer knows.
+func (s *Service) mobileFailed(ctx context.Context, userID uuid.UUID, dt models.DeviceToken, err error, msg string) {
+	s.log.Warn().Err(err).Str("user_id", userID.String()).Str("token", dt.Token[:min(8, len(dt.Token))]).Msg(msg)
+	if !errors.Is(err, ErrDeviceUnregistered) {
+		return
 	}
-	key := entityType + ":" + entityID
-	if len(key) > 64 {
-		return key[:64]
+	if delErr := s.authRepo.DeleteDeviceToken(ctx, userID, dt.ID); delErr != nil {
+		s.log.Warn().Err(delErr).Str("token_id", dt.ID.String()).Msg("failed to prune invalid device token")
 	}
-	return key
-}
-
-type permanentFCMError struct {
-	status int
-}
-
-type transientFCMError struct {
-	status int
-}
-
-func (e *transientFCMError) Error() string {
-	return fmt.Sprintf("FCM HTTP %d (transient provider failure)", e.status)
-}
-
-func (s *Service) sendFCMWithRetry(ctx context.Context, deviceToken, rawPayload string) error {
-	err := s.sendFCM(ctx, deviceToken, rawPayload)
-	var transient *transientFCMError
-	if errors.As(err, &transient) {
-		s.log.Warn().Int("status", transient.status).Msg("FCM transient failure; retrying")
-		return s.sendFCM(ctx, deviceToken, rawPayload)
-	}
-	return err
-}
-
-func (e *permanentFCMError) Error() string {
-	return fmt.Sprintf("FCM HTTP %d (device token is no longer registered)", e.status)
-}
-
-func (s *Service) sendFCM(ctx context.Context, deviceToken, rawPayload string) error {
-	// Parse the notification payload to extract title/body.
-	var parsed struct {
-		Title string          `json:"title"`
-		Body  string          `json:"body"`
-		Data  json.RawMessage `json:"data"`
-	}
-	_ = json.Unmarshal([]byte(rawPayload), &parsed)
-
-	var msg fcmMessage
-	msg.Message.Token = deviceToken
-	if parsed.Title != "" || parsed.Body != "" {
-		msg.Message.Notification = &fcmNotification{
-			Title: parsed.Title,
-			Body:  parsed.Body,
-		}
-	}
-	if len(parsed.Data) > 0 {
-		var rawData map[string]any
-		if err := json.Unmarshal(parsed.Data, &rawData); err == nil {
-			msg.Message.Data = make(map[string]string, len(rawData))
-			for key, value := range rawData {
-				switch typed := value.(type) {
-				case string:
-					msg.Message.Data[key] = typed
-				default:
-					encoded, marshalErr := json.Marshal(typed)
-					if marshalErr == nil {
-						msg.Message.Data[key] = string(encoded)
-					}
-				}
-			}
-		}
-	}
-	// Always include the raw payload so the app can handle it.
-	if msg.Message.Data == nil {
-		msg.Message.Data = map[string]string{}
-	}
-	if collapseKey := notificationCollapseKey(msg.Message.Data); collapseKey != "" {
-		msg.Message.Android = &fcmAndroidConfig{CollapseKey: collapseKey}
-		msg.Message.APNS = &fcmAPNSConfig{Headers: map[string]string{
-			"apns-collapse-id": collapseKey,
-		}}
-	}
-	msg.Message.Data["payload"] = rawPayload
-	return s.postFCM(ctx, msg)
-}
-
-// postFCM sends one prepared message through the FCM v1 API and classifies
-// failures as permanent (unregistered token) or transient.
-func (s *Service) postFCM(ctx context.Context, msg fcmMessage) error {
-	creds, err := s.fcmTokenSource(ctx)
-	if err != nil {
-		return fmt.Errorf("FCM credentials: %w", err)
-	}
-
-	tok, err := creds.TokenSource.Token()
-	if err != nil {
-		return fmt.Errorf("FCM token: %w", err)
-	}
-
-	body, err := json.Marshal(msg)
-	if err != nil {
-		return fmt.Errorf("FCM marshal: %w", err)
-	}
-
-	url := fmt.Sprintf("https://fcm.googleapis.com/v1/projects/%s/messages:send", s.cfg.FirebaseProjectID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 400 {
-		responseBody, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
-		var providerError struct {
-			Error struct {
-				Status  string `json:"status"`
-				Details []struct {
-					ErrorCode string `json:"errorCode"`
-				} `json:"details"`
-			} `json:"error"`
-		}
-		_ = json.Unmarshal(responseBody, &providerError)
-		for _, detail := range providerError.Error.Details {
-			if detail.ErrorCode == "UNREGISTERED" {
-				return &permanentFCMError{status: resp.StatusCode}
-			}
-		}
-		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
-			return &transientFCMError{status: resp.StatusCode}
-		}
-		return fmt.Errorf("FCM HTTP %d", resp.StatusCode)
-	}
-	return nil
 }
 
 func min(a, b int) int {
