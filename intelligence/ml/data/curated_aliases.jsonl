@@ -473,3 +473,8 @@
 {"canonical_id":"dish_soap","alias":"lavavajillas","lang":"es","source":"curated"}
 {"canonical_id":"dish_soap","alias":"jabón de platos","lang":"es","source":"curated"}
 {"canonical_id":"canned_olives","alias":"aceitunas","lang":"es","source":"curated"}
+{"canonical_id":"beetroot","alias":"rote beete","lang":"de","source":"curated"}
+{"canonical_id":"beetroot","alias":"rote bete","lang":"de","source":"curated"}
+{"canonical_id":"all_purpose_cleaner","alias":"putzmittel","lang":"de","source":"curated"}
+{"canonical_id":"all_purpose_cleaner","alias":"allzweckreiniger","lang":"de","source":"curated"}
+{"canonical_id":"facial_tissue","alias":"tempos","lang":"de","source":"curated"}

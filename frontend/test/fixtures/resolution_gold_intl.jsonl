@@ -107,7 +107,7 @@
 {"text":"epinards","accept":["spinach"],"lang":"fr","split":"holdout"}
 {"text":"poulet","accept":["chicken"],"lang":"fr","split":"tune"}
 {"text":"blanc de poulet","accept":["chicken_breast","chicken_breast_fillet"],"lang":"fr","split":"holdout"}
-{"text":"steak haché","accept":["ground_beef"],"lang":"fr","split":"tune"}
+{"text":"steak haché","accept":["ground_beef","beef_patty"],"lang":"fr","split":"tune"}
 {"text":"jambon","accept":["ham"],"lang":"fr","split":"holdout"}
 {"text":"saumon","accept":["salmon"],"lang":"fr","split":"tune"}
 {"text":"thon","accept":["tuna"],"lang":"fr","split":"holdout"}

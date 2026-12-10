@@ -2,8 +2,10 @@
 //
 // Runs the production resolver and typed-suggestion ranking against the real
 // bundled reference database and embedder over test/fixtures/
-// resolution_gold.jsonl: everyday shopping words in English and German,
-// plurals, brands, typos, and lines that are not groceries at all.
+// resolution_gold.jsonl (everyday shopping words in English and German,
+// plurals, brands, typos, and lines that are not groceries at all) and
+// test/fixtures/resolution_gold_intl.jsonl (German, Dutch, French and Spanish
+// words and shorthand).
 //
 // It guards what a person notices: an item silently linked to the wrong
 // product (confident-wrong), everyday words that never link (and so never
@@ -31,7 +33,7 @@ class _GoldEntry {
   bool get isGrocery => accept.isNotEmpty;
 }
 
-List<_GoldEntry> _loadGold() => File('test/fixtures/resolution_gold.jsonl')
+List<_GoldEntry> _loadGold(String path) => File(path)
         .readAsLinesSync()
         .where((line) => line.trim().isNotEmpty && !line.startsWith('#'))
         .map((line) {
@@ -80,7 +82,6 @@ void main() {
   late AppDatabase db;
   late CanonicalResolverService resolver;
   late GrocerySuggestionService suggestions;
-  final gold = _loadGold();
 
   setUpAll(() {
     db = memoryDb();
@@ -97,7 +98,11 @@ void main() {
 
   tearDownAll(() => db.close());
 
-  test('shipped catalog resolves everyday shopping words', () async {
+  Future<void> expectGold(
+    String path, {
+    required double minLinkRate,
+    required double minTopSuggestionRate,
+  }) async {
     final report = Platform.environment['GOLD_REPORT'] != null;
     var groceries = 0;
     var linked = 0;
@@ -105,7 +110,7 @@ void main() {
     final confidentWrong = <String>[];
     final linkedNonGrocery = <String>[];
 
-    for (final entry in gold) {
+    for (final entry in _loadGold(path)) {
       final result = await resolver.resolve(entry.text, 'gold-household');
       final linkedId = CanonicalLinkService.acceptedCanonicalId(result);
       final top = await suggestions.suggest(
@@ -142,7 +147,7 @@ void main() {
     final linkRate = linked / groceries;
     final topRate = topSuggestionRight / groceries;
     // ignore: avoid_print
-    print('gold: $groceries groceries, linked ${(linkRate * 100).round()}%, '
+    print('$path: $groceries groceries, linked ${(linkRate * 100).round()}%, '
         'top suggestion right ${(topRate * 100).round()}%, '
         'confident-wrong ${confidentWrong.length}, '
         'non-grocery linked ${linkedNonGrocery.length}');
@@ -151,12 +156,31 @@ void main() {
         reason: 'an item silently linked to the wrong product');
     expect(linkedNonGrocery, isEmpty,
         reason: 'a line that is not groceries was linked');
-    expect(linkRate, greaterThanOrEqualTo(kGoldMinLinkRate));
-    expect(topRate, greaterThanOrEqualTo(kGoldMinTopSuggestionRate));
+    expect(linkRate, greaterThanOrEqualTo(minLinkRate));
+    expect(topRate, greaterThanOrEqualTo(minTopSuggestionRate));
+  }
+
+  test('shipped catalog resolves everyday shopping words', () async {
+    await expectGold(
+      'test/fixtures/resolution_gold.jsonl',
+      minLinkRate: kGoldMinLinkRate,
+      minTopSuggestionRate: kGoldMinTopSuggestionRate,
+    );
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('shipped catalog resolves German, Dutch, French and Spanish words',
+      () async {
+    await expectGold(
+      'test/fixtures/resolution_gold_intl.jsonl',
+      minLinkRate: kIntlMinLinkRate,
+      minTopSuggestionRate: kIntlMinTopSuggestionRate,
+    );
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
 /// Floors set from the measured result, a few points under it. Raise them
 /// when the catalog or resolver improves; never lower them to pass.
-const double kGoldMinLinkRate = 0.95;
-const double kGoldMinTopSuggestionRate = 0.95;
+const double kGoldMinLinkRate = 0.96; // measured 207/212 (97.6%)
+const double kGoldMinTopSuggestionRate = 0.97; // measured 210/212 (99.1%)
+const double kIntlMinLinkRate = 0.93; // measured 186/194 (95.9%)
+const double kIntlMinTopSuggestionRate = 0.93; // measured 186/194 (95.9%)

@@ -43,7 +43,7 @@ CURATED_ALIASES = HERE / "data" / "curated_aliases.jsonl"
 CURATED_MINED = HERE / "data" / "curated_aliases_mined.jsonl"
 ALIAS_BLOCKLIST = HERE / "data" / "alias_blocklist.jsonl"
 ADDED_ITEMS = HERE / "data" / "added_items.jsonl"
-ASSET_VERSION = 9
+ASSET_VERSION = 10
 
 # Dutch has no item names, only curated aliases (data/curated_aliases.jsonl).
 LANGS = ("de", "en", "fr", "es", "nl")

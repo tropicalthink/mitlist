@@ -1,5 +1,5 @@
 {
-"version": 9,
+"version": 10,
 "items": [
 {
 "id": "strawberry",
@@ -6985,12 +6985,14 @@
 "roote bete",
 "rotebete",
 "rote-bete",
+"rote beete",
 "rotebeten",
 "RoteRübe",
 "rotebetes",
 "ortebete",
 "roebete",
-"rootebete"
+"rootebete",
+"rotebeete"
 ],
 "aliases_en": [
 "beetroot",
@@ -172925,7 +172927,6 @@
 "dosenrotebeete",
 "rote beete dose",
 "rotebeete",
-"rote beete",
 "rothe beete",
 "dosen rüben rot",
 "beete dose",
@@ -201775,7 +201776,8 @@
 "all-purpose cleaner",
 "allzweckre1niger",
 "allesreiniger",
-"llsrngr"
+"llsrngr",
+"putzmittel"
 ],
 "aliases_en": [
 "all-purpose cleaner",
@@ -204982,7 +204984,6 @@
 "silber putzmittel",
 "silberputzmitel",
 "silberputz midel",
-"putzmittel",
 "sipm",
 "silverpolish",
 "silberreiniger",
@@ -216809,6 +216810,7 @@
 "oksmetiktuch",
 "kometiktuch",
 "taschentücher",
+"tempos",
 "kosmetiktuich"
 ],
 "aliases_en": [
