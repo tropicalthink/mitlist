@@ -5,7 +5,7 @@
 import LegalPage from "../components/LegalPage.astro";
 import { legal } from "../data/legal";
 const { operator } = legal;
-const lastUpdated = "24. November 2026";
+const lastUpdated = "10. Dezember 2026";
 ---
 
 <LegalPage title="Datenschutz" description="Datenschutzerklärung für die mitlist-Website, die mitlist-Apps und den offiziell gehosteten mitlist-Dienst.">
@@ -29,7 +29,7 @@ const lastUpdated = "24. November 2026";
   <h2>3. Unsere Grundsätze</h2>
   <ul>
     <li>Wir zeigen keine Werbung und verkaufen keine Daten.</li>
-    <li>Die Apps und die Web-App enthalten keine Analyse- oder Werbe-Tracker und bilden keine Nutzungsprofile.</li>
+    <li>Die Apps und die Web-App enthalten keine Analyse- oder Werbe-Tracker Dritter und bilden keine Nutzungsprofile. Eine Nutzungsstatistik an unseren eigenen Server ist aus, bis Sie sie einschalten (Abschnitt 11).</li>
     <li>Ihre Haushaltsdaten liegen auf einem von uns betriebenen Server in der Europäischen Union.</li>
     <li>Sie können Ihre Daten exportieren und Ihr Konto jederzeit in der App löschen.</li>
     <li>Wir verarbeiten nur die Daten, die für den Betrieb des Dienstes, die Abrechnung von Premium und die Sicherheit erforderlich sind.</li>
@@ -76,8 +76,9 @@ const lastUpdated = "24. November 2026";
   <p><strong>App Check.</strong> Die iOS- und Android-Apps weisen sich gegenüber unserem Server mit Firebase App Check (Google Ireland Ltd.) als echte App-Installation aus. Dabei werden Geräteattestierungen von Apple bzw. Google geprüft; Haushaltsdaten sind daran nicht beteiligt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
   <p><strong>Server-Protokolle.</strong> Unsere Server protokollieren Fehler und sicherheitsrelevante Ereignisse, etwa fehlgeschlagene Anmeldungen, mit IP-Adresse und Zeitpunkt. Wiederholt auffällige Adressen werden vorübergehend gesperrt. Protokolle werden spätestens nach 30 Tagen gelöscht, sofern sie nicht zur Aufklärung eines Vorfalls benötigt werden. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
 
-  <h2>11. Fehlerberichte</h2>
-  <p>Ist die Fehlerberichterstattung in einem offiziellen Build oder Dienst aktiviert, kann bei einem unerwarteten Fehler ein Bericht an eine von uns betriebene GlitchTip-Instanz gesendet werden. Er enthält Stack-Trace, App- und Betriebssystemversion, Gerätetyp und Umgebung. Haushaltsinhalte, Namen, E-Mail-Adressen, Anmelde-Header und Cookies werden bewusst ausgeschlossen. Leistungstracing ist deaktiviert; Nutzungsprofile werden nicht erstellt. Berichte werden bis zu 30 Tage gespeichert. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+  <h2>11. Fehlerberichte und Nutzungsstatistik</h2>
+  <p>Ist die Fehlerberichterstattung in einem offiziellen Build oder Dienst aktiviert, kann bei einem unerwarteten Fehler ein Bericht an eine von uns betriebene GlitchTip-Instanz gesendet werden. Ein Bericht der App enthält Stack-Trace, App- und Betriebssystemversion, Gerätetyp und Umgebung. Ein Bericht unseres Servers enthält den Fehler, seinen Stack-Trace, Methode und Pfad der Anfrage, Ihre Konto-ID, falls Sie angemeldet waren, und eine zufällige Anfrage-ID, mit der wir den passenden Eintrag im Serverprotokoll finden; Anfrageinhalte, Query-Strings, Cookies, Token und E-Mail-Adressen werden entfernt, bevor ein Bericht den Server verlässt. Haushaltsinhalte, Namen, E-Mail-Adressen, Anmelde-Header und Cookies werden bewusst ausgeschlossen. Leistungstracing ist deaktiviert; Nutzungsprofile werden nicht erstellt. Berichte werden bis zu 30 Tage gespeichert. Ohne konfigurierte Meldeadresse wird nichts gesendet. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+  <p><strong>Nutzungsstatistik (aus, bis Sie sie einschalten).</strong> Wenn Sie <em>Teilen, wie du mitlist nutzt</em> (Konto → Daten) einschalten, meldet die App unserem eigenen Server, welche Einrichtungsschritte Sie gehen und welche Aktionen Sie auf der Startseite nutzen, zum Beispiel dass die Einführung übersprungen, ein Haushalt angelegt oder beigetreten, der erste Eintrag hinzugefügt oder ein Schritt der Startseiten-Checkliste erledigt wurde. Jedes Ereignis enthält seinen Namen und Zeitpunkt, Ihre Konto-ID, eine zufällige ID, die die App auf Ihrem Gerät speichert, den betroffenen Haushalt und ob Sie ihn angelegt haben oder beigetreten sind, sowie kurze feste Werte, etwa welcher Schritt es war. Es enthält nie Ihre IP-Adresse, den User-Agent Ihres Browsers oder Geräts, Namen, Listeninhalte oder etwas, das Sie eingegeben haben. Die Ereignisse gehen nur an unseren Server, nicht an ein Analyseunternehmen; wir nutzen sie, um zu sehen, wo neue Haushalte hängen bleiben. Der Schalter ist standardmäßig aus und gilt pro Konto; abgemeldet oder ausgeschaltet wird nichts gesendet, und Sie können ihn jederzeit an derselben Stelle ausschalten, womit das Senden sofort endet. Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und, für die auf Ihrem Gerät gespeicherte ID, § 25 Abs. 1 TDDDG. Sie können sie jederzeit widerrufen (Art. 7 Abs. 3 DSGVO); die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt.</p>
 
   <h2>12. Feedback</h2>
   <p><strong>In der App.</strong> Über den Feedback-Bereich in der App können Sie Wünsche und Fehler melden. Übermittelt werden Ihr Text, die Seite, auf der Sie sich befanden, App-Version, Plattform und Sprache. Diese Meldungen speichern wir in unserem Anfragen-System, das auf Cloudflare Workers und Cloudflare D1 läuft.</p>
@@ -111,6 +112,7 @@ const lastUpdated = "24. November 2026";
     <li><strong>Gastkonten</strong> werden nach 30 Tagen Inaktivität gesperrt und nach weiteren 180 Tagen anonymisiert.</li>
     <li><strong>Abrechnungsdaten</strong> zu Premium bewahren wir für die gesetzlichen Fristen von bis zu zehn Jahren auf.</li>
     <li><strong>Push-Token</strong> werden beim Abmelden gelöscht, <strong>Protokolle</strong> und <strong>Fehlerberichte</strong> normalerweise innerhalb von 30 Tagen.</li>
+    <li><strong>Nutzungsstatistik</strong> wird mit Ihrem Konto gelöscht. Wenn Sie bereits gesendete Ereignisse früher gelöscht haben möchten, schreiben Sie uns (Abschnitt 17).</li>
     <li><strong>Sicherungen.</strong> Während der Beta führen wir eine rollierende Höchstspeicherdauer von 30 Tagen ein. Gelöschte Daten können bis zum Ablauf in einer verschlüsselten Wiederherstellungskopie bleiben; bei einer Wiederherstellung werden protokollierte Löschungen vor Wiederfreigabe erneut angewendet.</li>
   </ul>
   <p><strong>Datenexport.</strong> Sie können Ihre Ausgaben jederzeit als CSV oder JSON aus der App exportieren. Weitere Daten stellen wir Ihnen auf Anfrage in einem gängigen Format bereit (Art. 20 DSGVO).</p>

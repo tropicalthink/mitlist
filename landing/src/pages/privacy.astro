@@ -6,7 +6,7 @@
 import LegalPage from "../components/LegalPage.astro";
 import { legal } from "../data/legal";
 const { operator } = legal;
-const lastUpdated = "24 November 2026";
+const lastUpdated = "10 December 2026";
 ---
 
 <LegalPage title="Privacy" description="What data mitlist handles, where it goes, how long it stays, and what you can do about it — for the website, the apps, and the official hosted service.">
@@ -30,7 +30,7 @@ const lastUpdated = "24 November 2026";
   <h2>3. Our principles</h2>
   <ul>
     <li>No ads, and no selling of data.</li>
-    <li>The apps and the web app contain no analytics or advertising trackers and build no usage profiles.</li>
+    <li>The apps and the web app contain no third-party analytics or advertising trackers and build no usage profiles. Usage statistics sent to our own server are off unless you turn them on (section 11).</li>
     <li>Your household data is hosted on infrastructure we operate in Germany and the Netherlands.</li>
     <li>You can export your data and delete your account from inside the app at any time.</li>
     <li>We only process what is needed to run the service, bill Premium, and keep the service secure.</li>
@@ -77,8 +77,9 @@ const lastUpdated = "24 November 2026";
   <p><strong>App Check.</strong> The iOS and Android apps prove to our server that they are genuine installations using Firebase App Check (Google Ireland Ltd.), which verifies device attestations from Apple or Google. Household data is not involved. Legal basis: Art. 6(1)(f) GDPR.</p>
   <p><strong>Server logs.</strong> Our servers log errors and security-relevant events such as failed sign-ins, with IP address and time. Addresses that repeatedly misbehave are blocked temporarily. Logs are kept for no longer than 30 days unless they are needed to investigate an incident. Legal basis: Art. 6(1)(f) GDPR.</p>
 
-  <h2>11. Crash reports</h2>
-  <p>When error reporting is enabled in an official build or service, an unexpected error may be sent to a GlitchTip instance we operate. A report contains the technical trace of the error (stack trace), app and operating system version, device type, and environment. Household content, names, email addresses, authentication headers, and cookies are deliberately excluded. Performance tracing is disabled and no usage profile is created. Reports are kept for up to 30 days. Legal basis: Art. 6(1)(f) GDPR (a stable service).</p>
+  <h2>11. Crash reports and usage statistics</h2>
+  <p>When error reporting is enabled in an official build or service, an unexpected error may be sent to a GlitchTip instance we operate. A report from the app contains the technical trace of the error (stack trace), app and operating system version, device type, and environment. A report from our server contains the error, its stack trace, the method and path of the request, your account id where one was signed in, and a random request id that lets us find the matching server log line; request bodies, query strings, cookies, tokens, and email addresses are removed before a report leaves the server. Household content, names, email addresses, authentication headers, and cookies are deliberately excluded. Performance tracing is disabled and no usage profile is created. Reports are kept for up to 30 days. Without a configured reporting address nothing is sent. Legal basis: Art. 6(1)(f) GDPR (a stable service).</p>
+  <p><strong>Usage statistics (off unless you turn them on).</strong> If you switch on <em>Share how you use mitlist</em> (You → Data), the app tells our own server which getting-started steps you take and which actions you use on Home: for example that the welcome tour was skipped, a household was created or joined, the first item was added, or a step of the Home checklist was done. Each event holds its name and time, your account id, a random id the app keeps on your device, the household it concerns and whether you created or joined it, and short fixed values such as which step it was. It never contains your IP address, your browser or device's user agent, names, list contents, or anything you typed. The events go only to our server, not to an analytics company, and we use them to see where new households get stuck. The switch is off by default and kept per account; nothing is sent while you are signed out or while it is off, and you can turn it off at any time in the same place, which stops sending at once. Legal basis: your consent, Art. 6(1)(a) GDPR, which you can withdraw at any time (Art. 7(3) GDPR) without affecting what was sent before.</p>
 
   <h2>12. Feedback</h2>
   <p><strong>In the app.</strong> The feedback area in the app lets you report wishes and bugs. We receive your text, the screen you were on, the app version, platform, and language, and store them in our request tracker, which runs on Cloudflare Workers and Cloudflare D1.</p>
@@ -112,6 +113,7 @@ const lastUpdated = "24 November 2026";
     <li><strong>Guest accounts</strong> are locked after 30 days of inactivity and anonymised after another 180 days.</li>
     <li><strong>Billing records</strong> for Premium are kept for the statutory periods of up to ten years.</li>
     <li><strong>Push tokens</strong> are deleted when you sign out; <strong>logs</strong> and <strong>crash reports</strong> are normally deleted within 30 days.</li>
+    <li><strong>Usage statistics</strong> are deleted with your account. To have the ones already sent deleted earlier, write to us (section 17).</li>
     <li><strong>Backups.</strong> We are introducing a rolling maximum retention of 30 days during public beta. Deleted data may remain in an encrypted recovery copy until it expires; restoration procedures reapply recorded deletions before service is reopened.</li>
   </ul>
   <p><strong>Export.</strong> You can export your expenses as CSV or JSON from the app at any time. We provide other data on request in a common format (Art. 20 GDPR).</p>

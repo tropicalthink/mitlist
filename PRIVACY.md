@@ -6,7 +6,7 @@ published at <https://mitlist.me/privacy> (English) and
 so that people reading the source can see what the software does with data.
 When a provider, a feature, or a retention period changes, update all three.
 
-Last updated: 24 November 2026.
+Last updated: 10 December 2026.
 
 ## Two situations
 
@@ -24,8 +24,9 @@ service or on a server somebody operates themselves.
 ## Principles
 
 - No ads, no selling of data.
-- The apps and the web app carry no analytics or advertising trackers and
-  build no usage profiles. The marketing site at `mitlist.me` uses cookieless
+- The apps and the web app carry no third-party analytics or advertising
+  trackers and build no usage profiles. Usage statistics sent to mitlist's own
+  server are off until the person turns them on (see the table). The marketing site at `mitlist.me` uses cookieless
   Cloudflare Web Analytics for aggregated page counts; the app does not.
 - Household data is hosted on infrastructure we operate in Germany and the Netherlands.
 - Export and account deletion are available in the app at any time.
@@ -46,7 +47,8 @@ service or on a server somebody operates themselves.
 | Email | Address and message content, sent via Amazon SES (EU, Frankfurt) | Confirmation, password reset, invitations, optional weekly summary, and up to five getting-started tips in the first month after sign-up. The tips can be turned off in the app (You → Tips by email) or with the unsubscribe link in each one. No third-party marketing, no mailing list |
 | Premium | Subscription holder, assigned household, term, status, amount paid | Web payments through Polar (merchant of record), in-app through Apple / Google. Billing records kept up to ten years by law |
 | Security | IP address and connection data at Cloudflare; Turnstile results for guest sign-up and the testing list on the web; Firebase App Check attestation for the mobile apps; server logs of failed sign-ins | Logs normally deleted within 30 days |
-| Crash reports | When configured, stack trace, app / OS version, device type and environment, sent to a self-run GlitchTip instance | No household content, names, emails, auth headers, or cookies; tracing is disabled; retained up to 30 days |
+| Crash reports | When configured, stack trace, app / OS version, device type and environment, sent to a self-run GlitchTip instance. Server reports add the request's method and path, the account id when signed in, and a random request id | No household content, names, emails, auth headers, or cookies; the server strips request bodies, query strings, cookies, tokens and email addresses before sending; tracing is disabled; retained up to 30 days; nothing is sent without a DSN |
+| Usage statistics | Off unless the person turns on "Share how you use mitlist" (You → Data), per account. Event name and time (getting-started steps and Home actions, from a fixed list), account id, a random install id kept on the device, the household and whether they created or joined it, short fixed values | Sent only to mitlist's own API (`POST /events`, table `product_events`), no third party. No IP address, user agent or free text is stored. Nothing is sent signed out or switched off; turning it off stops sending at once. Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG); deleted with the account |
 | Feedback | Text, source screen, app version, platform, locale; on the public board also your account id and first name | Stored in the request tracker on Cloudflare Workers / D1 |
 
 ## Retention and deletion
