@@ -1248,8 +1248,10 @@ class _ListCard extends ConsumerWidget {
 
     // "N left" from live local counts; lists never opened on this device have
     // no local items yet, so fall back to the server's total item count.
-    final counts =
-        ref.watch(listItemCountsProvider(list.groupId)).valueOrNull?[list.id];
+    // Selects this card's counts: a write to one list re-emits the whole
+    // household's map, and only that list's card should redraw.
+    final counts = ref.watch(listItemCountsProvider(list.groupId)
+        .select((counts) => counts.valueOrNull?[list.id]));
     final String? countLabel;
     if (counts != null && counts.total > 0) {
       countLabel = l10n.listOpenCount(counts.open);
