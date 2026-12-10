@@ -1268,7 +1268,6 @@ class _StepRow extends StatelessWidget {
           style: TextStyle(
             color: colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
-            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ));
       }

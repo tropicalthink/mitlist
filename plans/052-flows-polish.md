@@ -161,3 +161,49 @@ Left for your call:
 - The cork widgets in `widgets/board/cork_board.dart` and `artifact_scraps.dart` are now unused outside the onboarding calm test. I did not delete them while other polish branches might use them.
 
 Verification: new tests failed on the base and pass here (`test/utils/relative_day_test.dart`, `test/widgets/hub/activity_wall_test.dart`, the My households rows test in `frontend_flows_test.dart`). Whole frontend: `dart format` clean, `dart analyze` 0 warnings, `flutter test` passing on ada. Backend untouched.
+
+
+## Polish round 2: lists and food: Lists overview, list detail (composer, suggestions, inline edit, edit bar, undo), shopping trip and finish, scanner and scan review, Kitchen/recipes, recipe detail and creation, cook mode, cookbooks, meal plan (adding a meal takes 4 taps today: get it to 2 if you can)
+
+Branch `ux/053-p2`. Rendered light/dark, 390/360, German, text scale 1.3/2.0
+against recorded fixtures; before/after sheets in the session scratchpad
+(`ux-p2/ba_*.png`).
+
+- **Meal plan: 2 taps.** Add meal opens the recipe picker titled with the
+  day; picking a recipe adds it. The slot defaults to dinner (or the last free
+  slot), with slot chips in the sheet when more than one is free; servings
+  default to what the household usually plans. Servings and the recipe change
+  from the meal's menu. Meal rows are plain (title, "Dinner · 4 servings");
+  week label without the year; no bell/avatar on this sub-page. Tested.
+- **Kitchen.** Plain recipe rows (photo only when there is one), Shared/Private
+  filters and the "x shared · y private" line only when the kitchen holds both,
+  plain quick-action tiles.
+- **Recipe detail.** The black Shared pill and tag pills became one meta line;
+  prep, cook and servings sit side by side; ingredients and steps are plain
+  rows in body colour (no orange amounts, no boxes).
+- **Cook mode.** Matching stepper icons, an inline amount reads "onion (1)"
+  instead of an orange " · 1", the advance button says "Next step".
+- **Cookbooks.** Plain rows on the list, detail and add-recipes screens
+  (shared `PlainRow`, `lib/widgets/plain_row.dart`); "Shared" instead of a
+  cut-off "Shared with Lindenstraße…"; Private is said, Shared is not repeated.
+- **Scan review.** Plain rows with one confidence mark, sentence-case
+  headings, a 44dp remove button, "Read as …", "Left out", and the list's name
+  on a full-width button ("Add 5 items to Weekly groceries").
+- **Shopping trip.** "Trip done, 2 items" / "Trip done, €2.49 in the basket";
+  stamp "Done" in sentence case.
+- **Lists overview.** Filter chips only for kinds the household has; no bar at
+  all when every list is one kind (tested). Dark tiles are faint tints, not
+  solid rust/green/brown.
+- **Asked only when there is a choice.** The new-list sheet hides the household
+  picker and the list page hides "Shared with …" for someone in one household
+  (tested).
+- **Recipe → list.** Ingredients go to the list used last time, else the
+  fullest shopping list, not the first by name (tested).
+- **Errors.** "This list didn't load" with Retry and Back (was Dismiss);
+  kitchen/recipe/cook mode errors worded the same way; recipe photo copy says
+  the text stays on the phone.
+
+Left for later: the list error state shows the red refresh banner and the
+error card together (shared banner); the trip's disabled Finish looks broken
+(AppButton disabled style, round 1); the finish toast's check looks like a
+checkbox (AppToast); AppChip has no button semantics.
