@@ -209,6 +209,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         break;
       case IapStatus.canceled:
         setState(() => _busy = false);
+      case IapStatus.nothingToRestore:
+        setState(() => _busy = false);
+        AppToast.info(context, l10n.iapNothingToRestore);
       case IapStatus.error:
         setState(() {
           _busy = false;
@@ -355,6 +358,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           error: _error,
           busy: _busy,
           onMove: _movePremiumHere,
+        ),
+      );
+    }
+    final status = ref.watch(billingStatusProvider).valueOrNull;
+    if (status != null && !billingCheckoutEnabled(status)) {
+      // Nothing to buy with on this device: say where premium comes from
+      // rather than selling a plan the store here cannot take.
+      return _SinglePanel(
+        onClose: _close,
+        child: AppAlert(
+          type: AppAlertType.info,
+          message: AppLocalizations.of(context)!.premiumCannotBuyHere,
         ),
       );
     }

@@ -9741,6 +9741,12 @@ abstract class AppLocalizations {
   /// **'{assigned} · {remaining} left to assign'**
   String expenseCreationSplitLeftToAssign(String assigned, String remaining);
 
+  /// Expense split: someone's share would be zero
+  ///
+  /// In en, this message translates to:
+  /// **'Too small to split between these people'**
+  String get expenseCreationSplitTooSmall;
+
   /// Split validation: over-assigned
   ///
   /// In en, this message translates to:
@@ -10238,6 +10244,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening checkout...'**
   String get billingOpeningCheckout;
+
+  /// Premium flow on a device with no way to buy (store not configured for this platform)
+  ///
+  /// In en, this message translates to:
+  /// **'Premium can\'t be bought in this app on this device. Get it from mitlist on the web, or ask whoever pays for premium to move it to this household.'**
+  String get premiumCannotBuyHere;
+
+  /// Restore purchases found nothing
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases to restore for this store account.'**
+  String get iapNothingToRestore;
 
   /// Error when checkout cannot be started
   ///

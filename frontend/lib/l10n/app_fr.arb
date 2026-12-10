@@ -5062,6 +5062,7 @@
       }
     }
   },
+  "expenseCreationSplitTooSmall": "Trop peu pour le partager entre ces personnes",
   "expenseCreationSplitOver": "{assigned} · {over} en trop",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -5950,6 +5951,8 @@
   "billingYearlyBadge": "Meilleure offre",
   "billingSubscribe": "Obtenir premium",
   "billingOpeningCheckout": "Ouverture du paiement...",
+  "premiumCannotBuyHere": "Premium ne peut pas être acheté dans cette app sur cet appareil. Obtenez-le sur mitlist sur le web, ou demandez à la personne qui paie premium de le déplacer vers ce foyer.",
+  "iapNothingToRestore": "Aucun achat à restaurer pour ce compte de la boutique.",
   "billingCheckoutFailed": "Impossible de démarrer le paiement. Veuillez réessayer.",
   "billingManage": "Gérer l’abonnement",
   "billingPortalFailed": "Impossible d’ouvrir le portail de facturation.",

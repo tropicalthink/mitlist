@@ -1578,6 +1578,13 @@ bool _isGrouped(String number, String mark) {
   return groups.skip(1).every((g) => RegExp(r'^[0-9]{3}$').hasMatch(g));
 }
 
+/// Whether dividing [totalCents] by [weights] as the server does leaves some
+/// participant a zero share, which the server refuses ("too small to split").
+bool _someoneOwesNothing(int totalCents, List<int> weights) {
+  if (weights.any((w) => w <= 0)) return false; // reported on its own
+  return FinanceRepository.apportion(totalCents, weights).any((p) => p <= 0);
+}
+
 /// Result of reconciling the split inputs against the expense total.
 class SplitSummary {
   final String text;
@@ -1675,6 +1682,11 @@ SplitSummary computeSplitSummary({
         );
       }
       final balanced = (sum - 100).abs() < 0.05;
+      if (balanced &&
+          _someoneOwesNothing(totalCents,
+              [for (final id in selectedIds) (parseValue(id) * 100).round()])) {
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       return SplitSummary(
           l10n.expenseCreationSplitPercentOf100(sumLabel), balanced);
 
@@ -1692,6 +1704,12 @@ SplitSummary computeSplitSummary({
       if (totalShares <= 0) {
         return SplitSummary(l10n.expenseCreationAssignShare, false);
       }
+      if (_someoneOwesNothing(totalCents, [
+        for (final id in selectedIds)
+          int.tryParse((controllers[id]?.text ?? '').trim()) ?? 0
+      ])) {
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       final perShare = (totalCents / totalShares).round();
       return SplitSummary(
         l10n.expenseCreationSplitSharesPerShare(
@@ -1702,6 +1720,10 @@ SplitSummary computeSplitSummary({
       );
 
     default: // equal
+      if (totalCents < n) {
+        // The server refuses a split that leaves someone owing nothing.
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       final perPerson = totalCents ~/ n;
       final remainder = totalCents - perPerson * n;
       final each = l10n.expenseCreationSplitEach(

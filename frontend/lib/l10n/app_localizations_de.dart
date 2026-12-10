@@ -5715,6 +5715,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get expenseCreationSplitTooSmall =>
+      'Zu wenig, um es auf diese Personen aufzuteilen';
+
+  @override
   String expenseCreationSplitOver(String assigned, String over) {
     return '$assigned · $over zu viel';
   }
@@ -6026,6 +6030,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get billingOpeningCheckout => 'Kasse wird geöffnet …';
+
+  @override
+  String get premiumCannotBuyHere =>
+      'Premium kann in dieser App auf diesem Gerät nicht gekauft werden. Hol es dir über mitlist im Web, oder bitte die Person, die Premium bezahlt, es in diesen Haushalt zu verschieben.';
+
+  @override
+  String get iapNothingToRestore =>
+      'Für dieses Store-Konto gibt es keine Käufe zum Wiederherstellen.';
 
   @override
   String get billingCheckoutFailed =>

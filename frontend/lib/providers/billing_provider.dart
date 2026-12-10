@@ -71,11 +71,10 @@ bool billingCheckoutEnabled(BillingStatus status) {
 final householdEntitlementProvider =
     FutureProvider.family<HouseholdEntitlement?, String>((ref, groupId) async {
   final status = await ref.watch(billingStatusProvider.future);
-  // No provider configured: there is no paywall to describe.
-  if (!status.enabled ||
-      (!status.isSubscribed && !billingCheckoutEnabled(status))) {
-    return null;
-  }
+  // No provider configured: there is no paywall to describe. A device that
+  // cannot buy still gets the entitlement: a full household's premium flow
+  // then says how to get premium instead of showing nothing.
+  if (!status.enabled) return null;
 
   final service = await ref.read(billingServiceProvider.future);
   try {

@@ -7515,6 +7515,8 @@
       }
     }
   },
+  "expenseCreationSplitTooSmall": "Too small to split between these people",
+  "@expenseCreationSplitTooSmall": {"description": "Expense split: someone's share would be zero"},
   "expenseCreationSplitOver": "{assigned} · {over} over",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -7946,6 +7948,10 @@
   "@billingOpeningCheckout": {
     "description": "Loading label while the checkout URL is fetched"
   },
+  "premiumCannotBuyHere": "Premium can't be bought in this app on this device. Get it from mitlist on the web, or ask whoever pays for premium to move it to this household.",
+  "@premiumCannotBuyHere": {"description": "Premium flow on a device with no way to buy (store not configured for this platform)"},
+  "iapNothingToRestore": "No purchases to restore for this store account.",
+  "@iapNothingToRestore": {"description": "Restore purchases found nothing"},
   "billingCheckoutFailed": "Could not start checkout. Please try again.",
   "@billingCheckoutFailed": {
     "description": "Error when checkout cannot be started"

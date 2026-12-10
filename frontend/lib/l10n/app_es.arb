@@ -5062,6 +5062,7 @@
       }
     }
   },
+  "expenseCreationSplitTooSmall": "Demasiado poco para dividirlo entre estas personas",
   "expenseCreationSplitOver": "{assigned} · {over} de más",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -5950,6 +5951,8 @@
   "billingYearlyBadge": "Mejor precio",
   "billingSubscribe": "Obtener premium",
   "billingOpeningCheckout": "Abriendo el pago...",
+  "premiumCannotBuyHere": "Premium no se puede comprar en esta app en este dispositivo. Consíguelo en mitlist en la web, o pide a quien paga premium que lo mueva a este hogar.",
+  "iapNothingToRestore": "No hay compras que restaurar para esta cuenta de la tienda.",
   "billingCheckoutFailed": "No se pudo iniciar el pago. Inténtalo de nuevo.",
   "billingManage": "Gestionar suscripción",
   "billingPortalFailed": "No se pudo abrir el portal de facturación.",

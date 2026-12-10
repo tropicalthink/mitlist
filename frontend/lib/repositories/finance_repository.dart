@@ -358,9 +358,9 @@ class FinanceRepository {
       case 'percentage':
         final weights = [for (final i in inputs) weightOf(i, mode)];
         if (weights.any((w) => w <= 0)) return const [];
-        amounts = _apportion(total, weights);
+        amounts = apportion(total, weights);
       default:
-        amounts = _apportion(total, List.filled(inputs.length, 1));
+        amounts = apportion(total, List.filled(inputs.length, 1));
     }
     if (amounts.any((a) => a <= 0)) return const [];
 
@@ -383,7 +383,7 @@ class FinanceRepository {
   /// earlier part first on a tie.
   /// The products and the sum of weights can pass 64 bits, so they are
   /// [BigInt]s.
-  static List<int> _apportion(int total, List<int> weights) {
+  static List<int> apportion(int total, List<int> weights) {
     final sum = weights.fold(BigInt.zero, (acc, w) => acc + BigInt.from(w));
     final products = [
       for (final w in weights) BigInt.from(total) * BigInt.from(w)

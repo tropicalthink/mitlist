@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:logger/logger.dart';
@@ -13,7 +13,9 @@ import 'auth_service.dart';
 import 'billing_service.dart';
 
 /// Outcome of a native purchase attempt, delivered on [IapService.results].
-enum IapStatus { success, canceled, pending, error }
+/// [nothingToRestore]: a restore the store answered with no purchase at all,
+/// so whoever waits on it can stop waiting.
+enum IapStatus { success, canceled, pending, error, nothingToRestore }
 
 /// One result event from the purchase stream.
 class IapResult {
@@ -74,6 +76,7 @@ class IapService {
     IapStore? store,
     Logger? log,
     FlutterSecureStorage? storage,
+    this.restoreQuietPeriod = const Duration(seconds: 8),
   })  : _iap = store ?? PluginIapStore(),
         _log = log ?? Logger(),
         _storage = storage ?? const FlutterSecureStorage();
@@ -83,6 +86,16 @@ class IapService {
   final IapStore _iap;
   final Logger _log;
   final FlutterSecureStorage _storage;
+
+  /// How long a restore waits for the store to deliver anything before it
+  /// reports [IapStatus.nothingToRestore]. The stores send nothing at all
+  /// when there is nothing to restore.
+  final Duration restoreQuietPeriod;
+
+  /// Batches of purchases the store delivered, so a restore can tell whether
+  /// any arrived after it asked.
+  int _deliveries = 0;
+  Timer? _restoreTimer;
 
   StreamSubscription<List<PurchaseDetails>>? _sub;
   final StreamController<IapResult> _results =
@@ -99,7 +112,11 @@ class IapService {
   /// Whether native IAP is the purchase channel on this platform. Web and
   /// desktop fall back to the Polar hosted checkout.
   static bool get isSupported =>
-      !kIsWeb && (Platform.isIOS || Platform.isAndroid);
+      debugSupported ?? (!kIsWeb && (Platform.isIOS || Platform.isAndroid));
+
+  /// Set by tests to run the store paths on the VM.
+  @visibleForTesting
+  static bool? debugSupported;
 
   /// A broadcast stream of purchase outcomes. The UI listens while a purchase
   /// is in flight and reacts to success, cancellation, or error.
@@ -138,6 +155,7 @@ class IapService {
 
   /// Releases the stream subscription and result controller.
   Future<void> dispose() async {
+    _restoreTimer?.cancel();
     await _sub?.cancel();
     _sub = null;
     if (!_results.isClosed) await _results.close();
@@ -305,7 +323,14 @@ class IapService {
     if (groupId != null) {
       await _storage.write(key: _pendingGroupKey, value: groupId);
     }
+    final seen = _deliveries;
     await _iap.restorePurchases();
+    _restoreTimer?.cancel();
+    _restoreTimer = Timer(restoreQuietPeriod, () {
+      if (_deliveries == seen) {
+        _emit(const IapResult(IapStatus.nothingToRestore));
+      }
+    });
   }
 
   /// Resolves the [ProductDetails] for an interval. On iOS this is a direct
@@ -334,6 +359,7 @@ class IapService {
   }
 
   Future<void> _onPurchases(List<PurchaseDetails> purchases) async {
+    if (purchases.isNotEmpty) _deliveries++;
     for (final purchase in purchases) {
       switch (purchase.status) {
         case PurchaseStatus.pending:

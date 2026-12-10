@@ -59,7 +59,8 @@ Future<GoRouter> _pumpRoutedScreen(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       billingStatusProvider.overrideWith(
-        (ref) async => const BillingStatus(enabled: true, freeLimit: 4),
+        (ref) async => const BillingStatus(
+            enabled: true, googleEnabled: true, webEnabled: true, freeLimit: 4),
       ),
       householdEntitlementProvider(_groupId).overrideWith(
         (ref) => entitlement?.call() ?? Future.value(_entitlement()),
@@ -112,7 +113,11 @@ Future<void> _pumpScreen(
         // The plan page reads the catalog for its prices; an empty one renders
         // the tiles without them, which is the offline case.
         billingStatusProvider.overrideWith(
-          (ref) async => const BillingStatus(enabled: true, freeLimit: 4),
+          (ref) async => const BillingStatus(
+              enabled: true,
+              googleEnabled: true,
+              webEnabled: true,
+              freeLimit: 4),
         ),
         householdEntitlementProvider(_groupId).overrideWith(
           (ref) async => entitlement,
@@ -345,4 +350,35 @@ void main() {
       expect(find.text('4 ways · \$15.60 each'), findsOneWidget);
     });
   });
+
+  testWidgets(
+      'a full household on a device that cannot buy is told where premium '
+      'comes from, not shown a blank page', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        billingStatusProvider.overrideWith((ref) async => const BillingStatus(
+            enabled: true, appleEnabled: true, freeLimit: 4)),
+        billingServiceProvider.overrideWith((ref) async => _NoBilling()),
+      ],
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PremiumScreen(groupId: _groupId),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(l10n.premiumCannotBuyHere), findsOneWidget);
+  });
+}
+
+/// A server with billing on whose answer is a full household.
+class _NoBilling implements BillingService {
+  @override
+  Future<HouseholdEntitlement> getEntitlement(String groupId) async =>
+      _entitlement();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -5062,6 +5062,7 @@
       }
     }
   },
+  "expenseCreationSplitTooSmall": "Te weinig om over deze mensen te verdelen",
   "expenseCreationSplitOver": "{assigned} · {over} te veel",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -5950,6 +5951,8 @@
   "billingYearlyBadge": "Beste prijs",
   "billingSubscribe": "Premium nemen",
   "billingOpeningCheckout": "Afrekenen wordt geopend...",
+  "premiumCannotBuyHere": "Premium kun je in deze app op dit apparaat niet kopen. Neem het via mitlist op het web, of vraag wie premium betaalt om het naar dit huishouden te verplaatsen.",
+  "iapNothingToRestore": "Er zijn geen aankopen om te herstellen voor dit winkelaccount.",
   "billingCheckoutFailed": "Afrekenen kon niet worden gestart. Probeer het opnieuw.",
   "billingManage": "Abonnement beheren",
   "billingPortalFailed": "Het facturatieportaal kon niet worden geopend.",

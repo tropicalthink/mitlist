@@ -745,6 +745,8 @@ void main() {
     expect(request.currency, 'USD', reason: 'currency from the cached group');
     expect(request.splitUserIds.toSet(), {userId, otherId});
   });
+
+  _splitTooSmallTests();
 }
 
 DioException _connectionError(String path) => DioException(
@@ -906,4 +908,42 @@ class FakeFinanceRepository implements FinanceRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Lives outside [main], whose local `group` hides the test function.
+void _splitTooSmallTests() {
+  group('a split too small to give everyone a share is refused', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    SplitSummary summary(String mode, int cents, Map<String, String> typed) =>
+        computeSplitSummary(
+          l10n: l10n,
+          mode: mode,
+          selectedIds: typed.keys.toSet(),
+          controllers: {
+            for (final e in typed.entries)
+              e.key: TextEditingController(text: e.value)
+          },
+          totalCents: cents,
+          currency: 'EUR',
+        );
+
+    test('equal: 2 cents between three people', () {
+      final s = summary('equal', 2, {'a': '', 'b': '', 'c': ''});
+      expect(s.isValid, isFalse);
+      expect(s.text, l10n.expenseCreationSplitTooSmall);
+      expect(summary('equal', 3, {'a': '', 'b': '', 'c': ''}).isValid, isTrue);
+    });
+
+    test('shares: 1 cent over shares 1 and 1', () {
+      expect(summary('shares', 1, {'a': '1', 'b': '1'}).text,
+          l10n.expenseCreationSplitTooSmall);
+      expect(summary('shares', 2, {'a': '1', 'b': '1'}).isValid, isTrue);
+    });
+
+    test('percentage: 99% and 1% of 50 cents', () {
+      expect(summary('percentage', 50, {'a': '99', 'b': '1'}).text,
+          l10n.expenseCreationSplitTooSmall);
+      expect(summary('percentage', 100, {'a': '99', 'b': '1'}).isValid, isTrue);
+    });
+  });
 }

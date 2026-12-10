@@ -1699,6 +1699,7 @@
       }
     }
   },
+  "expenseCreationSplitTooSmall": "Zu wenig, um es auf diese Personen aufzuteilen",
   "expenseCreationSplitOver": "{assigned} · {over} zu viel",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -2054,6 +2055,8 @@
   "billingYearlyBadge": "Bestes Angebot",
   "billingSubscribe": "Premium holen",
   "billingOpeningCheckout": "Kasse wird geöffnet …",
+  "premiumCannotBuyHere": "Premium kann in dieser App auf diesem Gerät nicht gekauft werden. Hol es dir über mitlist im Web, oder bitte die Person, die Premium bezahlt, es in diesen Haushalt zu verschieben.",
+  "iapNothingToRestore": "Für dieses Store-Konto gibt es keine Käufe zum Wiederherstellen.",
   "billingCheckoutFailed": "Bezahlvorgang konnte nicht gestartet werden. Bitte versuche es erneut.",
   "billingManage": "Abo verwalten",
   "billingPortalFailed": "Das Abo-Portal konnte nicht geöffnet werden.",

@@ -151,6 +151,9 @@ class _SupporterSheetBodyState extends ConsumerState<SupporterSheetBody> {
         break;
       case IapStatus.canceled:
         setState(() => _busy = false);
+      case IapStatus.nothingToRestore:
+        setState(() => _busy = false);
+        AppToast.info(context, l10n.iapNothingToRestore);
       case IapStatus.error:
         setState(() {
           _busy = false;

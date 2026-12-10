@@ -152,6 +152,31 @@ void main() {
     await service.dispose();
     await fakeIap.controller.close();
   });
+
+  test('a restore the store answers with nothing says so', () async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    IapService.debugSupported = true;
+    addTearDown(() => IapService.debugSupported = null);
+    final prefs = await SharedPreferences.getInstance();
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
+      ..httpClientAdapter = _StoreSuccessAdapter();
+    final fakeIap = _FakeIap();
+    final service = IapService(
+      BillingService.forTest(dio),
+      AuthService.forTest(dio, prefs, _MemoryTokenStore()),
+      store: fakeIap,
+      restoreQuietPeriod: const Duration(milliseconds: 20),
+    );
+    final result = service.results.first;
+
+    await service.restore();
+
+    expect((await result.timeout(const Duration(seconds: 2))).status,
+        IapStatus.nothingToRestore);
+    await service.dispose();
+    await fakeIap.controller.close();
+  });
 }
 
 PurchaseDetails _purchase() => PurchaseDetails(
