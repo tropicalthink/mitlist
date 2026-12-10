@@ -141,34 +141,23 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 		GroupID:          groupID,
 	}
 
-	// CreateRecipe applies applyVisibility, so saving into a household the
-	// caller does not belong to is rejected here just as it would be on create.
-	if err := s.CreateRecipe(ctx, userID, copied); err != nil {
-		return nil, err
-	}
-
-	for i, ing := range shared.Ingredients {
-		if err := s.recipeRepo.CreateIngredient(ctx, &models.RecipeIngredient{
-			RecipeID: copied.ID,
+	ingredients := make([]models.RecipeIngredient, 0, len(shared.Ingredients))
+	for _, ing := range shared.Ingredients {
+		ingredients = append(ingredients, models.RecipeIngredient{
 			Name:     ing.Name,
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
-			Position: i,
-		}); err != nil {
-			return nil, err
-		}
+		})
 	}
-	for i, step := range shared.Steps {
-		if err := s.recipeRepo.CreateStep(ctx, &models.RecipeStep{
-			RecipeID:    copied.ID,
-			Name:        step.Name,
-			Description: step.Description,
-			Position:    i,
-		}); err != nil {
-			return nil, err
-		}
+	steps := make([]models.RecipeStep, 0, len(shared.Steps))
+	for _, step := range shared.Steps {
+		steps = append(steps, models.RecipeStep{Name: step.Name, Description: step.Description})
 	}
-
+	// This applies applyVisibility, so saving into a household the caller does
+	// not belong to is rejected here just as it would be on create.
+	if err := s.CreateRecipeWithContent(ctx, userID, copied, ingredients, steps); err != nil {
+		return nil, err
+	}
 	return copied, nil
 }

@@ -96,15 +96,29 @@ func (s *RecipeService) applyVisibility(ctx context.Context, userID uuid.UUID, r
 
 // CreateRecipe creates a new recipe owned by the user.
 func (s *RecipeService) CreateRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
+	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
+		return err
+	}
+	return s.recipeRepo.CreateRecipe(ctx, recipe)
+}
+
+// CreateRecipeWithContent creates a recipe owned by the user together with its
+// ingredients and steps, in one transaction: a recipe never exists half
+// written.
+func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid.UUID, recipe *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error {
+	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
+		return err
+	}
+	return s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps)
+}
+
+func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
 	recipe.UserID = userID
 	if recipe.Title == "" {
 		return api.ErrValidation
 	}
 	recipe.Tags = normalizeTags(recipe.Tags)
-	if err := s.applyVisibility(ctx, userID, recipe); err != nil {
-		return err
-	}
-	return s.recipeRepo.CreateRecipe(ctx, recipe)
+	return s.applyVisibility(ctx, userID, recipe)
 }
 
 // normalizeTags folds tags to trimmed lowercase and drops empties and

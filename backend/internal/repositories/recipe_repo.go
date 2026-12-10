@@ -156,6 +156,38 @@ func collectRecipes(rows pgx.Rows) ([]models.Recipe, error) {
 
 // CreateRecipe inserts a new recipe.
 func (r *RecipeRepo) CreateRecipe(ctx context.Context, rec *models.Recipe) error {
+	return insertRecipe(ctx, r.pool, rec)
+}
+
+// CreateRecipeWithContent inserts a recipe with its ingredients and steps, all
+// or nothing: a failure part way leaves no recipe missing its ingredients.
+// Their RecipeID and Position are set here.
+func (r *RecipeRepo) CreateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := insertRecipe(ctx, tx, rec); err != nil {
+		return err
+	}
+	content := RecipeRepo{pool: tx}
+	for i := range ingredients {
+		ingredients[i].RecipeID, ingredients[i].Position = rec.ID, i
+		if err := content.CreateIngredient(ctx, &ingredients[i]); err != nil {
+			return err
+		}
+	}
+	for i := range steps {
+		steps[i].RecipeID, steps[i].Position = rec.ID, i
+		if err := content.CreateStep(ctx, &steps[i]); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	if rec.ID == uuid.Nil {
 		rec.ID = uuid.New()
 	}
@@ -171,7 +203,7 @@ func (r *RecipeRepo) CreateRecipe(ctx context.Context, rec *models.Recipe) error
 	imageOptions := mustJSONArrayText(rec.ImageOptions)
 	tags := mustJSONArrayText(rec.Tags)
 
-	_, err := r.pool.Exec(ctx, `
+	_, err := db.Exec(ctx, `
 		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22)
 	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt)

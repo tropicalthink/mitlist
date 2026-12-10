@@ -271,6 +271,7 @@ type FinanceRepoIface interface {
 // RecipeRepoIface is the interface for recipe repository operations.
 type RecipeRepoIface interface {
 	CreateRecipe(ctx context.Context, rec *models.Recipe) error
+	CreateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error
 	GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.Recipe, error)
 	GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
 	GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error)

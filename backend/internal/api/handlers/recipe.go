@@ -168,37 +168,22 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 		Visibility:       req.Visibility,
 	}
 
-	if err := h.service.CreateRecipe(r.Context(), userID, recipe); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	for i, ing := range req.Ingredients {
-		m := &models.RecipeIngredient{
-			RecipeID: recipe.ID,
+	ingredients := make([]models.RecipeIngredient, 0, len(req.Ingredients))
+	for _, ing := range req.Ingredients {
+		ingredients = append(ingredients, models.RecipeIngredient{
 			Name:     ing.Name,
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
-			Position: i,
-		}
-		if err := h.service.CreateIngredient(r.Context(), m); err != nil {
-			api.RespondError(w, err)
-			return
-		}
+		})
 	}
-
-	for i, step := range req.Steps {
-		m := &models.RecipeStep{
-			RecipeID:    recipe.ID,
-			Name:        step.Name,
-			Description: step.Description,
-			Position:    i,
-		}
-		if err := h.service.CreateStep(r.Context(), m); err != nil {
-			api.RespondError(w, err)
-			return
-		}
+	steps := make([]models.RecipeStep, 0, len(req.Steps))
+	for _, step := range req.Steps {
+		steps = append(steps, models.RecipeStep{Name: step.Name, Description: step.Description})
+	}
+	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredients, steps); err != nil {
+		api.RespondError(w, err)
+		return
 	}
 
 	api.RespondJSON(w, http.StatusCreated, recipe)
