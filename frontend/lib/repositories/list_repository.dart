@@ -590,6 +590,18 @@ class ListRepository {
     // the server still holds the pre-edit value, and the op's own sync writes
     // the server's answer back. Overwriting it here would flash the old value
     // (or resurrect a deleted row) every time an SSE event lands mid-sync.
+    // An item with only queued edits still takes a housemate's change to
+    // the other fields now; the fields this device changed keep its values
+    // until its edits sync (a 409 then merges them, [_mergeDisjointEdits]).
+    final editedFields = await _queuedEditFields(pendingIds);
+    final localById = {for (final row in beforeRefresh) row.id: row};
+    await _db.upsertListItemsRows([
+      for (final item in enrichedServerItems)
+        if ((editedFields[item.id], localById[item.id])
+            case (final fields?, final local?))
+          _toListItemsRow(_withLocalFields(
+              item, _toListItem(local), {...fields, if (reorders) 'position'})),
+    ]);
     await _db.upsertListItemsRows(enrichedServerItems
         .where((item) => !pendingIds.contains(item.id))
         .where((item) => !(clearsAll || (clearsChecked && item.checked)))
@@ -891,6 +903,7 @@ class ListRepository {
           await _db.pendingOpCountForEntity('updateItem', itemId) > 0;
       final expectedUpdatedAt =
           hasPendingEdit ? null : existing.updatedAt.toUtc().toIso8601String();
+      final patch = req.toJson();
 
       await _db.enqueueOutbox(
         id: _uuid.v4(),
@@ -898,8 +911,18 @@ class ListRepository {
         payload: {
           'listId': listId,
           'itemId': itemId,
-          'patch': req.toJson(),
-          if (expectedUpdatedAt != null) 'expectedUpdatedAt': expectedUpdatedAt,
+          'patch': patch,
+          if (expectedUpdatedAt != null) ...{
+            'expectedUpdatedAt': expectedUpdatedAt,
+            // What the edited fields held in that version: when the server
+            // answers 409, a housemate's change to another field can then be
+            // told from one to the same field ([_mergeDisjointEdits]).
+            'base': {
+              for (final field in patch.keys)
+                if (_itemFields(existing).containsKey(field))
+                  field: _itemFields(existing)[field],
+            },
+          },
         },
         idempotencyKey:
             'updateItem:$itemId:${patched.updatedAt.toIso8601String()}',
@@ -2514,8 +2537,187 @@ class ListRepository {
     }
     await _storeListOpOutcomes(ops, outcomes);
     final errors = [for (final outcome in outcomes) outcome.error];
+    await _mergeDisjointEdits(ops, errors);
     await _dropOpsOfDeletedLists(ops, errors);
     return errors;
+  }
+
+  /// A housemate changed an item while this device's edit of it waited, so
+  /// the server answered the edit 409 with its current row. When they left
+  /// every field this edit sets alone (or set it to the same value), the two
+  /// do not conflict: the device takes their row, keeps its own fields, and
+  /// sends the edit again on top of that version. Only a field changed two
+  /// ways stays an error, for the person to settle in the conflict sheet.
+  ///
+  /// Fields a later queued edit of the item sets are left to that edit, so an
+  /// older value never goes out after a newer one. An edit queued before
+  /// `base` was recorded keeps asking, as it always did.
+  Future<void> _mergeDisjointEdits(
+      List<_QueuedListOp> ops, List<Object?> errors) async {
+    for (var i = 0; i < errors.length; i++) {
+      final error = errors[i];
+      final queued = ops[i];
+      if (error == null || queued.op.type != 'updateItem') continue;
+      if (classifyOutboxError(error) != OutboxErrorDisposition.conflict) {
+        continue;
+      }
+      final current = _conflictCurrent(error);
+      final patch = queued.payload['patch'];
+      final base = queued.payload['base'];
+      final itemId = queued.payload['itemId'];
+      if (current == null ||
+          patch is! Map ||
+          base is! Map ||
+          itemId is! String) {
+        continue;
+      }
+      final clash = patch.keys.cast<String>().any((field) =>
+          !_sameFieldValue(field, current[field], base[field]) &&
+          !_sameFieldValue(field, current[field], patch[field]));
+      if (clash) continue;
+
+      final later = <String>{
+        for (var j = i + 1; j < ops.length; j++)
+          if (ops[j].op.type == 'updateItem' &&
+              ops[j].payload['itemId'] == itemId)
+            ...((ops[j].payload['patch'] as Map?)?.keys.cast<String>() ??
+                const <String>[]),
+        for (final op in await _queuedEditsOf(itemId))
+          if (op.id != queued.op.id)
+            ...((_decodePayload(op.payloadJson)?['patch'] as Map?)
+                    ?.keys
+                    .cast<String>() ??
+                const <String>[]),
+      };
+      final remaining = <String, dynamic>{
+        for (final entry in patch.entries)
+          if (!later.contains(entry.key) &&
+              !_sameFieldValue(
+                  entry.key as String, current[entry.key], entry.value))
+            entry.key as String: entry.value,
+      };
+      final serverVersion = current['updated_at'] as String?;
+      await _db.transaction(() async {
+        final row = await (_db.select(_db.listItemsTable)
+              ..where((t) => t.id.equals(itemId)))
+            .getSingleOrNull();
+        if (row != null) {
+          final theirs = ListItem.fromJson(current);
+          await _db.upsertListItemsRows([
+            _toListItemsRow(_withLocalFields(theirs, _toListItem(row),
+                {...patch.keys.cast<String>(), ...later}))
+          ]);
+          await _patchListPreviewFromLocalItems(row.listId);
+        }
+        if (remaining.isEmpty || serverVersion == null) {
+          await _db.deleteOutboxOp(queued.op.id);
+          return;
+        }
+        await (_db.update(_db.outboxOps)
+              ..where((t) => t.id.equals(queued.op.id)))
+            .write(OutboxOpsCompanion(
+          payloadJson: Value(jsonEncode({
+            ...queued.payload,
+            'patch': remaining,
+            'expectedUpdatedAt': serverVersion,
+            'base': {for (final field in remaining.keys) field: current[field]},
+          })),
+          // The server answers the old key with its 409 again.
+          idempotencyKey: Value('merge:${queued.op.id}:$serverVersion'),
+        ));
+      });
+      errors[i] = null;
+      _drainRequested = true;
+    }
+  }
+
+  /// The fields each of [itemIds] has queued edits of, for the items whose
+  /// queued ops are all edits (a queued create, delete or restore keeps the
+  /// row as this device has it).
+  Future<Map<String, Set<String>>> _queuedEditFields(
+      Set<String> itemIds) async {
+    if (itemIds.isEmpty) return const {};
+    final ops = await (_db.select(_db.outboxOps)
+          ..where((t) => t.entityId.isIn(itemIds)))
+        .get();
+    final fields = <String, Set<String>>{};
+    final other = <String>{};
+    for (final op in ops) {
+      final id = op.entityId!;
+      if (op.type != 'updateItem') {
+        other.add(id);
+        continue;
+      }
+      final patch = _decodePayload(op.payloadJson)?['patch'];
+      (fields[id] ??= {})
+          .addAll(patch is Map ? patch.keys.cast<String>() : const []);
+    }
+    return {
+      for (final e in fields.entries)
+        if (!other.contains(e.key)) e.key: e.value
+    };
+  }
+
+  /// The server's row in a 409 answer, or null.
+  static Map<String, dynamic>? _conflictCurrent(Object error) {
+    final cause = error is ApiException ? error.cause : error;
+    if (cause is! DioException) return null;
+    final data = cause.response?.data;
+    final current = data is Map ? data['current'] : null;
+    return current is Map ? current.cast<String, dynamic>() : null;
+  }
+
+  Future<List<OutboxOp>> _queuedEditsOf(String itemId) => (_db
+          .select(_db.outboxOps)
+        ..where((t) => t.type.equals('updateItem') & t.entityId.equals(itemId)))
+      .get();
+
+  /// An item's editable fields as the API names them.
+  static Map<String, Object?> _itemFields(ListItem item) => {
+        'name': item.name,
+        'quantity': item.quantity,
+        'unit': item.unit,
+        'note': item.note,
+        'price_cents': item.priceCents,
+        'checked': item.checked,
+        'position': item.position,
+      };
+
+  /// Whether two values of [field] are the same: numbers by value, and an
+  /// empty note or unit the same as none.
+  static bool _sameFieldValue(String field, Object? a, Object? b) {
+    if (a is num && b is num) return a == b;
+    if (field == 'note' || field == 'unit') {
+      return (a as String? ?? '') == (b as String? ?? '');
+    }
+    return a == b;
+  }
+
+  /// [theirs] with [fields] taken from [mine]: a housemate's row with the
+  /// fields this device has edited and not yet synced. Keeps [mine]'s
+  /// version, so the next edit still chains onto the queued ones.
+  static ListItem _withLocalFields(
+      ListItem theirs, ListItem mine, Set<String> fields) {
+    final ownName = fields.contains('name');
+    return ListItem(
+      id: mine.id,
+      listId: mine.listId,
+      name: ownName ? mine.name : theirs.name,
+      quantity: fields.contains('quantity') ? mine.quantity : theirs.quantity,
+      unit: fields.contains('unit') ? mine.unit : theirs.unit,
+      note: fields.contains('note') ? mine.note : theirs.note,
+      priceCents:
+          fields.contains('price_cents') ? mine.priceCents : theirs.priceCents,
+      checked: fields.contains('checked') ? mine.checked : theirs.checked,
+      position: fields.contains('position') ? mine.position : theirs.position,
+      canonicalItemId: ownName
+          ? mine.canonicalItemId
+          : theirs.canonicalItemId ?? mine.canonicalItemId,
+      claimedBy: theirs.claimedBy,
+      addedBy: mine.addedBy ?? theirs.addedBy,
+      createdAt: mine.createdAt,
+      updatedAt: mine.updatedAt,
+    );
   }
 
   /// A housemate deleted the list these ops were for: the server answers
@@ -2682,6 +2884,12 @@ class ListRepository {
         final server = (jsonDecode(conflict.serverPayloadJson) as Map)
             .cast<String, dynamic>();
         local['expectedUpdatedAt'] = server['updated_at'];
+        final patch = local['patch'];
+        if (patch is Map) {
+          local['base'] = {
+            for (final field in patch.keys) field: server[field]
+          };
+        }
         await _db.enqueueOutbox(
           id: _uuid.v4(),
           type: 'updateItem',
