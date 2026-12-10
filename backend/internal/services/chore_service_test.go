@@ -275,7 +275,7 @@ func TestChoreService_ListCurrentChores(t *testing.T) {
 				AssignedAt: time.Now().UTC(),
 			},
 		},
-	}, nil)
+	}, "UTC", nil)
 
 	current, err := svc.ListCurrentChores(ctx, user, groupID, 50, 0, 7)
 	require.NoError(t, err)
@@ -314,7 +314,7 @@ func TestChoreService_ListCurrentChores_NextAssignee(t *testing.T) {
 				DueDate: &due, AssignedAt: time.Now().UTC(),
 			},
 		},
-	}, nil)
+	}, "UTC", nil)
 	// CurrentIndex points one past the pending assignee: the next turn is other.
 	choreRepo.On("GetRotationStatesByChoreIDs", ctx, []uuid.UUID{roundRobinID}).Return([]models.ChoreRotationState{
 		{ChoreID: roundRobinID, MemberOrder: []uuid.UUID{user.ID, otherUserID}, CurrentIndex: 1},

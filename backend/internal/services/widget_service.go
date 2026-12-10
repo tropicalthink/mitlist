@@ -130,7 +130,7 @@ type widgetRecipeTitles interface {
 }
 
 type widgetFinanceReader interface {
-	GetFinanceSummary(ctx context.Context, userID, groupID uuid.UUID) (*models.FinanceSummary, error)
+	GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error)
 }
 
 // WidgetService builds the widget snapshot from the feature services, so
@@ -245,7 +245,7 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		household.TonightMeal = meal
 	}
 	if s.finance != nil {
-		summary, err := s.finance.GetFinanceSummary(ctx, user.ID, group.ID)
+		summary, err := s.finance.GetFinanceSummaryWithRoster(ctx, user.ID, group.ID, profiles)
 		if err != nil {
 			return nil, err
 		}

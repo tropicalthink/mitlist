@@ -279,14 +279,11 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	current, err := s.choreRepo.ListCurrentChoresByGroup(ctx, groupID, limit, offset)
+	current, zone, err := s.choreRepo.ListCurrentChoresByGroup(ctx, groupID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
-	now, err := s.householdNow(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
+	now := time.Now().In(householdtime.Location(zone))
 	for i := range current {
 		current[i].DueStatus = dueStatus(current[i].PendingAssignment, now, dueSoonDays)
 		current[i].AssignedToMe = current[i].PendingAssignment != nil && current[i].PendingAssignment.UserID == user.ID

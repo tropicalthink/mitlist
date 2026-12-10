@@ -114,8 +114,10 @@ func (r *ChoreRepository) ListChoresByGroup(ctx context.Context, groupID uuid.UU
 	return chores, nil
 }
 
-// ListCurrentChoresByGroup returns chores with their latest pending and last finished assignment.
-func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, error) {
+// ListCurrentChoresByGroup returns chores with their latest pending and last
+// finished assignment, and the household's time zone, which places their due
+// dates (one round trip for both).
+func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error) {
 	// The page is chosen by the pending turn's due date; each chore's latest
 	// finished turn is looked up only for the chores on that page.
 	query := `
@@ -124,7 +126,8 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			p.period_interval, p.period_config, p.start_date, p.track_date_only, p.rollover,
 			p.assignment_type, p.assignment_config, p.is_active, p.category, p.created_at, p.updated_at,
 			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
-			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason
+			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
+			(SELECT household_time_zone($1))
 		FROM (
 			SELECT
 				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
@@ -157,11 +160,12 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 	limit = clampLimit(limit)
 	rows, err := r.pool.Query(ctx, query, groupID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list current chores: %w", err)
+		return nil, "", fmt.Errorf("failed to list current chores: %w", err)
 	}
 	defer rows.Close()
 
 	var current []models.CurrentChore
+	var zone string
 	for rows.Next() {
 		var item models.CurrentChore
 		var pending nullableAssignment
@@ -175,17 +179,18 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			&item.Chore.CreatedAt, &item.Chore.UpdatedAt,
 			&pending.ID, &pending.ChoreID, &pending.UserID, &pending.Status, &pending.DueDate, &pending.AssignedAt, &pending.CompletedAt, &pending.SkipReason,
 			&last.ID, &last.ChoreID, &last.UserID, &last.Status, &last.DueDate, &last.AssignedAt, &last.CompletedAt, &last.SkipReason,
+			&zone,
 		); err != nil {
-			return nil, fmt.Errorf("failed to scan current chore: %w", err)
+			return nil, "", fmt.Errorf("failed to scan current chore: %w", err)
 		}
 		item.PendingAssignment = pending.assignment()
 		item.LastAssignment = last.assignment()
 		current = append(current, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("current chore rows error: %w", err)
+		return nil, "", fmt.Errorf("current chore rows error: %w", err)
 	}
-	return current, nil
+	return current, zone, nil
 }
 
 // GetChoreLoadByGroup returns the number of chore completions per member for a

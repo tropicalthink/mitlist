@@ -35,12 +35,12 @@ func (m *MockChoreRepo) ListChoresByGroup(ctx context.Context, groupID uuid.UUID
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, error) {
+func (m *MockChoreRepo) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error) {
 	args := m.Called(ctx, groupID, limit, offset)
 	if c := args.Get(0); c != nil {
-		return c.([]models.CurrentChore), args.Error(1)
+		return c.([]models.CurrentChore), args.String(1), args.Error(2)
 	}
-	return nil, args.Error(1)
+	return nil, args.String(1), args.Error(2)
 }
 
 func (m *MockChoreRepo) GetChoreStats(ctx context.Context, choreID uuid.UUID) (*models.ChoreStats, error) {

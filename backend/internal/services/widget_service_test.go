@@ -280,7 +280,7 @@ func (f widgetRecipesFake) GetReadableRecipesByIDs(_ context.Context, ids []uuid
 
 type widgetFinanceFake map[uuid.UUID]*models.FinanceSummary
 
-func (f widgetFinanceFake) GetFinanceSummary(_ context.Context, _ uuid.UUID, groupID uuid.UUID) (*models.FinanceSummary, error) {
+func (f widgetFinanceFake) GetFinanceSummaryWithRoster(_ context.Context, _ uuid.UUID, groupID uuid.UUID, _ []models.GroupMemberProfile) (*models.FinanceSummary, error) {
 	return f[groupID], nil
 }
 

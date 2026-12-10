@@ -208,7 +208,7 @@ type ChoreRepo interface {
 	CreateChore(ctx context.Context, chore *models.Chore) error
 	GetChoreByID(ctx context.Context, id uuid.UUID) (*models.Chore, error)
 	ListChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Chore, error)
-	ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, error)
+	ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error)
 	GetChoreStats(ctx context.Context, choreID uuid.UUID) (*models.ChoreStats, error)
 	GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error)
 	UpdateChore(ctx context.Context, chore *models.Chore) error

@@ -237,13 +237,30 @@ func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID 
 	if err != nil {
 		return nil, err
 	}
+	return financeSummary(aggregates, profiles), nil
+}
 
+// GetFinanceSummaryWithRoster is GetFinanceSummary for a caller that has
+// already read the household's member profiles (the widget snapshot): members
+// are named from roster instead of a second read of it.
+func (s *FinanceService) GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error) {
+	if err := s.requireMember(ctx, groupID, userID); err != nil {
+		return nil, err
+	}
+	aggregates, err := s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	return financeSummary(aggregates, roster), nil
+}
+
+func financeSummary(aggregates []models.BalanceAggregate, profiles []models.GroupMemberProfile) *models.FinanceSummary {
 	balances := balancesFromAggregates(aggregates)
 	applyDisplayNames(balances, profiles)
 	return &models.FinanceSummary{
 		Balances:       balances,
 		Reimbursements: suggestReimbursements(balances),
-	}, nil
+	}
 }
 
 // balancesFromAggregates converts database aggregates into BalanceEntry slice
