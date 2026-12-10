@@ -11,11 +11,11 @@ import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart'
     show listRepositoryProvider, sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
-import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/meal_plan_repository.dart';
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
@@ -537,54 +537,31 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  /// The server generates the list when it can: one request, and its
-  /// canonical grocery matching. It cannot when the device is offline, or when
-  /// meals planned here are still queued (the server would build the list
-  /// without them), so then the list is built on this device from cached
-  /// recipes and queued through the list outbox like any other new list.
+  /// Builds the list on this device from the week on screen and the
+  /// recipes it already has, and queues it through the list outbox like any
+  /// new list, so it opens at once, online or not. Only a recipe or its
+  /// ingredients this device has never seen is fetched. The list screen
+  /// links its items to the grocery catalog when it opens.
   Future<({String? listId, int itemCount})> _generate(
     String groupId, {
     required String from,
     required String to,
   }) async {
     final mealRepo = await ref.read(mealPlanRepositoryProvider.future);
-    final online = await ref.read(connectivityServiceProvider).isOnline();
-    if (online) {
-      // Push this visit's edits first so the server sees the whole week.
-      try {
-        final coordinator = await ref.read(outboxCoordinatorProvider.future);
-        await coordinator.flushSession(reason: 'generate shopping list');
-      } catch (_) {
-        // Still queued; the local path below covers it.
-      }
-      if (!await mealRepo.hasPendingChanges(groupId)) {
-        try {
-          final svc = await ref.read(mealPlanServiceProviderAsync.future);
-          return await svc.generateShoppingList(
-            groupId,
-            from: from,
-            to: to,
-          );
-        } catch (e) {
-          // Only a request that never reached the server falls back: any
-          // answer from it (including "nothing planned") is the real one.
-          if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
-            rethrow;
-          }
-        }
-      }
-    }
-
     final recipeRepo = await ref.read(recipeRepositoryProvider.future);
     final listRepo = await ref.read(listRepositoryProvider.future);
+    Future<T> savedFirst<T>(Future<T> Function() load) =>
+        ResponseCacheInterceptor.savedOnly(load)
+            .catchError((Object _) => load());
     final result = await mealRepo.generateShoppingListOfflineFirst(
       groupId: groupId,
       from: from,
       to: to,
       recipeOf: (id) async =>
+          _recipeCache[id] ??
           await recipeRepo.loadRecipeLocal(id) ??
-          await recipeRepo.loadRecipe(id),
-      ingredientsOf: recipeRepo.loadIngredients,
+          await savedFirst(() => recipeRepo.loadRecipe(id)),
+      ingredientsOf: (id) => savedFirst(() => recipeRepo.loadIngredients(id)),
       createList: listRepo.createListOfflineFirst,
       createItem: (listId, req) => listRepo.createItemOfflineFirst(listId, req),
     );

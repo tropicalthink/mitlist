@@ -3422,16 +3422,6 @@ class FakeMealPlanService implements MealPlanService {
   Future<void> deleteMealPlan(String id) async {}
 
   @override
-  Future<({String listId, int itemCount})> generateShoppingList(
-    String groupId, {
-    required String from,
-    required String to,
-    String? listId,
-  }) async {
-    return (listId: listId ?? 'generated-list', itemCount: 0);
-  }
-
-  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
