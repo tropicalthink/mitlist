@@ -1162,12 +1162,22 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   : Semantics(
                       button: true,
                       label: l10n.listDetailEditName(_controller.listName),
+                      // The label already says the name once.
+                      excludeSemantics: true,
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: _startEditingTitle,
-                        child: Text(
-                          _controller.listName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        // A full 44 dp target, not just the line of text.
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: MitlistSpacing.space11,
+                          ),
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            _controller.listName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ),

@@ -668,7 +668,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               semanticLabelOff: l10n.authLoginRememberMeOff,
             ),
             const SizedBox(width: MitlistSpacing.sm),
-            Text(l10n.authLoginRememberMe),
+            Flexible(child: Text(l10n.authLoginRememberMe)),
           ],
         ),
       ),

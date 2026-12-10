@@ -820,6 +820,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               value: themeMode,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountAppearanceSystem),
+                _dropdownValue(l10n.accountAppearanceLight),
+                _dropdownValue(l10n.accountAppearanceDark),
+              ],
               items: [
                 DropdownMenuItem(
                     value: ThemeMode.system,
@@ -847,6 +853,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               value: textSize,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountTextSizeSmall),
+                _dropdownValue(l10n.accountTextSizeDefault),
+                _dropdownValue(l10n.accountTextSizeLarge),
+                _dropdownValue(l10n.accountTextSizeExtraLarge),
+              ],
               items: [
                 DropdownMenuItem(
                     value: TextSizeOption.small,
@@ -896,6 +909,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               value: locale,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountLanguageSystem),
+                for (final name in LocaleNotifier.availableLanguages.values)
+                  _dropdownValue(name),
+              ],
               items: [
                 DropdownMenuItem(
                     value: null, child: Text(l10n.accountLanguageSystem)),
@@ -2011,6 +2030,13 @@ TextStyle? _dropdownValueStyle(BuildContext context) {
   );
 }
 
+/// The value a row's menu shows when closed: right-aligned and cut short
+/// with an ellipsis, so a long choice at large text keeps to the row.
+Widget _dropdownValue(String text) => Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+
 /// The small heading over one of You's groups of rows.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
@@ -2077,7 +2103,7 @@ class _MenuRow extends StatelessWidget {
                     Text(
                       label,
                       style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (value != null)
@@ -2094,8 +2120,10 @@ class _MenuRow extends StatelessWidget {
                   ],
                 ),
               ),
+              // Flexible so a long value (a language, large text) shares
+              // the row instead of pushing past its edge.
               if (trailing != null)
-                trailing!
+                Flexible(child: trailing!)
               else if (onTap != null)
                 AppIcon(
                     name: 'chevronRight',

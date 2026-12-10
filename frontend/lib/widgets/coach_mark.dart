@@ -257,19 +257,24 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (!last)
-                      AppButton(
-                        key: const ValueKey('coachMark-skip'),
-                        text: l10n.coachMarkSkip,
-                        size: AppButtonSize.sm,
-                        variant: AppButtonVariant.ghost,
-                        onPressed: () => widget.onResult(CoachMarkResult.skip),
+                      Flexible(
+                        child: AppButton(
+                          key: const ValueKey('coachMark-skip'),
+                          text: l10n.coachMarkSkip,
+                          size: AppButtonSize.sm,
+                          variant: AppButtonVariant.ghost,
+                          onPressed: () =>
+                              widget.onResult(CoachMarkResult.skip),
+                        ),
                       ),
                     const SizedBox(width: MitlistSpacing.xs),
-                    AppButton(
-                      key: const ValueKey('coachMark-next'),
-                      text: last ? l10n.coachMarkDone : l10n.coachMarkNext,
-                      size: AppButtonSize.sm,
-                      onPressed: () => widget.onResult(CoachMarkResult.next),
+                    Flexible(
+                      child: AppButton(
+                        key: const ValueKey('coachMark-next'),
+                        text: last ? l10n.coachMarkDone : l10n.coachMarkNext,
+                        size: AppButtonSize.sm,
+                        onPressed: () => widget.onResult(CoachMarkResult.next),
+                      ),
                     ),
                   ],
                 ),

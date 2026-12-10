@@ -263,6 +263,10 @@ class ListItemLine extends ConsumerWidget {
           builder: (context, constraints) => GestureDetector(
             key: ValueKey('item-line-name-${item.id}'),
             behavior: HitTestBehavior.opaque,
+            // Only a finger needs the caret where it tapped. A screen reader
+            // edits through the whole line's tap, a target of full height,
+            // instead of a second one as tall as the words.
+            excludeFromSemantics: true,
             onTapUp: (details) => onEditAt!(
               caretOffsetAt(
                 context,

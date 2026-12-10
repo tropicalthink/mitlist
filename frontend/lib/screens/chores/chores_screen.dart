@@ -1338,14 +1338,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                         // Whose queue you're looking at — a view control, so
                         // it lives with the list rather than inside the
                         // status hero.
-                        Row(
+                        Wrap(
+                          spacing: MitlistSpacing.sm,
+                          runSpacing: MitlistSpacing.sm,
                           children: [
                             AppChip(
                               label: l10n.choreMeLabel(myActive),
                               selected: _showMine,
                               onSelected: (_) => _setFilterMe(true),
                             ),
-                            const SizedBox(width: MitlistSpacing.sm),
                             AppChip(
                               label: l10n.choreEveryoneLabel(totalActive),
                               selected: !_showMine,
@@ -1848,9 +1849,12 @@ class _FairnessStrip extends StatelessWidget {
     // for the per-member breakdown.
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        child: Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -1891,6 +1895,7 @@ class _FairnessStrip extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }

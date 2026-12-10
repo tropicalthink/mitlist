@@ -1504,25 +1504,26 @@ class _DayCard extends StatelessWidget {
             _maybeSelectable(
               context,
               l10n,
-              Row(
+              // A Wrap, so a long weekday, its date and the Today badge
+              // take a second line at large text instead of overflowing.
+              Wrap(
+                spacing: MitlistSpacing.sm,
+                runSpacing: MitlistSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (isSelected) ...[
+                  if (isSelected)
                     AppIcon(name: 'userGroup', size: 16, color: cs.primary),
-                    const SizedBox(width: MitlistSpacing.xs),
-                  ],
                   Text(
                     weekday,
                     style: textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: MitlistSpacing.sm),
                   Text(
                     DateFormat.MMMd(localeName).format(day),
                     style: MitlistTypography.labelXSmall(),
                   ),
                   if (isToday) ...[
-                    const SizedBox(width: MitlistSpacing.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: MitlistSpacing.sm,

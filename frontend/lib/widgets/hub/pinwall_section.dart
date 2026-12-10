@@ -108,7 +108,8 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                 child:
                     Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
               ),
-              AppButton(
+              Flexible(
+                child: AppButton(
                 text: l10n.pinwallAllNotes,
                 semanticLabel: l10n.pinwallOpenBoard,
                 variant: AppButtonVariant.ghost,
@@ -125,6 +126,7 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                     posts: posts.valueOrNull ?? const [],
                   );
                 },
+              ),
               ),
             ],
           ),
