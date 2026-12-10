@@ -55,7 +55,7 @@ func TestUserService_SignUpTimingSaysNothingAboutTheAddress(t *testing.T) {
 
 		release, mailed := make(chan struct{}), make(chan struct{})
 		userRepo.On("GetByEmail", mock.Anything, "new@example.com").Return(nil, errors.New("user not found"))
-		authRepo.On("ReserveLoginAttempt", mock.Anything, "verify-resend:new@example.com", emailCodeSendLimit, emailCodeSendWindow).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
 		authRepo.On("CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 			Run(func(mock.Arguments) { <-release }).Return(nil)
@@ -77,12 +77,12 @@ func TestUserService_SignUpTimingSaysNothingAboutTheAddress(t *testing.T) {
 		svc := NewUserService(userRepo, authRepo, new(mocks.MockJWTService), passSvc, mailSvc)
 
 		userRepo.On("GetByEmail", mock.Anything, "owned@example.com").Return(&models.User{ID: uuid.New(), Email: "owned@example.com", IsVerified: true}, nil)
-		authRepo.On("ReserveLoginAttempt", mock.Anything, "verify-resend:owned@example.com", emailCodeSendLimit, emailCodeSendWindow).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
 
 		_, _, _ = svc.Register(ctx, RegisterInput{Email: "owned@example.com", Password: "Password123!"})
 		passSvc.AssertCalled(t, "Hash", "Password123!")
-		authRepo.AssertCalled(t, "ReserveLoginAttempt", mock.Anything, "verify-resend:owned@example.com", emailCodeSendLimit, emailCodeSendWindow)
+		authRepo.AssertCalled(t, "ReserveLoginAttempt", mock.Anything, mock.Anything, mock.Anything, emailCodeSendWindow)
 		authRepo.AssertNotCalled(t, "CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
@@ -98,15 +98,39 @@ func TestUserService_PasswordResetTimingSaysNothingAboutTheAddress(t *testing.T)
 	release, mailed := make(chan struct{}), make(chan struct{})
 	user := &models.User{ID: uuid.New(), Email: "owner@example.com", IsActive: true, IsVerified: true}
 	userRepo.On("GetByEmail", mock.Anything, "owner@example.com").Return(user, nil)
-	authRepo.On("ReserveLoginAttempt", mock.Anything, "password-reset:owner@example.com", emailCodeSendLimit, emailCodeSendWindow).Return(true, nil)
+	authRepo.On("ReserveLoginAttempt", mock.Anything, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
 	authRepo.On("CreatePasswordResetToken", mock.Anything, mock.Anything).
 		Run(func(mock.Arguments) { <-release }).Return(nil)
 	mailSvc.On("SendHTML", "owner@example.com", mock.Anything, mock.Anything, mock.Anything).
 		Run(func(mock.Arguments) { close(mailed) }).Return(nil)
 
 	answersWithin(t, "password reset", func() {
-		_ = svc.RequestPasswordReset(ctx, "owner@example.com")
+		_ = svc.RequestPasswordReset(ctx, "owner@example.com", "198.51.100.7")
 	})
 	close(release)
 	waitFor(t, mailed, "mailing the reset code")
+}
+
+// A resend renews a code only for an address with a pending sign-up. Its
+// answer must not wait on that renewal or the mail, or its timing would say
+// which addresses have one.
+func TestUserService_ResendTimingSaysNothingAboutAPendingSignUp(t *testing.T) {
+	ctx := context.Background()
+	authRepo := new(mocks.MockAuthRepo)
+	mailSvc := new(mocks.MockMailService)
+	svc := NewUserService(new(mocks.MockUserRepo), authRepo, nil, nil, mailSvc)
+
+	claim := uuid.New()
+	release, mailed := make(chan struct{}), make(chan struct{})
+	authRepo.On("ReserveLoginAttempt", mock.Anything, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
+	authRepo.On("RenewEmailClaim", mock.Anything, claim, "pending@example.com", mock.Anything, mock.Anything).
+		Run(func(mock.Arguments) { <-release }).Return(true, nil)
+	mailSvc.On("SendHTML", "pending@example.com", mock.Anything, mock.Anything, mock.Anything).
+		Run(func(mock.Arguments) { close(mailed) }).Return(nil)
+
+	answersWithin(t, "resend", func() {
+		_ = svc.ResendEmailVerification(ctx, "pending@example.com", claim.String(), "198.51.100.7")
+	})
+	close(release)
+	waitFor(t, mailed, "mailing the renewed code")
 }

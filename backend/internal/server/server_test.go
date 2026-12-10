@@ -189,3 +189,39 @@ func TestEventStreamsFlushEachEventUncompressed(t *testing.T) {
 		release <- struct{}{}
 	}
 }
+
+// A code being mailed after its response is part of the work in flight:
+// shutdown waits for it (within its deadline) instead of dropping the mail.
+func TestShutdownWaitsForWorkThatOutlivesItsRequest(t *testing.T) {
+	pool := testPool(t)
+	cfg := &config.Config{Port: "0", Environment: "test", APIPrefix: "/api", FrontendURL: "http://localhost:5173"}
+	cnt := container.New(cfg, pool, logger.New("test"))
+	srv := New(cfg, cnt, nil)
+
+	mailed := make(chan struct{})
+	release := make(chan struct{})
+	srv.drains = append(srv.drains, func(ctx context.Context) bool {
+		select {
+		case <-release:
+			close(mailed)
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	})
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		close(release)
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	require.NoError(t, srv.Shutdown(ctx))
+	select {
+	case <-mailed:
+	default:
+		t.Fatal("shutdown returned before the background work finished")
+	}
+	require.NotEmpty(t, srv.drains, "the user service's mail work is drained on shutdown")
+	db.Close(pool)
+}

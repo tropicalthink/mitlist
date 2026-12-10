@@ -29,6 +29,9 @@ type Server struct {
 	http   *http.Server
 	runner *jobs.Runner
 	hub    *sse.Hub
+	// drains wait for work that outlives its request (a code being mailed),
+	// bounded by the shutdown deadline.
+	drains []func(context.Context) bool
 }
 
 // New creates a configured Server with all global middleware applied.
@@ -80,6 +83,7 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 		http:   srv,
 		runner: runner,
 		hub:    hub,
+		drains: []func(context.Context) bool{cnt.UserService().DrainContext},
 	}
 }
 
@@ -117,5 +121,10 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	err := s.http.Shutdown(ctx)
 	s.hub.Close()
+	for _, drain := range s.drains {
+		if !drain(ctx) {
+			s.log.Warn().Msg("shutdown deadline passed before background work finished")
+		}
+	}
 	return err
 }

@@ -154,63 +154,72 @@ func (s *GuestService) GetGuest(ctx context.Context, userID uuid.UUID) (*models.
 // guest's row exactly as it is. Proving the code (UserService.VerifyEmail)
 // upgrades the row in place, so the guest keeps its data; an address the
 // guest cannot prove never reaches its row.
-func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, email, password, firstName, lastName string) (*models.User, string, string, error) {
+// GuestConversion is a guest's pending upgrade: its session, and the claim
+// its emailed code proves.
+type GuestConversion struct {
+	User         *models.User
+	AccessToken  string
+	RefreshToken string
+	Claim        uuid.UUID
+}
+
+func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, email, password, firstName, lastName string) (*GuestConversion, error) {
 	email = validation.NormalizeEmail(email)
 	if err := validation.Email(email); err != nil {
-		return nil, "", "", &api.ValidationError{Field: "email", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "email", Message: err.Error()}
 	}
 	if err := validation.Password(password); err != nil {
-		return nil, "", "", &api.ValidationError{Field: "password", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "password", Message: err.Error()}
 	}
 	if err := validation.Name(firstName, "first_name"); err != nil {
-		return nil, "", "", &api.ValidationError{Field: "first_name", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "first_name", Message: err.Error()}
 	}
 	if err := validation.Name(lastName, "last_name"); err != nil {
-		return nil, "", "", &api.ValidationError{Field: "last_name", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
 	}
 	user, err := s.userRepo.GetByID(ctx, guestID)
 	if err != nil {
-		return nil, "", "", &api.NotFoundError{Resource: "guest user", ID: guestID.String()}
+		return nil, &api.NotFoundError{Resource: "guest user", ID: guestID.String()}
 	}
 	if !user.IsGuest {
-		return nil, "", "", &api.ValidationError{Field: "user", Message: "user is not a guest"}
+		return nil, &api.ValidationError{Field: "user", Message: "user is not a guest"}
 	}
 	if !user.IsActive {
-		return nil, "", "", &api.ValidationError{Message: "guest account is locked; refresh the app session to reactivate it"}
+		return nil, &api.ValidationError{Message: "guest account is locked; refresh the app session to reactivate it"}
 	}
 	if s.authRepo == nil || s.mailService == nil {
-		return nil, "", "", fmt.Errorf("guest conversion verification is not configured")
+		return nil, fmt.Errorf("guest conversion verification is not configured")
 	}
 	if existing, lookupErr := s.userRepo.GetByEmail(ctx, email); lookupErr == nil && existing.ID != guestID && existing.IsVerified {
-		return nil, "", "", &api.ConflictError{Message: "email is not available"}
+		return nil, &api.ConflictError{Message: "email is not available"}
 	}
 
 	hash, err := s.passwordService.Hash(password)
 	if err != nil {
-		return nil, "", "", fmt.Errorf("hash password: %w", err)
+		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
 	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
 	if err != nil {
-		return nil, "", "", err
+		return nil, err
 	}
-	claim := &models.EmailClaim{Email: email, PasswordHash: hash, FirstName: firstName, LastName: lastName, GuestID: &guestID}
+	claim := &models.EmailClaim{ID: uuid.New(), Email: email, PasswordHash: hash, FirstName: firstName, LastName: lastName, GuestID: &guestID}
 	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
-		return nil, "", "", fmt.Errorf("create guest verification: %w", err)
+		return nil, fmt.Errorf("create guest verification: %w", err)
 	}
 	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL); err != nil {
-		return nil, "", "", fmt.Errorf("send guest verification email: %w", err)
+		return nil, fmt.Errorf("send guest verification email: %w", err)
 	}
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
-		return nil, "", "", fmt.Errorf("revoke guest sessions: %w", err)
+		return nil, fmt.Errorf("revoke guest sessions: %w", err)
 	}
 
 	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
 	if err != nil {
-		return nil, "", "", fmt.Errorf("generate tokens: %w", err)
+		return nil, fmt.Errorf("generate tokens: %w", err)
 	}
 
-	return user, access, refresh, nil
+	return &GuestConversion{User: user, AccessToken: access, RefreshToken: refresh, Claim: claim.ID}, nil
 }
 
 func generateGuestName() string {

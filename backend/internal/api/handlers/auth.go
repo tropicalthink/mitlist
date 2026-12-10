@@ -354,6 +354,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Password:  req.Password,
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
+		ClientIP:  middleware.ExtractIP(r),
 	})
 	if err != nil {
 		// With no email provider a taken address is a 409, so the person can
@@ -407,7 +408,7 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 		return
 	}
 	// Deliberately return the same response for every address.
-	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim); err != nil {
+	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r)); err != nil {
 		log.Error().Err(err).Msg("email verification resend failed")
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]string{"message": "if the account is pending verification, a new code has been sent"})
@@ -513,7 +514,7 @@ func (h *AuthHandler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	if err := h.userService.RequestPasswordReset(r.Context(), req.Email); err != nil {
+	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r)); err != nil {
 		if errors.Is(err, api.ErrEmailUnavailable) {
 			// Every address gets this on a server without email, so it
 			// reveals nothing; it beats claiming a code was sent.
@@ -682,12 +683,22 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, access, refresh, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName)
+	conv, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	// The claim goes back with the code, so the guest's verify step proves
+	// this conversion and no other sign-up on the address.
+	setBrowserRefreshCookie(w, r, conv.RefreshToken, time.Time{})
+	refresh := conv.RefreshToken
+	if isWebClient(r) {
+		refresh = ""
+	}
+	api.RespondJSON(w, http.StatusOK, struct {
+		tokenPairResp
+		Claim string `json:"claim"`
+	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, conv.Claim.String()})
 }
 
 // CreateOAuthLink mints the one-time token a guest hands to GET /oauth/{provider}

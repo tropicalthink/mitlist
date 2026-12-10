@@ -111,6 +111,9 @@ type RegisterInput struct {
 	Password  string
 	FirstName string
 	LastName  string
+	// ClientIP is the caller's address, which scopes the code-send budget
+	// the sign-up spends.
+	ClientIP string
 }
 
 // Register mails a one-time code to the address and returns no account: the
@@ -183,7 +186,7 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 	// password hash are paid whether or not a claim follows. Storing the claim
 	// and mailing its code happen only for an address that can be claimed,
 	// so they run after the answer, where their time cannot be measured.
-	allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email)
+	allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email, "ip:"+input.ClientIP)
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
@@ -230,6 +233,21 @@ func (s *UserService) afterResponse(ctx context.Context, failure string, work fu
 // mailed, to finish.
 func (s *UserService) Drain() {
 	s.background.Wait()
+}
+
+// DrainContext is Drain bounded by ctx. It reports whether the work finished.
+func (s *UserService) DrainContext(ctx context.Context) bool {
+	done := make(chan struct{})
+	go func() {
+		s.background.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err error) {
@@ -283,24 +301,33 @@ func parseClaimRef(claim string) (uuid.UUID, bool) {
 
 // Every code-sending endpoint is public and answers the same way for every
 // address, which makes it a free way to flood someone's inbox and burn the
-// mail quota. Three sends per address per window is plenty for a person and
-// nothing for an abuser; a throttled request is dropped silently, because a
-// 429 would confirm the address exists.
+// mail quota. Three sends per window from one requester (a client address,
+// or the app holding a sign-up's claim) is plenty for a person and nothing
+// for an abuser, and spending it throttles only that requester: a stranger
+// cannot hold back the owner's own sign-up or reset code. Sends spread over
+// many requesters meet the looser cap on the address itself. A throttled
+// request is dropped silently, because a 429 would confirm the address
+// exists.
 const (
-	emailCodeSendLimit  = 3
-	emailCodeSendWindow = 15 * time.Minute
+	emailCodeSendLimit        = 3
+	emailCodeSendAddressLimit = 20
+	emailCodeSendWindow       = 15 * time.Minute
 	// verificationCodePurpose is the budget sign-up and resend share: both
 	// mail the same kind of code to the same inbox.
 	verificationCodePurpose = "verify-resend"
 )
 
 // allowEmailCodeSend reserves one send for the address under the given
-// purpose. It reports true when the send may go ahead.
-func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email string) (bool, error) {
+// purpose, from requester's budget and the address's. It reports true when
+// the send may go ahead.
+func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email, requester string) (bool, error) {
 	if s.authRepo == nil {
 		return true, nil
 	}
-	allowed, err := s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email, emailCodeSendLimit, emailCodeSendWindow)
+	allowed, err := s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email+"|"+requester, emailCodeSendLimit, emailCodeSendWindow)
+	if err == nil && allowed {
+		allowed, err = s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email, emailCodeSendAddressLimit, emailCodeSendWindow)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -312,8 +339,8 @@ func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email str
 
 // ResendEmailVerification mails a new code for the claim the caller names, and
 // for no other claim on the address. It intentionally returns no
-// account-existence signal.
-func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim string) error {
+// account-existence signal. clientIP is the caller's address.
+func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim, clientIP string) error {
 	if s.emailDisabled {
 		// Nothing can be delivered; answering like every other address keeps
 		// this endpoint as uninformative as it is with mail.
@@ -324,24 +351,29 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim 
 		return nil
 	}
 	email = validation.NormalizeEmail(email)
-	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, email); err != nil || !allowed {
+	// The app that made a claim names it, and only it can: its budget is
+	// that claim's. A resend by address alone spends the client's.
+	requester := "ip:" + clientIP
+	if claimID != uuid.Nil {
+		requester = "claim:" + claimID.String()
+	}
+	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, email, requester); err != nil || !allowed {
 		return err
 	}
-	raw, hash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
-		return err
-	}
-	renewed, err := s.authRepo.RenewEmailClaim(ctx, claimID, email, hash, expiresAt)
-	if err != nil || !renewed {
-		return err
-	}
-	if err = sendVerificationEmail(s.mail, email, raw, s.frontendURL); err != nil {
-		// Same reasoning as Register, plus an enumeration one: this call only
-		// reaches a send for an address with a pending claim, so surfacing the
-		// failure would answer 500 for those and nil for the rest, which is
-		// the signal this function promises not to give.
-		log.Error().Err(err).Msg("verification resend delivery failed")
-	}
+	// Only an address with a pending claim gets a renewed code and a mail, so
+	// both happen after the answer: a pending sign-up must not answer
+	// measurably slower than an address with none.
+	s.afterResponse(ctx, "verification resend failed", func(ctx context.Context) error {
+		raw, hash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		renewed, err := s.authRepo.RenewEmailClaim(ctx, claimID, email, hash, expiresAt)
+		if err != nil || !renewed {
+			return err
+		}
+		return sendVerificationEmail(s.mail, email, raw, s.frontendURL)
+	})
 	return nil
 }
 
@@ -677,12 +709,12 @@ func (s *UserService) ChangePassword(ctx context.Context, userID uuid.UUID, oldP
 // To prevent email enumeration, it always returns nil when the email is not found.
 // On a server with no email provider it refuses every request alike with
 // an EmailUnavailableError, which says nothing about the address.
-func (s *UserService) RequestPasswordReset(ctx context.Context, email string) error {
+func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP string) error {
 	if s.emailDisabled {
 		return errPasswordResetUnavailable
 	}
 	email = validation.NormalizeEmail(email)
-	if allowed, err := s.allowEmailCodeSend(ctx, "password-reset", email); err != nil || !allowed {
+	if allowed, err := s.allowEmailCodeSend(ctx, "password-reset", email, "ip:"+clientIP); err != nil || !allowed {
 		return err
 	}
 	user, err := s.userRepo.GetByEmail(ctx, email)
