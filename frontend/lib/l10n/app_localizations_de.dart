@@ -1078,10 +1078,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeAddRecipe => 'Rezept hinzufügen';
 
   @override
-  String get recipeFailedLoad => 'Küche konnte nicht geladen werden';
+  String get recipeFailedLoad => 'Deine Küche wurde nicht geladen';
 
   @override
-  String get recipeFailedMore => 'Weitere Rezepte konnten nicht geladen werden';
+  String get recipeFailedMore => 'Die übrigen Rezepte wurden nicht geladen';
 
   @override
   String get recipeBuildKitchen => 'Baue deine Küche auf';
@@ -1393,7 +1393,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Fotografiere eine Rezeptkarte oder Kochbuchseite. Sie wird auf deinem Handy gelesen';
+      'Fotografiere eine Rezeptkarte oder Kochbuchseite. Der Text wird auf diesem Handy gelesen und nirgendwohin gesendet';
 
   @override
   String get recipePhotoTitle => 'Rezept fotografieren';
@@ -1666,7 +1666,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeDetailCook => 'Kochen';
 
   @override
-  String get recipeDetailCouldNotLoad => 'Rezept konnte nicht geladen werden';
+  String get recipeDetailCouldNotLoad => 'Dieses Rezept wurde nicht geladen';
 
   @override
   String get recipeDetailDeleteTitle => 'Rezept löschen';
@@ -1724,7 +1724,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Originalrezept im Browser anzeigen';
 
   @override
-  String get cookModeCouldNotLoad => 'Rezept konnte nicht geladen werden';
+  String get cookModeCouldNotLoad => 'Dieses Rezept wurde nicht geladen';
 
   @override
   String get cookModeClose => 'Schließen';
@@ -2275,7 +2275,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listDetailNoMatch => 'Keine Einträge zu deinem Filter';
 
   @override
-  String get listDetailCouldNotLoad => 'Liste konnte nicht geladen werden.';
+  String get listDetailCouldNotLoad => 'Diese Liste wurde nicht geladen';
 
   @override
   String get listDetailCouldNotUpdate =>

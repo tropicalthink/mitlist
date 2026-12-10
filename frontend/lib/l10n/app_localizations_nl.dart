@@ -1077,10 +1077,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeAddRecipe => 'Recept toevoegen';
 
   @override
-  String get recipeFailedLoad => 'Keuken laden mislukt';
+  String get recipeFailedLoad => 'Je keuken is niet geladen';
 
   @override
-  String get recipeFailedMore => 'Meer recepten laden mislukt';
+  String get recipeFailedMore => 'De rest van je recepten is niet geladen';
 
   @override
   String get recipeBuildKitchen => 'Bouw je keuken';
@@ -1390,7 +1390,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Fotografeer een receptkaart of kookboekpagina. Hij wordt op je telefoon gelezen';
+      'Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op deze telefoon gelezen en nergens heen gestuurd';
 
   @override
   String get recipePhotoTitle => 'Fotografeer het recept';
@@ -1661,7 +1661,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeDetailCook => 'Koken';
 
   @override
-  String get recipeDetailCouldNotLoad => 'Kon recept niet laden';
+  String get recipeDetailCouldNotLoad => 'Dit recept is niet geladen';
 
   @override
   String get recipeDetailDeleteTitle => 'Recept verwijderen';
@@ -1719,7 +1719,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Bekijk origineel recept in browser';
 
   @override
-  String get cookModeCouldNotLoad => 'Kon recept niet laden';
+  String get cookModeCouldNotLoad => 'Dit recept is niet geladen';
 
   @override
   String get cookModeClose => 'Sluiten';
@@ -2268,7 +2268,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listDetailNoMatch => 'Geen items komen overeen met je filter';
 
   @override
-  String get listDetailCouldNotLoad => 'Kon lijst niet laden.';
+  String get listDetailCouldNotLoad => 'Deze lijst is niet geladen';
 
   @override
   String get listDetailCouldNotUpdate =>

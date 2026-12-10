@@ -1073,10 +1073,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeAddRecipe => 'Ajouter une recette';
 
   @override
-  String get recipeFailedLoad => 'Impossible de charger la cuisine';
+  String get recipeFailedLoad => 'Votre cuisine n\'a pas pu être chargée';
 
   @override
-  String get recipeFailedMore => 'Impossible de charger plus de recettes';
+  String get recipeFailedMore =>
+      'Le reste de vos recettes n\'a pas pu être chargé';
 
   @override
   String get recipeBuildKitchen => 'Construis ta cuisine';
@@ -1389,7 +1390,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Photographie une fiche recette ou une page de livre. Elle est lue sur ton téléphone';
+      'Photographiez une fiche ou une page de recette. Le texte est lu sur ce téléphone et n\'est envoyé nulle part';
 
   @override
   String get recipePhotoTitle => 'Photographier la recette';
@@ -1660,7 +1661,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeDetailCook => 'Cuisson';
 
   @override
-  String get recipeDetailCouldNotLoad => 'Impossible de charger la recette';
+  String get recipeDetailCouldNotLoad =>
+      'Cette recette n\'a pas pu être chargée';
 
   @override
   String get recipeDetailDeleteTitle => 'Supprimer la recette';
@@ -1718,7 +1720,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Voir la recette originale dans le navigateur';
 
   @override
-  String get cookModeCouldNotLoad => 'Impossible de charger la recette';
+  String get cookModeCouldNotLoad => 'Cette recette n\'a pas pu être chargée';
 
   @override
   String get cookModeClose => 'Fermer';
@@ -2268,7 +2270,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listDetailNoMatch => 'Aucun élément ne correspond à ton filtre';
 
   @override
-  String get listDetailCouldNotLoad => 'Impossible de charger la liste.';
+  String get listDetailCouldNotLoad => 'Cette liste n\'a pas pu être chargée';
 
   @override
   String get listDetailCouldNotUpdate =>

@@ -1943,13 +1943,13 @@ abstract class AppLocalizations {
   /// Error when recipes fail to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load kitchen'**
+  /// **'Your kitchen didn\'t load'**
   String get recipeFailedLoad;
 
   /// Error when recipe pagination fails
   ///
   /// In en, this message translates to:
-  /// **'Failed to load more recipes'**
+  /// **'The rest of your recipes didn\'t load'**
   String get recipeFailedMore;
 
   /// Empty state title for no recipes
@@ -2435,7 +2435,7 @@ abstract class AppLocalizations {
   /// Card subtitle: photo of a recipe card or cookbook page, read on-device
   ///
   /// In en, this message translates to:
-  /// **'Snap a recipe card or cookbook page. It is read on your phone'**
+  /// **'Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere'**
   String get recipeCreationFromPhotoDesc;
 
   /// Capture screen title when photographing a recipe
@@ -2862,7 +2862,7 @@ abstract class AppLocalizations {
   /// Empty state when recipe fails to load
   ///
   /// In en, this message translates to:
-  /// **'Could not load recipe'**
+  /// **'This recipe didn\'t load'**
   String get recipeDetailCouldNotLoad;
 
   /// Dialog title for deleting recipe
@@ -2970,7 +2970,7 @@ abstract class AppLocalizations {
   /// Empty state when recipe fails in cook mode
   ///
   /// In en, this message translates to:
-  /// **'Could not load recipe'**
+  /// **'This recipe didn\'t load'**
   String get cookModeCouldNotLoad;
 
   /// Icon button tooltip to exit cook mode
@@ -3936,7 +3936,7 @@ abstract class AppLocalizations {
   /// Error when list fails to load
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t load list.'**
+  /// **'This list didn\'t load'**
   String get listDetailCouldNotLoad;
 
   /// Snackbar when update fails

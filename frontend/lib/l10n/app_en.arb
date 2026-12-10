@@ -1446,11 +1446,11 @@
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
   },
-  "recipeFailedLoad": "Failed to load kitchen",
+  "recipeFailedLoad": "Your kitchen didn't load",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "Failed to load more recipes",
+  "recipeFailedMore": "The rest of your recipes didn't load",
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
@@ -1848,7 +1848,7 @@
   "@recipeCreationFromPhoto": {
     "description": "Recipe creation entry card: read a recipe from a photo"
   },
-  "recipeCreationFromPhotoDesc": "Snap a recipe card or cookbook page. It is read on your phone",
+  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere",
   "@recipeCreationFromPhotoDesc": {
     "description": "Card subtitle: photo of a recipe card or cookbook page, read on-device"
   },
@@ -2202,7 +2202,7 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
-  "recipeDetailCouldNotLoad": "Could not load recipe",
+  "recipeDetailCouldNotLoad": "This recipe didn't load",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
   },
@@ -2279,7 +2279,7 @@
   "@recipeDetailViewOriginalSemantics": {
     "description": "Semantics label for original link"
   },
-  "cookModeCouldNotLoad": "Could not load recipe",
+  "cookModeCouldNotLoad": "This recipe didn't load",
   "@cookModeCouldNotLoad": {
     "description": "Empty state when recipe fails in cook mode"
   },
@@ -3022,7 +3022,7 @@
   "@listDetailNoMatch": {
     "description": "Search empty result for items"
   },
-  "listDetailCouldNotLoad": "Couldn't load list.",
+  "listDetailCouldNotLoad": "This list didn't load",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
   },

@@ -1139,11 +1139,11 @@
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
   },
-  "recipeFailedLoad": "Keuken laden mislukt",
+  "recipeFailedLoad": "Je keuken is niet geladen",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "Meer recepten laden mislukt",
+  "recipeFailedMore": "De rest van je recepten is niet geladen",
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
@@ -1364,7 +1364,7 @@
   },
   "recipeCreationTypeItInDesc": "Begin met een titel en voeg later ingrediënten toe",
   "recipeCreationFromPhoto": "Foto lezen",
-  "recipeCreationFromPhotoDesc": "Fotografeer een receptkaart of kookboekpagina. Hij wordt op je telefoon gelezen",
+  "recipeCreationFromPhotoDesc": "Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op deze telefoon gelezen en nergens heen gestuurd",
   "recipePhotoTitle": "Fotografeer het recept",
   "recipePhotoReading": "Recept wordt gelezen…",
   "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het dichterbij en rechter.",
@@ -1667,7 +1667,7 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
-  "recipeDetailCouldNotLoad": "Kon recept niet laden",
+  "recipeDetailCouldNotLoad": "Dit recept is niet geladen",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
   },
@@ -1744,7 +1744,7 @@
   "@recipeDetailViewOriginalSemantics": {
     "description": "Semantics label for original link"
   },
-  "cookModeCouldNotLoad": "Kon recept niet laden",
+  "cookModeCouldNotLoad": "Dit recept is niet geladen",
   "@cookModeCouldNotLoad": {
     "description": "Empty state when recipe fails in cook mode"
   },
@@ -2434,7 +2434,7 @@
   "@listDetailNoMatch": {
     "description": "Search empty result for items"
   },
-  "listDetailCouldNotLoad": "Kon lijst niet laden.",
+  "listDetailCouldNotLoad": "Deze lijst is niet geladen",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
   },

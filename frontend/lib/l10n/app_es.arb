@@ -1139,11 +1139,11 @@
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
   },
-  "recipeFailedLoad": "Error al cargar la cocina",
+  "recipeFailedLoad": "Tu cocina no se ha cargado",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "Error al cargar más recetas",
+  "recipeFailedMore": "El resto de tus recetas no se ha cargado",
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
@@ -1364,7 +1364,7 @@
   },
   "recipeCreationTypeItInDesc": "Empieza con un título y añade ingredientes después",
   "recipeCreationFromPhoto": "Leer una foto",
-  "recipeCreationFromPhotoDesc": "Fotografía una ficha de receta o una página de libro. Se lee en tu teléfono",
+  "recipeCreationFromPhotoDesc": "Haz una foto de una ficha o página de recetas. El texto se lee en este teléfono y no se envía a ninguna parte",
   "recipePhotoTitle": "Fotografía la receta",
   "recipePhotoReading": "Leyendo la receta…",
   "recipePhotoNothingFound": "No se encontró ninguna receta en la foto. Prueba más cerca y más recto.",
@@ -1667,7 +1667,7 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
-  "recipeDetailCouldNotLoad": "No se pudo cargar la receta",
+  "recipeDetailCouldNotLoad": "Esta receta no se ha cargado",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
   },
@@ -1744,7 +1744,7 @@
   "@recipeDetailViewOriginalSemantics": {
     "description": "Semantics label for original link"
   },
-  "cookModeCouldNotLoad": "No se pudo cargar la receta",
+  "cookModeCouldNotLoad": "Esta receta no se ha cargado",
   "@cookModeCouldNotLoad": {
     "description": "Empty state when recipe fails in cook mode"
   },
@@ -2434,7 +2434,7 @@
   "@listDetailNoMatch": {
     "description": "Search empty result for items"
   },
-  "listDetailCouldNotLoad": "No se pudo cargar la lista.",
+  "listDetailCouldNotLoad": "Esta lista no se ha cargado",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
   },

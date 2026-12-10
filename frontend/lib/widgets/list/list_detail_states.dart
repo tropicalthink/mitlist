@@ -6,8 +6,8 @@ import '../alert.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
 
-/// Error state for the list detail screen: the failure message with retry and
-/// dismiss affordances.
+/// Error state for the list detail screen: the failure message, Retry, and
+/// Back to leave the list.
 class ListDetailErrorView extends StatelessWidget {
   const ListDetailErrorView({
     super.key,
@@ -42,7 +42,7 @@ class ListDetailErrorView extends StatelessWidget {
                   onPressed: onRetry,
                 ),
                 AppButton(
-                  text: l10n.commonDismiss,
+                  text: l10n.commonBack,
                   variant: AppButtonVariant.ghost,
                   onPressed: onDismiss,
                 ),

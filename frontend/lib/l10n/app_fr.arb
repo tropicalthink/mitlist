@@ -1139,11 +1139,11 @@
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
   },
-  "recipeFailedLoad": "Impossible de charger la cuisine",
+  "recipeFailedLoad": "Votre cuisine n'a pas pu être chargée",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "Impossible de charger plus de recettes",
+  "recipeFailedMore": "Le reste de vos recettes n'a pas pu être chargé",
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
@@ -1364,7 +1364,7 @@
   },
   "recipeCreationTypeItInDesc": "Commence avec un titre et ajoute les ingrédients plus tard",
   "recipeCreationFromPhoto": "Lire une photo",
-  "recipeCreationFromPhotoDesc": "Photographie une fiche recette ou une page de livre. Elle est lue sur ton téléphone",
+  "recipeCreationFromPhotoDesc": "Photographiez une fiche ou une page de recette. Le texte est lu sur ce téléphone et n'est envoyé nulle part",
   "recipePhotoTitle": "Photographier la recette",
   "recipePhotoReading": "Lecture de la recette…",
   "recipePhotoNothingFound": "Aucune recette trouvée sur la photo. Essaie plus près et plus droit.",
@@ -1667,7 +1667,7 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
-  "recipeDetailCouldNotLoad": "Impossible de charger la recette",
+  "recipeDetailCouldNotLoad": "Cette recette n'a pas pu être chargée",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
   },
@@ -1744,7 +1744,7 @@
   "@recipeDetailViewOriginalSemantics": {
     "description": "Semantics label for original link"
   },
-  "cookModeCouldNotLoad": "Impossible de charger la recette",
+  "cookModeCouldNotLoad": "Cette recette n'a pas pu être chargée",
   "@cookModeCouldNotLoad": {
     "description": "Empty state when recipe fails in cook mode"
   },
@@ -2434,7 +2434,7 @@
   "@listDetailNoMatch": {
     "description": "Search empty result for items"
   },
-  "listDetailCouldNotLoad": "Impossible de charger la liste.",
+  "listDetailCouldNotLoad": "Cette liste n'a pas pu être chargée",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
   },
