@@ -182,7 +182,8 @@ void main() {
       final sse = _sse(_Tokens());
       await sse.connect('g1');
       await _elapse(tester, const Duration(minutes: 10));
-      debugPrint('METRIC down_unnoticed_10min_attempts=${server.requests.length}');
+      debugPrint(
+          'METRIC down_unnoticed_10min_attempts=${server.requests.length}');
       expect(server.requests.length, inInclusiveRange(10, 18));
       return sse;
     });

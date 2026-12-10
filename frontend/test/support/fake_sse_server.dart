@@ -72,7 +72,8 @@ class FakeSseServer extends HttpOverrides {
   var _nextId = 1;
 
   @override
-  HttpClient createHttpClient(SecurityContext? context) => _FakeHttpClient(this);
+  HttpClient createHttpClient(SecurityContext? context) =>
+      _FakeHttpClient(this);
 
   /// Streams open from the server's side and still delivering.
   int get liveStreams => _streams.where((s) => !s.closed && !s.dead).length;
@@ -133,7 +134,8 @@ class FakeSseServer extends HttpOverrides {
     final refusal =
         nextAnswers.isNotEmpty ? nextAnswers.removeAt(0) : refuseWith;
     if (refusal != null) {
-      return _FakeResponse.closed(refusal.status, refusal.headers, refusal.body);
+      return _FakeResponse.closed(
+          refusal.status, refusal.headers, refusal.body);
     }
     if (link == SseLink.captivePortal) {
       return _FakeResponse.closed(200, {'content-type': 'text/html'},
@@ -147,10 +149,13 @@ class FakeSseServer extends HttpOverrides {
           400, {'content-type': 'application/json'}, '{"error":"invalid"}');
     }
     if (cursor != null && cursor > 0 && cursor < cursorFloor) {
-      return _FakeResponse.closed(409, {
-        'content-type': 'application/json',
-        'x-sse-cursor-reset': 'true',
-      }, '{"error":"cursor_expired","reset_required":true}');
+      return _FakeResponse.closed(
+          409,
+          {
+            'content-type': 'application/json',
+            'x-sse-cursor-reset': 'true',
+          },
+          '{"error":"cursor_expired","reset_required":true}');
     }
     final stream = _FakeStream(this, groupId);
     _streams.add(stream);
@@ -170,7 +175,8 @@ class FakeSseServer extends HttpOverrides {
 
 class _FakeStream {
   _FakeStream(this.server, this.groupId) {
-    _keepAlive = Timer.periodic(server.keepAlive, (_) => send(': keep-alive\n\n'));
+    _keepAlive =
+        Timer.periodic(server.keepAlive, (_) => send(': keep-alive\n\n'));
   }
 
   final FakeSseServer server;
@@ -241,12 +247,13 @@ class _FakeHttpClient implements HttpClient {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('FakeSseServer HttpClient: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'FakeSseServer HttpClient: ${invocation.memberName}');
 }
 
 class _FakeRequest implements HttpClientRequest {
-  _FakeRequest(this.client, this.request) : headers = _FakeHeaders(request.headers);
+  _FakeRequest(this.client, this.request)
+      : headers = _FakeHeaders(request.headers);
 
   final _FakeHttpClient client;
   final FakeSseRequest request;
@@ -265,8 +272,8 @@ class _FakeRequest implements HttpClientRequest {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('FakeSseServer request: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'FakeSseServer request: ${invocation.memberName}');
 }
 
 class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
@@ -274,7 +281,8 @@ class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
       : headers = _FakeHeaders(headers),
         _body = body.controller.stream;
 
-  _FakeResponse.closed(this.statusCode, Map<String, String> headers, String body)
+  _FakeResponse.closed(
+      this.statusCode, Map<String, String> headers, String body)
       : headers = _FakeHeaders(headers),
         _body = Stream.value(utf8.encode(body));
 
@@ -293,8 +301,8 @@ class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
           onError: onError, onDone: onDone, cancelOnError: cancelOnError);
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('FakeSseServer response: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'FakeSseServer response: ${invocation.memberName}');
 }
 
 class _FakeHeaders implements HttpHeaders {
@@ -327,6 +335,6 @@ class _FakeHeaders implements HttpHeaders {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('FakeSseServer headers: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      'FakeSseServer headers: ${invocation.memberName}');
 }

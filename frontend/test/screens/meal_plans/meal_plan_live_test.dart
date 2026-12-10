@@ -102,61 +102,61 @@ void main() {
             ? 'a resync refetches the open week once'
             : "a housemate's planned meal shows up while the planner is open, "
                 'one fetch for a burst of their events', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 4000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final db = AppDatabase(drift.DatabaseConnection(
-      NativeDatabase.memory(),
-      closeStreamsSynchronously: true,
-    ));
-    addTearDown(() => db.close());
-    final server = _CountingMealPlanService()
-      ..plans = [_plan('plan-1', _soupId, 'lunch')];
-    final sse = _FakeSse();
+      await tester.binding.setSurfaceSize(const Size(1200, 4000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      addTearDown(() => db.close());
+      final server = _CountingMealPlanService()
+        ..plans = [_plan('plan-1', _soupId, 'lunch')];
+      final sse = _FakeSse();
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        sseServiceProvider.overrideWithValue(sse),
-        mealPlanRepositoryProvider.overrideWith(
-            (ref) async => MealPlanRepository(db: db, remote: server)),
-        recipeRepositoryProvider.overrideWith(
-            (ref) async => RecipeRepository(db: db, remote: _RecipeService())),
-      ],
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const MealPlanScreen(groupId: _groupId),
-      ),
-    ));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
-    expect(find.text('Tomato soup'), findsOneWidget);
-    final before = server.listCalls;
-
-    server.plans = [
-      _plan('plan-1', _soupId, 'lunch'),
-      _plan('plan-2', _curryId, 'dinner'),
-    ];
-    if (resync) {
-      sse.emit(const SseEvent(
-          type: SseEvent.resyncType, groupId: _groupId, payload: {}));
-    } else {
-      for (var i = 0; i < 10; i++) {
-        sse.emit(SseEvent(
-          type: i == 0 ? 'meal_plan:created' : 'meal_plan:updated',
-          groupId: _groupId,
-          payload: const {'meal_plan_id': 'plan-2'},
-        ));
-        await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(sse),
+          mealPlanRepositoryProvider.overrideWith(
+              (ref) async => MealPlanRepository(db: db, remote: server)),
+          recipeRepositoryProvider.overrideWith((ref) async =>
+              RecipeRepository(db: db, remote: _RecipeService())),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const MealPlanScreen(groupId: _groupId),
+        ),
+      ));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
       }
-    }
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
-    }
+      expect(find.text('Tomato soup'), findsOneWidget);
+      final before = server.listCalls;
 
-    expect(find.text('Green curry'), findsOneWidget);
-    expect(server.listCalls - before, 1);
-  });
+      server.plans = [
+        _plan('plan-1', _soupId, 'lunch'),
+        _plan('plan-2', _curryId, 'dinner'),
+      ];
+      if (resync) {
+        sse.emit(const SseEvent(
+            type: SseEvent.resyncType, groupId: _groupId, payload: {}));
+      } else {
+        for (var i = 0; i < 10; i++) {
+          sse.emit(SseEvent(
+            type: i == 0 ? 'meal_plan:created' : 'meal_plan:updated',
+            groupId: _groupId,
+            payload: const {'meal_plan_id': 'plan-2'},
+          ));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(find.text('Green curry'), findsOneWidget);
+      expect(server.listCalls - before, 1);
+    });
   }
 }
