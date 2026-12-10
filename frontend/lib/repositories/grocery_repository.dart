@@ -112,7 +112,7 @@ class GroceryRepository {
       _log.w('Grocery graph pull error: $e');
     } finally {
       _owed.remove(groupId);
-      _pulls.remove(groupId);
+      _pulls.remove(groupId)?.ignore();
     }
   }
 
