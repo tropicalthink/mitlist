@@ -70,6 +70,7 @@ import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
 import 'package:mitlist/widgets/app_icon.dart';
@@ -2436,6 +2437,193 @@ void main() {
     expect(await db.select(db.expensesTable).get(), isEmpty);
     expect(await db.select(db.listsTable).get(), isEmpty);
   });
+
+  // Accessibility at 360 dp wide, 200 % text, in German (see _auditA11y).
+  {
+    final recipe = Recipe(
+      id: '99999999-9999-9999-9999-999999999999',
+      title: 'Tomatensuppe mit gerösteten Paprika',
+      description: 'Pürieren und köcheln lassen.',
+      prepTime: 10,
+      cookTime: 25,
+      servings: 4,
+      imageUrl: null,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 2),
+    );
+    final chore = Chore(
+      id: '55555555-5555-5555-5555-555555555555',
+      groupId: groupId,
+      name: 'Pflanzen im Wohnzimmer gießen',
+      rotationType: 'none',
+      frequency: 'weekly',
+      isActive: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final groceries = ItemList(
+      id: '77777777-7777-7777-7777-777777777777',
+      groupId: groupId,
+      name: 'Wocheneinkauf',
+      type: 'shopping',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    const providers = (
+      google: true,
+      apple: true,
+      password: true,
+      guest: true,
+      passwordReset: true,
+      signup: SignupMode.open,
+    );
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Home',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: HouseholdHubScreen(groupId: groupId),
+        overrides: [
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          activityServiceProviderAsync
+              .overrideWith((ref) async => FakeActivityService()),
+          homeServiceProviderAsync
+              .overrideWith((ref) async => FakeHomeService(group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          pinwallServiceProviderAsync
+              .overrideWith((ref) async => FakePinwallService()),
+          pinwallRepositoryProvider.overrideWith(
+              (ref) async => FakePinwallRepository(FakePinwallService())),
+          choreRepositoryProvider.overrideWith((ref) async =>
+              FakeChoreRepository(FakeChoreService(chores: [chore]))),
+          listRepositoryProvider.overrideWith((ref) async =>
+              FakeListRepository(FakeListService(lists: [groceries]))),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(FakeFinanceService())),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Lists',
+        (tester) async {
+      final listService = FakeListService(lists: [groceries]);
+      await _auditA11y(
+        tester,
+        child: const ListsScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          listServiceProviderAsync.overrideWith((ref) async => listService),
+          listRepositoryProvider
+              .overrideWith((ref) async => FakeListRepository(listService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Money',
+        (tester) async {
+      final financeService = FakeFinanceService();
+      await financeService.createExpense(
+        CreateExpenseRequest(
+          groupId: groupId,
+          payerId: userId,
+          description: 'Großeinkauf im Supermarkt am Samstag',
+          amount: 12345,
+          baseAmount: 12345,
+          category: 'groceries',
+          currency: 'EUR',
+          date: DateTime.utc(2026, 1, 15),
+        ),
+      );
+      await _auditA11y(
+        tester,
+        child: const ExpensesScreen(),
+        overrides: [
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Chores',
+        (tester) async {
+      final choreService = FakeChoreService(chores: [chore]);
+      await _auditA11y(
+        tester,
+        child: const ChoresScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          choreServiceProviderAsync.overrideWith((ref) async => choreService),
+          choreRepositoryProvider
+              .overrideWith((ref) async => FakeChoreRepository(choreService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Recipes',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const RecipesScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          recipeServiceProviderAsync.overrideWith(
+              (ref) async => FakeRecipeService(recipes: [recipe])),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: You',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const AccountScreen(),
+        overrides: [
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          notificationServiceProviderAsync
+              .overrideWith((ref) async => FakeNotificationService()),
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Sign in',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const LoginScreen(),
+        overrides: [
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          oauthProvidersProvider.overrideWith((ref) async => providers),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Sign up',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const SignupScreen(),
+        overrides: [
+          oauthProvidersProvider.overrideWith((ref) async => providers),
+        ],
+      );
+    });
+  }
 }
 
 class _MemoryTokenStore implements TokenStore {
@@ -2462,6 +2650,7 @@ Future<AppDatabase> _pumpScreen(
   AppDatabase? database,
   Future<void> Function(AppDatabase db)? seed,
   Locale? locale,
+  double? textScale,
 }) async {
   final db = database ??
       AppDatabase(
@@ -2480,7 +2669,7 @@ Future<AppDatabase> _pumpScreen(
         ...overrides,
         appDatabaseProvider.overrideWithValue(db),
       ],
-      child: _testMaterialApp(child, locale: locale),
+      child: _testMaterialApp(child, locale: locale, textScale: textScale),
     ),
   );
   await tester.pump();
@@ -2492,13 +2681,49 @@ Future<AppDatabase> _pumpScreen(
   return db;
 }
 
-Widget _testMaterialApp(Widget child, {Locale? locale}) {
+Widget _testMaterialApp(Widget child, {Locale? locale, double? textScale}) {
   return MaterialApp(
     locale: locale,
+    theme: textScale == null ? null : MitlistTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: textScale == null
+        ? null
+        : (context, app) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: app!,
+            ),
     home: child,
   );
+}
+
+/// Pumps [child] as a German reader with the largest text on a small phone
+/// (360 dp wide, text at 200 %, the app's theme) and checks what a screen
+/// reader and a thumb need: every tap target at least 44 dp and labelled. A
+/// layout overflow fails the test on its own.
+Future<void> _auditA11y(
+  WidgetTester tester, {
+  required Widget child,
+  required List<Override> overrides,
+  Future<void> Function(WidgetTester tester)? then,
+}) async {
+  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+  addTearDown(tester.view.reset);
+  final semantics = tester.ensureSemantics();
+  await _pumpScreen(
+    tester,
+    child: child,
+    overrides: overrides,
+    locale: const Locale('de'),
+    textScale: 2,
+  );
+  await _pumpUi(tester);
+  if (then != null) await then(tester);
+  await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  semantics.dispose();
 }
 
 Widget _testMaterialAppRouter(GoRouter router) {
