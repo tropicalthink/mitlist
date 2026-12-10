@@ -215,7 +215,7 @@ class GroceryScanResult {
     this.imageBytes,
     required this.items,
     this.ignored = const [],
-    this.engine = 'ppocrv6-small-det-medium-rec-onnx',
+    this.engine = 'ppocrv6-small-det-medium-rec-onnx-fp16w',
     this.needsReview = false,
   });
 }

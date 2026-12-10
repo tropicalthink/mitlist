@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Download the on-device OCR models that are deliberately not in git.
 
-The two PP-OCRv6 ONNX graphs (~82 MB together) are published as release
+The two PP-OCRv6 ONNX graphs (~43 MB together, weights stored as float16 by
+tool/compact_ocr_models.py) are published as release
 assets rather than committed, so clones stay small. This script fetches them
 into frontend/assets/models/ocr/ and verifies their SHA-256 before the build
 bundles them. Run it once after cloning and again whenever MODELS change.
@@ -24,7 +25,7 @@ from pathlib import Path
 
 DEFAULT_BASE_URL = (
     os.environ.get("MITLIST_OCR_MODELS_URL")
-    or "https://github.com/tropicalthink/mitlist/releases/download/ocr-models-v1"
+    or "https://github.com/tropicalthink/mitlist/releases/download/ocr-models-v2"
 )
 
 # (published file name, destination relative to frontend/, size, sha256)
@@ -32,14 +33,14 @@ MODELS = [
     (
         "ppocrv6_small_det.inference.onnx",
         Path("assets/models/ocr/ppocrv6_small_det/inference.onnx"),
-        9880512,
-        "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+        5015840,
+        "8794ecdfce7c638b9f8a170a86671027d877fb38010c002c60083d5ef6e88a86",
     ),
     (
         "ppocrv6_medium_rec.inference.onnx",
         Path("assets/models/ocr/ppocrv6_medium_rec/inference.onnx"),
-        76554979,
-        "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba",
+        38384270,
+        "02b1a2ca634e728af0e49c446f43d462b5c7e5abe0eb33caf078a7eb56021ade",
     ),
 ]
 
