@@ -99,8 +99,8 @@ void main() {
 
     final buysRice = await resolver.resolve('rei', groupId,
         context: ResolutionContext(purchaseCounts: {'rice': 2}));
-    final newHousehold = await resolver.resolve('rei', groupId,
-        context: ResolutionContext());
+    final newHousehold =
+        await resolver.resolve('rei', groupId, context: ResolutionContext());
 
     expect(buysRice.canonicalItemId, 'rice');
     expect(buysRice.score, greaterThanOrEqualTo(scorer.tauAuto));

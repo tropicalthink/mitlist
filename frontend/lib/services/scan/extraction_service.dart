@@ -148,8 +148,8 @@ class ExtractionService {
       }
     }
 
-    text = _repairMisreadDigits(
-        text.replaceFirst(_leadingPunctuation, '').trim());
+    text =
+        _repairMisreadDigits(text.replaceFirst(_leadingPunctuation, '').trim());
     final itemName = text.isEmpty ? line.text.trim() : text;
 
     return ParsedItem(
