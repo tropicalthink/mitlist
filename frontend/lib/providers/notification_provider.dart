@@ -16,7 +16,8 @@ final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
   final count = await service.countUnreadNotifications();
   try {
     final account = await ref.read(accountRepositoryProvider.future);
-    return await account.unreadCountWithPending(count);
+    return await account.unreadCountWithPending(count,
+        newest: () => service.listNotifications());
   } catch (_) {
     return count;
   }

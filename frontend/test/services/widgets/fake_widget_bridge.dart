@@ -46,6 +46,7 @@ class FakeWidgetBridge extends WidgetBridge {
 
   @override
   Future<void> clearAll({String? reason}) async {
+    noteClear();
     clearReasons.add(reason);
     cleared = true;
     credential = null;

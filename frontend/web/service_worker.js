@@ -61,6 +61,34 @@ const notificationCopy = {
   },
 };
 
+// The digests and list reminders, worded as the app words them
+// (lib/l10n, notification_copy.dart): [title, body, body with names].
+const digestCopy = {
+  meal_plan_changed_digest: {
+    en: ['Meal plan updated', '{actor_name} made {change_count} changes to the meal plan in {group_name}.', '{actor_name} made {change_count} changes to the meal plan in {group_name}: {item_names}'],
+    de: ['Essensplan aktualisiert', '{actor_name} hat {change_count} Änderungen am Essensplan in {group_name} vorgenommen.', '{actor_name} hat {change_count} Änderungen am Essensplan in {group_name} vorgenommen: {item_names}'],
+    es: ['Plan de comidas actualizado', '{actor_name} hizo {change_count} cambios en el plan de comidas en {group_name}.', '{actor_name} hizo {change_count} cambios en el plan de comidas en {group_name}: {item_names}'],
+    fr: ['Menu mis à jour', '{actor_name} a apporté {change_count} modifications au menu dans {group_name}.', '{actor_name} a apporté {change_count} modifications au menu dans {group_name} : {item_names}'],
+    nl: ['Maaltijdplan bijgewerkt', '{actor_name} maakte {change_count} wijzigingen in het maaltijdplan in {group_name}.', '{actor_name} maakte {change_count} wijzigingen in het maaltijdplan in {group_name}: {item_names}'],
+  },
+  expenses_created_digest: {
+    en: ['Expenses added', '{actor_name} added {expense_count} expenses in {group_name}.', '{actor_name} added {expense_count} expenses in {group_name}: {expense_names}'],
+    de: ['Ausgaben hinzugefügt', '{actor_name} hat {expense_count} Ausgaben in {group_name} hinzugefügt.', '{actor_name} hat {expense_count} Ausgaben in {group_name} hinzugefügt: {expense_names}'],
+    es: ['Gastos añadidos', '{actor_name} añadió {expense_count} gastos en {group_name}.', '{actor_name} añadió {expense_count} gastos en {group_name}: {expense_names}'],
+    fr: ['Dépenses ajoutées', '{actor_name} a ajouté {expense_count} dépenses dans {group_name}.', '{actor_name} a ajouté {expense_count} dépenses dans {group_name} : {expense_names}'],
+    nl: ['Uitgaven toegevoegd', '{actor_name} voegde {expense_count} uitgaven toe in {group_name}.', '{actor_name} voegde {expense_count} uitgaven toe in {group_name}: {expense_names}'],
+  },
+};
+
+// [title, no items left, one, more], as the app words it.
+const listReminderCopy = {
+  en: ['List reminder', '{list_name}', '{list_name} · 1 item left', '{list_name} · {item_count} items left'],
+  de: ['Listen-Erinnerung', '{list_name}', '{list_name} · 1 Eintrag offen', '{list_name} · {item_count} Einträge offen'],
+  es: ['Recordatorio de lista', '{list_name}', '{list_name} · 1 artículo pendiente', '{list_name} · {item_count} artículos pendientes'],
+  fr: ['Rappel de liste', '{list_name}', '{list_name} · 1 article restant', '{list_name} · {item_count} articles restants'],
+  nl: ['Lijstherinnering', '{list_name}', '{list_name} · 1 item open', '{list_name} · {item_count} items open'],
+};
+
 function localizedNotification(data, payload) {
   let copy = payload.copy;
   if (typeof copy === 'string') {
@@ -90,6 +118,15 @@ function localizedNotification(data, payload) {
       nl: ['Weekoverzicht', 'Deze week was er geen huishoudactiviteit', 'Je huishouden had deze week 1 activiteit', 'Je huishouden had deze week {activity_count} activiteiten'],
     }[locale] || ['Weekly summary', 'No household activity this week', 'Your household had 1 activity this week', 'Your household had {activity_count} activities this week'];
     template = [weeklyCopy[0], weeklyCopy[count === 0 ? 1 : count === 1 ? 2 : 3]];
+  } else if (digestCopy[copy.template]) {
+    const byLocale = digestCopy[copy.template];
+    const selected = byLocale[locale] || byLocale.en;
+    const names = copy.params.item_names || copy.params.expense_names;
+    template = [selected[0], selected[names ? 2 : 1]];
+  } else if (copy.template === 'list_reminder') {
+    const selected = listReminderCopy[locale] || listReminderCopy.en;
+    const left = Number(copy.params.item_count || 0);
+    template = [selected[0], selected[left === 0 ? 1 : left === 1 ? 2 : 3]];
   }
   if (!template) return data;
   const fill = value => value.replace(/\{([a-z_]+)\}/g, (_, key) => copy.params[key] || '');
@@ -128,6 +165,7 @@ function urlForPayload(d) {
     case 'recurringExpenses': return '/money/recurring';
     case 'householdHub':      return '/home';
     case 'settlements':       return '/money';
+    case 'weeklySummary':     return d.group_id ? `/weekly-summary/${d.group_id}` : '/home';
     default:                  return '/';
   }
 }

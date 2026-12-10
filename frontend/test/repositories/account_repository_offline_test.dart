@@ -163,6 +163,27 @@ void main() {
       expect(await repo.unreadCountWithPending(5), 0);
     });
 
+    test('while a read-all is queued the badge counts what came after it',
+        () async {
+      await repo.markAllNotificationsRead();
+      final arrived = NotificationModel(
+        id: 'after',
+        userId: 'u1',
+        type: 'list_item_added',
+        title: 'Title',
+        body: 'Body',
+        data: null,
+        isRead: false,
+        readAt: null,
+        createdAt: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+      );
+
+      final count = await repo.unreadCountWithPending(3,
+          newest: () async => [arrived, _notification('before')]);
+
+      expect(count, 1, reason: 'one arrived after the tap and is unread');
+    });
+
     test('the drain sends a read-all with the moment it was tapped', () async {
       final tapped = DateTime.now().toUtc();
       await repo.markAllNotificationsRead();

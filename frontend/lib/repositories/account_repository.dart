@@ -274,10 +274,27 @@ class AccountRepository {
   /// The server's unread count less what is still queued as read or deleted.
   /// Exact for a count fetched before the writes; a count fetched after some
   /// of them synced is briefly low, never high, until those ops leave.
-  Future<int> unreadCountWithPending(int serverCount) async {
+  ///
+  /// A queued read-all covers only what arrived before the tap, so the badge
+  /// counts the unread ones from [newest] (the inbox's newest page) that
+  /// arrived after it; without [newest], or when it fails, none.
+  Future<int> unreadCountWithPending(int serverCount,
+      {Future<List<NotificationModel>> Function()? newest}) async {
     final pending = await _pendingInbox();
     if (pending.isEmpty) return serverCount;
-    if (pending.readAllBefore != null) return 0;
+    if (pending.readAllBefore != null) {
+      if (newest == null) return 0;
+      try {
+        return (await newest())
+            .where((n) =>
+                !n.isRead &&
+                !pending.isRead(n) &&
+                !pending.deleted.contains(n.id))
+            .length;
+      } catch (_) {
+        return 0;
+      }
+    }
     final adjusted =
         serverCount - pending.read.length - pending.deletedUnread.length;
     return adjusted < 0 ? 0 : adjusted;

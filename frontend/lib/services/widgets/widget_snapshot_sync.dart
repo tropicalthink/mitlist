@@ -67,6 +67,7 @@ class WidgetSnapshotSync {
   }
 
   Future<void> _refresh() async {
+    final clears = _bridge.clearCount;
     try {
       final response = await _dio.get<String>(
         '/widget/snapshot',
@@ -80,6 +81,9 @@ class WidgetSnapshotSync {
       if (body == null || body.isEmpty) return;
       final defaults = _parseDefaults(body);
       if (defaults == null) return;
+      // Signed out while it was on the way: the widgets were cleared, and
+      // this is the previous account's household.
+      if (_bridge.clearCount != clears) return;
       await _bridge.writeSnapshot(body);
       if (!_defaults.isClosed) _defaults.add(defaults);
     } catch (_) {

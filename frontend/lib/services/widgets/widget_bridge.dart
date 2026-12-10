@@ -26,6 +26,15 @@ class WidgetBridge {
   final MethodChannel _channel;
   final bool _supported;
   _PendingClear? _clearing;
+  int _clears = 0;
+
+  /// How many times [clearAll] was asked. A snapshot fetched across one
+  /// belongs to a session that is over (a sign-out) and is not written.
+  int get clearCount => _clears;
+
+  /// Counts a [clearAll]; an override of it calls this too.
+  @protected
+  void noteClear() => _clears++;
 
   /// [clearAll]'s reason when the session is not remembered ("Remember me"
   /// off): widgets then say they need Remember me instead of "Sign in".
@@ -64,6 +73,7 @@ class WidgetBridge {
   /// into the one in flight (its reason would be lost): it runs after it, so
   /// the widgets end on the state the last caller asked for.
   Future<void> clearAll({String? reason}) {
+    noteClear();
     final pending = _clearing;
     if (pending != null && pending.reason == reason) return pending.future;
     final before =
