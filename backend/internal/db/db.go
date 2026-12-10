@@ -87,6 +87,7 @@ func applyDefaults(poolCfg *pgxpool.Config) {
 	}
 	poolCfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeoutMS
 	poolCfg.ConnConfig.RuntimeParams["jit"] = "off"
+	poolCfg.AfterConnect = RegisterTypes
 }
 
 func connectWithRetry(ctx context.Context, cfg *pgxpool.Config, log *logger.Logger) (*pgxpool.Pool, error) {

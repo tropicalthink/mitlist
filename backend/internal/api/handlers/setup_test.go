@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	dbpkg "github.com/mitlist-app/mitlist/internal/db"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -100,6 +101,7 @@ func tryConnectDB(databaseURL string) (*pgxpool.Pool, error) {
 	}
 	cfg.MaxConns = 10
 	cfg.MinConns = 1
+	cfg.AfterConnect = dbpkg.RegisterTypes
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
