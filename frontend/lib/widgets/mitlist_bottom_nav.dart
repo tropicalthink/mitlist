@@ -62,6 +62,9 @@ class MitlistBottomNav extends StatefulWidget {
   /// Inset between a cell's edge and the selection slab.
   static const double _slabInset = MitlistSpacing.space1;
 
+  /// Room on each side of a label inside its cell.
+  static const double _labelPadding = MitlistSpacing.space1;
+
   @override
   State<MitlistBottomNav> createState() => _MitlistBottomNavState();
 }
@@ -105,8 +108,7 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
     final labelExtent =
         scaler.scale(labelStyle.fontSize ?? 11) * (labelStyle.height ?? 1.45);
-    final barHeight = MitlistBottomNav.contentHeight +
-        (labelExtent - 16).clamp(0, double.infinity);
+    final textDirection = Directionality.of(context);
 
     return Semantics(
       container: true,
@@ -123,104 +125,145 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
           type: MaterialType.transparency,
           child: SafeArea(
             top: false,
-            child: SizedBox(
-              height: barHeight,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final count = widget.items.length;
-                  final cellWidth = constraints.maxWidth / count;
-                  final isRtl = Directionality.of(context) == TextDirection.rtl;
-                  // Keyboard focus is drawn in the control colour of the mode.
-                  final focusColor = colorScheme.outline;
+            child: LayoutBuilder(builder: (context, outer) {
+              final count = widget.items.length;
+              // When even one label would end in "…" at this size, every tab
+              // drops its label and shows a larger icon, as iOS tab bars do
+              // at accessibility sizes. A long press shows the name and a
+              // screen reader still reads it. A row of half-words is worse
+              // than a row of clear icons.
+              final showLabels = _labelsFit(
+                labelStyle,
+                scaler,
+                textDirection,
+                outer.maxWidth / count - MitlistBottomNav._labelPadding * 2,
+              );
+              final barHeight = MitlistBottomNav.contentHeight +
+                  (showLabels
+                      ? (labelExtent - 16).clamp(0.0, double.infinity)
+                      : 0.0);
+              return SizedBox(
+                height: barHeight,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cellWidth = constraints.maxWidth / count;
+                    final isRtl =
+                        Directionality.of(context) == TextDirection.rtl;
+                    // Keyboard focus is drawn in the control colour of the mode.
+                    final focusColor = colorScheme.outline;
 
-                  const inset = MitlistBottomNav._slabInset;
-                  final slabWidth = cellWidth - inset * 2;
-                  final slabHeight = barHeight - inset * 2;
+                    const inset = MitlistBottomNav._slabInset;
+                    final slabWidth = cellWidth - inset * 2;
+                    final slabHeight = barHeight - inset * 2;
 
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween<double>(end: widget.currentIndex.toDouble()),
-                    duration: disableAnimations
-                        ? Duration.zero
-                        : MitlistAnimations.navSlab,
-                    curve: MitlistAnimations.easeEnter,
-                    builder: (context, position, _) {
-                      final slabSlot =
-                          isRtl ? (count - 1) - position : position;
-                      final slabRect = Rect.fromLTWH(
-                        slabSlot * cellWidth + inset,
-                        inset,
-                        slabWidth,
-                        slabHeight,
-                      );
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: widget.currentIndex.toDouble()),
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : MitlistAnimations.navSlab,
+                      curve: MitlistAnimations.easeEnter,
+                      builder: (context, position, _) {
+                        final slabSlot =
+                            isRtl ? (count - 1) - position : position;
+                        final slabRect = Rect.fromLTWH(
+                          slabSlot * cellWidth + inset,
+                          inset,
+                          slabWidth,
+                          slabHeight,
+                        );
 
-                      Widget row(Color contentColor, {required bool live}) {
-                        return Row(
+                        Widget row(Color contentColor, {required bool live}) {
+                          return Row(
+                            children: [
+                              for (var i = 0; i < count; i++)
+                                Expanded(
+                                  child: _NavCell(
+                                    item: widget.items[i],
+                                    contentColor: contentColor,
+                                    focused: _focusedIndex == i,
+                                    selected: i == widget.currentIndex,
+                                    disableAnimations: disableAnimations,
+                                    labelStyle: labelStyle,
+                                    labelScaler: scaler,
+                                    showLabel: showLabels,
+                                    outlineColor: focusColor,
+                                    onTap: live ? () => _handleTap(i) : null,
+                                    onFocusChanged: live
+                                        ? (has) => setState(
+                                              () => _focusedIndex =
+                                                  has ? i : null,
+                                            )
+                                        : null,
+                                  ),
+                                ),
+                            ],
+                          );
+                        }
+
+                        return Stack(
                           children: [
-                            for (var i = 0; i < count; i++)
-                              Expanded(
-                                child: _NavCell(
-                                  item: widget.items[i],
-                                  contentColor: contentColor,
-                                  focused: _focusedIndex == i,
-                                  selected: i == widget.currentIndex,
-                                  disableAnimations: disableAnimations,
-                                  labelStyle: labelStyle,
-                                  outlineColor: focusColor,
-                                  onTap: live ? () => _handleTap(i) : null,
-                                  onFocusChanged: live
-                                      ? (has) => setState(
-                                            () =>
-                                                _focusedIndex = has ? i : null,
-                                          )
-                                      : null,
+                            Positioned.fromRect(
+                              rect: slabRect,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: slabColor,
+                                  borderRadius: BorderRadius.circular(
+                                      MitlistTheme.radiusFull),
                                 ),
                               ),
+                            ),
+                            row(restColor, live: true),
+                            // The same row again in ink, clipped to the slab.
+                            // Lerping a label's colour as the slab arrives leaves
+                            // it a mid-tone on orange for the length of the slide,
+                            // which is exactly when it can't be read. Clipping
+                            // instead means the colour boundary IS the slab edge:
+                            // a label the slab is halfway across is ink where the
+                            // orange is and muted where it isn't, legible in both
+                            // halves, for every frame of the travel.
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: ExcludeSemantics(
+                                  child: ClipRect(
+                                    clipper: _RectClipper(slabRect),
+                                    child: row(onSlabColor, live: false),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         );
-                      }
-
-                      return Stack(
-                        children: [
-                          Positioned.fromRect(
-                            rect: slabRect,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: slabColor,
-                                borderRadius: BorderRadius.circular(
-                                    MitlistTheme.radiusFull),
-                              ),
-                            ),
-                          ),
-                          row(restColor, live: true),
-                          // The same row again in ink, clipped to the slab.
-                          // Lerping a label's colour as the slab arrives leaves
-                          // it a mid-tone on orange for the length of the slide,
-                          // which is exactly when it can't be read. Clipping
-                          // instead means the colour boundary IS the slab edge:
-                          // a label the slab is halfway across is ink where the
-                          // orange is and muted where it isn't, legible in both
-                          // halves, for every frame of the travel.
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: ExcludeSemantics(
-                                child: ClipRect(
-                                  clipper: _RectClipper(slabRect),
-                                  child: row(onSlabColor, live: false),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
+                      },
+                    );
+                  },
+                ),
+              );
+            }),
           ),
         ),
       ),
     );
+  }
+
+  /// Whether every label fits its cell on one line at [scaler].
+  bool _labelsFit(
+    TextStyle style,
+    TextScaler scaler,
+    TextDirection direction,
+    double maxWidth,
+  ) {
+    for (final item in widget.items) {
+      final painter = TextPainter(
+        text: TextSpan(text: item.label, style: style),
+        textScaler: scaler,
+        textDirection: direction,
+        maxLines: 1,
+      )..layout();
+      final fits = painter.width <= maxWidth;
+      painter.dispose();
+      if (!fits) return false;
+    }
+    return true;
   }
 }
 
@@ -232,6 +275,8 @@ class _NavCell extends StatelessWidget {
     required this.selected,
     required this.disableAnimations,
     required this.labelStyle,
+    required this.labelScaler,
+    required this.showLabel,
     required this.outlineColor,
     required this.onTap,
     required this.onFocusChanged,
@@ -243,6 +288,13 @@ class _NavCell extends StatelessWidget {
   final bool selected;
   final bool disableAnimations;
   final TextStyle labelStyle;
+
+  /// The bar's capped text scale: the label is drawn at the size the bar
+  /// measured, not the raw system scale.
+  final TextScaler labelScaler;
+
+  /// False when the labels do not fit: icon only, larger.
+  final bool showLabel;
   final Color outlineColor;
 
   /// Null for the clipped ink copy, which is decoration only.
@@ -269,20 +321,24 @@ class _NavCell extends StatelessWidget {
             color: contentColor,
             badgeCount: item.badgeCount,
             disableAnimations: disableAnimations,
+            size: showLabel ? 22 : 28,
           ),
-          const SizedBox(height: MitlistSpacing.space0_5),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.space1,
+          if (showLabel) ...[
+            const SizedBox(height: MitlistSpacing.space0_5),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: MitlistBottomNav._labelPadding,
+              ),
+              child: Text(
+                item.label,
+                style: style,
+                textScaler: labelScaler,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
-            child: Text(
-              item.label,
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -309,6 +365,7 @@ class _NavCell extends StatelessWidget {
         // effects are all off — this system presses, it does not ripple.
         child: InkWell(
           onTap: onTap,
+
           onFocusChange: onFocusChanged,
           splashFactory: NoSplash.splashFactory,
           splashColor: Colors.transparent,
@@ -316,7 +373,15 @@ class _NavCell extends StatelessWidget {
           hoverColor: Colors.transparent,
           focusColor: Colors.transparent,
           // The icon and label are already spoken by the label above.
-          child: ExcludeSemantics(child: content),
+          child: ExcludeSemantics(
+            child: showLabel
+                ? content
+                : Tooltip(
+                    message: item.label,
+                    excludeFromSemantics: true,
+                    child: content,
+                  ),
+          ),
         ),
       ),
     );
@@ -342,16 +407,18 @@ class _NavIcon extends StatelessWidget {
     required this.color,
     required this.badgeCount,
     required this.disableAnimations,
+    required this.size,
   });
 
   final String iconName;
   final Color? color;
   final int badgeCount;
   final bool disableAnimations;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final icon = AppIcon(name: iconName, size: 22, color: color);
+    final icon = AppIcon(name: iconName, size: size, color: color);
     if (badgeCount <= 0) return icon;
 
     return Stack(
