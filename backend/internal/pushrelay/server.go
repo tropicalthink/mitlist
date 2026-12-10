@@ -230,7 +230,7 @@ func (s *Server) deliver(ctx context.Context, req PushRequest) error {
 }
 
 // admit refuses a replayed request and spends one push from the instance's
-// and the device token's allowances.
+// and the device token's allowances, then remembers the request.
 func (s *Server) admit(now time.Time, instance string, req PushRequest) (string, time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -239,13 +239,15 @@ func (s *Server) admit(now time.Time, instance string, req PushRequest) (string,
 	if _, seen := s.seen[key]; seen {
 		return CodeReplayed, 0
 	}
-	s.seen[key] = now.Add(2 * MaxSkew)
 	if ok, wait := bucketFor(s.instances, instance).take(now, s.limits.InstancePerMinute/60, s.limits.InstanceBurst); !ok {
 		return CodeRateLimited, wait
 	}
 	if ok, wait := bucketFor(s.tokens, sha256.Sum256([]byte(req.Token))).take(now, s.limits.TokenPerMinute/60, s.limits.TokenBurst); !ok {
 		return CodeRateLimited, wait
 	}
+	// Only an admitted request is remembered: a refused one was never
+	// delivered and may be sent again, and refusals cost no memory.
+	s.seen[key] = now.Add(2 * MaxSkew)
 	return "", 0
 }
 
