@@ -64,15 +64,13 @@ const weeklyEventsCTE = `
 // CountWeeklyEvents reads the household's activity in [start, end) once and
 // returns it counted by category, week, day and actor, plus the number of
 // current members. currentStart splits the previous week from the current
-// one; days are the client's calendar days (offsetMinutes is a fixed UTC
-// offset) and are set for the current week only.
+// one; days are calendar days in zone (an IANA name) and are set for the
+// current week only.
 //
-// The day is computed from the timestamp AT TIME ZONE 'UTC' first:
-// date_trunc/::date on a bare TIMESTAMPTZ would bucket in the Postgres
-// session's TimeZone, so a self-hosted instance with a non-UTC server default
-// would shift days regardless of tz_offset.
+// The day is the timestamp AT TIME ZONE zone: date_trunc/::date on a bare
+// TIMESTAMPTZ would bucket in the Postgres session's TimeZone instead.
 func (r *WeeklySummaryRepository) CountWeeklyEvents(
-	ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, offsetMinutes int,
+	ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, zone string,
 ) (buckets []models.WeeklyEventBucket, memberCount int, err error) {
 	query := weeklyEventsCTE + `
 		SELECT m.members, b.category, b.current, b.day, b.user_id, b.n
@@ -80,14 +78,14 @@ func (r *WeeklySummaryRepository) CountWeeklyEvents(
 		LEFT JOIN (
 			SELECT category,
 				at >= $4 AS current,
-				CASE WHEN at >= $4 THEN ((at AT TIME ZONE 'UTC') + make_interval(mins => $5))::date END AS day,
+				CASE WHEN at >= $4 THEN (at AT TIME ZONE $5::text)::date END AS day,
 				user_id,
 				COUNT(*) AS n
 			FROM events
 			GROUP BY 1, 2, 3, 4
 		) b ON true
 	`
-	rows, err := r.pool.Query(ctx, query, groupID, start, end, currentStart, offsetMinutes)
+	rows, err := r.pool.Query(ctx, query, groupID, start, end, currentStart, zone)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query weekly events: %w", err)
 	}
@@ -115,4 +113,11 @@ func (r *WeeklySummaryRepository) CountWeeklyEvents(
 		return nil, 0, fmt.Errorf("weekly event rows: %w", err)
 	}
 	return buckets, memberCount, nil
+}
+
+// HouseholdTimeZone is the IANA zone a household's days are counted in.
+func (r *WeeklySummaryRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
+	var zone string
+	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
+	return zone, err
 }

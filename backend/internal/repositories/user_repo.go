@@ -334,6 +334,12 @@ func (r *UserRepository) TouchGuestActivity(ctx context.Context, id uuid.UUID) e
 	return err
 }
 
+// SetTimeZone stores the IANA zone the user's device reported.
+func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
+	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)
+	return err
+}
+
 // SetLanguage stores the app's UI language for a user; nil clears it. Kept
 // out of Update, which rewrites every column from whatever the caller loaded
 // and would otherwise erase the language on paths that never read it.

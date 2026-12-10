@@ -213,6 +213,9 @@ type updateMeReq struct {
 	// Language is the app's UI language ("" clears it); see
 	// validation.SupportedLanguages.
 	Language *string `json:"language,omitempty"`
+	// TimeZone is the device's IANA zone; a household nobody gave a zone
+	// takes the one most of its members report.
+	TimeZone *string `json:"time_zone,omitempty"`
 }
 
 type changePasswordReq struct {
@@ -570,6 +573,7 @@ func (h *AuthHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		AvatarURL:         req.AvatarURL,
 		TipsEmailsEnabled: req.TipsEmailsEnabled,
 		Language:          req.Language,
+		TimeZone:          req.TimeZone,
 	})
 	if err != nil {
 		api.RespondError(w, err)

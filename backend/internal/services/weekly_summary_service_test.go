@@ -14,13 +14,22 @@ type fakeWeeklyRepo struct {
 	buckets []models.WeeklyEventBucket
 	members int
 
+	householdZone string
+
 	gotStart, gotCurrentStart, gotEnd time.Time
-	gotOffsetMinutes                  int
+	gotZone                           string
 }
 
-func (f *fakeWeeklyRepo) CountWeeklyEvents(_ context.Context, _ uuid.UUID, start, currentStart, end time.Time, offsetMinutes int) ([]models.WeeklyEventBucket, int, error) {
-	f.gotStart, f.gotCurrentStart, f.gotEnd, f.gotOffsetMinutes = start, currentStart, end, offsetMinutes
+func (f *fakeWeeklyRepo) CountWeeklyEvents(_ context.Context, _ uuid.UUID, start, currentStart, end time.Time, zone string) ([]models.WeeklyEventBucket, int, error) {
+	f.gotStart, f.gotCurrentStart, f.gotEnd, f.gotZone = start, currentStart, end, zone
 	return f.buckets, f.members, nil
+}
+
+func (f *fakeWeeklyRepo) HouseholdTimeZone(context.Context, uuid.UUID) (string, error) {
+	if f.householdZone == "" {
+		return "UTC", nil
+	}
+	return f.householdZone, nil
 }
 
 type fakeMemberChecker struct{ member bool }
@@ -63,7 +72,7 @@ func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
 	}
 	svc := newTestService(repo)
 
-	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), 0)
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -116,7 +125,7 @@ func TestWeeklySummary_PadsSevenDaysIncludingQuietOnes(t *testing.T) {
 	}
 	svc := newTestService(repo)
 
-	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -149,7 +158,7 @@ func TestWeeklySummary_WindowsAreAdjacentSevenDaySpans(t *testing.T) {
 	repo := &fakeWeeklyRepo{}
 	svc := newTestService(repo)
 
-	if _, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0); err != nil {
+	if _, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -162,8 +171,8 @@ func TestWeeklySummary_WindowsAreAdjacentSevenDaySpans(t *testing.T) {
 	if want := pinnedNow.Add(-2 * weekWindow); !repo.gotStart.Equal(want) {
 		t.Errorf("start: want %v, got %v", want, repo.gotStart)
 	}
-	if repo.gotOffsetMinutes != 0 {
-		t.Errorf("offset: want 0, got %d", repo.gotOffsetMinutes)
+	if repo.gotZone != "UTC" {
+		t.Errorf("zone: want the household's UTC, got %q", repo.gotZone)
 	}
 }
 
@@ -183,7 +192,7 @@ func TestWeeklySummary_CountsMineAndActiveMembers(t *testing.T) {
 			{Category: models.WeeklyCategoryLists, UserID: &gone, Count: 9},
 		},
 	}
-	got, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), 0)
+	got, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -202,8 +211,49 @@ func TestWeeklySummary_RejectsNonMembers(t *testing.T) {
 	svc := NewWeeklySummaryService(&fakeWeeklyRepo{}, &fakeMemberChecker{member: false})
 	svc.now = func() time.Time { return pinnedNow }
 
-	_, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	_, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "")
 	if err == nil {
 		t.Fatal("expected an error for a non-member, got nil")
+	}
+}
+
+// The sparkline's seven days are calendar days of the reader's zone across a
+// daylight-saving change: each starts at that zone's midnight, which a fixed
+// offset taken on the last day gets wrong for the days before the change.
+func TestWeeklySummary_DaysFollowZoneAcrossDST(t *testing.T) {
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	repo := &fakeWeeklyRepo{}
+	svc := NewWeeklySummaryService(repo, &fakeMemberChecker{member: true})
+	svc.now = func() time.Time { return time.Date(2027, time.March, 30, 12, 0, 0, 0, berlin) } // DST began Mar 28
+
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if repo.gotZone != "Europe/Berlin" {
+		t.Fatalf("zone passed to the query: %q", repo.gotZone)
+	}
+	if len(got.Days) != 7 {
+		t.Fatalf("days: %d", len(got.Days))
+	}
+	for _, d := range got.Days {
+		local := d.Date.In(berlin)
+		if local.Hour() != 0 || local.Minute() != 0 {
+			t.Errorf("day %s does not start at Berlin midnight", d.Date)
+		}
+	}
+	if first := got.Days[0].Date.In(berlin).Format("2006-01-02"); first != "2027-03-24" {
+		t.Errorf("first day %s, want 2027-03-24", first)
+	}
+}
+
+// Without a zone from the reader the household's is used.
+func TestWeeklySummary_DefaultsToHouseholdZone(t *testing.T) {
+	repo := &fakeWeeklyRepo{householdZone: "Asia/Tokyo"}
+	if _, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if repo.gotZone != "Asia/Tokyo" {
+		t.Fatalf("zone %q, want the household's", repo.gotZone)
 	}
 }

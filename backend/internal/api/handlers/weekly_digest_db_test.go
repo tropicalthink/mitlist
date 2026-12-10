@@ -68,7 +68,7 @@ func TestWeeklyDigest_CountsWhatTheSummaryScreenShows(t *testing.T) {
 	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).Run()
 
 	summary, err := services.NewWeeklySummaryService(repositories.NewWeeklySummaryRepository(testDB), newTestGroupRepo()).
-		GetWeeklySummary(context.Background(), w.alice, w.flat1.ID, 0)
+		GetWeeklySummary(context.Background(), w.alice, w.flat1.ID, "")
 	require.NoError(t, err)
 	require.Equal(t, 1, summary.Total)
 	assert.Equal(t, fmt.Sprintf("Your household had %d activities this week", summary.Total), digest.bodies[w.flat1.ID])

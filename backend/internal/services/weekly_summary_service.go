@@ -6,12 +6,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 // WeeklySummaryRepo is the repository surface the weekly summary needs.
 type WeeklySummaryRepo interface {
-	CountWeeklyEvents(ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, offsetMinutes int) ([]models.WeeklyEventBucket, int, error)
+	CountWeeklyEvents(ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, zone string) ([]models.WeeklyEventBucket, int, error)
+	HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error)
 }
 
 // WeeklySummaryService builds the household's week-over-week activity summary.
@@ -34,20 +36,28 @@ const weekWindow = 7 * 24 * time.Hour
 // GetWeeklySummary returns the last seven days of household activity compared
 // against the seven days before that.
 //
-// offsetMinutes is the caller's UTC offset, used only to bucket the daily
-// sparkline against their own calendar. Zero means UTC.
+// zone is the IANA zone whose calendar days the daily sparkline counts in,
+// the reader's device zone; empty means the household's. A zone, unlike a
+// fixed UTC offset, keeps every day right across a daylight-saving change.
 func (s *WeeklySummaryService) GetWeeklySummary(
-	ctx context.Context, user *models.User, groupID uuid.UUID, offsetMinutes int,
+	ctx context.Context, user *models.User, groupID uuid.UUID, zone string,
 ) (*models.WeeklySummary, error) {
 	if err := requireGroupMember(ctx, s.groupRepo, groupID, user.ID); err != nil {
 		return nil, err
+	}
+	if !householdtime.Valid(zone) {
+		household, err := s.repo.HouseholdTimeZone(ctx, groupID)
+		if err != nil {
+			return nil, err
+		}
+		zone = household
 	}
 
 	end := s.now().UTC()
 	currentStart := end.Add(-weekWindow)
 	start := currentStart.Add(-weekWindow)
 
-	buckets, memberCount, err := s.repo.CountWeeklyEvents(ctx, groupID, start, currentStart, end, offsetMinutes)
+	buckets, memberCount, err := s.repo.CountWeeklyEvents(ctx, groupID, start, currentStart, end, zone)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +105,7 @@ func (s *WeeklySummaryService) GetWeeklySummary(
 		days = append(days, models.WeeklyDayCount{Date: day, Count: n})
 	}
 	summary.Categories = orderCategories(categories)
-	summary.Days = padDays(days, end, offsetMinutes)
+	summary.Days = padDays(days, end, householdtime.Location(zone))
 	summary.ActiveMembers = len(active)
 	for _, c := range summary.Categories {
 		summary.Total += c.Count
@@ -124,7 +134,7 @@ func orderCategories(found []models.WeeklyCategoryCount) []models.WeeklyCategory
 }
 
 // padDays expands the sparse per-day rows into exactly seven consecutive days
-// ending today (in the client's zone), oldest first. A quiet day must render as
+// ending today (in loc, the reader's zone), oldest first. A quiet day must render as
 // a zero-height bar rather than shifting the chart, so the gaps are filled here
 // and not in the UI.
 //
@@ -132,8 +142,7 @@ func orderCategories(found []models.WeeklyCategoryCount) []models.WeeklyCategory
 // oldest, partial one is dropped so the chart always ends on today. Its events
 // still count toward Total, so the bars can sum to slightly less than the
 // headline.
-func padDays(found []models.WeeklyDayCount, end time.Time, offsetMinutes int) []models.WeeklyDayCount {
-	loc := time.FixedZone("client", offsetMinutes*60)
+func padDays(found []models.WeeklyDayCount, end time.Time, loc *time.Location) []models.WeeklyDayCount {
 	byDay := make(map[string]int, len(found))
 	for _, d := range found {
 		byDay[d.Date.Format("2006-01-02")] = d.Count

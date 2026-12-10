@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 )
@@ -555,9 +556,11 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 	var stored time.Time
 	var anchorDay *int
 	var wasActive bool
+	var zone string
 	err = tx.QueryRow(ctx, `
-		SELECT next_due, anchor_day, is_active FROM recurring_expenses WHERE id = $1 FOR UPDATE
-	`, re.ID).Scan(&stored, &anchorDay, &wasActive)
+		SELECT next_due, anchor_day, is_active, household_time_zone(group_id)
+		FROM recurring_expenses WHERE id = $1 FOR UPDATE
+	`, re.ID).Scan(&stored, &anchorDay, &wasActive, &zone)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
 	}
@@ -566,7 +569,8 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 	}
 
 	now := time.Now()
-	nextDue := stored.UTC()
+	// The rule's day of the month is a day of the household's calendar.
+	nextDue := stored.In(householdtime.Location(zone))
 	switch {
 	case re.NextDue.After(now) && !re.NextDue.Equal(stored):
 		nextDue, anchorDay = re.NextDue, nil

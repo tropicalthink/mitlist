@@ -93,6 +93,7 @@ var emailEligibleTypes = map[string]bool{
 	models.NotificationTypeChoreDueDayOf:           true,
 	models.NotificationTypeExpenseCreated:          true,
 	models.NotificationTypeRecurringExpenseCreated: true,
+	models.NotificationTypeRecurringExpensePaused:  true,
 	models.NotificationTypeSettlementRequested:     true,
 	models.NotificationTypePinwallReminder:         true,
 	models.NotificationTypeListReminder:            true,
@@ -487,6 +488,7 @@ func preferenceForType(pref *models.NotificationPreference, nType string) bool {
 		return pref.ListItemAdded
 	case models.NotificationTypeExpenseCreated,
 		models.NotificationTypeRecurringExpenseCreated,
+		models.NotificationTypeRecurringExpensePaused,
 		models.NotificationTypeSettlementRequested,
 		models.NotificationTypeSettlementConfirmed,
 		models.NotificationTypeSettlementDeclined:

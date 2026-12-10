@@ -423,9 +423,9 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT next_due, anchor_day, is_active FROM recurring_expenses").
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active"}).AddRow(fixedTime(), nil, true))
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(fixedTime(), nil, true, "UTC"))
 	mock.ExpectExec("UPDATE recurring_expenses").
 		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -443,9 +443,9 @@ func TestFinanceRepo_UpdateRecurringExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT next_due, anchor_day, is_active FROM recurring_expenses").
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active"}))
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}))
 	mock.ExpectRollback()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}

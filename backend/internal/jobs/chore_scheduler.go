@@ -10,13 +10,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// ChoreScheduler queries active scheduled chores and creates assignments
-// using deterministic member rotation. Run daily at 00:01.
+// ChoreScheduler gives every active scheduled chore without a pending turn
+// its next one, chosen by the chore's assignment type and due by its
+// household's calendar.
 type ChoreScheduler struct {
 	repo choreSchedulerRepo
 	log  *logger.Logger
@@ -49,7 +51,13 @@ func (s *ChoreScheduler) Run() {
 	}
 }
 
-func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore models.Chore) error {
+// scheduledChore is a chore due a new turn, with its household's time zone.
+type scheduledChore struct {
+	models.Chore
+	TimeZone string
+}
+
+func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore) error {
 	state, err := s.repo.GetRotationState(ctx, chore.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -59,7 +67,7 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore models.Chore) 
 		return fmt.Errorf("get rotation state: %w", err)
 	}
 
-	if chore.AssignmentType == "no-assignment" {
+	if chore.AssignmentType == choreschedule.AssignNone {
 		s.log.Info().Str("chore_id", chore.ID.String()).Msg("unassigned chore, skipping assignment creation")
 		return nil
 	}
@@ -78,8 +86,15 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore models.Chore) 
 		state.CurrentIndex = 0
 	}
 
-	assigneeID := state.MemberOrder[state.CurrentIndex]
-	now := time.Now().UTC()
+	var done map[uuid.UUID]int
+	if chore.AssignmentType == choreschedule.AssignLeastDone {
+		if done, err = s.repo.CompletedTurns(ctx, chore.ID); err != nil {
+			return fmt.Errorf("count completed turns: %w", err)
+		}
+	}
+	assigneeID, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, done)
+	// Due dates, weekdays and date-only midnights are the household's.
+	now := time.Now().In(householdtime.Location(chore.TimeZone))
 
 	assignment := models.ChoreAssignment{
 		ID:      uuid.New(),
@@ -97,7 +112,6 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore models.Chore) 
 		AssignedAt: now,
 	}
 
-	nextIndex := (state.CurrentIndex + 1) % len(state.MemberOrder)
 	if err := s.repo.ScheduleChore(ctx, &assignment, state.ID, nextIndex); err != nil {
 		return fmt.Errorf("schedule chore: %w", err)
 	}
@@ -114,11 +128,12 @@ type choreSchedulerRepoImpl struct {
 	db repositories.DBTX
 }
 
-func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) ([]models.Chore, error) {
+func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) ([]scheduledChore, error) {
 	query := `
 		SELECT id, group_id, name, description, rotation_type, frequency,
 			period_interval, period_config, start_date, track_date_only, rollover,
-			assignment_type, assignment_config, is_active, created_at, updated_at
+			assignment_type, assignment_config, is_active, created_at, updated_at,
+			household_time_zone(group_id)
 		FROM chores
 		WHERE is_active = true
 		  AND frequency <> 'none'
@@ -135,15 +150,15 @@ func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) 
 	}
 	defer rows.Close()
 
-	var chores []models.Chore
+	var chores []scheduledChore
 	for rows.Next() {
-		var c models.Chore
+		var c scheduledChore
 		if err := rows.Scan(
 			&c.ID, &c.GroupID, &c.Name, &c.Description,
 			&c.RotationType, &c.Frequency, &c.PeriodInterval, &c.PeriodConfig,
 			&c.StartDate, &c.TrackDateOnly, &c.Rollover, &c.AssignmentType,
 			&c.AssignmentConfig, &c.IsActive,
-			&c.CreatedAt, &c.UpdatedAt,
+			&c.CreatedAt, &c.UpdatedAt, &c.TimeZone,
 		); err != nil {
 			return nil, fmt.Errorf("scan chore: %w", err)
 		}
@@ -153,6 +168,29 @@ func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) 
 		return nil, fmt.Errorf("rows error: %w", err)
 	}
 	return chores, nil
+}
+
+// CompletedTurns counts the turns of a chore each member has completed.
+func (r *choreSchedulerRepoImpl) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT user_id, count(*)::int FROM chore_assignments
+		WHERE chore_id = $1 AND status = 'completed'
+		GROUP BY user_id
+	`, choreID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	done := map[uuid.UUID]int{}
+	for rows.Next() {
+		var userID uuid.UUID
+		var n int
+		if err := rows.Scan(&userID, &n); err != nil {
+			return nil, err
+		}
+		done[userID] = n
+	}
+	return done, rows.Err()
 }
 
 func (r *choreSchedulerRepoImpl) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {

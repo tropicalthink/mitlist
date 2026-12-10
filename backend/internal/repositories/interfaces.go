@@ -20,6 +20,8 @@ type UserRepo interface {
 	TouchGuestActivity(ctx context.Context, id uuid.UUID) error
 	TouchActivity(ctx context.Context, id uuid.UUID) error
 	SetLanguage(ctx context.Context, id uuid.UUID, language *string) error
+	// SetTimeZone stores the IANA zone the user's device reported.
+	SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error
 	ReactivateGuest(ctx context.Context, id uuid.UUID) error
 	List(ctx context.Context, limit, offset int) ([]models.User, error)
 }
@@ -95,6 +97,11 @@ type GroupRepo interface {
 	GetGroupByIDForUser(ctx context.Context, id, userID uuid.UUID) (*models.Group, error)
 	ListGroupsByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Group, error)
 	UpdateGroup(ctx context.Context, group *models.Group) error
+	// SetTimeZone gives a household its own IANA time zone.
+	SetTimeZone(ctx context.Context, groupID uuid.UUID, zone string) error
+	// HouseholdTimeZone is the IANA zone a household's days are counted in:
+	// its own, else the one most members' devices report, else UTC.
+	HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error)
 	// HasMoneyRecords reports whether a household has recorded any expense,
 	// settlement or recurring expense, all of which count in its currency.
 	HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error)

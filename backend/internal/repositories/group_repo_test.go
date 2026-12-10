@@ -24,9 +24,9 @@ func TestGroupRepository_CreateGroup(t *testing.T) {
 		CreatedBy:   fixedUUID(),
 	}
 
-	mock.ExpectExec("INSERT INTO groups").
-		WithArgs(pgxmock.AnyArg(), group.Name, group.Description, group.Currency, pgxmock.AnyArg(), group.CreatedBy, pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery("INSERT INTO groups").
+		WithArgs(pgxmock.AnyArg(), group.Name, group.Description, group.Currency, pgxmock.AnyArg(), group.CreatedBy, pgxmock.AnyArg(), pgxmock.AnyArg(), "").
+		WillReturnRows(pgxmock.NewRows([]string{"time_zone"}).AddRow("UTC"))
 
 	err := repo.CreateGroup(context.Background(), group)
 	require.NoError(t, err)
@@ -39,8 +39,8 @@ func TestGroupRepository_GetGroupByID(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at"}).
-		AddRow(id, "Home", nil, "USD", []string{}, fixedUUID(), fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "time_zone"}).
+		AddRow(id, "Home", nil, "USD", []string{}, fixedUUID(), fixedTime(), fixedTime(), "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups WHERE id = .*").
 		WithArgs(id).
@@ -73,8 +73,8 @@ func TestGroupRepository_GetGroupByIDForUser(t *testing.T) {
 	id := fixedUUID()
 	userID := uuid.New()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count"}).
-		AddRow(id, "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 3)
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count", "time_zone"}).
+		AddRow(id, "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 3, "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups g JOIN group_memberships gm").
 		WithArgs(id, userID).
@@ -91,8 +91,8 @@ func TestGroupRepository_ListGroupsByUser(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	userID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count"}).
-		AddRow(fixedUUID(), "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 2)
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count", "time_zone"}).
+		AddRow(fixedUUID(), "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 2, "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups g JOIN group_memberships gm").
 		WithArgs(userID, 50, 0, nil).

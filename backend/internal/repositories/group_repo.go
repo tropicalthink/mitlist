@@ -56,30 +56,31 @@ func (r *GroupRepository) CreateGroup(ctx context.Context, group *models.Group) 
 	group.UpdatedAt = now
 
 	query := `
-		INSERT INTO groups (id, name, description, currency, chore_zones, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO groups (id, name, description, currency, chore_zones, created_by, created_at, updated_at, time_zone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+		        COALESCE(NULLIF($9, ''), (SELECT time_zone FROM users WHERE id = $6)))
+		RETURNING COALESCE(time_zone, 'UTC')
 	`
 	choreZones := group.ChoreZones
 	if choreZones == nil {
 		choreZones = []string{}
 	}
-	_, err := r.pool.Exec(ctx, query,
-		group.ID, group.Name, group.Description, group.Currency, choreZones, group.CreatedBy, group.CreatedAt, group.UpdatedAt,
-	)
-	return err
+	return r.pool.QueryRow(ctx, query,
+		group.ID, group.Name, group.Description, group.Currency, choreZones, group.CreatedBy, group.CreatedAt, group.UpdatedAt, group.TimeZone,
+	).Scan(&group.TimeZone)
 }
 
 // GetGroupByID retrieves a group by its ID.
 func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*models.Group, error) {
 	query := `
-		SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at
+		SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
 		FROM groups
 		WHERE id = $1
 	`
 	row := r.pool.QueryRow(ctx, query, id)
 
 	var g models.Group
-	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt)
+	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &g.TimeZone)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,8 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 	}
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
-		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count
+		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
+		       household_time_zone(g.id)
 		FROM groups g
 		JOIN group_memberships gm ON gm.group_id = g.id
 		WHERE g.id = $1 AND gm.user_id = $2 AND gm.left_at IS NULL
@@ -104,7 +106,7 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 
 	var g models.Group
 	var members int
-	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members)
+	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members, &g.TimeZone)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +121,8 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 	}
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
-		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count
+		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
+		       household_time_zone(g.id)
 		FROM groups g
 		JOIN group_memberships gm ON g.id = gm.group_id
 		WHERE gm.user_id = $1 AND gm.left_at IS NULL
@@ -137,7 +140,7 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 	for rows.Next() {
 		var g models.Group
 		var members int
-		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members); err != nil {
+		if err := rows.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &members, &g.TimeZone); err != nil {
 			return nil, err
 		}
 		g.MemberCount = &members
@@ -169,6 +172,20 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, group *models.Group) 
 		return fmt.Errorf("group not found")
 	}
 	return nil
+}
+
+// SetTimeZone gives a household its own time zone, which then no longer
+// follows its members' devices.
+func (r *GroupRepository) SetTimeZone(ctx context.Context, groupID uuid.UUID, zone string) error {
+	_, err := r.pool.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone)
+	return err
+}
+
+// HouseholdTimeZone is the IANA zone a household's days are counted in.
+func (r *GroupRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
+	var zone string
+	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
+	return zone, err
 }
 
 // HasMoneyRecords reports whether a household has recorded any expense,

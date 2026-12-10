@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 )
@@ -51,7 +52,7 @@ func TestCalendarService_GetCalendar_BatchesRecipeAndChoreLookups(t *testing.T) 
 	listRepo.On("ListListsByGroupAndRemindAtRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
 
 	svc := NewCalendarService(mpRepo, recipeRepo, choreRepo, financeRepo, groupRepo, pinwallRepo, listRepo)
-	events, err := svc.GetCalendar(ctx, user, groupID, from, to)
+	events, err := svc.GetCalendar(ctx, user, groupID, CalendarRange{Start: from, End: to.AddDate(0, 0, 1), FirstDay: from, LastDay: to})
 	require.NoError(t, err)
 	require.Len(t, events, 2)
 
@@ -111,7 +112,7 @@ func TestCalendarService_RunsIndependentQueriesConcurrently(t *testing.T) {
 	svc := NewCalendarService(mpRepo, recipeRepo, choreRepo, financeRepo, groupRepo, pinwallRepo, listRepo)
 	done := make(chan error, 1)
 	go func() {
-		_, err := svc.GetCalendar(ctx, user, groupID, from, to)
+		_, err := svc.GetCalendar(ctx, user, groupID, CalendarRange{Start: from, End: to.AddDate(0, 0, 1), FirstDay: from, LastDay: to})
 		done <- err
 	}()
 
@@ -172,7 +173,7 @@ func TestCalendarService_GetCalendar_IncludesListReminders(t *testing.T) {
 	}, nil)
 
 	svc := NewCalendarService(mpRepo, recipeRepo, choreRepo, financeRepo, groupRepo, pinwallRepo, listRepo)
-	events, err := svc.GetCalendar(ctx, user, groupID, from, to)
+	events, err := svc.GetCalendar(ctx, user, groupID, CalendarRange{Start: from, End: to.AddDate(0, 0, 1), FirstDay: from, LastDay: to})
 	require.NoError(t, err)
 	require.Len(t, events, 2)
 
@@ -196,4 +197,37 @@ func TestCalendarService_GetCalendar_IncludesListReminders(t *testing.T) {
 	assert.False(t, pending.ListReminder.Sent)
 
 	listRepo.AssertExpectations(t)
+}
+
+// Bare dates are days of the household's calendar: a Tokyo household's week
+// starts at Tokyo midnight, not at UTC midnight nine hours later.
+func TestCalendarDayRange_HouseholdMidnights(t *testing.T) {
+	groupRepo := new(mocks.MockGroupRepo)
+	groupID := uuid.New()
+	groupRepo.On("HouseholdTimeZone", mock.Anything, groupID).Return("Asia/Tokyo", nil)
+	svc := NewCalendarService(nil, nil, nil, nil, groupRepo, nil, nil)
+
+	rng, err := svc.DayRange(context.Background(), groupID, time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC))
+	require.NoError(t, err)
+	assert.Equal(t, "2027-01-03T15:00:00Z", rng.Start.UTC().Format(time.RFC3339))
+	assert.Equal(t, "2027-01-10T15:00:00Z", rng.End.UTC().Format(time.RFC3339))
+	assert.Equal(t, "2027-01-10", rng.LastDay.Format(time.DateOnly))
+}
+
+// A reader's local bounds keep their own days for meal plans.
+func TestCalendarInstantRange_ReaderDays(t *testing.T) {
+	start, _ := time.Parse(time.RFC3339, "2027-01-04T00:00:00+09:00")
+	end, _ := time.Parse(time.RFC3339, "2027-01-11T00:00:00+09:00")
+	rng := InstantRange(start, end)
+	assert.Equal(t, "2027-01-04", rng.FirstDay.Format(time.DateOnly))
+	assert.Equal(t, "2027-01-10", rng.LastDay.Format(time.DateOnly))
+}
+
+// One read covers at most MaxCalendarSpan.
+func TestCalendar_RefusesHugeRange(t *testing.T) {
+	svc := NewCalendarService(nil, nil, nil, nil, new(mocks.MockGroupRepo), nil, nil)
+	start := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	_, err := svc.GetCalendar(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), InstantRange(start, start.AddDate(5, 0, 0)))
+	var ve *api.ValidationError
+	require.ErrorAs(t, err, &ve)
 }

@@ -282,3 +282,58 @@ func TestRecurringExpenseJob_EqualSplit_SumsCorrectly(t *testing.T) {
 	assert.Equal(t, int64(100), total, "splits must sum to expense amount")
 	assert.True(t, payerSettled, "payer split must be settled")
 }
+
+// A monthly rule on the 31st in a household east of UTC stays on the last
+// day of February in the household's calendar; stepped in UTC (where the
+// 31st is the 30th, 15:00) it landed on the 1st of March.
+func TestRecurringExpenseJob_MonthlyDayFollowsHouseholdCalendar(t *testing.T) {
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	repo := new(mockRecurringExpenseRepo)
+	var dates []time.Time
+	var anchors []int
+	repo.On("ProcessRecurringExpense", mock.Anything, mock.MatchedBy(func(e *models.Expense) bool {
+		dates = append(dates, e.Date)
+		return true
+	}), mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.MatchedBy(func(day int) bool {
+		anchors = append(anchors, day)
+		return true
+	})).Return(nil)
+	job := newRecurringExpenseJob(repo, nil, logger.New("test"))
+	re := dueRecurringExpense{
+		RecurringExpense: models.RecurringExpense{
+			ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 1000,
+			Description: "Rent", Currency: "JPY", Frequency: "monthly", IsActive: true,
+			NextDue: time.Date(2027, time.January, 31, 0, 0, 0, 0, tokyo).UTC(),
+		},
+		TimeZone: "Asia/Tokyo",
+	}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 1, 12, 0, 0, 0, tokyo)))
+
+	require.Len(t, dates, 2)
+	assert.Equal(t, "2027-01-31", dates[0].In(tokyo).Format("2006-01-02"))
+	assert.Equal(t, "2027-02-28", dates[1].In(tokyo).Format("2006-01-02"))
+	assert.Equal(t, []int{31, 31}, anchors)
+}
+
+// The job pausing a rule (someone it names left) tells the household, so the
+// bill does not stop without anyone knowing.
+func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
+	repo := new(mockRecurringExpenseRepo)
+	repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(errRecurringPartyLeft)
+	dispatcher := &capturedDispatch{}
+	job := &RecurringExpenseJob{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
+		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Now().Add(-time.Hour),
+	}}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+
+	assert.Equal(t, models.NotificationTypeRecurringExpensePaused, dispatcher.nType)
+	assert.Contains(t, dispatcher.body, "Internet")
+	require.NotNil(t, dispatcher.payload.Copy)
+	assert.Equal(t, "member_left", dispatcher.payload.Copy.Params["reason"])
+}

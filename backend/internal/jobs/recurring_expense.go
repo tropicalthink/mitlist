@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -60,6 +61,9 @@ type dueRecurringExpense struct {
 	// becomes the 28th). Zero until the job first records it, from the due
 	// date someone set.
 	AnchorDay int
+	// TimeZone is the household's: a rule's day of the month is a day of the
+	// household's calendar.
+	TimeZone string
 }
 
 // Run executes the recurring expense processing job.
@@ -87,11 +91,15 @@ func (j *RecurringExpenseJob) Run() {
 // part way leaves next_due on the first period still unwritten, and an
 // overlapping run writes no period twice.
 func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re dueRecurringExpense, now time.Time) error {
+	// Periods are stepped in the household's calendar, so a rule on the 31st
+	// east of UTC (stored as the 30th, 22:00 UTC) stays on the 31st and does
+	// not land on the 1st of a short month.
+	firstDue := re.NextDue.In(householdtime.Location(re.TimeZone))
 	anchorDay := re.AnchorDay
 	if anchorDay == 0 {
-		anchorDay = re.NextDue.UTC().Day()
+		anchorDay = firstDue.Day()
 	}
-	due, next, skipped, err := duePeriods(re.Frequency, re.NextDue.UTC(), anchorDay, now)
+	due, next, skipped, err := duePeriods(re.Frequency, firstDue, anchorDay, now)
 	if err != nil {
 		return err
 	}
@@ -126,6 +134,7 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
 			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
 				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
+				j.notifyPaused(ctx, re.RecurringExpense, err)
 				break
 			}
 			return fmt.Errorf("process recurring expense: %w", err)
@@ -172,6 +181,36 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 		if err := j.push.BroadcastToGroup(re.GroupID, string(data)); err != nil {
 			j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to send recurring expense push")
 		}
+	}
+}
+
+// notifyPaused tells the household the job paused a recurring expense
+// instead of writing it, and why, so an admin knows to fix and resume it;
+// otherwise the bill silently stops.
+func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.RecurringExpense, reason error) {
+	if j.dispatcher == nil {
+		return
+	}
+	why := "someone it names has left the household"
+	reasonKey := "member_left"
+	if errors.Is(reason, errRecurringForeignCurrency) {
+		why = "it is not in the household's currency"
+		reasonKey = "currency"
+	}
+	payload := models.NotificationPayload{
+		Screen:     models.ScreenRecurringExpenses,
+		EntityType: models.EntityTypeRecurringExpense,
+		ID:         re.ID.String(),
+		GroupID:    re.GroupID.String(),
+		DedupeKey:  "recurring-paused:" + re.ID.String() + ":" + re.NextDue.UTC().Format(time.RFC3339),
+		Copy: models.NewNotificationCopy(models.NotificationTemplateRecurringExpensePaused, map[string]string{
+			"expense_name": re.Description,
+			"reason":       reasonKey,
+		}),
+	}
+	if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpensePaused,
+		"Recurring expense paused", re.Description+" was paused: "+why+". An admin can fix it and resume it.", payload); err != nil {
+		j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense paused notification")
 	}
 }
 
@@ -256,7 +295,8 @@ type recurringExpenseRepoImpl struct {
 func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error) {
 	query := `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, COALESCE(anchor_day, 0)
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, COALESCE(anchor_day, 0),
+		       household_time_zone(group_id)
 		FROM recurring_expenses
 		WHERE is_active = true AND next_due <= $1
 	`
@@ -274,7 +314,7 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 			&re.ID, &re.GroupID, &re.PayerID, &re.Amount,
 			&re.Description, &re.Category, &re.Currency,
 			&re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt,
-			&re.SplitMode, &splitInputsJSON, &re.AnchorDay,
+			&re.SplitMode, &splitInputsJSON, &re.AnchorDay, &re.TimeZone,
 		); err != nil {
 			return nil, fmt.Errorf("scan recurring expense: %w", err)
 		}

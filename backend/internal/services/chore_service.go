@@ -2,11 +2,9 @@ package services
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"slices"
 	"time"
 
@@ -15,6 +13,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -227,7 +226,10 @@ func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, c
 		}
 	}
 
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return nil, err
+	}
 	return &models.ChoreDetails{
 		Chore:              *chore,
 		PendingAssignment:  pending,
@@ -281,7 +283,10 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
 	for i := range current {
 		current[i].DueStatus = dueStatus(current[i].PendingAssignment, now, dueSoonDays)
 		current[i].AssignedToMe = current[i].PendingAssignment != nil && current[i].PendingAssignment.UserID == user.ID
@@ -504,7 +509,10 @@ func (s *ChoreService) CompleteChore(ctx context.Context, user *models.User, cho
 		return fmt.Errorf("failed to get pending assignment: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
 
 	state, err := s.choreRepo.GetRotationState(ctx, choreID)
 	if err != nil {
@@ -565,7 +573,10 @@ func (s *ChoreService) SkipChore(ctx context.Context, user *models.User, choreID
 		return fmt.Errorf("failed to get pending assignment: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
 
 	state, err := s.choreRepo.GetRotationState(ctx, choreID)
 	if err != nil {
@@ -727,7 +738,10 @@ func (s *ChoreService) GetAssignments(ctx context.Context, user *models.User, ch
 }
 
 func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uuid.UUID, chore *models.Chore, notes *string, skipped bool) error {
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
 	status := "completed"
 	if skipped {
 		status = "skipped"
@@ -759,7 +773,7 @@ func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uui
 
 // rotateAndAssign advances the rotation state and creates the next assignment.
 func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState) error {
-	assigneeID, nextIndex, err := s.nextAssignee(ctx, chore, state)
+	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, nil)
 	if err != nil {
 		return err
 	}
@@ -772,7 +786,10 @@ func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore,
 		return fmt.Errorf("failed to update rotation state: %w", err)
 	}
 
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
 	assignment := &models.ChoreAssignment{
 		ChoreID:    chore.ID,
 		UserID:     *assigneeID,
@@ -792,9 +809,9 @@ func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore,
 //
 // completedUserID is the user whose completion (not skip) is being recorded in
 // the same transaction; pass nil for skips. It exists only to preserve the
-// legacy "who-least-did-first" count (see nextAssigneeForCompletion).
+// "who-least-did-first" count (see pickAssignee).
 func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, now time.Time, completedUserID *uuid.UUID) (*models.ChoreRotationState, *models.ChoreAssignment, error) {
-	assigneeID, nextIndex, err := s.nextAssigneeForCompletion(ctx, chore, state, completedUserID)
+	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, completedUserID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -812,102 +829,34 @@ func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, st
 	return state, next, nil
 }
 
-// nextAssigneeForCompletion is identical to nextAssignee for all assignment
-// types except "who-least-did-first". For that policy, the decision is made
-// BEFORE the completing assignment is marked completed in the DB, so its row is
-// still "pending" and would not be counted. To preserve the legacy behavior
-// (where the just-completed assignment WAS counted, because completion happened
-// first), we add 1 to completedUserID's count. completedUserID is nil for skips
-// (skipped assignments were never counted by the legacy code, so no adjustment).
-func (s *ChoreService) nextAssigneeForCompletion(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, completedUserID *uuid.UUID) (*uuid.UUID, int, error) {
-	if chore.AssignmentType != "who-least-did-first" {
-		return s.nextAssignee(ctx, chore, state)
-	}
-	if len(state.MemberOrder) == 0 {
-		return nil, state.CurrentIndex, &api.ValidationError{Field: "member_order", Message: "no members in rotation"}
-	}
-	assignments, err := s.choreRepo.ListAssignments(ctx, chore.ID, 500, 0)
-	if err != nil {
-		return nil, state.CurrentIndex, fmt.Errorf("failed to list assignments for least-done policy: %w", err)
-	}
-	counts := map[uuid.UUID]int{}
-	for _, userID := range state.MemberOrder {
-		counts[userID] = 0
-	}
-	for _, assignment := range assignments {
-		if assignment.Status == "completed" {
-			if _, ok := counts[assignment.UserID]; ok {
-				counts[assignment.UserID]++
-			}
-		}
-	}
-	// Account for the assignment being completed now (still "pending" in the DB
-	// at decision time), matching the legacy ordering where it was counted.
-	if completedUserID != nil {
-		if _, ok := counts[*completedUserID]; ok {
-			counts[*completedUserID]++
-		}
-	}
-	chosen := state.MemberOrder[0]
-	for _, userID := range state.MemberOrder[1:] {
-		if counts[userID] < counts[chosen] {
-			chosen = userID
-		}
-	}
-	nextIndex := (indexOfUUID(state.MemberOrder, chosen) + 1) % len(state.MemberOrder)
-	return &chosen, nextIndex, nil
-}
-
-func (s *ChoreService) nextAssignee(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState) (*uuid.UUID, int, error) {
-	if chore.AssignmentType == "no-assignment" {
+// pickAssignee gives out a chore's next turn by its assignment type
+// (choreschedule.PickAssignee). completedUserID is whoever is completing the
+// pending turn right now, counted as done though its row is still pending.
+func (s *ChoreService) pickAssignee(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, completedUserID *uuid.UUID) (*uuid.UUID, int, error) {
+	if chore.AssignmentType == choreschedule.AssignNone {
 		return nil, state.CurrentIndex, nil
 	}
 	if len(state.MemberOrder) == 0 {
 		return nil, state.CurrentIndex, &api.ValidationError{Field: "member_order", Message: "no members in rotation"}
 	}
-
-	switch chore.AssignmentType {
-	case "in-alphabetical-order", "round_robin", "round-robin", "random":
-		nextUserID := state.MemberOrder[state.CurrentIndex]
-		nextIndex := (state.CurrentIndex + 1) % len(state.MemberOrder)
-		if chore.AssignmentType == "random" {
-			randomIndex, err := rand.Int(rand.Reader, big.NewInt(int64(len(state.MemberOrder))))
-			if err != nil {
-				return nil, state.CurrentIndex, fmt.Errorf("failed to select random assignee: %w", err)
-			}
-			nextUserID = state.MemberOrder[randomIndex.Int64()]
-			nextIndex = state.CurrentIndex
-		}
-		return &nextUserID, nextIndex, nil
-	case "who-least-did-first":
+	var done map[uuid.UUID]int
+	if chore.AssignmentType == choreschedule.AssignLeastDone {
 		assignments, err := s.choreRepo.ListAssignments(ctx, chore.ID, 500, 0)
 		if err != nil {
 			return nil, state.CurrentIndex, fmt.Errorf("failed to list assignments for least-done policy: %w", err)
 		}
-		counts := map[uuid.UUID]int{}
-		for _, userID := range state.MemberOrder {
-			counts[userID] = 0
-		}
+		done = map[uuid.UUID]int{}
 		for _, assignment := range assignments {
 			if assignment.Status == "completed" {
-				if _, ok := counts[assignment.UserID]; ok {
-					counts[assignment.UserID]++
-				}
+				done[assignment.UserID]++
 			}
 		}
-		chosen := state.MemberOrder[0]
-		for _, userID := range state.MemberOrder[1:] {
-			if counts[userID] < counts[chosen] {
-				chosen = userID
-			}
+		if completedUserID != nil {
+			done[*completedUserID]++
 		}
-		nextIndex := (indexOfUUID(state.MemberOrder, chosen) + 1) % len(state.MemberOrder)
-		return &chosen, nextIndex, nil
-	default:
-		nextUserID := state.MemberOrder[state.CurrentIndex]
-		nextIndex := (state.CurrentIndex + 1) % len(state.MemberOrder)
-		return &nextUserID, nextIndex, nil
 	}
+	chosen, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, done)
+	return &chosen, nextIndex, nil
 }
 
 // createAssignmentForCurrentIndex creates an assignment for the user at the current index without advancing.
@@ -916,7 +865,10 @@ func (s *ChoreService) createAssignmentForCurrentIndex(ctx context.Context, chor
 		return nil
 	}
 	userID := state.MemberOrder[state.CurrentIndex]
-	now := time.Now().UTC()
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
 	assignment := &models.ChoreAssignment{
 		ChoreID:    chore.ID,
 		UserID:     userID,
@@ -1061,12 +1013,24 @@ func reconcileMemberOrder(order []uuid.UUID, currentIndex int, eligible []uuid.U
 	return next, 0
 }
 
+// householdNow is the current instant in the household's time zone, so due
+// dates, weekdays and "today" follow the household's calendar, not UTC's.
+func (s *ChoreService) householdNow(ctx context.Context, groupID uuid.UUID) (time.Time, error) {
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("household time zone: %w", err)
+	}
+	return time.Now().In(householdtime.Location(zone)), nil
+}
+
+// dueStatus places a pending turn against now, whose location is the
+// household's time zone: "today" ends at the household's midnight.
 func dueStatus(assignment *models.ChoreAssignment, now time.Time, dueSoonDays int) string {
 	if assignment == nil || assignment.DueDate == nil {
 		return "unscheduled"
 	}
 	due := assignment.DueDate.UTC()
-	todayEnd := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, int(time.Second-time.Nanosecond), time.UTC)
+	todayEnd := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, int(time.Second-time.Nanosecond), now.Location())
 	if due.Before(now) {
 		return "overdue"
 	}

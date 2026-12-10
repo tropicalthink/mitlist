@@ -16,6 +16,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
@@ -531,6 +532,8 @@ type UpdateMeInput struct {
 	TipsEmailsEnabled *bool
 	// Language is the app's UI language; an empty string clears it.
 	Language *string
+	// TimeZone is the device's IANA zone.
+	TimeZone *string
 }
 
 // UpdateMe updates the authenticated user's profile fields.
@@ -570,6 +573,9 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if input.TipsEmailsEnabled != nil {
 		user.TipsEmailsEnabled = *input.TipsEmailsEnabled
 	}
+	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
 	var language *string
 	if input.Language != nil && *input.Language != "" {
 		if err := validation.Language(*input.Language, "language"); err != nil {
@@ -586,6 +592,11 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 			return nil, err
 		}
 		user.Language = language
+	}
+	if input.TimeZone != nil {
+		if err := s.userRepo.SetTimeZone(ctx, user.ID, *input.TimeZone); err != nil {
+			return nil, err
+		}
 	}
 	return user, nil
 }

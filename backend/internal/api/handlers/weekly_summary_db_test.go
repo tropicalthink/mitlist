@@ -55,7 +55,7 @@ func TestWeeklySummary_CountsTheHouseholdsWeek(t *testing.T) {
 	exec(`INSERT INTO meal_plans (group_id, date, slot, recipe_id, created_at) VALUES ($1, $2, 'dinner', $3, $4)`, w.flat1.ID, ago(1), soup.ID, ago(1)) // nobody cooks
 
 	svc := services.NewWeeklySummaryService(repositories.NewWeeklySummaryRepository(testDB), newTestGroupRepo())
-	got, err := svc.GetWeeklySummary(ctx, w.alice, w.flat1.ID, 0)
+	got, err := svc.GetWeeklySummary(ctx, w.alice, w.flat1.ID, "")
 	require.NoError(t, err)
 
 	counts := map[string]models.WeeklyCategoryCount{}
@@ -79,4 +79,23 @@ func TestWeeklySummary_CountsTheHouseholdsWeek(t *testing.T) {
 		days += d.Count
 	}
 	assert.Equal(t, 5, days, "every event of this week falls on one of the last seven days")
+}
+
+// Events are counted on the calendar day of the zone asked for: 23:30 in
+// Berlin on the 24th is the 24th, though a fixed +02:00 offset (Berlin's after
+// the daylight-saving change on the 28th) put it on the 25th.
+func TestWeeklySummaryRepo_BucketsDaysInZone(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	ctx := context.Background()
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	at := time.Date(2027, time.March, 24, 23, 30, 0, 0, berlin)
+	_, err := testDB.Exec(ctx, `INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, description, category, currency, date, created_at, updated_at)
+		VALUES ($1, $2, $3, 1000, 1000, 'shop', 'groceries', 'EUR', $4, $4, $4)`, uuid.New(), w.flat1.ID, w.bob.ID, at)
+	require.NoError(t, err)
+
+	end := time.Date(2027, time.March, 30, 12, 0, 0, 0, berlin)
+	buckets, _, err := repositories.NewWeeklySummaryRepository(testDB).CountWeeklyEvents(ctx, w.flat1.ID, end.AddDate(0, 0, -14), end.AddDate(0, 0, -7), end, "Europe/Berlin")
+	require.NoError(t, err)
+	require.Len(t, buckets, 1)
+	assert.Equal(t, "2027-03-24", buckets[0].Day.Format("2006-01-02"))
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -101,6 +102,9 @@ type CreateGroupInput struct {
 	Name        string
 	Description *string
 	Currency    string `json:"currency"`
+	// TimeZone is the creator's device zone (IANA). Without it the household
+	// takes the zone the creator's app last reported, else UTC.
+	TimeZone string `json:"time_zone"`
 }
 
 // CreateGroup creates a new group and makes the creator an admin.
@@ -117,6 +121,10 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		}
 	}
 
+	if input.TimeZone != "" && !householdtime.Valid(input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
+
 	currency := input.Currency
 	if currency == "" {
 		currency = "USD"
@@ -126,6 +134,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		Description: input.Description,
 		Currency:    currency,
 		CreatedBy:   userID,
+		TimeZone:    input.TimeZone,
 	}
 
 	if err := s.groupRepo.CreateGroup(ctx, group); err != nil {
@@ -190,11 +199,12 @@ type UpdateGroupInput struct {
 	Description *string
 	Currency    *string   `json:"currency"`
 	ChoreZones  *[]string `json:"chore_zones"`
+	TimeZone    *string   `json:"time_zone"`
 }
 
 // onlyChoreZones reports whether the update touches nothing but chore zones.
 func (in UpdateGroupInput) onlyChoreZones() bool {
-	return in.ChoreZones != nil && in.Name == nil && in.Description == nil && in.Currency == nil
+	return in.ChoreZones != nil && in.Name == nil && in.Description == nil && in.Currency == nil && in.TimeZone == nil
 }
 
 // UpdateGroup updates a group's details. Name, description and currency are
@@ -251,9 +261,18 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 	if input.ChoreZones != nil {
 		group.ChoreZones = *input.ChoreZones
 	}
+	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
 
 	if err := s.groupRepo.UpdateGroup(ctx, group); err != nil {
 		return nil, err
+	}
+	if input.TimeZone != nil {
+		if err := s.groupRepo.SetTimeZone(ctx, groupID, *input.TimeZone); err != nil {
+			return nil, err
+		}
+		group.TimeZone = *input.TimeZone
 	}
 	publishDomainEvent(s.hub, "group:updated", group.ID, map[string]string{"group_id": group.ID.String()})
 	return group, nil

@@ -13,6 +13,10 @@ type Group struct {
 	Description *string   `json:"description,omitempty"`
 	Currency    string    `json:"currency"`
 	ChoreZones  []string  `json:"chore_zones"`
+	// TimeZone is the IANA zone the household's days are counted in (due
+	// dates, recurring expense days, the weekly summary): the one chosen,
+	// else the one most members' devices report, else UTC.
+	TimeZone string `json:"time_zone"`
 	// MemberCount is the number of active members. Only the reads a member
 	// makes of their own households fill it (GET /groups, GET /groups/{id});
 	// nil elsewhere, and then omitted rather than sent as 0.

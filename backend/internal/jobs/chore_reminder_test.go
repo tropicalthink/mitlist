@@ -26,9 +26,9 @@ func (m *mockChoreReminderRepo) GetChoreName(ctx context.Context, choreID uuid.U
 	return args.String(0), args.Error(1)
 }
 
-func (m *mockChoreReminderRepo) GetChoreGroupID(ctx context.Context, choreID uuid.UUID) (uuid.UUID, error) {
+func (m *mockChoreReminderRepo) GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error) {
 	args := m.Called(ctx, choreID)
-	return args.Get(0).(uuid.UUID), args.Error(1)
+	return args.Get(0).(uuid.UUID), args.String(1), args.Error(2)
 }
 
 func (m *mockChoreReminderRepo) GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error) {
@@ -78,7 +78,7 @@ func TestChoreReminder_Run(t *testing.T) {
 	}
 
 	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
-	repo.On("GetChoreGroupID", mock.Anything, choreID).Return(groupID, nil)
+	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
 		GroupID:       groupID,
@@ -126,7 +126,7 @@ func TestChoreReminder_Run_RespectsChoreDueOptOut(t *testing.T) {
 	}
 
 	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
-	repo.On("GetChoreGroupID", mock.Anything, choreID).Return(groupID, nil)
+	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
 		GroupID:       groupID,
@@ -158,7 +158,7 @@ func TestChoreReminder_Run_RespectsPushDisabled(t *testing.T) {
 	}
 
 	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
-	repo.On("GetChoreGroupID", mock.Anything, choreID).Return(groupID, nil)
+	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
 		GroupID:       groupID,
@@ -177,3 +177,13 @@ func TestChoreReminder_Run_RespectsPushDisabled(t *testing.T) {
 }
 
 func pointerToTime(value time.Time) *time.Time { return &value }
+
+// "Due today" ends at the household's midnight: at 20:00 in Kolkata a turn
+// due at 01:00 the next local day is tomorrow's, though it is still the same
+// UTC day.
+func TestDueBeforeTomorrow_HouseholdCalendar(t *testing.T) {
+	kolkata, _ := time.LoadLocation("Asia/Kolkata")
+	now := time.Date(2027, time.January, 10, 20, 0, 0, 0, kolkata)
+	assert.False(t, dueBeforeTomorrow(time.Date(2027, time.January, 11, 1, 0, 0, 0, kolkata), now))
+	assert.True(t, dueBeforeTomorrow(time.Date(2027, time.January, 10, 23, 0, 0, 0, kolkata), now))
+}
