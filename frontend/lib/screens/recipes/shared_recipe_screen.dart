@@ -201,6 +201,10 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
               height: 200,
               width: double.infinity,
               fit: BoxFit.cover,
+              cacheWidth: (MediaQuery.sizeOf(context).width *
+                      MediaQuery.devicePixelRatioOf(context) *
+                      1.5)
+                  .round(),
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),
