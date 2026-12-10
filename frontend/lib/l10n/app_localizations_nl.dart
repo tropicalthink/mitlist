@@ -4988,6 +4988,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Serverprobleem — probeer het zo meteen opnieuw.';
 
   @override
+  String get errorWifiSignIn =>
+      'Dit netwerk wil misschien eerst dat je inlogt. Open een webpagina om dat te doen en probeer het dan opnieuw.';
+
+  @override
   String get errorConflict =>
       'Iemand anders heeft dit gewijzigd. Vernieuw en probeer het opnieuw.';
 

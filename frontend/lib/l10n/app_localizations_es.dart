@@ -4971,6 +4971,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Problema del servidor — inténtalo en un momento.';
 
   @override
+  String get errorWifiSignIn =>
+      'Puede que esta red te pida iniciar sesión primero. Abre cualquier página web para hacerlo y vuelve a intentarlo.';
+
+  @override
   String get errorConflict =>
       'Alguien más lo ha cambiado. Actualiza e inténtalo de nuevo.';
 

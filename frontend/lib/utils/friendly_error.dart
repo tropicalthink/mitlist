@@ -35,13 +35,21 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
     final response = error.response;
     final statusCode = response?.statusCode;
 
+    final foreign = error.error;
+    if (foreign is NotOurServer) {
+      return foreign.kind == ForeignAnswerKind.gateway
+          ? l10n.errorServerHiccup
+          : l10n.errorWifiSignIn;
+    }
+
     if (error.type == DioExceptionType.connectionTimeout ||
         error.type == DioExceptionType.sendTimeout ||
         error.type == DioExceptionType.receiveTimeout) {
       return l10n.commonCheckConnection;
     }
 
-    if (error.type == DioExceptionType.connectionError) {
+    if (error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.badCertificate) {
       return l10n.commonCheckConnection;
     }
 

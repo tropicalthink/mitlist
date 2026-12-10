@@ -4996,6 +4996,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Problème serveur — réessaie dans un instant.';
 
   @override
+  String get errorWifiSignIn =>
+      'Ce réseau te demande peut-être de te connecter d\'abord. Ouvre une page web pour le faire, puis réessaie.';
+
+  @override
   String get errorConflict =>
       'Quelqu\'un d\'autre a modifié ceci. Actualise et réessaie.';
 

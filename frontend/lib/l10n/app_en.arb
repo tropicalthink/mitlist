@@ -6607,6 +6607,10 @@
   "@errorServerHiccup": {
     "description": "Friendly error for 5xx responses"
   },
+  "errorWifiSignIn": "This network may need you to sign in first. Open any web page to do it, then try again.",
+  "@errorWifiSignIn": {
+    "description": "Friendly error when something other than the server answered, usually a hotel or shop wifi showing its sign-in page"
+  },
   "errorConflict": "Someone else changed this. Refresh and try again.",
   "@errorConflict": {
     "description": "Friendly error for 409 conflict"

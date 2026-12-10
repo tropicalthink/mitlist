@@ -70,12 +70,24 @@ final class Flaky extends FakeLink {
 
 /// One answer from the fake server.
 class FakeReply {
-  const FakeReply(this.status, [this.body]);
+  const FakeReply(this.status, [this.body])
+      : text = null,
+        contentType = Headers.jsonContentType;
   const FakeReply.ok([Object? body]) : this(200, body);
+
+  /// A body sent as it is, not as JSON: a plain-text 404 from the router of
+  /// a server that predates a route, a CSV export.
+  const FakeReply.text(this.status, String this.text,
+      {this.contentType = 'text/plain; charset=utf-8'})
+      : body = null;
   final int status;
 
   /// Encoded as JSON; null sends an empty body.
   final Object? body;
+
+  /// Sent instead of [body] when set.
+  final String? text;
+  final String contentType;
 }
 
 /// A request the fake network saw, whether or not the server got it.
@@ -222,10 +234,10 @@ class FakeNetwork implements HttpClientAdapter {
     record(true);
     final reply = await _serve(options);
     return ResponseBody.fromString(
-      reply.body == null ? '' : jsonEncode(reply.body),
+      reply.text ?? (reply.body == null ? '' : jsonEncode(reply.body)),
       reply.status,
       headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
+        Headers.contentTypeHeader: [reply.contentType],
       },
     );
   }

@@ -155,6 +155,8 @@ class ResponseCacheInterceptor extends Interceptor {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      // A captive portal breaking TLS: our server was never reached.
+      case DioExceptionType.badCertificate:
         return true;
       case DioExceptionType.unknown:
         // A raw SocketException, a connection closed before the response
@@ -163,7 +165,6 @@ class ResponseCacheInterceptor extends Interceptor {
         return err.error is IOException;
       case DioExceptionType.badResponse:
       case DioExceptionType.cancel:
-      case DioExceptionType.badCertificate:
         return false;
     }
   }

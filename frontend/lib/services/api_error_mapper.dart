@@ -46,6 +46,35 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Who answered in our server's place; see [NotOurServer].
+enum ForeignAnswerKind {
+  /// A page or redirect instead of our answer: a hotel, train or shop wifi
+  /// sending its sign-in page, a network blocking the server. Signing in to
+  /// the wifi often fixes it.
+  intercepted,
+
+  /// A proxy or CDN in front of our server says it cannot reach it (502, 503,
+  /// 504 without our error body, or an HTML error page).
+  gateway,
+}
+
+/// The error a [DioException] of type [DioExceptionType.connectionError]
+/// carries when the API client got an answer that did not come from our
+/// server. Such an answer says nothing about the request, so everything
+/// downstream treats it like a failed connection: the saved copy is served,
+/// the server counts as unreachable and a queued write keeps its attempts.
+class NotOurServer implements Exception {
+  const NotOurServer(this.kind, this.statusCode);
+
+  final ForeignAnswerKind kind;
+
+  /// The status the foreign answer came with, for logs.
+  final int? statusCode;
+
+  @override
+  String toString() => 'NotOurServer(${kind.name}, $statusCode)';
+}
+
 Exception apiException(DioException e) => ApiException(
       ApiErrorMapper.fromDio(e),
       serverMessage: ApiErrorMapper.serverMessage(e),
@@ -97,6 +126,13 @@ class ApiErrorMapper {
         final mapped = _codeMessages[code];
         if (mapped != null) return mapped;
       }
+    }
+
+    final foreign = e.error;
+    if (foreign is NotOurServer) {
+      return foreign.kind == ForeignAnswerKind.gateway
+          ? 'Something went wrong on our end. Please try again.'
+          : 'This network wants you to sign in first.';
     }
 
     // 2. Fall back to HTTP status.

@@ -4320,6 +4320,10 @@
   "@errorServerHiccup": {
     "description": "Friendly error for 5xx responses"
   },
+  "errorWifiSignIn": "Puede que esta red te pida iniciar sesión primero. Abre cualquier página web para hacerlo y vuelve a intentarlo.",
+  "@errorWifiSignIn": {
+    "description": "Friendly error when something other than the server answered, usually a hotel or shop wifi showing its sign-in page"
+  },
   "errorSignInAgain": "Inicia sesión de nuevo.",
   "@errorSignInAgain": {
     "description": "Friendly error for 401"

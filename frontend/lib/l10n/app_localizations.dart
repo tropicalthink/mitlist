@@ -8554,6 +8554,12 @@ abstract class AppLocalizations {
   /// **'Server hiccup — try again in a moment.'**
   String get errorServerHiccup;
 
+  /// Friendly error when something other than the server answered, usually a hotel or shop wifi showing its sign-in page
+  ///
+  /// In en, this message translates to:
+  /// **'This network may need you to sign in first. Open any web page to do it, then try again.'**
+  String get errorWifiSignIn;
+
   /// Friendly error for 409 conflict
   ///
   /// In en, this message translates to:

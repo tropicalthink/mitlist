@@ -4939,6 +4939,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorServerHiccup => 'Server hiccup — try again in a moment.';
 
   @override
+  String get errorWifiSignIn =>
+      'This network may need you to sign in first. Open any web page to do it, then try again.';
+
+  @override
   String get errorConflict =>
       'Someone else changed this. Refresh and try again.';
 

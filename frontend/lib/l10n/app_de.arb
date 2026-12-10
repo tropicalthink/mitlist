@@ -1450,6 +1450,10 @@
   "@errorServerHiccup": {
     "description": "Friendly error for 5xx responses"
   },
+  "errorWifiSignIn": "Dieses Netzwerk will vielleicht zuerst eine Anmeldung. Öffne dafür eine Webseite und versuche es dann noch einmal.",
+  "@errorWifiSignIn": {
+    "description": "Friendly error when something other than the server answered, usually a hotel or shop wifi showing its sign-in page"
+  },
   "errorSignInAgain": "Bitte melde dich erneut an.",
   "@errorSignInAgain": {
     "description": "Friendly error for 401"

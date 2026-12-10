@@ -5016,6 +5016,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Serverproblem — versuche es gleich noch einmal.';
 
   @override
+  String get errorWifiSignIn =>
+      'Dieses Netzwerk will vielleicht zuerst eine Anmeldung. Öffne dafür eine Webseite und versuche es dann noch einmal.';
+
+  @override
   String get errorConflict =>
       'Jemand anderes hat das geändert. Aktualisiere und versuche es erneut.';
 
