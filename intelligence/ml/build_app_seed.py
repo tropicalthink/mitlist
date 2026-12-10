@@ -20,11 +20,12 @@ Enrichment pipeline (applied in order):
      - synthetic noise: abbreviations ending in "." ("m.", "s." pointed at
        hundreds of items), one/two-character tokens, quantity prefixes
        ("500ml milch" — extraction strips quantities before lookup);
-     - name claims: a word that is another item's own German or English name,
-       or a hand-curated alias of another item, is that item's, not an alias
-       elsewhere ("sugar" belongs to Sugar, not Sugar Apple; "wasser" to
-       Water, not Electric Kettle; curated "salat" to head lettuce, not to
-       the twelve salads that also listed it);
+     - name claims: a word that is another item's own name in any of the four
+       languages, or a hand-curated alias of another item, is that item's, not
+       an alias elsewhere ("sugar" belongs to Sugar, not Sugar Apple; "leche"
+       to Milk, not the twenty milk variants; "pollo" to Chicken, not Pollock;
+       "wasser" to Water, not Electric Kettle; curated "salat" to head
+       lettuce, not to the twelve salads that also listed it);
      - cross-language collisions: a French/Spanish alias that is a German or
        English alias of a different item ("pasta" is Spanish for paste, "brot"
        a Spanish alias of canned bamboo shoots) is dropped.
@@ -42,7 +43,7 @@ CURATED_ALIASES = HERE / "data" / "curated_aliases.jsonl"
 CURATED_MINED = HERE / "data" / "curated_aliases_mined.jsonl"
 ALIAS_BLOCKLIST = HERE / "data" / "alias_blocklist.jsonl"
 ADDED_ITEMS = HERE / "data" / "added_items.jsonl"
-ASSET_VERSION = 7
+ASSET_VERSION = 8
 
 LANGS = ("de", "en", "fr", "es")
 PRIMARY_LANGS = ("de", "en")
@@ -151,7 +152,7 @@ def prune_aliases(items: list[dict], curated_keys: dict[str, set[str]]) -> colle
     """
     claims: dict[str, set[str]] = collections.defaultdict(set)
     for it in items:
-        for lang in PRIMARY_LANGS:
+        for lang in LANGS:
             name = normalise_text(it.get(f"name_{lang}", "") or "")
             if name:
                 claims[name].add(it["id"])
