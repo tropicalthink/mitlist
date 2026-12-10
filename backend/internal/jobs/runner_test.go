@@ -25,6 +25,7 @@ func TestRunner_RegisterAll(t *testing.T) {
 		"pinwall-reminder":     {"* * * * *", true},
 		"list-reminder":        {"* * * * *", true},
 		"guest-cleanup":        {"15 3 * * *", true},
+		"dead-row-prune":       {"40 3 * * *", true},
 		"activation-report":    {"0 8 * * 1", true},
 		"product-events-prune": {"10 4 * * *", true},
 	}

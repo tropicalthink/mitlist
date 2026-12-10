@@ -103,9 +103,8 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 }
 
 func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (bool, error) {
-	// Keep the replay table bounded without another scheduler dependency. The
-	// expiry index makes the common no-op cleanup cheap.
-	_, _ = db.Exec(ctx, `DELETE FROM request_idempotency WHERE expires_at < NOW()`)
+	// An expired row is claimed afresh here; the daily dead-row-prune job
+	// deletes the rest.
 	tag, err := db.Exec(ctx, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash)
 		VALUES ($1, $2, $3)

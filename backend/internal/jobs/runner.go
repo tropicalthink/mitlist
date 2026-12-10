@@ -135,6 +135,9 @@ func (r *Runner) RegisterAll() {
 	gc.SetHub(r.hub)
 	r.register("guest-cleanup", "15 3 * * *", gc.Run, true)
 
+	// Expired auth and replay rows — daily at 03:40.
+	r.register("dead-row-prune", "40 3 * * *", NewDeadRowPrune(r.db, r.log).Run, true)
+
 	// Weekly household activation number (plans/048 stage 8) — Monday 08:00.
 	ar := NewActivationReport(r.db, r.log)
 	r.register("activation-report", "0 8 * * 1", ar.Run, true)
