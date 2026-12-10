@@ -2890,15 +2890,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsFailedLoad =>
-      'Impossible de charger les notifications.';
+      'Impossible de charger vos notifications. Vérifiez la connexion et réessayez.';
 
   @override
   String get notificationsFailedLoadMore =>
-      'Impossible de charger plus de notifications.';
+      'Impossible de charger les notifications plus anciennes. Réessayez dans un instant.';
 
   @override
   String get notificationsFailedMarkAllRead =>
-      'Impossible de tout marquer comme lu.';
+      'Impossible de les marquer comme lues. Réessayez dans un instant.';
 
   @override
   String get notificationsFailedMarkRead => 'Impossible de marquer comme lu.';
@@ -7475,7 +7475,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appAreasAll => 'Tout';
 
   @override
-  String get hubChecklistLater => 'Ensuite :';
+  String get hubChecklistLater => 'Ensuite';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -8279,4 +8279,43 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get welcomePillarLists =>
+      'Tout le monde ajoute, celui qui est au magasin achète.';
+
+  @override
+  String get welcomePillarMoney =>
+      'Partage les dépenses et vois qui doit quoi.';
+
+  @override
+  String get welcomePillarChores =>
+      'Les tâches tournent, chacun sait à qui c\'est le tour.';
+
+  @override
+  String get welcomePillarKitchen =>
+      'Planifie les repas et cuisine avec des recettes partagées.';
+
+  @override
+  String get relativeToday => 'aujourd\'hui';
+
+  @override
+  String get relativeYesterday => 'hier';
+
+  @override
+  String relativeDaysAgo(int count) {
+    return 'il y a $count jours';
+  }
+
+  @override
+  String get notifPrefSectionHow => 'Comment vous joindre';
+
+  @override
+  String get notifPrefSectionWhat => 'De quoi vous informer';
+
+  @override
+  String get authLoginHeading => 'Bon retour';
+
+  @override
+  String get authSignupHeading => 'Créez votre compte';
 }

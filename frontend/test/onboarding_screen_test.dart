@@ -295,8 +295,8 @@ void main() {
 
       expect(service.created?.name, 'Flat 4B');
       expect(find.text('Bring in your flatmates'), findsOneWidget);
-      expect(find.text('SUNNY'), findsOneWidget);
-      expect(find.text('TACO'), findsOneWidget);
+      // The code reads as one line, as it is typed.
+      expect(find.text('SUNNY-TACO'), findsOneWidget);
 
       // Inviting can wait: Home's checklist asks again.
       await tap(tester, 'Later');

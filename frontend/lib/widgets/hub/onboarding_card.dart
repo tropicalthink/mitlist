@@ -18,6 +18,7 @@ import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
+import '../app_icon.dart';
 import '../board/artifact_scraps.dart' show InviteSeats;
 import 'hub_create_actions.dart';
 
@@ -272,10 +273,11 @@ class _Checklist extends StatelessWidget {
                 child: Text(
                   l10n.hubChecklistTitle,
                   style: textTheme.titleMedium,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: MitlistSpacing.sm),
               Text(
                 l10n.hubChecklistProgress(done, steps.length),
                 style: textTheme.bodySmall
@@ -311,27 +313,37 @@ class _Checklist extends StatelessWidget {
             ),
           ],
           if (later.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: MitlistSpacing.xs,
-              children: [
-                Text(
-                  l10n.hubChecklistLater,
-                  style: textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                for (final step in later)
-                  AppButton(
-                    key: ValueKey('quick-start-later-${step.id.name}'),
-                    variant: AppButtonVariant.ghost,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.sm,
-                    text: step.title,
-                    onPressed: () => _run(step),
-                  ),
-              ],
+            const SizedBox(height: MitlistSpacing.md),
+            Text(
+              l10n.hubChecklistLater,
+              style: textTheme.labelMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
+            for (final step in later)
+              InkWell(
+                key: ValueKey('quick-start-later-${step.id.name}'),
+                onTap: () => _run(step),
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minHeight: MitlistSpacing.space11),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: textTheme.bodyMedium
+                              ?.copyWith(color: scheme.onSurface),
+                        ),
+                      ),
+                      AppIcon(
+                        name: 'chevronRight',
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ],
       ),

@@ -240,14 +240,27 @@ class _AppButtonState extends State<AppButton> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foreground = _foregroundColor(colorScheme, MitlistTones.of(context));
-    final fill = _backgroundColor(colorScheme);
+    // A disabled filled button turns neutral instead of fading its colour:
+    // a half-transparent orange reads as a muddy, maybe-pressable peach.
+    final quietDisabled = _isDisabled &&
+        !widget.isLoading &&
+        !widget.isSuccess &&
+        (widget.variant == AppButtonVariant.solid ||
+            widget.variant == AppButtonVariant.soft);
+    final foreground = quietDisabled
+        ? colorScheme.onSurfaceVariant
+        : _foregroundColor(colorScheme, MitlistTones.of(context));
+    final fill = quietDisabled
+        ? colorScheme.surfaceContainerHighest
+        : _backgroundColor(colorScheme);
     // A pressed button lays a faint wash of its label colour over its fill.
     final background = _pressed
         ? Color.alphaBlend(foreground.withValues(alpha: 0.12), fill)
         : fill;
     final padding = _padding;
-    final border = _border(colorScheme);
+    final border = quietDisabled
+        ? Border.all(color: colorScheme.outlineVariant)
+        : _border(colorScheme);
 
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     final animationDuration =
@@ -326,7 +339,7 @@ class _AppButtonState extends State<AppButton> {
       ),
     );
 
-    if (_isDisabled) {
+    if (_isDisabled && !quietDisabled) {
       button = Opacity(
         opacity: 0.5,
         child: button,

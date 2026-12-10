@@ -20,7 +20,6 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/board/board_page_sheet.dart';
-import '../../widgets/board/cork_board.dart';
 import 'premium_pages.dart';
 
 /// The premium flow for [groupId]: a paged screen on the cork board that makes
@@ -308,7 +307,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const CorkBoardBackground(),
           SafeArea(
             child: entitlementAsync.when(
               loading: () => _SinglePanel(

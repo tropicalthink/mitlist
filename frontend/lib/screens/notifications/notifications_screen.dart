@@ -430,7 +430,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final loadedUnreadCount = _items.where((n) => !n.isRead).length;
     final unreadCount =
         ref.watch(unreadNotificationCountProvider).valueOrNull ??
@@ -445,42 +444,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           tooltip: l10n.commonBack,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                l10n.notificationsAppBarTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (unreadCount > 0) ...[
-              const SizedBox(width: MitlistSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.xs + 2,
-                  vertical: 2,
-                ),
-                color: colorScheme.primary,
-                child: Text(
-                  l10n.notificationsUnreadCount(unreadCount),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            ],
-          ],
+        title: Text(
+          l10n.notificationsAppBarTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           if (unreadCount > 0)
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.neutral,
-              text: l10n.notificationsMarkAllRead,
+            IconButton(
+              key: const ValueKey('notifications-mark-all-read'),
+              tooltip: l10n.notificationsMarkAllRead,
               onPressed: _isLoading ? null : _markAllRead,
+              icon: const AppIcon(name: 'checkCircleOutline'),
             ),
         ],
       ),
@@ -503,10 +478,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ),
                   if (_error != null) ...[
                     AppAlert(type: AppAlertType.error, message: _error!),
-                    const SizedBox(height: MitlistSpacing.md),
-                    AppButton(
-                      text: l10n.commonRetry,
-                      onPressed: _load,
+                    const SizedBox(height: MitlistSpacing.sm),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppButton(
+                        variant: AppButtonVariant.outline,
+                        color: AppButtonColor.neutral,
+                        text: l10n.commonRetry,
+                        onPressed: _load,
+                      ),
                     ),
                     const SizedBox(height: MitlistSpacing.md),
                   ],

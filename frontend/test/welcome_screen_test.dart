@@ -307,12 +307,11 @@ void main() {
       await _pumpInviteWelcome(tester, service);
 
       expect(service.calls, ['SUNNY-TACO']);
-      expect(find.text('SAM INVITED YOU'), findsOneWidget);
+      expect(find.text('Sam invited you'), findsOneWidget);
       expect(find.text('to Flat 3B \u00b7 3 people'), findsOneWidget);
-      expect(find.text("YOU'RE INVITED"), findsNothing);
+      expect(find.text("You're invited"), findsNothing);
       // The code and the two doors stay.
-      expect(find.text('SUNNY'), findsOneWidget);
-      expect(find.text('TACO'), findsOneWidget);
+      expect(find.text('SUNNY-TACO'), findsOneWidget);
       expect(find.text('Create account to join'), findsOneWidget);
       expect(find.text('Sign in to join'), findsOneWidget);
     });
@@ -328,7 +327,7 @@ void main() {
         )),
       );
 
-      expect(find.text("YOU'RE INVITED"), findsOneWidget);
+      expect(find.text("You're invited"), findsOneWidget);
       expect(find.text('Join Flat 3B to share lists, chores and money.'),
           findsOneWidget);
     });
@@ -344,16 +343,16 @@ void main() {
         )),
       );
 
-      expect(find.text('THIS INVITE HAS EXPIRED'), findsOneWidget);
+      expect(find.text('This invite has expired'), findsOneWidget);
       expect(find.text('Ask whoever sent it for a new link.'), findsOneWidget);
-      expect(find.text('SAM INVITED YOU'), findsNothing);
+      expect(find.text('Sam invited you'), findsNothing);
       expect(find.text('Create account to join'), findsOneWidget);
     });
 
     testWidgets('a failed lookup keeps the generic invite', (tester) async {
       await _pumpInviteWelcome(tester, _PreviewGroupService(null));
 
-      expect(find.text("YOU'RE INVITED"), findsOneWidget);
+      expect(find.text("You're invited"), findsOneWidget);
       expect(
         find.text('Join the household to share lists, chores, and money.'),
         findsOneWidget,

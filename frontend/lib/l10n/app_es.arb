@@ -3176,15 +3176,15 @@
   "@notificationsMarkAllRead": {
     "description": "Button to mark all notifications read"
   },
-  "notificationsFailedLoad": "Error al cargar las notificaciones.",
+  "notificationsFailedLoad": "No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
   },
-  "notificationsFailedLoadMore": "Error al cargar más notificaciones.",
+  "notificationsFailedLoadMore": "No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
   },
-  "notificationsFailedMarkAllRead": "Error al marcar todo como leído.",
+  "notificationsFailedMarkAllRead": "No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.",
   "@notificationsFailedMarkAllRead": {
     "description": "Error when mark-all-read fails"
   },
@@ -6416,7 +6416,7 @@
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
-  "hubChecklistLater": "Después:",
+  "hubChecklistLater": "Después",
   "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
@@ -6766,5 +6766,16 @@
   "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
   "pinwallDeleteNote": "Eliminar nota",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
-  "pinwallNothingToLink": "{type, select, chore{Aún no hay tareas para vincular.} list{Aún no hay listas para vincular.} other{Aún no hay gastos para vincular.}}"
+  "pinwallNothingToLink": "{type, select, chore{Aún no hay tareas para vincular.} list{Aún no hay listas para vincular.} other{Aún no hay gastos para vincular.}}",
+  "welcomePillarLists": "Todos añaden, quien está en la tienda compra.",
+  "welcomePillarMoney": "Divide los gastos y mira quién debe qué.",
+  "welcomePillarChores": "Las tareas rotan y todos saben a quién le toca.",
+  "welcomePillarKitchen": "Planifica comidas y cocina con recetas compartidas.",
+  "relativeToday": "hoy",
+  "relativeYesterday": "ayer",
+  "relativeDaysAgo": "hace {count} días",
+  "notifPrefSectionHow": "Cómo avisarte",
+  "notifPrefSectionWhat": "De qué avisarte",
+  "authLoginHeading": "Hola de nuevo",
+  "authSignupHeading": "Crea tu cuenta"
 }

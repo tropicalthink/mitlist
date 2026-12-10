@@ -11,11 +11,10 @@ import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../repositories/pinwall_repository.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/pinwall_note_editor_sheet.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
+import '../app_icon.dart';
 import '../pinwall/pinwall_note_card.dart';
 
 /// Column count and card width for the hub pinwall at [availableWidth].
@@ -94,14 +93,6 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     final textTheme = Theme.of(context).textTheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
-    final boardBg =
-        dark ? MitlistColors.pinwallBoardDark : MitlistColors.pinwallBoard;
-    final boardBorder = dark
-        ? MitlistColors.pinwallBoardBorderDark
-        : MitlistColors.pinwallBoardBorder;
-    final boardShadow =
-        MitlistColors.neutral950.withValues(alpha: dark ? 0.38 : 0.16);
-
     // Home previews the newest notes; the board holds them all. Notes are
     // pinned from Quick add or the board, so Home carries no composer.
     final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
@@ -138,45 +129,12 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
             ],
           ),
         ),
-        Hero(
-          tag: 'pinwall_board_${widget.groupId}',
-          flightShuttleBuilder: (ctx, anim, dir, fromCtx, toCtx) {
-            return AnimatedBuilder(
-              animation: anim,
-              builder: (_, __) => Container(
-                decoration: BoxDecoration(
-                  color: boardBg,
-                  borderRadius: BorderRadius.circular(
-                    MitlistTheme.radiusLg * (1 - anim.value),
-                  ),
-                  border: Border.all(color: boardBorder, width: 2),
-                ),
-              ),
-            );
-          },
-          child: Container(
-            padding: const EdgeInsets.all(MitlistSpacing.sm),
-            decoration: BoxDecoration(
-              color: boardBg,
-              borderRadius: BorderRadius.circular(MitlistTheme.radiusLg),
-              border: Border.all(color: boardBorder, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: boardShadow,
-                  blurRadius: 10,
-                  offset: const Offset(4, 5),
-                ),
-              ],
-            ),
-            child: RepaintBoundary(
-              child: _PinwallPostsList(
-                groupId: widget.groupId,
-                me: widget.me,
-                boardBorder: boardBorder,
-                dark: dark,
-                textTheme: textTheme,
-              ),
-            ),
+        RepaintBoundary(
+          child: _PinwallPostsList(
+            groupId: widget.groupId,
+            me: widget.me,
+            dark: dark,
+            textTheme: textTheme,
           ),
         ),
       ],
@@ -202,14 +160,12 @@ class _PinwallPostsList extends ConsumerWidget {
   const _PinwallPostsList({
     required this.groupId,
     required this.me,
-    required this.boardBorder,
     required this.dark,
     required this.textTheme,
   });
 
   final String groupId;
   final User? me;
-  final Color boardBorder;
   final bool dark;
   final TextTheme textTheme;
 
@@ -221,18 +177,24 @@ class _PinwallPostsList extends ConsumerWidget {
     return posts.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => Container(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.xs,
+          MitlistSpacing.xs,
+          MitlistSpacing.xs,
+        ),
         decoration: BoxDecoration(
-          color: dark
-              ? MitlistColors.pinwallNoteErrorDark
-              : MitlistColors.noteYellow,
-          borderRadius: BorderRadius.circular(MitlistTheme.radiusLg),
-          border: Border.all(color: boardBorder, width: 1.5),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         child: Row(
           children: [
-            Icon(Icons.warning_amber_rounded,
-                color: Theme.of(context).colorScheme.primary),
+            AppIcon(
+              name: 'exclamationTriangle',
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(
               child: Text(
@@ -254,15 +216,16 @@ class _PinwallPostsList extends ConsumerWidget {
       ),
       data: (rows) {
         if (rows.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
+          final scheme = Theme.of(context).colorScheme;
+          return Container(
+            padding: const EdgeInsets.all(MitlistSpacing.md),
+            decoration: BoxDecoration(
+              border: Border.all(color: scheme.outlineVariant),
+            ),
             child: Text(
               l10n.pinwallHubEmptyIntro,
-              textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(
-                color: dark
-                    ? MitlistColors.pinwallNoteTextDark
-                    : MitlistColors.pinwallNoteTextLight,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
           );

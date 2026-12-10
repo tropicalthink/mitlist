@@ -62,6 +62,7 @@ import '../../utils/active_group_context.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
 import '../../services/app_version.dart';
+import '../../utils/hub_helpers.dart' show avatarInitials;
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -556,23 +557,35 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return AppCard(
       child: Row(
         children: [
-          Container(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outline,
-                width: MitlistSpacing.space1 / 2,
+          // Initials, as everywhere else a person appears (activity,
+          // members); the generic glyph only while there is no name yet.
+          ExcludeSemantics(
+            child: Container(
+              width: MitlistSpacing.space12,
+              height: MitlistSpacing.space12,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                shape: BoxShape.circle,
               ),
-            ),
-            child: Center(
-              child: AppIcon(
-                name: 'userCircle',
-                size: MitlistSpacing.space8,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(MitlistSpacing.sm),
+              child: _name.trim().isEmpty
+                  ? AppIcon(
+                      name: 'userCircle',
+                      size: MitlistSpacing.space8,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        avatarInitials(_name),
+                        style: textTheme.titleMedium?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: MitlistSpacing.md),
@@ -808,6 +821,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'sun'),
             label: l10n.accountAppearance,
             trailing: DropdownButton<ThemeMode>(
+              style: _dropdownValueStyle(context),
               value: themeMode,
               underline: const SizedBox.shrink(),
               isDense: true,
@@ -834,6 +848,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'textFields'),
             label: l10n.accountTextSize,
             trailing: DropdownButton<TextSizeOption>(
+              style: _dropdownValueStyle(context),
               value: textSize,
               underline: const SizedBox.shrink(),
               isDense: true,
@@ -882,6 +897,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'language'),
             label: l10n.accountLanguage,
             trailing: DropdownButton<Locale?>(
+              style: _dropdownValueStyle(context),
               value: locale,
               underline: const SizedBox.shrink(),
               isDense: true,
@@ -934,7 +950,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
-            icon: const AppIcon(name: 'informationCircle'),
+            icon: const AppIcon(name: 'server'),
             label: l10n.accountOpenDataRow,
             onTap: _showOpenDataSheet,
           ),
@@ -1844,8 +1860,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           width: double.infinity,
           child: AppButton(
             text: l10n.accountLogOut,
-            variant: AppButtonVariant.soft,
-            color: AppButtonColor.error,
+            variant: AppButtonVariant.outline,
+            color: AppButtonColor.neutral,
             size: AppButtonSize.lg,
             onPressed: _onLogout,
           ),
@@ -1936,6 +1952,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ),
     );
   }
+}
+
+/// A setting's current value in a row's trailing menu: body size, muted,
+/// so it reads as the answer and not as a second label.
+TextStyle? _dropdownValueStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyMedium?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
 }
 
 /// The small heading over one of You's groups of rows.

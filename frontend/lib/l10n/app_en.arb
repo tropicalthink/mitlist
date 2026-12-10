@@ -3813,15 +3813,15 @@
   "@notificationsMarkAllRead": {
     "description": "Button to mark all notifications read"
   },
-  "notificationsFailedLoad": "Failed to load notifications.",
+  "notificationsFailedLoad": "Couldn't load your notifications. Check your connection and try again.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
   },
-  "notificationsFailedLoadMore": "Failed to load more notifications.",
+  "notificationsFailedLoadMore": "Couldn't load older notifications. Try again in a moment.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
   },
-  "notificationsFailedMarkAllRead": "Failed to mark all as read.",
+  "notificationsFailedMarkAllRead": "Couldn't mark them as read. Try again in a moment.",
   "@notificationsFailedMarkAllRead": {
     "description": "Error when mark-all-read fails"
   },
@@ -9915,7 +9915,7 @@
   "@appAreasAll": {
     "description": "You screen row value when every part of the app is shown"
   },
-  "hubChecklistLater": "Later:",
+  "hubChecklistLater": "Later",
   "@hubChecklistLater": {
     "description": "Home quick start: label before the other open steps, shown as small buttons under the next step"
   },
@@ -10527,5 +10527,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "welcomePillarLists": "Everyone adds, whoever is at the shop buys.",
+  "@welcomePillarLists": {},
+  "welcomePillarMoney": "Split costs and see who owes what.",
+  "@welcomePillarMoney": {},
+  "welcomePillarChores": "Turns rotate, so everyone knows whose it is.",
+  "@welcomePillarChores": {},
+  "welcomePillarKitchen": "Plan meals and cook from shared recipes.",
+  "@welcomePillarKitchen": {},
+  "relativeToday": "today",
+  "@relativeToday": {"description": "A time label mid-sentence, as in 'Jonas · today'"},
+  "relativeYesterday": "yesterday",
+  "@relativeYesterday": {},
+  "relativeDaysAgo": "{count} days ago",
+  "@relativeDaysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "notifPrefSectionHow": "How to reach you",
+  "@notifPrefSectionHow": {"description": "Heading over the push and email switches"},
+  "notifPrefSectionWhat": "What to tell you about",
+  "@notifPrefSectionWhat": {"description": "Heading over the per-event switches"},
+  "authLoginHeading": "Welcome back",
+  "@authLoginHeading": {"description": "Heading of the sign-in page; the button below says Sign in"},
+  "authSignupHeading": "Create your account",
+  "@authSignupHeading": {"description": "Heading of the sign-up page; the button below says Create account"}
 }

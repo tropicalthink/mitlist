@@ -2887,14 +2887,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationsMarkAllRead => 'Alles als gelezen markeren';
 
   @override
-  String get notificationsFailedLoad => 'Notificaties laden mislukt.';
+  String get notificationsFailedLoad =>
+      'Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.';
 
   @override
-  String get notificationsFailedLoadMore => 'Meer notificaties laden mislukt.';
+  String get notificationsFailedLoadMore =>
+      'Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.';
 
   @override
   String get notificationsFailedMarkAllRead =>
-      'Alles als gelezen markeren mislukt.';
+      'Markeren als gelezen is niet gelukt. Probeer het zo opnieuw.';
 
   @override
   String get notificationsFailedMarkRead => 'Als gelezen markeren mislukt.';
@@ -7456,7 +7458,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appAreasAll => 'Alles';
 
   @override
-  String get hubChecklistLater => 'Later:';
+  String get hubChecklistLater => 'Later';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -8258,4 +8260,42 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get welcomePillarLists =>
+      'Iedereen voegt toe, wie in de winkel is koopt.';
+
+  @override
+  String get welcomePillarMoney => 'Deel kosten en zie wie wat schuldig is.';
+
+  @override
+  String get welcomePillarChores =>
+      'Taken rouleren, iedereen weet wie aan de beurt is.';
+
+  @override
+  String get welcomePillarKitchen =>
+      'Plan maaltijden en kook met gedeelde recepten.';
+
+  @override
+  String get relativeToday => 'vandaag';
+
+  @override
+  String get relativeYesterday => 'gisteren';
+
+  @override
+  String relativeDaysAgo(int count) {
+    return '$count dagen geleden';
+  }
+
+  @override
+  String get notifPrefSectionHow => 'Hoe we je bereiken';
+
+  @override
+  String get notifPrefSectionWhat => 'Waarover we je laten weten';
+
+  @override
+  String get authLoginHeading => 'Welkom terug';
+
+  @override
+  String get authSignupHeading => 'Maak je account aan';
 }

@@ -2875,15 +2875,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsMarkAllRead => 'Marcar todo como leído';
 
   @override
-  String get notificationsFailedLoad => 'Error al cargar las notificaciones.';
+  String get notificationsFailedLoad =>
+      'No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.';
 
   @override
   String get notificationsFailedLoadMore =>
-      'Error al cargar más notificaciones.';
+      'No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.';
 
   @override
   String get notificationsFailedMarkAllRead =>
-      'Error al marcar todo como leído.';
+      'No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.';
 
   @override
   String get notificationsFailedMarkRead => 'Error al marcar como leído.';
@@ -7439,7 +7440,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appAreasAll => 'Todo';
 
   @override
-  String get hubChecklistLater => 'Después:';
+  String get hubChecklistLater => 'Después';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -8242,4 +8243,42 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get welcomePillarLists =>
+      'Todos añaden, quien está en la tienda compra.';
+
+  @override
+  String get welcomePillarMoney => 'Divide los gastos y mira quién debe qué.';
+
+  @override
+  String get welcomePillarChores =>
+      'Las tareas rotan y todos saben a quién le toca.';
+
+  @override
+  String get welcomePillarKitchen =>
+      'Planifica comidas y cocina con recetas compartidas.';
+
+  @override
+  String get relativeToday => 'hoy';
+
+  @override
+  String get relativeYesterday => 'ayer';
+
+  @override
+  String relativeDaysAgo(int count) {
+    return 'hace $count días';
+  }
+
+  @override
+  String get notifPrefSectionHow => 'Cómo avisarte';
+
+  @override
+  String get notifPrefSectionWhat => 'De qué avisarte';
+
+  @override
+  String get authLoginHeading => 'Hola de nuevo';
+
+  @override
+  String get authSignupHeading => 'Crea tu cuenta';
 }

@@ -12,7 +12,6 @@ import '../../services/product_events.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/board/board_page_sheet.dart';
-import '../../widgets/board/cork_board.dart';
 import 'tour_account_choice.dart';
 import 'tour_pages.dart';
 
@@ -103,7 +102,6 @@ class _TourScreenState extends ConsumerState<TourScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const CorkBoardBackground(),
           SafeArea(
             child: Column(
               children: [

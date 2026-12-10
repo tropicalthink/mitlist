@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -21,7 +20,6 @@ import '../../screens/scanner/invite_qr_scan_screen.dart';
 import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../services/product_events.dart';
 import '../../utils/haptics.dart';
@@ -564,69 +562,54 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         fit: StackFit.expand,
         children: [
           SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final noteWidth = math.min(400.0, constraints.maxWidth * 0.86);
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints:
-                        BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(MitlistSpacing.md),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _Enter(
-                              t: _headerT,
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 440),
-                                  child: _header(l10n),
-                                ),
-                              ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                MitlistSpacing.xl,
+                MitlistSpacing.md,
+                MitlistSpacing.lg,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Enter(t: _headerT, child: _header(l10n)),
+                      const SizedBox(height: MitlistSpacing.lg),
+                      AnimatedSwitcher(
+                        duration: _reduceMotion
+                            ? Duration.zero
+                            : MitlistAnimations.medium,
+                        switchInCurve: MitlistAnimations.easeEnter,
+                        switchOutCurve: MitlistAnimations.easeExit,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, -0.05),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
                             ),
-                            const SizedBox(height: MitlistSpacing.space8),
-                            AnimatedSwitcher(
-                              duration: _reduceMotion
-                                  ? Duration.zero
-                                  : MitlistAnimations.medium,
-                              switchInCurve: MitlistAnimations.easeEnter,
-                              switchOutCurve: MitlistAnimations.easeExit,
-                              transitionBuilder: (child, animation) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: SlideTransition(
-                                    position: Tween<Offset>(
-                                      begin: const Offset(0, -0.05),
-                                      end: Offset.zero,
-                                    ).animate(animation),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: KeyedSubtree(
-                                key: ValueKey(_stage),
-                                child: switch (_stage) {
-                                  _Stage.choose =>
-                                    _chooseStage(l10n, noteWidth),
-                                  _Stage.name => _nameStage(l10n, noteWidth),
-                                  _Stage.invite =>
-                                    _inviteStage(l10n, noteWidth),
-                                  _Stage.intent =>
-                                    _intentStage(l10n, noteWidth),
-                                },
-                              ),
-                            ),
-                          ],
+                          );
+                        },
+                        child: KeyedSubtree(
+                          key: ValueKey(_stage),
+                          child: switch (_stage) {
+                            _Stage.choose => _chooseStage(l10n),
+                            _Stage.name => _nameStage(l10n),
+                            _Stage.invite => _inviteStage(l10n),
+                            _Stage.intent => _intentStage(l10n),
+                          },
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                );
-              },
+                ),
+              ),
             ),
           ),
         ],
@@ -657,22 +640,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     };
 
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
-      child: AnimatedSwitcher(
-        duration: _reduceMotion ? Duration.zero : MitlistAnimations.medium,
+    return AnimatedSwitcher(
+      duration: _reduceMotion ? Duration.zero : MitlistAnimations.medium,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topLeft,
+        children: [...previous, if (current != null) current],
+      ),
+      child: SizedBox(
+        key: ValueKey(_stage),
+        width: double.infinity,
         child: Column(
-          key: ValueKey(_stage),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    height: 1.05,
-                  ),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                      height: 1.05,
+                    ),
+              ),
             ),
             const SizedBox(height: MitlistSpacing.space2),
             Text(
@@ -690,74 +680,62 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   // ── Beat 1: choose ─────────────────────────────────────────────────────────
 
-  Widget _chooseStage(AppLocalizations l10n, double noteWidth) {
+  Widget _chooseStage(AppLocalizations l10n) {
     // Join first (an invite code is the one thing that cannot be typed
     // later), create second: the Life360 / Notion shape.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: math.max(noteWidth, 320.0),
-            child: _Enter(
-              t: _createT,
-              child: _JoinSlip(
-                title: l10n.authOnboardingHaveCode,
-                body: l10n.authOnboardingJoinDesc,
-                field: AppInput(
-                  hint: l10n.authOnboardingCodeHint,
-                  controller: _codeController,
-                  textInputAction: TextInputAction.go,
-                  enabled: !_isJoining,
-                  onChanged: _onCodeChanged,
-                  onSubmitted: (_) => _joinHousehold(),
+        _Enter(
+          t: _createT,
+          child: _JoinSlip(
+            title: l10n.authOnboardingHaveCode,
+            body: l10n.authOnboardingJoinDesc,
+            field: AppInput(
+              hint: l10n.authOnboardingCodeHint,
+              controller: _codeController,
+              textInputAction: TextInputAction.go,
+              enabled: !_isJoining,
+              onChanged: _onCodeChanged,
+              onSubmitted: (_) => _joinHousehold(),
+            ),
+            error: _joinError,
+            actions: [
+              if (_canScan)
+                AppButton(
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.sm,
+                  text: l10n.joinScanButton,
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                  onPressed: _isJoining ? null : _scanCode,
                 ),
-                error: _joinError,
-                actions: [
-                  if (_canScan)
-                    AppButton(
-                      variant: AppButtonVariant.ghost,
-                      color: AppButtonColor.neutral,
-                      size: AppButtonSize.sm,
-                      text: l10n.joinScanButton,
-                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                      onPressed: _isJoining ? null : _scanCode,
-                    ),
-                  AppButton(
-                    variant: AppButtonVariant.ghost,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.sm,
-                    text: l10n.joinPasteButton,
-                    icon: const Icon(Icons.content_paste_rounded, size: 16),
-                    onPressed: _isJoining ? null : _pasteCode,
-                  ),
-                ],
-                join: AppButton(
-                  variant: AppButtonVariant.solid,
-                  color: AppButtonColor.primary,
-                  text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
-                  isLoading: _isJoining,
-                  onPressed: _canJoin ? _joinHousehold : null,
-                ),
+              AppButton(
+                variant: AppButtonVariant.ghost,
+                color: AppButtonColor.neutral,
+                size: AppButtonSize.sm,
+                text: l10n.joinPasteButton,
+                icon: const Icon(Icons.content_paste_rounded, size: 16),
+                onPressed: _isJoining ? null : _pasteCode,
               ),
+            ],
+            join: AppButton(
+              variant: AppButtonVariant.solid,
+              color: AppButtonColor.primary,
+              text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
+              isLoading: _isJoining,
+              onPressed: _canJoin ? _joinHousehold : null,
             ),
           ),
         ),
         const SizedBox(height: MitlistSpacing.lg),
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: math.max(noteWidth, 320.0),
-            child: _Enter(
-              t: _joinT,
-              child: _ChoiceNote(
-                title: l10n.authOnboardingCreateHousehold,
-                body: l10n.authOnboardingCreateDesc,
-                onTap: _isJoining ? null : _onCreateHousehold,
-              ),
-            ),
+        _Enter(
+          t: _joinT,
+          child: _ChoiceNote(
+            title: l10n.authOnboardingCreateHousehold,
+            body: l10n.authOnboardingCreateDesc,
+            onTap: _isJoining ? null : _onCreateHousehold,
           ),
         ),
       ],
@@ -766,84 +744,76 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   // ── Beat 2: name ───────────────────────────────────────────────────────────
 
-  Widget _nameStage(AppLocalizations l10n, double noteWidth) {
+  Widget _nameStage(AppLocalizations l10n) {
     final ink = Theme.of(context).colorScheme.onSurface;
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: math.max(noteWidth, 320.0),
-            child: _Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppInput(
+              label: l10n.sheetCreateHouseholdName,
+              hint: l10n.sheetCreateHouseholdNameHint,
+              controller: _nameController,
+              textInputAction: TextInputAction.done,
+              maxLength: 80,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _pinHousehold(),
+            ),
+            const SizedBox(height: MitlistSpacing.space3),
+            if (_showCurrencyPicker)
+              AppCurrencyDropdown(
+                value: _currency ?? 'USD',
+                onChanged: _isCreating
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _currency = v);
+                      },
+              )
+            else
+              Row(
                 children: [
-                  AppInput(
-                    label: l10n.sheetCreateHouseholdName,
-                    hint: l10n.sheetCreateHouseholdNameHint,
-                    controller: _nameController,
-                    textInputAction: TextInputAction.done,
-                    maxLength: 80,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _pinHousehold(),
+                  Expanded(
+                    child: Text(
+                      l10n.authOnboardingCurrency(_currency ?? 'USD'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: ink),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const SizedBox(height: MitlistSpacing.space3),
-                  if (_showCurrencyPicker)
-                    AppCurrencyDropdown(
-                      value: _currency ?? 'USD',
-                      onChanged: _isCreating
-                          ? null
-                          : (v) {
-                              if (v != null) setState(() => _currency = v);
-                            },
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l10n.authOnboardingCurrency(_currency ?? 'USD'),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(color: ink),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        AppButton(
-                          variant: AppButtonVariant.ghost,
-                          color: AppButtonColor.neutral,
-                          size: AppButtonSize.sm,
-                          text: l10n.authOnboardingCurrencyChange,
-                          onPressed: _isCreating
-                              ? null
-                              : () =>
-                                  setState(() => _showCurrencyPicker = true),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: MitlistSpacing.space4),
-                  if (_createError != null) ...[
-                    AppAlert(
-                      type: AppAlertType.error,
-                      message: _createError!,
-                    ),
-                    const SizedBox(height: MitlistSpacing.space3),
-                  ],
                   AppButton(
-                    variant: AppButtonVariant.solid,
-                    color: AppButtonColor.primary,
-                    size: AppButtonSize.lg,
-                    text: l10n.authOnboardingPinIt,
-                    isLoading: _isCreating,
-                    onPressed: _canPin ? _pinHousehold : null,
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.sm,
+                    text: l10n.authOnboardingCurrencyChange,
+                    onPressed: _isCreating
+                        ? null
+                        : () => setState(() => _showCurrencyPicker = true),
                   ),
                 ],
               ),
+            const SizedBox(height: MitlistSpacing.space4),
+            if (_createError != null) ...[
+              AppAlert(
+                type: AppAlertType.error,
+                message: _createError!,
+              ),
+              const SizedBox(height: MitlistSpacing.space3),
+            ],
+            AppButton(
+              variant: AppButtonVariant.solid,
+              color: AppButtonColor.primary,
+              size: AppButtonSize.lg,
+              text: l10n.authOnboardingPinIt,
+              isLoading: _isCreating,
+              onPressed: _canPin ? _pinHousehold : null,
             ),
-          ),
+          ],
         ),
         const SizedBox(height: MitlistSpacing.space4),
         AppButton(
@@ -858,156 +828,135 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   // ── Beat 3: invite ─────────────────────────────────────────────────────────
 
-  Widget _inviteStage(AppLocalizations l10n, double noteWidth) {
+  Widget _inviteStage(AppLocalizations l10n) {
     final code = _invite?.code ?? '';
-    final parts =
-        code.trim().isEmpty ? const <String>[] : code.trim().split('-');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: math.max(noteWidth, 320.0),
-            child: _Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_createdGroup != null) ...[
-                    Text(
-                      _createdGroup!.name,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontWeight: FontWeight.w800,
-                            height: 1.1,
-                          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_createdGroup != null) ...[
+              Text(
+                _createdGroup!.name,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
                     ),
-                    const SizedBox(height: MitlistSpacing.space4),
-                  ],
-                  if (_inviteError != null) ...[
-                    AppAlert(
-                      type: AppAlertType.error,
-                      message: _inviteError!,
-                    ),
-                    const SizedBox(height: MitlistSpacing.space3),
-                    AppButton(
-                      variant: AppButtonVariant.outline,
-                      color: AppButtonColor.neutral,
-                      text: l10n.commonRetry,
-                      onPressed: _generateInvite,
-                    ),
-                  ] else ...[
-                    Center(
-                      child: _inviteLoading && _invite == null
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(
-                                vertical: MitlistSpacing.xl,
-                              ),
-                              child: CircularProgressIndicator(),
-                            )
-                          : Semantics(
-                              label: l10n.inviteCodeLabel(code.trim()),
-                              child: Wrap(
-                                spacing: MitlistSpacing.space2,
-                                runSpacing: MitlistSpacing.space2,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  for (final part in parts)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: MitlistSpacing.space3,
-                                        vertical: MitlistSpacing.space2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .surfaceContainerHighest,
-                                        border: Border.all(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        part.toUpperCase(),
-                                        style: MitlistTypography.figure(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                    ),
-                    if (code.isNotEmpty) ...[
-                      const SizedBox(height: MitlistSpacing.space4),
-                      Center(
-                        child: Semantics(
-                          label: l10n.inviteQrSemantic,
-                          child: Container(
-                            color: MitlistColors.neutral50,
-                            padding: const EdgeInsets.all(MitlistSpacing.sm),
-                            child: QrImageView(
-                              data: buildWebInviteLink(code),
-                              version: QrVersions.auto,
-                              size: 132,
-                              backgroundColor: Colors.transparent,
-                              eyeStyle: const QrEyeStyle(
-                                color: MitlistColors.textPrimary,
-                              ),
-                              dataModuleStyle: const QrDataModuleStyle(
-                                color: MitlistColors.textPrimary,
-                              ),
-                              errorCorrectionLevel: QrErrorCorrectLevel.M,
-                              errorStateBuilder: (context, _) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space2),
-                      Center(
-                        child: AppButton(
-                          key: ValueKey(_copied),
-                          size: AppButtonSize.sm,
-                          text: _copied
-                              ? l10n.sheetInviteCopied
-                              : l10n.sheetInviteCopy,
-                          icon: _copied
-                              ? const AppIcon(name: 'checkCircle', size: 16)
-                              : const AppIcon(name: 'copy', size: 16),
-                          onPressed: _copyCode,
-                          variant: AppButtonVariant.ghost,
-                          color: _copied
-                              ? AppButtonColor.success
-                              : AppButtonColor.neutral,
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space4),
-                      AppButton(
-                        variant: AppButtonVariant.solid,
-                        color: AppButtonColor.primary,
-                        size: AppButtonSize.lg,
-                        text: l10n.sheetInviteShare,
-                        icon: const AppIcon(name: 'share', size: 18),
-                        onPressed: () {
-                          _markInvited();
-                          unawaited(SharePlus.instance.share(
-                            ShareParams(
-                              text: inviteShareText(code, l10n),
-                            ),
-                          ));
-                        },
-                      ),
-                    ],
-                  ],
-                ],
               ),
-            ),
-          ),
+              const SizedBox(height: MitlistSpacing.space4),
+            ],
+            if (_inviteError != null) ...[
+              AppAlert(
+                type: AppAlertType.error,
+                message: _inviteError!,
+              ),
+              const SizedBox(height: MitlistSpacing.space3),
+              AppButton(
+                variant: AppButtonVariant.outline,
+                color: AppButtonColor.neutral,
+                text: l10n.commonRetry,
+                onPressed: _generateInvite,
+              ),
+            ] else ...[
+              Center(
+                child: _inviteLoading && _invite == null
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: MitlistSpacing.xl,
+                        ),
+                        child: CircularProgressIndicator(),
+                      )
+                    : Semantics(
+                        label: l10n.inviteCodeLabel(code.trim()),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.md,
+                            vertical: MitlistSpacing.sm,
+                          ),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          child: Text(
+                            code.trim().toUpperCase(),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
+                                  letterSpacing: 1.2,
+                                ),
+                          ),
+                        ),
+                      ),
+              ),
+              if (code.isNotEmpty) ...[
+                const SizedBox(height: MitlistSpacing.space4),
+                Center(
+                  child: Semantics(
+                    label: l10n.inviteQrSemantic,
+                    child: Container(
+                      color: MitlistColors.neutral50,
+                      padding: const EdgeInsets.all(MitlistSpacing.sm),
+                      child: QrImageView(
+                        data: buildWebInviteLink(code),
+                        version: QrVersions.auto,
+                        size: 132,
+                        backgroundColor: Colors.transparent,
+                        eyeStyle: const QrEyeStyle(
+                          color: MitlistColors.textPrimary,
+                        ),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          color: MitlistColors.textPrimary,
+                        ),
+                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        errorStateBuilder: (context, _) =>
+                            const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: MitlistSpacing.space2),
+                Center(
+                  child: AppButton(
+                    key: ValueKey(_copied),
+                    size: AppButtonSize.sm,
+                    text:
+                        _copied ? l10n.sheetInviteCopied : l10n.sheetInviteCopy,
+                    icon: _copied
+                        ? const AppIcon(name: 'checkCircle', size: 16)
+                        : const AppIcon(name: 'copy', size: 16),
+                    onPressed: _copyCode,
+                    variant: AppButtonVariant.ghost,
+                    color: _copied
+                        ? AppButtonColor.success
+                        : AppButtonColor.neutral,
+                  ),
+                ),
+                const SizedBox(height: MitlistSpacing.space4),
+                AppButton(
+                  variant: AppButtonVariant.solid,
+                  color: AppButtonColor.primary,
+                  size: AppButtonSize.lg,
+                  text: l10n.sheetInviteShare,
+                  icon: const AppIcon(name: 'share', size: 18),
+                  onPressed: () {
+                    _markInvited();
+                    unawaited(SharePlus.instance.share(
+                      ShareParams(
+                        text: inviteShareText(code, l10n),
+                      ),
+                    ));
+                  },
+                ),
+              ],
+            ],
+          ],
         ),
         const SizedBox(height: MitlistSpacing.space6),
         // One thing to do here, and it isn't leaving: sharing the invite is
@@ -1029,7 +978,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   // ── Final beat: what you'll use ───────────────────────────────────────────
 
-  Widget _intentStage(AppLocalizations l10n, double noteWidth) {
+  Widget _intentStage(AppLocalizations l10n) {
     final options = [
       (AppArea.lists, l10n.authOnboardingIntentLists),
       (AppArea.chores, l10n.authOnboardingIntentChores),
@@ -1038,44 +987,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: math.max(noteWidth, 320.0),
-            child: _Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, (area, label)) in options.indexed)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: i == 0 ? 0 : MitlistSpacing.space3,
-                      ),
-                      child: Semantics(
-                        toggled: _pickedAreas.contains(area),
-                        child: AppButton(
-                          key: ValueKey('onboarding-area-${area.name}'),
-                          // Picked reads as the brand outline with a
-                          // check; a filled neutral washed the label out
-                          // on the note.
-                          variant: AppButtonVariant.outline,
-                          color: _pickedAreas.contains(area)
-                              ? AppButtonColor.primary
-                              : AppButtonColor.neutral,
-                          size: AppButtonSize.lg,
-                          icon: _pickedAreas.contains(area)
-                              ? const AppIcon(name: 'check')
-                              : null,
-                          text: label,
-                          onPressed: () => _toggleArea(area),
-                        ),
-                      ),
-                    ),
-                ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (area, label)) in options.indexed)
+              Padding(
+                padding: EdgeInsets.only(
+                  top: i == 0 ? 0 : MitlistSpacing.space3,
+                ),
+                child: _AreaOption(
+                  key: ValueKey('onboarding-area-${area.name}'),
+                  label: label,
+                  picked: _pickedAreas.contains(area),
+                  onTap: () => _toggleArea(area),
+                ),
               ),
-            ),
-          ),
+          ],
         ),
         const SizedBox(height: MitlistSpacing.space4),
         AppButton(
@@ -1124,16 +1053,6 @@ class _Enter extends StatelessWidget {
       },
     );
   }
-}
-
-/// A beat's content on the plain page: no paper, no frame.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => child;
 }
 
 /// "Create a household": one quiet, full-width choice under the code field.
@@ -1249,6 +1168,87 @@ class _JoinSlip extends StatelessWidget {
         const SizedBox(height: MitlistSpacing.space2),
         join,
       ],
+    );
+  }
+}
+
+/// One area on the "what will you use" beat: a full-width row with a box
+/// that ticks, so picking reads as choosing, not as pressing a button.
+class _AreaOption extends StatelessWidget {
+  const _AreaOption({
+    super.key,
+    required this.label,
+    required this.picked,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool picked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return Semantics(
+      checked: picked,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: picked ? scheme.primaryContainer : scheme.surface,
+        child: InkWell(
+          onTap: () {
+            unawaited(Haptics.light());
+            onTap();
+          },
+          child: AnimatedContainer(
+            duration: reduce ? Duration.zero : MitlistAnimations.micro,
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space14),
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: picked ? scheme.primary : scheme.outline,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: picked ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                AnimatedContainer(
+                  duration: reduce ? Duration.zero : MitlistAnimations.micro,
+                  width: MitlistSpacing.space6,
+                  height: MitlistSpacing.space6,
+                  decoration: BoxDecoration(
+                    color: picked ? scheme.primary : Colors.transparent,
+                    border: Border.all(
+                      color: picked ? scheme.primary : scheme.outline,
+                      width: 2,
+                    ),
+                  ),
+                  child: picked
+                      ? AppIcon(
+                          name: 'check', size: 16, color: scheme.onPrimary)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

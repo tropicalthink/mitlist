@@ -479,9 +479,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       if (mounted) setState(() => _busy.remove(id));
     }
   }
-}
 
-extension on _NeedsYouSectionState {
   /// Confirms a payment a housemate recorded to the caller. Online only, like
   /// the Money tab: it asserts the money arrived, so it must not queue.
   Future<void> _confirmPayment(Settlement s, String name, String amount) async {
@@ -501,8 +499,9 @@ extension on _NeedsYouSectionState {
       unawaited(Haptics.success());
       AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         AppToast.error(context, l10n.expenseSettlementResponseFailed);
+      }
     } finally {
       if (mounted) setState(() => _busy.remove(id));
     }

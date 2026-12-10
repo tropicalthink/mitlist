@@ -2900,15 +2900,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsFailedLoad =>
-      'Benachrichtigungen konnten nicht geladen werden.';
+      'Benachrichtigungen konnten nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.';
 
   @override
   String get notificationsFailedLoadMore =>
-      'Weitere Benachrichtigungen konnten nicht geladen werden.';
+      'Ältere Benachrichtigungen konnten nicht geladen werden. Versuche es gleich noch einmal.';
 
   @override
   String get notificationsFailedMarkAllRead =>
-      'Alle-als-gelesen-Markierung fehlgeschlagen.';
+      'Konnte nicht als gelesen markiert werden. Versuche es gleich noch einmal.';
 
   @override
   String get notificationsFailedMarkRead =>
@@ -4495,10 +4495,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Durch die Kontoerstellung stimmst du unseren ';
 
   @override
-  String get authSignupAnd => ' und ';
+  String get authSignupAnd => ' und der ';
 
   @override
-  String get authSignupPeriod => '.';
+  String get authSignupPeriod => ' zu.';
 
   @override
   String get authSignupPrivacyPolicy => 'Datenschutzerklärung';
@@ -7490,7 +7490,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appAreasAll => 'Alles';
 
   @override
-  String get hubChecklistLater => 'Später:';
+  String get hubChecklistLater => 'Später';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -8293,4 +8293,43 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get welcomePillarLists =>
+      'Alle schreiben drauf, wer im Laden ist, kauft ein.';
+
+  @override
+  String get welcomePillarMoney =>
+      'Kosten teilen und sehen, wer wem was schuldet.';
+
+  @override
+  String get welcomePillarChores =>
+      'Aufgaben wechseln reihum, alle wissen, wer dran ist.';
+
+  @override
+  String get welcomePillarKitchen =>
+      'Essen planen und aus gemeinsamen Rezepten kochen.';
+
+  @override
+  String get relativeToday => 'heute';
+
+  @override
+  String get relativeYesterday => 'gestern';
+
+  @override
+  String relativeDaysAgo(int count) {
+    return 'vor $count Tagen';
+  }
+
+  @override
+  String get notifPrefSectionHow => 'Wie wir dich erreichen';
+
+  @override
+  String get notifPrefSectionWhat => 'Worüber wir dich informieren';
+
+  @override
+  String get authLoginHeading => 'Willkommen zurück';
+
+  @override
+  String get authSignupHeading => 'Dein Konto anlegen';
 }

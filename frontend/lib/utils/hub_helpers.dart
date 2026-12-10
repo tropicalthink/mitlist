@@ -4,7 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
 
 String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
-  final when = relativeDay(a.createdAt);
+  final when = relativeDay(a.createdAt, l10n);
 
   String? name = a.title;
   if (name == null && a.metadata is Map) {
@@ -51,15 +51,17 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
   }
 }
 
-String relativeDay(DateTime t) {
+/// "today", "yesterday", "3 days ago", then the date, in the app's language.
+String relativeDay(DateTime t, AppLocalizations l10n) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final d = DateTime(t.year, t.month, t.day);
+  final local = t.toLocal();
+  final d = DateTime(local.year, local.month, local.day);
   final diff = today.difference(d).inDays;
-  if (diff == 0) return 'today';
-  if (diff == 1) return 'yesterday';
-  if (diff < 7) return '$diff days ago';
-  return DateFormat.MMMd().format(t);
+  if (diff <= 0) return l10n.relativeToday;
+  if (diff == 1) return l10n.relativeYesterday;
+  if (diff < 7) return l10n.relativeDaysAgo(diff);
+  return DateFormat.MMMd(l10n.localeName).format(local);
 }
 
 String formatUserLabel(String id, String? currentUserId, AppLocalizations l10n,

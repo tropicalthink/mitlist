@@ -29,7 +29,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
 
   final ScrollController _scrollController = ScrollController();
   final List<Group> _groups = <Group>[];
-  bool _isExtended = true;
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -50,13 +49,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
   }
 
   void _onScroll() {
-    final atTop = _scrollController.offset <= 0;
-    if (atTop && !_isExtended) {
-      setState(() => _isExtended = true);
-    } else if (!atTop && _isExtended) {
-      setState(() => _isExtended = false);
-    }
-
     if (_scrollController.hasClients &&
         !_isLoadingMore &&
         _hasMore &&
@@ -163,40 +155,12 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.myHouseholdsTitle,
-        actions: [
-          IconButton(
-            tooltip: l10n.commonSettings,
-            onPressed: () => context.goNamed('you'),
-            icon: AppIcon(name: 'cog6Tooth'),
-          ),
-        ],
+        showStandardActions: false,
       ),
       body: RefreshIndicator(
         color: Theme.of(context).colorScheme.primary,
         onRefresh: _handleRefresh,
         child: _buildBody(),
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          AppButton(
-            size: AppButtonSize.sm,
-            variant: AppButtonVariant.soft,
-            color: AppButtonColor.neutral,
-            onPressed: _openJoinSheet,
-            icon: const AppIcon(name: 'qrCode'),
-            text: l10n.groupsJoinWithCode,
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            size: _isExtended ? AppButtonSize.lg : AppButtonSize.md,
-            onPressed: _openCreateSheet,
-            icon: const AppIcon(name: 'plus'),
-            text: _isExtended ? l10n.commonCreate : null,
-            tooltip: l10n.groupsCreateHousehold,
-          ),
-        ],
       ),
     );
   }
@@ -295,6 +259,12 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
                       text: l10n.groupsCreateHousehold,
                       onPressed: _openCreateSheet,
                     ),
+                    AppButton(
+                      text: l10n.groupsJoinWithCode,
+                      variant: AppButtonVariant.outline,
+                      color: AppButtonColor.neutral,
+                      onPressed: _openJoinSheet,
+                    ),
                   ],
                 ),
               ),
@@ -313,20 +283,20 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
         return aIsPersonal ? -1 : 1;
       });
 
+    final footer = _isLoadingMore || _errorMessage != null ? 1 : 0;
     return ListView.separated(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      // Two stacked floating buttons (join with a code, create).
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.md,
-        MitlistSpacing.md,
-        MitlistSpacing.fabClearance + MitlistSpacing.xl,
-      ),
-      itemCount:
-          sorted.length + (_isLoadingMore || _errorMessage != null ? 1 : 0),
+      padding: const EdgeInsets.all(MitlistSpacing.md),
+      itemCount: sorted.length + footer + 1,
       separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.md),
       itemBuilder: (context, index) {
+        if (index == sorted.length + footer) {
+          return _HouseholdActions(
+            onCreate: _openCreateSheet,
+            onJoin: _openJoinSheet,
+          );
+        }
         if (index >= sorted.length) {
           if (_errorMessage != null) {
             return AppAlert(
@@ -427,6 +397,60 @@ class _GroupCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: group.name,
       child: content,
+    );
+  }
+}
+
+/// Create or join, as plain rows under the list: the page's two other jobs,
+/// where the eye already is.
+class _HouseholdActions extends StatelessWidget {
+  const _HouseholdActions({required this.onCreate, required this.onJoin});
+
+  final VoidCallback onCreate;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget row(String icon, String label, VoidCallback onTap) => Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: MitlistSpacing.space12),
+              child: Row(
+                children: [
+                  const SizedBox(width: MitlistSpacing.md),
+                  AppIcon(name: icon, size: 22, color: scheme.primary),
+                  const SizedBox(width: MitlistSpacing.md),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row('plus', l10n.groupsCreateHousehold, onCreate),
+        Divider(height: 1, color: scheme.outlineVariant),
+        row('keyOutline', l10n.groupsJoinWithCode, onJoin),
+      ],
     );
   }
 }

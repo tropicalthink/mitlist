@@ -235,84 +235,17 @@ class _NotificationPreferencesScreenState
             if (_groupNames.length > 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: Text(
-                  groupName,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    groupName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ),
-            _ToggleRow(
-              icon: 'bell',
-              label: l10n.notifPrefChoreDueReminders,
-              subtitle: l10n.notifPrefChoreDueRemindersDesc,
-              value: pref.choreDue,
-              saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due', v),
-            ),
-            _ToggleRow(
-              icon: 'calendarDays',
-              label: l10n.notifPrefChoreDueDayOf,
-              subtitle: l10n.notifPrefChoreDueDayOfDesc,
-              value: pref.choreDueDayOf,
-              saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
-            ),
-            _ToggleRow(
-              icon: 'clipboardDocumentList',
-              label: l10n.notifPrefListItemAdded,
-              subtitle: l10n.notifPrefListItemAddedDesc,
-              value: pref.listItemAdded,
-              saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'list_item_added', v),
-            ),
-            _ToggleRow(
-              icon: 'banknotes',
-              label: l10n.notifPrefExpenseCreated,
-              subtitle: l10n.notifPrefExpenseCreatedDesc,
-              value: pref.expenseCreated,
-              saving: _savingKeys['${pref.groupId}:expense_created'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'expense_created', v),
-            ),
-            _ToggleRow(
-              icon: 'calendarDays',
-              label: l10n.notifPrefMealPlanChanged,
-              subtitle: l10n.notifPrefMealPlanChangedDesc,
-              value: pref.mealPlanChanged,
-              saving: _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
-            ),
-            _ToggleRow(
-              icon: 'chartBar',
-              label: l10n.notifPrefWeeklyDigest,
-              subtitle: l10n.notifPrefWeeklyDigestDesc,
-              value: pref.weeklyDigest,
-              saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'weekly_digest', v),
-            ),
-            _ToggleRow(
-              icon: 'bell',
-              label: l10n.notifPrefPinwallReminders,
-              subtitle: l10n.notifPrefPinwallRemindersDesc,
-              value: pref.pinwallReminder,
-              saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
-            ),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            _PrefGroupLabel(l10n.notifPrefSectionHow),
             _ToggleRow(
               icon: 'devicePhoneMobile',
               label: l10n.notifPrefPushNotifications,
@@ -332,6 +265,80 @@ class _NotificationPreferencesScreenState
               onChanged: cardSaving
                   ? null
                   : (v) => _toggle(pref.groupId, 'email_enabled', v),
+            ),
+            const SizedBox(height: MitlistSpacing.sm),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            const SizedBox(height: MitlistSpacing.sm),
+            _PrefGroupLabel(l10n.notifPrefSectionWhat),
+            _ToggleRow(
+              icon: 'clipboardDocumentList',
+              label: l10n.notifPrefChoreDueReminders,
+              subtitle: l10n.notifPrefChoreDueRemindersDesc,
+              value: pref.choreDue,
+              saving: _savingKeys['${pref.groupId}:chore_due'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'chore_due', v),
+            ),
+            _ToggleRow(
+              icon: 'clockOutline',
+              label: l10n.notifPrefChoreDueDayOf,
+              subtitle: l10n.notifPrefChoreDueDayOfDesc,
+              value: pref.choreDueDayOf,
+              saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
+            ),
+            _ToggleRow(
+              icon: 'listBullet',
+              label: l10n.notifPrefListItemAdded,
+              subtitle: l10n.notifPrefListItemAddedDesc,
+              value: pref.listItemAdded,
+              saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'list_item_added', v),
+            ),
+            _ToggleRow(
+              icon: 'banknotes',
+              label: l10n.notifPrefExpenseCreated,
+              subtitle: l10n.notifPrefExpenseCreatedDesc,
+              value: pref.expenseCreated,
+              saving: _savingKeys['${pref.groupId}:expense_created'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'expense_created', v),
+            ),
+            _ToggleRow(
+              icon: 'restaurant',
+              label: l10n.notifPrefMealPlanChanged,
+              subtitle: l10n.notifPrefMealPlanChangedDesc,
+              value: pref.mealPlanChanged,
+              saving: _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
+            ),
+            _ToggleRow(
+              icon: 'chartBar',
+              label: l10n.notifPrefWeeklyDigest,
+              subtitle: l10n.notifPrefWeeklyDigestDesc,
+              value: pref.weeklyDigest,
+              saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'weekly_digest', v),
+            ),
+            _ToggleRow(
+              icon: 'pushPinOutline',
+              label: l10n.notifPrefPinwallReminders,
+              subtitle: l10n.notifPrefPinwallRemindersDesc,
+              value: pref.pinwallReminder,
+              saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
+              onChanged: cardSaving
+                  ? null
+                  : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
             ),
           ],
         ),
@@ -445,54 +452,91 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-      child: Row(
-        children: [
-          AppIcon(
-            name: icon,
-            size: MitlistSpacing.space5,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    final toggle = onChanged;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: saving || toggle == null ? null : () => toggle(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                AppIcon(
+                  name: icon,
+                  size: MitlistSpacing.space5,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(width: MitlistSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: MitlistSpacing.sm),
+                if (saving)
+                  Padding(
+                    padding: const EdgeInsets.all(MitlistSpacing.sm),
+                    child: SizedBox(
+                      width: MitlistSpacing.space4,
+                      height: MitlistSpacing.space4,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation(theme.colorScheme.primary),
+                      ),
+                    ),
+                  )
+                else
+                  Switch.adaptive(
+                    value: value,
+                    onChanged: onChanged,
+                  ),
               ],
             ),
           ),
-          if (saving)
-            Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.sm),
-              child: SizedBox(
-                width: MitlistSpacing.space4,
-                height: MitlistSpacing.space4,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(
-                      Theme.of(context).colorScheme.primary),
-                ),
-              ),
-            )
-          else
-            Switch(
-              value: value,
-              onChanged: onChanged,
-            ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The small heading over a group of switches: how to reach you, or what
+/// about.
+class _PrefGroupLabel extends StatelessWidget {
+  const _PrefGroupLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

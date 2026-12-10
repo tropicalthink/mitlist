@@ -51,20 +51,14 @@ class ActivityWall extends StatelessWidget {
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           )
         else
-          Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              border: Border.all(color: colorScheme.outline, width: 2),
-            ),
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            child: Column(
-              children: [
-                for (var i = 0; i < activities.take(5).length; i++) ...[
-                  if (i > 0) const SizedBox(height: MitlistSpacing.sm),
-                  _WallItem(item: activities[i], currentUserId: currentUserId),
-                ],
+          Column(
+            children: [
+              for (var i = 0; i < activities.take(5).length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, color: colorScheme.outlineVariant),
+                _WallItem(item: activities[i], currentUserId: currentUserId),
               ],
-            ),
+            ],
           ),
       ],
     );
@@ -102,7 +96,6 @@ class _WallItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final userLabel = formatUserLabel(item.userId ?? '', currentUserId, l10n,
         name: item.userName);
-    final when = relativeDay(item.createdAt);
     final message = formatActivityLine(item, l10n);
     final tappable = isNavigableAction(item.entityType);
 
@@ -121,11 +114,17 @@ class _WallItem extends StatelessWidget {
                 color: colorScheme.primaryContainer,
               ),
               alignment: Alignment.center,
-              child: Text(
-                avatarInitials(userLabel),
-                style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w600),
+              padding: const EdgeInsets.all(MitlistSpacing.xs),
+              // Large text sizes shrink the initials instead of cutting
+              // the second letter off.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  avatarInitials(userLabel),
+                  style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600),
+                ),
               ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
@@ -134,7 +133,7 @@ class _WallItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$userLabel \u00b7 $when',
+                    userLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelMedium?.copyWith(

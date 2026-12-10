@@ -2862,14 +2862,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsMarkAllRead => 'Mark all read';
 
   @override
-  String get notificationsFailedLoad => 'Failed to load notifications.';
+  String get notificationsFailedLoad =>
+      'Couldn\'t load your notifications. Check your connection and try again.';
 
   @override
   String get notificationsFailedLoadMore =>
-      'Failed to load more notifications.';
+      'Couldn\'t load older notifications. Try again in a moment.';
 
   @override
-  String get notificationsFailedMarkAllRead => 'Failed to mark all as read.';
+  String get notificationsFailedMarkAllRead =>
+      'Couldn\'t mark them as read. Try again in a moment.';
 
   @override
   String get notificationsFailedMarkRead => 'Failed to mark as read.';
@@ -7386,7 +7388,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appAreasAll => 'Everything';
 
   @override
-  String get hubChecklistLater => 'Later:';
+  String get hubChecklistLater => 'Later';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -8182,4 +8184,41 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get welcomePillarLists =>
+      'Everyone adds, whoever is at the shop buys.';
+
+  @override
+  String get welcomePillarMoney => 'Split costs and see who owes what.';
+
+  @override
+  String get welcomePillarChores =>
+      'Turns rotate, so everyone knows whose it is.';
+
+  @override
+  String get welcomePillarKitchen => 'Plan meals and cook from shared recipes.';
+
+  @override
+  String get relativeToday => 'today';
+
+  @override
+  String get relativeYesterday => 'yesterday';
+
+  @override
+  String relativeDaysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get notifPrefSectionHow => 'How to reach you';
+
+  @override
+  String get notifPrefSectionWhat => 'What to tell you about';
+
+  @override
+  String get authLoginHeading => 'Welcome back';
+
+  @override
+  String get authSignupHeading => 'Create your account';
 }

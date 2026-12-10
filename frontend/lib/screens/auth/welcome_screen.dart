@@ -1,8 +1,5 @@
 import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,20 +8,17 @@ import '../../models/group_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../theme/animations.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/board/artifact_scraps.dart';
-import '../../widgets/board/cork_board.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/app_icon.dart';
 import '../../services/product_events.dart';
 
-/// The first thing a new user sees: the cork board itself, with the app's name
-/// taped to it and four pinned scraps — a shopping list, a receipt, a chore
-/// note, a recipe card — that say what mitlist is before a single word of
-/// explanation. The same board carries sign-up, household setup, and finally
-/// becomes the household's own pinwall.
+/// The first thing a new user sees: the name, one line on what it is, the
+/// four things a household shares here, and two doors (start, or sign in).
+/// Someone arriving from an invite link sees who invited them instead.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -36,11 +30,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _logoT;
-  late final List<Animation<double>> _scrapT;
-
-  // One light haptic as the last scrap lands; the board is dressed.
-  static const double _lastLandsAt = 0.94;
-  bool _landed = false;
+  late final List<Animation<double>> _rowT;
   bool _didStart = false;
 
   @override
@@ -48,24 +38,23 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 700),
     );
     _logoT = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.24, curve: MitlistAnimations.easeEnter),
+      curve: const Interval(0.0, 0.5, curve: MitlistAnimations.easeEnter),
     );
-    _scrapT = [
+    _rowT = [
       for (var i = 0; i < 4; i++)
         CurvedAnimation(
           parent: _controller,
           curve: Interval(
-            0.14 + i * 0.13,
-            0.54 + i * 0.13,
-            curve: const SettleCurve(),
+            0.2 + i * 0.1,
+            0.7 + i * 0.1,
+            curve: MitlistAnimations.easeEnter,
           ),
         ),
     ];
-    _controller.addListener(_onTick);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _didStart) return;
       _didStart = true;
@@ -77,19 +66,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         },
       );
       if (MediaQuery.of(context).disableAnimations) {
-        _landed = true;
         _controller.value = 1.0;
       } else {
         unawaited(_controller.forward());
       }
     });
-  }
-
-  void _onTick() {
-    if (!_landed && _controller.value >= _lastLandsAt) {
-      _landed = true;
-      unawaited(HapticFeedback.lightImpact());
-    }
   }
 
   @override
@@ -121,131 +102,247 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
     final createRoute = passwordAuth ? 'signup' : 'login';
 
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CorkBoardBackground(),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final contentW = math.min(440.0, constraints.maxWidth);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // The staged part of the screen (logo paper + pinned
-                      // scraps) scales down as one piece on short viewports;
-                      // the action stack below never leaves the screen.
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: SizedBox(
-                            width: contentW,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                BoardDrop(
-                                  t: _logoT,
-                                  tilt: -0.008,
-                                  dropHeight: 60,
-                                  child: _LogoPaper(l10n: l10n),
-                                ),
-                                const SizedBox(height: MitlistSpacing.space7),
-                                if (invited)
-                                  _InvitePinnedNote(code: invite)
-                                else
-                                  _PillarCollage(
-                                    l10n: l10n,
-                                    anims: _scrapT,
-                                    width: contentW,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space6),
-                      if (invited) ...[
-                        // A phone browser is where the invite lands when the
-                        // device has not claimed the link for the app. Someone
-                        // who already has the app installed is signed in
-                        // there, not here, so the hop comes first.
-                        if (isMobileBrowser) ...[
-                          SizedBox(
-                            width: double.infinity,
-                            child: AppButton(
-                              text: l10n.openInAppButton,
-                              variant: AppButtonVariant.solid,
-                              color: AppButtonColor.primary,
-                              size: AppButtonSize.lg,
-                              onPressed: () => launchUrl(
-                                openInAppUri(
-                                  '/join/${invite.trim().toUpperCase()}',
-                                  isAndroid: isAndroidBrowser,
-                                  fallbackUrl: Uri.base,
-                                ),
-                                webOnlyWindowName: '_self',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: MitlistSpacing.space3),
-                        ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppButton(
-                            text: l10n.authJoinCreateToJoin,
-                            // Secondary once the app hop is the headline.
-                            variant: isMobileBrowser
-                                ? AppButtonVariant.outline
-                                : AppButtonVariant.solid,
-                            color: AppButtonColor.primary,
-                            size: AppButtonSize.lg,
-                            onPressed: () => _goToAuth(createRoute),
-                          ),
-                        ),
-                        const SizedBox(height: MitlistSpacing.space3),
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppButton(
-                            text: l10n.authJoinSignInToJoin,
-                            variant: AppButtonVariant.outline,
-                            color: AppButtonColor.primary,
-                            size: AppButtonSize.lg,
-                            onPressed: () => _goToAuth('login'),
-                          ),
-                        ),
-                      ] else ...[
-                        // Two doors. "Get started" is the tour, which ends
-                        // on the account choice (including guest); the
-                        // sign-in door is for people who already have one.
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppButton(
-                            text: l10n.welcomeGetStarted,
-                            variant: AppButtonVariant.solid,
-                            color: AppButtonColor.primary,
-                            size: AppButtonSize.lg,
-                            onPressed: () => context.goNamed('tour'),
-                          ),
-                        ),
-                        const SizedBox(height: MitlistSpacing.space3),
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppButton(
-                            text: l10n.welcomeHaveAccount,
-                            variant: AppButtonVariant.outline,
-                            color: AppButtonColor.primary,
-                            size: AppButtonSize.lg,
-                            onPressed: () => _goToAuth('login'),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
+    Widget wide(Widget child) => SizedBox(width: double.infinity, child: child);
+
+    final actions = <Widget>[
+      if (invited) ...[
+        // A phone browser is where the invite lands when the device has not
+        // claimed the link for the app. Someone who already has the app
+        // installed is signed in there, not here, so the hop comes first.
+        if (isMobileBrowser) ...[
+          wide(AppButton(
+            text: l10n.openInAppButton,
+            size: AppButtonSize.lg,
+            onPressed: () => launchUrl(
+              openInAppUri(
+                '/join/${invite.trim().toUpperCase()}',
+                isAndroid: isAndroidBrowser,
+                fallbackUrl: Uri.base,
               ),
+              webOnlyWindowName: '_self',
+            ),
+          )),
+          const SizedBox(height: MitlistSpacing.space3),
+        ],
+        wide(AppButton(
+          text: l10n.authJoinCreateToJoin,
+          // Secondary once the app hop is the headline.
+          variant: isMobileBrowser
+              ? AppButtonVariant.outline
+              : AppButtonVariant.solid,
+          size: AppButtonSize.lg,
+          onPressed: () => _goToAuth(createRoute),
+        )),
+        const SizedBox(height: MitlistSpacing.space3),
+        wide(AppButton(
+          text: l10n.authJoinSignInToJoin,
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          size: AppButtonSize.lg,
+          onPressed: () => _goToAuth('login'),
+        )),
+      ] else ...[
+        // Two doors. "Get started" is the tour, which ends on the account
+        // choice (including guest); the sign-in door is for people who
+        // already have one.
+        wide(AppButton(
+          text: l10n.welcomeGetStarted,
+          size: AppButtonSize.lg,
+          onPressed: () => context.goNamed('tour'),
+        )),
+        const SizedBox(height: MitlistSpacing.space3),
+        wide(AppButton(
+          text: l10n.welcomeHaveAccount,
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          size: AppButtonSize.lg,
+          onPressed: () => _goToAuth('login'),
+        )),
+      ],
+    ];
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                MitlistSpacing.md,
+                MitlistSpacing.md,
+                MitlistSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(top: MitlistSpacing.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Rise(t: _logoT, child: _Masthead(l10n: l10n)),
+                          const SizedBox(height: MitlistSpacing.xl),
+                          if (invited)
+                            _Rise(
+                              t: _rowT.first,
+                              child: _InviteCard(code: invite),
+                            )
+                          else
+                            _Pillars(l10n: l10n, anims: _rowT),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: MitlistSpacing.md),
+                  ...actions,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades a block in with a short rise; under reduced motion the controller
+/// starts finished, so it is simply there.
+class _Rise extends StatelessWidget {
+  const _Rise({required this.t, required this.child});
+
+  final Animation<double> t;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: t,
+      child: child,
+      builder: (context, child) {
+        final v = t.value.clamp(0.0, 1.0);
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: Offset(0, (1 - v) * MitlistSpacing.sm),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The wordmark and the one line under it.
+class _Masthead extends StatelessWidget {
+  const _Masthead({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'mitlist',
+            style: MitlistTypography.logo(color: scheme.onSurface),
+          ),
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        Text(
+          l10n.welcomeTagline,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The four things a household shares here, one plain row each.
+class _Pillars extends StatelessWidget {
+  const _Pillars({required this.l10n, required this.anims});
+
+  final AppLocalizations l10n;
+  final List<Animation<double>> anims;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [
+      ('listBullet', l10n.navLists, l10n.welcomePillarLists),
+      ('banknotes', l10n.navMoney, l10n.welcomePillarMoney),
+      ('clipboardDocumentList', l10n.navChores, l10n.welcomePillarChores),
+      ('restaurant', l10n.navKitchen, l10n.welcomePillarKitchen),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (icon, title, body)) in rows.indexed) ...[
+          if (i > 0) const SizedBox(height: MitlistSpacing.lg),
+          _Rise(
+            t: anims[i],
+            child: _PillarRow(icon: icon, title: title, body: body),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PillarRow extends StatelessWidget {
+  const _PillarRow({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final String icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: MitlistSpacing.space10,
+            height: MitlistSpacing.space10,
+            alignment: Alignment.center,
+            color: scheme.primaryContainer,
+            child: AppIcon(name: icon, size: 22, color: scheme.primary),
+          ),
+          const SizedBox(width: MitlistSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: MitlistSpacing.xs / 2),
+                Text(
+                  body,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -254,153 +351,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
   }
 }
 
-/// The app's name and tagline on a strip of paper taped to the board.
-class _LogoPaper extends StatelessWidget {
-  const _LogoPaper({required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return TapedPaper(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.lg,
-        MitlistSpacing.space5,
-        MitlistSpacing.lg,
-        MitlistSpacing.space5,
-      ),
-      child: Column(
-        children: [
-          Text(
-            'mitlist',
-            style: MitlistTypography.logo(color: MitlistColors.textPrimary),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: MitlistSpacing.space2),
-          Text(
-            l10n.welcomeTagline,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: MitlistColors.textPrimary.withValues(alpha: 0.72),
-                ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Four pinned scraps that introduce the four pillars without a word of
-/// marketing copy: a shopping list, a receipt, a chore note, a recipe card.
-/// Purely illustrative — one semantic label covers the group.
-class _PillarCollage extends StatelessWidget {
-  const _PillarCollage({
-    required this.l10n,
-    required this.anims,
-    required this.width,
-  });
-
-  final AppLocalizations l10n;
-  final List<Animation<double>> anims;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    const gap = MitlistSpacing.space4;
-    final scrapW = (width - gap) / 2;
-    return Semantics(
-      label: l10n.welcomePillarsSemantic,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: width,
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: scrapW,
-                    child: BoardDrop(
-                      t: anims[0],
-                      tilt: -0.035,
-                      dropHeight: 90,
-                      child: ListScrap(label: l10n.navLists),
-                    ),
-                  ),
-                  SizedBox(width: gap),
-                  SizedBox(
-                    width: scrapW,
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.only(top: MitlistSpacing.space3),
-                      child: BoardDrop(
-                        t: anims[1],
-                        tilt: 0.030,
-                        dropHeight: 90,
-                        child: ReceiptScrap(label: l10n.navMoney),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: gap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: scrapW,
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.only(top: MitlistSpacing.space2),
-                      child: BoardDrop(
-                        t: anims[2],
-                        tilt: 0.026,
-                        dropHeight: 90,
-                        child: ChoreScrap(label: l10n.navChores),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: gap),
-                  SizedBox(
-                    width: scrapW,
-                    child: BoardDrop(
-                      t: anims[3],
-                      tilt: -0.028,
-                      dropHeight: 90,
-                      child: RecipeScrap(label: l10n.navKitchen),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The invite "moment": the invitation arrives as a sticky note pinned to the
-/// board, in mitlist's own pinwall idiom. It drops in and settles into a
-/// slight tilt; under reduced-motion it simply appears, already tilted.
+/// Who invited you and where to: the screen's one highlight card.
 ///
 /// Once the public preview answers it says who sent it and where it leads
 /// ("Sam invited you" / "to Flat 3B · 3 people", plans/048 stage 7), or that
 /// the link has expired. Until then, or when the lookup fails, it keeps the
 /// generic invite copy.
-class _InvitePinnedNote extends ConsumerWidget {
-  const _InvitePinnedNote({required this.code});
+class _InviteCard extends ConsumerWidget {
+  const _InviteCard({required this.code});
 
   final String code;
-
-  static const double _tilt = -0.045; // ~ -2.6°, like a note tacked to a board
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final preview = ref
-        .watch(publicInvitePreviewProvider(code.trim().toUpperCase()))
-        .valueOrNull;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final normalized = code.trim().toUpperCase();
+    final preview =
+        ref.watch(publicInvitePreviewProvider(normalized)).valueOrNull;
     final (headline, subtitle) = switch (preview) {
       null => (l10n.welcomeInviteHeadline, l10n.welcomeInviteSubtitle),
       PublicInvitePreview(status: InviteStatus.expired) => (
@@ -421,102 +390,51 @@ class _InvitePinnedNote extends ConsumerWidget {
           l10n.welcomeInviteJoin(household),
         ),
     };
-    final reduce = MediaQuery.of(context).disableAnimations;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final noteColor =
-        isDark ? MitlistColors.notePeachDark : MitlistColors.notePeach;
-    final ink = isDark ? MitlistColors.neutral50 : MitlistColors.textPrimary;
-    final parts = code.trim().toUpperCase().split('-');
 
-    final note = Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: StickyNoteSurface(
-          color: noteColor,
-          padding: const EdgeInsets.fromLTRB(
-            MitlistSpacing.lg,
-            MitlistSpacing.space7,
-            MitlistSpacing.lg,
-            MitlistSpacing.lg,
+    return AppCard(
+      highlight: true,
+      padding: AppCardPadding.lg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              headline,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: scheme.onSurface,
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                headline.toUpperCase(),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: ink,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      height: 1.0,
-                    ),
-              ),
-              const SizedBox(height: MitlistSpacing.space3),
-              Text(
-                subtitle,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: ink,
-                      height: 1.35,
-                    ),
-              ),
-              const SizedBox(height: MitlistSpacing.space5),
-              Wrap(
-                spacing: MitlistSpacing.space2,
-                runSpacing: MitlistSpacing.space2,
-                children: [
-                  for (final part in parts)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.space3,
-                        vertical: MitlistSpacing.space2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: MitlistColors.surfacePrimary,
-                        border: Border.all(
-                          color: MitlistColors.borderPrimary,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        part,
-                        style: MitlistTypography.figure(
-                          color: MitlistColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.4,
+            ),
           ),
-        ),
-      ),
-    );
-
-    final semantic = Semantics(
-      label: l10n.authJoinInviteCodeSemantic(code.trim().toUpperCase()),
-      child: note,
-    );
-
-    if (reduce) {
-      return Transform.rotate(angle: _tilt, child: semantic);
-    }
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 460),
-      curve: Curves.easeOutCubic,
-      child: semantic,
-      builder: (context, t, child) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, (1 - t) * -26),
-          child: Transform.rotate(angle: _tilt * t, child: child),
-        ),
+          const SizedBox(height: MitlistSpacing.md),
+          Semantics(
+            label: l10n.inviteCodeLabel(normalized),
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: MitlistSpacing.space3,
+                vertical: MitlistSpacing.sm,
+              ),
+              color: scheme.surfaceContainerHighest,
+              child: Text(
+                normalized,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurface,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

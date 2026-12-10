@@ -3176,15 +3176,15 @@
   "@notificationsMarkAllRead": {
     "description": "Button to mark all notifications read"
   },
-  "notificationsFailedLoad": "Impossible de charger les notifications.",
+  "notificationsFailedLoad": "Impossible de charger vos notifications. Vérifiez la connexion et réessayez.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
   },
-  "notificationsFailedLoadMore": "Impossible de charger plus de notifications.",
+  "notificationsFailedLoadMore": "Impossible de charger les notifications plus anciennes. Réessayez dans un instant.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
   },
-  "notificationsFailedMarkAllRead": "Impossible de tout marquer comme lu.",
+  "notificationsFailedMarkAllRead": "Impossible de les marquer comme lues. Réessayez dans un instant.",
   "@notificationsFailedMarkAllRead": {
     "description": "Error when mark-all-read fails"
   },
@@ -6416,7 +6416,7 @@
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
-  "hubChecklistLater": "Ensuite :",
+  "hubChecklistLater": "Ensuite",
   "pinwallHubEmptyIntro": "Les notes pour toute la maison vont ici. Touche « Toutes les notes » pour en épingler une.",
   "widgetsPageTitle": "Widgets de l'écran d'accueil",
   "@widgetsPageTitle": {
@@ -6766,5 +6766,16 @@
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
   "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
-  "pinwallNothingToLink": "{type, select, chore{Aucune tâche à lier pour le moment.} list{Aucune liste à lier pour le moment.} other{Aucune dépense à lier pour le moment.}}"
+  "pinwallNothingToLink": "{type, select, chore{Aucune tâche à lier pour le moment.} list{Aucune liste à lier pour le moment.} other{Aucune dépense à lier pour le moment.}}",
+  "welcomePillarLists": "Tout le monde ajoute, celui qui est au magasin achète.",
+  "welcomePillarMoney": "Partage les dépenses et vois qui doit quoi.",
+  "welcomePillarChores": "Les tâches tournent, chacun sait à qui c'est le tour.",
+  "welcomePillarKitchen": "Planifie les repas et cuisine avec des recettes partagées.",
+  "relativeToday": "aujourd'hui",
+  "relativeYesterday": "hier",
+  "relativeDaysAgo": "il y a {count} jours",
+  "notifPrefSectionHow": "Comment vous joindre",
+  "notifPrefSectionWhat": "De quoi vous informer",
+  "authLoginHeading": "Bon retour",
+  "authSignupHeading": "Créez votre compte"
 }

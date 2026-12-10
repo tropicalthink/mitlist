@@ -3176,15 +3176,15 @@
   "@notificationsMarkAllRead": {
     "description": "Button to mark all notifications read"
   },
-  "notificationsFailedLoad": "Notificaties laden mislukt.",
+  "notificationsFailedLoad": "Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
   },
-  "notificationsFailedLoadMore": "Meer notificaties laden mislukt.",
+  "notificationsFailedLoadMore": "Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
   },
-  "notificationsFailedMarkAllRead": "Alles als gelezen markeren mislukt.",
+  "notificationsFailedMarkAllRead": "Markeren als gelezen is niet gelukt. Probeer het zo opnieuw.",
   "@notificationsFailedMarkAllRead": {
     "description": "Error when mark-all-read fails"
   },
@@ -6416,7 +6416,7 @@
   "appAreasTitle": "Wat je gebruikt",
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
-  "hubChecklistLater": "Later:",
+  "hubChecklistLater": "Later",
   "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
@@ -6766,5 +6766,16 @@
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
-  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}"
+  "pinwallNothingToLink": "{type, select, chore{Nog geen taken om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}",
+  "welcomePillarLists": "Iedereen voegt toe, wie in de winkel is koopt.",
+  "welcomePillarMoney": "Deel kosten en zie wie wat schuldig is.",
+  "welcomePillarChores": "Taken rouleren, iedereen weet wie aan de beurt is.",
+  "welcomePillarKitchen": "Plan maaltijden en kook met gedeelde recepten.",
+  "relativeToday": "vandaag",
+  "relativeYesterday": "gisteren",
+  "relativeDaysAgo": "{count} dagen geleden",
+  "notifPrefSectionHow": "Hoe we je bereiken",
+  "notifPrefSectionWhat": "Waarover we je laten weten",
+  "authLoginHeading": "Welkom terug",
+  "authSignupHeading": "Maak je account aan"
 }

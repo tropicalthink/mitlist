@@ -126,3 +126,38 @@ Fixed: paging to a week that is still loading showed "Nothing ahead"; it shows p
 - Every behaviour change has a test that failed on `d420805c` and passes here (run on ada).
 - Whole frontend: `dart format` clean, `dart analyze` 0 warnings, `flutter test` all passing on ada.
 - Backend untouched.
+
+## Polish round 2: the way into the app and the hub: welcome, sign in/up, invite preview and join, onboarding (move the remaining cork on welcome, sign-up and invite preview to calm per D-20), Home (incl. long household names cut off in the title; Home's pinwall preview: calm or cork, decide by D-20: cork only on the board itself), household switcher, You/settings and all its sub-pages, notifications inbox and preferences, widgets page
+
+Every screen was rendered before and after (light, dark, 360 wide, German, text 1.3 and 2.0) from recorded fixtures.
+
+Decided by D-20: Home's pinwall preview is calm. The cork stays on the board itself.
+
+- Welcome: no cork. Wordmark, tagline and four plain rows (Lists, Money, Chores, Kitchen), each with one line on what it does. The buttons sit at the bottom.
+- Invite preview: one highlight card in sentence case ("Mira invited you"). The code reads as one line, as it is typed, not as three chips.
+- Sign in, sign up, verify, reset: one calm page (`screens/auth/auth_page.dart`) with a heading ("Welcome back", "Create your account"). The terms line is one sentence with two links. German reads "Durch die Kontoerstellung stimmst du unseren Nutzungsbedingungen und der Datenschutzerklärung zu."
+- Tour and Premium: cork removed.
+- Onboarding: the content starts at the top and every block shares one left edge. Area choices are full-width rows with a tick box (haptic on tap). The invite code is one line. Board sheets (`BoardPageSheet`, step bar, eyebrow) are plain.
+- Disabled primary buttons read as off (grey fill, muted label) instead of faded orange (`AppButton`).
+- Home title: the household name uses all the room before the actions. It used to cut off at a fixed width ("Lindenstraß…" now reads "Lindenstraße 12").
+- Home pinwall preview: flat, square notes with no pins, tilt, frame or shadow. The empty and error states are plain bordered rows.
+- Home activity: plain rows with dividers, not a second bordered box. "today" appears once per row. Relative days follow the app language (`relativeDay`: heute, gestern, vor 3 Tagen). Initials shrink at large text sizes instead of being cut off.
+- Home quick start: the "Later" steps are full-width rows with chevrons, not a ragged wrap. The title can use two lines.
+- Home loading: the skeleton has the same blocks as the page (Needs you, two notes, activity rows), with no orange slab.
+- My households: Create and Join with code are rows under the list, not two floating buttons. The settings, bell and account icons are gone from this page, so its title fits. The empty state offers Join too.
+- Household switcher: checked open in the harness. No change needed.
+- You: initials avatar. Dropdown values are body size and muted. Open data has its own icon. Log out is a neutral outline button, not a pink slab.
+- Notifications: the title has room. "Mark all read" is an icon button with a tooltip, and the "1 new" badge is gone. Errors say what to do ("Couldn't load your notifications. Check your connection and try again.") above a quieter Retry.
+- Notification preferences: two groups, "How to reach you" (push, email) then "What to tell you about". Each event has its own icon. Labels and descriptions wrap instead of cutting off. A tap anywhere on the row toggles it.
+- Widgets page: step numbers and the "Added" badge are plain tints, with green for added. The steps card is the page's one highlight.
+- `needs_you_section.dart`: `_confirmPayment` moved into the State class (the analyzer flagged `setState` from an extension).
+
+Before and after screenshots: `/tmp/claude-1000/s/338431829971/scratchpad/ux-p1/boards/` (side by side) and `after-sheets/` (all variants).
+
+Left for your call:
+- Notification text from the server still reads "20.00 EUR" (backend template, not locale formatted).
+- At text size 2.0 the bottom nav labels truncate ("Cho…", "Mon…"). This is the shared shell.
+- A very long household name still ends in "…" on Home at 390 wide, beside three actions. The full name is in the switcher.
+- The cork widgets in `widgets/board/cork_board.dart` and `artifact_scraps.dart` are now unused outside the onboarding calm test. I did not delete them while other polish branches might use them.
+
+Verification: new tests failed on the base and pass here (`test/utils/relative_day_test.dart`, `test/widgets/hub/activity_wall_test.dart`, the My households rows test in `frontend_flows_test.dart`). Whole frontend: `dart format` clean, `dart analyze` 0 warnings, `flutter test` passing on ada. Backend untouched.

@@ -727,12 +727,6 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final name = _data?.name ?? l10n.hubAppBarTitle;
     final titleTextStyle = Theme.of(context).appBarTheme.titleTextStyle ??
         Theme.of(context).textTheme.titleLarge;
-    final screenW = MediaQuery.sizeOf(context).width;
-    final padding = MediaQuery.paddingOf(context).horizontal;
-    final actionsReserve =
-        MitlistSpacing.space12 * 4 + MitlistSpacing.md + MitlistSpacing.sm;
-    final textMax = (screenW - padding - actionsReserve - MitlistSpacing.space6)
-        .clamp(MitlistSpacing.space20, screenW);
 
     return Semantics(
       button: true,
@@ -747,8 +741,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: textMax),
+                Flexible(
                   child: Text(
                     name,
                     maxLines: 1,

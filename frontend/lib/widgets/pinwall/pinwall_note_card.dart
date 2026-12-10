@@ -272,10 +272,12 @@ class PinwallNoteCard extends ConsumerWidget {
     final content = post.content.trim();
     final userLabel = formatUserLabel(post.userId, me?.id, l10n,
         name: ref.watch(pinwallAuthorNamesProvider(groupId))[post.userId]);
-    final when = relativeDay(post.createdAt);
+    final when = relativeDay(post.createdAt, l10n);
 
     final idHash = post.id.hashCode;
-    final rot = ((idHash % 13) - 6) * 0.012;
+    // Home shows notes flat and square: the tilt and the pins belong to the
+    // board (D-20).
+    final rot = _isHub ? 0.0 : ((idHash % 13) - 6) * 0.012;
 
     // An explicitly chosen color wins; otherwise fall back to the stable
     // id-hash palette pick so legacy notes keep the color they always had.
@@ -341,7 +343,7 @@ class PinwallNoteCard extends ConsumerWidget {
     final BoxConstraints? cardConstraints = (_isHub && width == null)
         ? BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7)
         : null;
-    final double borderRadius = _isHub ? 6 : MitlistTheme.radiusSm;
+    final double borderRadius = _isHub ? 0 : MitlistTheme.radiusSm;
     final int contentMaxLines = _isHub
         ? 8
         : switch (sizeKey) {
@@ -675,25 +677,26 @@ class PinwallNoteCard extends ConsumerWidget {
           Container(
             width: cardWidth,
             constraints: cardConstraints,
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               MitlistSpacing.sm + 4,
-              MitlistSpacing.lg,
+              _isHub ? MitlistSpacing.space3 : MitlistSpacing.lg,
               MitlistSpacing.sm,
-              MitlistSpacing.sm,
+              _isHub ? MitlistSpacing.xs : MitlistSpacing.sm,
             ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(color: border, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: MitlistColors.neutral950.withValues(
-                      alpha:
-                          dark ? (_isHub ? 0.42 : 0.5) : (_isHub ? 0.16 : 0.2)),
-                  blurRadius: _isHub ? 0 : 12,
-                  offset: _isHub ? const Offset(4, 5) : const Offset(4, 6),
-                ),
-              ],
+              boxShadow: _isHub
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: MitlistColors.neutral950
+                            .withValues(alpha: dark ? 0.5 : 0.2),
+                        blurRadius: 12,
+                        offset: const Offset(4, 6),
+                      ),
+                    ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -770,14 +773,15 @@ class PinwallNoteCard extends ConsumerWidget {
               ],
             ),
           ),
-          Positioned(
-            top: -14,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: PinwallPushpin(headColor: pinColor, size: pinSize),
+          if (!_isHub)
+            Positioned(
+              top: -14,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: PinwallPushpin(headColor: pinColor, size: pinSize),
+              ),
             ),
-          ),
         ],
       ),
     );

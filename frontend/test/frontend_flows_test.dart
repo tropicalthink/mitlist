@@ -438,6 +438,34 @@ void main() {
     expect(find.text('Rename'), findsOneWidget);
   });
 
+  testWidgets(
+      'my households offers create and join as rows under the list, '
+      'not as floating buttons over it', (tester) async {
+    await _setLargeSurface(tester);
+    final now = DateTime.utc(2026, 1, 1);
+    final groupService = FakeGroupService(groups: [
+      Group(id: 'g1', name: 'Flat 3B', createdAt: now, updatedAt: now),
+    ]);
+
+    await _pumpScreen(
+      tester,
+      child: const GroupsListScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+      ],
+    );
+
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.floatingActionButton, isNull);
+    expect(find.text('Create household'), findsOneWidget);
+    expect(find.text('Join with code'), findsOneWidget);
+    // The rows follow the households.
+    expect(
+      tester.getTopLeft(find.text('Join with code')).dy,
+      greaterThan(tester.getTopLeft(find.text('Flat 3B')).dy),
+    );
+  });
+
   testWidgets('join household flow submits invite code and refreshes',
       (tester) async {
     await _setLargeSurface(tester);
@@ -1527,8 +1555,8 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text(
-        'Terms of Service')); // ghost variant, button text matches exactly
+    // The two documents are links inside one sentence.
+    await tester.tapOnText(find.textRange.ofSubstring('Terms of Service'));
     await _pumpAfter(tester);
     expect(find.text('Terms of Service'), findsWidgets);
     expect(
@@ -1539,7 +1567,7 @@ void main() {
     Navigator.of(tester.element(find.text('Terms of Service').first)).pop();
     await _pumpAfter(tester);
 
-    await tester.tap(find.text('Privacy Policy'));
+    await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
     await _pumpAfter(tester);
     expect(find.text('Privacy Policy'), findsWidgets);
     expect(
@@ -2225,7 +2253,7 @@ void main() {
     await _pumpUi(tester);
 
     // 1. The link, signed out: who invited them, and where to.
-    expect(find.text('SAM INVITED YOU'), findsOneWidget);
+    expect(find.text('Sam invited you'), findsOneWidget);
     expect(find.text('to Flat 3B \u00b7 3 people'), findsOneWidget);
     await tester.tap(find.text('Create account to join'));
     await _pumpUi(tester);

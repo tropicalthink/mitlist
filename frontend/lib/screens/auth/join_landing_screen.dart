@@ -11,7 +11,6 @@ import '../../providers/group_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/open_in_app.dart';
@@ -184,10 +183,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.lg,
-            vertical: MitlistSpacing.md,
-          ),
+          padding: const EdgeInsets.all(MitlistSpacing.md),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: switch (_phase) {
@@ -349,7 +345,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
           const SizedBox(height: MitlistSpacing.md),
           Text(
             group.name,
-            style: textTheme.headlineMedium?.copyWith(
+            style: textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
             ),
@@ -395,10 +391,7 @@ class _HouseholdCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: MitlistSpacing.lg,
-        vertical: MitlistSpacing.lg,
-      ),
+      padding: const EdgeInsets.all(MitlistSpacing.md),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
         border: Border.all(color: colorScheme.outline, width: 2),
@@ -511,7 +504,10 @@ class _CodeLine extends StatelessWidget {
       label: l10n.authJoinInviteCodeSemantic(code),
       child: Text(
         code,
-        style: MitlistTypography.figure(color: colorScheme.onSurfaceVariant),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              letterSpacing: 1.2,
+            ),
         textAlign: TextAlign.center,
       ),
     );

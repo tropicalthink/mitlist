@@ -5040,19 +5040,19 @@ abstract class AppLocalizations {
   /// Error when notifications fail to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load notifications.'**
+  /// **'Couldn\'t load your notifications. Check your connection and try again.'**
   String get notificationsFailedLoad;
 
   /// Error when notification pagination fails
   ///
   /// In en, this message translates to:
-  /// **'Failed to load more notifications.'**
+  /// **'Couldn\'t load older notifications. Try again in a moment.'**
   String get notificationsFailedLoadMore;
 
   /// Error when mark-all-read fails
   ///
   /// In en, this message translates to:
-  /// **'Failed to mark all as read.'**
+  /// **'Couldn\'t mark them as read. Try again in a moment.'**
   String get notificationsFailedMarkAllRead;
 
   /// Error when marking single notification fails
@@ -12618,7 +12618,7 @@ abstract class AppLocalizations {
   /// Home quick start: label before the other open steps, shown as small buttons under the next step
   ///
   /// In en, this message translates to:
-  /// **'Later:'**
+  /// **'Later'**
   String get hubChecklistLater;
 
   /// Home pinwall in a household with nothing in it yet (no note box shown)
@@ -13856,6 +13856,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}'**
   String pinwallNothingToLink(String type);
+
+  /// No description provided for @welcomePillarLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone adds, whoever is at the shop buys.'**
+  String get welcomePillarLists;
+
+  /// No description provided for @welcomePillarMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Split costs and see who owes what.'**
+  String get welcomePillarMoney;
+
+  /// No description provided for @welcomePillarChores.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns rotate, so everyone knows whose it is.'**
+  String get welcomePillarChores;
+
+  /// No description provided for @welcomePillarKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan meals and cook from shared recipes.'**
+  String get welcomePillarKitchen;
+
+  /// A time label mid-sentence, as in 'Jonas · today'
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get relativeToday;
+
+  /// No description provided for @relativeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get relativeYesterday;
+
+  /// No description provided for @relativeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String relativeDaysAgo(int count);
+
+  /// Heading over the push and email switches
+  ///
+  /// In en, this message translates to:
+  /// **'How to reach you'**
+  String get notifPrefSectionHow;
+
+  /// Heading over the per-event switches
+  ///
+  /// In en, this message translates to:
+  /// **'What to tell you about'**
+  String get notifPrefSectionWhat;
+
+  /// Heading of the sign-in page; the button below says Sign in
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authLoginHeading;
+
+  /// Heading of the sign-up page; the button below says Create account
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get authSignupHeading;
 }
 
 class _AppLocalizationsDelegate
