@@ -2494,7 +2494,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountExportRow => 'Exporteren';
 
   @override
-  String get accountExportRowValue => 'Uitgaven of agenda';
+  String get accountExportRowValue => 'Je gegevens, uitgaven of agenda';
 
   @override
   String get accountAdvancedRow => 'Geavanceerd';
@@ -2584,6 +2584,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountCreateFullAccount => 'Volledig account aanmaken';
+
+  @override
+  String get accountExportEverything => 'Al mijn gegevens (JSON)';
 
   @override
   String get accountExportCSV => 'Uitgaven exporteren (CSV)';

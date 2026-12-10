@@ -2689,7 +2689,7 @@
   "accountProductEventsBody": "Envía al servidor de mitlist, con tu cuenta, qué pasos de configuración y acciones de Inicio usas. Nunca nombres, listas ni nada que escribas.",
   "accountAboutSection": "Acerca de",
   "accountExportRow": "Exportar",
-  "accountExportRowValue": "Gastos o calendario",
+  "accountExportRowValue": "Tus datos, gastos o calendario",
   "accountAdvancedRow": "Avanzado",
   "accountAdvancedRowValue": "Entrenamiento del OCR de escritura",
   "accountHouseholdSection": "Hogar",
@@ -2784,6 +2784,7 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
+  "accountExportEverything": "Todos mis datos (JSON)",
   "accountExportCSV": "Exportar gastos (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"

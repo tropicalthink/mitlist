@@ -581,6 +581,21 @@ class AuthService {
     }
   }
 
+  /// Everything the signed-in person may take with them, as the JSON text
+  /// the server sends (GET /auth/me/export).
+  Future<String> exportMyData() async {
+    try {
+      final response = await _dio.get<String>(
+        '/auth/me/export',
+        options: Options(responseType: ResponseType.plain),
+      );
+      return response.data ?? '';
+    } on DioException catch (e) {
+      _logFailure('Export data', e);
+      throw apiException(e);
+    }
+  }
+
   /// Deletes the current user's account.
   Future<void> deleteMe() async {
     try {

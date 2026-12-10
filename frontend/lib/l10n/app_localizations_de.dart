@@ -2505,7 +2505,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountExportRow => 'Exportieren';
 
   @override
-  String get accountExportRowValue => 'Ausgaben oder Kalender';
+  String get accountExportRowValue => 'Deine Daten, Ausgaben oder Kalender';
 
   @override
   String get accountAdvancedRow => 'Erweitert';
@@ -2595,6 +2595,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountCreateFullAccount => 'Vollständiges Konto erstellen';
+
+  @override
+  String get accountExportEverything => 'Alle meine Daten (JSON)';
 
   @override
   String get accountExportCSV => 'Ausgaben exportieren (CSV)';

@@ -888,8 +888,34 @@ void main() {
 
     await tester.tap(find.text('Export'));
     await _pumpAfter(tester);
+    expect(find.text('All my data (JSON)'), findsOneWidget);
     expect(find.text('Export expenses (CSV)'), findsOneWidget);
     expect(find.text('Export calendar (.ics)'), findsOneWidget);
+  });
+
+  testWidgets('Without a household, Export still offers all my data',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService(groups: const [])),
+      ],
+    );
+
+    await tester.tap(find.text('Export'));
+    await _pumpAfter(tester);
+    expect(find.text('Export expenses (CSV)'), findsNothing);
+
+    await tester.tap(find.text('All my data (JSON)'));
+    await _pumpAfter(tester);
+    expect(authService.exportCalls, 1);
   });
 
   testWidgets('login screen completes forgot-password confirm flow',
@@ -2805,6 +2831,7 @@ class FakeAuthService implements AuthService {
   FakeAuthService({required this.currentUser});
 
   final User currentUser;
+  int exportCalls = 0;
   ChangePasswordRequest? lastChangePasswordRequest;
   String? lastPasswordResetEmail;
   LoginRequest? lastLoginRequest;
@@ -2826,6 +2853,12 @@ class FakeAuthService implements AuthService {
 
   @override
   Future<User> getMe() async => currentUser;
+
+  @override
+  Future<String> exportMyData() async {
+    exportCalls++;
+    return '{"format":"mitlist-export"}';
+  }
 
   // The money controller and hub read the cached profile before any network,
   // and this fake throws from noSuchMethod for anything unimplemented.

@@ -79,8 +79,9 @@ request deletion.
 - Encrypted database backups are taken twice daily. A rolling maximum retention
   of 30 days is being introduced during public beta; until rollout completes, a
   recovery copy may be held longer. Restores must reapply recorded deletions.
-- Expenses can be exported as CSV or JSON from the app at any time; other data
-  on request.
+- Your account, everything tied to it, and the content of your households can
+  be exported as one JSON file from the app (You → Data → Export) at any time;
+  expenses also as CSV.
 
 ## Recipients and transfers
 

@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'dart:io';
 
 import '../../config/api_config.dart';
 import '../../config/feedback_config.dart';
@@ -1370,13 +1368,39 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         mime = 'application/json';
       }
 
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/mitlist_expenses.$extension');
-      await file.writeAsString(data);
+      await _shareTextFile(data, 'mitlist_expenses.$extension', mime);
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
 
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: mime)]),
-      );
+  /// Hands a text file to the share sheet, or downloads it on the web: built
+  /// from memory, so it needs no temporary directory (the web has none).
+  Future<void> _shareTextFile(String text, String name, String mime) {
+    return SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(utf8.encode(text), mimeType: mime, name: name),
+        ],
+        fileNameOverrides: [name],
+      ),
+    );
+  }
+
+  /// Everything the person may take with them, from the server, as one JSON
+  /// file: their account and what is tied to it, and each household's
+  /// content as they see it.
+  Future<void> _exportEverything() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final authService = await ref.read(authServiceProviderAsync.future);
+      final json = await authService.exportMyData();
+      await _shareTextFile(json, 'mitlist_export.json', 'application/json');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1400,13 +1424,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final to = DateTime(now.year + 1, now.month, 1);
       final ics = await calendarService.exportIcal(groupId, from, to);
 
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/mitlist_calendar.ics');
-      await file.writeAsString(ics);
-
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: 'text/calendar')]),
-      );
+      await _shareTextFile(ics, 'mitlist_calendar.ics', 'text/calendar');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1764,7 +1782,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'arrowDownTray'),
             label: l10n.accountExportRow,
             value: l10n.accountExportRowValue,
-            onTap: _activeHouseholdId == null ? null : _showExportSheet,
+            onTap: _showExportSheet,
           ),
           Divider(color: scheme.outlineVariant),
           _MenuRow(
@@ -1821,7 +1839,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (mounted) setState(() {});
   }
 
-  /// One sheet for every export: expenses as CSV or JSON, and the calendar.
+  /// One sheet for every export: all of the person's data, and the active
+  /// household's expenses as CSV or JSON and its calendar.
   void _showExportSheet() {
     final l10n = AppLocalizations.of(context)!;
     void run(VoidCallback action) {
@@ -1841,31 +1860,39 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               _MenuRow(
                 icon: const AppIcon(name: 'arrowDownTray'),
-                label: l10n.accountExportCSV,
-                onTap: _isExporting
-                    ? null
-                    : () => run(() => _exportExpenses('csv')),
+                label: l10n.accountExportEverything,
+                onTap: _isExporting ? null : () => run(_exportEverything),
               ),
-              divider,
-              _MenuRow(
-                icon: const AppIcon(name: 'arrowDownTray'),
-                label: l10n.accountShareJSON,
-                onTap: _isExporting
-                    ? null
-                    : () => run(() => _exportExpenses('json')),
-              ),
-              divider,
-              _MenuRow(
-                icon: const AppIcon(name: 'copy'),
-                label: l10n.accountCopyJSON,
-                onTap: () => run(_copyExpensesJson),
-              ),
-              divider,
-              _MenuRow(
-                icon: const AppIcon(name: 'arrowDownTray'),
-                label: l10n.accountExportCalendar,
-                onTap: _isExporting ? null : () => run(_exportCalendar),
-              ),
+              if (_activeHouseholdId != null) ...[
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountExportCSV,
+                  onTap: _isExporting
+                      ? null
+                      : () => run(() => _exportExpenses('csv')),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountShareJSON,
+                  onTap: _isExporting
+                      ? null
+                      : () => run(() => _exportExpenses('json')),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'copy'),
+                  label: l10n.accountCopyJSON,
+                  onTap: () => run(_copyExpensesJson),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountExportCalendar,
+                  onTap: _isExporting ? null : () => run(_exportCalendar),
+                ),
+              ],
             ],
           );
         },

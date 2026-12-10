@@ -4302,7 +4302,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountExportRowValue.
   ///
   /// In en, this message translates to:
-  /// **'Expenses or calendar'**
+  /// **'Your data, expenses or calendar'**
   String get accountExportRowValue;
 
   /// No description provided for @accountAdvancedRow.
@@ -4472,6 +4472,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create full account'**
   String get accountCreateFullAccount;
+
+  /// Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file
+  ///
+  /// In en, this message translates to:
+  /// **'All my data (JSON)'**
+  String get accountExportEverything;
 
   /// Menu row: export expenses as CSV
   ///

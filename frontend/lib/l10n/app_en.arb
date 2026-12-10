@@ -3285,7 +3285,7 @@
   },
   "accountAboutSection": "About",
   "accountExportRow": "Export",
-  "accountExportRowValue": "Expenses or calendar",
+  "accountExportRowValue": "Your data, expenses or calendar",
   "accountAdvancedRow": "Advanced",
   "accountAdvancedRowValue": "Handwriting OCR training",
   "accountHouseholdSection": "Household",
@@ -3396,6 +3396,10 @@
   "accountCreateFullAccount": "Create full account",
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
+  },
+  "accountExportEverything": "All my data (JSON)",
+  "@accountExportEverything": {
+    "description": "Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file"
   },
   "accountExportCSV": "Export expenses (CSV)",
   "@accountExportCSV": {

@@ -2689,7 +2689,7 @@
   "accountProductEventsBody": "Stuurt naar de eigen server van mitlist, met je account, welke instelstappen en acties op Home je gebruikt. Nooit namen, lijsten of iets wat je schrijft.",
   "accountAboutSection": "Over",
   "accountExportRow": "Exporteren",
-  "accountExportRowValue": "Uitgaven of agenda",
+  "accountExportRowValue": "Je gegevens, uitgaven of agenda",
   "accountAdvancedRow": "Geavanceerd",
   "accountAdvancedRowValue": "Training van handschriftherkenning",
   "accountHouseholdSection": "Huishouden",
@@ -2784,6 +2784,7 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
+  "accountExportEverything": "Al mijn gegevens (JSON)",
   "accountExportCSV": "Uitgaven exporteren (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"

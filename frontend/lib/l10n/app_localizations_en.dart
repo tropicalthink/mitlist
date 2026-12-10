@@ -2469,7 +2469,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountExportRow => 'Export';
 
   @override
-  String get accountExportRowValue => 'Expenses or calendar';
+  String get accountExportRowValue => 'Your data, expenses or calendar';
 
   @override
   String get accountAdvancedRow => 'Advanced';
@@ -2559,6 +2559,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCreateFullAccount => 'Create full account';
+
+  @override
+  String get accountExportEverything => 'All my data (JSON)';
 
   @override
   String get accountExportCSV => 'Export expenses (CSV)';
