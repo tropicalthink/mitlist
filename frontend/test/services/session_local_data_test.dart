@@ -57,9 +57,40 @@ String _jwt(String userId) {
 /// The API, answering a sign-in for `<user>@example.com` with a session for
 /// that user.
 class _Server implements HttpClientAdapter {
+  /// Whose session the browser's refresh cookie holds; null: none.
+  static String? cookieOwner;
+
+  /// The body of every request, by path.
+  static final Map<String, Object?> sent = {};
+
+  static ResponseBody _session(String userId, {String? claim}) =>
+      ResponseBody.fromString(
+        jsonEncode({
+          'access_token': _jwt(userId),
+          'refresh_token': '',
+          if (claim != null) 'claim': claim,
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    sent[options.path] = options.data;
+    final owner = cookieOwner;
+    if (options.path.endsWith('/auth/token/refresh') && owner != null) {
+      return _session(owner);
+    }
+    if (options.path.endsWith('/auth/verify-email') ||
+        options.path.endsWith('/oauth/handoff/exchange')) {
+      return _session('alice');
+    }
+    if (options.path.endsWith('/auth/guest/convert')) {
+      return _session('guest', claim: 'claim-1');
+    }
     if (options.path.endsWith('/auth/change-password')) {
       return ResponseBody.fromString(
         jsonEncode({'access_token': _jwt('alice'), 'refresh_token': 'r2'}),
@@ -285,5 +316,58 @@ void main() {
 
     expect(await _householdsShown(db, const []), ['gA']);
     expect(await db.outboxCount(), 1);
+  });
+
+  group('on the web —', () {
+    setUp(() => ApiConfig.debugIsWeb = true);
+    tearDown(() {
+      ApiConfig.debugIsWeb = null;
+      _Server.cookieOwner = null;
+      _Server.sent.clear();
+    });
+
+    test(
+        'a session restored from its cookie owns the data it finds and keeps '
+        'its queued writes when it saves new tokens', () async {
+      SharedPreferences.setMockInitialValues({'persist_session': true});
+      _Server.cookieOwner = 'alice';
+      final db = _memoryDb();
+      addTearDown(db.close);
+      await _useAppAsA(db);
+
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      expect(auth.localDataOwner, endsWith(' alice'));
+      await auth.changePassword(const ChangePasswordRequest(
+          oldPassword: 'old', newPassword: 'Correct-horse-battery-9'));
+
+      expect(await db.outboxCount(), 1);
+    });
+
+    test(
+        'Remember me is sent with a code and an OAuth sign-in, not only a '
+        'password', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+
+      await auth.verifyEmail('12345678', claim: 'c', rememberMe: false);
+      expect(
+          (_Server.sent['/auth/verify-email'] as Map)['remember_me'], isFalse);
+      await auth.exchangeOAuthHandoff('h', rememberMe: true);
+      expect((_Server.sent['/oauth/handoff/exchange'] as Map)['remember_me'],
+          isTrue);
+    });
+  });
+
+  test('a guest conversion answers with the claim its code proves', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+
+    final pair = await auth.convertGuest(const ConvertGuestRequest(
+        email: 'g@example.com', password: 'pw', firstName: 'G', lastName: ''));
+
+    expect(pair.claim, 'claim-1');
   });
 }

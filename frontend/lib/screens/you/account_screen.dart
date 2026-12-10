@@ -1467,7 +1467,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           try {
             final authSvc = await ref.read(authServiceProviderAsync.future);
             final parts = name.split(' ');
-            await authSvc.convertGuest(ConvertGuestRequest(
+            final pair = await authSvc.convertGuest(ConvertGuestRequest(
               email: email,
               password: password,
               firstName: parts.first,
@@ -1476,8 +1476,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             if (ctx.mounted) Navigator.of(ctx).pop();
             if (!mounted) return;
             // The server mailed a code and keeps the account a guest until
-            // it is entered; the conversion is not real before that.
-            await _finishVerification(email);
+            // it is entered; the conversion is not real before that. The
+            // code proves this conversion only, so the sheet names it.
+            await _finishVerification(email, claim: pair.claim);
           } catch (e) {
             setLocal(() {
               isConverting = false;
@@ -1543,12 +1544,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   /// Runs the verification sheet for [email] and, on success, turns the
   /// half-made guest into the real account it now is.
-  Future<void> _finishVerification(String email) async {
+  Future<void> _finishVerification(String email, {String? claim}) async {
     final l10n = AppLocalizations.of(context)!;
     final verified = await showEmailVerificationSheet(
       context: context,
       ref: ref,
       email: email,
+      claim: claim,
     );
     if (!mounted) return;
     if (verified) {

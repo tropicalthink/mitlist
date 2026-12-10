@@ -131,7 +131,7 @@ class AuthService {
     try {
       final response = await _dio.post(
         '/auth/register',
-        data: request.toJson(),
+        data: {...request.toJson(), ..._rememberField(rememberMe)},
       );
 
       final result = RegistrationResult.fromJson(response.data);
@@ -146,6 +146,12 @@ class AuthService {
     }
   }
 
+  /// Only a web session lives in a cookie the server sets, so only the web
+  /// asks the server to remember it, on every way of signing in. An older
+  /// self-hosted server answers a field it does not know with a 400.
+  static Map<String, Object> _rememberField(bool rememberMe) =>
+      ApiConfig.isWeb ? {'remember_me': rememberMe} : const {};
+
   /// Proves an address with an emailed code. Pass the [claim] the sign-up or
   /// sign-in answered with, so the code proves that
   /// claim and no other; a code from an email link comes without one.
@@ -157,7 +163,11 @@ class AuthService {
     try {
       final response = await _dio.post(
         '/auth/verify-email',
-        data: {'token': token, if (claim != null) 'claim': claim},
+        data: {
+          'token': token,
+          if (claim != null) 'claim': claim,
+          ..._rememberField(rememberMe),
+        },
       );
       final tokenPair = TokenPair.fromJson(response.data);
       await _saveTokens(tokenPair, persistSession: rememberMe);
@@ -194,10 +204,7 @@ class AuthService {
         '/auth/login',
         data: {
           ...request.toJson(),
-          // Only a web session lives in a cookie the server sets, so only the
-          // web asks the server to remember it. An older self-hosted server
-          // answers a field it does not know with a 400.
-          if (kIsWeb) 'remember_me': rememberMe,
+          ..._rememberField(rememberMe),
         },
       );
 
@@ -245,7 +252,7 @@ class AuthService {
       sendTimeout: const Duration(seconds: 3),
       headers: {
         'Content-Type': 'application/json',
-        if (kIsWeb) 'X-Mitlist-Client': 'web',
+        if (ApiConfig.isWeb) 'X-Mitlist-Client': 'web',
         if (accessToken != null)
           ApiConfig.authorizationHeader:
               '${ApiConfig.authorizationPrefix}$accessToken',
@@ -258,7 +265,7 @@ class AuthService {
         // Home screen widgets stop working on this device (plans/047).
         WidgetCredentialProvisioner.revokeOnSignOut(cleanupDio),
         PushSubscriptionService(_tokenStore).unsubscribe(),
-        if (refreshToken != null || kIsWeb)
+        if (refreshToken != null || ApiConfig.isWeb)
           cleanupDio.post<void>('/auth/logout',
               data: {'refresh_token': refreshToken ?? ''}),
       ]).timeout(const Duration(seconds: 4));
@@ -353,6 +360,7 @@ class AuthService {
           'redirect_uri': redirectUri,
           'state': state,
           if (idToken != null && idToken.isNotEmpty) 'id_token': idToken,
+          ..._rememberField(rememberMe),
         },
       );
       final tokenPair = TokenPair.fromJson(response.data);
@@ -377,8 +385,8 @@ class AuthService {
     required bool rememberMe,
   }) async {
     try {
-      final response =
-          await _dio.post('/oauth/handoff/exchange', data: {'code': code});
+      final response = await _dio.post('/oauth/handoff/exchange',
+          data: {'code': code, ..._rememberField(rememberMe)});
       final pair = TokenPair.fromJson(response.data);
       await _saveTokens(pair, persistSession: rememberMe);
       return pair;
@@ -603,7 +611,9 @@ class AuthService {
     }
   }
 
-  /// Converts a guest account to a full account.
+  /// Converts a guest account to a full account. The answer's
+  /// [TokenPair.claim] names the conversion: its emailed code proves that
+  /// conversion and no other sign-up on the address.
   Future<TokenPair> convertGuest(
     ConvertGuestRequest request, {
     bool rememberMe = true,
@@ -653,7 +663,7 @@ class AuthService {
   Future<bool> bootstrapSession() async {
     final token = await _tokenStore.getAccessToken();
     if (token == null) {
-      if (kIsWeb) {
+      if (ApiConfig.isWeb) {
         final outcome = await TokenRefreshCoordinator(
           _tokenStore,
           _dio,
@@ -667,7 +677,22 @@ class AuthService {
           return cachedMe != null &&
               _prefs.getBool(ApiConfig.persistSessionKey) != false;
         }
-        return outcome.type == TokenRefreshOutcomeType.success;
+        if (outcome.type != TokenRefreshOutcomeType.success) return false;
+        // The cookie's session owns the local data from here; another
+        // account's is wiped first, as a sign-in would. Without an owner the
+        // first token this session saves would wipe its own queued writes.
+        final restored = await _tokenStore.getAccessToken();
+        if (restored != null) {
+          final owner = _ownerOf(restored);
+          if (_prefs.containsKey(_localDataOwnerKey)) {
+            await _claimLocalData(owner);
+          } else {
+            // As on a native restore: a session from before local data had
+            // an owner owns what it wrote.
+            await _prefs.setString(_localDataOwnerKey, owner);
+          }
+        }
+        return true;
       }
       return false;
     }
@@ -728,7 +753,8 @@ class AuthService {
   }) async {
     _fetchedMe = null;
     await _claimLocalData(_ownerOf(tokenPair.accessToken));
-    if ((kIsWeb || !persistSession) && _tokenStore is SecureTokenStore) {
+    if ((ApiConfig.isWeb || !persistSession) &&
+        _tokenStore is SecureTokenStore) {
       await _tokenStore.saveEphemeral(
         accessToken: tokenPair.accessToken,
         refreshToken: tokenPair.refreshToken,

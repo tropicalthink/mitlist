@@ -9,6 +9,14 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
+  /// Set by tests to run the browser's session paths (a refresh token the
+  /// server keeps in a cookie) on the VM; null means [kIsWeb].
+  @visibleForTesting
+  static bool? debugIsWeb;
+
+  /// Whether the app runs in a browser.
+  static bool get isWeb => debugIsWeb ?? kIsWeb;
+
   /// The base URL for the API.
   ///
   /// Set at build time via `--dart-define=API_BASE_URL=https://api.example.com`.

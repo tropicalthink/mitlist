@@ -167,6 +167,9 @@ type registerReq struct {
 	Password  string `json:"password"`
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
+	// RememberMe: see loginReq. Used when the server signs the account in at
+	// once (no email provider).
+	RememberMe bool `json:"remember_me"`
 }
 
 type loginReq struct {
@@ -193,6 +196,8 @@ type passwordResetReq struct {
 type verifyEmailReq struct {
 	Token string `json:"token"`
 	Claim string `json:"claim"`
+	// RememberMe: see loginReq.
+	RememberMe bool `json:"remember_me"`
 }
 
 type resendVerificationReq struct {
@@ -307,6 +312,26 @@ func refreshCredential(r *http.Request, bodyToken string) string {
 	return ""
 }
 
+// respondSession answers with a new session as tokenResponse does; when the
+// web client asked to be remembered, its refresh cookie outlives the browser
+// as a remembered login's does. Every way of signing in honours the choice,
+// not only the password form.
+func respondSession(w http.ResponseWriter, r *http.Request, sessions *jwtservice.Service, status int, user *models.User, access, refresh string, remember bool) {
+	var until time.Time
+	if remember && sessions != nil {
+		kept, err := sessions.RememberRefreshToken(refresh)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		refresh = kept
+		if claims, err := sessions.ParseRefreshToken(kept); err == nil && claims.ExpiresAt != nil {
+			until = claims.ExpiresAt.Time
+		}
+	}
+	tokenResponseUntil(w, r, status, user, access, refresh, until)
+}
+
 func tokenResponse(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string) {
 	tokenResponseUntil(w, r, status, user, access, refresh, time.Time{})
 }
@@ -372,7 +397,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 			api.RespondError(w, err)
 			return
 		}
-		tokenResponse(w, r, http.StatusCreated, user, access, refresh)
+		respondSession(w, r, h.jwtService, http.StatusCreated, user, access, refresh, req.RememberMe)
 		return
 	}
 	api.RespondJSON(w, http.StatusAccepted, map[string]any{
@@ -398,7 +423,7 @@ func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Request) {

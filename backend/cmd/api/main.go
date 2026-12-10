@@ -247,6 +247,7 @@ func main() {
 
 		// OAuth (public initiation + callback)
 		oauthHandler := handlers.NewOAuthHandler(cfg, cnt.OAuthService())
+		oauthHandler.SetSessionKeeper(cnt.JWT())
 		r.Get("/oauth/providers", oauthHandler.GetProviders)
 		r.Get("/oauth/google", oauthHandler.GetGoogle)
 		r.Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)

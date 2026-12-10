@@ -86,3 +86,40 @@ func TestAuth_WebWithoutRememberMeEndsWithTheBrowser(t *testing.T) {
 		requireEndsWithBrowser(t, webRefresh(t, router, cookie), "refresh")
 	}
 }
+
+// Remember me is the person's choice however they sign in: a sign-up the
+// server completes at once (no email provider) and an emailed code keep the
+// web session across browser restarts too.
+func TestAuth_WebRememberMeHoldsForSignUpAndEmailedCodes(t *testing.T) {
+	clearTables(t)
+	open, openH := newAuthRouter(t)
+	openH.userService.SetEmailConfigured(false)
+	rec := webPost(t, open, "/api/v1/auth/register", map[string]any{
+		"email": "remember-signup@example.com", "password": "Password123!", "remember_me": true,
+	})
+	requireStatus(t, rec, http.StatusCreated)
+	requireOutlivesBrowser(t, webRefreshCookie(t, rec), "sign-up")
+
+	clearTables(t)
+	router, _, ms := newAuthRouterWithMail(t)
+	rec = webPost(t, router, "/api/v1/auth/register", map[string]any{
+		"email": "remember-code@example.com", "password": "Password123!",
+	})
+	requireStatus(t, rec, http.StatusAccepted)
+	var pending map[string]any
+	parseJSONResponse(t, rec, &pending)
+	rec = webPost(t, router, "/api/v1/auth/verify-email", map[string]any{
+		"token": ms.verificationCodeFor(t, "remember-code@example.com"), "claim": claimRef(t, pending), "remember_me": true,
+	})
+	requireStatus(t, rec, http.StatusOK)
+	requireOutlivesBrowser(t, webRefreshCookie(t, rec), "emailed code")
+}
+
+func webPost(t *testing.T, router chi.Router, path string, body map[string]any) *httptest.ResponseRecorder {
+	t.Helper()
+	req := buildRequest(t, "POST", path, body, "")
+	req.Header.Set("X-Mitlist-Client", "web")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	return rec
+}

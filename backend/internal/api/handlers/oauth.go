@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
+	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	oauthclient "github.com/mitlist-app/mitlist/internal/services/oauth"
 )
 
@@ -26,7 +27,13 @@ type OAuthHandler struct {
 	passwordAuth bool
 	guestAuth    bool
 	emailOn      bool
+	// sessions keeps a web session that asked to be remembered (see
+	// respondSession); nil leaves every OAuth session ending with the browser.
+	sessions *jwtservice.Service
 }
+
+// SetSessionKeeper lets OAuth sign-ins honour the web's Remember me.
+func (h *OAuthHandler) SetSessionKeeper(sessions *jwtservice.Service) { h.sessions = sessions }
 
 const (
 	oauthStateCookieName    = "oauth_state"
@@ -175,6 +182,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 		Code        string `json:"code"`
 		RedirectURI string `json:"redirect_uri"`
 		State       string `json:"state"`
+		RememberMe  bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -202,7 +210,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 // stashRoundTrip keeps what the app sent with the initiation request for the
@@ -292,6 +300,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 		RedirectURI string `json:"redirect_uri"`
 		IDToken     string `json:"id_token"`
 		State       string `json:"state"`
+		RememberMe  bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -319,7 +328,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 // GetAppleCallback handles a provider redirect, completes login server-side,
@@ -494,7 +503,8 @@ func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff s
 
 func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Code string `json:"code"`
+		Code       string `json:"code"`
+		RememberMe bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.Code == "" {
 		api.RespondError(w, &api.ValidationError{Field: "code", Message: "handoff code is required"})
@@ -505,7 +515,7 @@ func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, back callbackMarks) string {

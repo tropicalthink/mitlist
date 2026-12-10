@@ -83,7 +83,7 @@ class TokenRefreshCoordinator {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          if (kIsWeb) 'X-Mitlist-Client': 'web',
+          if (ApiConfig.isWeb) 'X-Mitlist-Client': 'web',
         },
       ),
     );
@@ -121,7 +121,7 @@ class TokenRefreshCoordinator {
 
   Future<TokenRefreshOutcome> _run() async {
     final refreshToken = await _store.getRefreshToken();
-    if (refreshToken == null && !kIsWeb) {
+    if (refreshToken == null && !ApiConfig.isWeb) {
       return const TokenRefreshOutcome.authRejected();
     }
 
@@ -136,13 +136,13 @@ class TokenRefreshCoordinator {
       if (response.statusCode == 200 && data is Map<String, dynamic>) {
         final access = data['access_token'];
         final refresh = data['refresh_token'];
-        if (access is String && (refresh is String || kIsWeb)) {
+        if (access is String && (refresh is String || ApiConfig.isWeb)) {
           final current = await _store.getRefreshToken();
-          if (!kIsWeb && current != attemptedRefresh) {
+          if (!ApiConfig.isWeb && current != attemptedRefresh) {
             return const TokenRefreshOutcome.authRejected();
           }
           final rotatedRefresh = refresh is String ? refresh : '';
-          if (kIsWeb && _store is SecureTokenStore) {
+          if (ApiConfig.isWeb && _store is SecureTokenStore) {
             await _store.saveEphemeral(
               accessToken: access,
               refreshToken: rotatedRefresh,

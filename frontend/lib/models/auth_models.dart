@@ -78,10 +78,15 @@ class TokenPair {
   final String refreshToken;
   final User? user;
 
+  /// The pending email claim a guest conversion answers with; its code
+  /// proves that conversion only.
+  final String? claim;
+
   const TokenPair({
     required this.accessToken,
     required this.refreshToken,
     this.user,
+    this.claim,
   });
 
   factory TokenPair.fromJson(Map<String, dynamic> json) {
@@ -89,6 +94,7 @@ class TokenPair {
       accessToken: json['access_token'] as String,
       refreshToken: json['refresh_token'] as String? ?? '',
       user: json['user'] != null ? User.fromJson(json['user']) : null,
+      claim: json['claim'] as String?,
     );
   }
 
