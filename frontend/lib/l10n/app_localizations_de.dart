@@ -4867,6 +4867,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Währung lässt sich nicht mehr ändern, sobald der Haushalt eine Ausgabe, eine Zahlung oder eine wiederkehrende Ausgabe erfasst hat.';
 
   @override
+  String get sheetGroupSettingsTimeZone => 'Zeitzone';
+
+  @override
+  String get sheetGroupSettingsTimeZoneDesc =>
+      'Aufgaben werden an den Tagen dieser Zeitzone fällig, und wiederkehrende Ausgaben fallen auf sie.';
+
+  @override
+  String sheetGroupSettingsUseDeviceTimeZone(String zone) {
+    return 'Zeitzone dieses Telefons verwenden ($zone)';
+  }
+
+  @override
+  String get notificationRecurringExpensePausedTitle =>
+      'Wiederkehrende Ausgabe pausiert';
+
+  @override
+  String notificationRecurringExpensePausedMemberLeft(String expense) {
+    return '$expense wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann sie anpassen und fortsetzen.';
+  }
+
+  @override
+  String notificationRecurringExpensePausedCurrency(String expense) {
+    return '$expense wurde pausiert: Sie ist nicht in der Währung des Haushalts. Ein Admin kann sie anpassen und fortsetzen.';
+  }
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Einstellungen konnten nicht gespeichert werden.';
 

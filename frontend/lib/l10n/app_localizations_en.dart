@@ -4798,6 +4798,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.';
 
   @override
+  String get sheetGroupSettingsTimeZone => 'Time zone';
+
+  @override
+  String get sheetGroupSettingsTimeZoneDesc =>
+      'Chores fall due, and recurring expenses land, on this time zone\'s days.';
+
+  @override
+  String sheetGroupSettingsUseDeviceTimeZone(String zone) {
+    return 'Use this phone\'s time zone ($zone)';
+  }
+
+  @override
+  String get notificationRecurringExpensePausedTitle =>
+      'Recurring expense paused';
+
+  @override
+  String notificationRecurringExpensePausedMemberLeft(String expense) {
+    return '$expense was paused: someone it names has left the household. An admin can fix it and resume it.';
+  }
+
+  @override
+  String notificationRecurringExpensePausedCurrency(String expense) {
+    return '$expense was paused: it is not in the household\'s currency. An admin can fix it and resume it.';
+  }
+
+  @override
   String get sheetGroupSettingsCouldNotSave => 'Couldn\'t save settings.';
 
   @override

@@ -5743,6 +5743,12 @@
   "@sheetGroupSettingsCurrencyLocked": {
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
+  "sheetGroupSettingsTimeZone": "Tijdzone",
+  "sheetGroupSettingsTimeZoneDesc": "Taken vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
+  "sheetGroupSettingsUseDeviceTimeZone": "Tijdzone van deze telefoon gebruiken ({zone})",
+  "notificationRecurringExpensePausedTitle": "Terugkerende uitgave gepauzeerd",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.",
+  "notificationRecurringExpensePausedCurrency": "{expense} is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten.",
   "sheetGroupSettingsTitle": "Huishoudinstellingen",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"

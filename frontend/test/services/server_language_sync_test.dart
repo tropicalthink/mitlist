@@ -74,6 +74,25 @@ void main() {
       );
     });
 
+    test('a new device time zone is queued with the language', () {
+      expect(
+        languageToQueueMarker(
+            language: 'de',
+            me: _user(),
+            lastQueued: 'u1:de:Europe/Berlin',
+            timeZone: 'Asia/Tokyo'),
+        'u1:de:Asia/Tokyo',
+      );
+      expect(
+        languageToQueueMarker(
+            language: 'de',
+            me: _user(),
+            lastQueued: 'u1:de:Asia/Tokyo',
+            timeZone: 'Asia/Tokyo'),
+        isNull,
+      );
+    });
+
     test('the same language is not queued twice', () {
       expect(
         languageToQueueMarker(language: 'de', me: _user(), lastQueued: 'u1:de'),

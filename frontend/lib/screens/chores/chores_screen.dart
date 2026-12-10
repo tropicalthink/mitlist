@@ -29,6 +29,7 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
@@ -924,7 +925,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     if (_isMutating) return;
     _isMutating = true;
     try {
-      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      final now = DateTime.now();
+      // Same time on the next calendar day (24 hours drifts by one where
+      // clocks change).
+      final tomorrow =
+          DateTime(now.year, now.month, now.day + 1, now.hour, now.minute);
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.rescheduleOfflineFirst(id, tomorrow, groupId: _groupId);
       if (!mounted) return;
@@ -1027,8 +1032,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   Map<String, List<_Chore>> _groupBySection(List<_Chore> chores) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
-    final weekLater = today.add(const Duration(days: 7));
+    final tomorrow = addDays(today, 1);
+    final weekLater = addDays(today, 7);
 
     final result = <String, List<_Chore>>{
       'Overdue': [],
@@ -1084,8 +1089,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// the "your turn" set the hero leads with.
   List<_Chore> _myTurnNow() {
     final now = DateTime.now();
-    final tomorrow =
-        DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+    final tomorrow = addDays(now, 1);
     return _chores.where((c) {
       if (!c.isMine || c.completed) return false;
       final due = DateTime(c.dueDate.year, c.dueDate.month, c.dueDate.day);

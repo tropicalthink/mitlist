@@ -98,6 +98,17 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'recurring_expense_paused':
+      final expense = value('expense_name');
+      if (expense != null) {
+        return NotificationText(
+          title: l10n.notificationRecurringExpensePausedTitle,
+          body: value('reason') == 'currency'
+              ? l10n.notificationRecurringExpensePausedCurrency(expense)
+              : l10n.notificationRecurringExpensePausedMemberLeft(expense),
+        );
+      }
+      break;
     case 'settlement_requested_paid_you':
       if (actor != null && amount != null && group != null) {
         return NotificationText(

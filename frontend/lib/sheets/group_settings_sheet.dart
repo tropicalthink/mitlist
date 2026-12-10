@@ -27,6 +27,7 @@ import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/api_error_mapper.dart' show ApiException;
+import '../services/device_time_zone.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
@@ -69,12 +70,18 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   String _groupCurrency = 'USD';
   bool _currencyChanged = false;
 
+  /// This device's IANA zone, offered when the household's differs.
+  String? _deviceZone;
+
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
     _descriptionController = TextEditingController();
     _loadData();
+    deviceTimeZone().then((zone) {
+      if (mounted) setState(() => _deviceZone = zone);
+    });
   }
 
   @override
@@ -217,6 +224,32 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           currencyLocked
               ? l10n.sheetGroupSettingsCurrencyLocked
               : friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// Moves the household to [zone]: its chores fall due, and its recurring
+  /// expenses land, on that zone's days from now on.
+  Future<void> _saveTimeZone(String zone) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final repo = await ref.read(groupRepositoryProvider.future);
+      final result = await repo.updateGroupOfflineFirst(
+        widget.groupId,
+        UpdateGroupRequest(timeZone: zone),
+      );
+      if (!mounted) return;
+      setState(() {
+        _group = result.group ?? _group;
+        _isSaving = false;
+      });
+      if (!mounted) return;
+      AppToast.success(context, l10n.sheetGroupSettingsSaved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
     }
   }
 
@@ -521,6 +554,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               }
             },
           ),
+          if (_group?.timeZone != null) ...[
+            const SizedBox(height: MitlistSpacing.md),
+            _buildTimeZone(l10n, _group!.timeZone!),
+          ],
           if (hasChanges) ...[
             const SizedBox(height: MitlistSpacing.md),
             SizedBox(
@@ -534,6 +571,41 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ],
         ],
       ),
+    );
+  }
+
+  /// The household's time zone, and this phone's when it differs: the one
+  /// change people need after moving or after a household made elsewhere.
+  Widget _buildTimeZone(AppLocalizations l10n, String zone) {
+    final textTheme = Theme.of(context).textTheme;
+    final device = _deviceZone;
+    String readable(String z) => z.replaceAll('_', ' ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.sheetGroupSettingsTimeZone, style: textTheme.titleSmall),
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          readable(zone),
+          style: textTheme.bodyMedium,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          l10n.sheetGroupSettingsTimeZoneDesc,
+          style: textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (device != null && device != zone) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          AppButton(
+            text: l10n.sheetGroupSettingsUseDeviceTimeZone(readable(device)),
+            variant: AppButtonVariant.outline,
+            onPressed: _isSaving ? null : () => _saveTimeZone(device),
+          ),
+        ],
+      ],
     );
   }
 

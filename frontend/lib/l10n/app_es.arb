@@ -5743,6 +5743,12 @@
   "@sheetGroupSettingsCurrencyLocked": {
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
+  "sheetGroupSettingsTimeZone": "Zona horaria",
+  "sheetGroupSettingsTimeZoneDesc": "Las tareas vencen y los gastos recurrentes caen según los días de esta zona horaria.",
+  "sheetGroupSettingsUseDeviceTimeZone": "Usar la zona horaria de este teléfono ({zone})",
+  "notificationRecurringExpensePausedTitle": "Gasto recurrente en pausa",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo.",
+  "notificationRecurringExpensePausedCurrency": "{expense} se ha pausado: no está en la moneda del hogar. Un admin puede corregirlo y reanudarlo.",
   "sheetGroupSettingsTitle": "Ajustes del hogar",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"

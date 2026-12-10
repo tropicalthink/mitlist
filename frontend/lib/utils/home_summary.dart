@@ -4,6 +4,7 @@ import '../models/chore_models.dart';
 import '../models/finance_models.dart';
 import '../models/list_models.dart';
 import '../models/pinwall_models.dart';
+import 'calendar_days.dart';
 
 // What Home summarises for the signed-in member, computed from the household's
 // cached data. Needs you, its count tiles, the board's index card and the nav
@@ -16,7 +17,9 @@ import '../models/pinwall_models.dart';
   DateTime now,
 ) {
   final today = DateTime(now.year, now.month, now.day);
-  final tomorrow = today.add(const Duration(days: 1));
+  // The next calendar day: 24 hours is a day too far or short where clocks
+  // change.
+  final tomorrow = addDays(today, 1);
   final overdue = <CurrentChore>[];
   final dueToday = <CurrentChore>[];
   for (final c in chores) {
@@ -104,8 +107,7 @@ List<PinwallPost> remindersLaterToday(
   Iterable<PinwallPost> posts,
   DateTime now,
 ) {
-  final tomorrow =
-      DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+  final tomorrow = addDays(now, 1);
   return posts.where((p) {
     final at = p.remindAt?.toLocal();
     return at != null && !at.isBefore(now) && at.isBefore(tomorrow);

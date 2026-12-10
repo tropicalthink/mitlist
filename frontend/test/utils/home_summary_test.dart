@@ -68,6 +68,16 @@ ItemList _list(String id, {bool archived = false}) => ItemList(
     );
 
 void main() {
+  // On the night clocks go back (25 October 2026 in Europe) the day has 25
+  // hours: "tomorrow" is the next midnight, not 24 hours after this one. Run
+  // under TZ=Europe/Amsterdam to cover it; in UTC every day is 24 hours.
+  test('a chore due late on a 25-hour day is still due today', () {
+    final now = DateTime(2026, 10, 25, 12);
+    final lateTonight = DateTime(2026, 10, 25, 23, 30);
+    final result = choresOnMe([_chore('late', due: lateTonight)], now);
+    expect(result.dueToday.map((c) => c.chore.id), ['late']);
+  });
+
   group('choresOnMe', () {
     test('splits the caller\'s chores into overdue (oldest first) and today',
         () {

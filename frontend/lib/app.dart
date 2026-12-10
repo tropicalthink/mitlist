@@ -10,6 +10,7 @@ import 'providers/list_provider.dart'
 import 'providers/outbox_provider.dart';
 import 'services/api_client.dart' show dioProvider;
 import 'services/canonical_display.dart' show setGroceryDisplayLang;
+import 'services/device_time_zone.dart';
 import 'services/server_language_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/account_provider.dart';
@@ -145,16 +146,18 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       );
       final authService = await ref.read(authServiceProviderAsync.future);
       final prefs = await SharedPreferences.getInstance();
+      final timeZone = await deviceTimeZone();
       final marker = languageToQueueMarker(
         language: language,
         me: authService.cachedMe,
         lastQueued: prefs.getString(kQueuedServerLanguageKey),
+        timeZone: timeZone,
       );
       if (marker == null) return;
       // Queued, not sent: the outbox delivers it with the next sync, so a
       // change made offline still reaches the server.
       final accounts = await ref.read(accountRepositoryProvider.future);
-      await accounts.queueLanguage(language);
+      await accounts.queueLanguage(language, timeZone: timeZone);
       await prefs.setString(kQueuedServerLanguageKey, marker);
     } catch (_) {
       // Signed out mid-flight or storage unavailable: the next launch or

@@ -646,6 +646,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
     case 'expense_created':
     case 'recurring_expense_created':
+    case 'recurring_expense_paused':
       return (
         icon: 'banknotes',
         background: light ? MitlistColors.warning100 : MitlistColors.warning900,

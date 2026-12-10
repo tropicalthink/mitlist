@@ -4824,6 +4824,32 @@ class AppLocalizationsEs extends AppLocalizations {
       'La moneda no se puede cambiar una vez que el hogar ha registrado un gasto, un pago o un gasto recurrente.';
 
   @override
+  String get sheetGroupSettingsTimeZone => 'Zona horaria';
+
+  @override
+  String get sheetGroupSettingsTimeZoneDesc =>
+      'Las tareas vencen y los gastos recurrentes caen según los días de esta zona horaria.';
+
+  @override
+  String sheetGroupSettingsUseDeviceTimeZone(String zone) {
+    return 'Usar la zona horaria de este teléfono ($zone)';
+  }
+
+  @override
+  String get notificationRecurringExpensePausedTitle =>
+      'Gasto recurrente en pausa';
+
+  @override
+  String notificationRecurringExpensePausedMemberLeft(String expense) {
+    return '$expense se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo.';
+  }
+
+  @override
+  String notificationRecurringExpensePausedCurrency(String expense) {
+    return '$expense se ha pausado: no está en la moneda del hogar. Un admin puede corregirlo y reanudarlo.';
+  }
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'No se pudieron guardar los ajustes.';
 

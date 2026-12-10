@@ -8,6 +8,24 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  test('a paused recurring expense says why, in the app language', () {
+    final de = AppLocalizationsDe();
+    final result = resolveNotificationText(
+      l10n: de,
+      fallbackTitle: 'server title',
+      fallbackBody: 'server body',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'recurring_expense_paused',
+          'params': {'expense_name': 'Miete', 'reason': 'currency'},
+        },
+      },
+    );
+    expect(result.title, de.notificationRecurringExpensePausedTitle);
+    expect(result.body, de.notificationRecurringExpensePausedCurrency('Miete'));
+  });
+
   test('renders structured expense copy in every supported locale', () {
     final locales = <AppLocalizations, String>{
       AppLocalizationsEn(): 'Expense added',

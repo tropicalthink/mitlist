@@ -94,16 +94,20 @@ class AccountRepository {
         _uuid = uuid ?? const Uuid(),
         _onLocalWrite = onLocalWrite;
 
-  /// Queues the app's UI language for the server. Last write wins: a change
-  /// still waiting to sync is replaced, so only the newest language is sent.
-  Future<void> queueLanguage(String language) async {
+  /// Queues the app's UI language, and the device's [timeZone] when known,
+  /// for the server. Last write wins: a change still waiting to sync is
+  /// replaced, so only the newest is sent.
+  Future<void> queueLanguage(String language, {String? timeZone}) async {
     await _db.transaction(() async {
       await _db.deleteOutboxOpsByTypeAndEntity(setLanguageOp, _accountEntityId);
       final id = _uuid.v4();
       await _db.enqueueOutbox(
         id: id,
         type: setLanguageOp,
-        payload: {'language': language},
+        payload: {
+          'language': language,
+          if (timeZone != null) 'time_zone': timeZone,
+        },
         idempotencyKey: '$setLanguageOp:$id',
         entityType: 'account',
         entityId: _accountEntityId,
@@ -433,9 +437,10 @@ class AccountRepository {
           : opTypes,
       handlers: {
         setLanguageOp: (op, payload) async {
-          await _updateMe(
-            UpdateUserRequest(language: payload['language'] as String),
-          );
+          await _updateMe(UpdateUserRequest(
+            language: payload['language'] as String,
+            timeZone: payload['time_zone'] as String?,
+          ));
           await _db.deleteOutboxOp(op.id);
         },
         updateProfileOp: (op, payload) async {

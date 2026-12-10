@@ -7,6 +7,11 @@ class Group {
   final int? memberCount;
   final String currency;
   final List<String> choreZones;
+
+  /// The IANA zone the household's days are counted in (chore due dates,
+  /// recurring expense days, the weekly summary). Null from a server that
+  /// does not know household zones.
+  final String? timeZone;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -18,6 +23,7 @@ class Group {
     this.memberCount,
     this.currency = 'USD',
     this.choreZones = const [],
+    this.timeZone,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -34,6 +40,7 @@ class Group {
               ?.map((z) => z as String)
               .toList() ??
           const [],
+      timeZone: json['time_zone'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -48,6 +55,7 @@ class Group {
       if (memberCount != null) 'member_count': memberCount,
       'currency': currency,
       'chore_zones': choreZones,
+      if (timeZone != null) 'time_zone': timeZone,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -60,10 +68,15 @@ class CreateGroupRequest {
   final String? description;
   final String currency;
 
+  /// The household's IANA zone; [GroupService.createGroup] fills in the
+  /// device's when this is null.
+  final String? timeZone;
+
   const CreateGroupRequest({
     required this.name,
     this.description,
     this.currency = 'USD',
+    this.timeZone,
   });
 
   factory CreateGroupRequest.fromJson(Map<String, dynamic> json) {
@@ -71,6 +84,7 @@ class CreateGroupRequest {
       name: json['name'] as String,
       description: json['description'] as String?,
       currency: json['currency'] as String? ?? 'USD',
+      timeZone: json['time_zone'] as String?,
     );
   }
 
@@ -79,6 +93,7 @@ class CreateGroupRequest {
       'name': name,
       'description': description,
       'currency': currency,
+      if (timeZone != null) 'time_zone': timeZone,
     };
   }
 }
@@ -89,12 +104,14 @@ class UpdateGroupRequest {
   final String? description;
   final String? currency;
   final List<String>? choreZones;
+  final String? timeZone;
 
   const UpdateGroupRequest({
     this.name,
     this.description,
     this.currency,
     this.choreZones,
+    this.timeZone,
   });
 
   factory UpdateGroupRequest.fromJson(Map<String, dynamic> json) {
@@ -105,6 +122,7 @@ class UpdateGroupRequest {
       choreZones: (json['chore_zones'] as List<dynamic>?)
           ?.map((z) => z as String)
           .toList(),
+      timeZone: json['time_zone'] as String?,
     );
   }
 
@@ -114,6 +132,7 @@ class UpdateGroupRequest {
       'description': description,
       'currency': currency,
       if (choreZones != null) 'chore_zones': choreZones,
+      if (timeZone != null) 'time_zone': timeZone,
     };
   }
 }

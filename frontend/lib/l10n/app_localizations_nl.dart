@@ -4840,6 +4840,32 @@ class AppLocalizationsNl extends AppLocalizations {
       'De valuta kan niet meer veranderen zodra het huishouden een uitgave, een betaling of een terugkerende uitgave heeft vastgelegd.';
 
   @override
+  String get sheetGroupSettingsTimeZone => 'Tijdzone';
+
+  @override
+  String get sheetGroupSettingsTimeZoneDesc =>
+      'Taken vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.';
+
+  @override
+  String sheetGroupSettingsUseDeviceTimeZone(String zone) {
+    return 'Tijdzone van deze telefoon gebruiken ($zone)';
+  }
+
+  @override
+  String get notificationRecurringExpensePausedTitle =>
+      'Terugkerende uitgave gepauzeerd';
+
+  @override
+  String notificationRecurringExpensePausedMemberLeft(String expense) {
+    return '$expense is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.';
+  }
+
+  @override
+  String notificationRecurringExpensePausedCurrency(String expense) {
+    return '$expense is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten.';
+  }
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Instellingen konden niet worden opgeslagen.';
 

@@ -8403,6 +8403,42 @@ abstract class AppLocalizations {
   /// **'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.'**
   String get sheetGroupSettingsCurrencyLocked;
 
+  /// No description provided for @sheetGroupSettingsTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get sheetGroupSettingsTimeZone;
+
+  /// No description provided for @sheetGroupSettingsTimeZoneDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Chores fall due, and recurring expenses land, on this time zone\'s days.'**
+  String get sheetGroupSettingsTimeZoneDesc;
+
+  /// Button in household settings that sets the household's time zone to the device's
+  ///
+  /// In en, this message translates to:
+  /// **'Use this phone\'s time zone ({zone})'**
+  String sheetGroupSettingsUseDeviceTimeZone(String zone);
+
+  /// No description provided for @notificationRecurringExpensePausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring expense paused'**
+  String get notificationRecurringExpensePausedTitle;
+
+  /// Notification body when the recurring expense job paused a rule naming a former member
+  ///
+  /// In en, this message translates to:
+  /// **'{expense} was paused: someone it names has left the household. An admin can fix it and resume it.'**
+  String notificationRecurringExpensePausedMemberLeft(String expense);
+
+  /// Notification body when the recurring expense job paused a rule not in the household's currency
+  ///
+  /// In en, this message translates to:
+  /// **'{expense} was paused: it is not in the household\'s currency. An admin can fix it and resume it.'**
+  String notificationRecurringExpensePausedCurrency(String expense);
+
   /// Error when saving fails
   ///
   /// In en, this message translates to:

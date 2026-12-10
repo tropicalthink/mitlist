@@ -6323,6 +6323,36 @@
   "@sheetGroupSettingsCurrencyLocked": {
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
+  "sheetGroupSettingsTimeZone": "Time zone",
+  "sheetGroupSettingsTimeZoneDesc": "Chores fall due, and recurring expenses land, on this time zone's days.",
+  "sheetGroupSettingsUseDeviceTimeZone": "Use this phone's time zone ({zone})",
+  "@sheetGroupSettingsUseDeviceTimeZone": {
+    "description": "Button in household settings that sets the household's time zone to the device's",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRecurringExpensePausedTitle": "Recurring expense paused",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: someone it names has left the household. An admin can fix it and resume it.",
+  "@notificationRecurringExpensePausedMemberLeft": {
+    "description": "Notification body when the recurring expense job paused a rule naming a former member",
+    "placeholders": {
+      "expense": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationRecurringExpensePausedCurrency": "{expense} was paused: it is not in the household's currency. An admin can fix it and resume it.",
+  "@notificationRecurringExpensePausedCurrency": {
+    "description": "Notification body when the recurring expense job paused a rule not in the household's currency",
+    "placeholders": {
+      "expense": {
+        "type": "String"
+      }
+    }
+  },
   "sheetGroupSettingsCouldNotSave": "Couldn't save settings.",
   "@sheetGroupSettingsCouldNotSave": {
     "description": "Error when saving fails"

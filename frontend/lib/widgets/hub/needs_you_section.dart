@@ -24,6 +24,7 @@ import '../../screens/money/expense_format.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_summary.dart';
@@ -249,9 +250,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
           if (!c.assignedToMe &&
               c.pendingAssignment?.status != 'completed' &&
               c.pendingAssignment?.dueDate != null &&
-              c.pendingAssignment!.dueDate!.isBefore(
-                today.add(const Duration(days: 1)),
-              ))
+              c.pendingAssignment!.dueDate!.isBefore(addDays(today, 1)))
             c,
       ]..sort((a, b) => a.pendingAssignment!.dueDate!
           .compareTo(b.pendingAssignment!.dueDate!));

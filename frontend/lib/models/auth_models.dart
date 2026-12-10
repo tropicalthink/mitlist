@@ -269,12 +269,17 @@ class UpdateUserRequest {
   /// The app's UI language, reported so server email matches it.
   final String? language;
 
+  /// The device's IANA time zone: households nobody gave a zone follow the
+  /// zone most of their members' devices report.
+  final String? timeZone;
+
   const UpdateUserRequest({
     this.firstName,
     this.lastName,
     this.avatarUrl,
     this.tipsEmailsEnabled,
     this.language,
+    this.timeZone,
   });
 
   factory UpdateUserRequest.fromJson(Map<String, dynamic> json) {
@@ -284,6 +289,7 @@ class UpdateUserRequest {
       avatarUrl: json['avatar_url'] as String?,
       tipsEmailsEnabled: json['tips_emails_enabled'] as bool?,
       language: json['language'] as String?,
+      timeZone: json['time_zone'] as String?,
     );
   }
 
@@ -294,6 +300,7 @@ class UpdateUserRequest {
       if (avatarUrl != null) 'avatar_url': avatarUrl,
       if (tipsEmailsEnabled != null) 'tips_emails_enabled': tipsEmailsEnabled,
       if (language != null) 'language': language,
+      if (timeZone != null) 'time_zone': timeZone,
     };
   }
 }

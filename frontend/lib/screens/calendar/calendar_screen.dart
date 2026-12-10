@@ -13,6 +13,7 @@ import '../../providers/external_calendar_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../services/sse_service.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/household_availability.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../providers/chore_provider.dart';
@@ -1222,7 +1223,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   String _formatAgendaDate(DateTime day, AppLocalizations l10n) {
     if (_isToday(day)) return l10n.calendarToday;
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = addDays(DateTime.now(), 1);
     if (day.year == tomorrow.year &&
         day.month == tomorrow.month &&
         day.day == tomorrow.day) {

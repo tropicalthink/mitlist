@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import '../models/group_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
+import 'device_time_zone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Service for managing groups/households.
@@ -19,11 +20,18 @@ class GroupService {
   }
 
   /// Creates a new group.
+  ///
+  /// A household starts in the creator's time zone: the device's, unless the
+  /// request names one.
   Future<Group> createGroup(CreateGroupRequest request) async {
     try {
+      final timeZone = request.timeZone ?? await deviceTimeZone();
       final response = await _dio.post(
         '/groups',
-        data: request.toJson(),
+        data: {
+          ...request.toJson(),
+          if (timeZone != null) 'time_zone': timeZone,
+        },
       );
       return Group.fromJson(response.data);
     } on DioException catch (e) {

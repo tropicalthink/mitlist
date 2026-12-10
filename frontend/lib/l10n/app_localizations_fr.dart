@@ -4853,6 +4853,32 @@ class AppLocalizationsFr extends AppLocalizations {
       'La devise ne peut plus changer une fois que le foyer a enregistré une dépense, un paiement ou une dépense récurrente.';
 
   @override
+  String get sheetGroupSettingsTimeZone => 'Fuseau horaire';
+
+  @override
+  String get sheetGroupSettingsTimeZoneDesc =>
+      'Les tâches arrivent à échéance et les dépenses récurrentes tombent selon les jours de ce fuseau horaire.';
+
+  @override
+  String sheetGroupSettingsUseDeviceTimeZone(String zone) {
+    return 'Utiliser le fuseau de ce téléphone ($zone)';
+  }
+
+  @override
+  String get notificationRecurringExpensePausedTitle =>
+      'Dépense récurrente en pause';
+
+  @override
+  String notificationRecurringExpensePausedMemberLeft(String expense) {
+    return '$expense a été mise en pause : une personne qu\'elle concerne a quitté le foyer. Un admin peut la corriger et la reprendre.';
+  }
+
+  @override
+  String notificationRecurringExpensePausedCurrency(String expense) {
+    return '$expense a été mise en pause : elle n\'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.';
+  }
+
+  @override
   String get sheetGroupSettingsCouldNotSave =>
       'Impossible d\'enregistrer les paramètres.';
 
