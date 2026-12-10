@@ -116,6 +116,10 @@ class FakeFinanceService implements FinanceService {
   /// Server ID returned by [createExpense] (default: a fixed UUID).
   String serverExpenseId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
+  /// Splits [createExpense] and [updateExpense] answer with. Null: an older
+  /// server, whose answer has none.
+  List<finance.Split>? answerSplits;
+
   @override
   Future<finance.Expense> createExpense(finance.CreateExpenseRequest req,
       {String? idempotencyKey}) async {
@@ -138,6 +142,7 @@ class FakeFinanceService implements FinanceService {
       notes: req.notes,
       date: req.date,
       createdAt: DateTime.utc(2026, 1, 1),
+      splits: answerSplits,
     );
   }
 
@@ -164,6 +169,7 @@ class FakeFinanceService implements FinanceService {
       notes: req.notes ?? '',
       date: req.date ?? DateTime.utc(2026, 1, 1),
       createdAt: DateTime.utc(2026, 1, 1),
+      splits: answerSplits,
     );
   }
 

@@ -292,16 +292,21 @@ class FinanceRepository {
       notes: request['notes'] as String? ?? '',
       date: DateTime.parse(request['date'] as String),
       createdAt: createdAt,
+      splits: _knownSplits(localExpenseSplits(
+          expenseId: id, request: request, createdAt: createdAt)),
     );
   }
 
   api.Expense _applyExpensePatch(api.Expense old, Map<String, dynamic> patch) {
-    return api.Expense(
+    final patched = api.Expense(
       id: old.id,
       groupId: old.groupId,
       payerId: patch['payer_id'] as String? ?? old.payerId,
       amount: (patch['amount'] as num?)?.toInt() ?? old.amount,
-      baseAmount: (patch['base_amount'] as num?)?.toInt() ?? old.baseAmount,
+      baseAmount: _editedBaseAmount(old,
+          amount: (patch['amount'] as num?)?.toInt(),
+          baseAmount: (patch['base_amount'] as num?)?.toInt(),
+          fxRate: (patch['fx_rate'] as num?)?.toDouble()),
       fxRate: (patch['fx_rate'] as num?)?.toDouble() ?? old.fxRate,
       description: patch['description'] as String? ?? old.description,
       category: patch['category'] as String? ?? old.category,
@@ -312,10 +317,8 @@ class FinanceRepository {
           : DateTime.parse(patch['date'] as String),
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
-      splits: patch['amount'] == null && patch['base_amount'] == null
-          ? old.splits
-          : null,
     );
+    return _withSplits(patched, splitsAfterEdit(old, patched));
   }
 
   // ---------------------------------------------------------------------------
@@ -444,6 +447,93 @@ class FinanceRepository {
     }
     return parts;
   }
+
+  /// The server's `rescaleSplits` (both check contracts/splits): an amount
+  /// edit divides the new total over the same people in proportion to what
+  /// they owed, equally when their shares differ by a cent at most. Null
+  /// where the server refuses the edit (a share would come to nothing).
+  static List<api.Split>? rescaleSplits(List<api.Split> splits, int total) {
+    final out = splits.where((s) => s.amount > 0).toList()
+      ..sort((a, b) => a.userId.compareTo(b.userId));
+    if (out.isEmpty) return out;
+    var lo = out.first.amount, hi = out.first.amount;
+    for (final s in out) {
+      if (s.amount < lo) lo = s.amount;
+      if (s.amount > hi) hi = s.amount;
+    }
+    final parts =
+        apportion(total, [for (final s in out) hi - lo <= 1 ? 1 : s.amount]);
+    if (parts.any((p) => p <= 0)) return null;
+    return [
+      for (var i = 0; i < out.length; i++)
+        _splitWith(out[i], amount: parts[i]),
+    ];
+  }
+
+  /// What the server does to [before]'s splits when it becomes [after]: a
+  /// new household-currency amount rescales them, and a new payer takes over
+  /// the settled share. Null when [before]'s splits are not known.
+  static List<api.Split>? splitsAfterEdit(
+      api.Expense before, api.Expense after) {
+    var splits = before.splits;
+    if (splits == null) return null;
+    if (after.baseAmount != before.baseAmount) {
+      splits = rescaleSplits(splits, after.baseAmount);
+      if (splits == null) return null;
+    }
+    if (after.payerId != before.payerId) {
+      splits = [
+        for (final s in splits)
+          s.userId == before.payerId
+              ? _splitWith(s, isSettled: false)
+              : s.userId == after.payerId
+                  ? _splitWith(s, isSettled: true)
+                  : s,
+      ];
+    }
+    return splits;
+  }
+
+  static api.Split _splitWith(api.Split s, {int? amount, bool? isSettled}) =>
+      api.Split(
+        id: s.id,
+        expenseId: s.expenseId,
+        userId: s.userId,
+        amount: amount ?? s.amount,
+        isSettled: isSettled ?? s.isSettled,
+        createdAt: s.createdAt,
+      );
+
+  /// The household-currency amount the server stores for an edit that
+  /// changes the amount without saying it: the new amount at the rate.
+  static int _editedBaseAmount(api.Expense old,
+      {int? amount, int? baseAmount, double? fxRate}) {
+    if (baseAmount != null) return baseAmount;
+    if (amount == null || amount == old.amount) return old.baseAmount;
+    return (amount * (fxRate ?? old.fxRate)).round();
+  }
+
+  /// Splits a row can show: none known when the rule produced none.
+  static List<api.Split>? _knownSplits(List<api.Split> splits) =>
+      splits.isEmpty ? null : splits;
+
+  static api.Expense _withSplits(api.Expense e, List<api.Split>? splits) =>
+      api.Expense(
+        id: e.id,
+        groupId: e.groupId,
+        payerId: e.payerId,
+        amount: e.amount,
+        baseAmount: e.baseAmount,
+        fxRate: e.fxRate,
+        description: e.description,
+        category: e.category,
+        currency: e.currency,
+        notes: e.notes,
+        date: e.date,
+        createdAt: e.createdAt,
+        updatedAt: e.updatedAt,
+        splits: splits,
+      );
 
   // ---------------------------------------------------------------------------
   // Settlements
@@ -672,6 +762,9 @@ class FinanceRepository {
       notes: req.notes,
       date: req.date,
       createdAt: now,
+      // Who owes what shows at once, by the rule the server will apply.
+      splits: _knownSplits(localExpenseSplits(
+          expenseId: tempId, request: req.toJson(), createdAt: now)),
     );
 
     await _db.transaction(() async {
@@ -710,12 +803,15 @@ class FinanceRepository {
 
     if (existingRows.isNotEmpty) {
       final e = _toExpense(existingRows.first);
-      final patched = api.Expense(
+      final edited = api.Expense(
         id: e.id,
         groupId: e.groupId,
         payerId: req.payerId ?? e.payerId,
         amount: req.amount ?? e.amount,
-        baseAmount: req.baseAmount ?? e.baseAmount,
+        baseAmount: _editedBaseAmount(e,
+            amount: req.amount,
+            baseAmount: req.baseAmount,
+            fxRate: req.fxRate),
         fxRate: req.fxRate ?? e.fxRate,
         description: req.description ?? e.description,
         category: req.category ?? e.category,
@@ -723,13 +819,10 @@ class FinanceRepository {
         notes: req.notes ?? e.notes,
         date: req.date ?? e.date,
         createdAt: e.createdAt,
-        // The server rescales the splits when the amount changes; until the
-        // next list read says how, the row says nothing.
-        splits: (req.amount ?? e.amount) == e.amount &&
-                (req.baseAmount ?? e.baseAmount) == e.baseAmount
-            ? e.splits
-            : null,
       );
+      // The server rescales the splits as it applies the edit; the row
+      // shows its answer now.
+      final patched = _withSplits(edited, splitsAfterEdit(e, edited));
       await _db.transaction(() async {
         await _db.upsertExpensesRows([_toExpensesRow(patched)]);
         await _db.enqueueOutbox(
@@ -1243,8 +1336,18 @@ class FinanceRepository {
           .toList(),
     );
 
-    final created =
+    final answered =
         await _remote.createExpense(req, idempotencyKey: idempotencyKey);
+    // A server that predates splits in its answer: the app's own copy of
+    // its split rule says the same.
+    final created = answered.splits != null
+        ? answered
+        : _withSplits(
+            answered,
+            _knownSplits(localExpenseSplits(
+                expenseId: answered.id,
+                request: requestRaw.cast<String, dynamic>(),
+                createdAt: answered.createdAt)));
     _syncedIds[tempId] = created.id;
     _summaryDirty.add(created.groupId);
 
@@ -1307,13 +1410,24 @@ class FinanceRepository {
     final updated = await _remote.updateExpense(expenseId, req,
         idempotencyKey: idempotencyKey);
     _summaryDirty.add(updated.groupId);
+    // A server that predates splits in its answer: the row's own stand. The
+    // edits made here already rescaled them, the queued ones included.
+    final cached = updated.splits != null
+        ? null
+        : await (_db.select(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .getSingleOrNull();
     await _db.deleteOutboxOp(opId);
     // Deleted locally since: don't bring the row back.
     if (await _db.pendingOpCountForEntity('deleteExpense', expenseId) > 0) {
       return;
     }
-    await _db
-        .upsertExpensesRows([_toExpensesRow(await _withQueuedEdits(updated))]);
+    final next = await _withQueuedEdits(updated);
+    await _db.upsertExpensesRows([
+      _toExpensesRow(cached == null
+          ? next
+          : _withSplits(next, _toExpense(cached).splits)),
+    ]);
   }
 
   Future<void> _syncCreateRecurring(

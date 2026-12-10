@@ -21,9 +21,10 @@ class Expense {
   /// conflict with.
   final DateTime? updatedAt;
 
-  /// Who owes what of this expense, in the household currency, as the
-  /// expense list sends it (an older server, a create or an edit send none:
-  /// null until the next list read).
+  /// Who owes what of this expense, in the household currency. The server
+  /// sends them with the expense list, a create and an edit; the app works
+  /// them out for a write it has not sent yet. Null when not known (an
+  /// older server's list).
   final List<Split>? splits;
 
   const Expense({

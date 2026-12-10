@@ -235,6 +235,99 @@ void main() {
     });
 
     // -------------------------------------------------------------------------
+    // "You owe" stays right through a write: the row carries splits at once
+    // and keeps them through the server's answer, older servers included.
+    // -------------------------------------------------------------------------
+    group('splits through a write —', () {
+      Split split(String userId, int amount) => Split(
+            id: 'split-$userId',
+            expenseId: 'exp-owe',
+            userId: userId,
+            amount: amount,
+            isSettled: userId == 'me',
+            createdAt: DateTime.utc(2026, 1, 10),
+          );
+
+      Future<void> seedDinner() => db.upsertExpensesRows([
+            ExpensesTableCompanion(
+              id: const drift.Value('exp-owe'),
+              groupId: const drift.Value('group-1'),
+              payerId: const drift.Value('me'),
+              amount: const drift.Value(10000),
+              baseAmount: const drift.Value(10000),
+              description: const drift.Value('Dinner'),
+              category: const drift.Value('food'),
+              currency: const drift.Value('USD'),
+              notes: const drift.Value(''),
+              date: drift.Value(DateTime.utc(2026, 1, 10)),
+              createdAt: drift.Value(DateTime.utc(2026, 1, 10)),
+              splitsJson: drift.Value(jsonEncode([
+                split('me', 5000).toJson(),
+                split('mate', 5000).toJson(),
+              ])),
+            ),
+          ]);
+
+      Future<Expense> row(String id) async =>
+          (await repo.getExpensesByGroupOnce('group-1'))
+              .singleWhere((e) => e.id == id);
+
+      test('an amount edit shows the new share before it is sent', () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        final edited = await row('exp-owe');
+        expect(edited.netFor('mate'), -4500);
+        expect(edited.netFor('me'), 4500);
+      });
+
+      test('an older server\'s answer leaves the share standing', () async {
+        await seedDinner();
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        await repo.drainOutboxOnce();
+
+        expect(remote.updateCalls, hasLength(1));
+        expect((await row('exp-owe')).netFor('mate'), -4500);
+      });
+
+      test('the server\'s splits replace the app\'s', () async {
+        await seedDinner();
+        remote.answerSplits = [split('me', 3000), split('mate', 6000)];
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        await repo.drainOutboxOnce();
+
+        expect((await row('exp-owe')).netFor('mate'), -6000);
+      });
+
+      test('a new expense says who owes before and after it syncs', () async {
+        final created = await repo.createExpenseOfflineFirst(
+          CreateExpenseRequest(
+            groupId: 'group-1',
+            payerId: 'me',
+            amount: 2500,
+            baseAmount: 2500,
+            description: 'Groceries',
+            category: 'food',
+            currency: 'USD',
+            date: DateTime.utc(2026, 1, 15),
+            splitUserIds: const ['me', 'mate'],
+          ),
+        );
+        expect((await row(created.id)).netFor('mate'), -1250);
+
+        await repo.drainOutboxOnce();
+
+        expect((await row(remote.serverExpenseId)).netFor('mate'), -1250);
+      });
+    });
+
+    // -------------------------------------------------------------------------
     // Case 4b: deleteExpenseOfflineFirst enqueues correct op type
     // -------------------------------------------------------------------------
     test(
