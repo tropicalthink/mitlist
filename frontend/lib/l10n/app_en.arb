@@ -3443,7 +3443,7 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings}p",
+  "mealPlanServings": "{servings, plural, =1{1 serving} other{{servings} servings}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
@@ -10549,5 +10549,9 @@
   "authLoginHeading": "Welcome back",
   "@authLoginHeading": {"description": "Heading of the sign-in page; the button below says Sign in"},
   "authSignupHeading": "Create your account",
-  "@authSignupHeading": {"description": "Heading of the sign-up page; the button below says Create account"}
+  "@authSignupHeading": {"description": "Heading of the sign-up page; the button below says Create account"},
+  "mealPlanChangeRecipe": "Change recipe",
+  "@mealPlanChangeRecipe": {
+    "description": "Meal plan row menu: swap the planned recipe"
+  }
 }

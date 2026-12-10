@@ -2841,7 +2841,7 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings}p",
+  "mealPlanServings": "{servings, plural, =1{1 ración} other{{servings} raciones}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
@@ -6777,5 +6777,6 @@
   "notifPrefSectionHow": "Cómo avisarte",
   "notifPrefSectionWhat": "De qué avisarte",
   "authLoginHeading": "Hola de nuevo",
-  "authSignupHeading": "Crea tu cuenta"
+  "authSignupHeading": "Crea tu cuenta",
+  "mealPlanChangeRecipe": "Cambiar receta"
 }

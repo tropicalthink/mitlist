@@ -706,7 +706,7 @@
   "mealPlanDinner": "Abendessen",
   "mealPlanAddMeal": "Mahlzeit hinzufügen",
   "mealPlanRecipeFallback": "Rezept",
-  "mealPlanServings": "{servings} P.",
+  "mealPlanServings": "{servings, plural, =1{1 Portion} other{{servings} Portionen}}",
   "mealPlanShoppingListCreated": "Einkaufsliste mit {count} Einträgen erstellt",
   "mealPlanTrackCosts": "Kosten verfolgen",
   "mealPlanCouldNotAdd": "Mahlzeit konnte nicht hinzugefügt werden.",
@@ -2847,5 +2847,6 @@
   "notifPrefSectionHow": "Wie wir dich erreichen",
   "notifPrefSectionWhat": "Worüber wir dich informieren",
   "authLoginHeading": "Willkommen zurück",
-  "authSignupHeading": "Dein Konto anlegen"
+  "authSignupHeading": "Dein Konto anlegen",
+  "mealPlanChangeRecipe": "Rezept ändern"
 }

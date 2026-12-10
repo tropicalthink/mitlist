@@ -2595,7 +2595,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String mealPlanServings(num servings) {
-    return '${servings}p';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: '$servings portions',
+      one: '1 portion',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8318,4 +8324,5 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authSignupHeading => 'Créez votre compte';
+  String get mealPlanChangeRecipe => 'Changer de recette';
 }

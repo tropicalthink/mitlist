@@ -18,7 +18,6 @@ import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/sse_service.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
@@ -29,7 +28,7 @@ import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
+import '../../widgets/chip.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
@@ -308,16 +307,30 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     _load();
   }
 
-  Future<void> _showRecipePicker(DateTime date, String slot) async {
-    final operation = 'slot:${_formatDate(date)}:$slot';
+  /// The servings this household plans for most often, so a new meal does
+  /// not ask; null until something is planned.
+  int? get _usualServings {
+    if (_plans.isEmpty) return null;
+    final counts = <int, int>{};
+    for (final p in _plans) {
+      counts[p.servings] = (counts[p.servings] ?? 0) + 1;
+    }
+    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  }
+
+  /// Two taps: the day's Add meal opens the recipes with the meal already
+  /// chosen, and picking a recipe plans it at the household's usual servings
+  /// (plans/052 journey 4). Servings change afterwards from the meal's menu.
+  Future<void> _addMeal(DateTime date, List<String> freeSlots) async {
+    final operation = 'add:${_formatDate(date)}';
     if (!_beginOperation(operation)) return;
     try {
-      final recipe = await _RecipePickerSheet.show(context);
-      if (recipe == null || !mounted) return;
-
-      final servings = await _ServingsPickerSheet.show(context,
-          defaultServings: recipe.servings);
-      if (servings == null || !mounted) return;
+      final picked = await _RecipePickerSheet.show(context,
+          date: date, slots: freeSlots);
+      if (picked == null || !mounted) return;
+      final recipe = picked.recipe;
+      final slot = picked.slot ?? _defaultSlot(freeSlots);
+      final servings = _usualServings ?? recipe.servings;
 
       // Queued and shown at once; the outbox sends it when it can.
       final repo = await ref.read(mealPlanRepositoryProvider.future);
@@ -348,7 +361,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  /// One tap removes a meal, so the toast can put it back: the same recipe,
+  static String _defaultSlot(List<String> free) =>
+      free.contains('dinner') ? 'dinner' : free.last;
+
+  /// Removing a meal is quick, so the toast can put it back: the same recipe,
   /// day, meal and servings, queued like any new plan.
   Future<void> _removePlan(String planId) async {
     final operation = 'plan:$planId';
@@ -415,24 +431,54 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         (p) => p.id == planId,
         orElse: () => throw const NotFoundException('Meal plan not found'),
       );
-      final recipe = await _RecipePickerSheet.show(context,
-          selectedRecipeId: plan.recipeId);
-      if (recipe == null || !mounted) return;
-
-      final servings = await _ServingsPickerSheet.show(context,
-          defaultServings: recipe.servings);
-      if (servings == null || !mounted) return;
+      final picked = await _RecipePickerSheet.show(context,
+          date: plan.date, selectedRecipeId: plan.recipeId);
+      if (picked == null || !mounted) return;
+      final recipe = picked.recipe;
 
       final repo = await ref.read(mealPlanRepositoryProvider.future);
       final updated = await repo.updateOfflineFirst(
         plan,
-        UpdateMealPlanRequest(recipeId: recipe.id, servings: servings),
+        UpdateMealPlanRequest(recipeId: recipe.id, servings: plan.servings),
         recipeTitle: recipe.title,
       );
       _editedWith = repo;
       if (!mounted) return;
       setState(() {
         _recipeCache[recipe.id] = recipe;
+        final i = _plans.indexWhere((p) => p.id == planId);
+        if (i >= 0) _plans[i] = updated;
+      });
+    } catch (e) {
+      if (mounted) {
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotUpdate);
+      }
+    } finally {
+      _finishOperation(operation);
+    }
+  }
+
+  Future<void> _changeServings(String planId) async {
+    final operation = 'plan:$planId';
+    if (!_beginOperation(operation)) return;
+    try {
+      final plan = _plans.firstWhere(
+        (p) => p.id == planId,
+        orElse: () => throw const NotFoundException('Meal plan not found'),
+      );
+      final servings = await _ServingsPickerSheet.show(context,
+          defaultServings: plan.servings);
+      if (servings == null || servings == plan.servings || !mounted) return;
+      final repo = await ref.read(mealPlanRepositoryProvider.future);
+      final updated = await repo.updateOfflineFirst(
+        plan,
+        UpdateMealPlanRequest(recipeId: plan.recipeId, servings: servings),
+        recipeTitle: _recipeCache[plan.recipeId]?.title,
+      );
+      _editedWith = repo;
+      if (!mounted) return;
+      setState(() {
         final i = _plans.indexWhere((p) => p.id == planId);
         if (i >= 0) _plans[i] = updated;
       });
@@ -554,6 +600,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     return _plans.where((p) => _formatDate(p.date) == ds).toList();
   }
 
+  /// "Dec 10 – Dec 16", with the year only when the week is not in this
+  /// one.
+  static String _weekLabel(DateTime start, DateTime end, String locale) {
+    final thisYear = DateTime.now().year;
+    final format = start.year == thisYear && end.year == thisYear
+        ? DateFormat.MMMd(locale)
+        : DateFormat.yMMMd(locale);
+    return '${format.format(start)} \u2013 ${format.format(end)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -569,6 +625,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(l10n.mealPlanAppBarTitle),
+        showStandardActions: false,
         actions: [
           IconButton(
             icon: const AppIcon(name: 'shoppingCart'),
@@ -593,7 +650,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 ),
                 Expanded(
                   child: Text(
-                    '${DateFormat.yMMMd(locale).format(_weekStart)} \u2013 ${DateFormat.yMMMd(locale).format(weekEnd)}',
+                    _weekLabel(_weekStart, weekEnd, locale),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -644,9 +701,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       date: date,
                       plans: _plansFor(date),
                       recipeCache: _recipeCache,
-                      onAdd: (slot) => _showRecipePicker(date, slot),
+                      onAdd: (free) => _addMeal(date, free),
                       onRemove: _removePlan,
                       onEdit: _editPlan,
+                      onServings: _changeServings,
                     );
                   },
                 ),
@@ -661,34 +719,33 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
 class _MealPlanLoadingBody extends StatelessWidget {
   const _MealPlanLoadingBody();
 
+  /// Shaped like the week it stands in for (a day line, then meal rows), so
+  /// nothing jumps when the plan arrives.
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
       itemCount: 4,
       itemBuilder: (_, i) => Padding(
-        padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-        child: AppCard(
-          variant: AppCardVariant.outlined,
-          padding: AppCardPadding.md,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const AppSkeleton(width: 100, height: 16),
-                  const Spacer(),
-                  AppSkeleton(width: MitlistSpacing.space12, height: 16),
-                ],
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-              AppSkeleton(width: double.infinity, height: 40),
-              const SizedBox(height: MitlistSpacing.sm),
-              AppSkeleton(width: double.infinity, height: 40),
-              const SizedBox(height: MitlistSpacing.sm),
-              AppSkeleton(width: double.infinity, height: 40),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppSkeleton(width: 96, height: 16),
+                const Spacer(),
+                AppSkeleton(width: MitlistSpacing.space12, height: 16),
+              ],
+            ),
+            for (var j = 0; j < (i.isEven ? 2 : 1); j++) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              const AppSkeleton(width: 180, height: 18),
+              const SizedBox(height: MitlistSpacing.xs),
+              const AppSkeleton(width: 120, height: 14),
             ],
-          ),
+            const SizedBox(height: MitlistSpacing.sm),
+          ],
         ),
       ),
     );
@@ -701,9 +758,12 @@ class _DayCard extends StatelessWidget {
   final DateTime date;
   final List<MealPlan> plans;
   final Map<String, Recipe> recipeCache;
-  final ValueChanged<String> onAdd;
+
+  /// Called with the meals of the day that are still free.
+  final ValueChanged<List<String>> onAdd;
   final ValueChanged<String> onRemove;
   final ValueChanged<String> onEdit;
+  final ValueChanged<String> onServings;
 
   const _DayCard({
     required this.date,
@@ -712,18 +772,10 @@ class _DayCard extends StatelessWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onEdit,
+    required this.onServings,
   });
 
-  static const _slots = ['breakfast', 'lunch', 'dinner'];
-
-  /// Adds to the one free slot directly, or asks which meal first.
-  Future<void> _add(BuildContext context) async {
-    final free = _slots.where((s) => !plans.any((p) => p.slot == s)).toList();
-    if (free.isEmpty) return;
-    final slot =
-        free.length == 1 ? free.single : await _SlotPicker.show(context, free);
-    if (slot != null) onAdd(slot);
-  }
+  static const slots = ['breakfast', 'lunch', 'dinner'];
 
   @override
   Widget build(BuildContext context) {
@@ -734,7 +786,7 @@ class _DayCard extends StatelessWidget {
     final now = DateTime.now();
     final isToday =
         now.year == date.year && now.month == date.month && now.day == date.day;
-    final full = plans.length >= _slots.length;
+    final free = slots.where((s) => !plans.any((p) => p.slot == s)).toList();
 
     final header = Row(
       children: [
@@ -753,7 +805,7 @@ class _DayCard extends StatelessWidget {
         Text(
           DateFormat.MMMd(locale).format(date),
           maxLines: 1,
-          style: MitlistTypography.figure(color: scheme.onSurfaceVariant),
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
     );
@@ -761,7 +813,7 @@ class _DayCard extends StatelessWidget {
     final addRow = Semantics(
       button: true,
       child: InkWell(
-        onTap: () => _add(context),
+        onTap: () => onAdd(free),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Row(
@@ -801,7 +853,7 @@ class _DayCard extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+      padding: const EdgeInsets.only(top: MitlistSpacing.md),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
@@ -809,16 +861,16 @@ class _DayCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           header,
-          const SizedBox(height: MitlistSpacing.sm),
-          for (final slot in _slots)
+          const SizedBox(height: MitlistSpacing.xs),
+          for (final slot in slots)
             for (final plan in plans.where((p) => p.slot == slot))
-              _SlotRow(
+              _MealRow(
                 slot: slot,
                 plan: plan,
                 recipe: recipeCache[plan.recipeId],
-                onAdd: () => onAdd(slot),
                 onRemove: () => onRemove(plan.id),
                 onEdit: () => onEdit(plan.id),
+                onServings: () => onServings(plan.id),
                 // The planned servings go along, so cooking and adding to a
                 // list start from the amount the household planned for.
                 onOpen: () => context.pushNamed('recipeDetail',
@@ -826,227 +878,165 @@ class _DayCard extends StatelessWidget {
                     queryParameters: {'servings': '${plan.servings}'},
                     extra: recipeCache[plan.recipeId]),
               ),
-          if (!full) addRow,
+          if (free.isNotEmpty) addRow,
         ],
       ),
     );
   }
 }
 
-/// Which meal of the day to add, when more than one is free.
-class _SlotPicker extends StatelessWidget {
-  const _SlotPicker({required this.slots});
-
-  final List<String> slots;
-
-  static Future<String?> show(BuildContext context, List<String> slots) {
-    return showAppBottomSheet<String>(
-      context: context,
-      title: AppLocalizations.of(context)!.mealPlanAddMeal,
-      body: _SlotPicker(slots: slots),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final slot in slots)
-          ListTile(
-            title: Text(
-              _SlotRow.labelFor(slot, l10n),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: const AppIcon(name: 'chevronRight', size: 18),
-            onTap: () => Navigator.of(context).pop(slot),
-          ),
-      ],
-    );
+String _slotLabel(String slot, AppLocalizations l10n) {
+  switch (slot) {
+    case 'breakfast':
+      return l10n.mealPlanBreakfast;
+    case 'lunch':
+      return l10n.mealPlanLunch;
+    case 'dinner':
+      return l10n.mealPlanDinner;
+    default:
+      return slot;
   }
 }
 
-class _SlotRow extends StatelessWidget {
+enum _MealAction { changeRecipe, servings, remove }
+
+/// A planned meal: the recipe, then which meal and for how many. Tapping it
+/// opens the recipe; changing or removing it is in its menu, so the row
+/// carries one control instead of three.
+class _MealRow extends StatelessWidget {
   final String slot;
-  final MealPlan? plan;
+  final MealPlan plan;
   final Recipe? recipe;
-  final VoidCallback onAdd;
-  final VoidCallback? onRemove;
-  final VoidCallback? onEdit;
-  final VoidCallback? onOpen;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onServings;
+  final VoidCallback onRemove;
 
-  const _SlotRow({
+  const _MealRow({
     required this.slot,
-    this.plan,
-    this.recipe,
-    required this.onAdd,
-    this.onRemove,
-    this.onEdit,
-    this.onOpen,
+    required this.plan,
+    required this.recipe,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onServings,
+    required this.onRemove,
   });
-
-  static String labelFor(String slot, AppLocalizations l10n) {
-    switch (slot) {
-      case 'breakfast':
-        return l10n.mealPlanBreakfast;
-      case 'lunch':
-        return l10n.mealPlanLunch;
-      case 'dinner':
-        return l10n.mealPlanDinner;
-      default:
-        return slot;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    final slotLabel = labelFor(slot, l10n);
+    final muted = textTheme.bodySmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final slotLabel = _slotLabel(slot, l10n);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-      child: Semantics(
-        button: true,
-        label: plan != null
-            ? l10n.mealPlanOpenRecipe(slotLabel)
-            : l10n.mealPlanAddMealFor(slotLabel),
-        child: InkWell(
-          onTap: plan == null ? onAdd : onOpen,
-          borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-          child: Container(
-            padding: const EdgeInsets.all(MitlistSpacing.sm),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: plan != null
-                    ? Theme.of(context)
-                        .colorScheme
-                        .primary
-                        .withValues(alpha: 0.3)
-                    : Theme.of(context).colorScheme.outlineVariant,
-                width: 1.5,
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: l10n.mealPlanOpenRecipe(slotLabel),
+            child: InkWell(
+              onTap: onOpen,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe?.title ?? l10n.mealPlanRecipeFallback,
+                        style: textTheme.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w500),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        children: [
+                          Text(slotLabel, style: muted),
+                          Text(' · ', style: muted),
+                          Text(l10n.mealPlanServings(plan.servings),
+                              style: muted),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-              color: plan != null
-                  ? Theme.of(context)
-                      .colorScheme
-                      .primaryContainer
-                      .withValues(alpha: 0.3)
-                  : null,
-            ),
-            child: Row(
-              children: [
-                // At least the English width, and as wide as a longer
-                // label needs ("Mittagessen") instead of breaking mid-word.
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 64),
-                  child: Text(
-                    slotLabel,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  ),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: plan == null
-                      ? Text(
-                          l10n.mealPlanAddMeal,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              recipe?.title ?? l10n.mealPlanRecipeFallback,
-                              style: textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (recipe != null)
-                              Builder(builder: (_) {
-                                final r = recipe!;
-                                return Wrap(
-                                  spacing: MitlistSpacing.xs,
-                                  children: r.tags
-                                      .take(2)
-                                      .map((t) => Text(
-                                            '#$t',
-                                            style: textTheme.labelSmall
-                                                ?.copyWith(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .primary),
-                                          ))
-                                      .toList(),
-                                );
-                              }),
-                          ],
-                        ),
-                ),
-                if (plan != null) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.xs, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                          color: Theme.of(context).colorScheme.outlineVariant),
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusSm),
-                    ),
-                    child: Text(
-                      l10n.mealPlanServings(plan!.servings),
-                      style: MitlistTypography.labelXSmall(),
-                    ),
-                  ),
-                  const SizedBox(width: MitlistSpacing.xs),
-                  IconButton(
-                    icon: const AppIcon(name: 'pencil', size: 18),
-                    tooltip: l10n.commonEdit,
-                    onPressed: onEdit,
-                  ),
-                  IconButton(
-                    icon: AppIcon(name: 'xMark', size: 18),
-                    tooltip: l10n.commonRemove,
-                    onPressed: onRemove,
-                  ),
-                ] else
-                  AppIcon(
-                      name: 'plus',
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ],
             ),
           ),
         ),
-      ),
+        PopupMenuButton<_MealAction>(
+          icon: const AppIcon(name: 'ellipsisVertical', size: 20),
+          tooltip: l10n.commonOptions,
+          onSelected: (action) {
+            switch (action) {
+              case _MealAction.changeRecipe:
+                onEdit();
+              case _MealAction.servings:
+                onServings();
+              case _MealAction.remove:
+                onRemove();
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: _MealAction.changeRecipe,
+              child: Text(l10n.mealPlanChangeRecipe),
+            ),
+            PopupMenuItem(
+              value: _MealAction.servings,
+              child: Text(l10n.mealPlanServingsSheet),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: _MealAction.remove,
+              child: Text(
+                l10n.commonRemove,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
 
+typedef _PickedMeal = ({Recipe recipe, String? slot});
+
+/// The recipes to plan from. Adding, it is titled with the day and, when more
+/// than one meal of that day is free, offers them as chips with dinner (or
+/// the latest free meal) chosen, so picking a recipe is the last tap.
 class _RecipePickerSheet extends ConsumerStatefulWidget {
   final String? selectedRecipeId;
-  const _RecipePickerSheet({this.selectedRecipeId});
 
-  static Future<Recipe?> show(BuildContext context,
-      {String? selectedRecipeId}) async {
+  /// The free meals of the day when adding; null when changing a recipe.
+  final List<String>? slots;
+
+  const _RecipePickerSheet({this.selectedRecipeId, this.slots});
+
+  static Future<_PickedMeal?> show(
+    BuildContext context, {
+    required DateTime date,
+    String? selectedRecipeId,
+    List<String>? slots,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
-    return showAppBottomSheet<Recipe?>(
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return showAppBottomSheet<_PickedMeal?>(
       context: context,
-      title: l10n.mealPlanPickRecipe,
-      body: _RecipePickerSheet(selectedRecipeId: selectedRecipeId),
+      title: slots == null
+          ? l10n.mealPlanPickRecipe
+          : DateFormat.MMMMEEEEd(locale).format(date),
+      body: _RecipePickerSheet(
+        selectedRecipeId: selectedRecipeId,
+        slots: slots,
+      ),
     );
   }
 
@@ -1060,10 +1050,15 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
   String _searchQuery = '';
   bool _isLoading = true;
   String? _error;
+  String? _slot;
 
   @override
   void initState() {
     super.initState();
+    final slots = widget.slots;
+    if (slots != null && slots.isNotEmpty) {
+      _slot = _MealPlanScreenState._defaultSlot(slots);
+    }
     _load();
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text.toLowerCase());
@@ -1177,9 +1172,33 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
         ],
       );
     }
+    final slots = widget.slots;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (slots != null && slots.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(
+                spacing: MitlistSpacing.sm,
+                runSpacing: MitlistSpacing.sm,
+                children: [
+                  for (final slot in slots)
+                    Semantics(
+                      button: true,
+                      selected: slot == _slot,
+                      child: AppChip(
+                        label: _slotLabel(slot, l10n),
+                        selected: slot == _slot,
+                        onSelected: (_) => setState(() => _slot = slot),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
           child: TextField(
@@ -1243,7 +1262,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
                                 ),
                               ),
                             )
-                          : const AppIcon(name: 'restaurant', size: 48),
+                          : null,
                       title: Text(r.title,
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: r.descriptionShort.isNotEmpty
@@ -1255,7 +1274,8 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
                               name: 'check',
                               color: Theme.of(context).colorScheme.primary)
                           : null,
-                      onTap: () => Navigator.of(context).pop(r),
+                      onTap: () => Navigator.of(context)
+                          .pop<_PickedMeal>((recipe: r, slot: _slot)),
                     );
                   },
                 ),

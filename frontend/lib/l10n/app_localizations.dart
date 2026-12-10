@@ -4506,7 +4506,7 @@ abstract class AppLocalizations {
   /// Compact servings display
   ///
   /// In en, this message translates to:
-  /// **'{servings}p'**
+  /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
 
   /// Snackbar when shopping list is created
@@ -13922,6 +13922,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create your account'**
   String get authSignupHeading;
+  /// Meal plan row menu: swap the planned recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Change recipe'**
+  String get mealPlanChangeRecipe;
 }
 
 class _AppLocalizationsDelegate

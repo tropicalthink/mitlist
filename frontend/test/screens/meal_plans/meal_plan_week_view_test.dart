@@ -79,6 +79,24 @@ class _Recipes implements RecipeService {
       });
 
   @override
+  Future<List<Recipe>> listRecipes({
+    int limit = 50,
+    int offset = 0,
+    String? groupId,
+    List<String> tags = const [],
+    String? search,
+  }) async =>
+      [
+        Recipe.fromJson({
+          'id': '22222222-2222-2222-2222-000000000002',
+          'title': 'Shakshuka',
+          'servings': 2,
+          'created_at': '2026-01-01T00:00:00Z',
+          'updated_at': '2026-01-01T00:00:00Z',
+        }),
+      ];
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('offline: ${invocation.memberName}');
 }
@@ -170,11 +188,37 @@ void main() {
     expect(find.text(l10n.mealPlanDinner), findsOneWidget);
   });
 
-  // Journey 4: removing a planned meal is one tap, so it can be taken back.
+  // plans/052 journey 4 asked for fewer than four taps. A day's Add meal
+  // opens the recipes with the meal already chosen (dinner when it is free)
+  // and the household's usual servings, so picking the recipe plans it.
+  testWidgets('adding a meal takes two taps: Add meal, then the recipe', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    // Today has nothing planned yet.
+    await tester.tap(find.text(l10n.mealPlanAddMeal).first);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Shakshuka'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(find.text('Shakshuka'), findsOneWidget);
+    expect(find.text(l10n.mealPlanDinner), findsNWidgets(2));
+    // Planned for 4 like the rest of the week, not the recipe's 2.
+    expect(find.text(l10n.mealPlanServings(4)), findsNWidgets(2));
+  });
+
+  // Journey 4: removing a planned meal is quick, so it can be taken back.
   testWidgets('a removed meal can be put back', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.byTooltip(l10n.commonRemove));
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.commonRemove));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }

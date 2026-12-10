@@ -2841,7 +2841,7 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings}p",
+  "mealPlanServings": "{servings, plural, =1{1 portie} other{{servings} porties}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
@@ -6777,5 +6777,6 @@
   "notifPrefSectionHow": "Hoe we je bereiken",
   "notifPrefSectionWhat": "Waarover we je laten weten",
   "authLoginHeading": "Welkom terug",
-  "authSignupHeading": "Maak je account aan"
+  "authSignupHeading": "Maak je account aan",
+  "mealPlanChangeRecipe": "Recept wijzigen"
 }
