@@ -37,7 +37,22 @@ server {
     # this too to allow uploads over 32 MiB.
     client_max_body_size 32m;
 
+    # A cold start downloads main.dart.js, CanvasKit and the fonts before the
+    # first frame; uncompressed that was about 15 MB. The image build leaves a
+    # gzip -9 copy beside each (nginx/precompress.sh) for gzip_static; files
+    # without one are compressed on the fly.
+    gzip on;
+    gzip_static on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_types application/javascript text/javascript application/json
+        application/manifest+json application/wasm text/css text/plain
+        image/svg+xml;
+
     location /api/ {
+        # The API compresses its own JSON; the live-update stream must not
+        # be buffered into gzip blocks.
+        gzip off;
         proxy_pass $mitlist_api;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

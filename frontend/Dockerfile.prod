@@ -46,6 +46,7 @@ RUN flutter build web --release \
     --dart-define=REQTRACK_APP_KEY=${REQTRACK_APP_KEY} \
     --dart-define=REQTRACK_URL=${REQTRACK_URL} \
     --dart-define=TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}
+RUN sh nginx/precompress.sh build/web
 
 FROM nginx:1.29-alpine
 COPY --from=build /app/build/web /usr/share/nginx/html
