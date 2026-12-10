@@ -19,7 +19,10 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/screens/calendar/calendar_screen.dart';
 import 'package:mitlist/widgets/app_card.dart';
 import 'package:mitlist/widgets/skeleton.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/a11y.dart';
 
 class _FakeSse extends SseService {
   final _ctrl = StreamController<SseEvent>.broadcast();
@@ -88,12 +91,17 @@ void main() {
     WidgetTester tester, {
     required List<CalendarEvent> events,
     List<CalendarConnection>? connections,
+    bool largeTextGerman = false,
   }) async {
     sse = _FakeSse();
     fetches = 0;
     ranges = [];
-    await tester.binding.setSurfaceSize(const Size(1200, 2000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    if (largeTextGerman) {
+      useSmallPhone(tester);
+    } else {
+      await tester.binding.setSurfaceSize(const Size(1200, 2000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    }
 
     await tester.pumpWidget(
       ProviderScope(
@@ -120,6 +128,9 @@ void main() {
               .overrideWith((ref) async => connections ?? sharing),
         ],
         child: MaterialApp(
+          theme: largeTextGerman ? MitlistTheme.light : null,
+          locale: largeTextGerman ? a11yLocale : null,
+          builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const CalendarScreen(),
@@ -159,6 +170,12 @@ void main() {
 
     expect(find.text('Water the plants'), findsOneWidget);
     expect(find.text('Last month bins'), findsNothing);
+  });
+
+  testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
+      (tester) async {
+    await pumpCalendar(tester, events: [todayEvent()], largeTextGerman: true);
+    await expectAccessibleTapTargets(tester);
   });
 
   testWidgets('renders the loaded events (week view, no lingering skeleton)', (

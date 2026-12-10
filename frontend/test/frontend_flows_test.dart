@@ -78,6 +78,8 @@ import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'support/a11y.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -2706,24 +2708,17 @@ Future<void> _auditA11y(
   WidgetTester tester, {
   required Widget child,
   required List<Override> overrides,
-  Future<void> Function(WidgetTester tester)? then,
 }) async {
-  tester.view.devicePixelRatio = 3;
-  tester.view.physicalSize = const Size(360 * 3, 800 * 3);
-  addTearDown(tester.view.reset);
-  final semantics = tester.ensureSemantics();
+  useSmallPhone(tester);
   await _pumpScreen(
     tester,
     child: child,
     overrides: overrides,
-    locale: const Locale('de'),
+    locale: a11yLocale,
     textScale: 2,
   );
   await _pumpUi(tester);
-  if (then != null) await then(tester);
-  await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-  semantics.dispose();
+  await expectAccessibleTapTargets(tester);
 }
 
 Widget _testMaterialAppRouter(GoRouter router) {

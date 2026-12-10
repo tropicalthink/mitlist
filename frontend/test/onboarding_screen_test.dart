@@ -15,7 +15,10 @@ import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/a11y.dart';
 
 const _newGroupId = '33333333-3333-3333-3333-333333333333';
 
@@ -78,9 +81,14 @@ void main() {
 
   /// The screen under a router with a Home marker, a fake group service and
   /// an in-memory database (creating or joining seeds the household cache).
-  Future<_FakeGroupService> pumpOnboarding(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  Future<_FakeGroupService> pumpOnboarding(WidgetTester tester,
+      {bool largeTextGerman = false}) async {
+    if (largeTextGerman) {
+      useSmallPhone(tester);
+    } else {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    }
     final service = _FakeGroupService();
     final db = AppDatabase(drift.DatabaseConnection(
       NativeDatabase.memory(),
@@ -111,6 +119,9 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          theme: largeTextGerman ? MitlistTheme.light : null,
+          locale: largeTextGerman ? a11yLocale : null,
+          builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -137,6 +148,16 @@ void main() {
   }
 
   group('OnboardingScreen', () {
+    testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
+        (tester) async {
+      await pumpOnboarding(tester, largeTextGerman: true);
+      await expectAccessibleTapTargets(tester);
+      // The create beat: a form with a field and its button.
+      await tester.tap(find.byType(AppButton).first);
+      await tester.pumpAndSettle();
+      await expectAccessibleTapTargets(tester);
+    });
+
     testWidgets('holds the board until membership resolves, then shows choose',
         (tester) async {
       final groupsCompleter = Completer<List<Group>>();

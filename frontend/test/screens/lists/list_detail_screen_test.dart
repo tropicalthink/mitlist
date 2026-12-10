@@ -27,6 +27,7 @@ import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/a11y.dart';
 import '../../support/fakes.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
@@ -171,11 +172,16 @@ Future<_Repo> _open(
   List<ListItem> items, {
   List<RestockSuggestion> runningLow = const [],
   Size size = const Size(390, 844),
+  bool largeTextGerman = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  if (largeTextGerman) {
+    useSmallPhone(tester);
+  } else {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
   final db = AppDatabase(
     DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true),
@@ -194,6 +200,8 @@ Future<_Repo> _open(
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      locale: largeTextGerman ? a11yLocale : null,
+      builder: largeTextGerman ? largeText : null,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -235,6 +243,16 @@ Future<void> _tapOutside(WidgetTester tester) async {
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
+      (tester) async {
+    await _open(
+      tester,
+      [_item('a', 'Vollkornbrot vom Bäcker', 0), _item('b', 'Bananen', 1)],
+      largeTextGerman: true,
+    );
+    await expectAccessibleTapTargets(tester);
+  });
+
   testWidgets('tapping the words edits them in place; return saves',
       (tester) async {
     final repo = await _open(tester, [
