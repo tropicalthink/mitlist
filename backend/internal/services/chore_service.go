@@ -484,6 +484,13 @@ func (s *ChoreService) RotateChore(ctx context.Context, user *models.User, chore
 
 // CompleteChore marks the current pending assignment as completed, records completion, and rotates.
 func (s *ChoreService) CompleteChore(ctx context.Context, user *models.User, choreID uuid.UUID, notes *string) error {
+	return s.CompleteChoreTurn(ctx, user, choreID, nil, notes)
+}
+
+// CompleteChoreTurn completes the chore's pending turn. With [turn], only
+// that turn: one already done (and the chore moved on to the next person)
+// answers a conflict instead of completing the next person's turn.
+func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, notes *string) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
@@ -501,12 +508,18 @@ func (s *ChoreService) CompleteChore(ctx context.Context, user *models.User, cho
 	assignment, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			if turn != nil {
+				return &api.ConflictError{Message: "that turn of the chore is already done"}
+			}
 			if chore.AssignmentType == "no-assignment" {
 				return s.recordUnassignedExecution(ctx, user.ID, chore, notes, false)
 			}
 			return &api.NotFoundError{Resource: "pending assignment", ID: choreID.String()}
 		}
 		return fmt.Errorf("failed to get pending assignment: %w", err)
+	}
+	if turn != nil && *turn != assignment.ID {
+		return &api.ConflictError{Message: "that turn of the chore is already done"}
 	}
 
 	now, err := s.householdNow(ctx, chore.GroupID)

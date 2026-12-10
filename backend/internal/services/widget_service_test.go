@@ -438,3 +438,15 @@ func TestWidgetSnapshotTimesAreWholeSecondUTC(t *testing.T) {
 	require.Contains(t, string(encoded), `"generated_at":"2026-10-02T21:57:34Z"`)
 	require.Contains(t, string(encoded), `"due_at":"2026-10-03T21:57:45Z"`)
 }
+
+// Each chore carries the turn it shows, for the widget's "done" to name.
+func TestWidgetChoresCarryTheTurnTheyShow(t *testing.T) {
+	turn := uuid.New()
+	chores := widgetChores([]models.CurrentChore{
+		{Chore: models.Chore{ID: uuid.New(), Name: "Bins"}, DueStatus: "due_today", AssignedToMe: true,
+			PendingAssignment: &models.ChoreAssignment{ID: turn, UserID: uuid.New()}},
+	}, nil)
+	require.Len(t, chores, 1)
+	require.NotNil(t, chores[0].AssignmentID)
+	require.Equal(t, turn, *chores[0].AssignmentID)
+}

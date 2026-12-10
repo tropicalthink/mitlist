@@ -120,14 +120,21 @@ public struct PendingOp {
       extra: ["list_id": listID, "name": name])
   }
 
-  /// `{}` for `POST /chores/{chore}/complete`: the handler rejects an empty
-  /// body.
+  /// `POST /chores/{chore}/complete` with the turn the widget showed, so a
+  /// tap replayed after the turn moved on completes nothing; `{}` without
+  /// one (the handler rejects an empty body).
   public static func completeChore(
-    householdID: String, choreID: String, source: String, now: Date = Date()
+    householdID: String, choreID: String, assignmentID: String? = nil, source: String, now: Date = Date()
   ) -> PendingOp {
-    make(
+    var body = "{}"
+    if let assignmentID,
+      let data = try? JSONSerialization.data(withJSONObject: ["assignment_id": assignmentID])
+    {
+      body = String(decoding: data, as: UTF8.self)
+    }
+    return make(
       type: .choreComplete, source: source, householdID: householdID, now: now,
-      method: "POST", path: "/chores/\(choreID)/complete", body: "{}",
+      method: "POST", path: "/chores/\(choreID)/complete", body: body,
       extra: ["chore_id": choreID])
   }
 

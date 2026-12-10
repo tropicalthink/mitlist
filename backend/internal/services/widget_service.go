@@ -98,6 +98,9 @@ type WidgetChore struct {
 	IsMine           bool       `json:"is_mine"`
 	AssigneeName     string     `json:"assignee_name,omitempty"`
 	NextAssigneeName string     `json:"next_assignee_name,omitempty"`
+	// AssignmentID is the turn the widget shows. A completion sends it, so a
+	// tap replayed after the turn moved on does not complete the next one.
+	AssignmentID *uuid.UUID `json:"assignment_id,omitempty"`
 }
 
 type widgetGroupReader interface {
@@ -353,6 +356,8 @@ func widgetChores(current []models.CurrentChore, names map[uuid.UUID]string) []W
 		}
 		chore := WidgetChore{ID: c.Chore.ID, Title: c.Chore.Name, DueStatus: c.DueStatus, IsMine: c.AssignedToMe}
 		if c.PendingAssignment != nil {
+			turn := c.PendingAssignment.ID
+			chore.AssignmentID = &turn
 			if c.PendingAssignment.DueDate != nil {
 				due := widgetTime(*c.PendingAssignment.DueDate)
 				chore.DueAt = &due

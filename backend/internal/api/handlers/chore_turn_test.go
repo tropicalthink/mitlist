@@ -1,0 +1,38 @@
+package handlers
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// A home screen widget's "done" names the turn it showed. Replayed late
+// (queued offline while a housemate completed it and the turn moved on), it
+// must not complete the next person's turn.
+func TestAChoreCompletionThatNamesAnOldTurnCompletesNothing(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "turn-admin@example.com", "Password123!")
+	sam := createTestUser(t, "turn-sam@example.com", "Password123!")
+	adminTok, samTok := generateTestToken(admin.ID), generateTestToken(sam.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Turn House")
+	requireStatus(t, joinViaAPI(t, router, samTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	url := "/api/v1/chores/" + choreID.String() + "/complete"
+
+	shown := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, shown)
+	tap := map[string]any{"assignment_id": shown.ID.String()}
+	requireStatus(t, execRequest(t, choreRouter, "POST", url, tap, adminTok), http.StatusNoContent)
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.NotEqual(t, shown.ID, next.ID)
+
+	rec := execRequest(t, choreRouter, "POST", url, tap, adminTok)
+	requireStatus(t, rec, http.StatusConflict)
+	still := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, still)
+	require.Equal(t, next.ID, still.ID, "the next person's turn is still theirs to do")
+}

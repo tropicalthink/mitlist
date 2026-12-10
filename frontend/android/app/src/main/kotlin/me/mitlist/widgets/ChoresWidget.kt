@@ -237,8 +237,11 @@ internal fun DoneButton(household: WidgetHousehold, chore: WidgetChore) {
             .clickable(
                 actionRunCallback<CompleteChoreAction>(
                     actionParametersOf(
-                        WidgetActionKeys.household to household.id,
-                        WidgetActionKeys.chore to chore.id,
+                        *listOfNotNull(
+                            WidgetActionKeys.household to household.id,
+                            WidgetActionKeys.chore to chore.id,
+                            chore.assignmentId?.let { WidgetActionKeys.assignment to it },
+                        ).toTypedArray(),
                     ),
                 ),
             )

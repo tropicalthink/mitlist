@@ -130,15 +130,23 @@ class PendingOp private constructor(private val json: JSONObject) {
                 put("name", name)
             }
 
-        // decodeJSON rejects an empty body, so a completion sends "{}" (C2).
-        fun completeChore(householdId: String, choreId: String, now: Long, source: String = SOURCE_WIDGET) =
+        // decodeJSON rejects an empty body, so a completion sends at least "{}"
+        // (C2). With the turn the widget showed, a tap replayed after a
+        // housemate did it (and the turn moved on) completes nothing.
+        fun completeChore(
+            householdId: String,
+            choreId: String,
+            now: Long,
+            source: String = SOURCE_WIDGET,
+            assignmentId: String? = null,
+        ) =
             create(
                 type = TYPE_COMPLETE_CHORE,
                 source = source,
                 householdId = householdId,
                 method = "POST",
                 path = "/chores/$choreId/complete",
-                body = "{}",
+                body = assignmentId?.let { JSONObject().put("assignment_id", it).toString() } ?: "{}",
                 now = now,
             ) {
                 put("chore_id", choreId)

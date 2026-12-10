@@ -136,6 +136,8 @@ data class WidgetChore(
     val isMine: Boolean,
     val assigneeName: String?,
     val nextAssigneeName: String?,
+    /** The turn shown; "done" names it so a late replay completes nothing else. */
+    val assignmentId: String? = null,
 ) {
     companion object {
         fun parse(o: JSONObject) = WidgetChore(
@@ -146,6 +148,7 @@ data class WidgetChore(
             isMine = o.optBoolean("is_mine", false),
             assigneeName = o.str("assignee_name")?.takeIf { it.isNotEmpty() },
             nextAssigneeName = o.str("next_assignee_name")?.takeIf { it.isNotEmpty() },
+            assignmentId = o.str("assignment_id")?.takeIf { it.isNotEmpty() },
         )
     }
 }
