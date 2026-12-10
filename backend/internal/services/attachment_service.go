@@ -246,6 +246,10 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 	if a.GroupID != groupID {
 		return nil, &api.PermissionDeniedError{Message: "attachment does not belong to this group"}
 	}
+	if a.Status == models.AttachmentStatusReady {
+		// A retry after the answer to a finalize was lost: it is done.
+		return a, nil
+	}
 	if a.Status != models.AttachmentStatusPending {
 		return nil, &api.ValidationError{Message: "upload is no longer pending"}
 	}
@@ -281,6 +285,10 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 			return nil, &api.ValidationError{Message: "household storage limit exceeded"}
 		}
 		if errors.Is(err, repositories.ErrAttachmentNotPending) {
+			// A concurrent finalize of the same upload may have won.
+			if current, getErr := s.repo.GetByID(ctx, attachmentID); getErr == nil && current.Status == models.AttachmentStatusReady {
+				return current, nil
+			}
 			return nil, &api.ValidationError{Message: "upload is no longer pending"}
 		}
 		return nil, err
@@ -362,15 +370,25 @@ func (s *AttachmentService) failPendingUpload(ctx context.Context, a *models.Att
 	return s.repo.Delete(ctx, a.ID)
 }
 
-// CleanupExpiredUploads releases abandoned reservations and deletes failed
-// objects. Failed rows are retained when object deletion fails so a later run
-// can retry safely.
+// unattachedGrace is how long a finished upload may stay unattached before
+// it is deleted. An attach can wait in the app's outbox while it is offline,
+// so this is generous.
+const unattachedGrace = 7 * 24 * time.Hour
+
+// CleanupExpiredUploads releases abandoned reservations, deletes failed
+// objects and uploads never attached to anything, and deletes the files
+// queued for a later delete. Failed rows are retained when object deletion
+// fails so a later run can retry safely.
 func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, error) {
-	candidates, err := s.repo.ListCleanupCandidates(ctx, time.Now(), 200)
+	now := time.Now()
+	candidates, err := s.repo.ListCleanupCandidates(ctx, now, now.Add(-unattachedGrace), 200)
 	if err != nil {
 		return 0, err
 	}
-	cleaned := 0
+	cleaned, err := s.deleteDueFiles(ctx, now)
+	if err != nil {
+		return cleaned, err
+	}
 	for i := range candidates {
 		a := &candidates[i]
 		if a.Status == models.AttachmentStatusPending {
@@ -395,6 +413,26 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 		cleaned++
 	}
 	return cleaned, nil
+}
+
+// deleteDueFiles deletes the files queued for a later delete (those of
+// uploads in flight when their household was deleted).
+func (s *AttachmentService) deleteDueFiles(ctx context.Context, now time.Time) (int, error) {
+	keys, err := s.repo.DueFileDeletions(ctx, now, 200)
+	if err != nil {
+		return 0, err
+	}
+	deleted := 0
+	for _, key := range keys {
+		if err := s.storage.Delete(key); err != nil {
+			continue
+		}
+		if err := s.repo.ForgetFileDeletion(ctx, key); err != nil {
+			return deleted, err
+		}
+		deleted++
+	}
+	return deleted, nil
 }
 
 func (s *AttachmentService) GetDownloadURL(ctx context.Context, user *models.User, groupID, attachmentID uuid.UUID) (string, error) {

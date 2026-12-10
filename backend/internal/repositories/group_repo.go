@@ -204,9 +204,18 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 // returns their object keys so the caller deletes the stored files.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
 	// The select reads the attachments as they were before this statement's
-	// delete cascaded to them.
+	// delete cascaded to them. An upload still in flight can land its file
+	// after the delete: its key is also queued for a second delete once its
+	// upload URL (5 minutes, 10 for a slow transfer) can no longer write.
 	rows, err := r.pool.Query(ctx, `
-		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id)
+		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id),
+		late AS (
+			INSERT INTO stored_file_deletions (object_key, delete_after)
+			SELECT a.object_key, NOW() + INTERVAL '30 minutes'
+			FROM gone JOIN attachments a ON a.group_id = gone.id
+			WHERE a.status = 'pending' AND a.object_key <> 'pending'
+			ON CONFLICT (object_key) DO NOTHING
+		)
 		SELECT gone.id, a.object_key
 		FROM gone LEFT JOIN attachments a ON a.group_id = gone.id`, id)
 	if err != nil {

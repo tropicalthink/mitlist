@@ -395,6 +395,8 @@ type AttachmentRepo interface {
 	UpdateContentType(ctx context.Context, id uuid.UUID, contentType string) error
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error
-	ListCleanupCandidates(ctx context.Context, expiredBefore time.Time, limit int) ([]models.Attachment, error)
+	ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error)
+	ForgetFileDeletion(ctx context.Context, objectKey string) error
 }

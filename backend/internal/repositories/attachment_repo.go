@@ -254,20 +254,28 @@ func (r *AttachmentRepository) MarkFailed(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
-func (r *AttachmentRepository) ListCleanupCandidates(ctx context.Context, expiredBefore time.Time, limit int) ([]models.Attachment, error) {
+// ListCleanupCandidates returns failed uploads, pending ones whose
+// reservation expired before expiredBefore, and finished ones created before
+// unattachedBefore that nothing shows (the app uploaded a photo and never
+// attached it: the sheet was closed, the item deleted).
+func (r *AttachmentRepository) ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error) {
 	if limit <= 0 {
 		limit = 100
 	}
 	const q = `
 		SELECT id, group_id, user_id, purpose, object_key, content_type, byte_size, status, created_at,
 		       reservation_expires_at
-		FROM attachments
+		FROM attachments a
 		WHERE status = 'failed'
 		   OR (status = 'pending' AND reservation_expires_at <= $1)
+		   OR (status = 'ready' AND created_at <= $3
+		       AND NOT EXISTS (SELECT 1 FROM expense_attachments x WHERE x.attachment_id = a.id)
+		       AND NOT EXISTS (SELECT 1 FROM list_item_attachments x WHERE x.attachment_id = a.id)
+		       AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments x WHERE x.attachment_id = a.id))
 		ORDER BY created_at
 		LIMIT $2
 	`
-	rows, err := r.db.Query(ctx, q, expiredBefore, limit)
+	rows, err := r.db.Query(ctx, q, expiredBefore, limit, unattachedBefore)
 	if err != nil {
 		return nil, fmt.Errorf("list attachment cleanup candidates: %w", err)
 	}
@@ -285,6 +293,23 @@ func (r *AttachmentRepository) ListCleanupCandidates(ctx context.Context, expire
 		return nil, fmt.Errorf("iterate attachment cleanup candidates: %w", err)
 	}
 	return attachments, nil
+}
+
+// DueFileDeletions returns stored files queued for deletion whose time has
+// come.
+func (r *AttachmentRepository) DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT object_key FROM stored_file_deletions WHERE delete_after <= $1 ORDER BY delete_after LIMIT $2`, now, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list due file deletions: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// ForgetFileDeletion drops a queued deletion once its file is gone.
+func (r *AttachmentRepository) ForgetFileDeletion(ctx context.Context, objectKey string) error {
+	_, err := r.db.Exec(ctx, `DELETE FROM stored_file_deletions WHERE object_key = $1`, objectKey)
+	return err
 }
 
 // unlinkedAttachments keeps the attachments of ids that nothing shows any more:

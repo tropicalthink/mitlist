@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -380,4 +381,33 @@ func TestLocalHandlerKeyEscapingForms(t *testing.T) {
 		body, _ := io.ReadAll(resp.Body)
 		require.Equal(t, payload, body, key)
 	}
+}
+
+// A file whose recorded type was lost is not served by its name: an uploader
+// picks the name, and "x.html" served as HTML would run on the API's origin.
+// Its bytes decide, among image and PDF types only.
+func TestLocalFileWithNoRecordedTypeIsNotServedByItsName(t *testing.T) {
+	router := chi.NewRouter()
+	srv := httptest.NewServer(router)
+	defer srv.Close()
+	l, _ := newTestLocalStore(t, srv.URL)
+	router.Route("/api/v1", func(r chi.Router) { l.RegisterRoutes(r) })
+
+	page := "groups/g/attachments/a/page.html"
+	require.NoError(t, l.Upload(page, []byte("<html><script>alert(1)</script></html>"), "text/plain"))
+	require.NoError(t, l.root.Remove(path.Join(metaDir, page)))
+	resp := doRequest(t, http.MethodGet, l.GetURL(page), nil, "")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Equal(t, "application/octet-stream", resp.Header.Get("Content-Type"))
+
+	png := "groups/g/attachments/b/photo.html"
+	pngBytes := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0}, 64)...)
+	require.NoError(t, l.Upload(png, pngBytes, "image/png"))
+	require.NoError(t, l.root.Remove(path.Join(metaDir, png)))
+	resp = doRequest(t, http.MethodGet, l.GetURL(png), nil, "")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Equal(t, "image/png", resp.Header.Get("Content-Type"))
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.Equal(t, pngBytes, body, "the sniff does not eat the start of the file")
 }

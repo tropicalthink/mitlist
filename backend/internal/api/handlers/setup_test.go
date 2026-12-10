@@ -152,7 +152,7 @@ func clearTables(t *testing.T) {
 		"auth_access_revocations", "auth_login_limits", "oauth_handoffs", "email_verification_tokens", "auth_sessions",
 		"push_subscriptions", "oauth_accounts", "password_reset_tokens",
 		"external_event_overrides", "external_events", "external_calendar_shares", "external_calendars", "calendar_connections",
-		"users",
+		"users", "stored_file_deletions",
 	}
 	for _, table := range tables {
 		_, err := testDB.Exec(ctx, fmt.Sprintf("DELETE FROM %s", table))
