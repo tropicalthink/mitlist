@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,6 +49,44 @@ func TestBuildSplitsMatchesSharedVectors(t *testing.T) {
 			require.NoError(t, err)
 			got := map[string]int64{}
 			for _, s := range splits {
+				got[s.UserID.String()] = s.Amount
+			}
+			assert.Equal(t, c.Expected, got)
+		})
+	}
+}
+
+// An amount edit rescales an expense's splits; the app does the same to show
+// the new shares before the edit reaches the server.
+func TestRescaleSplitsMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile("../../../contracts/splits/rescale_vectors_v1.json")
+	require.NoError(t, err)
+	var doc struct {
+		Cases []struct {
+			Name     string              `json:"name"`
+			Total    int64               `json:"total"`
+			Splits   map[uuid.UUID]int64 `json:"splits"`
+			Expected map[string]int64    `json:"expected"`
+			Refused  bool                `json:"refused"`
+		} `json:"cases"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &doc))
+	require.NotEmpty(t, doc.Cases)
+
+	for _, c := range doc.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			before := make([]models.Split, 0, len(c.Splits))
+			for userID, amount := range c.Splits {
+				before = append(before, models.Split{UserID: userID, Amount: amount})
+			}
+			after, err := rescaleSplits(before, c.Total)
+			if c.Refused {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			got := map[string]int64{}
+			for _, s := range after {
 				got[s.UserID.String()] = s.Amount
 			}
 			assert.Equal(t, c.Expected, got)

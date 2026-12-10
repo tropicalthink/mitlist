@@ -345,6 +345,63 @@ func TestFinance_DeleteExpense(t *testing.T) {
 // Optimistic concurrency on expense update. Without this an offline edit that
 // drains after somebody else's edit silently overwrites it — and unlike a list
 // item, a clobbered expense costs somebody money.
+// Create and update answer with the expense's splits, so the app's "you owe"
+// line is right as soon as the write lands, not after the next list read.
+func TestFinance_ExpenseWritesAnswerWithSplits(t *testing.T) {
+	clearTables(t)
+	router, _ := newFinanceRouter(t)
+	user := createTestUser(t, "splitsreply@example.com", "Password123!")
+	housemate := createTestUser(t, "splitsreply2@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+
+	group := &models.Group{
+		ID:        uuid.New(),
+		Name:      "G",
+		Currency:  "USD",
+		CreatedBy: user.ID,
+		CreatedAt: time.Now().UTC(),
+		UpdatedAt: time.Now().UTC(),
+	}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	addTestMembership(t, group.ID, housemate.ID, "member")
+
+	owed := func(e models.Expense) map[uuid.UUID]int64 {
+		out := map[uuid.UUID]int64{}
+		for _, s := range e.Splits {
+			out[s.UserID] = s.Amount
+		}
+		return out
+	}
+
+	rec := execRequest(t, router, "POST", "/api/v1/expenses", map[string]any{
+		"group_id":       group.ID.String(),
+		"payer_id":       user.ID.String(),
+		"amount":         10000,
+		"description":    "Dinner",
+		"currency":       "USD",
+		"date":           time.Now().Format(time.RFC3339),
+		"split_user_ids": []string{user.ID.String(), housemate.ID.String()},
+	}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var created models.Expense
+	parseJSONResponse(t, rec, &created)
+	assert.Equal(t, map[uuid.UUID]int64{user.ID: 5000, housemate.ID: 5000}, owed(created))
+
+	url := "/api/v1/expenses/" + created.ID.String()
+	rec = execRequest(t, router, "PATCH", url, map[string]any{"amount": 9000}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var rescaled models.Expense
+	parseJSONResponse(t, rec, &rescaled)
+	assert.Equal(t, map[uuid.UUID]int64{user.ID: 4500, housemate.ID: 4500}, owed(rescaled))
+
+	rec = execRequest(t, router, "PATCH", url, map[string]any{"description": "Late dinner"}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var renamed models.Expense
+	parseJSONResponse(t, rec, &renamed)
+	assert.Equal(t, map[uuid.UUID]int64{user.ID: 4500, housemate.ID: 4500}, owed(renamed))
+}
+
 func TestFinance_UpdateExpense_OptimisticConcurrency(t *testing.T) {
 	clearTables(t)
 	router, _ := newFinanceRouter(t)

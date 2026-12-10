@@ -130,6 +130,7 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 		}
 		return err
 	}
+	expense.Splits = splits
 	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
 	if s.dispatcher != nil && expense.ID != uuid.Nil {
 		actorName := s.memberDisplayName(ctx, expense.GroupID, userID)
@@ -344,11 +345,19 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 
 	edit := expenseEdit(existing, expense, userID)
 
+	// The expense answers with its splits, so the app's "you owe" line is
+	// right as soon as the edit lands.
+	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
+	if err != nil {
+		return err
+	}
+
 	// Same amount and payer → splits already consistent, plain update is enough.
 	if expense.BaseAmount == existing.BaseAmount && expense.PayerID == existing.PayerID {
 		if err := s.financeRepo.UpdateExpense(ctx, expense, edit); err != nil {
 			return err
 		}
+		expense.Splits = splits
 		s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
 		return nil
 	}
@@ -356,10 +365,6 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 	// A new base_amount rescales the splits so their sum stays equal to it
 	// (the invariant all balance math relies on). A new payer takes over the
 	// settled split: the payer's own share is the settled one.
-	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
-	if err != nil {
-		return err
-	}
 	if expense.BaseAmount != existing.BaseAmount {
 		if splits, err = rescaleSplits(splits, expense.BaseAmount); err != nil {
 			return err
@@ -378,6 +383,7 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, splits, edit); err != nil {
 		return err
 	}
+	expense.Splits = splits
 	s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
 	return nil
 }

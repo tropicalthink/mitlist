@@ -1302,11 +1302,14 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existing, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
+		splits := []models.Split{{ID: uuid.New(), ExpenseID: expenseID, UserID: userID, Amount: 100}}
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return(splits, nil)
 		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense"), mock.Anything).Return(nil)
 
 		updated := &models.Expense{ID: expenseID, PayerID: userID, Amount: 100, Description: "new desc", Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, updated)
 		require.NoError(t, err)
+		assert.Equal(t, splits, updated.Splits, "the expense answers with its splits")
 		financeRepo.AssertCalled(t, "UpdateExpense", ctx, mock.Anything, mock.Anything)
 		financeRepo.AssertNotCalled(t, "UpdateExpenseWithSplits", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
