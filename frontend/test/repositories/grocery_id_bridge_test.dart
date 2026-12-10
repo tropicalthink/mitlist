@@ -161,4 +161,42 @@ void main() {
     expect(cooccurrences.single.itemBId, 'oat_milk');
     expect(cooccurrences.single.count, 3);
   });
+
+  test('a correction is sent with its own idempotency key, so a resend counts once',
+      () async {
+    final db = _db();
+    addTearDown(db.close);
+    final now = DateTime(2026, 1, 1);
+    await db.upsertCanonicalItems([
+      CanonicalItemsTableCompanion.insert(
+        id: 'milk',
+        groupId: 'group-1',
+        nameEn: const Value('milk'),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+    final keys = <String?>[];
+    final dio = Dio()
+      ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        keys.add(options.headers['Idempotency-Key'] as String?);
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'version': 7},
+        ));
+      }));
+    final repo = GroceryRepository(db: db, dio: dio);
+
+    expect(
+      await repo.uploadCorrection(
+          groupId: 'group-1', rawText: 'milch', canonicalItemId: 'milk'),
+      7,
+    );
+    await repo.uploadReject(groupId: 'group-1', rawText: 'mlk');
+
+    expect(keys, hasLength(2));
+    expect(keys, everyElement(isNotNull));
+    expect(keys.toSet(), hasLength(2), reason: 'each correction is its own');
+  });
 }

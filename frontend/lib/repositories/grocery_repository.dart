@@ -6,11 +6,14 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:uuid/uuid.dart';
 
 import '../utils/uuid_validation.dart';
 import '../services/api_client.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+
+const _uuid = Uuid();
 
 /// Syncs the grocery graph with the backend and handles SSE invalidation.
 ///
@@ -100,10 +103,8 @@ class GroceryRepository {
     if (maxVersion == 0) return;
 
     final now = DateTime.now();
-    final localItems = [
-      ...await _db.getCanonicalItemsByGroup('__global__'),
-      ...await _db.getCanonicalItemsByGroup(groupId),
-    ];
+    // The household's rows already include the global ones.
+    final localItems = await _db.getCanonicalItemsByGroup(groupId);
     final reverse = {for (final it in localItems) apiCanonicalId(it.id): it.id};
     String mapId(String id) => reverse[id] ?? id;
 
@@ -328,6 +329,7 @@ class GroceryRepository {
     try {
       final r = await _dio.post(
         '/groups/$groupId/grocery/corrections',
+        options: _onceOnly(),
         data: {
           'raw_text': rawText,
           'kind': kind,
@@ -360,6 +362,7 @@ class GroceryRepository {
     try {
       final r = await _dio.post(
         '/groups/$groupId/grocery/corrections',
+        options: _onceOnly(),
         data: {'raw_text': rawText, 'kind': 'reject', 'scope': 'household'},
       );
       return (r.data['version'] as num?)?.toInt() ?? 0;
@@ -390,6 +393,12 @@ class GroceryRepository {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
+
+  /// A correction adds weight to an alias each time it lands, so a resent
+  /// request (the session refresh resends it) must count once: the server
+  /// answers a repeated key with the first answer.
+  static Options _onceOnly() =>
+      Options(headers: {'Idempotency-Key': 'correction:${_uuid.v4()}'});
 
   static DateTime? _parseDate(dynamic raw) {
     if (raw == null) return null;
