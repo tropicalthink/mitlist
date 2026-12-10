@@ -31,5 +31,6 @@ Measured and left:
 - The lines below a ticked or removed item still rebuild: their reorder index moved, and the drag handle must carry the current one.
 - A tick still sets the list screen's state three times (strike, collapse, re-section); each now rebuilds only the lines that changed.
 - Money rows scrolled into view run their entrance slide (design). Home's "Needs you" card rebuilds on a list write because its counts are what it shows.
+- Adding an item still rebuilds all 20 cards of the lists overview: the list's preview changes, the screen takes the new lists and the masonry lays out every card eagerly.
 - `outbox_ops` selects scan the table (it holds only queued ops); a tick reads `local_item_signals_table` three times by primary key.
 - No idle frames on list detail, lists overview or Money (0 builds in 1 to 1.5 s idle).
