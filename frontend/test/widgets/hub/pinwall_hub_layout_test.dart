@@ -50,11 +50,11 @@ void main() {
           createdAt: DateTime.utc(2026, 1, day),
         );
 
-    test('caps the hub preview at kPinwallHubMaxNotes, newest first', () {
+    test('caps the hub preview at the two newest notes', () {
       final rows = [for (var d = 1; d <= 12; d++) post('p$d', d)];
       final shown = latestPinwallPosts(rows, kPinwallHubMaxNotes);
-      expect(shown, hasLength(6));
-      expect(shown.map((p) => p.id), ['p12', 'p11', 'p10', 'p9', 'p8', 'p7']);
+      expect(shown, hasLength(2));
+      expect(shown.map((p) => p.id), ['p12', 'p11']);
     });
 
     test('does not rely on the cache already being sorted', () {

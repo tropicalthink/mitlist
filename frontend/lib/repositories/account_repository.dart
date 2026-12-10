@@ -94,16 +94,20 @@ class AccountRepository {
         _uuid = uuid ?? const Uuid(),
         _onLocalWrite = onLocalWrite;
 
-  /// Queues the app's UI language for the server. Last write wins: a change
-  /// still waiting to sync is replaced, so only the newest language is sent.
-  Future<void> queueLanguage(String language) async {
+  /// Queues the app's UI language, and the device's [timeZone] when known,
+  /// for the server. Last write wins: a change still waiting to sync is
+  /// replaced, so only the newest is sent.
+  Future<void> queueLanguage(String language, {String? timeZone}) async {
     await _db.transaction(() async {
       await _db.deleteOutboxOpsByTypeAndEntity(setLanguageOp, _accountEntityId);
       final id = _uuid.v4();
       await _db.enqueueOutbox(
         id: id,
         type: setLanguageOp,
-        payload: {'language': language},
+        payload: {
+          'language': language,
+          if (timeZone != null) 'time_zone': timeZone,
+        },
         idempotencyKey: '$setLanguageOp:$id',
         entityType: 'account',
         entityId: _accountEntityId,
@@ -270,10 +274,27 @@ class AccountRepository {
   /// The server's unread count less what is still queued as read or deleted.
   /// Exact for a count fetched before the writes; a count fetched after some
   /// of them synced is briefly low, never high, until those ops leave.
-  Future<int> unreadCountWithPending(int serverCount) async {
+  ///
+  /// A queued read-all covers only what arrived before the tap, so the badge
+  /// counts the unread ones from [newest] (the inbox's newest page) that
+  /// arrived after it; without [newest], or when it fails, none.
+  Future<int> unreadCountWithPending(int serverCount,
+      {Future<List<NotificationModel>> Function()? newest}) async {
     final pending = await _pendingInbox();
     if (pending.isEmpty) return serverCount;
-    if (pending.readAllBefore != null) return 0;
+    if (pending.readAllBefore != null) {
+      if (newest == null) return 0;
+      try {
+        return (await newest())
+            .where((n) =>
+                !n.isRead &&
+                !pending.isRead(n) &&
+                !pending.deleted.contains(n.id))
+            .length;
+      } catch (_) {
+        return 0;
+      }
+    }
     final adjusted =
         serverCount - pending.read.length - pending.deletedUnread.length;
     return adjusted < 0 ? 0 : adjusted;
@@ -433,9 +454,10 @@ class AccountRepository {
           : opTypes,
       handlers: {
         setLanguageOp: (op, payload) async {
-          await _updateMe(
-            UpdateUserRequest(language: payload['language'] as String),
-          );
+          await _updateMe(UpdateUserRequest(
+            language: payload['language'] as String,
+            timeZone: payload['time_zone'] as String?,
+          ));
           await _db.deleteOutboxOp(op.id);
         },
         updateProfileOp: (op, payload) async {
@@ -450,7 +472,9 @@ class AccountRepository {
             await _db.deleteOutboxOp(op.id);
           },
           markAllNotificationsReadOp: (op, payload) async {
-            await notifications.markAllAsRead();
+            await notifications.markAllAsRead(
+              before: DateTime.tryParse(payload['before'] as String? ?? ''),
+            );
             await _db.deleteOutboxOp(op.id);
           },
           deleteNotificationOp: (op, payload) async {

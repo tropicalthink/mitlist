@@ -11,33 +11,25 @@ import (
 )
 
 type fakeWeeklyRepo struct {
-	categories []models.WeeklyCategoryCount
-	mine       int
-	minePrev   int
-	days       []models.WeeklyDayCount
-	active     int
-	members    int
+	buckets []models.WeeklyEventBucket
+	members int
+
+	householdZone string
 
 	gotStart, gotCurrentStart, gotEnd time.Time
-	gotOffsetMinutes                  int
+	gotZone                           string
 }
 
-func (f *fakeWeeklyRepo) CountByCategory(_ context.Context, _, _ uuid.UUID, start, currentStart, end time.Time) ([]models.WeeklyCategoryCount, error) {
-	f.gotStart, f.gotCurrentStart, f.gotEnd = start, currentStart, end
-	return f.categories, nil
+func (f *fakeWeeklyRepo) CountWeeklyEvents(_ context.Context, _ uuid.UUID, start, currentStart, end time.Time, zone string) ([]models.WeeklyEventBucket, int, error) {
+	f.gotStart, f.gotCurrentStart, f.gotEnd, f.gotZone = start, currentStart, end, zone
+	return f.buckets, f.members, nil
 }
 
-func (f *fakeWeeklyRepo) CountMine(_ context.Context, _, _ uuid.UUID, _, _, _ time.Time) (int, int, error) {
-	return f.mine, f.minePrev, nil
-}
-
-func (f *fakeWeeklyRepo) CountByDay(_ context.Context, _ uuid.UUID, _, _ time.Time, offsetMinutes int) ([]models.WeeklyDayCount, error) {
-	f.gotOffsetMinutes = offsetMinutes
-	return f.days, nil
-}
-
-func (f *fakeWeeklyRepo) CountActiveMembers(_ context.Context, _ uuid.UUID, _, _ time.Time) (int, int, error) {
-	return f.active, f.members, nil
+func (f *fakeWeeklyRepo) HouseholdTimeZone(context.Context, uuid.UUID) (string, error) {
+	if f.householdZone == "" {
+		return "UTC", nil
+	}
+	return f.householdZone, nil
 }
 
 type fakeMemberChecker struct{ member bool }
@@ -64,17 +56,23 @@ func newTestService(repo WeeklySummaryRepo) *WeeklySummaryService {
 }
 
 func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
+	me, sam := uuid.New(), uuid.New()
+	day := time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC)
 	repo := &fakeWeeklyRepo{
 		// Deliberately partial and out of order: only two of five categories,
 		// reversed relative to the display order.
-		categories: []models.WeeklyCategoryCount{
-			{Category: models.WeeklyCategoryChores, Count: 11, Previous: 5, Mine: 4},
-			{Category: models.WeeklyCategoryLists, Count: 21, Previous: 17, Mine: 8},
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &me, Count: 4},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &sam, Count: 7},
+			{Category: models.WeeklyCategoryChores, UserID: &sam, Count: 5},
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &me, Count: 8},
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &sam, Count: 13},
+			{Category: models.WeeklyCategoryLists, UserID: &me, Count: 17},
 		},
 	}
 	svc := newTestService(repo)
 
-	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -97,6 +95,15 @@ func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
 	if got.Delta() != 10 {
 		t.Errorf("delta: want 10, got %d", got.Delta())
 	}
+	want := map[string]models.WeeklyCategoryCount{
+		models.WeeklyCategoryChores: {Category: models.WeeklyCategoryChores, Count: 11, Previous: 5, Mine: 4},
+		models.WeeklyCategoryLists:  {Category: models.WeeklyCategoryLists, Count: 21, Previous: 17, Mine: 8},
+	}
+	for _, c := range got.Categories {
+		if w, ok := want[c.Category]; ok && c != w {
+			t.Errorf("%s: want %+v, got %+v", c.Category, w, c)
+		}
+	}
 	// An absent category is zero, not missing.
 	for _, c := range got.Categories {
 		if c.Category == models.WeeklyCategoryMeals && (c.Count != 0 || c.Previous != 0) {
@@ -108,14 +115,17 @@ func TestWeeklySummary_FillsEveryCategoryInOrder(t *testing.T) {
 func TestWeeklySummary_PadsSevenDaysIncludingQuietOnes(t *testing.T) {
 	// Only two of the seven days saw activity.
 	repo := &fakeWeeklyRepo{
-		days: []models.WeeklyDayCount{
-			{Date: time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), Count: 3},
-			{Date: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 9},
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryLists, Current: true, Day: time.Date(2026, 8, 21, 0, 0, 0, 0, time.UTC), Count: 3},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 4},
+			{Category: models.WeeklyCategoryMeals, Current: true, Day: time.Date(2026, 8, 25, 0, 0, 0, 0, time.UTC), Count: 5},
+			// The week before is not charted.
+			{Category: models.WeeklyCategoryMeals, Count: 6},
 		},
 	}
 	svc := newTestService(repo)
 
-	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -148,7 +158,7 @@ func TestWeeklySummary_WindowsAreAdjacentSevenDaySpans(t *testing.T) {
 	repo := &fakeWeeklyRepo{}
 	svc := newTestService(repo)
 
-	if _, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0); err != nil {
+	if _, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -161,8 +171,39 @@ func TestWeeklySummary_WindowsAreAdjacentSevenDaySpans(t *testing.T) {
 	if want := pinnedNow.Add(-2 * weekWindow); !repo.gotStart.Equal(want) {
 		t.Errorf("start: want %v, got %v", want, repo.gotStart)
 	}
-	if repo.gotOffsetMinutes != 0 {
-		t.Errorf("offset: want 0, got %d", repo.gotOffsetMinutes)
+	if repo.gotZone != "UTC" {
+		t.Errorf("zone: want the household's UTC, got %q", repo.gotZone)
+	}
+}
+
+// "Mine" counts only the reader's own events; an unassigned meal counts toward
+// the household but toward nobody, and is not an active member.
+func TestWeeklySummary_CountsMineAndActiveMembers(t *testing.T) {
+	me, sam, gone := uuid.New(), uuid.New(), uuid.New()
+	day := time.Date(2026, 8, 24, 0, 0, 0, 0, time.UTC)
+	repo := &fakeWeeklyRepo{
+		members: 4,
+		buckets: []models.WeeklyEventBucket{
+			{Category: models.WeeklyCategoryLists, Current: true, Day: day, UserID: &me, Count: 2},
+			{Category: models.WeeklyCategoryExpenses, Current: true, Day: day, UserID: &me, Count: 1},
+			{Category: models.WeeklyCategoryMeals, Current: true, Day: day, Count: 3},
+			{Category: models.WeeklyCategoryChores, Current: true, Day: day, UserID: &sam, Count: 4},
+			{Category: models.WeeklyCategoryLists, UserID: &me, Count: 6},
+			{Category: models.WeeklyCategoryLists, UserID: &gone, Count: 9},
+		},
+	}
+	got, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: me}, uuid.New(), "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Mine != 3 || got.MinePrevious != 6 {
+		t.Errorf("mine: want 3 now and 6 before, got %d and %d", got.Mine, got.MinePrevious)
+	}
+	if got.Total != 10 || got.Previous != 15 {
+		t.Errorf("totals: want 10 now and 15 before, got %d and %d", got.Total, got.Previous)
+	}
+	if got.ActiveMembers != 2 || got.MemberCount != 4 {
+		t.Errorf("members: want 2 of 4 active, got %d of %d", got.ActiveMembers, got.MemberCount)
 	}
 }
 
@@ -170,8 +211,49 @@ func TestWeeklySummary_RejectsNonMembers(t *testing.T) {
 	svc := NewWeeklySummaryService(&fakeWeeklyRepo{}, &fakeMemberChecker{member: false})
 	svc.now = func() time.Time { return pinnedNow }
 
-	_, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), 0)
+	_, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "")
 	if err == nil {
 		t.Fatal("expected an error for a non-member, got nil")
+	}
+}
+
+// The sparkline's seven days are calendar days of the reader's zone across a
+// daylight-saving change: each starts at that zone's midnight, which a fixed
+// offset taken on the last day gets wrong for the days before the change.
+func TestWeeklySummary_DaysFollowZoneAcrossDST(t *testing.T) {
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	repo := &fakeWeeklyRepo{}
+	svc := NewWeeklySummaryService(repo, &fakeMemberChecker{member: true})
+	svc.now = func() time.Time { return time.Date(2027, time.March, 30, 12, 0, 0, 0, berlin) } // DST began Mar 28
+
+	got, err := svc.GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if repo.gotZone != "Europe/Berlin" {
+		t.Fatalf("zone passed to the query: %q", repo.gotZone)
+	}
+	if len(got.Days) != 7 {
+		t.Fatalf("days: %d", len(got.Days))
+	}
+	for _, d := range got.Days {
+		local := d.Date.In(berlin)
+		if local.Hour() != 0 || local.Minute() != 0 {
+			t.Errorf("day %s does not start at Berlin midnight", d.Date)
+		}
+	}
+	if first := got.Days[0].Date.In(berlin).Format("2006-01-02"); first != "2027-03-24" {
+		t.Errorf("first day %s, want 2027-03-24", first)
+	}
+}
+
+// Without a zone from the reader the household's is used.
+func TestWeeklySummary_DefaultsToHouseholdZone(t *testing.T) {
+	repo := &fakeWeeklyRepo{householdZone: "Asia/Tokyo"}
+	if _, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if repo.gotZone != "Asia/Tokyo" {
+		t.Fatalf("zone %q, want the household's", repo.gotZone)
 	}
 }

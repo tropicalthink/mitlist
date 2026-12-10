@@ -1,5 +1,5 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'auth_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,12 +9,12 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
+import '../../providers/outbox_provider.dart' show serverProbeProvider;
 import '../../services/api_client.dart';
 import '../../services/api_error_mapper.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/oauth_flow.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -24,7 +24,6 @@ import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/board/cork_board.dart';
 import '../../utils/password_policy.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -128,6 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           context: context,
           ref: ref,
           email: email,
+          claim: e.claim,
           rememberMe: _rememberMe,
           sendCodeOnOpen: true,
         );
@@ -155,7 +155,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       _isLoading = false;
       _isSuccess = true;
     });
-    await Future.delayed(const Duration(milliseconds: 650));
+    await Future.delayed(MitlistAnimations.authSuccessHold);
     if (!mounted) return;
     final invite = inviteCode;
     if (invite != null && invite.isNotEmpty) {
@@ -234,11 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               return;
             }
             if (!PasswordPolicy.isSatisfied(newPassword)) {
-              setSheetState(
-                () => error = PasswordPolicy.hasMinLength(newPassword)
-                    ? l10n.authSignupPasswordRequirementsNotMet
-                    : l10n.authSignupPasswordMinLength,
-              );
+              setSheetState(() => error = l10n.authSignupPasswordMinLength);
               return;
             }
             if (newPassword != confirmPassword) {
@@ -416,12 +412,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               error = null;
             });
             try {
-              final dio = Dio(BaseOptions(
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 8),
-              ));
-              await dio.getUri(Uri.parse('$raw/healthz'));
-              dio.close();
+              // The same question the app asks of its server everywhere:
+              // a captive portal's page or any other website is not one.
+              if (!await ref.read(serverProbeProvider)(raw)) {
+                throw StateError('no mitlist server at this address');
+              }
               await apply(raw);
             } catch (_) {
               setSheetState(() {
@@ -479,7 +474,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           );
         },
       ),
-    ).whenComplete(urlController.dispose);
+    ).whenComplete(() {
+      // The sheet still draws the field while it slides away; disposing the
+      // controller at once tripped "used after being disposed".
+      Future.delayed(MitlistAnimations.slow, urlController.dispose);
+    });
   }
 
   @override
@@ -489,58 +488,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     // that then vanishes is worse than a beat of spinner.
     final providers = ref.watch(oauthProvidersProvider).valueOrNull;
 
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CorkBoardBackground(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'mitlist',
-                        style: MitlistTypography.logo(
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space8),
-                      TapedPanel(
-                        padding: const EdgeInsets.all(MitlistSpacing.space6),
-                        child: providers == null
-                            ? const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: MitlistSpacing.xl,
-                                ),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              )
-                            : _buildSignInMethods(l10n, providers),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space4),
-                      AppButton(
-                        variant: AppButtonVariant.ghost,
-                        color: AppButtonColor.neutral,
-                        size: AppButtonSize.sm,
-                        text: l10n.authServerLink,
-                        onPressed: (_isLoading || _isSuccess)
-                            ? null
-                            : _showServerSheet,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+    return AuthPage(
+      title: l10n.authLoginHeading,
+      footer: Center(
+        child: AppButton(
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.neutral,
+          size: AppButtonSize.sm,
+          text: l10n.authServerLink,
+          onPressed: (_isLoading || _isSuccess) ? null : _showServerSheet,
+        ),
       ),
+      child: providers == null
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : _buildSignInMethods(l10n, providers),
     );
   }
 
@@ -707,7 +671,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               semanticLabelOff: l10n.authLoginRememberMeOff,
             ),
             const SizedBox(width: MitlistSpacing.sm),
-            Text(l10n.authLoginRememberMe),
+            Flexible(child: Text(l10n.authLoginRememberMe)),
           ],
         ),
       ),

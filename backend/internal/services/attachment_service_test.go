@@ -69,8 +69,16 @@ func (r *fakeAttachmentRepo) MarkFailed(ctx context.Context, id uuid.UUID) error
 	return nil
 }
 
-func (r *fakeAttachmentRepo) ListCleanupCandidates(ctx context.Context, expiredBefore time.Time, limit int) ([]models.Attachment, error) {
+func (r *fakeAttachmentRepo) ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error) {
 	return r.cleanupCandidates, nil
+}
+
+func (r *fakeAttachmentRepo) DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error) {
+	return nil, nil
+}
+
+func (r *fakeAttachmentRepo) ForgetFileDeletion(ctx context.Context, objectKey string) error {
+	return nil
 }
 
 func (r *fakeAttachmentRepo) Delete(ctx context.Context, id uuid.UUID) error {

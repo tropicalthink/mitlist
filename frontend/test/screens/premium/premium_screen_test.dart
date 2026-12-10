@@ -59,7 +59,8 @@ Future<GoRouter> _pumpRoutedScreen(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       billingStatusProvider.overrideWith(
-        (ref) async => const BillingStatus(enabled: true, freeLimit: 4),
+        (ref) async => const BillingStatus(
+            enabled: true, googleEnabled: true, webEnabled: true, freeLimit: 4),
       ),
       householdEntitlementProvider(_groupId).overrideWith(
         (ref) => entitlement?.call() ?? Future.value(_entitlement()),
@@ -112,7 +113,11 @@ Future<void> _pumpScreen(
         // The plan page reads the catalog for its prices; an empty one renders
         // the tiles without them, which is the offline case.
         billingStatusProvider.overrideWith(
-          (ref) async => const BillingStatus(enabled: true, freeLimit: 4),
+          (ref) async => const BillingStatus(
+              enabled: true,
+              googleEnabled: true,
+              webEnabled: true,
+              freeLimit: 4),
         ),
         householdEntitlementProvider(_groupId).overrideWith(
           (ref) async => entitlement,
@@ -214,8 +219,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Skip'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('GET PREMIUM'));
-        await tester.tap(find.text('GET PREMIUM'));
+        await tester.ensureVisible(find.text('Get premium'));
+        await tester.tap(find.text('Get premium'));
         for (var i = 0; i < 3; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -234,7 +239,7 @@ void main() {
           expect(launcher.url, 'https://checkout.polar.sh/test');
           expect(launcher.options?.webOnlyWindowName, '_self');
           if (scenario == 'launch failure') {
-            expect(find.text('GET PREMIUM'), findsOneWidget);
+            expect(find.text('Get premium'), findsOneWidget);
             expect(find.byTooltip('Close'), findsOneWidget);
           } else if (!kIsWeb) {
             expect(find.text('Household home'), findsOneWidget);
@@ -260,23 +265,23 @@ void main() {
         (tester) async {
       await _pumpScreen(tester, _entitlement());
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Nobody buys the milk twice'), findsOneWidget);
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('One more person, one smaller bill'), findsOneWidget);
 
-      await tester.tap(find.text('NEXT'));
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Your turn comes round slower'), findsOneWidget);
 
       // The last step names where it is going rather than saying "next".
-      await tester.tap(find.text('SEE THE PLAN'));
+      await tester.tap(find.text('See the plan'));
       await tester.pumpAndSettle();
       expect(find.text('Open the household'), findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsOneWidget);
+      expect(find.text('Get premium'), findsOneWidget);
     });
 
     testWidgets('skip jumps straight to the plan', (tester) async {
@@ -300,7 +305,7 @@ void main() {
       expect(find.text('Premium is active here'), findsOneWidget);
       expect(find.text('Premium on this household, paid by Ines.'),
           findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsNothing);
+      expect(find.text('Get premium'), findsNothing);
       expect(find.text('Skip'), findsNothing);
     });
 
@@ -316,8 +321,8 @@ void main() {
       );
 
       expect(find.text('Move your premium here'), findsOneWidget);
-      expect(find.text('MOVE PREMIUM HERE'), findsOneWidget);
-      expect(find.text('GET PREMIUM'), findsNothing);
+      expect(find.text('Move premium here'), findsOneWidget);
+      expect(find.text('Get premium'), findsNothing);
     });
   });
 
@@ -345,4 +350,35 @@ void main() {
       expect(find.text('4 ways · \$15.60 each'), findsOneWidget);
     });
   });
+
+  testWidgets(
+      'a full household on a device that cannot buy is told where premium '
+      'comes from, not shown a blank page', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        billingStatusProvider.overrideWith((ref) async => const BillingStatus(
+            enabled: true, appleEnabled: true, freeLimit: 4)),
+        billingServiceProvider.overrideWith((ref) async => _NoBilling()),
+      ],
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PremiumScreen(groupId: _groupId),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(l10n.premiumCannotBuyHere), findsOneWidget);
+  });
+}
+
+/// A server with billing on whose answer is a full household.
+class _NoBilling implements BillingService {
+  @override
+  Future<HouseholdEntitlement> getEntitlement(String groupId) async =>
+      _entitlement();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

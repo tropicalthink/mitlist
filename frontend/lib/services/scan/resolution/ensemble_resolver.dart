@@ -72,8 +72,8 @@ class EnsembleResolver {
 
     final scored = <_Scored>[];
     for (final c in candidates) {
-      final p = scorer.score(buildResolutionFeatures(c, query, ctx));
-      scored.add(_Scored(c, p));
+      final features = buildResolutionFeatures(c, query, ctx);
+      scored.add(_Scored(c, scorer.score(features), features));
     }
     scored.sort((a, b) => b.p.compareTo(a.p));
 
@@ -95,6 +95,18 @@ class EnsembleResolver {
         r.resolvedCanonicalItemId == null ||
         r.resolvedCanonicalItemId == best.c.canonicalItemId);
     if (rejectedThis && p >= scorer.tauAuto) {
+      p = scorer.tauAuto - 0.01;
+    }
+    // Under four characters one edit is a third of the word, and the seed's
+    // generated abbreviations of that length are arbitrary ("prn" is plum's),
+    // so a short query links only on the household's own evidence: the
+    // item's own name, this household's alias, or an item it buys ("Ri" in a
+    // household that buys rice). Anything else is offered, never linked
+    // silently.
+    if (query.length < kMinUniqueAliasLength &&
+        !best.isExact &&
+        !best.isHouseholdItem &&
+        p >= scorer.tauAuto) {
       p = scorer.tauAuto - 0.01;
     }
 
@@ -196,5 +208,12 @@ class EnsembleResolver {
 class _Scored {
   final ResolutionCandidate c;
   final double p;
-  _Scored(this.c, this.p);
+  final List<double> features;
+  _Scored(this.c, this.p, this.features);
+
+  /// The query is this item's own name or one of the household's aliases.
+  bool get isExact => c.isHouseholdAlias || features[1] == 1.0;
+
+  /// This household has bought the item before (its purchase frequency).
+  bool get isHouseholdItem => features[6] > 0;
 }

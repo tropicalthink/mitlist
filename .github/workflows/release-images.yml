@@ -1,0 +1,109 @@
+# Publish the official self-host images to the GitHub container registry:
+# ghcr.io/tropicalthink/mitlist-backend and -frontend, for linux/amd64 and
+# linux/arm64, tagged X.Y.Z, X.Y and latest. A self-host runs them with
+# MITLIST_IMAGE=ghcr.io/tropicalthink/mitlist and MITLIST_TAG=X.Y.Z
+# (docs/SELF_HOSTING.md#use-prebuilt-images).
+#
+# Same images as .forgejo/workflows/release-images.yml, which stays as the
+# opt-in path for forks on Forgejo: the web app is built without
+# API_BASE_URL, so it calls the origin it is served from, and without the
+# project's GlitchTip DSN, feedback key or Turnstile key, so a self-host sends
+# nothing to the project.
+#
+# A new GHCR package is private: make mitlist-backend and mitlist-frontend
+# public once, in the package settings, after the first run.
+name: release-images
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish (X.Y.Z); defaults to the tag that triggered the run
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Settings
+        id: settings
+        env:
+          OWNER: ${{ github.repository_owner }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          version=${INPUT_VERSION:-$REF_NAME}
+          version=${version#v}
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "not a release version: '$version' (want X.Y.Z)" >&2
+            exit 1
+          fi
+          owner=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+          {
+            echo "image=ghcr.io/$owner/mitlist"
+            echo "version=$version"
+            echo "minor=${version%.*}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the API
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          VERSION: ${{ steps.settings.outputs.version }}
+          MINOR: ${{ steps.settings.outputs.minor }}
+        run: |
+          set -eu
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$VERSION" \
+            -f backend/Dockerfile.prod \
+            -t "$IMAGE-backend:$VERSION" \
+            -t "$IMAGE-backend:$MINOR" \
+            -t "$IMAGE-backend:latest" \
+            --push \
+            backend
+
+      - name: Build and push the web app
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          VERSION: ${{ steps.settings.outputs.version }}
+          MINOR: ${{ steps.settings.outputs.minor }}
+        run: |
+          set -eu
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg ENVIRONMENT=production \
+            -f frontend/Dockerfile.prod \
+            -t "$IMAGE-frontend:$VERSION" \
+            -t "$IMAGE-frontend:$MINOR" \
+            -t "$IMAGE-frontend:latest" \
+            --push \
+            frontend
+
+      - name: How to run it
+        env:
+          IMAGE: ${{ steps.settings.outputs.image }}
+          VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          echo "Published. A self-host runs this release with, in .env:"
+          echo "  MITLIST_IMAGE=$IMAGE"
+          echo "  MITLIST_TAG=$VERSION"
+          echo "then: docker compose pull && docker compose up -d"

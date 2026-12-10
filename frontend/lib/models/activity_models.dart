@@ -9,6 +9,11 @@ class ActivityLogModel {
   final String? title;
   final String? context;
   final dynamic metadata;
+
+  /// What an `expense_edited` event changed: `changed` (field names),
+  /// `amount_before`, `amount_after` (minor units), `currency` and, when
+  /// the edit changed it, `currency_before`.
+  final Map<String, dynamic>? change;
   final DateTime createdAt;
 
   const ActivityLogModel({
@@ -22,6 +27,7 @@ class ActivityLogModel {
     this.title,
     this.context,
     this.metadata,
+    this.change,
     required this.createdAt,
   });
 
@@ -38,6 +44,9 @@ class ActivityLogModel {
         title: json['title'] as String?,
         context: json['context'] as String?,
         metadata: json['metadata'],
+        change: json['change'] is Map
+            ? (json['change'] as Map).cast<String, dynamic>()
+            : null,
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 }

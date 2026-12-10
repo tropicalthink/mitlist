@@ -2,13 +2,12 @@ package jobs
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
 	"runtime/debug"
 	"time"
 
 	"github.com/getsentry/sentry-go"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 	"github.com/robfig/cron/v3"
 )
@@ -23,7 +22,13 @@ type Runner struct {
 	jobs       []jobMeta
 	entryNames map[cron.EntryID]string
 	sentryOn   bool
+	// hub carries the events jobs publish to open apps; nil publishes none.
+	hub *sse.Hub
 }
+
+// SetHub gives jobs that change a household the SSE hub to tell it with.
+// Call before RegisterAll.
+func (r *Runner) SetHub(h *sse.Hub) { r.hub = h }
 
 // EnableSentryMonitoring turns on GlitchTip cron check-ins and panic capture for
 // scheduled jobs. Call before Start. It is a no-op unless Sentry is initialized.
@@ -127,11 +132,20 @@ func (r *Runner) RegisterAll() {
 	// Guest lifecycle — daily at 03:15. Guests are locked after 30 days without
 	// activity and retained for a 180-day recovery grace period before cleanup.
 	gc := NewGuestCleanup(r.db, r.log)
+	gc.SetHub(r.hub)
 	r.register("guest-cleanup", "15 3 * * *", gc.Run, true)
+
+	// Expired auth and replay rows — daily at 03:40.
+	r.register("dead-row-prune", "40 3 * * *", NewDeadRowPrune(r.db, r.log).Run, true)
 
 	// Weekly household activation number (plans/048 stage 8) — Monday 08:00.
 	ar := NewActivationReport(r.db, r.log)
 	r.register("activation-report", "0 8 * * 1", ar.Run, true)
+
+	// Product events retention (D-26) — daily at 04:10, after the other
+	// night-time sweeps.
+	pe := NewProductEventRetention(r.db, r.log)
+	r.register("product-events-prune", "10 4 * * *", pe.Run, true)
 }
 
 // RegisterOnboardingTips adds the post-sign-up email series, hourly at :20.
@@ -172,6 +186,25 @@ func (r *Runner) RegisterAttachmentCleanup(fn func()) {
 	r.register("attachment-cleanup", "*/15 * * * *", fn, true)
 }
 
+// RegisterBillingStop adds the sweep that cancels the web subscriptions of
+// deleted accounts, every 15 minutes. Separate from RegisterAll because it
+// needs the billing service.
+func (r *Runner) RegisterBillingStop(fn func()) {
+	if fn == nil {
+		return
+	}
+	r.register("billing-stop-deleted", "*/15 * * * *", fn, true)
+}
+
+// RegisterBillingWebhookPrune adds the daily sweep of remembered webhook
+// delivery ids, at 03:50 UTC.
+func (r *Runner) RegisterBillingWebhookPrune(fn func()) {
+	if fn == nil {
+		return
+	}
+	r.register("billing-webhook-prune", "50 3 * * *", fn, true)
+}
+
 func (r *Runner) register(name, spec string, fn func(), enabled bool) {
 	meta := jobMeta{
 		Name:     name,
@@ -205,6 +238,7 @@ func (r *Runner) register(name, spec string, fn func(), enabled bool) {
 // takes down the scheduler.
 func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 	monitorConfig := &sentry.MonitorConfig{Schedule: sentry.CrontabSchedule(spec)}
+	checksIn := slowerThanEveryMinute(spec)
 
 	return func() {
 		hub := sentry.CurrentHub().Clone()
@@ -212,7 +246,7 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 		ctx := sentry.SetHubOnContext(context.Background(), hub)
 
 		var checkInID *sentry.EventID
-		if r.sentryOn {
+		if r.sentryOn && checksIn {
 			checkInID = hub.CaptureCheckIn(&sentry.CheckIn{
 				MonitorSlug: name,
 				Status:      sentry.CheckInStatusInProgress,
@@ -220,7 +254,7 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 		}
 
 		start := time.Now()
-		r.log.Info().Str("job", name).Time("start", start).Msg("job started")
+		r.log.Debug().Str("job", name).Time("start", start).Msg("job started")
 
 		status := sentry.CheckInStatusOK
 		func() {
@@ -249,8 +283,21 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 				Duration:    duration,
 			}, monitorConfig)
 		}
-		r.log.Info().Str("job", name).Dur("duration", duration).Msg("job finished")
+		r.log.Debug().Str("job", name).Dur("duration", duration).Msg("job finished")
 	}
+}
+
+// slowerThanEveryMinute says whether a job on spec checks in with the cron
+// monitor. Every-minute jobs do not: at two posts a run they sent ~11.5k a
+// day, and a stopped scheduler still shows as the hourly and daily jobs'
+// missed check-ins. Their panics are reported all the same.
+func slowerThanEveryMinute(spec string) bool {
+	schedule, err := cron.ParseStandard(spec)
+	if err != nil {
+		return true
+	}
+	next := schedule.Next(time.Now())
+	return schedule.Next(next).Sub(next) > time.Minute
 }
 
 // Start begins the cron scheduler.
@@ -269,39 +316,4 @@ func (r *Runner) Stop(shutdownCtx context.Context) {
 		r.log.Warn().Msg("shutdown timeout exceeded while waiting for jobs")
 	}
 	r.log.Info().Msg("job runner stopped")
-}
-
-// DebugHandler exposes registered job schedules as JSON.
-func (r *Runner) DebugHandler(w http.ResponseWriter, req *http.Request) {
-	type jobStatus struct {
-		Name     string     `json:"name"`
-		Schedule string     `json:"schedule"`
-		Enabled  bool       `json:"enabled"`
-		NextRun  *time.Time `json:"next_run,omitempty"`
-	}
-
-	statuses := make([]jobStatus, 0, len(r.jobs))
-	for _, j := range r.jobs {
-		s := jobStatus{
-			Name:     j.Name,
-			Schedule: j.Schedule,
-			Enabled:  j.Enabled,
-		}
-		for id, name := range r.entryNames {
-			if name == j.Name {
-				entry := r.cron.Entry(id)
-				if !entry.Next.IsZero() {
-					next := entry.Next
-					s.NextRun = &next
-				}
-				break
-			}
-		}
-		statuses = append(statuses, s)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(statuses); err != nil {
-		r.log.Warn().Err(err).Msg("failed to encode debug jobs response")
-	}
 }

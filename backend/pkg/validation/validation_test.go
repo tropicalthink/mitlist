@@ -34,15 +34,15 @@ func TestPassword(t *testing.T) {
 		input   string
 		wantErr bool
 	}{
-		{"valid", "Passw0rd!", false},
-		{"too short", "Pa0!aaa", true},
+		// D-23: at least 10 characters, length only.
+		{"ten plain letters", "correcthor", false},
+		{"nine characters", "Passw0rd!", true},
+		{"a long passphrase", "correct horse battery staple", false},
+		{"ten characters counted, not bytes", "ääääääääää", false},
+		{"nine multi-byte characters", "äääääääää", true},
+		{"72 bytes", strings.Repeat("a", 72), false},
+		{"over bcrypt's 72 bytes", strings.Repeat("a", 73), true},
 		{"too long", strings.Repeat("a", 129), true},
-		{"no uppercase", "passw0rd!", true},
-		{"no digit", "Password!", true},
-		{"no special", "Passw0rdd", true},
-		{"space does not count as special", "Passw0rd 1", true},
-		{"unicode uppercase counts", "Ünicode1!", false},
-		{"symbol counts as special", "Passw0rd~", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -131,8 +131,6 @@ class MealPlanRepository {
         _autoSync = autoSync,
         _onLocalWrite = onLocalWrite;
 
-  static bool isLocalId(String id) => id.startsWith(localIdPrefix);
-
   /// The meal-plan API takes `from`/`to` as pre-formatted day strings, so they
   /// are already a stable key.
   static String rangeKey(String from, String to) => '${from}_$to';
@@ -503,15 +501,18 @@ class MealPlanRepository {
   // Shopping list from the plan
   // ---------------------------------------------------------------------------
 
-  /// Builds a shopping list for [groupId]'s [from]..[to] plans on this device,
-  /// for when the server's generator cannot be used (offline, or meals still
-  /// queued that it would not see).
+  /// Builds a shopping list for [groupId]'s [from]..[to] plans on this
+  /// device: the saved week with queued changes on top (the server's only
+  /// when the week was never fetched here), so meals planned this visit
+  /// count too.
   ///
-  /// Mirrors the server: ingredients are scaled by planned / recipe servings,
-  /// summed per (name, unit), and a missing amount counts as one portion. The
-  /// list and its items go through the list outbox, so the result is usable
-  /// at once and syncs later. Dependencies are passed in so this does not
-  /// reach into the list or recipe repositories' construction.
+  /// Mirrors the server's generator: ingredients are scaled by planned /
+  /// recipe servings, summed per name and unit compared case- and
+  /// space-insensitively (the first spelling is kept), and a missing amount
+  /// counts as one portion. The list and its items go through the list
+  /// outbox, so the result is usable at once and syncs later. Dependencies
+  /// are passed in so this does not reach into the list or recipe
+  /// repositories' construction.
   Future<MealPlanShoppingListResult> generateShoppingListOfflineFirst({
     required String groupId,
     required String from,
@@ -523,21 +524,24 @@ class MealPlanRepository {
     required Future<void> Function(String listId, CreateListItemRequest req)
         createItem,
   }) async {
-    final plans = await load(groupId, from: from, to: to);
+    final plans = await getCached(groupId, from: from, to: to) ??
+        await load(groupId, from: from, to: to);
     if (plans.isEmpty) {
       throw const MealPlanShoppingListException(
           MealPlanShoppingListFailure.noPlans);
     }
 
-    final recipes = <String, Recipe?>{};
-    final ingredients = <String, List<RecipeIngredient>?>{};
-    for (final id in plans.map((p) => p.recipeId).toSet()) {
-      recipes[id] = await _orNull(() => recipeOf(id));
-      ingredients[id] = await _orNull(() => ingredientsOf(id));
-    }
+    final ids = plans.map((p) => p.recipeId).toSet().toList();
+    final (recipeList, ingredientList) = await (
+      Future.wait([for (final id in ids) _orNull(() => recipeOf(id))]),
+      Future.wait([for (final id in ids) _orNull(() => ingredientsOf(id))]),
+    ).wait;
+    final recipes = Map.fromIterables(ids, recipeList);
+    final ingredients = Map.fromIterables(ids, ingredientList);
 
     final totals = <(String, String), double>{};
     final names = <(String, String), String>{};
+    final units = <(String, String), String>{};
     var skipped = 0;
     for (final plan in plans) {
       final recipe = recipes[plan.recipeId];
@@ -553,11 +557,12 @@ class MealPlanRepository {
       for (final ing in lines) {
         final name = ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText;
         if (name.trim().isEmpty) continue;
-        final key = (name, ing.unit);
+        final key = (_mergeKey(name), _mergeKey(ing.unit));
         var qty = ing.quantity * scale;
         if (qty <= 0) qty = scale;
         totals[key] = (totals[key] ?? 0) + qty;
-        names[key] = name;
+        names.putIfAbsent(key, () => name.trim());
+        units.putIfAbsent(key, () => ing.unit.trim());
       }
     }
 
@@ -579,7 +584,7 @@ class MealPlanRepository {
         CreateListItemRequest(
           name: names[entry.key]!,
           quantity: _round(entry.value),
-          unit: entry.key.$2,
+          unit: units[entry.key]!,
         ),
       );
     }
@@ -589,6 +594,10 @@ class MealPlanRepository {
       skippedRecipes: skipped,
     );
   }
+
+  /// The server's `normalizeItemName`: lower case, runs of space as one.
+  static String _mergeKey(String s) =>
+      s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   static Future<T?> _orNull<T>(Future<T?> Function() call) async {
     try {

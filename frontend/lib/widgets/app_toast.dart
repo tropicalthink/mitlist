@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
+import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
@@ -74,17 +75,13 @@ class AppToast {
     required VoidCallback onUndo,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
     _show(
       context,
       message,
       AppToastTone.success,
       duration: undoDuration,
       actionLabel: l10n.commonUndo,
-      onAction: () {
-        messenger.hideCurrentSnackBar();
-        onUndo();
-      },
+      onAction: onUndo,
     );
   }
 
@@ -197,16 +194,21 @@ class _ToastBody extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Deep enough that the white glyph clears AA against every one of them
-  /// (5.5:1, 4.8:1, 5.2:1), in both themes, without swapping per mode.
-  Color get _toneColor => switch (tone) {
-        AppToastTone.success => MitlistColors.success700,
-        AppToastTone.error => MitlistColors.error600,
-        AppToastTone.info => MitlistColors.primary700,
+  /// The glyph's colour on the toast's own surface: the deep shades on the
+  /// light surface, the bright ones on the dark.
+  Color _toneColor(bool isDark) => switch (tone) {
+        AppToastTone.success =>
+          isDark ? MitlistColors.success400 : MitlistColors.success700,
+        AppToastTone.error =>
+          isDark ? MitlistColors.error400 : MitlistColors.error600,
+        AppToastTone.info =>
+          isDark ? MitlistColors.primary400 : MitlistColors.primary700,
       };
 
+  // A circled tick, not a bare tick in a filled square: that read as a
+  // ticked checkbox, as if the toast itself could be unticked.
   String get _iconName => switch (tone) {
-        AppToastTone.success => 'check',
+        AppToastTone.success => 'checkCircle',
         AppToastTone.error => 'exclamationTriangle',
         AppToastTone.info => 'informationCircle',
       };
@@ -216,8 +218,8 @@ class _ToastBody extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    // The offset stands in for a shadow, so it is the ink of the current mode.
-    // A hardcoded black one disappears against a dark surface.
+    // A control-strength border keeps the toast distinct from the screen it
+    // floats over, in both modes.
     final ink = colorScheme.outline;
     final surface =
         isDark ? MitlistColors.neutral900 : MitlistColors.surfacePrimary;
@@ -228,16 +230,20 @@ class _ToastBody extends StatelessWidget {
     return Container(
         decoration: BoxDecoration(
           color: surface,
-          border: Border.all(color: ink, width: 2),
-          boxShadow: [
-            BoxShadow(color: ink, offset: const Offset(4, 4)),
-          ],
+          border: Border.all(color: ink),
+          boxShadow: MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.space3),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _ToneSwatch(color: _toneColor, iconName: _iconName, ink: ink),
+            ExcludeSemantics(
+              child: AppIcon(
+                name: _iconName,
+                size: MitlistSpacing.space6,
+                color: _toneColor(isDark),
+              ),
+            ),
             const SizedBox(width: MitlistSpacing.space3),
             Expanded(
               child: Column(
@@ -264,51 +270,25 @@ class _ToastBody extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(width: MitlistSpacing.space3),
-              _ToastAction(label: actionLabel!, onPressed: onAction!, ink: ink),
+              _ToastAction(
+                label: actionLabel!,
+                // Taking the action answers the toast, so it closes; anything
+                // the action shows next takes its place.
+                onPressed: () {
+                  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                  onAction!();
+                },
+                ink: ink,
+              ),
             ],
           ],
         ));
   }
 }
 
-/// A bordered square, not a coloured stripe down the edge. The tone reads at a
-/// glance and the toast still belongs to the same drawing as the nav badge.
-class _ToneSwatch extends StatelessWidget {
-  const _ToneSwatch({
-    required this.color,
-    required this.iconName,
-    required this.ink,
-  });
-
-  final Color color;
-  final String iconName;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: MitlistSpacing.space6,
-      height: MitlistSpacing.space6,
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: ink, width: 2),
-      ),
-      child: Center(
-        child: AppIcon(
-          name: iconName,
-          size: 14,
-          color: MitlistColors.textOnPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-/// Presses into its shadow like every other button in the app.
-///
 /// Deliberately not the primary orange: in this system orange means commit,
 /// and the only action a toast offers is taking something back. A neutral key
-/// with the same physics stays legible without claiming to be the main thing
+/// stays legible without claiming to be the main thing
 /// on screen.
 class _ToastAction extends StatefulWidget {
   const _ToastAction({
@@ -333,9 +313,12 @@ class _ToastActionState extends State<_ToastAction> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final disableAnimations = MediaQuery.of(context).disableAnimations;
-    final shift = _pressed && !disableAnimations ? 2.0 : 0.0;
-    final fill =
+    final rest =
         isDark ? MitlistColors.neutral800 : MitlistColors.surfaceSecondary;
+    final fill = _pressed
+        ? Color.alphaBlend(
+            theme.colorScheme.onSurface.withValues(alpha: 0.12), rest)
+        : rest;
 
     return InkWell(
       onTap: widget.onPressed,
@@ -350,7 +333,6 @@ class _ToastActionState extends State<_ToastAction> {
       child: AnimatedContainer(
         duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
         curve: MitlistAnimations.easeExit,
-        transform: Matrix4.translationValues(shift, shift, 0),
         constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
         padding: const EdgeInsets.symmetric(
           horizontal: MitlistSpacing.space3,
@@ -358,10 +340,7 @@ class _ToastActionState extends State<_ToastAction> {
         ),
         decoration: BoxDecoration(
           color: fill,
-          border: Border.all(color: widget.ink, width: 2),
-          boxShadow: _pressed
-              ? const []
-              : [BoxShadow(color: widget.ink, offset: const Offset(2, 2))],
+          border: Border.all(color: widget.ink),
         ),
         alignment: Alignment.center,
         child: Text(

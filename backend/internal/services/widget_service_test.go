@@ -43,7 +43,7 @@ type widgetListsFake struct {
 	err   error
 }
 
-func (f *widgetListsFake) ListLists(_ context.Context, _ *models.User, groupID uuid.UUID, limit, _ int) ([]models.List, error) {
+func (f *widgetListsFake) ListListsWithoutPreviews(_ context.Context, _ *models.User, groupID uuid.UUID, limit, _ int) ([]models.List, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -54,8 +54,22 @@ func (f *widgetListsFake) ListLists(_ context.Context, _ *models.User, groupID u
 	return lists, nil
 }
 
-func (f *widgetListsFake) ListItems(_ context.Context, _ *models.User, listID uuid.UUID, _, _ int) ([]models.ListItem, error) {
-	return f.items[listID], nil
+func (f *widgetListsFake) OpenItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
+	for _, id := range listIDs {
+		var open models.OpenListItems
+		for i, item := range f.items[id] {
+			if i >= window || item.Checked {
+				continue
+			}
+			open.OpenCount++
+			if len(open.Items) < show {
+				open.Items = append(open.Items, item)
+			}
+		}
+		out[id] = open
+	}
+	return out, nil
 }
 
 type widgetChoresFake struct {
@@ -264,7 +278,7 @@ func (f *widgetMealsFake) ListMealPlans(_ context.Context, _ *models.User, group
 
 type widgetRecipesFake map[uuid.UUID]*models.Recipe
 
-func (f widgetRecipesFake) GetRecipesByIDs(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
+func (f widgetRecipesFake) GetReadableRecipesByIDs(_ context.Context, ids []uuid.UUID, _, _ uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
 	out := map[uuid.UUID]*models.Recipe{}
 	for _, id := range ids {
 		if r, ok := f[id]; ok {
@@ -276,7 +290,7 @@ func (f widgetRecipesFake) GetRecipesByIDs(_ context.Context, ids []uuid.UUID) (
 
 type widgetFinanceFake map[uuid.UUID]*models.FinanceSummary
 
-func (f widgetFinanceFake) GetFinanceSummary(_ context.Context, _ uuid.UUID, groupID uuid.UUID) (*models.FinanceSummary, error) {
+func (f widgetFinanceFake) GetFinanceSummaryWithRoster(_ context.Context, _ uuid.UUID, groupID uuid.UUID, _ []models.GroupMemberProfile) (*models.FinanceSummary, error) {
 	return f[groupID], nil
 }
 
@@ -311,7 +325,7 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 
 	snap, err := svc.GetSnapshot(context.Background(), me, nil)
 	require.NoError(t, err)
-	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "today is the server's UTC date")
+	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "a household with no zone counts UTC days")
 
 	got := snap.Households[0]
 	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: dinner}, got.TonightMeal)
@@ -320,6 +334,21 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	// No plans and no money activity: both fields are left out.
 	require.Nil(t, snap.Households[1].TonightMeal)
 	require.Nil(t, snap.Households[1].Balance)
+}
+
+// Tonight's meal is the household's today: at 04:30 in Tokyo it is already
+// the 3rd there while UTC is still on the 2nd.
+func TestWidgetSnapshotTonightIsTheHouseholdsDay(t *testing.T) {
+	me := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
+	tokyo := models.Group{ID: uuid.New(), Name: "Tokyo flat", Currency: "JPY", TimeZone: "Asia/Tokyo"}
+	meals := &widgetMealsFake{}
+	svc := NewWidgetService(&widgetGroupsFake{groups: []models.Group{tokyo}}, &widgetListsFake{}, &widgetChoresFake{}).
+		WithHouseholdToday(meals, widgetRecipesFake{}, widgetFinanceFake{})
+	svc.now = func() time.Time { return time.Date(2026, 10, 2, 19, 30, 0, 0, time.UTC) }
+
+	_, err := svc.GetSnapshot(context.Background(), me, nil)
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC), meals.from)
 }
 
 func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {
@@ -418,4 +447,16 @@ func TestWidgetSnapshotTimesAreWholeSecondUTC(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(encoded), `"generated_at":"2026-10-02T21:57:34Z"`)
 	require.Contains(t, string(encoded), `"due_at":"2026-10-03T21:57:45Z"`)
+}
+
+// Each chore carries the turn it shows, for the widget's "done" to name.
+func TestWidgetChoresCarryTheTurnTheyShow(t *testing.T) {
+	turn := uuid.New()
+	chores := widgetChores([]models.CurrentChore{
+		{Chore: models.Chore{ID: uuid.New(), Name: "Bins"}, DueStatus: "due_today", AssignedToMe: true,
+			PendingAssignment: &models.ChoreAssignment{ID: turn, UserID: uuid.New()}},
+	}, nil)
+	require.Len(t, chores, 1)
+	require.NotNil(t, chores[0].AssignmentID)
+	require.Equal(t, turn, *chores[0].AssignmentID)
 }

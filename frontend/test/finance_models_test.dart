@@ -3,6 +3,48 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/finance_models.dart';
 
 void main() {
+  group('Expense.netFor (the balance math, per row) —', () {
+    Expense expense({required String payer, List<Split>? splits}) => Expense(
+          id: 'e1',
+          groupId: 'g1',
+          payerId: payer,
+          amount: 4000,
+          baseAmount: 4000,
+          description: 'Groceries',
+          category: 'food',
+          currency: 'EUR',
+          date: DateTime.utc(2026, 1, 2),
+          createdAt: DateTime.utc(2026, 1, 2),
+          splits: splits,
+        );
+    Split split(String user, int amount) => Split(
+          id: 's-$user',
+          expenseId: 'e1',
+          userId: user,
+          amount: amount,
+          isSettled: false,
+          createdAt: DateTime.utc(2026, 1, 2),
+        );
+    final even = [split('me', 1000), split('a', 1000), split('b', 2000)];
+
+    test('the payer lent what the others owe', () {
+      expect(expense(payer: 'me', splits: even).netFor('me'), 3000);
+    });
+    test('someone else paid: I owe my split', () {
+      expect(expense(payer: 'a', splits: even).netFor('me'), -1000);
+    });
+    test('not in it: nothing', () {
+      expect(expense(payer: 'a', splits: even).netFor('z'), 0);
+    });
+    test('splits not known: unknown, not zero', () {
+      expect(expense(payer: 'me').netFor('me'), isNull);
+    });
+    test('the list sends splits and they survive the cache round trip', () {
+      final json = expense(payer: 'a', splits: even).toJson();
+      expect(Expense.fromJson(json).netFor('me'), -1000);
+    });
+  });
+
   group('CreateExpenseRequest —', () {
     test('toJson includes base_amount and fx_rate', () {
       final req = CreateExpenseRequest(

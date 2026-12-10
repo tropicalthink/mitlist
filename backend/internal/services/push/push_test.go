@@ -26,6 +26,8 @@ type stubAuthRepo struct {
 	mu            sync.Mutex
 	deleted       []uuid.UUID
 	subscriptions []models.PushSubscription
+	devices       []models.DeviceToken
+	deletedTokens []uuid.UUID
 }
 
 func (r *stubAuthRepo) DeletePushSubscription(_ context.Context, id uuid.UUID) error {
@@ -54,19 +56,22 @@ func (r *stubAuthRepo) ConsumePasswordReset(_ context.Context, _, _ string) (uui
 func (r *stubAuthRepo) UpdatePasswordAndRevokeSessions(_ context.Context, _ uuid.UUID, _ string) error {
 	panic("not impl")
 }
-func (r *stubAuthRepo) CreateUnverifiedUser(_ context.Context, _ *models.User, _ string, _ time.Time) error {
-	panic("not impl")
-}
 func (r *stubAuthRepo) CreateUnprovenUser(_ context.Context, _ *models.User) error {
 	panic("not impl")
 }
 func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) CreateEmailVerification(_ context.Context, _ uuid.UUID, _ string, _ time.Time) error {
+func (r *stubAuthRepo) CreateEmailClaim(_ context.Context, _ *models.EmailClaim, _ string, _ time.Time) error {
 	panic("not impl")
 }
-func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string) (uuid.UUID, error) {
+func (r *stubAuthRepo) RenewEmailClaim(_ context.Context, _ uuid.UUID, _, _ string, _ time.Time) (bool, error) {
+	panic("not impl")
+}
+func (r *stubAuthRepo) PendingClaims(_ context.Context, _ string) ([]models.EmailClaim, error) {
+	panic("not impl")
+}
+func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string, _ uuid.UUID) (uuid.UUID, error) {
 	panic("not impl")
 }
 func (r *stubAuthRepo) ReserveLoginAttempt(_ context.Context, _ string, _ int, _ time.Duration) (bool, error) {
@@ -84,17 +89,34 @@ func (r *stubAuthRepo) ListPushSubscriptionsByUser(_ context.Context, _ uuid.UUI
 func (r *stubAuthRepo) ListPushSubscriptionsByUserIDs(_ context.Context, _ []uuid.UUID) (map[uuid.UUID][]models.PushSubscription, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) SaveDeviceToken(_ context.Context, _ uuid.UUID, _, _ string) (*models.DeviceToken, error) {
+func (r *stubAuthRepo) SaveDeviceToken(_ context.Context, _ uuid.UUID, _, _ string, _ []byte) (*models.DeviceToken, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) ListDeviceTokensByUser(_ context.Context, _ uuid.UUID) ([]models.DeviceToken, error) {
-	return nil, nil
+func (r *stubAuthRepo) ListDeviceTokensByUser(_ context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {
+	var out []models.DeviceToken
+	for _, dt := range r.devices {
+		if dt.UserID == userID {
+			out = append(out, dt)
+		}
+	}
+	return out, nil
 }
-func (r *stubAuthRepo) ListDeviceTokensByUserIDs(_ context.Context, _ []uuid.UUID) (map[uuid.UUID][]models.DeviceToken, error) {
-	panic("not impl")
+func (r *stubAuthRepo) ListDeviceTokensByUserIDs(_ context.Context, userIDs []uuid.UUID) (map[uuid.UUID][]models.DeviceToken, error) {
+	out := map[uuid.UUID][]models.DeviceToken{}
+	for _, dt := range r.devices {
+		for _, id := range userIDs {
+			if dt.UserID == id {
+				out[id] = append(out[id], dt)
+			}
+		}
+	}
+	return out, nil
 }
-func (r *stubAuthRepo) DeleteDeviceToken(_ context.Context, _, _ uuid.UUID) error {
-	panic("not impl")
+func (r *stubAuthRepo) DeleteDeviceToken(_ context.Context, _, id uuid.UUID) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.deletedTokens = append(r.deletedTokens, id)
+	return nil
 }
 func (r *stubAuthRepo) CreateOAuthHandoff(_ context.Context, _ string, _ uuid.UUID, _ time.Time) error {
 	panic("not impl")

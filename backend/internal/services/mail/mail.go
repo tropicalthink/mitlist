@@ -3,7 +3,6 @@ package mail
 import (
 	"bytes"
 	"fmt"
-	"html/template"
 	"mime/multipart"
 	"net/textproto"
 	"strings"
@@ -221,19 +220,6 @@ func (s *Service) fromHeader() string {
 		return addr
 	}
 	return name + " <" + addr + ">"
-}
-
-// SendTemplate renders an html/template and sends the result as an HTML email.
-func (s *Service) SendTemplate(to, subject, tmplStr string, data any) error {
-	t, err := template.New("email").Parse(tmplStr)
-	if err != nil {
-		return fmt.Errorf("parse email template: %w", err)
-	}
-	var buf bytes.Buffer
-	if err := t.Execute(&buf, data); err != nil {
-		return fmt.Errorf("execute email template: %w", err)
-	}
-	return s.Send(to, subject, buf.String(), true)
 }
 
 func (s *Service) send(to, subject, body string, isHTML bool) error {

@@ -21,6 +21,12 @@ class Expense {
   /// conflict with.
   final DateTime? updatedAt;
 
+  /// Who owes what of this expense, in the household currency. The server
+  /// sends them with the expense list, a create and an edit; the app works
+  /// them out for a write it has not sent yet. Null when not known (an
+  /// older server's list).
+  final List<Split>? splits;
+
   const Expense({
     required this.id,
     required this.groupId,
@@ -35,6 +41,7 @@ class Expense {
     required this.date,
     required this.createdAt,
     this.updatedAt,
+    this.splits,
   });
 
   factory Expense.fromJson(Map<String, dynamic> json) => Expense(
@@ -55,6 +62,9 @@ class Expense {
         updatedAt: json['updated_at'] == null
             ? null
             : DateTime.parse(json['updated_at'] as String),
+        splits: (json['splits'] as List?)
+            ?.map((s) => Split.fromJson(s as Map<String, dynamic>))
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -71,7 +81,22 @@ class Expense {
         'date': date.toIso8601String(),
         'created_at': createdAt.toIso8601String(),
         if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+        if (splits != null) 'splits': [for (final s in splits!) s.toJson()],
       };
+
+  /// What this expense means for [userId], with the balance's own math: the
+  /// payer is credited the whole (household-currency) amount and everyone
+  /// owes their split. Positive: they lent that much; negative: they owe it;
+  /// 0: not involved or even. Null when the splits are not known.
+  int? netFor(String userId) {
+    final splits = this.splits;
+    if (splits == null) return null;
+    final owed = splits
+        .where((s) => s.userId == userId)
+        .fold<int>(0, (sum, s) => sum + s.amount);
+    final paid = payerId == userId ? baseAmount : 0;
+    return paid - owed;
+  }
 }
 
 enum SettlementStatus {
@@ -376,13 +401,6 @@ class CreateSettlementRequest {
       };
 }
 
-class CreateSplitRequest {
-  final String userId;
-  final int amount;
-  const CreateSplitRequest({required this.userId, required this.amount});
-  Map<String, dynamic> toJson() => {'user_id': userId, 'amount': amount};
-}
-
 class Split {
   final String id;
   final String expenseId;
@@ -408,17 +426,14 @@ class Split {
         isSettled: json['is_settled'] as bool? ?? false,
         createdAt: DateTime.parse(json['created_at'] as String),
       );
-}
 
-class UpdateSplitRequest {
-  final String? userId;
-  final int? amount;
-  final bool? isSettled;
-  const UpdateSplitRequest({this.userId, this.amount, this.isSettled});
   Map<String, dynamic> toJson() => {
-        if (userId != null) 'user_id': userId,
-        if (amount != null) 'amount': amount,
-        if (isSettled != null) 'is_settled': isSettled,
+        'id': id,
+        'expense_id': expenseId,
+        'user_id': userId,
+        'amount': amount,
+        'is_settled': isSettled,
+        'created_at': createdAt.toIso8601String(),
       };
 }
 

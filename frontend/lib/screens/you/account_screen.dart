@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'dart:io';
 
 import '../../config/api_config.dart';
 import '../../config/feedback_config.dart';
@@ -32,12 +30,15 @@ import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/auth_service.dart' show AuthService;
+import '../../services/product_events.dart';
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../providers/billing_provider.dart';
 import '../../config/iap_config.dart';
 import '../../sheets/accent_picker_sheet.dart';
+import 'delete_account_body.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../sheets/feedback_sheet.dart';
+import '../../sheets/group_settings_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
@@ -59,8 +60,8 @@ import '../../utils/active_group_context.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
-
-const String _appVersion = '1.0.0';
+import '../../services/app_version.dart';
+import '../../utils/hub_helpers.dart' show avatarInitials;
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -90,6 +91,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool _isExporting = false;
   bool _ocrTrainingEnabled = false;
   bool _isOcrTrainingBusy = false;
+
+  /// Whether the Data card shows its developer-facing rows (OCR training).
+  bool _showAdvanced = false;
 
   /// Account-level opt-out for the post-sign-up tips emails.
   bool _tipsEmailsEnabled = true;
@@ -301,11 +305,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               return;
             }
             if (!PasswordPolicy.isSatisfied(newPassword)) {
-              setSheetState(() => error = PasswordPolicy.hasMinLength(
-                    newPassword,
-                  )
-                      ? l10n.authSignupPasswordRequirementsNotMet
-                      : l10n.accountPasswordMinLength);
+              setSheetState(() => error = l10n.accountPasswordMinLength);
               return;
             }
             if (newPassword != confirmPassword) {
@@ -430,9 +430,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final pending = await db.outboxCount();
       if (pending > 0) {
         if (mounted) {
-          AppToast.error(
+          AppToast.info(
             context,
-            AppLocalizations.of(context)!.offlineBannerStatusPending,
+            AppLocalizations.of(context)!.accountLogoutNeedsSync,
           );
         }
         _isSaving = false;
@@ -466,7 +466,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final confirmed = await showAppDialog<bool>(
       context: context,
       title: l10n.accountDeleteAccount,
-      body: Text(l10n.accountDeleteAccountBody),
+      body: DeleteAccountBody(
+        subscription: ref.read(billingStatusProvider).valueOrNull?.subscription,
+      ),
       actions: [
         AppButton(
           text: l10n.commonCancel,
@@ -489,9 +491,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       if (await ref.read(appDatabaseProvider).outboxCount() > 0) {
         if (mounted) {
-          AppToast.error(
+          AppToast.info(
             context,
-            AppLocalizations.of(context)!.offlineBannerStatusPending,
+            AppLocalizations.of(context)!.accountDeleteNeedsSync,
           );
         }
         _isSaving = false;
@@ -550,23 +552,35 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return AppCard(
       child: Row(
         children: [
-          Container(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outline,
-                width: MitlistSpacing.space1 / 2,
+          // Initials, as everywhere else a person appears (activity,
+          // members); the generic glyph only while there is no name yet.
+          ExcludeSemantics(
+            child: Container(
+              width: MitlistSpacing.space12,
+              height: MitlistSpacing.space12,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                shape: BoxShape.circle,
               ),
-            ),
-            child: Center(
-              child: AppIcon(
-                name: 'userCircle',
-                size: MitlistSpacing.space8,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(MitlistSpacing.sm),
+              child: _name.trim().isEmpty
+                  ? AppIcon(
+                      name: 'userCircle',
+                      size: MitlistSpacing.space8,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        avatarInitials(_name),
+                        style: textTheme.titleMedium?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: MitlistSpacing.md),
@@ -630,69 +644,115 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  /// The household: its settings (members, invite, leave), the switcher when
+  /// there is more than one, and what the household shares.
   Widget _buildHouseholdCard() {
     final l10n = AppLocalizations.of(context)!;
-    if (_households.length < 2) {
-      return const SizedBox.shrink();
-    }
+    final divider =
+        Divider(color: Theme.of(context).colorScheme.outlineVariant);
     // Watched, not read, so the tick follows a switch made anywhere else.
     final activeId =
         resolveActiveGroupId(_households, ref.watch(currentGroupIdProvider));
+    final active = _households.where((h) => h.id == activeId).firstOrNull;
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.accountHouseholdSection,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          ..._households.map((h) {
-            final isActive = h.id == activeId;
-            return Semantics(
-              button: true,
-              label: l10n.accountSwitchToHousehold(h.name),
-              child: InkWell(
-                onTap: () async {
-                  // Await the switch before navigating. `set` only publishes
-                  // the new id after persisting it, and the hub reads the
-                  // provider once on entry — navigating first means it reads
-                  // the *previous* household and then writes that back over
-                  // this selection.
-                  await ref.read(currentGroupIdProvider.notifier).set(h.id);
-                  if (!mounted) return;
-                  context.goNamed('home');
-                },
-                borderRadius: BorderRadius.zero,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          h.name,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+          if (active != null) ...[
+            _MenuRow(
+              icon: const AppIcon(name: 'homeOutline'),
+              label: l10n.hubHouseholdSettings,
+              value: active.name,
+              onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
+            ),
+            divider,
+          ],
+          if (_households.length >= 2) ...[
+            ..._households.map((h) {
+              final isActive = h.id == activeId;
+              return Semantics(
+                button: true,
+                label: l10n.accountSwitchToHousehold(h.name),
+                child: InkWell(
+                  onTap: () async {
+                    // Await the switch before navigating. `set` only
+                    // publishes the new id after persisting it, and the hub
+                    // reads the provider once on entry — navigating first
+                    // means it reads the *previous* household and then
+                    // writes that back over this selection.
+                    await ref.read(currentGroupIdProvider.notifier).set(h.id);
+                    if (!mounted) return;
+                    context.goNamed('home');
+                  },
+                  borderRadius: BorderRadius.zero,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: MitlistSpacing.sm),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: MitlistSpacing.xl),
+                          Expanded(
+                            child: Text(
+                              h.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
                                     fontWeight: isActive
                                         ? FontWeight.w700
                                         : FontWeight.w500,
                                   ),
-                        ),
+                            ),
+                          ),
+                          if (isActive)
+                            AppIcon(
+                              name: 'check',
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                        ],
                       ),
-                      if (isActive)
-                        AppIcon(
-                          name: 'check',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+            divider,
+          ],
+          _MenuRow(
+            icon: const AppIcon(name: 'calendarDays'),
+            label: l10n.sharedCalendarsTitle,
+            value: l10n.sharedCalendarsAccountRowValue,
+            onTap: () => context.pushNamed('sharedCalendars'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'tagOutline'),
+            label: l10n.productsTitle,
+            onTap: _activeHouseholdId == null
+                ? null
+                : () => context.pushNamed('products'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'storeOutline'),
+            label: l10n.shoppingLocationsTitle,
+            onTap: _activeHouseholdId == null
+                ? null
+                : () => context.pushNamed('shoppingLocations'),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'homeOutline'),
+            label: l10n.integrationsTitle,
+            value: l10n.homeAssistantTitle,
+            onTap: () => context.pushNamed('homeAssistantConnections'),
+          ),
         ],
       ),
     );
@@ -713,13 +773,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             label: l10n.appAreasTitle,
             value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
             onTap: () => showAppAreasSheet(context),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'calendarDays'),
-            label: l10n.sharedCalendarsTitle,
-            value: l10n.sharedCalendarsAccountRowValue,
-            onTap: () => context.pushNamed('sharedCalendars'),
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           if (ref.watch(widgetBridgeProvider).isSupported) ...[
@@ -760,19 +813,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             Divider(color: Theme.of(context).colorScheme.outlineVariant),
           ],
           _MenuRow(
-            icon: const AppIcon(name: 'homeOutline'),
-            label: l10n.integrationsTitle,
-            value: l10n.homeAssistantTitle,
-            onTap: () => context.pushNamed('homeAssistantConnections'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
             icon: const AppIcon(name: 'sun'),
             label: l10n.accountAppearance,
             trailing: DropdownButton<ThemeMode>(
+              style: _dropdownValueStyle(context),
               value: themeMode,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountAppearanceSystem),
+                _dropdownValue(l10n.accountAppearanceLight),
+                _dropdownValue(l10n.accountAppearanceDark),
+              ],
               items: [
                 DropdownMenuItem(
                     value: ThemeMode.system,
@@ -796,9 +849,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'textFields'),
             label: l10n.accountTextSize,
             trailing: DropdownButton<TextSizeOption>(
+              style: _dropdownValueStyle(context),
               value: textSize,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountTextSizeSmall),
+                _dropdownValue(l10n.accountTextSizeDefault),
+                _dropdownValue(l10n.accountTextSizeLarge),
+                _dropdownValue(l10n.accountTextSizeExtraLarge),
+              ],
               items: [
                 DropdownMenuItem(
                     value: TextSizeOption.small,
@@ -844,9 +905,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             icon: const AppIcon(name: 'language'),
             label: l10n.accountLanguage,
             trailing: DropdownButton<Locale?>(
+              style: _dropdownValueStyle(context),
               value: locale,
               underline: const SizedBox.shrink(),
               isDense: true,
+              isExpanded: true,
+              selectedItemBuilder: (_) => [
+                _dropdownValue(l10n.accountLanguageSystem),
+                for (final name in LocaleNotifier.availableLanguages.values)
+                  _dropdownValue(name),
+              ],
               items: [
                 DropdownMenuItem(
                     value: null, child: Text(l10n.accountLanguageSystem)),
@@ -860,6 +928,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               },
             ),
           ),
+          if (!_isGuest && _passwordAuthEnabled) ...[
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'key'),
+              label: l10n.accountChangePasswordRow,
+              onTap: _showPasswordSheet,
+            ),
+          ],
         ],
       ),
     );
@@ -870,17 +946,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   bool get _passwordAuthEnabled =>
       ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
 
-  Widget _buildSecurityCard() {
-    final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: _MenuRow(
-        icon: const AppIcon(name: 'key'),
-        label: l10n.accountChangePasswordRow,
-        onTap: _showPasswordSheet,
-      ),
-    );
-  }
-
   Widget _buildAboutCard() {
     final l10n = AppLocalizations.of(context)!;
     return AppCard(
@@ -889,7 +954,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           _MenuRow(
             icon: const AppIcon(name: 'informationCircle'),
             label: l10n.accountVersion,
-            value: _appVersion,
+            value: ref.watch(appVersionProvider).valueOrNull,
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
@@ -899,7 +964,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
-            icon: const AppIcon(name: 'informationCircle'),
+            icon: const AppIcon(name: 'server'),
             label: l10n.accountOpenDataRow,
             onTap: _showOpenDataSheet,
           ),
@@ -1322,13 +1387,39 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         mime = 'application/json';
       }
 
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/mitlist_expenses.$extension');
-      await file.writeAsString(data);
+      await _shareTextFile(data, 'mitlist_expenses.$extension', mime);
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
 
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: mime)]),
-      );
+  /// Hands a text file to the share sheet, or downloads it on the web: built
+  /// from memory, so it needs no temporary directory (the web has none).
+  Future<void> _shareTextFile(String text, String name, String mime) {
+    return SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(utf8.encode(text), mimeType: mime, name: name),
+        ],
+        fileNameOverrides: [name],
+      ),
+    );
+  }
+
+  /// Everything the person may take with them, from the server, as one JSON
+  /// file: their account and what is tied to it, and each household's
+  /// content as they see it.
+  Future<void> _exportEverything() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final authService = await ref.read(authServiceProviderAsync.future);
+      final json = await authService.exportMyData();
+      await _shareTextFile(json, 'mitlist_export.json', 'application/json');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1352,13 +1443,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final to = DateTime(now.year + 1, now.month, 1);
       final ics = await calendarService.exportIcal(groupId, from, to);
 
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/mitlist_calendar.ics');
-      await file.writeAsString(ics);
-
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: 'text/calendar')]),
-      );
+      await _shareTextFile(ics, 'mitlist_calendar.ics', 'text/calendar');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1416,7 +1501,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           try {
             final authSvc = await ref.read(authServiceProviderAsync.future);
             final parts = name.split(' ');
-            await authSvc.convertGuest(ConvertGuestRequest(
+            final pair = await authSvc.convertGuest(ConvertGuestRequest(
               email: email,
               password: password,
               firstName: parts.first,
@@ -1425,8 +1510,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             if (ctx.mounted) Navigator.of(ctx).pop();
             if (!mounted) return;
             // The server mailed a code and keeps the account a guest until
-            // it is entered; the conversion is not real before that.
-            await _finishVerification(email);
+            // it is entered; the conversion is not real before that. The
+            // code proves this conversion only, so the sheet names it.
+            await _finishVerification(email, claim: pair.claim);
           } catch (e) {
             setLocal(() {
               isConverting = false;
@@ -1492,12 +1578,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   /// Runs the verification sheet for [email] and, on success, turns the
   /// half-made guest into the real account it now is.
-  Future<void> _finishVerification(String email) async {
+  Future<void> _finishVerification(String email, {String? claim}) async {
     final l10n = AppLocalizations.of(context)!;
     final verified = await showEmailVerificationSheet(
       context: context,
       ref: ref,
       email: email,
+      claim: claim,
     );
     if (!mounted) return;
     if (verified) {
@@ -1611,6 +1698,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           password: true,
           guest: false,
           passwordReset: true,
+          signup: SignupMode.open,
         );
     final hasOAuth = providers.google || providers.apple;
     if (!hasOAuth && !providers.password) return const SizedBox.shrink();
@@ -1686,98 +1774,147 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  /// Exports, then the developer-facing OCR training rows behind "Advanced".
   Widget _buildDataCard() {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final events = ProductEvents.instance;
     return AppCard(
       child: Column(
         children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'tagOutline'),
-            label: l10n.productsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('products'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'storeOutline'),
-            label: l10n.shoppingLocationsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('shoppingLocations'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountExportCSV,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : () => _exportExpenses('csv'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
+          // Off until the person turns it on (D-25); only offered by a build
+          // that can send them.
+          if (events.isAvailable && _userId != null) ...[
+            _MenuRow(
+              icon: const AppIcon(name: 'chartBar'),
+              label: l10n.accountProductEventsTitle,
+              value: l10n.accountProductEventsBody,
+              onTap: () => _setProductEvents(!events.consented),
+              trailing: Switch.adaptive(
+                value: events.consented,
+                onChanged: _setProductEvents,
+              ),
+            ),
+            Divider(color: scheme.outlineVariant),
+          ],
           _MenuRow(
             icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountShareJSON,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : () => _exportExpenses('json'),
+            label: l10n.accountExportRow,
+            value: l10n.accountExportRowValue,
+            onTap: _showExportSheet,
           ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
+          Divider(color: scheme.outlineVariant),
           _MenuRow(
-            icon: const AppIcon(name: 'copy'),
-            label: l10n.accountCopyJSON,
-            onTap: _activeHouseholdId == null ? null : _copyExpensesJson,
+            icon: const AppIcon(name: 'cog6Tooth'),
+            label: l10n.accountAdvancedRow,
+            value: l10n.accountAdvancedRowValue,
+            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+            trailing: AppIcon(
+              name: _showAdvanced ? 'chevronUp' : 'chevronDown',
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountExportCalendar,
-            onTap: _isExporting || _activeHouseholdId == null
-                ? null
-                : _exportCalendar,
-          ),
+          if (_showAdvanced) ...[
+            Divider(color: scheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'documentScanner'),
+              label: l10n.accountOcrTrainingTitle,
+              value: l10n.accountOcrTrainingDescription,
+              onTap: _userId == null || _isOcrTrainingBusy
+                  ? null
+                  : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
+              trailing: Switch.adaptive(
+                value: _ocrTrainingEnabled,
+                onChanged: _userId == null || _isOcrTrainingBusy
+                    ? null
+                    : _setOcrTrainingEnabled,
+              ),
+            ),
+            Divider(color: scheme.outlineVariant),
+            _MenuRow(
+              icon: const AppIcon(name: 'arrowDownTray'),
+              label: l10n.accountOcrTrainingExport,
+              value: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
+              onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
+                  ? null
+                  : _exportOcrTrainingData,
+            ),
+            if (_ocrTrainingSamples > 0) ...[
+              Divider(color: scheme.outlineVariant),
+              _MenuRow(
+                icon: const AppIcon(name: 'trashOutline'),
+                label: l10n.accountOcrTrainingClear,
+                onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+              ),
+            ],
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildOcrTrainingCard() {
+  Future<void> _setProductEvents(bool on) async {
+    await ProductEvents.instance.setConsent(on);
+    if (mounted) setState(() {});
+  }
+
+  /// One sheet for every export: all of the person's data, and the active
+  /// household's expenses as CSV or JSON and its calendar.
+  void _showExportSheet() {
     final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: Column(
-        children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'documentScanner'),
-            label: l10n.accountOcrTrainingTitle,
-            value: l10n.accountOcrTrainingDescription,
-            onTap: _userId == null || _isOcrTrainingBusy
-                ? null
-                : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
-            trailing: Switch.adaptive(
-              value: _ocrTrainingEnabled,
-              onChanged: _userId == null || _isOcrTrainingBusy
-                  ? null
-                  : _setOcrTrainingEnabled,
-            ),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountOcrTrainingExport,
-            value: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
-            onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
-                ? null
-                : _exportOcrTrainingData,
-          ),
-          if (_ocrTrainingSamples > 0) ...[
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            _MenuRow(
-              icon: const AppIcon(name: 'trashOutline'),
-              label: l10n.accountOcrTrainingClear,
-              onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
-            ),
-          ],
-        ],
+    void run(VoidCallback action) {
+      Navigator.of(context).pop();
+      action();
+    }
+
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.accountExportRow,
+      body: Builder(
+        builder: (sheetContext) {
+          final divider =
+              Divider(color: Theme.of(sheetContext).colorScheme.outlineVariant);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _MenuRow(
+                icon: const AppIcon(name: 'arrowDownTray'),
+                label: l10n.accountExportEverything,
+                onTap: _isExporting ? null : () => run(_exportEverything),
+              ),
+              if (_activeHouseholdId != null) ...[
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountExportCSV,
+                  onTap: _isExporting
+                      ? null
+                      : () => run(() => _exportExpenses('csv')),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountShareJSON,
+                  onTap: _isExporting
+                      ? null
+                      : () => run(() => _exportExpenses('json')),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'copy'),
+                  label: l10n.accountCopyJSON,
+                  onTap: () => run(_copyExpensesJson),
+                ),
+                divider,
+                _MenuRow(
+                  icon: const AppIcon(name: 'arrowDownTray'),
+                  label: l10n.accountExportCalendar,
+                  onTap: _isExporting ? null : () => run(_exportCalendar),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -1790,8 +1927,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           width: double.infinity,
           child: AppButton(
             text: l10n.accountLogOut,
-            variant: AppButtonVariant.soft,
-            color: AppButtonColor.error,
+            variant: AppButtonVariant.outline,
+            color: AppButtonColor.neutral,
             size: AppButtonSize.lg,
             onPressed: _onLogout,
           ),
@@ -1857,28 +1994,72 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildProfileCard(),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            _buildHouseholdCard(),
-            if (_households.length >= 2)
-              const SizedBox(height: MitlistSpacing.md),
             _buildPendingVerificationCard(),
             _buildGuestUpgradeCard(),
-            _buildPreferencesCard(),
-            const SizedBox(height: MitlistSpacing.md),
             _buildPremiumCard(),
             _buildSupporterCard(),
             _buildFeedbackCard(),
-            if (!_isGuest && _passwordAuthEnabled) ...[
-              _buildSecurityCard(),
-              const SizedBox(height: MitlistSpacing.md),
+            if (_households.isNotEmpty) ...[
+              _SectionLabel(l10n.accountHouseholdSection),
+              _buildHouseholdCard(),
+              const SizedBox(height: MitlistSpacing.lg),
             ],
-            _buildAboutCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            _SectionLabel(l10n.accountPreferencesSection),
+            _buildPreferencesCard(),
+            const SizedBox(height: MitlistSpacing.lg),
+            _SectionLabel(l10n.accountDataSection),
             _buildDataCard(),
-            const SizedBox(height: MitlistSpacing.md),
-            _buildOcrTrainingCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
+            _SectionLabel(l10n.accountAboutSection),
+            _buildAboutCard(),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildDangerZone(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A setting's current value in a row's trailing menu: body size, muted,
+/// so it reads as the answer and not as a second label.
+TextStyle? _dropdownValueStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyMedium?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
+}
+
+/// The value a row's menu shows when closed: right-aligned and cut short
+/// with an ellipsis, so a long choice at large text keeps to the row.
+Widget _dropdownValue(String text) => Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+
+/// The small heading over one of You's groups of rows.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: MitlistSpacing.xs,
+        bottom: MitlistSpacing.sm,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -1922,7 +2103,7 @@ class _MenuRow extends StatelessWidget {
                     Text(
                       label,
                       style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (value != null)
@@ -1939,8 +2120,10 @@ class _MenuRow extends StatelessWidget {
                   ],
                 ),
               ),
+              // Flexible so a long value (a language, large text) shares
+              // the row instead of pushing past its edge.
               if (trailing != null)
-                trailing!
+                Flexible(child: trailing!)
               else if (onTap != null)
                 AppIcon(
                     name: 'chevronRight',

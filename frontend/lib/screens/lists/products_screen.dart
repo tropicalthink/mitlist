@@ -5,7 +5,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
@@ -15,6 +14,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_card.dart';
@@ -23,6 +23,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/grocery_suggestion_field.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../utils/connection_trouble.dart';
 
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key});
@@ -84,9 +85,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         final service = await ref.read(listServiceProviderAsync.future);
         items = await service.listProducts(groupId);
       } catch (e) {
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline || queued.isEmpty) rethrow;
+        if (!isConnectionTrouble(e) || queued.isEmpty) rethrow;
       }
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
@@ -101,9 +100,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
       if (hadContent) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AppToast.error(context, message);
         return;
       }
       setState(() {
@@ -175,16 +172,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -193,7 +187,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'tagOutline'),
             title: l10n.commonNoHousehold,
             description: l10n.productsNoHouseholdDesc,
           ),
@@ -204,16 +197,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'tagOutline'),
             title: l10n.productsNoResults,
-            actions: [
-              AppButton(
-                text: l10n.productsAdd,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.productsAdd,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );
@@ -243,7 +233,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   Center(
                     child: AppEmptyState(
                       paddingPreset: AppEmptyStatePadding.md,
-                      icon: const AppIcon(name: 'tagOutline'),
                       title: l10n.productsNoResults,
                     ),
                   ),
@@ -254,7 +243,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     MitlistSpacing.md,
                     0,
                     MitlistSpacing.md,
-                    MitlistSpacing.md,
+                    MitlistSpacing.fabClearance,
                   ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
@@ -297,9 +286,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.productsCouldNotCreate)),
-      );
+      AppToast.error(context, l10n.productsCouldNotCreate);
     }
   }
 }

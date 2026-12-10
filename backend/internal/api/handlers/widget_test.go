@@ -27,10 +27,15 @@ func newWidgetRouter(t *testing.T) chi.Router {
 	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
 	credentialSvc := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
 	listSvc := services.NewListService(listRepo, groupRepo)
+	recipeRepo := newTestRecipeRepo()
 	widgetSvc := services.NewWidgetService(
 		services.NewGroupService(groupRepo, newTestUserRepo()),
 		listSvc,
 		services.NewChoreService(newTestChoreRepo(), groupRepo, listRepo),
+	).WithHouseholdToday(
+		services.NewMealPlanService(repositories.NewMealPlanRepo(testDB), groupRepo, recipeRepo, listRepo),
+		recipeRepo,
+		services.NewFinanceService(newTestFinanceRepo(), groupRepo),
 	)
 
 	r := chi.NewRouter()
@@ -157,9 +162,6 @@ func TestWidgetCredentialEndToEnd(t *testing.T) {
 	requireStatus(t, rec, http.StatusUnauthorized)
 
 	// A credential issued after the cutoff works, and sign-out revokes it.
-	// Access tokens carry whole-second issue times, so sign in again only
-	// once the cutoff's second has passed.
-	time.Sleep(1100 * time.Millisecond)
 	session = generateTestToken(user.ID)
 	rec = execRequest(t, router, http.MethodPost, "/api/v1/auth/widget-credential", map[string]any{"device_id": "install-0001"}, session)
 	requireStatus(t, rec, http.StatusCreated)
@@ -269,4 +271,36 @@ func TestWidgetPushTokenAndRefreshTargets(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, users)
 	requireStatus(t, widgetRequest(t, router, http.MethodPut, "/api/v1/widget/push-token", body, widget, nil), http.StatusUnauthorized)
+}
+
+// Tonight's meal on a member's widget names the recipe only to someone who
+// may open it: a housemate's private recipe stays the cook's own.
+func TestWidgetSnapshotNamesTonightsMealOnlyToItsReaders(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	router := newWidgetRouter(t)
+	secret := w.recipe(t, w.alice, "Grandma's secret stew", nil)
+	now := time.Now().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	require.NoError(t, repositories.NewMealPlanRepo(testDB).CreateMealPlan(context.Background(),
+		&models.MealPlan{GroupID: w.flat1.ID, Date: today, Slot: "dinner", RecipeID: secret.ID, Servings: 2}))
+
+	tonight := func(token string) *services.WidgetMeal {
+		t.Helper()
+		rec := widgetRequest(t, router, http.MethodGet, "/api/v1/widget/snapshot", "", token, nil)
+		requireStatus(t, rec, http.StatusOK)
+		var snapshot services.WidgetSnapshot
+		parseJSONResponse(t, rec, &snapshot)
+		for _, household := range snapshot.Households {
+			if household.ID == w.flat1.ID {
+				return household.TonightMeal
+			}
+		}
+		t.Fatal("Flat 1 is missing from the snapshot")
+		return nil
+	}
+
+	require.Nil(t, tonight(w.bobTok), "Bob may not open Alice's private recipe")
+	meal := tonight(w.aliceTok)
+	require.NotNil(t, meal)
+	require.Equal(t, "Grandma's secret stew", meal.Title)
 }

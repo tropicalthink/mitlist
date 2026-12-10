@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -33,6 +34,11 @@ type memberOrderSyncer interface {
 	SyncMemberOrderForGroup(ctx context.Context, groupID uuid.UUID) error
 }
 
+// fileDeleter deletes stored attachment files (AttachmentService).
+type fileDeleter interface {
+	DeleteFiles(keys []string)
+}
+
 // GroupService provides business logic for group and membership management.
 type GroupService struct {
 	groupRepo    repositories.GroupRepo
@@ -40,10 +46,15 @@ type GroupService struct {
 	billing      memberGate
 	hub          *sse.Hub
 	memberOrders memberOrderSyncer
+	files        fileDeleter // optional; nil leaves a deleted household's files stored
 }
 
 // SetHub injects the household event hub for group and membership changes.
 func (s *GroupService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetFiles injects the attachment service that deletes a deleted household's
+// stored files.
+func (s *GroupService) SetFiles(f fileDeleter) { s.files = f }
 
 // SetMemberOrderSyncer installs the chore rotation rebuild run after someone
 // joins or leaves a household.
@@ -91,6 +102,9 @@ type CreateGroupInput struct {
 	Name        string
 	Description *string
 	Currency    string `json:"currency"`
+	// TimeZone is the creator's device zone (IANA). Without it the household
+	// takes the zone the creator's app last reported, else UTC.
+	TimeZone string `json:"time_zone"`
 }
 
 // CreateGroup creates a new group and makes the creator an admin.
@@ -107,6 +121,10 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		}
 	}
 
+	if input.TimeZone != "" && !householdtime.Valid(input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
+
 	currency := input.Currency
 	if currency == "" {
 		currency = "USD"
@@ -116,6 +134,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		Description: input.Description,
 		Currency:    currency,
 		CreatedBy:   userID,
+		TimeZone:    input.TimeZone,
 	}
 
 	if err := s.groupRepo.CreateGroup(ctx, group); err != nil {
@@ -180,11 +199,12 @@ type UpdateGroupInput struct {
 	Description *string
 	Currency    *string   `json:"currency"`
 	ChoreZones  *[]string `json:"chore_zones"`
+	TimeZone    *string   `json:"time_zone"`
 }
 
 // onlyChoreZones reports whether the update touches nothing but chore zones.
 func (in UpdateGroupInput) onlyChoreZones() bool {
-	return in.ChoreZones != nil && in.Name == nil && in.Description == nil && in.Currency == nil
+	return in.ChoreZones != nil && in.Name == nil && in.Description == nil && in.Currency == nil && in.TimeZone == nil
 }
 
 // UpdateGroup updates a group's details. Name, description and currency are
@@ -224,15 +244,47 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		}
 		group.Description = input.Description
 	}
-	if input.Currency != nil {
+	changingCurrency := input.Currency != nil && *input.Currency != group.Currency
+	if changingCurrency {
 		group.Currency = *input.Currency
 	}
 	if input.ChoreZones != nil {
 		group.ChoreZones = *input.ChoreZones
 	}
+	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
 
-	if err := s.groupRepo.UpdateGroup(ctx, group); err != nil {
+	if changingCurrency {
+		err = s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+			// Stored amounts carry no currency of their own: every expense,
+			// settlement and recurring expense counts in the household's. A
+			// new currency would relabel what everyone owes, so it is chosen
+			// before any money is recorded. The lock makes a first expense
+			// being added right now either seen here or refused itself.
+			if err := repo.LockGroup(ctx, groupID); err != nil {
+				return err
+			}
+			recorded, err := repo.HasMoneyRecords(ctx, groupID)
+			if err != nil {
+				return err
+			}
+			if recorded {
+				return &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
+			}
+			return repo.UpdateGroup(ctx, group)
+		})
+	} else {
+		err = s.groupRepo.UpdateGroup(ctx, group)
+	}
+	if err != nil {
 		return nil, err
+	}
+	if input.TimeZone != nil {
+		if err := s.groupRepo.SetTimeZone(ctx, groupID, *input.TimeZone); err != nil {
+			return nil, err
+		}
+		group.TimeZone = *input.TimeZone
 	}
 	publishDomainEvent(s.hub, "group:updated", group.ID, map[string]string{"group_id": group.ID.String()})
 	return group, nil
@@ -243,10 +295,16 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err := s.requireAdmin(ctx, userID, groupID); err != nil {
 		return err
 	}
-	if err := s.groupRepo.DeleteGroup(ctx, groupID); err != nil {
+	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
+	if err != nil {
 		return err
 	}
 	publishDomainEvent(s.hub, "group:deleted", groupID, map[string]string{"group_id": groupID.String()})
+	if s.files != nil && len(keys) > 0 {
+		// A household can hold thousands of files, more than one request
+		// should wait for; the household is gone either way.
+		go s.files.DeleteFiles(keys)
+	}
 	return nil
 }
 
@@ -438,21 +496,11 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		return nil, &api.ValidationError{Message: "invite expired"}
 	}
 
-	existing, _ := s.groupRepo.GetMembership(ctx, invite.GroupID, userID)
-	if existing != nil {
-		return nil, &api.ConflictError{Message: "already a member of this group"}
-	}
-
-	if err := s.ensureCanAddMember(ctx, invite.GroupID); err != nil {
-		return nil, err
-	}
-
-	membership := &models.GroupMembership{
-		GroupID: invite.GroupID,
-		UserID:  userID,
-		Role:    "member",
-	}
-	if err := s.groupRepo.CreateMembership(ctx, membership); err != nil {
+	if err := s.addMember(ctx, invite.GroupID, userID); err != nil {
+		var conflict *api.ConflictError
+		if errors.As(err, &conflict) {
+			return nil, &api.ConflictError{Message: "already a member of this group"}
+		}
 		return nil, err
 	}
 	s.syncMemberOrders(ctx, invite.GroupID)
@@ -461,7 +509,10 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 	return s.groupRepo.GetGroupByID(ctx, invite.GroupID)
 }
 
-// LeaveGroup removes the user's membership. The last admin cannot leave.
+// LeaveGroup ends the user's membership. The last admin may leave a
+// household that has other members: the longest-standing of them runs it
+// from then on (see GroupRepository.EndMembership). The only member cannot
+// leave; deleting the household is how they go.
 func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID) error {
 	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
@@ -475,12 +526,12 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 			return err
 		}
 		if membership.Role == "admin" {
-			isLast, err := isLastAdmin(ctx, repo, groupID, userID)
+			members, err := repo.ListMembershipsByGroup(ctx, groupID)
 			if err != nil {
 				return err
 			}
-			if isLast {
-				return &api.ValidationError{Message: "cannot leave group as the last admin"}
+			if len(members) <= 1 {
+				return &api.ValidationError{Message: "cannot leave a household you are the only member of; delete it instead"}
 			}
 		}
 		return repo.EndMembership(ctx, membership.ID)
@@ -536,12 +587,22 @@ func (s *GroupService) UpdateMemberRole(ctx context.Context, userID, groupID, ta
 // never ends up without one. The membership is retired, not deleted, so the
 // person's expenses, chores and posts keep their name and balances still add
 // up; accepting a new invite reactivates it.
+//
+// Removal also expires every invite code the household has out, since any of
+// them (one the person minted themselves, or one still in their messages)
+// would let them straight back in. Members mint a fresh code to invite anyone
+// after that. Removing yourself is leaving (LeaveGroup), which expires nothing.
 func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, targetUserID uuid.UUID) error {
+	if targetUserID == userID {
+		return s.LeaveGroup(ctx, userID, groupID)
+	}
 	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err
 		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
+		// Only an admin removes someone else (D-21); leaving is LeaveGroup above.
+		// The remover stays an admin, so the target is never the last one.
+		if err := requireAdmin(ctx, repo, userID, groupID); err != nil {
 			return err
 		}
 		membership, err := repo.GetMembership(ctx, groupID, targetUserID)
@@ -551,16 +612,10 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 			}
 			return err
 		}
-		if membership.Role == "admin" {
-			isLast, err := isLastAdmin(ctx, repo, groupID, targetUserID)
-			if err != nil {
-				return err
-			}
-			if isLast {
-				return &api.ValidationError{Message: "cannot remove the last admin"}
-			}
+		if err := repo.EndMembership(ctx, membership.ID); err != nil {
+			return err
 		}
-		return repo.EndMembership(ctx, membership.ID)
+		return repo.ExpireInvites(ctx, groupID)
 	})
 	if err == nil {
 		s.syncMemberOrders(ctx, groupID)
@@ -600,27 +655,38 @@ func (s *GroupService) ApproveClaim(ctx context.Context, userID, groupID, claimI
 		return &api.ValidationError{Message: "claim has not been claimed yet"}
 	}
 
-	existing, _ := s.groupRepo.GetMembership(ctx, groupID, *claim.ClaimedBy)
-	if existing != nil {
-		return s.groupRepo.DeletePendingClaim(ctx, claimID)
-	}
-
-	if err := s.ensureCanAddMember(ctx, groupID); err != nil {
-		return err
-	}
-
-	membership := &models.GroupMembership{
-		GroupID: groupID,
-		UserID:  *claim.ClaimedBy,
-		Role:    "member",
-	}
-	if err := s.groupRepo.CreateMembership(ctx, membership); err != nil {
+	if err := s.addMember(ctx, groupID, *claim.ClaimedBy); err != nil {
+		var conflict *api.ConflictError
+		if errors.As(err, &conflict) {
+			return s.groupRepo.DeletePendingClaim(ctx, claimID)
+		}
 		return err
 	}
 	s.syncMemberOrders(ctx, groupID)
 	publishDomainEvent(s.hub, "member:joined", groupID, map[string]string{"user_id": claim.ClaimedBy.String()})
 
 	return s.groupRepo.DeletePendingClaim(ctx, claimID)
+}
+
+// addMember makes userID a member of groupID if the premium gate lets the
+// household grow. The household is locked from the gate's count to the
+// insert, so two people joining at once cannot both take its last free seat.
+// It returns a ConflictError when userID is already a member.
+func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	return s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+		if err := repo.LockGroup(ctx, groupID); err != nil {
+			return err
+		}
+		if existing, _ := repo.GetMembership(ctx, groupID, userID); existing != nil {
+			return &api.ConflictError{Message: "already a member"}
+		}
+		// The gate counts on its own connection; with the lock held, every
+		// earlier join it has to see is committed.
+		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
+			return err
+		}
+		return repo.CreateMembership(ctx, &models.GroupMembership{GroupID: groupID, UserID: userID, Role: "member"})
+	})
 }
 
 // RejectClaim deletes a pending claim.
@@ -659,6 +725,9 @@ func requireMembership(ctx context.Context, repo repositories.GroupRepo, userID,
 	if !isGroupMember(m) {
 		return nil, &api.PermissionDeniedError{Message: "not a member of this group"}
 	}
+	// A request that memoises memberships need not look this one up again.
+	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
+	memo.add(groupID, userID)
 	return m, nil
 }
 

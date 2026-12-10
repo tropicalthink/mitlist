@@ -14,6 +14,7 @@ const (
 	NotificationTypeListItemsAddedDigest    = "list_items_added_digest"
 	NotificationTypeExpenseCreated          = "expense_created"
 	NotificationTypeRecurringExpenseCreated = "recurring_expense_created"
+	NotificationTypeRecurringExpensePaused  = "recurring_expense_paused"
 	NotificationTypeSettlementRequested     = "settlement_requested"
 	NotificationTypeSettlementConfirmed     = "settlement_confirmed"
 	NotificationTypeSettlementDeclined      = "settlement_declined"

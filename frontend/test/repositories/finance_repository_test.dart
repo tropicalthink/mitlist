@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/repositories/outbox_error_classifier.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 
 import '../support/fakes.dart';
@@ -89,7 +90,7 @@ void main() {
     test(
         'createExpenseOfflineFirst: local row still written when API throws; op stays with attempt_count=1',
         () async {
-      remote.throwOnCreate = fakeDioException(statusCode: 503);
+      remote.throwOnCreate = fakeDioException(statusCode: 500);
 
       final result = await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce();
@@ -124,7 +125,7 @@ void main() {
         'drainOutboxOnce after recovery: op completed and deleted; no duplicate expense',
         () async {
       // First call: API throws.
-      remote.throwOnCreate = fakeDioException(statusCode: 503);
+      remote.throwOnCreate = fakeDioException(statusCode: 500);
       await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce(); // consumes the one-shot throw (attempt 1)
 
@@ -232,6 +233,99 @@ void main() {
 
       // All ops should be cleared.
       expect(await db.outboxCount(), equals(0));
+    });
+
+    // -------------------------------------------------------------------------
+    // "You owe" stays right through a write: the row carries splits at once
+    // and keeps them through the server's answer, older servers included.
+    // -------------------------------------------------------------------------
+    group('splits through a write —', () {
+      Split split(String userId, int amount) => Split(
+            id: 'split-$userId',
+            expenseId: 'exp-owe',
+            userId: userId,
+            amount: amount,
+            isSettled: userId == 'me',
+            createdAt: DateTime.utc(2026, 1, 10),
+          );
+
+      Future<void> seedDinner() => db.upsertExpensesRows([
+            ExpensesTableCompanion(
+              id: const drift.Value('exp-owe'),
+              groupId: const drift.Value('group-1'),
+              payerId: const drift.Value('me'),
+              amount: const drift.Value(10000),
+              baseAmount: const drift.Value(10000),
+              description: const drift.Value('Dinner'),
+              category: const drift.Value('food'),
+              currency: const drift.Value('USD'),
+              notes: const drift.Value(''),
+              date: drift.Value(DateTime.utc(2026, 1, 10)),
+              createdAt: drift.Value(DateTime.utc(2026, 1, 10)),
+              splitsJson: drift.Value(jsonEncode([
+                split('me', 5000).toJson(),
+                split('mate', 5000).toJson(),
+              ])),
+            ),
+          ]);
+
+      Future<Expense> row(String id) async =>
+          (await repo.getExpensesByGroupOnce('group-1'))
+              .singleWhere((e) => e.id == id);
+
+      test('an amount edit shows the new share before it is sent', () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        final edited = await row('exp-owe');
+        expect(edited.netFor('mate'), -4500);
+        expect(edited.netFor('me'), 4500);
+      });
+
+      test('an older server\'s answer leaves the share standing', () async {
+        await seedDinner();
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        await repo.drainOutboxOnce();
+
+        expect(remote.updateCalls, hasLength(1));
+        expect((await row('exp-owe')).netFor('mate'), -4500);
+      });
+
+      test('the server\'s splits replace the app\'s', () async {
+        await seedDinner();
+        remote.answerSplits = [split('me', 3000), split('mate', 6000)];
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+
+        await repo.drainOutboxOnce();
+
+        expect((await row('exp-owe')).netFor('mate'), -6000);
+      });
+
+      test('a new expense says who owes before and after it syncs', () async {
+        final created = await repo.createExpenseOfflineFirst(
+          CreateExpenseRequest(
+            groupId: 'group-1',
+            payerId: 'me',
+            amount: 2500,
+            baseAmount: 2500,
+            description: 'Groceries',
+            category: 'food',
+            currency: 'USD',
+            date: DateTime.utc(2026, 1, 15),
+            splitUserIds: const ['me', 'mate'],
+          ),
+        );
+        expect((await row(created.id)).netFor('mate'), -1250);
+
+        await repo.drainOutboxOnce();
+
+        expect((await row(remote.serverExpenseId)).netFor('mate'), -1250);
+      });
     });
 
     // -------------------------------------------------------------------------
@@ -481,6 +575,8 @@ void main() {
       await repo.resolveConflictKeepLocal((await db.getConflicts()).single);
 
       final requeued = (await db.getOutboxOpsByType('updateExpense')).single;
+      expect(requeued.idempotencyKey, isNotNull,
+          reason: 'a retry of the request must not apply the edit twice');
       final payload = jsonDecode(requeued.payloadJson) as Map<String, dynamic>;
       expect(payload['patch']['amount'], 3000, reason: 'my edit survives');
       expect(payload['expectedUpdatedAt'], '2026-01-11T00:00:00Z',
@@ -666,6 +762,58 @@ void _offlineGroups() {
       expect(byId['edited-by-me']!.description, 'Mine',
           reason: 'the queued edit is re-applied on the fresh server row');
       expect(byId['edited-by-me']!.amount, 4200);
+    });
+
+    test('a refresh racing the sync keeps the expense that just synced',
+        () async {
+      final local = await repo.createExpenseOfflineFirst(_req());
+      // The GET reads the server before the queued POST lands, and the sync
+      // finishes while that response is still on its way back.
+      remote.onList = () => repo.drainOutboxOnce();
+
+      await repo.refreshGroup(groupId);
+
+      final ids = (await repo.getExpensesByGroupOnce(groupId)).map((e) => e.id);
+      expect(remote.createCalls, hasLength(1), reason: 'the server has it');
+      expect(ids, [remote.serverExpenseId],
+          reason: 'a refresh must never remove a row the server has');
+      expect(ids, isNot(contains(local.id)));
+    });
+
+    test(
+        'an edit and a delete that sync while the GET is in flight are not '
+        'undone by its older answer', () async {
+      await db.upsertExpensesRows([
+        for (final e in [serverExpense('edited'), serverExpense('deleted')])
+          ExpensesTableCompanion.insert(
+            id: e.id,
+            groupId: e.groupId,
+            payerId: e.payerId,
+            amount: e.amount,
+            description: e.description,
+            category: e.category,
+            currency: e.currency,
+            notes: e.notes,
+            date: e.date,
+            createdAt: e.createdAt,
+          ),
+      ]);
+      await repo.updateExpenseOfflineFirst(
+          'edited', const UpdateExpenseRequest(description: 'Mine'));
+      await repo.deleteExpenseOfflineFirst('deleted');
+      // The server is read before either op lands; both sync before its
+      // answer arrives.
+      remote.expenses = [serverExpense('edited'), serverExpense('deleted')];
+      remote.onList = () => repo.drainOutboxOnce();
+
+      await repo.refreshGroup(groupId);
+
+      final byId = {
+        for (final e in await repo.getExpensesByGroupOnce(groupId)) e.id: e
+      };
+      expect(remote.deleteCalls, ['deleted']);
+      expect(byId.keys, ['edited']);
+      expect(byId['edited']!.description, 'Mine');
     });
 
     test('a refresh that cannot reach the server leaves the cache alone',
@@ -911,6 +1059,70 @@ void _offlineGroups() {
       expect(remote.cancelledSettlements, ['s1']);
       expect(await db.outboxCount(), 0);
     });
+
+    Future<SettlementStatus> cachedStatus() async =>
+        (await repo.getSettlementsOnce(groupId)).single.status;
+
+    test(
+        'confirming shows before the server hears of it, and a refresh '
+        'does not undo it', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      expect(remote.respondCalls, isEmpty);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+
+      // The server still says pending until the answer is sent.
+      await repo.loadSettlements(groupId);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+
+      await repo.drainOutboxOnce();
+      expect(remote.respondCalls, ['confirm:s1']);
+      expect(await db.outboxCount(), 0);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test('an answer made offline waits and goes out on the next drain',
+        () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      remote.respondError = DioException(
+        requestOptions: RequestOptions(path: '/offline'),
+        type: DioExceptionType.connectionError,
+      );
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: false);
+      await repo.drainOutboxOnce();
+      expect(await cachedStatus(), SettlementStatus.declined);
+      expect(await db.outboxCount(), 1);
+
+      remote.respondError = null;
+      await clearBackoff();
+      await repo.drainOutboxOnce();
+      expect(remote.respondCalls, ['decline:s1', 'decline:s1']);
+      expect(await db.outboxCount(), 0);
+    });
+
+    test(
+        'a refused answer puts the payment back and stays as a failed '
+        'change to retry', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      // Someone cancelled the payment meanwhile.
+      remote.respondError = fakeDioException(statusCode: 409);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      await repo.drainOutboxOnce();
+
+      expect(await cachedStatus(), SettlementStatus.pending);
+      final op = (await db.getOutboxOpsByType('respondSettlement')).single;
+      expect(op.attemptCount, greaterThanOrEqualTo(kOutboxMaxAttempts));
+      expect(op.lastError, isNotNull);
+      // A refresh does not lay the refused answer over the server's row.
+      await repo.loadSettlements(groupId);
+      expect(await cachedStatus(), SettlementStatus.pending);
+    });
   });
 }
 
@@ -925,6 +1137,11 @@ class _OfflineFinanceService extends FakeFinanceService {
   List<RecurringExpense> recurring = [];
   bool deleteRecurringNotFound = false;
   Future<void> Function()? onCreate;
+
+  /// Runs once after the next [listExpenses] has read the server's rows and
+  /// before its response arrives, like a write landing while a GET is in
+  /// flight.
+  Future<void> Function()? onList;
 
   final List<String> splitCalls = [];
   final List<String> summaryCalls = [];
@@ -956,7 +1173,11 @@ class _OfflineFinanceService extends FakeFinanceService {
   Future<List<Expense>> listExpenses(String groupId,
       {int limit = 50, int offset = 0}) async {
     _check();
-    return expenses;
+    final snapshot = List<Expense>.of(expenses);
+    final hook = onList;
+    onList = null;
+    if (hook != null) await hook();
+    return snapshot;
   }
 
   @override
@@ -1053,6 +1274,6 @@ class _OfflineFinanceService extends FakeFinanceService {
 class _ThrowingDeleteFinanceService extends FakeFinanceService {
   @override
   Future<void> deleteExpense(String id, {String? idempotencyKey}) async {
-    throw fakeDioException(statusCode: 503);
+    throw fakeDioException(statusCode: 500);
   }
 }

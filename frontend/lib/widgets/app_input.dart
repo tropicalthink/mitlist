@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import '../theme/typography.dart';
@@ -82,8 +81,8 @@ class _AppInputState extends State<AppInput>
   bool _wasError = false;
 
   static const double _iconSize = 20.0;
-  static const double _borderWidth = 2.0;
-  static const Cubic _easeMicro = Cubic(0.4, 0.0, 0.2, 1.0);
+  static const double _borderWidth = 1.0;
+  static const double _focusedBorderWidth = 2.0;
 
   bool get _hasError =>
       widget.errorText != null && widget.errorText!.isNotEmpty;
@@ -316,12 +315,12 @@ class _AppInputState extends State<AppInput>
     if (ratio > 1.0) {
       color = colorScheme.error;
     } else if (ratio > 0.8) {
-      color = colorScheme.tertiary;
+      color = colorScheme.onSurface;
     }
 
     return Text(
       '$length/$max',
-      style: MitlistTypography.monoBody(color: color),
+      style: MitlistTypography.figure(color: color),
     );
   }
 
@@ -362,19 +361,6 @@ class _AppInputState extends State<AppInput>
       borderColor = colorScheme.outline;
     }
 
-    List<BoxShadow> boxShadow;
-    if (!widget.enabled) {
-      boxShadow = MitlistShadows.shadowNone;
-    } else if (_focused) {
-      boxShadow = MitlistShadows.shadowNone;
-    } else {
-      boxShadow = switch (widget.variant) {
-        AppInputVariant.default$ => MitlistShadows.shadowSoft,
-        AppInputVariant.soft => MitlistShadows.shadowSoft,
-        AppInputVariant.ghost => MitlistShadows.shadowNone,
-      };
-    }
-
     Color textColor =
         widget.enabled ? colorScheme.onSurface : colorScheme.onSurfaceVariant;
 
@@ -395,7 +381,7 @@ class _AppInputState extends State<AppInput>
           if (widget.label != null) ...[
             ExcludeSemantics(
               child: Text(
-                widget.label!.toUpperCase(),
+                widget.label!,
                 style: labelStyle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -403,135 +389,125 @@ class _AppInputState extends State<AppInput>
             ),
             const SizedBox(height: MitlistSpacing.sm),
           ],
-          AnimatedContainer(
-            duration: MitlistAnimations.medium,
-            curve: _easeMicro,
-            transform: _focused
-                ? Matrix4.translationValues(2, 2, 0)
-                : Matrix4.identity(),
-            decoration: BoxDecoration(
-              boxShadow: boxShadow,
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: _height,
+              maxHeight: widget.minLines != null || widget.maxLines != null
+                  ? double.infinity
+                  : _height,
             ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: _height,
-                maxHeight: widget.minLines != null || widget.maxLines != null
-                    ? double.infinity
-                    : _height,
-              ),
-              child: Semantics(
-                label: widget.label,
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  obscureText: _obscure,
-                  enabled: widget.enabled,
-                  keyboardType: widget.keyboardType,
-                  textInputAction: widget.textInputAction,
-                  maxLength: widget.maxLength,
-                  minLines: widget.minLines,
-                  maxLines: (widget.minLines != null || widget.maxLines != null)
-                      ? widget.maxLines
-                      : 1,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  onEditingComplete: widget.onEditingComplete,
-                  autofillHints: widget.autofillHints,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: textColor,
+            child: Semantics(
+              label: widget.label,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                obscureText: _obscure,
+                enabled: widget.enabled,
+                keyboardType: widget.keyboardType,
+                textInputAction: widget.textInputAction,
+                maxLength: widget.maxLength,
+                minLines: widget.minLines,
+                maxLines: (widget.minLines != null || widget.maxLines != null)
+                    ? widget.maxLines
+                    : 1,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                onEditingComplete: widget.onEditingComplete,
+                autofillHints: widget.autofillHints,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: textColor,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: backgroundColor,
+                  border: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: borderColor,
+                      width: _borderWidth,
+                    ),
                   ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: backgroundColor,
-                    border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: borderColor,
-                        width: _borderWidth,
-                      ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: borderColor,
+                      width: _borderWidth,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: borderColor,
-                        width: _borderWidth,
-                      ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: _hasError
+                          ? colorScheme.error
+                          : widget.success
+                              ? colorScheme.tertiary
+                              : colorScheme.primary,
+                      width: _focusedBorderWidth,
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: _hasError
-                            ? colorScheme.error
-                            : widget.success
-                                ? colorScheme.tertiary
-                                : colorScheme.primary,
-                        width: _borderWidth,
-                      ),
+                  ),
+                  disabledBorder: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: colorScheme.outlineVariant,
+                      width: _borderWidth,
                     ),
-                    disabledBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: colorScheme.outline,
-                        width: _borderWidth,
-                      ),
+                  ),
+                  errorBorder: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: colorScheme.error,
+                      width: _borderWidth,
                     ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: colorScheme.error,
-                        width: _borderWidth,
-                      ),
+                  ),
+                  focusedErrorBorder: OutlineInputBorder(
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusNone),
+                    borderSide: BorderSide(
+                      color: colorScheme.error,
+                      width: _focusedBorderWidth,
                     ),
-                    focusedErrorBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(MitlistTheme.radiusNone),
-                      borderSide: BorderSide(
-                        color: colorScheme.error,
-                        width: _borderWidth,
-                      ),
-                    ),
-                    contentPadding: _contentPadding,
-                    prefixIcon: widget.prefixIcon != null
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: MitlistSpacing.sm,
-                            ),
-                            child: SizedBox(
-                              width: _iconSize,
-                              height: _iconSize,
-                              child: Center(
-                                child: IconTheme(
-                                  data: IconThemeData(
-                                    size: _iconSize,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                  child: widget.prefixIcon!,
+                  ),
+                  contentPadding: _contentPadding,
+                  prefixIcon: widget.prefixIcon != null
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.sm,
+                          ),
+                          child: SizedBox(
+                            width: _iconSize,
+                            height: _iconSize,
+                            child: Center(
+                              child: IconTheme(
+                                data: IconThemeData(
+                                  size: _iconSize,
+                                  color: colorScheme.onSurface,
                                 ),
+                                child: widget.prefixIcon!,
                               ),
                             ),
-                          )
-                        : null,
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    suffixIcon: _buildSuffixIcon(),
-                    suffixIconConstraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    hintText: widget.hint,
-                    hintStyle: textTheme.bodyMedium?.copyWith(
-                      color: hintColor,
-                    ),
-                    counterText: '',
+                          ),
+                        )
+                      : null,
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
                   ),
+                  suffixIcon: _buildSuffixIcon(),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  hintText: widget.hint,
+                  hintStyle: textTheme.bodyMedium?.copyWith(
+                    color: hintColor,
+                  ),
+                  counterText: '',
                 ),
               ),
             ),

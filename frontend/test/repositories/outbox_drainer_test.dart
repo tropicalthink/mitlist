@@ -109,7 +109,7 @@ void main() {
 
     // -------------------------------------------------------------------------
     // Case 4: transient failure stops the pass (head-of-line). First handler
-    // throws a transient (503) → first op attemptCount==1, lastError set, and
+    // throws a transient (500) → first op attemptCount==1, lastError set, and
     // the SECOND op is NOT processed. (Permanent failures behave differently —
     // see the plan-003 cases below.)
     // -------------------------------------------------------------------------
@@ -133,7 +133,7 @@ void main() {
         handlers: {
           'doThing': (op, payload) async {
             if (payload['order'] == 1) {
-              throw fakeDioException(statusCode: 503);
+              throw fakeDioException(statusCode: 500);
             }
             secondCalls += 1;
             await db.deleteOutboxOp(op.id);
@@ -201,7 +201,7 @@ void main() {
 
     // -------------------------------------------------------------------------
     // Plan 003 — Case B: transient failure records one attempt and stops pass.
-    // First op throws 503 (transient) → attempt_count==1, second op NOT run.
+    // First op throws 500 (transient) → attempt_count==1, second op NOT run.
     // -------------------------------------------------------------------------
     test('transient failure records one attempt and stops the pass', () async {
       await db.enqueueOutbox(
@@ -222,7 +222,7 @@ void main() {
         handlers: {
           'doThing': (op, payload) async {
             if (payload['order'] == 1) {
-              throw fakeDioException(statusCode: 503);
+              throw fakeDioException(statusCode: 500);
             }
             secondCalls += 1;
             await db.deleteOutboxOp(op.id);

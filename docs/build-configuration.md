@@ -22,8 +22,9 @@ a feature is "not showing up" in a local build, check this table first.
 | `REQTRACK_URL` | `lib/config/feedback_config.dart:26` | `https://reqtrack.tropicalthink.com` | Nothing — the default is the real tracker. Override only to point at a different reqtrack instance. |
 | `TURNSTILE_SITE_KEY` | `lib/config/turnstile_config.dart:21` | `''` | Web-only. Guest sign-up runs unchallenged; the API then accepts unattested guests. |
 | `APP_CHECK_ENABLED` | `lib/config/app_check_config.dart:14` | `''` (disabled) | Mobile-only. Play Integrity / App Attest is not enforced. Must be the literal string `true`; any other value is off, and it is ignored on web regardless. |
-| `GLITCHTIP_DSN` | `lib/main.dart:42`, `lib/app.dart:50` | `''` | Sentry/GlitchTip is never initialised — no crash reports. |
-| `ENVIRONMENT` | `lib/main.dart:43`, `lib/app.dart:51` | `development` | Only tags crash reports. Harmless locally; set it to `production` for store and web builds. |
+| `GLITCHTIP_DSN` | `lib/config/error_reporting_config.dart` | `''` | Sentry/GlitchTip is never initialised: no crash or error reports, nothing sent. |
+| `ENVIRONMENT` | `lib/config/error_reporting_config.dart` | `production` in release builds, else `development` | Only tags crash reports. |
+| `SENTRY_RELEASE`, `SENTRY_DIST` | the Sentry SDK | `<package>@<version>+<build>` from the app's own version | Only names the release a report belongs to. |
 | `WEB_APP_URL` | `lib/utils/invite_link.dart:10` | `https://app.mitlist.me` | Shareable invite links point at the official web app instead of your host. |
 | `TERMS_URL` | `lib/config/iap_config.dart:32` | `https://mitlist.me/terms` | Store paywall links to the official terms page. |
 | `PRIVACY_URL` | `lib/config/iap_config.dart:36` | `https://mitlist.me/privacy` | Store paywall links to the official privacy page. |

@@ -15,7 +15,10 @@ import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/a11y.dart';
 
 const _newGroupId = '33333333-3333-3333-3333-333333333333';
 
@@ -78,9 +81,14 @@ void main() {
 
   /// The screen under a router with a Home marker, a fake group service and
   /// an in-memory database (creating or joining seeds the household cache).
-  Future<_FakeGroupService> pumpOnboarding(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  Future<_FakeGroupService> pumpOnboarding(WidgetTester tester,
+      {bool largeTextGerman = false}) async {
+    if (largeTextGerman) {
+      useSmallPhone(tester);
+    } else {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+    }
     final service = _FakeGroupService();
     final db = AppDatabase(drift.DatabaseConnection(
       NativeDatabase.memory(),
@@ -111,6 +119,9 @@ void main() {
         ],
         child: MaterialApp.router(
           routerConfig: router,
+          theme: largeTextGerman ? MitlistTheme.light : null,
+          locale: largeTextGerman ? a11yLocale : null,
+          builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -132,11 +143,21 @@ void main() {
     await tap(tester, 'Create a household');
     await tester.enterText(find.byType(TextField).first, 'Flat 4B');
     await tester.pumpAndSettle();
-    await tap(tester, 'PIN IT TO THE BOARD');
+    await tap(tester, 'Create household');
     return service;
   }
 
   group('OnboardingScreen', () {
+    testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
+        (tester) async {
+      await pumpOnboarding(tester, largeTextGerman: true);
+      await expectAccessibleTapTargets(tester);
+      // The create beat: a form with a field and its button.
+      await tester.tap(find.byType(AppButton).first);
+      await tester.pumpAndSettle();
+      await expectAccessibleTapTargets(tester);
+    });
+
     testWidgets('holds the board until membership resolves, then shows choose',
         (tester) async {
       final groupsCompleter = Completer<List<Group>>();
@@ -167,16 +188,23 @@ void main() {
 
       // Slow check: the hint paper appears rather than dead cork.
       await tester.pump(const Duration(milliseconds: 750));
-      expect(find.text('Opening your board…'), findsOneWidget);
+      expect(find.text('Opening your household…'), findsOneWidget);
 
       groupsCompleter.complete(const []);
       await tester.pumpAndSettle();
 
-      expect(find.text('Opening your board…'), findsNothing);
+      expect(find.text('Opening your household…'), findsNothing);
       // Join and create on one screen, the code field right there.
       expect(find.text('Have an invite code?'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Create a household'), findsOneWidget);
+    });
+
+    testWidgets('the code field hint reads as an example, not a filled code',
+        (tester) async {
+      await pumpOnboarding(tester);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.hintText, startsWith('e.g.'));
     });
 
     testWidgets('redirects to home when user already has a household',
@@ -239,7 +267,7 @@ void main() {
         'https://app.mitlist.me/join/sunny-taco',
       );
       await tester.pumpAndSettle();
-      await tap(tester, 'JOIN');
+      await tap(tester, 'Join');
 
       expect(service.joinedWith, 'SUNNY-TACO');
       expect(find.text('HOME'), findsOneWidget);
@@ -258,25 +286,25 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Flat 4B');
       await tester.pumpAndSettle();
-      await tap(tester, 'PIN IT TO THE BOARD');
+      await tap(tester, 'Create household');
 
       expect(service.created?.name, 'Flat 4B');
       expect(find.text('Bring in your flatmates'), findsOneWidget);
-      expect(find.text('SUNNY'), findsOneWidget);
-      expect(find.text('TACO'), findsOneWidget);
+      // The code reads as one line, as it is typed.
+      expect(find.text('SUNNY-TACO'), findsOneWidget);
 
       // Inviting can wait: Home's checklist asks again.
-      await tap(tester, 'LATER');
+      await tap(tester, 'Later');
 
       // The old "three things to know" recap is gone; one question instead:
       // which parts of mitlist this person will use.
       expect(find.text('Your household is ready'), findsNothing);
       expect(find.text('What will you use mitlist for?'), findsOneWidget);
       for (final option in [
-        'SHOPPING LISTS',
-        'CHORES',
-        'SPLITTING COSTS',
-        'RECIPES AND MEALS',
+        'Shopping lists',
+        'Chores',
+        'Splitting costs',
+        'Recipes and meals',
       ]) {
         expect(find.text(option), findsOneWidget);
       }
@@ -286,8 +314,8 @@ void main() {
       final cont = find.byKey(const ValueKey('onboarding-areas-continue'));
       expect(tester.widget<AppButton>(cont).onPressed, isNull);
 
-      await tap(tester, 'SPLITTING COSTS');
-      await tap(tester, 'SHOPPING LISTS');
+      await tap(tester, 'Splitting costs');
+      await tap(tester, 'Shopping lists');
       await tester.ensureVisible(cont);
       await tester.tap(cont);
       await tester.pumpAndSettle();
@@ -313,11 +341,11 @@ void main() {
             .setMockMethodCallHandler(SystemChannels.platform, null),
       );
       await createHousehold(tester);
-      expect(find.text('LATER'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
 
       await tap(tester, 'Copy link');
 
-      expect(find.text('CONTINUE'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isTrue);
     });
@@ -325,7 +353,7 @@ void main() {
     testWidgets('"Show me everything" keeps every area and stores no intent',
         (tester) async {
       await createHousehold(tester);
-      await tap(tester, 'LATER');
+      await tap(tester, 'Later');
       await tap(tester, 'Show me everything');
 
       final prefs = await SharedPreferences.getInstance();

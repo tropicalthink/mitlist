@@ -2,6 +2,8 @@
 // zero states, and the inline actions going through the offline-first
 // repositories; plus what a member who just joined sees (stage 7).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,8 +23,11 @@ import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/frame_clock.dart';
 
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _meId = 'user-1';
@@ -121,7 +126,18 @@ class _FakeChoreRepository implements ChoreRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// How far away the server is for the fakes below; zero unless a test
+/// measures waiting.
+var _latency = Duration.zero;
+
+Future<void> _roundTrip() async {
+  if (_latency > Duration.zero) await Future<void>.delayed(_latency);
+}
+
 class _FakeFinanceRepository implements FinanceRepository {
+  _FakeFinanceRepository({this.service});
+
+  final _FakeFinanceService? service;
   final recorded = <CreateSettlementRequest>[];
 
   @override
@@ -143,9 +159,68 @@ class _FakeFinanceRepository implements FinanceRepository {
     );
   }
 
+  final refreshed = <String>[];
+
+  @override
+  Future<int> refreshGroup(String groupId,
+      {int limit = 50, int offset = 0}) async {
+    await _roundTrip();
+    refreshed.add(groupId);
+    return 0;
+  }
+
+  /// The real one writes the answer to the device and queues it; the server
+  /// ([service]) hears of it on the next drain, which this fake starts
+  /// without waiting for it.
+  @override
+  Future<Settlement> respondToSettlementOfflineFirst(
+    String groupId,
+    String settlementId, {
+    required bool approve,
+  }) async {
+    unawaited(service!.confirmSettlement(settlementId));
+    return _samPaidMe;
+  }
+
+  final loadedSettlements = <String>[];
+
+  @override
+  Future<List<Settlement>> loadSettlements(String groupId) async {
+    await _roundTrip();
+    loadedSettlements.add(groupId);
+    return const [];
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+class _FakeFinanceService implements FinanceService {
+  final confirmed = <String>[];
+
+  @override
+  Future<Settlement> confirmSettlement(String settlementId,
+      {String? idempotencyKey}) async {
+    await _roundTrip();
+    confirmed.add(settlementId);
+    return _samPaidMe;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Sam says they paid the caller 20.00; the caller has to confirm it.
+final _samPaidMe = Settlement(
+  id: 's-2',
+  groupId: _groupId,
+  fromUserId: 'user-2',
+  toUserId: _meId,
+  amount: 2000,
+  status: SettlementStatus.pending,
+  createdBy: 'user-2',
+  createdAt: _created,
+);
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -158,6 +233,7 @@ Future<void> _pump(
   List<TodayMeal> meals = const [],
   _FakeChoreRepository? choreRepo,
   _FakeFinanceRepository? financeRepo,
+  _FakeFinanceService? financeService,
   Size surface = const Size(800, 1400),
 }) async {
   await tester.binding.setSurfaceSize(surface);
@@ -193,6 +269,8 @@ Future<void> _pump(
             .overrideWith((ref) async => choreRepo ?? _FakeChoreRepository()),
         financeRepositoryProvider.overrideWith(
             (ref) async => financeRepo ?? _FakeFinanceRepository()),
+        financeServiceProviderAsync.overrideWith(
+            (ref) async => financeService ?? _FakeFinanceService()),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -347,6 +425,65 @@ void main() {
     expect(find.text('All caught up'), findsOneWidget);
   });
 
+  testWidgets(
+      'Home asks the server for settlements, so a payment to confirm '
+      'shows without a visit to Money', (tester) async {
+    final repo = _FakeFinanceRepository();
+    await _pump(tester, financeRepo: repo);
+
+    expect(repo.loadedSettlements, [_groupId]);
+  });
+
+  testWidgets('a payment someone says they made asks the caller to confirm it',
+      (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository(service: service);
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [_samPaidMe],
+      financeService: service,
+      financeRepo: repo,
+    );
+
+    expect(_rows('confirm'), findsOneWidget);
+    expect(find.text('Sam paid you €20.00'), findsOneWidget);
+
+    await tester.tap(find.text('Confirm'));
+    await _settle(tester);
+
+    expect(service.confirmed, ['s-2']);
+    expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
+  });
+
+  testWidgets(
+      'confirming a payment says so at once, with the server a second away',
+      (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository(service: service);
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [_samPaidMe],
+      financeService: service,
+      financeRepo: repo,
+    );
+    _latency = const Duration(milliseconds: 1008);
+    addTearDown(() => _latency = Duration.zero);
+
+    await tester.tap(find.text('Confirm'));
+    final toastMs = await pumpUntil(
+        tester,
+        () =>
+            find.text('Confirmed: Sam paid you €20.00').evaluate().isNotEmpty);
+    // ignore: avoid_print
+    print('P1 confirm payment: confirmation $toastMs ms');
+
+    expect(service.confirmed, isEmpty);
+    expect(toastMs, lessThanOrEqualTo(16));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('Done completes the chore through the offline-first repository',
       (tester) async {
     final repo = _FakeChoreRepository();
@@ -356,7 +493,7 @@ void main() {
       choreRepo: repo,
     );
 
-    await tester.tap(find.text('DONE'));
+    await tester.tap(find.text('Done'));
     await _settle(tester);
 
     expect(repo.completed, ['c1']);
@@ -367,11 +504,12 @@ void main() {
     final repo = _FakeFinanceRepository();
     await _pump(tester, finance: _iOweSam, financeRepo: repo);
 
-    await tester.tap(find.text('SETTLE'));
+    await tester.tap(find.text('Settle'));
     await _settle(tester);
-    expect(find.text('You’ll pay Sam €12.50'), findsOneWidget);
+    expect(find.text('You pay Sam'), findsOneWidget);
+    expect(find.text('€12.50'), findsWidgets);
 
-    await tester.tap(find.text('CONFIRM'));
+    await tester.tap(find.text('Confirm'));
     await _settle(tester);
 
     expect(repo.recorded, hasLength(1));
@@ -434,7 +572,7 @@ void main() {
       expect(find.text('Water plants'), findsNothing);
       expect(find.text('Defrost freezer'), findsNothing);
       // Nothing to do on someone else's turn.
-      expect(find.text('DONE'), findsNothing);
+      expect(find.text('Done'), findsNothing);
       // The house's open list still shows.
       expect(find.text('Groceries'), findsOneWidget);
     });
@@ -450,7 +588,7 @@ void main() {
 
       expect(find.text('Nothing on you yet'), findsNothing);
       expect(find.text('Take out bins'), findsOneWidget);
-      expect(find.text('DONE'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
       expect(_rows('house-chore'), findsNothing);
     });
 

@@ -311,7 +311,7 @@ void main() {
 
     await tester.tap(find.text('Bug report'));
     await tester.pumpAndSettle();
-    expect(find.text('WHAT WENT WRONG?'), findsOneWidget);
+    expect(find.text('What went wrong?'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextField).at(0),
@@ -321,7 +321,7 @@ void main() {
       find.byType(TextField).at(1),
       'Split an expense three ways and the sum is off by a cent.',
     );
-    await tester.tap(find.text('ADD TO BOARD'));
+    await tester.tap(find.text('Add to board'));
     await tester.pumpAndSettle();
 
     expect(service.submissions, [

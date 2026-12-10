@@ -44,6 +44,7 @@ dependencies:
   intl: ^0.20.2
   shared_preferences: ^2.3.5
   collection: ^1.19.0
+  clock: ^1.1.2
   archive: ^3.6.1
   confetti: ^0.8.0
   dio: ^5.4.0
@@ -69,6 +70,8 @@ dependencies:
   in_app_purchase_android: ^0.5.0
   wakelock_plus: ^1.2.8
   share_plus: ^13.2.0
+  # The installed build's version, shown under You and sent with feedback.
+  package_info_plus: ^10.2.0
   # Firebase — required for FCM push on Android and iOS.
   # Add google-services.json (Android) and GoogleService-Info.plist (iOS)
   # from your Firebase project before building.
@@ -85,6 +88,9 @@ dependencies:
   mobile_scanner: ^7.4.0
   quick_actions: ^1.1.1
   device_calendar_plus: ^0.12.0
+  # The device's IANA time zone: a new household's default zone, and the
+  # zone households nobody gave one follow.
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   url_launcher_platform_interface: ^2.3.2
@@ -133,15 +139,39 @@ flutter:
 
   assets:
     - assets/animations/lottie/
-    - assets/grocery/
-    - assets/models/
-    - assets/models/ocr/ppocrv6_small_det/
-    - assets/models/ocr/ppocrv6_medium_rec/
+    # Each grocery file is listed so seed.json (4.7 MB, read only by the web
+    # build's GrocerySeedLoader) stays out of the phone builds and the native
+    # reference database out of the web build.
+    # test/assets_manifest_test.dart fails if a file here is not listed.
+    - assets/grocery/autocomplete.json
+    - assets/grocery/catalog_vectors.json
+    - assets/grocery/embedder_golden.json
+    - assets/grocery/embedder_vocab.json
+    - assets/grocery/off_aliases.json
+    - assets/grocery/store_aisles.json
+    - assets/grocery/seed.version.json
+    - assets/grocery/grocery_ref.version.json
+    - path: assets/grocery/seed.json
+      platforms: [web]
+    - path: assets/grocery/grocery_ref.sqlite.gz
+      platforms: [android, ios, linux, macos, windows]
+    # The grocery classifier (tflite) and the OCR graphs run only in native
+    # builds; web swaps in stubs (grocery_classifier_inference_stub.dart,
+    # ppocr_inference_stub.dart), so the web build leaves them out.
+    - path: assets/models/
+      platforms: [android, ios, linux, macos, windows]
+    - path: assets/models/ocr/ppocrv6_small_det/
+      platforms: [android, ios, linux, macos, windows]
+    - path: assets/models/ocr/ppocrv6_medium_rec/
+      platforms: [android, ios, linux, macos, windows]
 
   fonts:
     - family: Space Grotesk
       fonts:
         - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono.ttf

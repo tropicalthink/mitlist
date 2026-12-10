@@ -8,8 +8,13 @@ const _canonicalNamespacePrefix = 'mitlist:canonical:';
 bool isApiUuid(String? id) =>
     id != null && id.isNotEmpty && Uuid.isValidUUID(fromString: id);
 
-/// Deterministic API id for local grocery canonical slugs.
+final Map<String, String> _apiIdsBySlug = {};
+
+/// Deterministic API id for local grocery canonical slugs. Each slug's id is
+/// derived once per process: a grocery delta maps the whole catalog.
 String apiCanonicalId(String localId) => isApiUuid(localId)
     ? localId
-    : const Uuid()
-        .v5(Namespace.url.value, '$_canonicalNamespacePrefix$localId');
+    : _apiIdsBySlug.putIfAbsent(localId, () => _deriveApiId(localId));
+
+String _deriveApiId(String slug) =>
+    const Uuid().v5(Namespace.url.value, '$_canonicalNamespacePrefix$slug');

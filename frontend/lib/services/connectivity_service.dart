@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
+import 'retry_backoff.dart';
 
 /// Connectivity state manager.
 ///
@@ -13,9 +16,11 @@ import '../config/api_config.dart';
 /// flicker and pointless drain attempts that immediately time out.
 ///
 /// So [isOnline] gates the interface check behind a real **reachability probe**
-/// (a short-timeout `GET /healthz`). The probe result is cached briefly so
-/// rapid callers (the 3s banner poll, the coordinator) don't each fire a ping,
-/// and status-change events are debounced + probed before reporting online.
+/// (a short-timeout `GET /healthz`), run only when there is no recent
+/// evidence: real API responses count as evidence ([reportRequestOutcome]),
+/// concurrent callers share one probe, and status-change events are
+/// debounced + probed before reporting online. Nothing probes on a timer
+/// while the server is believed reachable, so an idle app sends nothing.
 ///
 /// A probe failure is *soft* evidence: it can equally mean a genuinely dead
 /// uplink, a radio still waking from a low-power state, or an OS that suspended
@@ -33,6 +38,21 @@ class ConnectivityService {
 
   StreamSubscription<List<ConnectivityResult>>? _sub;
   Timer? _debounceTimer;
+
+  /// The probe running now; concurrent callers share it instead of each
+  /// sending their own `/healthz`.
+  Future<bool>? _probeInFlight;
+
+  /// While the verdict is offline with an interface up, nothing else will
+  /// notice the server coming back (a known-offline client serves reads from
+  /// cache and skips drains), so this probes on a backoff until it answers.
+  /// Jittered, so phones that lost the same server do not all probe it in the
+  /// same second when it returns.
+  Timer? _recoveryTimer;
+  final RetryBackoff _recoveryBackoff;
+
+  /// Until when our server asked to be left alone; see [reportRetryAfter].
+  DateTime? _askedToWaitUntil;
   final _controller = StreamController<bool>.broadcast();
 
   bool? _cachedReachable;
@@ -51,11 +71,15 @@ class ConnectivityService {
     Duration cacheTtl = const Duration(seconds: 8),
     Duration debounce = const Duration(milliseconds: 600),
     int failureThreshold = 2,
+    Duration recoveryInterval = const Duration(seconds: 5),
+    Random? random,
   })  : _connectivity = connectivity ?? Connectivity(),
         _probe = reachabilityProbe ?? _defaultProbe,
         _cacheTtl = cacheTtl,
         _debounce = debounce,
-        _failureThreshold = failureThreshold {
+        _failureThreshold = failureThreshold,
+        _recoveryBackoff = RetryBackoff(
+            base: recoveryInterval, cap: _maxRecoveryDelay, random: random) {
     _sub = _connectivity.onConnectivityChanged.listen(_onInterfaceChange);
   }
 
@@ -70,17 +94,25 @@ class ConnectivityService {
     connectTimeout: _probeTimeout,
     receiveTimeout: _probeTimeout,
     sendTimeout: _probeTimeout,
-    // Any status is "reachable" — even 401/500 proves the server answered.
+    responseType: ResponseType.plain,
+    // A portal's redirect is an answer to read, not a page to fetch.
+    followRedirects: false,
     validateStatus: (_) => true,
   ));
 
-  /// Default probe: a cheap `GET /healthz`. Any non-error HTTP response means
-  /// the server is reachable; a timeout/socket error means it is not (the real
-  /// signal we care about, unlike interface state).
-  static Future<bool> _defaultProbe() async {
+  static Future<bool> _defaultProbe() => probeServer(ApiConfig.baseUrl);
+
+  /// Whether the mitlist server at [baseUrl] answers: its `/healthz` says
+  /// 200 "ok" (backend/cmd/api/main.go). Any other answer is not our server
+  /// (a captive portal's page or redirect, a proxy's error page, a website
+  /// that is not mitlist), and neither is a timeout or a socket error.
+  static Future<bool> probeServer(String baseUrl, {Dio? client}) async {
     try {
-      await _probeClient.getUri(Uri.parse('${ApiConfig.baseUrl}/healthz'));
-      return true;
+      final res = await (client ?? _probeClient).getUri<Object?>(
+        Uri.parse('$baseUrl/healthz'),
+        options: Options(responseType: ResponseType.plain),
+      );
+      return res.statusCode == 200 && res.data.toString().trim() == 'ok';
     } catch (_) {
       return false;
     }
@@ -102,6 +134,7 @@ class ConnectivityService {
   void _onInterfaceChange(List<ConnectivityResult> results) {
     _invalidateCache();
     _debounceTimer?.cancel();
+    _stopRecovery();
     if (!_interfaceUp(results)) {
       // Losing the interface is unambiguous — report offline immediately.
       _consecutiveFailures = 0;
@@ -128,8 +161,11 @@ class ConnectivityService {
 
   /// True only when an interface is up AND the server is actually reachable.
   ///
-  /// The probe result is cached for [_cacheTtl] so back-to-back callers share
-  /// one ping. Pass [forceProbe] to bypass the cache.
+  /// The verdict is cached for [_cacheTtl] so back-to-back callers share one
+  /// ping, callers that arrive while a probe runs share that probe, and real
+  /// API responses ([reportRequestOutcome]) refresh the cache, so an app
+  /// that is talking to the server never pings it. Pass [forceProbe] to
+  /// bypass the cache.
   ///
   /// Probe failures are damped: see the class doc for why a single one is not
   /// enough to report offline.
@@ -149,16 +185,41 @@ class ConnectivityService {
     if (!forceProbe &&
         _cachedReachable != null &&
         _cachedAt != null &&
-        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+        clock.now().difference(_cachedAt!) < _cacheTtl) {
       // Replay the last verdict without touching the streak, so hysteresis
       // counts independent probes rather than poll ticks sharing one result.
       return _reported;
     }
 
-    final reachable = await _probe();
+    return _probeShared();
+  }
+
+  Future<bool> _probeShared() {
+    final running = _probeInFlight;
+    if (running != null) return running;
+    final probe = () async {
+      final reachable = await _probe();
+      _remember(reachable);
+      return _record(reachable);
+    }();
+    _probeInFlight = probe;
+    probe.whenComplete(() {
+      if (identical(_probeInFlight, probe)) _probeInFlight = null;
+    }).ignore();
+    return probe;
+  }
+
+  void _remember(bool reachable) {
     _cachedReachable = reachable;
-    _cachedAt = DateTime.now();
-    return _record(reachable);
+    _cachedAt = clock.now();
+  }
+
+  /// Evidence from a real API request: any HTTP response proves the server
+  /// answered; a connection failure counts like a failed probe. This is what
+  /// keeps the verdict current without a timer pinging `/healthz`.
+  void reportRequestOutcome({required bool reachable}) {
+    _remember(reachable);
+    _record(reachable);
   }
 
   /// Applies hysteresis to a fresh probe result.
@@ -179,6 +240,11 @@ class ConnectivityService {
     }
     final settled = _hasVerdict;
     _hasVerdict = true;
+    if (_reported) {
+      _stopRecovery();
+    } else {
+      _scheduleRecovery();
+    }
 
     // Announce a verdict *flip*, not just an interface change.
     //
@@ -186,8 +252,8 @@ class ConnectivityService {
     // interface state, so the server coming back while the interface stayed up
     // — the normal self-hosted recovery — emitted nothing at all, and the
     // outbox sat unsynced until the app was resumed or the user happened to
-    // make another write. The banner poll was already probing every 3s and
-    // throwing the answer away; this turns it into the recovery signal.
+    // make another write. A flip seen by a probe or by a real request (and
+    // the offline recovery probe) is now the recovery signal.
     if (settled && _reported != previous && !_controller.isClosed) {
       _controller.add(_reported);
     }
@@ -204,12 +270,55 @@ class ConnectivityService {
   /// `false` outlived the resume and painted an offline bar over a working app.
   void reset() {
     _invalidateCache();
+    _stopRecovery();
     _consecutiveFailures = 0;
     _reported = true;
   }
 
+  /// Our server asked (`Retry-After` on a 429 or 503) to be left alone for
+  /// [wait]. Background sync holds off until then; see [serverAskedToWait].
+  void reportRetryAfter(Duration wait) {
+    final until = clock.now().add(wait);
+    final current = _askedToWaitUntil;
+    if (current == null || until.isAfter(current)) _askedToWaitUntil = until;
+  }
+
+  /// How much longer our server asked background work to wait, or null when
+  /// it asked for nothing (or the wait is over).
+  Duration? get serverAskedToWait {
+    final until = _askedToWaitUntil;
+    if (until == null) return null;
+    final left = until.difference(clock.now());
+    if (left > Duration.zero) return left;
+    _askedToWaitUntil = null;
+    return null;
+  }
+
+  void _scheduleRecovery() {
+    if (_recoveryTimer?.isActive ?? false) return;
+    _recoveryTimer = Timer(_recoveryBackoff.next(), () async {
+      _recoveryTimer = null;
+      if (_controller.isClosed || _reported) return;
+      final results = await _connectivity.checkConnectivity();
+      // No interface: the interface-up event probes when it comes back.
+      if (!_interfaceUp(results) || _controller.isClosed) return;
+      await _probeShared();
+    });
+  }
+
+  /// Full jitter waits half the ceiling on average, so a two-minute cap
+  /// probes about once a minute once the backoff is at its ceiling.
+  static const _maxRecoveryDelay = Duration(minutes: 2);
+
+  void _stopRecovery() {
+    _recoveryTimer?.cancel();
+    _recoveryTimer = null;
+    _recoveryBackoff.reset();
+  }
+
   void dispose() {
     _debounceTimer?.cancel();
+    _stopRecovery();
     _sub?.cancel();
     _controller.close();
   }

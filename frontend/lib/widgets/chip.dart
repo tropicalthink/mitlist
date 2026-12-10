@@ -27,49 +27,62 @@ class AppChip extends StatelessWidget {
     final backgroundColor =
         selected ? colorScheme.onSurface : colorScheme.surface;
     final foregroundColor =
-        selected ? colorScheme.onPrimary : colorScheme.onSurfaceVariant;
+        selected ? colorScheme.surface : colorScheme.onSurfaceVariant;
 
-    return GestureDetector(
-      onTap: onSelected != null ? () => onSelected!(!selected) : null,
-      onLongPress: onLongPress,
-      child: Container(
-        height: MitlistSpacing.space11,
-        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius:
-              const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
-          border: Border.fromBorderSide(
-            BorderSide(color: colorScheme.outline, width: 2),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null) ...[
-              SizedBox(
-                width: MitlistSpacing.space4,
-                height: MitlistSpacing.space4,
-                child: Center(
-                  child: IconTheme(
-                    data: IconThemeData(
-                      color: foregroundColor,
-                      size: MitlistSpacing.space4,
-                    ),
-                    child: leading!,
-                  ),
+    // One node for a screen reader: "Produce, button, selected", with the
+    // tap (and long press) the chip answers to.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: onSelected != null,
+        selected: selected,
+        child: GestureDetector(
+          onTap: onSelected != null ? () => onSelected!(!selected) : null,
+          onLongPress: onLongPress,
+          child: Container(
+            height: MitlistSpacing.space11,
+            padding:
+                const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              // Chips are rounded; containers are square.
+              borderRadius: const BorderRadius.all(
+                  Radius.circular(MitlistTheme.radiusFull)),
+              border: Border.fromBorderSide(
+                BorderSide(
+                  color: selected ? colorScheme.onSurface : colorScheme.outline,
                 ),
               ),
-              const SizedBox(width: MitlistSpacing.space1),
-            ],
-            Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: foregroundColor),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null) ...[
+                  SizedBox(
+                    width: MitlistSpacing.space4,
+                    height: MitlistSpacing.space4,
+                    child: Center(
+                      child: IconTheme(
+                        data: IconThemeData(
+                          color: foregroundColor,
+                          size: MitlistSpacing.space4,
+                        ),
+                        child: leading!,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: MitlistSpacing.space1),
+                ],
+                Text(
+                  label,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(color: foregroundColor),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

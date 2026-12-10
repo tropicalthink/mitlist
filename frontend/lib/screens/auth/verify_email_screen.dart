@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,12 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_input.dart';
-import '../../widgets/board/cork_board.dart';
 
 /// Landing screen for the verification link in the sign-up email
 /// (`/verify?token=<code>`).
@@ -95,6 +94,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final wasGuest = ref.read(isGuestProvider);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final ownerBefore = authService.localDataOwner;
       await authService.verifyEmail(code);
       if (!mounted) return;
       setState(() => _phase = _Phase.success);
@@ -103,7 +103,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       ref.read(isGuestProvider.notifier).state = false;
       ref.read(pendingAuthNavigationProvider.notifier).state =
           wasGuest ? '/home' : '/onboarding';
-      ref.read(authStateProvider.notifier).state = true;
+      enterSavedSession(ref, authService, ownerBefore);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -115,39 +115,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CorkBoardBackground(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'mitlist',
-                        style: MitlistTypography.logo(color: scheme.onSurface),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space8),
-                      TapedPanel(
-                        padding: const EdgeInsets.all(MitlistSpacing.space6),
-                        child: _buildBody(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return AuthPage(child: _buildBody());
   }
 
   Widget _buildBody() {

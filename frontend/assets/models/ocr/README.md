@@ -4,7 +4,7 @@ The scanner runs two PP-OCRv6 graphs entirely on the phone through ONNX
 Runtime: a small text detector and a medium recognizer that was fine-tuned on
 handwritten shopping lists (see `frontend/test/fixtures/OCR_TRAINING.md`).
 
-The `inference.onnx` files (~82 MB together) are **not committed**. They are
+The `inference.onnx` files (~43 MB together) are **not committed**. They are
 published as release assets so clones stay small. Everything else in these
 folders (`characters.json`, `inference.yml`) is tracked.
 
@@ -25,7 +25,11 @@ its graphs, so list scanning fails at runtime. The web build never ships them
 
 ## Replace the models
 
-1. Export the new graph and run the gates in `OCR_TRAINING.md`.
+1. Export the new graph and run the gates in `OCR_TRAINING.md`. Then store
+   its weights as float16 with `python tool/compact_ocr_models.py convert`
+   (inference stays float32: ONNX Runtime folds the casts when the session
+   starts) and check with its `verify` command that the scanner reads the
+   samples the same.
 2. Upload the file as a release asset under a new tag (for example
    `ocr-models-v2`).
 3. Update the size, SHA-256, and default tag in `tool/fetch_ocr_models.py`.

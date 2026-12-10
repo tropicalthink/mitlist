@@ -10,8 +10,14 @@ import '../storage/app_database.dart';
 import 'grocery_provider.dart';
 
 /// Singleton SSE service. Disposed when the Riverpod container tears down.
+/// Makes no connect attempts while the device is known offline; app.dart
+/// wakes it when the connectivity verdict flips back.
 final sseServiceProvider = Provider<SseService>((ref) {
-  final svc = SseService();
+  final svc = SseService(
+    null,
+    null,
+    () => ref.read(connectivityServiceProvider).isKnownOffline,
+  );
   ref.onDispose(svc.dispose);
   return svc;
 });
@@ -95,24 +101,4 @@ final cachedListsByGroupProvider =
   ref.keepAlive();
   final repo = await ref.watch(listRepositoryProvider.future);
   yield* repo.watchListsByGroup(groupId);
-});
-
-final cachedListItemsProvider =
-    StreamProvider.family<List<ListItem>, String>((ref, listId) async* {
-  ref.keepAlive();
-  final repo = await ref.watch(listRepositoryProvider.future);
-  yield* repo.watchItemsByList(listId);
-});
-
-// Keep existing network-only providers for now (used in some flows).
-final listsByGroupProvider =
-    FutureProvider.family<List<ItemList>, String>((ref, groupId) async {
-  final service = await ref.read(listServiceProviderAsync.future);
-  return service.listLists(groupId);
-});
-
-final listItemsProvider =
-    FutureProvider.family<List<ListItem>, String>((ref, listId) async {
-  final service = await ref.read(listServiceProviderAsync.future);
-  return service.listItems(listId);
 });

@@ -13,6 +13,7 @@ import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/onboarding_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/widgets/hub/onboarding_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -98,7 +99,7 @@ void main() {
       expect(find.text('1 of 5 done'), findsOneWidget);
       expect(find.text('Household created'), findsNothing);
       expect(next('Invite someone'), findsOneWidget);
-      expect(find.text('INVITE SOMEONE'), findsOneWidget);
+      expect(find.text('Invite someone'), findsOneWidget);
       for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
         expect(later(step), findsOneWidget);
       }
@@ -113,6 +114,55 @@ void main() {
       expect(find.text('3 of 5 done'), findsOneWidget);
       expect(next('Add a chore'), findsOneWidget);
       expect(later('Create a list'), findsNothing);
+    });
+
+    testWidgets(
+        'an older server without member_count: the roster ticks the '
+        'invite step', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cachedGroupsProvider
+                .overrideWith((ref) async => [_household(members: null)]),
+            boardMembersProvider.overrideWith((ref, id) async => [
+                  for (final n in ['Mira', 'Jonas', 'Aylin'])
+                    GroupMemberProfile(
+                        userId: n, displayName: n, role: 'member'),
+                  GroupMemberProfile(
+                    userId: 'gone',
+                    displayName: 'Gone',
+                    role: 'member',
+                    leftAt: DateTime.utc(2026, 2, 1),
+                  ),
+                ]),
+            cachedListsByGroupProvider
+                .overrideWith((ref, id) => Stream.value([_list])),
+            cachedCurrentChoresByGroupProvider
+                .overrideWith((ref, id) => Stream.value([_currentChore()])),
+            cachedExpensesByGroupProvider
+                .overrideWith((ref, id) => Stream.value([_expense()])),
+            cachedFinanceSummaryByGroupProvider
+                .overrideWith((ref, id) => Stream.value(null)),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: HubQuickStart(groupId: groupId),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Three people live here: every step is done and nothing asks to
+      // invite anyone.
+      expect(find.text('Get the house going'), findsNothing);
+      expect(find.textContaining('Invite'), findsNothing);
+      expect(find.text('You\'re the only one here'), findsNothing);
     });
 
     testWidgets('asking someone to join ticks the invite step', (tester) async {
@@ -319,8 +369,8 @@ void main() {
       // The checklist is finished, the house is still empty.
       expect(find.text('Get the house going'), findsNothing);
       expect(find.text('You\'re the only one here'), findsOneWidget);
-      expect(find.text('SHARE INVITE LINK'), findsOneWidget);
-      expect(find.text('SHOW CODE'), findsOneWidget);
+      expect(find.text('Share invite link'), findsOneWidget);
+      expect(find.text('Show code'), findsOneWidget);
     });
 
     testWidgets('goes once a second member joins', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,11 +15,11 @@ import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
 import '../../providers/onboarding_provider.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
+import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -56,6 +57,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   bool _hasPlayedConfetti = false;
 
   bool _tabLoadStarted = false;
+  bool _householdChangedWhileHidden = false;
 
   // Set once an expense is added from this screen so leaving it can release
   // the household's batched notification. The service and group are
@@ -195,7 +197,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           expense.id, AppLocalizations.of(context)!);
     } catch (e) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
@@ -203,12 +204,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Color get _balanceColor {
     final balance = _controller.balance;
-    if (balance > 0) return Theme.of(context).colorScheme.tertiary;
+    if (balance > 0) {
+      return Theme.of(context).brightness == Brightness.dark
+          ? MitlistColors.success400
+          : MitlistColors.success600;
+    }
     if (balance < 0) return Theme.of(context).colorScheme.error;
     return Theme.of(context).colorScheme.onSurface;
   }
 
   void _onTabChanged(int tab) {
+    if (tab != _selectedTab) unawaited(Haptics.selection());
     setState(() => _selectedTab = tab);
     SharedPreferences.getInstance()
         .then((p) => p.setInt('expenses_selected_tab', tab));
@@ -260,7 +266,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       await _controller.recordSettlement(
           suggestion, AppLocalizations.of(context)!);
       if (!mounted) return;
-      unawaited(Haptics.success());
       final l10n = AppLocalizations.of(context)!;
       AppToast.success(context, l10n.expenseSettlementRecorded);
     } catch (e) {
@@ -275,23 +280,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (_controller.isRespondingToSettlement) return;
     unawaited(Haptics.light());
     try {
-      await _controller.respondToSettlement(
-          settlement.id, approve, AppLocalizations.of(context)!);
+      await _controller.respondToSettlement(settlement.id, approve);
+    } catch (_) {
       if (!mounted) return;
-      if (approve) unawaited(Haptics.success());
-    } catch (e) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      // Confirming or declining stays online on purpose (see the controller),
-      // so offline it says why instead of a generic failure.
-      final offline =
-          classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-      AppToast.error(
-          context,
-          offline
-              ? l10n.commonCheckConnection
-              : l10n.expenseSettlementResponseFailed);
+      AppToast.error(context,
+          AppLocalizations.of(context)!.expenseSettlementResponseFailed);
+      return;
     }
+    if (approve) unawaited(Haptics.success());
   }
 
   Future<void> _cancelSettlement(SettlementDisplay settlement) async {
@@ -328,9 +324,22 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     });
     ref.listen<PendingExpenseDraft?>(pendingExpenseDraftProvider,
         (previous, next) => _openLinkedDraft(next));
+    // A household switch reloads this tab now only while it is the one on
+    // screen; a hidden tab (the shell keeps it alive with tickers off)
+    // reloads when it is shown again.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _householdChangedWhileHidden) {
+      _householdChangedWhileHidden = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.load(AppLocalizations.of(context)!);
+      });
+    }
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
-      if (previous != next) {
+      if (previous == next) return;
+      if (visible) {
         _controller.load(AppLocalizations.of(context)!);
+      } else {
+        _householdChangedWhileHidden = true;
       }
     });
 
@@ -344,9 +353,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final showSettlementsNudge =
         canSettle && (_controller.suggestions.isNotEmpty);
     // Before the first expense, a $0.00 balance and a Settlements tab only
-    // add things to read around the one thing to do: add an expense.
-    final showBalance = !canSettle || _controller.hasMoneyActivity;
+    // add things to read around the one thing to do: add an expense. A
+    // failed load has no balance to show: the error and Retry are the
+    // screen, never a made-up "All square" (plans/051).
+    final showBalance = _controller.errorMessage == null &&
+        (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
+    // "Settle up" records the largest suggested payment the current user is
+    // part of; payments between housemates stay on the Settlements tab.
+    final me = _controller.currentUserId;
+    final mySuggestion = !canSettle || me == null
+        ? null
+        : _controller.suggestions
+            .where((s) => s.from == me || s.to == me)
+            .sortedBy<num>((s) => -s.amount)
+            .firstOrNull;
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
@@ -371,28 +392,32 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Sticky top section
-          if (showBalance)
+          if (showBalance) ...[
+            ExpenseBalanceCard(
+              balance: _controller.balance,
+              currency: _controller.groupCurrency,
+              balanceColor: _balanceColor,
+              isLoading: _controller.isLoading,
+              openBalanceCount: _controller.openBalanceCount,
+              suggestionCount: _controller.suggestions.length,
+              onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
+              onSettleUp: mySuggestion == null
+                  ? null
+                  : () => _recordSettlement(mySuggestion),
+            ),
             Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: Column(
-                children: [
-                  ExpenseBalanceCard(
-                    balance: _controller.balance,
-                    currency: _controller.groupCurrency,
-                    balanceColor: _balanceColor,
-                    isLoading: _controller.isLoading,
-                    openBalanceCount: _controller.openBalanceCount,
-                    suggestionCount: _controller.suggestions.length,
-                    onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-                  ),
-                  const SizedBox(height: MitlistSpacing.md),
-                  ExpenseChipBar(
-                    selectedTab: _selectedTab,
-                    onTabChanged: _onTabChanged,
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                0,
+                MitlistSpacing.md,
+                MitlistSpacing.sm,
+              ),
+              child: ExpenseChipBar(
+                selectedTab: _selectedTab,
+                onTabChanged: _onTabChanged,
               ),
             ),
+          ],
           // Body
           Expanded(
             child: _controller.isLoading
@@ -418,6 +443,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     .load(AppLocalizations.of(context)!),
                                 onAddExpense: _openCreateExpense,
                                 onOpenExpense: _openExpenseDetail,
+                                initials: _controller.initialsByMember,
+                                roster: _controller.roster,
                               )
                             : ExpenseSettlementsBody(
                                 suggestions: _controller.suggestions,
@@ -429,6 +456,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     _controller.recentSettlements,
                                 balances: _controller.balances,
                                 currency: _controller.groupCurrency,
+                                currentUserId: _controller.currentUserId,
+                                initials: _controller.initialsByMember,
+                                roster: _controller.roster,
                                 hasMoneyActivity: _controller.hasMoneyActivity,
                                 isSettling: _controller.isSettling,
                                 isResponding:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../models/finance_models.dart';
 import '../providers/attachment_provider.dart';
 import '../providers/finance_provider.dart';
 import '../repositories/outbox_error_classifier.dart';
+import '../services/response_cache_interceptor.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/format_currency.dart';
@@ -19,6 +22,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/alert.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/attachment_image.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -104,11 +108,24 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   /// were cached), as opposed to the expense genuinely having none.
   bool _splitsUnavailable = false;
 
+  /// Set once the server's (or the outbox's) splits are on screen, so last
+  /// visit's saved copy never covers them.
+  bool _splitsLive = false;
+  bool _receiptsLive = false;
+
   @override
   void initState() {
     super.initState();
-    _loadReceipts();
+    _loadReceipts(paintSaved: true);
     _loadSplits();
+  }
+
+  /// Paints the response cache's last answer for [load] while the network
+  /// answers. Never goes to the network.
+  void _paintSaved<T>(Future<T> Function() load, void Function(T) paint) {
+    unawaited(ResponseCacheInterceptor.savedOnly(load).then((saved) {
+      if (mounted) setState(() => paint(saved));
+    }, onError: (Object _) {}));
   }
 
   /// Offline the last fetched splits are served from the response cache, and
@@ -118,15 +135,23 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   Future<void> _loadSplits() async {
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
-      final splits = await repo.loadExpenseSplits(widget.expenseId);
+      final live = repo.loadExpenseSplits(widget.expenseId)..ignore();
+      _paintSaved(() => repo.loadExpenseSplits(widget.expenseId), (saved) {
+        if (_splitsLive) return;
+        _splits = saved;
+        _loadingSplits = false;
+      });
+      final splits = await live;
       if (!mounted) return;
+      _splitsLive = true;
       setState(() {
         _splits = splits;
         _loadingSplits = false;
         _splitsUnavailable = false;
       });
     } catch (e) {
-      if (mounted) {
+      // Last visit's splits stay up when the live answer fails.
+      if (mounted && _splits.isEmpty) {
         final l10n = AppLocalizations.of(context)!;
         final offline = _isOffline(e);
         setState(() {
@@ -143,17 +168,27 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   static bool _isOffline(Object error) =>
       classifyOutboxError(error) == OutboxErrorDisposition.unreachable;
 
-  Future<void> _loadReceipts() async {
+  Future<void> _loadReceipts({bool paintSaved = false}) async {
     setState(() {
       _loadingReceipts = true;
     });
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
-      final receipts = await repo.loadExpenseReceipts(
-        groupId: widget.groupId,
-        expenseId: widget.expenseId,
-      );
+      Future<List<ExpenseReceipt>> load() => repo.loadExpenseReceipts(
+            groupId: widget.groupId,
+            expenseId: widget.expenseId,
+          );
+      final live = load()..ignore();
+      if (paintSaved) {
+        _paintSaved(load, (saved) {
+          if (_receiptsLive) return;
+          _receipts = saved;
+          _loadingReceipts = false;
+        });
+      }
+      final receipts = await live;
       if (!mounted) return;
+      _receiptsLive = true;
       setState(() {
         _receipts = receipts;
         _loadingReceipts = false;
@@ -185,8 +220,9 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                 child: InteractiveViewer(
                   minScale: 0.5,
                   maxScale: 4,
-                  child: Image.network(
-                    receipt.url,
+                  child: AttachmentImage(
+                    cacheKey: receipt.attachmentId,
+                    url: receipt.url,
                     fit: BoxFit.contain,
                     cacheWidth: (MediaQuery.sizeOf(context).width *
                             MediaQuery.devicePixelRatioOf(context) *
@@ -308,17 +344,22 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
       children: [
         Text(
           widget.description,
-          style: textTheme.headlineSmall,
+          style: textTheme.titleLarge,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: MitlistSpacing.sm),
+        const SizedBox(height: MitlistSpacing.xs),
+        // The amount is what the sheet is about: the largest thing on it.
         Text(
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.monoBody(
-              color: Theme.of(context).colorScheme.onSurface),
+          style: MitlistTypography.money(
+            color: Theme.of(context).colorScheme.onSurface,
+          ).copyWith(
+            fontSize: textTheme.headlineMedium?.fontSize,
+            height: textTheme.headlineMedium?.height,
+          ),
         ),
         if (widget.convertedLabel != null) ...[
           const SizedBox(height: MitlistSpacing.xs),
@@ -388,8 +429,9 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.network(
-                              r.url,
+                            AttachmentImage(
+                              cacheKey: r.attachmentId,
+                              url: r.url,
                               fit: BoxFit.cover,
                               cacheWidth: (84 *
                                       MediaQuery.devicePixelRatioOf(context) *
@@ -504,7 +546,7 @@ class _SplitRow extends StatelessWidget {
             ),
           Text(
             formatCurrency(split.amount < 0 ? 0 : split.amount, currency),
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.money(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

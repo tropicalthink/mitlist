@@ -6,9 +6,9 @@ import '../../theme/spacing.dart';
 import '../app_icon.dart';
 import 'list_suggestion_line.dart';
 
-/// The list's last line, where new items are written: a "+" where the
-/// checkbox would be and the words after it, like the next line of a note's
-/// checklist. Return adds the item and keeps the keyboard up for the next.
+/// Where new items are written, pinned above the list's lines: a "+" where
+/// the checkbox would be and the words after it. Return adds the item and
+/// keeps the keyboard up for the next.
 /// "2 avocados" and "500 g flour" are read as amounts.
 class ListAddLine extends StatelessWidget {
   const ListAddLine({

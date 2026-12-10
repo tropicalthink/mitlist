@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/animations.dart';
-import '../theme/colors.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
@@ -52,17 +50,10 @@ class _AppButtonState extends State<AppButton> {
   bool get _isInteractive =>
       widget.onPressed != null && !widget.isLoading && !widget.isSuccess;
 
-  static final Matrix4 _identity = Matrix4.identity();
-  static final Matrix4 _pressedTransform = Matrix4.translationValues(
-    MitlistSpacing.space1 / 2,
-    MitlistSpacing.space1 / 2,
-    0,
-  );
-
   Color _backgroundColor(ColorScheme colorScheme) {
     switch (widget.variant) {
       case AppButtonVariant.solid:
-        if (widget.isSuccess) return MitlistColors.success500;
+        if (widget.isSuccess) return colorScheme.tertiary;
         switch (widget.color) {
           case AppButtonColor.primary:
             return colorScheme.primary;
@@ -95,16 +86,26 @@ class _AppButtonState extends State<AppButton> {
     }
   }
 
-  Color _foregroundColor(ColorScheme colorScheme) {
+  Color _foregroundColor(ColorScheme colorScheme, MitlistTones tones) {
     switch (widget.variant) {
       case AppButtonVariant.solid:
-        return colorScheme
-            .onPrimary; // white works for both primary and success500
+        if (widget.isSuccess) return colorScheme.onTertiary;
+        switch (widget.color) {
+          case AppButtonColor.primary:
+            return colorScheme.onPrimary;
+          case AppButtonColor.success:
+            return colorScheme.onTertiary;
+          case AppButtonColor.warning:
+          case AppButtonColor.error:
+            return colorScheme.onError;
+          case AppButtonColor.neutral:
+            return colorScheme.onSurface;
+        }
       case AppButtonVariant.outline:
       case AppButtonVariant.ghost:
         switch (widget.color) {
           case AppButtonColor.primary:
-            return colorScheme.primary;
+            return tones.primaryText;
           case AppButtonColor.success:
             return colorScheme.tertiary;
           case AppButtonColor.warning:
@@ -160,33 +161,18 @@ class _AppButtonState extends State<AppButton> {
     }
   }
 
-  String? get _displayText {
-    if (widget.text == null) return null;
-    if (widget.variant == AppButtonVariant.solid ||
-        widget.variant == AppButtonVariant.outline) {
-      return widget.text!.toUpperCase();
-    }
-    return widget.text;
-  }
-
-  List<BoxShadow> get _shadow {
-    if (_isDisabled || _pressed) {
-      return MitlistShadows.shadowNone;
-    }
-    if (widget.variant == AppButtonVariant.ghost) {
-      return MitlistShadows.shadowNone;
-    }
-    return MitlistShadows.shadowSoft;
-  }
-
+  /// The heavy 2px ink border marks a solid (primary) button; an outline
+  /// button gets the 1px control border; soft and ghost buttons have none.
   BoxBorder? _border(ColorScheme colorScheme) {
-    if (widget.variant == AppButtonVariant.ghost) {
-      return null;
+    switch (widget.variant) {
+      case AppButtonVariant.solid:
+        return Border.all(color: colorScheme.onSurface, width: 2);
+      case AppButtonVariant.outline:
+        return Border.all(color: colorScheme.outline);
+      case AppButtonVariant.soft:
+      case AppButtonVariant.ghost:
+        return null;
     }
-    return Border.all(
-      color: colorScheme.outline,
-      width: MitlistSpacing.space1 / 2,
-    );
   }
 
   Widget _buildLeading(Color foreground, Duration duration) {
@@ -254,12 +240,36 @@ class _AppButtonState extends State<AppButton> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foreground = _foregroundColor(colorScheme);
-    final background = _backgroundColor(colorScheme);
+    // A disabled filled button turns neutral instead of fading its colour:
+    // a half-transparent orange reads as a muddy, maybe-pressable peach.
+    final quietDisabled = _isDisabled &&
+        !widget.isLoading &&
+        !widget.isSuccess &&
+        (widget.variant == AppButtonVariant.solid ||
+            widget.variant == AppButtonVariant.soft);
+    final foreground = quietDisabled
+        ? colorScheme.onSurfaceVariant
+        : _foregroundColor(colorScheme, MitlistTones.of(context));
+    // A solid grey block: an empty outline read like a text field, and a
+    // tint close to the page made the button look missing.
+    final fill = quietDisabled
+        ? Color.alphaBlend(
+            colorScheme.onSurface.withValues(alpha: 0.08),
+            colorScheme.surface,
+          )
+        : _backgroundColor(colorScheme);
+    // A pressed button lays a faint wash of its label colour over its fill.
+    final background = _pressed
+        ? Color.alphaBlend(foreground.withValues(alpha: 0.12), fill)
+        : fill;
     final padding = _padding;
-    final border = _border(colorScheme);
-    final shadow = _shadow;
-    final transform = _pressed ? _pressedTransform : _identity;
+    // Same border width as when it is on (in the fill's colour), so a button
+    // that turns on does not grow by two pixels and shove its row.
+    final border = quietDisabled
+        ? (widget.variant == AppButtonVariant.solid
+            ? Border.all(color: fill, width: 2)
+            : null)
+        : _border(colorScheme);
 
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     final animationDuration =
@@ -292,7 +302,7 @@ class _AppButtonState extends State<AppButton> {
       rowChildren.add(
         Flexible(
           child: Text(
-            _displayText!,
+            widget.text!,
             style: textStyle,
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -321,9 +331,7 @@ class _AppButtonState extends State<AppButton> {
         color: background,
         border: border,
         borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-        boxShadow: shadow,
       ),
-      transform: transform,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minWidth: MitlistSpacing.space11,
@@ -340,7 +348,7 @@ class _AppButtonState extends State<AppButton> {
       ),
     );
 
-    if (_isDisabled) {
+    if (_isDisabled && !quietDisabled) {
       button = Opacity(
         opacity: 0.5,
         child: button,

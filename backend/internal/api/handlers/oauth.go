@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
+	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	oauthclient "github.com/mitlist-app/mitlist/internal/services/oauth"
 )
 
@@ -26,7 +27,26 @@ type OAuthHandler struct {
 	passwordAuth bool
 	guestAuth    bool
 	emailOn      bool
+	signupMode   string
+	// sessions keeps a web session that asked to be remembered (see
+	// respondSession); nil leaves every OAuth session ending with the browser.
+	sessions *jwtservice.Service
 }
+
+// WithSignupInvite puts the invite code a sign-in started with (its cookie)
+// on the request, where a first sign-in that creates an account reads it.
+// Mount it on the provider callbacks.
+func (h *OAuthHandler) WithSignupInvite(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if cookie, err := r.Cookie(oauthInviteCookieName); err == nil && cookie.Value != "" {
+			r = r.WithContext(services.WithSignupInvite(r.Context(), cookie.Value))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// SetSessionKeeper lets OAuth sign-ins honour the web's Remember me.
+func (h *OAuthHandler) SetSessionKeeper(sessions *jwtservice.Service) { h.sessions = sessions }
 
 const (
 	oauthStateCookieName    = "oauth_state"
@@ -35,6 +55,14 @@ const (
 	// oauthLinkCookieName carries a guest's one-time link token through the
 	// provider round-trip; its presence turns a sign-in into an upgrade.
 	oauthLinkCookieName = "oauth_link"
+	// oauthAppStateCookieName carries the app's own state through the
+	// round-trip and back to it, so the app can tell its callback from one
+	// someone else sent it.
+	oauthAppStateCookieName = "oauth_app_state"
+	// oauthInviteCookieName carries the household invite code a person
+	// started a sign-in with, for an invite-only server (SIGNUP_MODE=invite)
+	// to let a first sign-in create their account.
+	oauthInviteCookieName = "oauth_invite"
 )
 
 // NewOAuthHandler creates a new OAuthHandler.
@@ -47,6 +75,7 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 		passwordAuth: cfg.PasswordAuthEnabled,
 		guestAuth:    cfg.GuestAuthEnabled,
 		emailOn:      cfg.EmailConfigured(),
+		signupMode:   services.NewSignupPolicy(cfg.SignupMode, nil, nil).Mode(),
 	}
 }
 
@@ -60,12 +89,16 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
-	api.RespondJSON(w, http.StatusOK, map[string]bool{
+	api.RespondJSON(w, http.StatusOK, map[string]any{
 		"google":         h.googleClient.Configured(),
 		"apple":          h.appleClient.Configured(),
 		"password":       h.passwordAuth,
 		"password_reset": h.passwordAuth && h.emailOn,
 		"guest":          h.guestAuth,
+		// Who may create a new account: "open", "invite" (bring a household
+		// invite code: invite_code on register, on POST /auth/guest and on
+		// the OAuth start) or "closed". A missing key means open.
+		"signup": h.signupMode,
 	})
 }
 
@@ -96,20 +129,8 @@ func (h *OAuthHandler) GetGoogle(w http.ResponseWriter, r *http.Request) {
 	h.setOAuthCookie(w, oauthStateCookieName, state, 600, r)
 	h.setOAuthCookie(w, oauthRedirectCookieName, base64.URLEncoding.EncodeToString([]byte(redirectURI)), 600, r)
 	h.setOAuthCookie(w, oauthPKCECookieName, verifier, 600, r)
-	h.stashLinkToken(w, r)
+	h.stashRoundTrip(w, r)
 	http.Redirect(w, r, authURL, http.StatusFound)
-}
-
-func clearOAuthStateCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     oauthStateCookieName,
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   -1,
-	})
 }
 
 func (h *OAuthHandler) clearOAuthCookie(w http.ResponseWriter, name string, r *http.Request) {
@@ -171,6 +192,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 		Code        string `json:"code"`
 		RedirectURI string `json:"redirect_uri"`
 		State       string `json:"state"`
+		RememberMe  bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -187,6 +209,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 	h.clearOAuthCookie(w, oauthStateCookieName, r)
 	verifier, err := h.pkceVerifier(r)
 	h.clearOAuthCookie(w, oauthPKCECookieName, r)
+	h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -198,14 +221,20 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
-// stashLinkToken keeps a guest's link token (the `link` query parameter of
-// the initiation request) for the callback. Absent for a plain sign-in.
-func (h *OAuthHandler) stashLinkToken(w http.ResponseWriter, r *http.Request) {
-	if token := r.URL.Query().Get("link"); token != "" {
-		h.setOAuthCookie(w, oauthLinkCookieName, token, 600, r)
+// stashRoundTrip keeps what the app sent with the initiation request for the
+// callback: a guest's link token (`link`) and the app's own state
+// (`app_state`). One absent from this start clears what a round-trip
+// abandoned in this browser left, so a plain sign-in stays a sign-in.
+func (h *OAuthHandler) stashRoundTrip(w http.ResponseWriter, r *http.Request) {
+	for param, cookie := range map[string]string{"link": oauthLinkCookieName, "app_state": oauthAppStateCookieName, "invite_code": oauthInviteCookieName} {
+		if value := r.URL.Query().Get(param); value != "" {
+			h.setOAuthCookie(w, cookie, value, 600, r)
+		} else {
+			h.clearOAuthCookie(w, cookie, r)
+		}
 	}
 }
 
@@ -218,17 +247,12 @@ func (h *OAuthHandler) GetGoogleCallback(w http.ResponseWriter, r *http.Request)
 			return nil, verifierErr
 		}
 		code := r.URL.Query().Get("code")
-		var user *models.User
-		var err error
 		if linkGuestID != nil {
-			user, err = h.service.LinkGuestGoogle(r.Context(), *linkGuestID, code, "", verifier)
-		} else {
-			user, err = h.service.GoogleIdentity(r.Context(), code, "", verifier)
+			handoff, err := h.service.GoogleLinkHandoff(r.Context(), *linkGuestID, code, "", verifier)
+			return &servicesOAuthResult{linkHandoff: handoff}, err
 		}
-		if err != nil {
-			return nil, err
-		}
-		return &servicesOAuthResult{user: user}, nil
+		user, err := h.service.GoogleIdentity(r.Context(), code, "", verifier)
+		return &servicesOAuthResult{user: user}, err
 	})
 }
 
@@ -259,7 +283,7 @@ func (h *OAuthHandler) GetApple(w http.ResponseWriter, r *http.Request) {
 	h.setOAuthCookie(w, oauthStateCookieName, state, 600, r)
 	h.setOAuthCookie(w, oauthRedirectCookieName, base64.URLEncoding.EncodeToString([]byte(redirectURI)), 600, r)
 	h.setOAuthCookie(w, oauthPKCECookieName, verifier, 600, r)
-	h.stashLinkToken(w, r)
+	h.stashRoundTrip(w, r)
 	http.Redirect(w, r, authURL, http.StatusFound)
 }
 
@@ -277,11 +301,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 			if verifierErr != nil {
 				return nil, verifierErr
 			}
-			user, err := h.appleIdentityOrLink(r, linkGuestID, r.FormValue("code"), r.FormValue("id_token"), verifier)
-			if err != nil {
-				return nil, err
-			}
-			return &servicesOAuthResult{user: user}, nil
+			return h.appleIdentityOrLink(r, linkGuestID, r.FormValue("code"), r.FormValue("id_token"), verifier)
 		})
 		return
 	}
@@ -291,6 +311,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 		RedirectURI string `json:"redirect_uri"`
 		IDToken     string `json:"id_token"`
 		State       string `json:"state"`
+		RememberMe  bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -307,6 +328,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 	h.clearOAuthCookie(w, oauthStateCookieName, r)
 	verifier, err := h.pkceVerifier(r)
 	h.clearOAuthCookie(w, oauthPKCECookieName, r)
+	h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -318,7 +340,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 // GetAppleCallback handles a provider redirect, completes login server-side,
@@ -329,19 +351,17 @@ func (h *OAuthHandler) GetAppleCallback(w http.ResponseWriter, r *http.Request) 
 		if verifierErr != nil {
 			return nil, verifierErr
 		}
-		user, err := h.appleIdentityOrLink(r, linkGuestID, r.URL.Query().Get("code"), r.URL.Query().Get("id_token"), verifier)
-		if err != nil {
-			return nil, err
-		}
-		return &servicesOAuthResult{user: user}, nil
+		return h.appleIdentityOrLink(r, linkGuestID, r.URL.Query().Get("code"), r.URL.Query().Get("id_token"), verifier)
 	})
 }
 
-func (h *OAuthHandler) appleIdentityOrLink(r *http.Request, linkGuestID *uuid.UUID, code, idToken, verifier string) (*models.User, error) {
+func (h *OAuthHandler) appleIdentityOrLink(r *http.Request, linkGuestID *uuid.UUID, code, idToken, verifier string) (*servicesOAuthResult, error) {
 	if linkGuestID != nil {
-		return h.service.LinkGuestApple(r.Context(), *linkGuestID, code, "", idToken, verifier)
+		handoff, err := h.service.AppleLinkHandoff(r.Context(), *linkGuestID, code, "", idToken, verifier)
+		return &servicesOAuthResult{linkHandoff: handoff}, err
 	}
-	return h.service.AppleIdentity(r.Context(), code, "", idToken, verifier)
+	user, err := h.service.AppleIdentity(r.Context(), code, "", idToken, verifier)
+	return &servicesOAuthResult{user: user}, err
 }
 
 func (h *OAuthHandler) pkceVerifier(r *http.Request) (string, error) {
@@ -352,8 +372,12 @@ func (h *OAuthHandler) pkceVerifier(r *http.Request) (string, error) {
 	return cookie.Value, nil
 }
 
+// servicesOAuthResult is a finished provider round-trip: the user a sign-in
+// resolved to, or for a guest link the handoff the guest's app completes it
+// with.
 type servicesOAuthResult struct {
-	user *models.User
+	user        *models.User
+	linkHandoff string
 }
 
 func (h *OAuthHandler) completeRedirectFlow(
@@ -370,11 +394,17 @@ func (h *OAuthHandler) completeRedirectFlow(
 		linkToken = cookie.Value
 	}
 	linked := linkToken != ""
+	back := callbackMarks{linked: linked}
+	if cookie, err := r.Cookie(oauthAppStateCookieName); err == nil {
+		back.appState = cookie.Value
+	}
 	clearAll := func() {
 		h.clearOAuthCookie(w, oauthStateCookieName, r)
 		h.clearOAuthCookie(w, oauthRedirectCookieName, r)
 		h.clearOAuthCookie(w, oauthPKCECookieName, r)
 		h.clearOAuthCookie(w, oauthLinkCookieName, r)
+		h.clearOAuthCookie(w, oauthAppStateCookieName, r)
+		h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	}
 
 	finalRedirectURI, err := h.finalRedirectURI(r)
@@ -388,14 +418,14 @@ func (h *OAuthHandler) completeRedirectFlow(
 	cookie, err := r.Cookie(oauthStateCookieName)
 	if err != nil || cookie.Value == "" || cookie.Value != requestState {
 		clearAll()
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "invalid oauth state", linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "invalid oauth state", back), http.StatusFound)
 		return
 	}
 
 	clearAll()
 
 	if providerError := r.FormValue("error"); providerError != "" {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, back), http.StatusFound)
 		return
 	}
 
@@ -403,7 +433,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 	if linked {
 		guestID, err := h.service.ConsumeLinkToken(r.Context(), linkToken)
 		if err != nil {
-			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), linked), http.StatusFound)
+			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
 			return
 		}
 		linkGuestID = &guestID
@@ -411,19 +441,22 @@ func (h *OAuthHandler) completeRedirectFlow(
 
 	result, err := login(linkGuestID)
 	if err != nil {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
 		return
 	}
 
-	handoff, err := h.service.CreateHandoff(r.Context(), result.user.ID)
+	handoff := result.linkHandoff
+	if handoff == "" {
+		handoff, err = h.service.CreateHandoff(r.Context(), result.user.ID)
+	}
 	if err != nil {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "oauth handoff failed", linked), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, "oauth handoff failed", back), http.StatusFound)
 		return
 	}
 	http.Redirect(
 		w,
 		r,
-		h.redirectWithHandoff(finalRedirectURI, provider, handoff, linked),
+		h.redirectWithHandoff(finalRedirectURI, provider, handoff, back),
 		http.StatusFound,
 	)
 }
@@ -441,10 +474,26 @@ func (h *OAuthHandler) finalRedirectURI(r *http.Request) (string, error) {
 	return string(raw), nil
 }
 
-// redirectWithHandoff sends the client its one-time handoff code. `linked`
-// marks an upgrade rather than a sign-in, so the app returns to the account
-// page instead of starting onboarding.
-func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff string, linked bool) string {
+// callbackMarks is what the app gets back with the outcome of a round-trip:
+// whether it was a guest upgrade rather than a sign-in, and the state the
+// app sent when it started it.
+type callbackMarks struct {
+	linked   bool
+	appState string
+}
+
+func (m callbackMarks) addTo(values url.Values) {
+	if m.linked {
+		values.Set("link", "1")
+	}
+	if m.appState != "" {
+		values.Set("app_state", m.appState)
+	}
+}
+
+// redirectWithHandoff sends the client its one-time handoff code, marked
+// with [back].
+func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff string, back callbackMarks) string {
 	redirectURL, err := url.Parse(finalRedirectURI)
 	if err != nil {
 		return finalRedirectURI
@@ -452,9 +501,7 @@ func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff s
 	tokens := url.Values{}
 	tokens.Set("provider", provider)
 	tokens.Set("handoff", handoff)
-	if linked {
-		tokens.Set("link", "1")
-	}
+	back.addTo(tokens)
 	redirectURL.RawQuery = ""
 	redirectURL.Fragment = ""
 	// Custom-scheme deep links (mitlist://) must use the query string: mobile
@@ -469,7 +516,8 @@ func (h *OAuthHandler) redirectWithHandoff(finalRedirectURI, provider, handoff s
 
 func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Code string `json:"code"`
+		Code       string `json:"code"`
+		RememberMe bool   `json:"remember_me"`
 	}
 	if err := decodeJSON(r, &req); err != nil || req.Code == "" {
 		api.RespondError(w, &api.ValidationError{Field: "code", Message: "handoff code is required"})
@@ -480,10 +528,10 @@ func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
-func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, linked bool) string {
+func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, back callbackMarks) string {
 	redirectURL, err := url.Parse(finalRedirectURI)
 	if err != nil {
 		return finalRedirectURI
@@ -491,9 +539,7 @@ func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message str
 	query := redirectURL.Query()
 	query.Set("provider", provider)
 	query.Set("error", message)
-	if linked {
-		query.Set("link", "1")
-	}
+	back.addTo(query)
 	redirectURL.RawQuery = query.Encode()
 	redirectURL.Fragment = ""
 	return redirectURL.String()

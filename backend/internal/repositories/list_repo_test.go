@@ -153,11 +153,16 @@ func TestListRepository_HardDeleteList(t *testing.T) {
 	repo := NewListRepository(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT DISTINCT lia.attachment_id").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM lists WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	mock.ExpectCommit()
 
-	err := repo.HardDeleteList(context.Background(), id)
+	_, err := repo.HardDeleteList(context.Background(), id)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -231,7 +236,7 @@ func TestListRepository_ListItemsByList(t *testing.T) {
 		AddRow(fixedUUID(), listID, "Milk", 2.0, "liters", "", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime())
 
 	mock.ExpectQuery("SELECT .* FROM list_items WHERE list_id = .* AND deleted_at IS NULL").
-		WithArgs(listID, 200, 0).
+		WithArgs(listID, (*int)(nil), 0).
 		WillReturnRows(rows)
 
 	items, err := repo.ListItemsByList(context.Background(), listID, 0, 0)
@@ -245,13 +250,14 @@ func TestListRepository_UpdateItem(t *testing.T) {
 	repo := NewListRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE list_items SET").
+	mock.ExpectQuery("UPDATE list_items SET .* RETURNING updated_at").
 		WithArgs("Eggs", 12.0, "pcs", "large", pgxmock.AnyArg(), true, 2, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"updated_at"}).AddRow(fixedTime()))
 
 	item := &models.ListItem{ID: id, Name: "Eggs", Quantity: 12, Unit: "pcs", Note: "large", Checked: true, Position: 2}
 	err := repo.UpdateItem(context.Background(), item)
 	require.NoError(t, err)
+	assert.Equal(t, fixedTime(), item.UpdatedAt, "the answer carries the stamp the write set")
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -369,13 +375,14 @@ func TestListRepository_SoftDeleteItemsByList(t *testing.T) {
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
 
-	mock.ExpectExec("UPDATE list_items SET deleted_at = .* WHERE list_id = .*").
+	a, b := uuid.New(), uuid.New()
+	mock.ExpectQuery("UPDATE list_items SET deleted_at = .* WHERE list_id = .* RETURNING id").
 		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), listID, true).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 3))
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(a).AddRow(b))
 
 	deleted, err := repo.SoftDeleteItemsByList(context.Background(), listID, true)
 	require.NoError(t, err)
-	assert.EqualValues(t, 3, deleted)
+	assert.Equal(t, []uuid.UUID{a, b}, deleted)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -427,7 +434,7 @@ func TestListRepository_BulkMarkItemsChecked(t *testing.T) {
 	groupID := uuid.New()
 
 	mock.ExpectQuery("UPDATE list_items li").
-		WithArgs(userID, []uuid.UUID{itemID}).
+		WithArgs(userID, []uuid.UUID{itemID}, nil).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "list_id", "group_id"}).AddRow(itemID, listID, groupID))
 
 	refs, err := repo.BulkMarkItemsChecked(context.Background(), userID, []uuid.UUID{itemID})
@@ -441,9 +448,9 @@ func TestListRepository_CreateItems(t *testing.T) {
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
 
-	mock.ExpectExec("INSERT INTO list_items").
+	mock.ExpectQuery("INSERT INTO list_items").
 		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 2))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "position"}))
 
 	err := repo.CreateItems(context.Background(), []models.ListItem{
 		{ListID: listID, Name: "Milk", Quantity: 1},
@@ -459,7 +466,7 @@ func TestListRepository_CreateItems_CarriesCanonicalItemID(t *testing.T) {
 	listID := fixedUUID()
 	canonicalID := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
-	mock.ExpectExec("INSERT INTO list_items .*canonical_item_id.*SELECT .*canonical_item_id").
+	mock.ExpectQuery("INSERT INTO list_items .*canonical_item_id.*SELECT .*canonical_item_id").
 		WithArgs(
 			pgxmock.AnyArg(),                // now
 			pgxmock.AnyArg(),                // ids
@@ -476,7 +483,7 @@ func TestListRepository_CreateItems_CarriesCanonicalItemID(t *testing.T) {
 			pgxmock.AnyArg(),                // positions
 			[]*uuid.UUID{&canonicalID, nil}, // canonicalItemIDs
 		).
-		WillReturnResult(pgxmock.NewResult("INSERT", 2))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "position"}))
 
 	err := repo.CreateItems(context.Background(), []models.ListItem{
 		{ListID: listID, Name: "Milk", Quantity: 1, CanonicalItemID: &canonicalID},

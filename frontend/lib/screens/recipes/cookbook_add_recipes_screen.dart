@@ -16,13 +16,13 @@ import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/plain_row.dart';
 import 'cookbook_detail_screen.dart' show RecipeThumbnail;
 
 /// Full-screen picker for filing recipes into a cookbook.
@@ -87,11 +87,28 @@ class _CookbookAddRecipesScreenState
         // Personal recipes still list without a household.
       }
       final repo = await ref.read(recipeRepositoryProvider.future);
+      // The kitchen this device saved paints at once; the server's answer
+      // replaces it.
+      var liveLanded = false;
+      unawaited(repo.cachedRecipesPage(groupId: groupId).then((cached) {
+        if (cached == null || liveLanded || !mounted) return;
+        setState(() {
+          _recipes
+            ..clear()
+            ..addAll(cached.recipes);
+          _isLoading = false;
+        });
+      }).catchError((Object _) {}));
       // The household's recipes are as fileable as the user's own; without
       // the group id they would simply never appear here. The repository
       // adds recipes made offline and answers from the cache offline.
-      final recipes =
-          (await repo.loadRecipesPage(limit: 200, groupId: groupId)).recipes;
+      final List<Recipe> recipes;
+      try {
+        recipes =
+            (await repo.loadRecipesPage(limit: 200, groupId: groupId)).recipes;
+      } finally {
+        liveLanded = true;
+      }
       if (!mounted) return;
       setState(() {
         _recipes
@@ -101,6 +118,12 @@ class _CookbookAddRecipesScreenState
       });
     } catch (e) {
       if (!mounted) return;
+      if (_recipes.isNotEmpty) {
+        setState(() => _isLoading = false);
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        return;
+      }
       setState(() {
         _error = friendlyErrorMessage(e, AppLocalizations.of(context)!);
         _isLoading = false;
@@ -147,7 +170,6 @@ class _CookbookAddRecipesScreenState
         );
       }
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.cookbookRecipesAdded(selected.length));
       context.pop(true);
     } catch (e) {
@@ -208,24 +230,19 @@ class _CookbookAddRecipesScreenState
     if (_error != null) {
       return Center(
         child: AppEmptyState(
-          icon: const AppIcon(name: 'alertCircleOutline'),
           title: l10n.commonSomethingWentWrong,
           description: _error,
-          isError: true,
-          actions: [
-            AppButton(
-              variant: AppButtonVariant.outline,
-              text: l10n.commonRetry,
-              onPressed: _load,
-            ),
-          ],
+          action: AppButton(
+            variant: AppButtonVariant.outline,
+            text: l10n.commonRetry,
+            onPressed: _load,
+          ),
         ),
       );
     }
     if (_recipes.isEmpty) {
       return Center(
         child: AppEmptyState(
-          icon: const AppIcon(name: 'restaurantMenu', size: 56),
           title: l10n.recipeBuildKitchen,
           description: l10n.recipeBuildKitchenDesc,
         ),
@@ -256,7 +273,6 @@ class _CookbookAddRecipesScreenState
               ? Center(
                   child: AppEmptyState(
                     paddingPreset: AppEmptyStatePadding.md,
-                    icon: const AppIcon(name: 'magnifyingGlass', size: 48),
                     title: l10n.cookbookAddRecipesNoMatch,
                     description: l10n.recipeNoMatchDesc,
                   ),
@@ -271,8 +287,7 @@ class _CookbookAddRecipesScreenState
                     MitlistSpacing.md,
                   ),
                   itemCount: visible.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(height: MitlistSpacing.sm),
+                  separatorBuilder: (_, __) => const SizedBox.shrink(),
                   itemBuilder: (context, index) {
                     final r = visible[index];
                     final alreadyIn = widget.excludedRecipeIds.contains(r.id);
@@ -309,18 +324,14 @@ class _PickRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final subtitle = alreadyIn
+    final String? subtitle = alreadyIn
         ? l10n.cookbookAddRecipesAlreadyIn
-        : (recipe.isSharedWithHousehold
-            ? l10n.recipeDetailSharedLabel
-            : l10n.recipeDetailPrivateLabel);
+        : (recipe.isSharedWithHousehold ? null : l10n.recipeDetailPrivateLabel);
+    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
 
     return Opacity(
       opacity: alreadyIn ? 0.55 : 1,
-      child: AppCard(
-        variant: AppCardVariant.outlined,
-        padding: AppCardPadding.md,
-        interactive: onTap != null,
+      child: PlainRow(
         onTap: onTap,
         semanticLabel: recipe.title,
         child: Row(
@@ -329,13 +340,15 @@ class _PickRow extends StatelessWidget {
               value: selected || alreadyIn,
               onChanged: onTap == null ? null : (_) => onTap!(),
             ),
-            const SizedBox(width: MitlistSpacing.sm),
-            RecipeThumbnail(
-              imageUrl: recipe.imageUrl,
-              title: recipe.title,
-              size: MitlistSpacing.space12,
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
+            const SizedBox(width: MitlistSpacing.md),
+            if (hasImage) ...[
+              RecipeThumbnail(
+                imageUrl: recipe.imageUrl,
+                title: recipe.title,
+                size: MitlistSpacing.space12,
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,19 +356,22 @@ class _PickRow extends StatelessWidget {
                 children: [
                   Text(
                     recipe.title,
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  if (subtitle != null) ...[
+                    const SizedBox(height: MitlistSpacing.space1),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),

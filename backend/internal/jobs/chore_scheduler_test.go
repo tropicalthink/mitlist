@@ -3,9 +3,11 @@ package jobs
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 	"github.com/stretchr/testify/assert"
@@ -16,9 +18,14 @@ type mockChoreSchedulerRepo struct {
 	mock.Mock
 }
 
-func (m *mockChoreSchedulerRepo) ListActiveScheduledChores(ctx context.Context) ([]models.Chore, error) {
+func (m *mockChoreSchedulerRepo) ListActiveScheduledChores(ctx context.Context) ([]scheduledChore, error) {
 	args := m.Called(ctx)
-	return args.Get(0).([]models.Chore), args.Error(1)
+	return args.Get(0).([]scheduledChore), args.Error(1)
+}
+
+func (m *mockChoreSchedulerRepo) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
+	args := m.Called(ctx, choreID)
+	return args.Get(0).(map[uuid.UUID]int), args.Error(1)
 }
 
 func (m *mockChoreSchedulerRepo) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {
@@ -44,8 +51,8 @@ func TestChoreScheduler_Run(t *testing.T) {
 	userB := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 	stateID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
-	chores := []models.Chore{
-		{ID: choreID, Name: "Dishes"},
+	chores := []scheduledChore{
+		{Chore: models.Chore{ID: choreID, Name: "Dishes"}},
 	}
 
 	state := &models.ChoreRotationState{
@@ -76,7 +83,7 @@ func TestChoreScheduler_Run_NoRotationState(t *testing.T) {
 	repo := new(mockChoreSchedulerRepo)
 
 	choreID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
-	chores := []models.Chore{{ID: choreID}}
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID}}}
 
 	repo.On("ListActiveScheduledChores", mock.Anything).Return(chores, nil)
 	repo.On("GetRotationState", mock.Anything, choreID).Return(nil, pgx.ErrNoRows)
@@ -93,7 +100,7 @@ func TestChoreScheduler_Run_EmptyMemberOrder(t *testing.T) {
 	repo := new(mockChoreSchedulerRepo)
 
 	choreID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
-	chores := []models.Chore{{ID: choreID}}
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID}}}
 
 	state := &models.ChoreRotationState{
 		ID:           uuid.New(),
@@ -124,7 +131,7 @@ func TestChoreScheduler_Run_DeterministicRotation(t *testing.T) {
 	}
 	stateID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
-	chores := []models.Chore{{ID: choreID}}
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID}}}
 
 	for i, expectedUser := range users {
 		state := &models.ChoreRotationState{
@@ -146,4 +153,80 @@ func TestChoreScheduler_Run_DeterministicRotation(t *testing.T) {
 	}
 
 	repo.AssertExpectations(t)
+}
+
+// A least-done chore goes to whoever completed the fewest turns, not to the
+// member next in the rotation.
+func TestChoreScheduler_Run_LeastDoneGoesToFewestTurns(t *testing.T) {
+	repo := new(mockChoreSchedulerRepo)
+	choreID, stateID := uuid.New(), uuid.New()
+	userA, userB := uuid.New(), uuid.New()
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID, AssignmentType: "who-least-did-first", Frequency: "weekly"}}}
+	repo.On("ListActiveScheduledChores", mock.Anything).Return(chores, nil)
+	repo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
+		ID: stateID, ChoreID: choreID, MemberOrder: []uuid.UUID{userA, userB}, CurrentIndex: 0,
+	}, nil)
+	repo.On("CompletedTurns", mock.Anything, choreID).Return(map[uuid.UUID]int{userA: 4, userB: 1}, nil)
+	var captured *models.ChoreAssignment
+	repo.On("ScheduleChore", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
+		captured = a
+		return true
+	}), stateID, 0).Return(nil)
+
+	newChoreScheduler(repo, logger.New("test")).Run()
+
+	repo.AssertExpectations(t)
+	assert.Equal(t, userB, captured.UserID)
+}
+
+// A random chore can go to anyone in the rotation.
+func TestChoreScheduler_Run_RandomPicksFromRotation(t *testing.T) {
+	defer func(orig func(int) int) { choreschedule.RandIntN = orig }(choreschedule.RandIntN)
+	choreschedule.RandIntN = func(n int) int { return n - 1 }
+	repo := new(mockChoreSchedulerRepo)
+	choreID, stateID := uuid.New(), uuid.New()
+	userA, userB, userC := uuid.New(), uuid.New(), uuid.New()
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID, AssignmentType: "random", Frequency: "weekly"}}}
+	repo.On("ListActiveScheduledChores", mock.Anything).Return(chores, nil)
+	repo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
+		ID: stateID, ChoreID: choreID, MemberOrder: []uuid.UUID{userA, userB, userC}, CurrentIndex: 0,
+	}, nil)
+	var captured *models.ChoreAssignment
+	repo.On("ScheduleChore", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
+		captured = a
+		return true
+	}), stateID, 0).Return(nil)
+
+	newChoreScheduler(repo, logger.New("test")).Run()
+
+	repo.AssertExpectations(t)
+	assert.Equal(t, userC, captured.UserID)
+}
+
+// A date-only daily chore falls due at the household's midnight, not UTC's.
+func TestChoreScheduler_Run_DueDateIsHouseholdMidnight(t *testing.T) {
+	repo := new(mockChoreSchedulerRepo)
+	choreID, stateID, userA := uuid.New(), uuid.New(), uuid.New()
+	chores := []scheduledChore{{
+		Chore:    models.Chore{ID: choreID, AssignmentType: "round-robin", Frequency: "daily", PeriodInterval: 1, TrackDateOnly: true},
+		TimeZone: "Asia/Kolkata",
+	}}
+	repo.On("ListActiveScheduledChores", mock.Anything).Return(chores, nil)
+	repo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
+		ID: stateID, ChoreID: choreID, MemberOrder: []uuid.UUID{userA},
+	}, nil)
+	var captured *models.ChoreAssignment
+	repo.On("ScheduleChore", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
+		captured = a
+		return true
+	}), stateID, 0).Return(nil)
+
+	newChoreScheduler(repo, logger.New("test")).Run()
+
+	kolkata, _ := time.LoadLocation("Asia/Kolkata")
+	due := captured.DueDate.In(kolkata)
+	assert.Equal(t, 0, due.Hour(), "due %s", due)
+	assert.Equal(t, 0, due.Minute(), "due %s", due)
+	tomorrow := time.Now().In(kolkata).AddDate(0, 0, 1)
+	assert.Equal(t, tomorrow.Day(), due.Day())
 }

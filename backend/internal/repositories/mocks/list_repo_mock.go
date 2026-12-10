@@ -62,9 +62,10 @@ func (m *MockListRepo) SetListReminder(ctx context.Context, id uuid.UUID, remind
 	return args.Error(0)
 }
 
-func (m *MockListRepo) HardDeleteList(ctx context.Context, id uuid.UUID) error {
+func (m *MockListRepo) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
 }
 
 func (m *MockListRepo) CreateItem(ctx context.Context, item *models.ListItem) error {
@@ -115,6 +116,14 @@ func (m *MockListRepo) ListItemsByListIDs(ctx context.Context, listIDs []uuid.UU
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	args := m.Called(ctx, groupID, listIDs, window, show)
+	if i := args.Get(0); i != nil {
+		return i.(map[uuid.UUID]models.OpenListItems), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockListRepo) UpdateItem(ctx context.Context, item *models.ListItem) error {
 	args := m.Called(ctx, item)
 	return args.Error(0)
@@ -130,9 +139,10 @@ func (m *MockListRepo) SoftDeleteItem(ctx context.Context, id uuid.UUID) error {
 	return args.Error(0)
 }
 
-func (m *MockListRepo) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) (int64, error) {
+func (m *MockListRepo) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
 	args := m.Called(ctx, listID, onlyChecked)
-	return int64(args.Int(0)), args.Error(1)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
 }
 
 func (m *MockListRepo) RestoreItem(ctx context.Context, listID, id uuid.UUID) (*models.ListItem, bool, error) {

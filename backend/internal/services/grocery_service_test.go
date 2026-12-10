@@ -170,6 +170,9 @@ func TestGroceryService_UpdateAislesUsesTransaction(t *testing.T) {
 	pool.ExpectQuery("INSERT INTO grocery_versions \\(group_id, current_version\\)").
 		WithArgs(groupID).
 		WillReturnRows(pgxmock.NewRows([]string{"current_version"}).AddRow(int64(7)))
+	pool.ExpectExec("INSERT INTO canonical_items").
+		WithArgs(groupID, int64(7), pgxmock.AnyArg(), []uuid.UUID{canonicalID}).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	pool.ExpectExec("INSERT INTO store_aisles").
 		WithArgs(
 			groupID,

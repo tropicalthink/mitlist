@@ -7,6 +7,7 @@ import '../config/api_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/list_provider.dart' show appDatabaseProvider;
 import '../providers/outbox_provider.dart' show connectivityServiceProvider;
+import 'api_error_mapper.dart';
 import 'response_cache_interceptor.dart';
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
@@ -78,6 +79,115 @@ class AuthInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (kDebugMode) {
       _logger.e(_redactedDioError(err));
+    }
+    handler.next(err);
+  }
+}
+
+/// Who answered [response] in our server's place, or null when it is our
+/// server's answer.
+///
+/// Our API answers JSON (a few routes plain text, CSV or iCal) and never
+/// redirects, so these did not come from it: an HTML page (a captive
+/// portal's sign-in, a firewall's block page, a proxy's error page), a
+/// redirect (a portal sending the request to its login, followed or not),
+/// and a 502/503/504 without our `{"error": ...}` body (a proxy or CDN whose
+/// backend is down). A plain-text 404 is still ours: it is how the router
+/// answers a route an older server does not have.
+ForeignAnswerKind? foreignAnswerKind(Response<dynamic> response) {
+  final status = response.statusCode ?? 0;
+  if ((status >= 300 && status < 400 && status != 304) ||
+      (response.redirects.isNotEmpty &&
+          response.realUri.host != response.requestOptions.uri.host)) {
+    return ForeignAnswerKind.intercepted;
+  }
+  final type =
+      response.headers.value(Headers.contentTypeHeader)?.toLowerCase() ?? '';
+  final html = type.contains('text/html') || type.contains('xhtml');
+  if (status == 502 || status == 503 || status == 504) {
+    final data = response.data;
+    return data is Map && data['error'] != null
+        ? null
+        : ForeignAnswerKind.gateway;
+  }
+  if (!html) return null;
+  return status >= 500
+      ? ForeignAnswerKind.gateway
+      : ForeignAnswerKind.intercepted;
+}
+
+/// Turns an answer that did not come from our server ([foreignAnswerKind])
+/// into a connection failure carrying [NotOurServer], before any other
+/// interceptor or service sees it. First in the chain, so reachability, the
+/// response cache and the outbox all read it as "the server was not
+/// reached", and no service is handed an HTML page where it expects JSON.
+class ForeignAnswerInterceptor extends Interceptor {
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    final kind = foreignAnswerKind(response);
+    if (kind == null) {
+      handler.next(response);
+    } else {
+      handler.reject(_notOurServer(response, kind), true);
+    }
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final response = err.response;
+    final kind = response == null ? null : foreignAnswerKind(response);
+    handler.next(kind == null ? err : _notOurServer(response!, kind));
+  }
+
+  static DioException _notOurServer(
+          Response<dynamic> response, ForeignAnswerKind kind) =>
+      DioException(
+        requestOptions: response.requestOptions,
+        type: DioExceptionType.connectionError,
+        error: NotOurServer(kind, response.statusCode),
+        message: 'Answered by something other than the server '
+            '(${kind.name}, ${response.statusCode})',
+      );
+}
+
+/// Reports each request's outcome to the connectivity service, so whether the
+/// server is reachable is learned from traffic the app sends anyway instead
+/// of from a timer pinging `/healthz`. Any answer from our server proves it
+/// answered (answers from anything else were already turned into connection
+/// failures by [ForeignAnswerInterceptor]); only a failure to connect counts
+/// against it (a slow response or a cancelled request says nothing about
+/// reachability). A `Retry-After` on our server's 429 or 503 is passed on,
+/// so background sync waits as long as the server asked.
+class ReachabilityInterceptor extends Interceptor {
+  ReachabilityInterceptor(this._report,
+      {void Function(Duration wait)? onRetryAfter})
+      : _onRetryAfter = onRetryAfter;
+
+  final void Function({required bool reachable}) _report;
+  final void Function(Duration wait)? _onRetryAfter;
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (response.extra[ResponseCacheInterceptor.fromCacheExtra] != true) {
+      _report(reachable: true);
+    }
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final response = err.response;
+    if (response != null) {
+      _report(reachable: true);
+      final status = response.statusCode;
+      final wait =
+          status == 429 || status == 503 ? retryAfterOf(response) : null;
+      if (wait != null) _onRetryAfter?.call(wait);
+    } else if (err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout ||
+        // A captive portal breaking the TLS handshake.
+        err.type == DioExceptionType.badCertificate) {
+      _report(reachable: false);
     }
     handler.next(err);
   }
@@ -231,11 +341,24 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
 
   configureDioForPlatform(dio);
 
-  // First in the chain so a transport failure is answered from the cache
+  // Before everything else, so no other interceptor or service ever sees an
+  // answer that did not come from our server.
+  dio.interceptors.add(ForeignAnswerInterceptor());
+
+  // Next in the chain so a transport failure is answered from the cache
   // before the refresh interceptor ever sees it (it only cares about 401s),
   // and so a known-offline GET never reaches the wire at all. Standalone
   // clients built without a [Ref] have no database to cache into.
   if (ref != null) {
+    // Ahead of the cache so it sees the wire's own outcome, not a cached
+    // answer standing in for a failure.
+    dio.interceptors.add(ReachabilityInterceptor(
+      ({required bool reachable}) => ref
+          .read(connectivityServiceProvider)
+          .reportRequestOutcome(reachable: reachable),
+      onRetryAfter: (wait) =>
+          ref.read(connectivityServiceProvider).reportRetryAfter(wait),
+    ));
     dio.interceptors.add(ResponseCacheInterceptor(
       store: () => DriftResponseCacheStore(ref.read(appDatabaseProvider)),
       isKnownOffline: () =>

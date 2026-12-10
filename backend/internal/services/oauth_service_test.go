@@ -18,8 +18,8 @@ import (
 func TestOAuthService_linkGuest(t *testing.T) {
 	ctx := context.Background()
 	identity := &providerIdentity{
-		provider: "google", providerUserID: "g-1", email: "Person@Example.com",
-		firstName: "Pat", lastName: "Person", avatarURL: "https://img/pat",
+		Provider: "google", ProviderUserID: "g-1", Email: "Person@Example.com",
+		FirstName: "Pat", LastName: "Person", AvatarURL: "https://img/pat",
 	}
 
 	t.Run("upgrades the guest row in place", func(t *testing.T) {

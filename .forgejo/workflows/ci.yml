@@ -56,6 +56,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25.1'   # match backend/go.mod
+          # go.sum is in backend/, not the root setup-go looks in by default,
+          # so without this the module and build caches never restore.
+          cache-dependency-path: backend/go.sum
       # cwebp backs the image-recompression tests (they skip without it), the
       # same binary Dockerfile.prod installs for the running API.
       - name: Install cwebp
@@ -119,6 +122,9 @@ jobs:
           # tests would run on different package versions than we develop on.
           flutter-version: '3.44.0'
           channel: stable
+          # Keep the SDK and the pub cache between runs instead of
+          # downloading both every time.
+          cache: true
       - name: Pub get
         run: cd frontend && flutter pub get
       - name: Format check

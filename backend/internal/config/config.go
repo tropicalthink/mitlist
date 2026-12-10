@@ -19,9 +19,9 @@ import (
 // Values are populated from a .env file (if present) and the process environment.
 type Config struct {
 	// Required
-	DatabaseURL      string `env:"DATABASE_URL" required:"true"`
-	SecretKey        string `env:"SECRET_KEY" required:"true"`
-	SessionSecretKey string `env:"SESSION_SECRET_KEY" required:"true"`
+	DatabaseURL      string `env:"DATABASE_URL" required:"true" secret:"true"`
+	SecretKey        string `env:"SECRET_KEY" required:"true" secret:"true"`
+	SessionSecretKey string `env:"SESSION_SECRET_KEY" required:"true" secret:"true"`
 
 	// Application
 	Environment              string `env:"ENVIRONMENT" default:"development"`
@@ -32,18 +32,18 @@ type Config struct {
 	TokenIssuer              string `env:"TOKEN_ISSUER" default:"mitlist"`
 	TokenAudience            string `env:"TOKEN_AUDIENCE" default:"mitlist-api"`
 	RunMigrationsOnStartup   bool   `env:"RUN_MIGRATIONS_ON_STARTUP" default:"true"`
-	LogLevel                 string `env:"LOG_LEVEL" default:"WARNING"`
+	LogLevel                 string `env:"LOG_LEVEL"`
 
 	// OAuth — Google
 	GoogleClientID     string `env:"GOOGLE_CLIENT_ID"`
-	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET"`
+	GoogleClientSecret string `env:"GOOGLE_CLIENT_SECRET" secret:"true"`
 	GoogleRedirectURI  string `env:"GOOGLE_REDIRECT_URI"`
 
 	// OAuth — Apple
 	AppleClientID    string `env:"APPLE_CLIENT_ID"`
 	AppleTeamID      string `env:"APPLE_TEAM_ID"`
 	AppleKeyID       string `env:"APPLE_KEY_ID"`
-	ApplePrivateKey  string `env:"APPLE_PRIVATE_KEY"`
+	ApplePrivateKey  string `env:"APPLE_PRIVATE_KEY" secret:"true"`
 	AppleRedirectURI string `env:"APPLE_REDIRECT_URI" default:"https://mitlistbe.mohamad.dev/api/v1/auth/apple/callback"`
 
 	// OAuth — Allowlist
@@ -63,9 +63,13 @@ type Config struct {
 	// only the creation of new ones is gated. Clients read the flag from
 	// GET /oauth/providers and hide the door when it is off.
 	GuestAuthEnabled bool `env:"GUEST_AUTH_ENABLED" default:"false"`
+	// SignupMode is who may create a new account: "open" (anyone, the
+	// default), "invite" (the first account, then only with a household
+	// invite code that still works) or "closed" (the first account only).
+	SignupMode string `env:"SIGNUP_MODE" default:"open"`
 
 	// Web Push
-	VapidPrivateKey string `env:"VAPID_PRIVATE_KEY"`
+	VapidPrivateKey string `env:"VAPID_PRIVATE_KEY" secret:"true"`
 	VapidPublicKey  string `env:"VAPID_PUBLIC_KEY"`
 	VapidSubject    string `env:"VAPID_SUBJECT" default:"mailto:noreply@mitlist.me"`
 
@@ -79,23 +83,29 @@ type Config struct {
 	FirebaseProjectNumber         string `env:"FIREBASE_PROJECT_NUMBER"`
 	FirebaseAppCheckRequired      bool   `env:"FIREBASE_APP_CHECK_REQUIRED" default:"false"`
 	FirebaseAppCheckAllowedAppIDs string `env:"FIREBASE_APP_CHECK_ALLOWED_APP_IDS"`
-	FirebaseServiceAccount        string `env:"FIREBASE_SERVICE_ACCOUNT_JSON"`
+	FirebaseServiceAccount        string `env:"FIREBASE_SERVICE_ACCOUNT_JSON" secret:"true"`
 
 	// APNs token auth, for iOS 26 WidgetKit pushes to home screen widgets
 	// (FCM cannot send that push type). All three of key, key id and team
 	// id turn it on; without them widgets still refresh through FCM.
 	// APNS_KEY_P8 is the contents of the AuthKey_<id>.p8 file.
-	APNSKeyP8    string `env:"APNS_KEY_P8"`
+	APNSKeyP8    string `env:"APNS_KEY_P8" secret:"true"`
 	APNSKeyID    string `env:"APNS_KEY_ID"`
 	APNSTeamID   string `env:"APNS_TEAM_ID"`
 	APNSBundleID string `env:"APNS_BUNDLE_ID" default:"me.mitlist"`
 	APNSSandbox  bool   `env:"APNS_SANDBOX" default:"false"`
 
+	// PushRelayURL sends mobile pushes through the project's push relay
+	// (plans/056 2c), so the store builds of the app get them from a self-host.
+	// Off when empty. Set, it is used instead of FIREBASE_* and APNS_* for
+	// phones and widgets; the instance key is derived from SECRET_KEY.
+	PushRelayURL string `env:"PUSH_RELAY_URL"`
+
 	// Cloudflare Turnstile guards guest creation from the web, where App
 	// Check's attestation providers (Play Integrity, App Attest) do not apply.
 	// Web builds no longer ship an App Check provider at all; mobile still does,
 	// so the two run side by side rather than one replacing the other.
-	TurnstileSecretKey string `env:"TURNSTILE_SECRET_KEY"`
+	TurnstileSecretKey string `env:"TURNSTILE_SECRET_KEY" secret:"true"`
 
 	// Email. Setting AWS_SES_REGION opts into Amazon SES as the primary
 	// provider. Otherwise mail goes out over SMTP: the generic SMTP_* server
@@ -112,7 +122,7 @@ type Config struct {
 	SESRegion           string `env:"AWS_SES_REGION"`
 	SESConfigurationSet string `env:"AWS_SES_CONFIGURATION_SET"`
 	SESAccessKeyID      string `env:"AWS_SES_ACCESS_KEY_ID"`
-	SESSecretAccessKey  string `env:"AWS_SES_SECRET_ACCESS_KEY"`
+	SESSecretAccessKey  string `env:"AWS_SES_SECRET_ACCESS_KEY" secret:"true"`
 
 	// Generic SMTP server, tried before SendGrid and Brevo. SMTP_TLS picks
 	// how the connection is protected: "starttls" (the default; submission
@@ -122,18 +132,18 @@ type Config struct {
 	SMTPHost     string `env:"SMTP_HOST"`
 	SMTPPort     int    `env:"SMTP_PORT" default:"587"`
 	SMTPUsername string `env:"SMTP_USERNAME"`
-	SMTPPassword string `env:"SMTP_PASSWORD"`
+	SMTPPassword string `env:"SMTP_PASSWORD" secret:"true"`
 	SMTPTLS      string `env:"SMTP_TLS" default:"starttls"`
 
 	// SendGrid and Brevo SMTP relays (the hosted service's providers).
 	SendGridSMTPHost string `env:"SENDGRID_SMTP_HOST" default:"smtp.sendgrid.net"`
 	SendGridSMTPPort int    `env:"SENDGRID_SMTP_PORT" default:"587"`
 	SendGridSMTPUser string `env:"SENDGRID_SMTP_USER"`
-	SendGridSMTPPass string `env:"SENDGRID_SMTP_PASS"`
+	SendGridSMTPPass string `env:"SENDGRID_SMTP_PASS" secret:"true"`
 	BrevoSMTPHost    string `env:"BREVO_SMTP_HOST" default:"smtp-relay.sendinblue.com"`
 	BrevoSMTPPort    int    `env:"BREVO_SMTP_PORT" default:"587"`
 	BrevoSMTPUser    string `env:"BREVO_SMTP_USER"`
-	BrevoSMTPPass    string `env:"BREVO_SMTP_PASS"`
+	BrevoSMTPPass    string `env:"BREVO_SMTP_PASS" secret:"true"`
 	MailFromEmail    string `env:"MAIL_FROM_EMAIL" default:"noreply@mitlist.me"`
 	// MailFromName is the display name in front of MailFromEmail, so the
 	// inbox shows "mitlist" rather than a bare noreply address.
@@ -150,7 +160,10 @@ type Config struct {
 	ReengagementEmailsEnabled bool `env:"REENGAGEMENT_EMAILS_ENABLED" default:"true"`
 
 	// Sentry / GlitchTip error tracking
-	SentryDSN              string  `env:"SENTRY_DSN"`
+	SentryDSN string `env:"SENTRY_DSN" secret:"true"`
+	// GlitchTipDSN is read when SENTRY_DSN is empty, so one name
+	// (GLITCHTIP_DSN) works for the server and the app builds alike.
+	GlitchTipDSN           string  `env:"GLITCHTIP_DSN" secret:"true"`
 	SentryRelease          string  `env:"SENTRY_RELEASE"`
 	SentryServerName       string  `env:"SENTRY_SERVER_NAME"`
 	SentryTracesSampleRate float64 `env:"SENTRY_TRACES_SAMPLE_RATE" default:"0"`
@@ -158,7 +171,7 @@ type Config struct {
 
 	// File Storage
 	AWSAccessKeyID     string `env:"AWS_ACCESS_KEY_ID"`
-	AWSSecretAccessKey string `env:"AWS_SECRET_ACCESS_KEY"`
+	AWSSecretAccessKey string `env:"AWS_SECRET_ACCESS_KEY" secret:"true"`
 	AWSRegion          string `env:"AWS_REGION" default:"us-east-1"`
 	S3BucketName       string `env:"S3_BUCKET_NAME"`
 	S3EndpointURL      string `env:"S3_ENDPOINT_URL"`
@@ -174,9 +187,10 @@ type Config struct {
 	// Limits
 	MaxActiveListsPerGroup int `env:"MAX_ACTIVE_LISTS_PER_GROUP" default:"100"`
 	MaxItemsPerList        int `env:"MAX_ITEMS_PER_LIST" default:"1000"`
-	MaxFileSizeMB          int `env:"MAX_FILE_SIZE_MB" default:"10"`
-	MaxFileSizeBytes       int `env:"MAX_FILE_SIZE_BYTES" default:"10485760"`
-	MaxStoragePerGroupGB   int `env:"MAX_STORAGE_PER_GROUP_GB" default:"1"`
+	// MaxFileSizeBytes caps one upload. Set by MAX_FILE_SIZE_BYTES or, when
+	// that is unset, MAX_FILE_SIZE_MB (see Load); 10 MiB by default.
+	MaxFileSizeBytes     int `env:"MAX_FILE_SIZE_BYTES" default:"10485760"`
+	MaxStoragePerGroupGB int `env:"MAX_STORAGE_PER_GROUP_GB" default:"1"`
 
 	// Feature Flags
 	EnableVirusScanning   bool   `env:"ENABLE_VIRUS_SCANNING" default:"false"`
@@ -184,17 +198,17 @@ type Config struct {
 	EnableContentScanning bool   `env:"ENABLE_CONTENT_SCANNING" default:"true"`
 
 	// FX Rate (opt-in). Set FX_RATE_API_URL to enable live exchange-rate suggestions.
-	// Recommended value: https://api.frankfurter.dev (free, no key required).
+	// Recommended value: https://api.frankfurter.dev/v1 (free, no key required).
 	// Leave empty to keep the feature disabled (default — users enter rates manually).
 	// If your provider requires authentication, set FX_RATE_API_KEY as well.
 	FxRateAPIURL string `env:"FX_RATE_API_URL"`
-	FxRateAPIKey string `env:"FX_RATE_API_KEY"`
+	FxRateAPIKey string `env:"FX_RATE_API_KEY" secret:"true"`
 
 	// Polar (household premium billing, opt-in). Leave POLAR_ACCESS_TOKEN empty
 	// to keep billing disabled — households then grow without limit, which is
 	// the correct behaviour for a self-hosted instance.
-	PolarAccessToken      string `env:"POLAR_ACCESS_TOKEN"`
-	PolarWebhookSecret    string `env:"POLAR_WEBHOOK_SECRET"`
+	PolarAccessToken      string `env:"POLAR_ACCESS_TOKEN" secret:"true"`
+	PolarWebhookSecret    string `env:"POLAR_WEBHOOK_SECRET" secret:"true"`
 	PolarProductIDMonthly string `env:"POLAR_PRODUCT_ID_MONTHLY"`
 	PolarProductIDYearly  string `env:"POLAR_PRODUCT_ID_YEARLY"`
 	// PolarProductIDSupporter is the one-time supporter pack. Leave empty to
@@ -234,7 +248,7 @@ type Config struct {
 	// GOOGLE_PLAY_SERVICE_ACCOUNT_JSON empty to keep Google IAP disabled. The
 	// service account verifies purchase tokens via the Play Developer API.
 	GooglePlayPackageName        string `env:"GOOGLE_PLAY_PACKAGE_NAME"`
-	GooglePlayServiceAccountJSON string `env:"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"`
+	GooglePlayServiceAccountJSON string `env:"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" secret:"true"`
 	// GooglePubSubAudience and GooglePubSubServiceAccount secure the RTDN push
 	// endpoint with Pub/Sub's Google-signed OIDC bearer token.
 	GooglePubSubAudience       string `env:"GOOGLE_PUBSUB_AUDIENCE"`
@@ -283,6 +297,16 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))
 	}
 
+	// The example env file offers MAX_FILE_SIZE_MB; MAX_FILE_SIZE_BYTES wins
+	// when both are set.
+	if mb := os.Getenv("MAX_FILE_SIZE_MB"); mb != "" && os.Getenv("MAX_FILE_SIZE_BYTES") == "" {
+		n, err := strconv.Atoi(mb)
+		if err != nil || n <= 0 {
+			return nil, fmt.Errorf("failed to parse MAX_FILE_SIZE_MB: want a positive number of MiB, got %q", mb)
+		}
+		cfg.MaxFileSizeBytes = n << 20
+	}
+
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
@@ -310,7 +334,8 @@ func (c *Config) LogMasked() {
 func (c *Config) LogIntegrationStatus() {
 	emailOn := c.EmailConfigured()
 	webPushOn := c.VapidPublicKey != "" && c.VapidPrivateKey != ""
-	mobilePushOn := c.FirebaseProjectID != "" && c.FirebaseServiceAccount != ""
+	pushRelayOn := c.PushRelayURL != ""
+	mobilePushOn := pushRelayOn || (c.FirebaseProjectID != "" && c.FirebaseServiceAccount != "")
 	appCheckOn := c.FirebaseAppCheckRequired
 	// Local disk storage issues URLs on the API's own origin, so it only
 	// works once PUBLIC_API_URL is known.
@@ -319,7 +344,7 @@ func (c *Config) LogIntegrationStatus() {
 	oauthOn := c.GoogleClientID != "" || c.AppleClientID != ""
 	passwordOn := c.PasswordAuthEnabled
 	guestOn := c.GuestAuthEnabled
-	errorReportingOn := c.SentryDSN != ""
+	errorReportingOn := c.ErrorReportingDSN() != ""
 	errorTracingOn := errorReportingOn && c.SentryTracesSampleRate > 0
 	fxOn := c.FxRateAPIURL != ""
 	billingOn := c.PolarAccessToken != ""
@@ -328,6 +353,7 @@ func (c *Config) LogIntegrationStatus() {
 		Bool("email", emailOn).
 		Bool("web_push", webPushOn).
 		Bool("mobile_push", mobilePushOn).
+		Bool("push_relay", pushRelayOn).
 		Bool("firebase_app_check", appCheckOn).
 		Bool("file_storage", storageOn).
 		Bool("oauth", oauthOn).
@@ -345,6 +371,9 @@ func (c *Config) LogIntegrationStatus() {
 	}
 	if !webPushOn {
 		disabled = append(disabled, "web_push (set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)")
+	}
+	if !mobilePushOn {
+		disabled = append(disabled, "mobile_push (on a self-host, set PUSH_RELAY_URL to reach the store apps through the push relay; for your own app build, FIREBASE_PROJECT_ID and FIREBASE_SERVICE_ACCOUNT_JSON)")
 	}
 	if !storageOn {
 		if c.StorageLocalPath != "" {
@@ -381,25 +410,16 @@ func (c *Config) LogIntegrationStatus() {
 	}
 }
 
-// MaskSecrets returns a shallow copy of the config with sensitive values replaced.
+// MaskSecrets returns a copy of the config with every field tagged
+// secret:"true" replaced, for the startup log and the admin config dump.
 func (c Config) MaskSecrets() Config {
 	masked := c
-	masked.DatabaseURL = mask(masked.DatabaseURL)
-	masked.SecretKey = mask(masked.SecretKey)
-	masked.SessionSecretKey = mask(masked.SessionSecretKey)
-	masked.GoogleClientSecret = mask(masked.GoogleClientSecret)
-	masked.ApplePrivateKey = mask(masked.ApplePrivateKey)
-	masked.VapidPrivateKey = mask(masked.VapidPrivateKey)
-	masked.FirebaseServiceAccount = mask(masked.FirebaseServiceAccount)
-	masked.SMTPPassword = mask(masked.SMTPPassword)
-	masked.SendGridSMTPPass = mask(masked.SendGridSMTPPass)
-	masked.BrevoSMTPPass = mask(masked.BrevoSMTPPass)
-	masked.SentryDSN = mask(masked.SentryDSN)
-	masked.AWSSecretAccessKey = mask(masked.AWSSecretAccessKey)
-	masked.SESSecretAccessKey = mask(masked.SESSecretAccessKey)
-	masked.PolarAccessToken = mask(masked.PolarAccessToken)
-	masked.PolarWebhookSecret = mask(masked.PolarWebhookSecret)
-	masked.GooglePlayServiceAccountJSON = mask(masked.GooglePlayServiceAccountJSON)
+	v := reflect.ValueOf(&masked).Elem()
+	for i := 0; i < v.NumField(); i++ {
+		if v.Type().Field(i).Tag.Get("secret") == "true" {
+			v.Field(i).SetString(mask(v.Field(i).String()))
+		}
+	}
 	return masked
 }
 
@@ -409,6 +429,15 @@ func (c Config) MaskSecrets() Config {
 // SMTP_HOST, the SES region, or the SendGrid/Brevo credentials. Their hosts
 // default to non-empty values, so gating on those would report email on for
 // a fresh self-host that never configured any.
+// ErrorReportingDSN is the Sentry/GlitchTip DSN to report to: SENTRY_DSN, else
+// GLITCHTIP_DSN. Empty means error reporting is off and nothing is sent.
+func (c *Config) ErrorReportingDSN() string {
+	if c.SentryDSN != "" {
+		return c.SentryDSN
+	}
+	return c.GlitchTipDSN
+}
+
 func (c *Config) EmailConfigured() bool {
 	return strings.TrimSpace(c.SMTPHost) != "" || c.SESRegion != "" ||
 		c.SendGridSMTPUser != "" || c.BrevoSMTPUser != ""
@@ -436,6 +465,11 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("invalid PORT: %w", err)
 		}
 	}
+	switch c.SignupMode {
+	case "", "open", "invite", "closed":
+	default:
+		return fmt.Errorf("invalid SIGNUP_MODE: must be open, invite, or closed")
+	}
 	validEnvs := map[string]bool{"development": true, "staging": true, "production": true}
 	if !validEnvs[c.Environment] {
 		return fmt.Errorf("invalid ENVIRONMENT: must be development, staging, or production")
@@ -461,6 +495,12 @@ func (c *Config) Validate() error {
 	}
 	if c.FirebaseAppCheckRequired && strings.TrimSpace(c.FirebaseAppCheckAllowedAppIDs) == "" {
 		return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS is required when Firebase App Check is enabled")
+	}
+	if c.PushRelayURL != "" {
+		relayURL, err := url.Parse(c.PushRelayURL)
+		if err != nil || relayURL.Host == "" || (relayURL.Scheme != "https" && !(relayURL.Scheme == "http" && isLoopbackHost(relayURL.Hostname()))) {
+			return fmt.Errorf("PUSH_RELAY_URL must be an https URL")
+		}
 	}
 	if c.SecretKey != "" && c.SecretKey == c.SessionSecretKey {
 		return fmt.Errorf("SECRET_KEY and SESSION_SECRET_KEY must be different")
@@ -556,4 +596,13 @@ func mask(s string) string {
 		return ""
 	}
 	return "***"
+}
+
+// isLoopbackHost reports whether host is localhost or a loopback address.
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

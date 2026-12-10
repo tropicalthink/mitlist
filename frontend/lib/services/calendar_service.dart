@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
 import '../models/calendar_models.dart';
+import '../utils/calendar_days.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 
@@ -38,10 +39,12 @@ class CalendarService {
     DateTime to,
   ) async {
     try {
+      // The reader's own midnights, with their UTC offset: the server then
+      // returns the events of the days shown here, not of UTC's days.
       final r = await _dio.get('/calendar', queryParameters: {
         'group_id': groupId,
-        'from': _formatDate(from),
-        'to': _formatDate(to),
+        'from': localMidnightRfc3339(from),
+        'to': localMidnightRfc3339(addDays(to, 1)),
         // Housemates' shared calendars. Opt-in on the server because older
         // builds read unknown event types as meal plans.
         'include': 'external',
@@ -89,7 +92,18 @@ class CalendarService {
     }
   }
 
-  String _formatDate(DateTime d) {
+  static String _formatDate(DateTime d) {
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
+}
+
+/// Midnight of [day]'s local date as an RFC 3339 time with the device's UTC
+/// offset that night ("2026-12-08T00:00:00+01:00").
+String localMidnightRfc3339(DateTime day) {
+  final midnight = DateTime(day.year, day.month, day.day);
+  final offset = midnight.timeZoneOffset;
+  final minutes = offset.inMinutes.abs();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${CalendarService._formatDate(midnight)}T00:00:00'
+      '${offset.isNegative ? '-' : '+'}${two(minutes ~/ 60)}:${two(minutes % 60)}';
 }

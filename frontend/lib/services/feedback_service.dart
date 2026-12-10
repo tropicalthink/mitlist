@@ -9,8 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../config/feedback_config.dart';
 import '../models/feature_board_models.dart';
-
-const String _appVersion = '1.0.0';
+import 'app_version.dart';
 
 /// Sends feature requests to the studio's request tracker (reqtrack).
 ///
@@ -58,7 +57,7 @@ class FeedbackService {
           'sourcePage': sourcePage,
         if (user?['id'] != null) 'submitterRef': user!['id'],
         if (user?['email'] != null) 'submitterContact': user!['email'],
-        'metadata': _metadata(previousPage: previousPage),
+        'metadata': await _metadata(previousPage: previousPage),
       },
     );
   }
@@ -111,7 +110,7 @@ class FeedbackService {
         if (user.email != null) 'submitterContact': user.email,
         if (sourcePage != null && sourcePage.isNotEmpty)
           'sourcePage': sourcePage,
-        'metadata': _metadata(),
+        'metadata': await _metadata(),
       },
     );
   }
@@ -155,9 +154,15 @@ class FeedbackService {
     return FeatureBoardComment.fromJson(response.data!);
   }
 
-  Map<String, dynamic> _metadata({String? previousPage}) {
+  Future<Map<String, dynamic>> _metadata({String? previousPage}) async {
+    String? version;
+    try {
+      version = await appVersion();
+    } catch (_) {
+      // Reported without a version rather than not at all.
+    }
     return {
-      'appVersion': _appVersion,
+      if (version != null) 'appVersion': version,
       'platform': kIsWeb ? 'web' : Platform.operatingSystem,
       'locale': PlatformDispatcher.instance.locale.toString(),
       if (previousPage != null && previousPage.isNotEmpty)

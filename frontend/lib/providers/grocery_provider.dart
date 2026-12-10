@@ -8,7 +8,6 @@ import '../services/scan/bundled_grocery_suggestion_service.dart';
 import '../services/scan/canonical_link_service.dart';
 import '../services/scan/canonical_resolver_service.dart';
 import '../services/scan/correction_memory_service.dart';
-import '../services/scan/grocery_classifier_service.dart';
 import '../services/scan/grocery_suggestion_service.dart';
 import '../services/scan/scan_pipeline_service.dart';
 import '../services/scan/static_embedding_service.dart';
@@ -22,16 +21,6 @@ import 'ocr_provider.dart';
 /// instance that degrades gracefully (returns []) if the bundle is absent.
 final staticEmbeddingServiceProvider = Provider<StaticEmbeddingService>((ref) {
   final service = StaticEmbeddingService();
-  ref.onDispose(service.dispose);
-  return service;
-});
-
-/// Shared classifier and resolver for every grocery-intelligence entry point.
-/// Both model assets are lazy-loaded, so sharing prevents duplicate interpreters
-/// and embedding workers without adding work to app startup.
-final groceryClassifierServiceProvider =
-    Provider<GroceryClassifierService>((ref) {
-  final service = GroceryClassifierService();
   ref.onDispose(service.dispose);
   return service;
 });

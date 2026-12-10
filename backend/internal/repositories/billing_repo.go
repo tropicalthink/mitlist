@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -67,7 +68,9 @@ func (r *BillingRepository) UpsertSubscription(ctx context.Context, s *models.Bi
 			current_period_end, cancel_at_period_end, trial_end, started_at, ends_at,
 			provider_modified_at, created_at, updated_at
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), NOW())
+		-- Checkout metadata names the household on every delivery, also after
+		-- that household is deleted: pin only one that still exists.
+		VALUES ($1, $2, (SELECT id FROM groups WHERE id = $3), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), NOW())
 		ON CONFLICT (provider, provider_subscription_id) DO UPDATE SET
 			user_id = EXCLUDED.user_id,
 			-- Never clobber a household the owner has already chosen: renewals
@@ -88,8 +91,10 @@ func (r *BillingRepository) UpsertSubscription(ctx context.Context, s *models.Bi
 			ends_at = EXCLUDED.ends_at,
 			provider_modified_at = EXCLUDED.provider_modified_at,
 			updated_at = NOW()
+		-- An undated delivery (a Polar object never modified since it was
+		-- created) is older than any dated state, so it only replaces another
+		-- undated one.
 		WHERE billing_subscriptions.provider_modified_at IS NULL
-		   OR EXCLUDED.provider_modified_at IS NULL
 		   OR EXCLUDED.provider_modified_at >= billing_subscriptions.provider_modified_at
 		RETURNING ` + billingSubscriptionColumns
 
@@ -136,26 +141,33 @@ func (r *BillingRepository) GetSubscriptionByProviderID(ctx context.Context, pro
 }
 
 // ListSubscriptionsByUser returns every subscription a user holds, newest first.
-func (r *BillingRepository) ListSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.BillingSubscription, error) {
-	query := `SELECT ` + billingSubscriptionColumns + `
-		FROM billing_subscriptions
-		WHERE user_id = $1
-		ORDER BY created_at DESC`
-	rows, err := r.pool.Query(ctx, query, userID)
+// ListRenewingPolarSubscriptionsOfDeletedOwners returns the Polar
+// subscription ids that would still renew although their owner's account is
+// gone (deleted, or a retired guest).
+func (r *BillingRepository) ListRenewingPolarSubscriptionsOfDeletedOwners(ctx context.Context) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT s.provider_subscription_id
+		FROM billing_subscriptions s
+		JOIN users u ON u.id = s.user_id
+		WHERE s.provider = 'polar' AND u.deleted_at IS NOT NULL
+		  AND NOT s.cancel_at_period_end
+		  AND s.status IN ('active', 'trialing', 'past_due', 'unpaid')
+		ORDER BY s.created_at`)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list renewing polar subscriptions of deleted owners: %w", err)
 	}
-	defer rows.Close()
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
 
-	var subs []models.BillingSubscription
-	for rows.Next() {
-		s, err := scanBillingSubscription(rows)
-		if err != nil {
-			return nil, err
-		}
-		subs = append(subs, *s)
+// MarkCancelAtPeriodEnd records that the provider was told to end a
+// subscription at the end of its period.
+func (r *BillingRepository) MarkCancelAtPeriodEnd(ctx context.Context, provider, providerSubscriptionID string) error {
+	if _, err := r.pool.Exec(ctx, `
+		UPDATE billing_subscriptions SET cancel_at_period_end = TRUE, updated_at = NOW()
+		WHERE provider = $1 AND provider_subscription_id = $2`, provider, providerSubscriptionID); err != nil {
+		return fmt.Errorf("mark subscription cancel at period end: %w", err)
 	}
-	return subs, rows.Err()
+	return nil
 }
 
 // GetLiveSubscriptionForUser returns the user's own entitlement-granting
@@ -320,7 +332,6 @@ func (r *BillingRepository) UpsertSupporterPurchase(ctx context.Context, p *mode
 			provider_modified_at = EXCLUDED.provider_modified_at,
 			updated_at = NOW()
 		WHERE billing_supporter_purchases.provider_modified_at IS NULL
-		   OR EXCLUDED.provider_modified_at IS NULL
 		   OR EXCLUDED.provider_modified_at >= billing_supporter_purchases.provider_modified_at
 		RETURNING ` + supporterPurchaseColumns
 
@@ -364,29 +375,4 @@ func (r *BillingRepository) GetPaidSupporterPurchaseForUser(ctx context.Context,
 		return nil, nil
 	}
 	return p, err
-}
-
-// ListSupporterUserIDs reports which of the given users are supporters. It
-// backs the household member listing, where a badge is rendered per member.
-func (r *BillingRepository) ListSupporterUserIDs(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
-	out := make(map[uuid.UUID]bool, len(userIDs))
-	if len(userIDs) == 0 {
-		return out, nil
-	}
-	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT user_id
-		FROM billing_supporter_purchases
-		WHERE status = 'paid' AND user_id = ANY($1)`, userIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out[id] = true
-	}
-	return out, rows.Err()
 }

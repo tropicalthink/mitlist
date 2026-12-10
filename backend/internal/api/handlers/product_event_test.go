@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -103,4 +104,28 @@ func TestProductEventHandler_RateLimitsASender(t *testing.T) {
 		last = postEvents(t, h, body, nil).Code
 	}
 	assert.Equal(t, http.StatusTooManyRequests, last)
+}
+
+// Without a session the install id is the sender's own word: a new one per
+// request must not buy a new allowance, so one network shares one too.
+func TestProductEventHandler_RateLimitsAnUnsignedNetwork(t *testing.T) {
+	h := NewProductEventHandler(&fakeEventRecorder{})
+	from := func(addr string) int {
+		body := `{"install_id":"` + uuid.New().String() + `","events":[{"name":"welcome_shown"}]}`
+		req := httptest.NewRequest(http.MethodPost, "/events", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = addr
+		rec := httptest.NewRecorder()
+		h.Record(rec, req)
+		return rec.Code
+	}
+	accepted := 0
+	for i := 0; i < 200; i++ {
+		if from(fmt.Sprintf("[2001:db8:5:6::%x]:4000", i+1)) == http.StatusAccepted {
+			accepted++
+		}
+	}
+	assert.Less(t, accepted, 200, "a new install id per request from one /64")
+	assert.Equal(t, http.StatusAccepted, from("[2001:db8:5:7::1]:4000"), "another network has its own allowance")
+	assert.Equal(t, http.StatusAccepted, from("198.51.100.7:4000"))
 }

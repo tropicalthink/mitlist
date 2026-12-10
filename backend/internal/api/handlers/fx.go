@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -35,9 +36,10 @@ type fxRateResponse struct {
 	To        string  `json:"to,omitempty"`
 }
 
-// GetRate GET /fx/rate?from=USD&to=EUR
+// GetRate GET /fx/rate?from=USD&to=EUR[&date=YYYY-MM-DD]
 //
-// Returns {"available":true,"rate":0.92,"from":"USD","to":"EUR"} on success or
+// date is the day of the expense; without it, or for a day not yet come, the
+// rate is today's. Returns {"available":true,"rate":0.92,"from":"USD","to":"EUR"} on success or
 // {"available":false} when the feature is disabled, params are invalid, or the
 // provider is unreachable. Always returns HTTP 200 — the client must never need
 // to handle a 5xx for "no rate available".
@@ -50,7 +52,17 @@ func (h *FxHandler) GetRate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rate, available, err := h.svc.GetRate(r.Context(), from, to)
+	on := time.Now()
+	if date := strings.TrimSpace(r.URL.Query().Get("date")); date != "" {
+		parsed, err := time.Parse(time.DateOnly, date)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "date", Message: "date must be YYYY-MM-DD"})
+			return
+		}
+		on = parsed
+	}
+
+	rate, available, err := h.svc.GetRate(r.Context(), from, to, on)
 	if err != nil {
 		// GetRate only surfaces an error for non-recoverable internal conditions;
 		// degrade to unavailable rather than surfacing 5xx to the client.

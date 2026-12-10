@@ -3,13 +3,16 @@ package repositories
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 )
 
 // FinanceRepo handles raw SQL operations for financial domain entities.
@@ -25,6 +28,10 @@ func NewFinanceRepo(pool DBTX) *FinanceRepo {
 // ------------------------------------------------------------------
 // Expenses
 // ------------------------------------------------------------------
+
+// ErrHouseholdCurrencyChanged reports an expense worked out in a household
+// currency the household no longer counts in.
+var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
 
 // CreateExpense inserts a new expense.
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {
@@ -113,11 +120,17 @@ func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Expense])
 }
 
-// UpdateExpense updates an existing expense.
-func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) error {
+// UpdateExpense updates an existing expense and, when edit is not nil,
+// records the edit for the household feed in the same transaction.
+func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
 	e.UpdatedAt = time.Now().UTC()
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 
-	cmd, err := r.pool.Exec(ctx, `
+	cmd, err := tx.Exec(ctx, `
 		UPDATE expenses
 		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
 		WHERE id = $11
@@ -128,12 +141,33 @@ func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) erro
 	if cmd.RowsAffected() == 0 {
 		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
-	return nil
+	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit, at time.Time) error {
+	if edit == nil {
+		return nil
+	}
+	currencyBefore := edit.CurrencyBefore
+	if currencyBefore == "" {
+		currencyBefore = edit.Currency
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO expense_edits (expense_id, group_id, edited_by, edited_at, changed,
+			amount_before, amount_after, currency_before, currency_after)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, edit.ExpenseID, edit.GroupID, edit.EditedBy, at, edit.Changed,
+		edit.AmountBefore, edit.AmountAfter, currencyBefore, edit.Currency)
+	return err
 }
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
-// in a single transaction, keeping base_amount and the split sum consistent.
-func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {
+// in a single transaction, keeping base_amount and the split sum consistent,
+// and records edit (when not nil) for the household feed.
+func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -172,31 +206,48 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 			return err
 		}
 	}
+	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
-// DeleteExpense removes an expense and its dependent splits.
-func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) error {
+// DeleteExpense removes an expense and its dependent splits. It returns the
+// expense's receipt attachments that nothing else links to, which the caller
+// deletes with their files: the cascade only removes the links.
+func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
+	rows, err := tx.Query(ctx, `SELECT attachment_id FROM expense_attachments WHERE expense_id = $1`, id)
+	if err != nil {
+		return nil, err
+	}
+	linked, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+
 	_, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM expenses WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
+		return nil, fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
-
-	return tx.Commit(ctx)
+	receipts, err := unlinkedAttachments(ctx, tx, linked)
+	if err != nil {
+		return nil, err
+	}
+	return receipts, tx.Commit(ctx)
 }
 
 // ------------------------------------------------------------------
@@ -233,15 +284,17 @@ func (r *FinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uuid.UU
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
 }
 
-// ListSplitsByGroup returns all splits for expenses in a group.
-func (r *FinanceRepo) ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error) {
+// ListSplitsByExpenseIDs returns the splits of the given expenses.
+func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error) {
+	if len(expenseIDs) == 0 {
+		return nil, nil
+	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at
-		FROM splits s
-		JOIN expenses e ON e.id = s.expense_id
-		WHERE e.group_id = $1
-		ORDER BY s.created_at ASC
-	`, groupID)
+		SELECT id, expense_id, user_id, amount, is_settled, created_at
+		FROM splits
+		WHERE expense_id = ANY($1)
+		ORDER BY created_at ASC
+	`, expenseIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -307,9 +360,9 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 		s.Status = models.SettlementStatusPending
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt)
+		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at, responded_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt, s.RespondedAt)
 	if err != nil {
 		return err
 	}
@@ -336,22 +389,6 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Settlement])
 }
 
-// ListAllSettlementsByGroup returns every settlement for group-level financial projections.
-func (r *FinanceRepo) ListAllSettlementsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Settlement, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
-		FROM settlements
-		WHERE group_id = $1
-		ORDER BY created_at DESC
-	`, groupID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Settlement])
-}
-
 // UpdateSettlementStatus transitions a pending settlement to confirmed or
 // declined. Returns pgx.ErrNoRows (wrapped) if the settlement does not exist
 // or is no longer pending, making concurrent responses idempotent-safe.
@@ -370,14 +407,17 @@ func (r *FinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UUID, 
 	return nil
 }
 
-// DeleteSettlement removes a settlement by ID.
-func (r *FinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID) error {
-	cmd, err := r.pool.Exec(ctx, `DELETE FROM settlements WHERE id = $1`, id)
+// DeleteSettlement removes a settlement while it still has the status the
+// caller authorized the delete against. Returns pgx.ErrNoRows (wrapped) if it
+// is gone or its status has moved on, so a cancel never removes a settlement
+// confirmed after the canceller read it.
+func (r *FinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error {
+	cmd, err := r.pool.Exec(ctx, `DELETE FROM settlements WHERE id = $1 AND status = $2`, id, status)
 	if err != nil {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("settlement not found: %w", pgx.ErrNoRows)
+		return fmt.Errorf("settlement not found in status %s: %w", status, pgx.ErrNoRows)
 	}
 	return nil
 }
@@ -503,6 +543,18 @@ func (r *FinanceRepo) ListRecurringExpensesByDateRange(ctx context.Context, grou
 }
 
 // UpdateRecurringExpense updates an existing recurring expense.
+//
+// next_due changes only to a time still to come: the job charges a period
+// once next_due has passed and then moves it on, so an earlier next_due (the
+// app sends the one from the copy it opened on every edit) would charge that
+// period again. A new day clears anchor_day, so the rule keeps the new one.
+//
+// Resuming a paused rule charges nothing for the periods it was paused: a
+// next_due left in the past moves to the first period at or after now, on
+// the rule's own day.
+//
+// The row is locked while deciding, so a charge by the job lands wholly
+// before or after. re.NextDue is set to the stored value.
 func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error {
 	if re.SplitMode == "" {
 		re.SplitMode = "payer_only"
@@ -515,17 +567,58 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	cmd, err := r.pool.Exec(ctx, `
-		UPDATE recurring_expenses
-		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6, next_due = $7, is_active = $8, split_mode = $9, split_inputs = $10::jsonb
-		WHERE id = $11
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.SplitMode, splitInputsJSON, re.ID)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	var stored time.Time
+	var anchorDay *int
+	var wasActive bool
+	var zone string
+	err = tx.QueryRow(ctx, `
+		SELECT next_due, anchor_day, is_active, household_time_zone(group_id)
+		FROM recurring_expenses WHERE id = $1 FOR UPDATE
+	`, re.ID).Scan(&stored, &anchorDay, &wasActive, &zone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
+	}
 	if err != nil {
 		return err
 	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
+
+	now := time.Now()
+	// The rule's day of the month is a day of the household's calendar.
+	nextDue := stored.In(householdtime.Location(zone))
+	switch {
+	case re.NextDue.After(now) && !re.NextDue.Equal(stored):
+		nextDue, anchorDay = re.NextDue, nil
+	case re.IsActive && !wasActive && nextDue.Before(now):
+		day := nextDue.Day()
+		if anchorDay != nil {
+			day = *anchorDay
+		}
+		for nextDue.Before(now) {
+			if nextDue, err = recurringschedule.Next(re.Frequency, nextDue, day); err != nil {
+				return err
+			}
+		}
+		anchorDay = &day
 	}
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE recurring_expenses
+		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
+		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb
+		WHERE id = $12
+	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	re.NextDue = nextDue
 	return nil
 }
 
@@ -558,44 +651,37 @@ func (r *FinanceRepo) DeleteRecurringExpense(ctx context.Context, id uuid.UUID) 
 //	Total = Paid - Owed
 func (r *FinanceRepo) GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
 	rows, err := r.pool.Query(ctx, `
-		WITH all_users AS (
-			-- Users who appear as payers in expenses
-			SELECT payer_id AS user_id FROM expenses WHERE group_id = $1
-			UNION
-			-- Users who appear in splits for group expenses
-			SELECT s.user_id FROM splits s
-			JOIN expenses e ON e.id = s.expense_id
-			WHERE e.group_id = $1
-			UNION
-			-- Users who appear in confirmed settlements (either side)
-			SELECT from_user_id AS user_id FROM settlements WHERE group_id = $1 AND status = 'confirmed'
-			UNION
-			SELECT to_user_id   AS user_id FROM settlements WHERE group_id = $1 AND status = 'confirmed'
-		),
-		expense_paid AS (
-			SELECT payer_id AS user_id, COALESCE(SUM(base_amount), 0) AS total
+		WITH expense_paid AS (
+			SELECT payer_id AS user_id, SUM(base_amount) AS total
 			FROM expenses
 			WHERE group_id = $1
 			GROUP BY payer_id
 		),
+		-- The household's splits through idx_splits_group_user.
 		split_owed AS (
-			SELECT s.user_id, COALESCE(SUM(s.amount), 0) AS total
-			FROM splits s
-			JOIN expenses e ON e.id = s.expense_id
-			WHERE e.group_id = $1
-			GROUP BY s.user_id
+			SELECT user_id, SUM(amount) AS total
+			FROM splits
+			WHERE group_id = $1
+			GROUP BY user_id
 		),
 		settled_out AS (
-			SELECT from_user_id AS user_id, COALESCE(SUM(amount), 0) AS total
+			SELECT from_user_id AS user_id, SUM(amount) AS total
 			FROM settlements
 			WHERE group_id = $1 AND status = 'confirmed'
 			GROUP BY from_user_id
 		),
 		settled_in AS (
-			SELECT to_user_id AS user_id, COALESCE(SUM(amount), 0) AS total
+			SELECT to_user_id AS user_id, SUM(amount) AS total
 			FROM settlements
 			WHERE group_id = $1 AND status = 'confirmed'
 			GROUP BY to_user_id
+		),
+		-- Everyone who paid, owes, or took part in a confirmed settlement.
+		all_users AS (
+			SELECT user_id FROM expense_paid
+			UNION SELECT user_id FROM split_owed
+			UNION SELECT user_id FROM settled_out
+			UNION SELECT user_id FROM settled_in
 		)
 		SELECT
 			u.user_id,
@@ -678,6 +764,19 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		return err
 	}
 	defer tx.Rollback(ctx)
+
+	if e.BaseCurrency != "" {
+		// A currency change locks the household row before it checks for
+		// money; holding it shared here makes that check see this expense,
+		// or this one see the new currency.
+		var current string
+		if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1 FOR SHARE`, e.GroupID).Scan(&current); err != nil {
+			return err
+		}
+		if current != e.BaseCurrency {
+			return ErrHouseholdCurrencyChanged
+		}
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at)

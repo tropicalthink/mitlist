@@ -9,6 +9,28 @@ import 'outbox_error_classifier.dart';
 typedef OutboxOpHandler = Future<void> Function(
     OutboxOp op, Map<String, dynamic> payload);
 
+/// Ops a drain sends together in one request instead of one call each (see
+/// [OutboxDrainer.drain]). [T] is the request [take] makes of an op.
+class OutboxBatch<T> {
+  const OutboxBatch({required this.take, required this.send, this.maxOps = 50});
+
+  /// What [op] goes out as in the request being gathered, [gathered] being
+  /// what that request holds so far; null when it cannot go in it (its
+  /// handler runs it, after that request).
+  final T? Function(OutboxOp op, Map<String, dynamic> payload, List<T> gathered)
+      take;
+
+  /// Sends [requests] in one request and keeps what the server accepted
+  /// (those ops are gone from the outbox afterwards). Returns, in order, null
+  /// for each request that went through and the error of each that failed;
+  /// requests past its end did not run. Throws when the request as a whole
+  /// failed.
+  final Future<List<Object?>> Function(List<T> requests) send;
+
+  /// The most ops one request carries.
+  final int maxOps;
+}
+
 class OutboxDrainer {
   final AppDatabase _db;
   const OutboxDrainer(this._db);
@@ -17,73 +39,137 @@ class OutboxDrainer {
   /// accepts, when given). Returns true when the batch was full and ran to
   /// its end, i.e. more ops may be waiting behind it; false when the queue
   /// ran dry or the pass stopped on a failure.
-  Future<bool> drain({
+  ///
+  /// With [batch], the ops it takes go out together in one request, in queue
+  /// order; an op it leaves to its handler first sends what was gathered
+  /// before it.
+  Future<bool> drain<T>({
     required List<String> types,
     required Map<String, OutboxOpHandler> handlers,
     int limit = 25,
     Duration minBackoff = const Duration(seconds: 5),
     bool Function(OutboxOp op)? where,
+    OutboxBatch<T>? batch,
   }) async {
-    var batch = await _db.getOutboxBatchByTypes(types,
+    var queue = await _db.getOutboxBatchByTypes(types,
         limit: where == null ? limit : 1000, minBackoff: minBackoff);
-    final full = where == null && batch.length >= limit;
-    if (where != null) batch = batch.where(where).toList();
-    if (batch.isEmpty) return false;
-    for (final op in batch) {
-      final fresh = await _db.getOutboxOpById(op.id);
-      if (fresh == null) continue;
-      Map<String, dynamic> payload;
+    final full = where == null && queue.length >= limit;
+    if (where != null) queue = queue.where(where).toList();
+    if (queue.isEmpty) return false;
+
+    final gathered = <T>[];
+    final gatheredOps = <OutboxOp>[];
+    Future<bool> send() async {
+      if (gatheredOps.isEmpty) return true;
+      final ops = List.of(gatheredOps);
+      final requests = List.of(gathered);
+      gatheredOps.clear();
+      gathered.clear();
+      final List<Object?> errors;
       try {
-        payload =
-            (jsonDecode(fresh.payloadJson) as Map).cast<String, dynamic>();
-      } catch (_) {
-        await _db.deleteOutboxOp(op.id);
-        continue;
-      }
-      final handler = handlers[fresh.type];
-      if (handler == null) {
-        await _db.deleteOutboxOp(op.id);
-        continue;
-      }
-      try {
-        await handler(fresh, payload);
+        errors = await batch!.send(requests);
       } catch (e) {
-        final cause = e is ApiException ? e.cause ?? e : e;
-        final message = e is ApiException
-            ? e.message
-            : e is DioException
-                ? ApiErrorMapper.fromDio(e)
-                : 'Sync failed.';
-        switch (classifyOutboxError(e)) {
-          case OutboxErrorDisposition.transient:
-            await _db.markOutboxAttempt(op.id, error: message);
-            return false;
-          case OutboxErrorDisposition.unreachable:
-            // Stamp the backoff but spend no attempt: the server never saw
-            // this op, so it has earned no evidence of being bad. Stop the
-            // pass either way — if one op can't reach the server, neither can
-            // the rest, and per-entity ordering must hold.
-            await _db.markOutboxAttempt(
-              op.id,
-              error: message,
-              countsTowardFailure: false,
-            );
-            return false;
-          case OutboxErrorDisposition.permanent:
-            await _db.markOutboxPermanentFailure(op.id,
-                error: message, threshold: kOutboxMaxAttempts);
-            continue;
-          case OutboxErrorDisposition.conflict:
-            // The server rejected the write because the row changed under us
-            // (409-with-current-state). Record a conflict for the user to
-            // resolve, drop the op so it stops retrying, and keep draining.
-            await _recordConflict(fresh, cause);
-            await _db.deleteOutboxOp(op.id);
-            continue;
+        // Nothing ran; the first op stands for the request.
+        await _settle(ops.first, e);
+        return false;
+      }
+      for (var i = 0; i < errors.length; i++) {
+        final error = errors[i];
+        if (error != null && !await _settle(ops[i], error)) return false;
+      }
+      return errors.length == ops.length;
+    }
+
+    for (final queued in queue) {
+      var read = await _read(queued.id);
+      if (read == null) continue;
+      final handler = handlers[read.op.type];
+      if (handler == null) {
+        await _db.deleteOutboxOp(queued.id);
+        continue;
+      }
+      if (batch != null) {
+        var request = gatheredOps.length < batch.maxOps
+            ? batch.take(read.op, read.payload, gathered)
+            : null;
+        if (request == null && gatheredOps.isNotEmpty) {
+          if (!await send()) return false;
+          // What went out may have rewritten this op (an item created in
+          // that request has the server's id now).
+          read = await _read(queued.id);
+          if (read == null) continue;
+          request = batch.take(read.op, read.payload, gathered);
+        }
+        if (request != null) {
+          gathered.add(request);
+          gatheredOps.add(read.op);
+          continue;
         }
       }
+      try {
+        await handler(read.op, read.payload);
+      } catch (e) {
+        if (!await _settle(read.op, e)) return false;
+      }
     }
+    if (!await send()) return false;
     return full;
+  }
+
+  /// The queued op [id] with its payload, or null when it is gone (an op
+  /// whose payload no longer decodes is dropped).
+  Future<({OutboxOp op, Map<String, dynamic> payload})?> _read(
+      String id) async {
+    final fresh = await _db.getOutboxOpById(id);
+    if (fresh == null) return null;
+    try {
+      return (
+        op: fresh,
+        payload: (jsonDecode(fresh.payloadJson) as Map).cast<String, dynamic>()
+      );
+    } catch (_) {
+      await _db.deleteOutboxOp(id);
+      return null;
+    }
+  }
+
+  /// Records what [error] means for [op]. Returns false when the pass must
+  /// stop (the op is to be retried, and nothing queued behind it may
+  /// overtake it).
+  Future<bool> _settle(OutboxOp op, Object error) async {
+    final cause = error is ApiException ? error.cause ?? error : error;
+    final message = error is ApiException
+        ? error.message
+        : error is DioException
+            ? ApiErrorMapper.fromDio(error)
+            : 'Sync failed.';
+    switch (classifyOutboxError(error)) {
+      case OutboxErrorDisposition.transient:
+        await _db.markOutboxAttempt(op.id, error: message);
+        return false;
+      case OutboxErrorDisposition.unreachable:
+        // Stamp the backoff but spend no attempt: the server never saw
+        // this op, so it has earned no evidence of being bad. Stop the
+        // pass either way — if one op can't reach the server, neither can
+        // the rest, and per-entity ordering must hold.
+        await _db.markOutboxAttempt(
+          op.id,
+          error: message,
+          countsTowardFailure: false,
+        );
+        return false;
+      case OutboxErrorDisposition.permanent:
+        await _db.markOutboxPermanentFailure(op.id,
+            error: message, threshold: kOutboxMaxAttempts);
+        return true;
+      case OutboxErrorDisposition.conflict:
+        // The server rejected the write because the row changed under us
+        // (409-with-current-state). Record a conflict for the user to
+        // resolve, drop the op so it stops retrying, and keep draining.
+        await _recordConflict(op, cause);
+        await _db.deleteOutboxOp(op.id);
+        return true;
+    }
   }
 
   /// Persists a conflict from a failed op so the resolution UI can offer

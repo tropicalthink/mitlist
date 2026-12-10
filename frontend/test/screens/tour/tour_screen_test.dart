@@ -17,7 +17,10 @@ class _GuestAuthService implements AuthService {
   bool guestCreated = false;
 
   @override
-  Future<TokenPair> createGuest({bool rememberMe = true}) async {
+  Future<TokenPair> createGuest({
+    bool rememberMe = true,
+    String? inviteCode,
+  }) async {
     guestCreated = true;
     return TokenPair(
       accessToken: 'guest-access',
@@ -87,6 +90,7 @@ void main() {
               password: true,
               guest: guest,
               passwordReset: true,
+              signup: SignupMode.open,
             ),
           ),
         ],
@@ -128,7 +132,7 @@ void main() {
           findsOneWidget);
       await tester.tap(find.text('Coffee beans'));
       await tester.pumpAndSettle();
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
 
       // 2 — money: leaving Ines out moves the balance.
       expect(find.text('Overall, you are owed \$8.00'), findsOneWidget);
@@ -136,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sam owes you \$21.00'), findsOneWidget);
       expect(find.text('Overall, you are owed \$1.00'), findsOneWidget);
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
 
       // 3 — chores: ticking mine shows who gets it next.
       await tester.tap(find.text('Clean bathroom'));
@@ -147,7 +151,7 @@ void main() {
       // Next and no Skip left.
       expect(find.text('Now do it with the people you actually live with.'),
           findsOneWidget);
-      expect(find.text('NEXT'), findsNothing);
+      expect(find.text('Next'), findsNothing);
       expect(find.text('Skip'), findsNothing);
       await tester.ensureVisible(find.text('Continue as guest'));
       await tester.tap(find.text('Continue as guest'));
@@ -159,6 +163,21 @@ void main() {
       expect(container.read(pendingAuthNavigationProvider), '/onboarding');
     });
 
+    testWidgets('the sample household speaks the language the tour is shown in',
+        (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+      await pumpTour(tester, authService: _GuestAuthService(user: guestUser));
+
+      expect(find.text('Wochenendeinkauf'), findsOneWidget);
+      expect(find.text('Hafermilch'), findsOneWidget);
+      expect(find.text('Oat milk'), findsNothing);
+    });
+
     testWidgets('the guest door is closed unless the server offers it',
         (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
@@ -167,11 +186,11 @@ void main() {
 
       final authService = _GuestAuthService(user: guestUser);
       await pumpTour(tester, authService: authService);
-      await next(tester, 'NEXT');
-      await next(tester, 'NEXT');
+      await next(tester, 'Next');
+      await next(tester, 'Next');
 
-      expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
-      expect(find.text('CONTINUE WITH APPLE'), findsNothing);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsNothing);
       expect(find.text('Continue with email'), findsOneWidget);
       expect(find.text('Continue as guest'), findsNothing);
       expect(authService.guestCreated, isFalse);

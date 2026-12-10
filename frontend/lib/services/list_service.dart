@@ -7,6 +7,137 @@ import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
 import 'outbox_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+/// Header naming this app run on the list writes it has already applied on
+/// the device ([ListService.sendListOps]).
+const String listSyncClientHeader = 'X-Mitlist-Client-Id';
+
+/// This app run's [listSyncClientHeader]. The list events those writes publish
+/// carry it back as `client_id`, so the app skips them instead of refetching
+/// what it already shows. New on every run: it only has to tell this run's
+/// echoes apart, and it identifies nothing beyond them.
+final String listSyncClientId = const Uuid().v4();
+
+/// What the server answered one [ListOp]: [value] when it went through (the
+/// item it returns, else null), otherwise [error], the exception the op's own
+/// request would have thrown.
+typedef ListOpOutcome = ({Object? value, Object? error});
+
+/// One queued list item write as [ListService.sendListOps] sends it: the
+/// request it would be on its own, so the server runs (and, by its
+/// idempotency key, replays) exactly that request.
+class ListOp {
+  ListOp._(
+      this.method, this.path, this.body, this.idempotencyKey, this._sendAlone,
+      {bool returnsItem = false, bool returnsBody = false})
+      : _returnsItem = returnsItem,
+        _returnsBody = returnsBody;
+
+  ListOp.createItem(String listId, CreateListItemRequest req,
+      {String? idempotencyKey})
+      : this._('POST', '/lists/$listId/items', req.toJson(), idempotencyKey,
+            (s) => s.createItem(listId, req, idempotencyKey: idempotencyKey),
+            returnsItem: true);
+
+  ListOp.updateItem(String listId, String itemId, UpdateListItemRequest req,
+      {String? idempotencyKey})
+      : this._(
+            'PATCH',
+            '/lists/$listId/items/$itemId',
+            req.toJson(),
+            idempotencyKey,
+            (s) => s.updateItem(listId, itemId, req,
+                idempotencyKey: idempotencyKey),
+            returnsItem: true);
+
+  ListOp.deleteItem(String listId, String itemId, {String? idempotencyKey})
+      : this._('DELETE', '/lists/$listId/items/$itemId', null, idempotencyKey,
+            (s) async {
+          await s.deleteItem(listId, itemId, idempotencyKey: idempotencyKey);
+          return null;
+        });
+
+  ListOp.addItemAmount(String listId, AddListItemAmountRequest req,
+      {String? idempotencyKey})
+      : this._('POST', '/lists/$listId/items/add', req.toJson(), idempotencyKey,
+            (s) => s.addItemAmount(listId, req, idempotencyKey: idempotencyKey),
+            returnsItem: true);
+
+  /// Its value is the server's answer: `deleted_ids` names every item it
+  /// removed (a server before that answers only `deleted`).
+  ListOp.clearItems(String listId,
+      {required bool onlyChecked, String? idempotencyKey})
+      : this._(
+            'POST',
+            '/lists/$listId/items/clear',
+            {'only_checked': onlyChecked},
+            idempotencyKey,
+            (s) => s.clearItems(listId,
+                onlyChecked: onlyChecked, idempotencyKey: idempotencyKey),
+            returnsBody: true);
+
+  ListOp.reorderItems(String listId, ReorderItemsRequest req,
+      {String? idempotencyKey})
+      : this._('POST', '/lists/$listId/reorder', req.toJson(), idempotencyKey,
+            (s) async {
+          await s.reorderItems(listId, req, idempotencyKey: idempotencyKey);
+          return null;
+        });
+
+  final String method;
+  final String path;
+  final Map<String, dynamic>? body;
+  final String? idempotencyKey;
+  final Future<Object?> Function(ListService service) _sendAlone;
+  final bool _returnsItem;
+  final bool _returnsBody;
+
+  /// Sends this op as its own request; resolves to the item it returns, or
+  /// null.
+  Future<Object?> sendAlone(ListService service) => _sendAlone(service);
+
+  Map<String, dynamic> toJson() => {
+        'method': method,
+        'path': path,
+        if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
+        if (body != null) 'body': body,
+      };
+
+  ListOpOutcome _outcome(Map<String, dynamic> result) {
+    final status = result['status'] as int? ?? 0;
+    final body = result['body'];
+    if (status >= 200 && status < 300) {
+      return (
+        value: body is! Map
+            ? null
+            : _returnsItem
+                ? ListItem.fromJson(body.cast<String, dynamic>())
+                : _returnsBody
+                    ? body.cast<String, dynamic>()
+                    : null,
+        error: null,
+      );
+    }
+    final request = RequestOptions(method: method, path: path, data: this.body);
+    final retryAfter = result['retry_after'] as String?;
+    return (
+      value: null,
+      error: apiException(DioException.badResponse(
+        statusCode: status,
+        requestOptions: request,
+        response: Response(
+          requestOptions: request,
+          statusCode: status,
+          data: body,
+          headers: Headers.fromMap({
+            if (retryAfter != null) 'retry-after': [retryAfter],
+          }),
+        ),
+      )),
+    );
+  }
+}
 
 class ListService {
   final Dio _dio;
@@ -15,6 +146,38 @@ class ListService {
   static Future<ListService> create([Ref? ref]) async {
     final dio = resolveDio(ref);
     return ListService._(dio);
+  }
+
+  /// Sends [ops] in one request (`POST /lists/ops`) as this app run
+  /// ([listSyncClientId]). The server runs them in order and answers each as
+  /// its own request would have; it stops after an op to retry later, so the
+  /// outcomes can end before the ops do (the rest did not run). Throws
+  /// [ApiException] when the request itself failed; a server that predates
+  /// the route answers 404 or 405.
+  Future<List<ListOpOutcome>> sendListOps(List<ListOp> ops) async {
+    try {
+      final r = await _dio.post(
+        '/lists/ops',
+        data: {
+          'ops': [for (final op in ops) op.toJson()],
+        },
+        options: Options(headers: {listSyncClientHeader: listSyncClientId}),
+      );
+      final results = r.data is Map ? (r.data as Map)['results'] : null;
+      if (results is! List) {
+        throw DioException.badResponse(
+            statusCode: r.statusCode ?? 0,
+            requestOptions: r.requestOptions,
+            response: r);
+      }
+      return [
+        for (var i = 0; i < results.length && i < ops.length; i++)
+          ops[i]._outcome((results[i] as Map).cast<String, dynamic>()),
+      ];
+    } on DioException catch (e) {
+      _logger.e('Send list ops failed: ${e.response?.data}');
+      throw apiException(e);
+    }
   }
 
   Future<ItemList> createList(CreateListRequest req,
@@ -156,15 +319,6 @@ class ListService {
     }
   }
 
-  Future<void> unarchiveList(String id) async {
-    try {
-      await _dio.post('/lists/$id/unarchive');
-    } on DioException catch (e) {
-      _logger.e('Unarchive list failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<ItemList> updateList(String id, UpdateListRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -257,24 +411,6 @@ class ListService {
     }
   }
 
-  Future<void> claimItem(String listId, String itemId) async {
-    try {
-      await _dio.post('/lists/$listId/items/$itemId/claim');
-    } on DioException catch (e) {
-      _logger.e('Claim item failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> unclaimItem(String listId, String itemId) async {
-    try {
-      await _dio.post('/lists/$listId/items/$itemId/unclaim');
-    } on DioException catch (e) {
-      _logger.e('Unclaim item failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<void> reorderItems(String listId, ReorderItemsRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -329,15 +465,6 @@ class ListService {
     }
   }
 
-  Future<void> completeShoppingItems(List<String> itemIds) async {
-    try {
-      await _dio.post('/shopping/complete', data: {'item_ids': itemIds});
-    } on DioException catch (e) {
-      _logger.e('Complete shopping items failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<Map<String, dynamic>> clearItems(
     String listId, {
     bool onlyChecked = false,
@@ -376,20 +503,6 @@ class ListService {
       return ListItem.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Add item amount failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> removeItemAmount(
-    String listId,
-    RemoveListItemAmountRequest req,
-  ) async {
-    try {
-      final r =
-          await _dio.post('/lists/$listId/items/remove', data: req.toJson());
-      return Map<String, dynamic>.from(r.data as Map);
-    } on DioException catch (e) {
-      _logger.e('Remove item amount failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

@@ -13,6 +13,13 @@ import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
 
+/// What [RecipeRepository.loadSavedDetail] found on the device.
+typedef SavedRecipeDetail = ({
+  api.Recipe? recipe,
+  List<api.RecipeIngredient> ingredients,
+  List<api.RecipeStep> steps,
+});
+
 /// One page of the kitchen as [RecipeRepository.loadRecipesPage] returns it.
 class RecipePage {
   final List<api.Recipe> recipes;
@@ -190,22 +197,34 @@ class RecipeRepository {
       return RecipePage(recipes: merged, hasMore: remote.length == limit);
     } catch (_) {
       if (offset > 0) rethrow;
-      final pending = await _pending();
-      final all = await getRecipesOnce();
       // Never fetched and nothing made here: an error, not an empty kitchen.
-      // (A tag filter matching none of the cache is an ordinary empty page.)
-      if (all.isEmpty) rethrow;
-      final cached = <api.Recipe>[];
-      for (final r in all) {
-        if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
-          continue;
-        }
-        cached.add(pending.creates.containsKey(r.id)
-            ? (await loadRecipeLocal(r.id) ?? r)
-            : r);
-      }
-      return RecipePage(recipes: cached, hasMore: false, fromCache: true);
+      final cached = await cachedRecipesPage(groupId: groupId, tags: tags);
+      if (cached == null) rethrow;
+      return cached;
     }
+  }
+
+  /// Page one from the cache alone, filtered the way the server would, with
+  /// this device's queued changes applied; null when nothing is cached (a
+  /// tag filter matching none of the cache is an ordinary empty page). The
+  /// kitchen paints this at once and replaces it with [loadRecipesPage].
+  Future<RecipePage?> cachedRecipesPage({
+    String? groupId,
+    List<String> tags = const [],
+  }) async {
+    final all = await getRecipesOnce();
+    if (all.isEmpty) return null;
+    final pending = await _pending();
+    final cached = <api.Recipe>[];
+    for (final r in all) {
+      if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
+        continue;
+      }
+      cached.add(pending.creates.containsKey(r.id)
+          ? (await loadRecipeLocal(r.id) ?? r)
+          : r);
+    }
+    return RecipePage(recipes: cached, hasMore: false, fromCache: true);
   }
 
   /// A recipe for the detail and cook screens: the server's copy when it can
@@ -258,6 +277,29 @@ class RecipeRepository {
     }
   }
 
+  /// The saved copies of [recipeIds] in one database read, keyed by the id
+  /// asked for. A recipe made offline comes from its queued create; an id
+  /// with no saved copy is left out.
+  Future<Map<String, api.Recipe>> loadRecipesLocal(
+    Iterable<String> recipeIds,
+  ) async {
+    final resolved = {for (final id in recipeIds) id: resolveRecipeId(id)};
+    if (resolved.isEmpty) return const {};
+    final rows = await (_db.select(_db.recipesTable)
+          ..where((table) => table.id.isIn(resolved.values.toSet())))
+        .get();
+    final byId = {for (final row in rows) row.id: _toRecipe(row)};
+    final pending = await _pending();
+    final out = <String, api.Recipe>{};
+    for (final MapEntry(key: asked, value: id) in resolved.entries) {
+      final recipe = pending.creates.containsKey(id)
+          ? await loadRecipeLocal(id)
+          : byId[id];
+      if (recipe != null) out[asked] = recipe;
+    }
+    return out;
+  }
+
   /// Ingredients for [recipeId]. A recipe created offline answers from its
   /// queued request; anything else goes to the server, whose GET the response
   /// cache answers offline when it was seen before.
@@ -284,6 +326,22 @@ class RecipeRepository {
       return out;
     }
     return _remote.getRecipeIngredients(recipeId);
+  }
+
+  /// What this device kept of [recipeId] for a screen to paint while the
+  /// network answers: the saved recipe and the ingredients and steps the
+  /// response cache holds from the last visit. Never goes to the network;
+  /// anything missing comes back empty.
+  Future<SavedRecipeDetail> loadSavedDetail(String recipeId) async {
+    Future<List<T>> saved<T>(Future<List<T>> Function() load) =>
+        ResponseCacheInterceptor.savedOnly(load)
+            .catchError((Object _) => <T>[]);
+    final (recipe, ingredients, steps) = await (
+      loadRecipeLocal(recipeId),
+      saved(() => loadIngredients(recipeId)),
+      saved(() => loadSteps(recipeId)),
+    ).wait;
+    return (recipe: recipe, ingredients: ingredients, steps: steps);
   }
 
   /// Steps for [recipeId]; same sourcing as [loadIngredients].
@@ -364,69 +422,6 @@ class RecipeRepository {
     return local;
   }
 
-  Future<api.Recipe> updateRecipeOfflineFirst(
-    String recipeId,
-    api.UpdateRecipeRequest req,
-  ) async {
-    recipeId = resolveRecipeId(recipeId);
-    // Optimistic patch
-    final existingRows = await (_db.select(_db.recipesTable)
-          ..where((t) => t.id.equals(recipeId)))
-        .get();
-    if (existingRows.isNotEmpty) {
-      final e = _toRecipe(existingRows.first);
-      final patched = api.Recipe(
-        id: e.id,
-        title: req.title ?? e.title,
-        description: req.description ?? e.description,
-        prepTime: req.prepTime ?? e.prepTime,
-        cookTime: req.cookTime ?? e.cookTime,
-        servings: req.servings ?? e.servings,
-        imageUrl: req.imageUrl ?? e.imageUrl,
-        tags: req.tags ?? e.tags,
-        visibility: req.visibility ?? e.visibility,
-        // A patch that only names a visibility of 'private' clears the group;
-        // otherwise keep whichever household the recipe already had.
-        groupId: req.visibility == api.RecipeVisibility.private
-            ? null
-            : (req.groupId ?? e.groupId),
-        createdAt: e.createdAt,
-        updatedAt: DateTime.now(),
-      );
-      await _db.transaction(() async {
-        await _db.upsertRecipesRows([_toRow(patched)]);
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'updateRecipe',
-          payload: {'recipeId': recipeId, 'patch': req.toJson()},
-          idempotencyKey:
-              'updateRecipe:$recipeId:${DateTime.now().toIso8601String()}',
-          entityType: 'recipe',
-          entityId: recipeId,
-        );
-      });
-    } else {
-      await _db.enqueueOutbox(
-        id: _uuid.v4(),
-        type: 'updateRecipe',
-        payload: {'recipeId': recipeId, 'patch': req.toJson()},
-        idempotencyKey:
-            'updateRecipe:$recipeId:${DateTime.now().toIso8601String()}',
-        entityType: 'recipe',
-        entityId: recipeId,
-      );
-    }
-
-    _afterLocalWrite();
-
-    final row = await (_db.select(_db.recipesTable)
-          ..where((t) => t.id.equals(recipeId)))
-        .getSingleOrNull();
-    return row == null
-        ? throw const NotFoundException('Recipe not found')
-        : _toRecipe(row);
-  }
-
   Future<void> deleteRecipeOfflineFirst(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
     await _db.transaction(() async {
@@ -471,6 +466,34 @@ class RecipeRepository {
       return overlaid;
     }
     return _overlayCollections(base, groupId: groupId);
+  }
+
+  /// The cookbooks as the last visit saw them (the response cache), with this
+  /// device's queued changes on top; null when nothing was saved. Never goes
+  /// to the network: a screen paints this while [loadCollections] answers,
+  /// and again right after a queued change.
+  Future<List<api.RecipeCollection>?> loadSavedCollections({
+    int limit = 100,
+    String? groupId,
+  }) =>
+      ResponseCacheInterceptor.savedOnly(
+              () => loadCollections(limit: limit, groupId: groupId))
+          .then<List<api.RecipeCollection>?>((c) => c)
+          .catchError((Object _) => null);
+
+  /// One cookbook and its recipes as the last visit saw them, with queued
+  /// changes on top; either is null when nothing was saved.
+  Future<({api.RecipeCollection? collection, List<api.Recipe>? recipes})>
+      loadSavedCollection(String collectionId) async {
+    Future<T?> saved<T>(Future<T> Function() load) =>
+        ResponseCacheInterceptor.savedOnly(load)
+            .then<T?>((value) => value)
+            .catchError((Object _) => null);
+    final (collection, recipes) = await (
+      saved(() => loadCollection(collectionId)),
+      saved(() => loadCollectionRecipes(collectionId)),
+    ).wait;
+    return (collection: collection, recipes: recipes);
   }
 
   /// One cookbook's header. A cookbook made offline answers from its op.

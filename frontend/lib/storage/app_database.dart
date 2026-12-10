@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -110,6 +111,10 @@ class ExpensesTable extends Table {
   /// offline edits. Nullable: rows created locally have no server version yet,
   /// and rows cached before this column existed have none either.
   DateTimeColumn get updatedAt => dateTime().named('updated_at').nullable()();
+
+  /// The expense's splits as the list sends them (JSON), so a row can say
+  /// "you owe" offline. Null until a list read has brought them (schema v20).
+  TextColumn get splitsJson => text().named('splits_json').nullable()();
 
   @override
   Set<Column<Object>>? get primaryKey => {id};
@@ -463,7 +468,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 20;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -478,8 +483,6 @@ class AppDatabase extends _$AppDatabase {
   void attachReference(GroceryReferenceDatabase reference) {
     _reference = reference;
   }
-
-  bool get hasReference => _reference != null;
 
   /// Creates all hot-query indexes.  Called from both onCreate and the v4
   /// onUpgrade block so that fresh installs and upgrades both get the indexes.
@@ -523,6 +526,7 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX IF NOT EXISTS idx_purchase_history_table_group_id ON purchase_history_table(group_id);');
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_purchase_history_table_canonical_item_id ON purchase_history_table(canonical_item_id);');
+    await _createPurchaseHistoryListItemIndex();
     // item_cooccurrence_table — PK covers (group_id, item_a_id, item_b_id) but
     // queries also filter on item_b_id alone; add a covering index on group_id.
     await customStatement(
@@ -532,6 +536,12 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_local_item_signals_group_id ON local_item_signals_table(group_id);');
   }
+
+  /// Every check-off asks whether its row already made a purchase since a
+  /// cut-off; without this the question scanned the household's whole
+  /// purchase history.
+  Future<void> _createPurchaseHistoryListItemIndex() => customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_history_list_item ON purchase_history_table(list_item_id, purchased_at);');
 
   /// Creates the FTS5 virtual table that powers word-level prefix search over
   /// alias text (e.g. "pad" matches "Breast Pads", "pringles" matches nothing
@@ -595,20 +605,6 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ai;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ad;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_au;');
-  }
-
-  /// Drops the `item_aliases_table` secondary indexes for the duration of the
-  /// bulk seed insert — incremental index maintenance across ~280k inserts
-  /// costs more than one bulk sort per index afterwards. Callers MUST re-run
-  /// [createAliasIndexes] when the bulk insert is done; like the FTS triggers,
-  /// an interrupted seed leaves them missing only until the version-gated
-  /// re-run repairs them on the next launch.
-  Future<void> dropAliasIndexes() async {
-    await customStatement(
-        'DROP INDEX IF EXISTS idx_item_aliases_table_group_id;');
-    await customStatement(
-        'DROP INDEX IF EXISTS idx_item_aliases_table_alias_text;');
-    await customStatement('DROP INDEX IF EXISTS idx_item_aliases_group_alias;');
   }
 
   /// Recreates the indexes dropped by [dropAliasIndexes] (idempotent,
@@ -846,6 +842,29 @@ FROM recipes_table;
             // Existing rows read '' until the next refresh fills them in.
             await m.addColumn(listItemsTable, listItemsTable.note);
           }
+          if (from < 19) {
+            // Guarded like the recipes step: a partial database (migration
+            // tests build one) may not have the table.
+            final hasHistory = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'purchase_history_table';",
+            ).get();
+            if (hasHistory.isNotEmpty) {
+              await _createPurchaseHistoryListItemIndex();
+            }
+          }
+          if (from < 20) {
+            // Each expense's splits, for "you owe" on the Money rows. Rows
+            // cached before read null until the next list refresh. Guarded
+            // like v19: migration tests build partial databases.
+            final hasExpenses = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'expenses_table';",
+            ).get();
+            if (hasExpenses.isNotEmpty) {
+              await m.addColumn(expensesTable, expensesTable.splitsJson);
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('pragma foreign_keys = ON;');
@@ -992,13 +1011,28 @@ FROM recipes_table;
     Duration minBackoff = const Duration(seconds: 5),
     int maxAttempts = 10,
   }) {
-    final cutoff = DateTime.now().subtract(minBackoff);
+    final cutoff = clock.now().subtract(minBackoff);
+    // An op whose entity has an earlier op still backing off waits for it:
+    // sent ahead, a later change of the same item (an untick after a tick
+    // the server failed on) would land first and then be overwritten by the
+    // retry.
+    final waiting = alias(outboxOps, 'waiting');
     return (select(outboxOps)
           ..where((t) =>
               t.type.isIn(types) &
               t.attemptCount.isSmallerThanValue(maxAttempts) &
               (t.lastAttemptAt.isNull() |
-                  t.lastAttemptAt.isSmallerThanValue(cutoff)))
+                  t.lastAttemptAt.isSmallerThanValue(cutoff)) &
+              notExistsQuery(select(waiting)
+                ..where((w) =>
+                    w.entityId.equalsExp(t.entityId) &
+                    w.entityType.isExp(t.entityType) &
+                    w.type.isIn(types) &
+                    w.attemptCount.isSmallerThanValue(maxAttempts) &
+                    w.lastAttemptAt.isBiggerOrEqualValue(cutoff) &
+                    (w.createdAt.isSmallerThan(t.createdAt) |
+                        (w.createdAt.equalsExp(t.createdAt) &
+                            w.rowId.isSmallerThan(t.rowId))))))
           ..orderBy(_outboxOrder)
           ..limit(limit))
         .get();
@@ -1057,7 +1091,7 @@ FROM recipes_table;
   }) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
-        lastAttemptAt: Value(DateTime.now()),
+        lastAttemptAt: Value(clock.now()),
         attemptCount: const Value.absent(),
         lastError: Value(error),
       ),
@@ -1074,7 +1108,7 @@ FROM recipes_table;
       {String? error, int threshold = 10}) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
-        lastAttemptAt: Value(DateTime.now()),
+        lastAttemptAt: Value(clock.now()),
         attemptCount: Value(threshold),
         lastError: Value(error),
       ),
@@ -1205,6 +1239,35 @@ FROM recipes_table;
       'SELECT COUNT(*) AS c FROM outbox_ops',
     ).getSingle();
     return (result.data['c'] as int?) ?? 0;
+  }
+
+  /// Queued ops, dead-lettered ops and unresolved conflicts, in one reactive
+  /// query: it re-runs only when those tables change, so the sync banner
+  /// follows the outbox without polling it.
+  Stream<({int pending, int failed, int conflicts})> watchOutboxCounts(
+      {int maxAttempts = 10}) {
+    return customSelect(
+      'SELECT '
+      '(SELECT COUNT(*) FROM outbox_ops WHERE attempt_count < ?1) AS p, '
+      '(SELECT COUNT(*) FROM outbox_ops WHERE attempt_count >= ?1) AS f, '
+      '(SELECT COUNT(*) FROM conflicts WHERE resolved_at IS NULL) AS c',
+      variables: [Variable.withInt(maxAttempts)],
+      readsFrom: {outboxOps, conflicts},
+    ).watchSingle().map((row) => (
+          pending: row.read<int>('p'),
+          failed: row.read<int>('f'),
+          conflicts: row.read<int>('c'),
+        ));
+  }
+
+  /// Ids of the still-queued ops (not dead-lettered). Compared before and
+  /// after a drain pass, they tell whether the pass got anything through.
+  Future<Set<String>> outboxPendingIds({int maxAttempts = 10}) async {
+    final rows = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.id])
+          ..where(outboxOps.attemptCount.isSmallerThanValue(maxAttempts)))
+        .get();
+    return {for (final row in rows) row.read(outboxOps.id)!};
   }
 
   Future<int> outboxPendingCount({int maxAttempts = 10}) async {
@@ -1774,8 +1837,6 @@ FROM recipes_table;
         .go();
   }
 
-  Future<void> clearResponseCache() => delete(responseCaches).go();
-
   Future<void> clearAllUserData() {
     return transaction(() async {
       await delete(hubActivityCaches).go();
@@ -2253,18 +2314,6 @@ INSERT INTO item_aliases_table
         .get();
   }
 
-  Future<List<CorrectionsTableData>> getUnappliedCorrections(String groupId) {
-    return (select(correctionsTable)
-          ..where((t) => t.groupId.equals(groupId) & t.appliedAt.isNull()))
-        .get();
-  }
-
-  Future<void> markCorrectionApplied(String id) async {
-    await (update(correctionsTable)..where((t) => t.id.equals(id))).write(
-      CorrectionsTableCompanion(appliedAt: Value(DateTime.now())),
-    );
-  }
-
   Future<void> upsertCorrections(
       Iterable<CorrectionsTableCompanion> rows) async {
     await batch((b) {
@@ -2416,20 +2465,6 @@ INSERT INTO item_aliases_table
               t.groupId.equals(groupId) &
               t.canonicalItemId.isNotNull() &
               t.purchasedAt.isBiggerOrEqualValue(since)))
-        .get();
-  }
-
-  Future<List<PurchaseHistoryTableData>> getRecentPurchases({
-    required String groupId,
-    required String canonicalItemId,
-    int limit = 20,
-  }) {
-    return (select(purchaseHistoryTable)
-          ..where((t) =>
-              t.groupId.equals(groupId) &
-              t.canonicalItemId.equals(canonicalItemId))
-          ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt)])
-          ..limit(limit))
         .get();
   }
 
@@ -2660,16 +2695,6 @@ INSERT INTO item_aliases_table
   // Grocery graph — scan artifacts
   // ---------------------------------------------------------------------------
 
-  Future<void> insertScanArtifact(ScanArtifactsTableCompanion row) async {
-    await into(scanArtifactsTable).insert(row, mode: InsertMode.insertOrIgnore);
-  }
-
-  Future<void> markScanArtifactSynced(String id) async {
-    await (update(scanArtifactsTable)..where((t) => t.id.equals(id))).write(
-      ScanArtifactsTableCompanion(syncedAt: Value(DateTime.now())),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Grocery graph — version tracking
   // ---------------------------------------------------------------------------
@@ -2717,35 +2742,6 @@ INSERT INTO item_aliases_table
                version = version + 1''',
       [groupId, a, b, now.millisecondsSinceEpoch ~/ 1000],
     );
-  }
-
-  /// Increments co-occurrence counts for multiple canonical item pairs in a
-  /// single transaction. Reuses [incrementCooccurrence] per pair.
-  Future<void> incrementCooccurrences({
-    required String groupId,
-    required String canonicalItemId,
-    required List<String> peerCanonicalIds,
-  }) async {
-    if (peerCanonicalIds.isEmpty) return;
-    await transaction(() async {
-      for (final peerId in peerCanonicalIds) {
-        await incrementCooccurrence(
-          groupId: groupId,
-          itemAId: canonicalItemId,
-          itemBId: peerId,
-        );
-      }
-    });
-  }
-
-  /// Returns all checked list items that have a canonicalItemId set.
-  Future<List<ListItemsTableData>> getCheckedItemsWithCanonical(String listId) {
-    return (select(listItemsTable)
-          ..where((t) =>
-              t.listId.equals(listId) &
-              t.checked.equals(true) &
-              t.canonicalItemId.isNotNull()))
-        .get();
   }
 
   /// Live per-list (open, total) item counts for a group — one grouped query

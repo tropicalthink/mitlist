@@ -225,6 +225,9 @@ public struct WidgetChore: Codable, Equatable, Identifiable {
   public var isMine: Bool
   public var assigneeName: String?
   public var nextAssigneeName: String?
+  /// The turn shown: "done" names it, so a tap replayed after the turn moved
+  /// on completes nothing.
+  public var assignmentID: String?
   /// Display only, never read or written as JSON: marked done on this
   /// widget and shown struck through until the next refresh.
   public var done = false
@@ -236,11 +239,12 @@ public struct WidgetChore: Codable, Equatable, Identifiable {
     case isMine = "is_mine"
     case assigneeName = "assignee_name"
     case nextAssigneeName = "next_assignee_name"
+    case assignmentID = "assignment_id"
   }
 
   public init(
     id: String, title: String, dueAt: String? = nil, dueStatus: String? = nil, isMine: Bool = false,
-    assigneeName: String? = nil, nextAssigneeName: String? = nil
+    assigneeName: String? = nil, nextAssigneeName: String? = nil, assignmentID: String? = nil
   ) {
     self.id = id
     self.title = title
@@ -249,6 +253,7 @@ public struct WidgetChore: Codable, Equatable, Identifiable {
     self.isMine = isMine
     self.assigneeName = assigneeName
     self.nextAssigneeName = nextAssigneeName
+    self.assignmentID = assignmentID
   }
 
   public init(from decoder: Decoder) throws {
@@ -260,6 +265,7 @@ public struct WidgetChore: Codable, Equatable, Identifiable {
     isMine = try c.decodeIfPresent(Bool.self, forKey: .isMine) ?? false
     assigneeName = try c.decodeIfPresent(String.self, forKey: .assigneeName)
     nextAssigneeName = try c.decodeIfPresent(String.self, forKey: .nextAssigneeName)
+    assignmentID = try c.decodeIfPresent(String.self, forKey: .assignmentID)
   }
 
   public var dueDate: Date? { dueAt.flatMap(WidgetDate.parse) }

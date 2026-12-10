@@ -32,12 +32,6 @@ func NewIntegrationCredentialRepository(db DBTX) *IntegrationCredentialRepositor
 	return &IntegrationCredentialRepository{db: db}
 }
 
-// NewIntegrationCredentialRepo is retained as a concise constructor alias for
-// callers that use the other repository naming convention.
-func NewIntegrationCredentialRepo(db DBTX) *IntegrationCredentialRepository {
-	return NewIntegrationCredentialRepository(db)
-}
-
 const integrationCredentialColumns = `id, user_id, name, kind, token_prefix, group_ids, scopes, created_at,
        last_used_at, revoked_at, expires_at, COALESCE(device_id, ''),
        COALESCE(last_used_ip, ''), COALESCE(last_user_agent, '')`
@@ -77,10 +71,6 @@ func insertIntegrationCredential(ctx context.Context, db credentialQuerier, cred
 		nullableTime(credential.CreatedAt)).Scan(&credential.CreatedAt)
 }
 
-func (r *IntegrationCredentialRepository) CreateCredential(ctx context.Context, credential *models.IntegrationCredential, tokenHash string) error {
-	return r.Create(ctx, credential, tokenHash)
-}
-
 func nullableTime(t interface{ IsZero() bool }) interface{} { // kept private to avoid pgtype imports
 	if t.IsZero() {
 		return nil
@@ -115,15 +105,11 @@ func (r *IntegrationCredentialRepository) ListByUser(ctx context.Context, userID
 	return credentials, nil
 }
 
-func (r *IntegrationCredentialRepository) ListCredentialsByUser(ctx context.Context, userID uuid.UUID) ([]models.IntegrationCredential, error) {
-	return r.ListByUser(ctx, userID)
-}
-
 // GetActiveByHash returns only live credentials, making revoked tokens
 // indistinguishable from random invalid tokens at the authentication boundary.
-// A widget credential is also dead once it has expired or once the owner's
-// auth cutoff (users.auth_valid_after) has moved past its creation, which
-// every "sign out everywhere" path advances.
+// A credential of any kind is also dead once it has expired or once the
+// owner's auth cutoff (users.auth_valid_after) has moved past its creation,
+// which every "sign out everywhere" path advances.
 func (r *IntegrationCredentialRepository) GetActiveByHash(ctx context.Context, tokenHash string) (*models.IntegrationCredential, error) {
 	var c models.IntegrationCredential
 	err := scanIntegrationCredential(r.db.QueryRow(ctx, `
@@ -131,8 +117,7 @@ func (r *IntegrationCredentialRepository) GetActiveByHash(ctx context.Context, t
 		FROM integration_credentials ic
 		WHERE ic.token_hash = $1 AND ic.revoked_at IS NULL
 		  AND (ic.expires_at IS NULL OR ic.expires_at > NOW())
-		  AND (ic.kind <> 'widget' OR ic.created_at > (
-		        SELECT u.auth_valid_after FROM users u WHERE u.id = ic.user_id))
+		  AND ic.created_at > (SELECT u.auth_valid_after FROM users u WHERE u.id = ic.user_id)
 	`, tokenHash), &c)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrIntegrationCredentialNotFound
@@ -141,10 +126,6 @@ func (r *IntegrationCredentialRepository) GetActiveByHash(ctx context.Context, t
 		return nil, err
 	}
 	return &c, nil
-}
-
-func (r *IntegrationCredentialRepository) GetCredentialByTokenHash(ctx context.Context, tokenHash string) (*models.IntegrationCredential, error) {
-	return r.GetActiveByHash(ctx, tokenHash)
 }
 
 func (r *IntegrationCredentialRepository) TouchLastUsed(ctx context.Context, id uuid.UUID, ip, userAgent string) error {
@@ -162,10 +143,6 @@ func (r *IntegrationCredentialRepository) TouchLastUsed(ctx context.Context, id 
 	return err
 }
 
-func (r *IntegrationCredentialRepository) UpdateLastUsed(ctx context.Context, id uuid.UUID, ip, userAgent string) error {
-	return r.TouchLastUsed(ctx, id, ip, userAgent)
-}
-
 func (r *IntegrationCredentialRepository) Revoke(ctx context.Context, userID, id uuid.UUID) error {
 	result, err := r.db.Exec(ctx, `
 		UPDATE integration_credentials SET revoked_at = COALESCE(revoked_at, NOW())
@@ -178,10 +155,6 @@ func (r *IntegrationCredentialRepository) Revoke(ctx context.Context, userID, id
 		return ErrIntegrationCredentialNotFound
 	}
 	return nil
-}
-
-func (r *IntegrationCredentialRepository) RevokeCredential(ctx context.Context, userID, id uuid.UUID) error {
-	return r.Revoke(ctx, userID, id)
 }
 
 // ReplaceWidgetCredential revokes the device's live widget credential, if

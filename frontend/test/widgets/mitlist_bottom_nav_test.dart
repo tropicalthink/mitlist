@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/theme/colors.dart';
@@ -62,22 +63,6 @@ Rect _slabRect(WidgetTester tester) {
   return tester.getRect(finder);
 }
 
-/// Translation applied to a cell's content — the press-into-shadow move.
-Vector3Like _cellShift(WidgetTester tester, String label) {
-  final container = tester.widget<AnimatedContainer>(
-    find
-        .ancestor(
-          of: find.text(label).first,
-          matching: find.byType(AnimatedContainer),
-        )
-        .first,
-  );
-  final t = container.transform!.getTranslation();
-  return (x: t.x, y: t.y);
-}
-
-typedef Vector3Like = ({double x, double y});
-
 void main() {
   testWidgets('reports the tapped tab', (tester) async {
     final taps = <int>[];
@@ -140,23 +125,6 @@ void main() {
     expect(badges, findsNWidgets(4));
   });
 
-  testWidgets('presses the touched tab into its shadow and releases',
-      (tester) async {
-    await tester.pumpWidget(_harness(index: 0, onTap: (_) {}));
-    await tester.pumpAndSettle();
-
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.text('Money').first));
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 2.0, y: 2.0));
-
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-  });
-
   testWidgets('slides the slab to the selected tab', (tester) async {
     await tester.pumpWidget(_harness(index: 0, onTap: (_) {}));
     await tester.pumpAndSettle();
@@ -188,19 +156,6 @@ void main() {
 
     final width = tester.getSize(find.byType(MitlistBottomNav)).width;
     expect(_slabRect(tester).left, closeTo(width * 4 / 5, 6));
-  });
-
-  testWidgets('with reduced motion a press does not translate the cell',
-      (tester) async {
-    await tester
-        .pumpWidget(_harness(index: 0, onTap: (_) {}, reducedMotion: true));
-    await tester.pumpAndSettle();
-
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.text('Money').first));
-    await tester.pumpAndSettle();
-    expect(_cellShift(tester, 'Money'), (x: 0.0, y: 0.0));
-    await gesture.up();
   });
 
   testWidgets('does not slide while the shell is restoring the last tab',
@@ -270,29 +225,61 @@ void main() {
     await tester.pumpAndSettle();
     final base = tester.getSize(find.byType(MitlistBottomNav)).height;
 
-    await tester.pumpWidget(_harness(index: 0, onTap: (_) {}, textScale: 2.0));
+    await tester.pumpWidget(_harness(index: 0, onTap: (_) {}, textScale: 1.5));
     await tester.pumpAndSettle();
     final scaled = tester.getSize(find.byType(MitlistBottomNav)).height;
 
     expect(scaled, greaterThan(base));
+    expect(find.text('Kitchen'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('keeps the ink offset visible in dark mode', (tester) async {
-    // The offset stands in for a shadow; in dark mode the ink is the light
-    // outline, and a hardcoded black one would vanish against the bar.
-    await tester.pumpWidget(
-        _harness(index: 0, onTap: (_) {}, theme: MitlistTheme.dark));
+  void phoneWidth(WidgetTester tester, double width) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 800);
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('no label is ever cut off with an ellipsis', (tester) async {
+    for (final scale in [1.0, 1.3, 1.6, 2.0]) {
+      phoneWidth(tester, 360);
+      await tester
+          .pumpWidget(_harness(index: 0, onTap: (_) {}, textScale: scale));
+      await tester.pumpAndSettle();
+
+      final labels = find.descendant(
+        of: find.byType(MitlistBottomNav),
+        matching: find.byType(RichText),
+      );
+      for (final element in labels.evaluate()) {
+        final paragraph = element.renderObject! as RenderParagraph;
+        expect(paragraph.didExceedMaxLines, isFalse,
+            reason: 'scale $scale: "${paragraph.text.toPlainText()}"');
+      }
+    }
+  });
+
+  testWidgets(
+      'when the labels no longer fit, the tabs are icons that still say '
+      'their names', (tester) async {
+    phoneWidth(tester, 360);
+    final handle = tester.ensureSemantics();
+    final taps = <int>[];
+    await tester
+        .pumpWidget(_harness(index: 1, onTap: taps.add, textScale: 2.0));
     await tester.pumpAndSettle();
 
-    final slab = tester.widget<DecoratedBox>(
-      find.byWidgetPredicate((w) =>
-          w is DecoratedBox &&
-          w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).color == MitlistColors.primary400),
-    );
-    final decoration = slab.decoration as BoxDecoration;
-    expect(decoration.boxShadow!.single.color, MitlistColors.surfaceSoft);
-    expect(decoration.boxShadow!.single.blurRadius, 0);
+    // Icons only: a label at this size would be cut to "Kitc…".
+    expect(find.text('Kitchen'), findsNothing);
+    // A long press shows the name; a screen reader still reads it.
+    expect(find.byTooltip('Kitchen'), findsOneWidget);
+    expect(find.bySemanticsLabel('Chores, 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Kitchen'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Money'));
+    await tester.pumpAndSettle();
+    expect(taps, [3]);
+    expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 }

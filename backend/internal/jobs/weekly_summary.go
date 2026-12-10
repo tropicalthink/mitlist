@@ -175,7 +175,7 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 			SELECT gm.group_id
 			FROM recipes rcp
 			JOIN group_memberships gm ON gm.user_id = rcp.user_id
-			WHERE rcp.created_at >= $1
+			WHERE rcp.created_at >= $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at)
 		) events
 		GROUP BY group_id
 	`, since)
@@ -200,7 +200,7 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 
 func (r *weeklySummaryRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT user_id FROM group_memberships WHERE group_id = $1
+		SELECT user_id FROM group_memberships WHERE group_id = $1 AND left_at IS NULL
 	`, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("query members: %w", err)

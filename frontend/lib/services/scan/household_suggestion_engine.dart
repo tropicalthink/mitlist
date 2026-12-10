@@ -36,10 +36,6 @@ class HouseholdSuggestion {
 
   /// This name already has a row on the list being composed.
   bool get isOnList => sources.contains(HouseholdSuggestionSource.listItem);
-
-  bool get hasIntelligence => sources.any((source) =>
-      source != HouseholdSuggestionSource.product &&
-      source != HouseholdSuggestionSource.listItem);
 }
 
 /// Owns cross-source identity reconciliation and ranking for the list composer.

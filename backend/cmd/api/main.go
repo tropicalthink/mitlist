@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/server"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
@@ -59,7 +60,7 @@ func main() {
 	flushSentry, sentryOn, sentryErr := observability.Init(cfg, version)
 	defer flushSentry()
 
-	var logOpts []logger.Option
+	logOpts := []logger.Option{logger.WithLevel(cfg.LogLevel)}
 	if sentryOn {
 		logOpts = append(logOpts, logger.WithSentryBridge())
 	}
@@ -86,6 +87,7 @@ func main() {
 
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	runner.EnableSentryMonitoring(sentryOn)
+	runner.SetHub(cnt.SSEHub())
 	runner.RegisterAll()
 	runner.RegisterAttachmentCleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -114,6 +116,27 @@ func main() {
 		log.Info().Bool("enabled", cfg.ReengagementEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("reengagement emails disabled")
 	}
 	runner.RegisterExternalCalendarRefresh(jobs.NewExternalCalendarRefresh(cnt.ExternalCalendarService(), log))
+	if cnt.BillingService().WebBillingEnabled() {
+		runner.RegisterBillingStop(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			if err := cnt.BillingService().StopBillingOfDeletedAccounts(ctx); err != nil {
+				log.Error().Err(err).Msg("stop billing of deleted accounts")
+			}
+		})
+	}
+	runner.RegisterBillingWebhookPrune(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		pruned, err := cnt.BillingService().PruneWebhookEvents(ctx)
+		if err != nil {
+			log.Error().Err(err).Msg("prune billing webhook events")
+			return
+		}
+		if pruned > 0 {
+			log.Info().Int64("pruned", pruned).Msg("billing webhook events pruned")
+		}
+	})
 	runner.Start()
 
 	srv := server.New(cfg, cnt, runner)
@@ -194,6 +217,8 @@ func main() {
 	// testing signups.
 	turnstileVerifier := turnstileservice.New(cfg)
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
+	authHandler.SetSignupPolicy(cnt.SignupPolicy())
+	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
 		authHandler.RegisterRoutes(r)
 		// Unsubscribe from the tips series: the token in the link is the
@@ -225,13 +250,14 @@ func main() {
 
 		// OAuth (public initiation + callback)
 		oauthHandler := handlers.NewOAuthHandler(cfg, cnt.OAuthService())
+		oauthHandler.SetSessionKeeper(cnt.JWT())
 		r.Get("/oauth/providers", oauthHandler.GetProviders)
 		r.Get("/oauth/google", oauthHandler.GetGoogle)
-		r.Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)
-		r.Post("/oauth/google/callback", oauthHandler.PostGoogleCallback)
+		r.With(oauthHandler.WithSignupInvite).Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)
+		r.With(oauthHandler.WithSignupInvite).Post("/oauth/google/callback", oauthHandler.PostGoogleCallback)
 		r.Get("/oauth/apple", oauthHandler.GetApple)
-		r.Get("/oauth/apple/callback", oauthHandler.GetAppleCallback)
-		r.Post("/oauth/apple/callback", oauthHandler.PostAppleCallback)
+		r.With(oauthHandler.WithSignupInvite).Get("/oauth/apple/callback", oauthHandler.GetAppleCallback)
+		r.With(oauthHandler.WithSignupInvite).Post("/oauth/apple/callback", oauthHandler.PostAppleCallback)
 		r.Post("/oauth/handoff/exchange", oauthHandler.ExchangeHandoff)
 
 		// First-party product events (plans/048 stage 8). Public: pre-signup
@@ -296,9 +322,10 @@ func main() {
 			listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
 			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
 			listHandler.RegisterRoutes(r)
+			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)
 
-			// Templates
+			// Chore templates
 			templateHandler := handlers.NewTemplateHandler(cnt.TemplateService())
 			templateHandler.RegisterRoutes(r)
 

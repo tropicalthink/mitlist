@@ -29,7 +29,7 @@ final calendarRepositoryProvider =
   // A housemate's shared calendar changed: cached windows must stop showing
   // what they may no longer share, also while the calendar is not open.
   final sub = ref.read(sseServiceProvider).events.listen((event) {
-    if (event.type != 'calendar:external_changed') return;
+    if (event.type != 'calendar:external_changed' && !event.isResync) return;
     unawaited(repo.forgetExternal(event.groupId).catchError((Object _) {}));
   });
   ref.onDispose(sub.cancel);
@@ -43,9 +43,18 @@ final calendarEventsProvider =
   final expiry = Timer(const Duration(minutes: 5), link.close);
   ref.onDispose(expiry.cancel);
 
-  // Cache-backed: persists each window and falls back to it when the network
-  // fails, so the calendar shows the last known month offline instead of an
-  // error. The in-memory keepAlive above still handles same-session paging.
+  // Cache-backed: every window fetched is persisted, so the first visit after
+  // a cold start paints the last known window at once and the network copy
+  // replaces it when it lands (offline, the cached one simply stays). Only a
+  // window never fetched waits for the network. The in-memory keepAlive above
+  // still handles same-session paging.
   final repo = await ref.read(calendarRepositoryProvider.future);
-  return repo.load(range.groupId, range.from, range.to);
+  final cached = await repo.getCached(range.groupId, range.from, range.to);
+  if (cached == null) return repo.load(range.groupId, range.from, range.to);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  unawaited(repo.load(range.groupId, range.from, range.to).then((fresh) {
+    if (!disposed) ref.state = AsyncData(fresh);
+  }).catchError((Object _) {}));
+  return cached;
 });

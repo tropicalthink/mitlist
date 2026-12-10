@@ -173,36 +173,6 @@ func (r *AuthRepository) UpdatePasswordAndRevokeSessions(ctx context.Context, us
 	return tx.Commit(ctx)
 }
 
-// CreateUnverifiedUser atomically creates an account and its first verification
-// credential, so an account can never be stranded without a verification path.
-func (r *AuthRepository) CreateUnverifiedUser(ctx context.Context, user *models.User, tokenHash string, expiresAt time.Time) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if user.ID == uuid.Nil {
-		user.ID = uuid.New()
-	}
-	now := time.Now().UTC()
-	user.CreatedAt, user.UpdatedAt = now, now
-	if err = tx.QueryRow(ctx, `
-		INSERT INTO users (id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE,$8,$9,$10,$11)
-		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
-	`, user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.AvatarURL,
-		user.IsActive, user.IsGuest, user.TipsEmailsEnabled, user.CreatedAt, user.UpdatedAt).Scan(
-		&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName,
-		&user.AvatarURL, &user.IsActive, &user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt,
-	); err != nil {
-		return err
-	}
-	if _, err = tx.Exec(ctx, `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)`, user.ID, tokenHash, expiresAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
 // CreateUnprovenUser creates an account that can sign in at once although
 // its address was never proven: the path for a server with no email provider,
 // where a verification code could not be delivered. email_unproven keeps the
@@ -232,51 +202,191 @@ func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) 
 	return unproven, err
 }
 
-func (r *AuthRepository) CreateEmailVerification(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error {
+// CreateEmailClaim stores a claim on an address with its one-time code, under
+// claim.ID (a new one when unset). A guest claims one address at a time, so its earlier claims
+// give way to the new one; claims by different people on one address stay
+// apart.
+func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
-		return err
+	if claim.ID == uuid.Nil {
+		claim.ID = uuid.New()
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)`, userID, tokenHash, expiresAt); err != nil {
+	if claim.GuestID != nil {
+		if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, *claim.GuestID); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO email_verification_tokens (id, user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, claim.ID, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
 }
 
-func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {
+// RenewEmailClaim gives one pending claim on an address a new code and
+// reports whether there was one to renew. With a claim id it renews that claim
+// and no other. Without one (apps from before claim references) it renews the
+// address's claim only when it is the only one: with two, it cannot tell whose
+// verify screen asked. An address an account already owns has nothing pending.
+func (r *AuthRepository) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
+	cmd, err := r.db.Exec(ctx, `
+		UPDATE email_verification_tokens t SET token_hash = $3, expires_at = $4
+		WHERE t.email = $2 AND t.used_at IS NULL
+		AND CASE WHEN $1::uuid IS NULL
+			THEN (SELECT count(*) FROM email_verification_tokens p WHERE p.email = $2 AND p.used_at IS NULL) = 1
+			ELSE t.id = $1
+		END
+		AND NOT EXISTS (SELECT 1 FROM users WHERE email = $2 AND is_verified AND deleted_at IS NULL)
+	`, nilIfZero(claimID), email, tokenHash, expiresAt)
+	if err != nil {
+		return false, err
+	}
+	return cmd.RowsAffected() == 1, nil
+}
+
+func nilIfZero(id uuid.UUID) *uuid.UUID {
+	if id == uuid.Nil {
+		return nil
+	}
+	return &id
+}
+
+// PendingClaims returns the newest claims still waiting on an address, each
+// with its ID and chosen password hash, so sign-in can tell someone whose
+// address is not proven yet from a wrong password, and name their claim.
+func (r *AuthRepository) PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT id, password_hash FROM email_verification_tokens
+		WHERE email = $1 AND used_at IS NULL
+		ORDER BY created_at DESC, id DESC
+		LIMIT 3
+	`, email)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.EmailClaim, error) {
+		var c models.EmailClaim
+		err := row.Scan(&c.ID, &c.PasswordHash)
+		return c, err
+	})
+}
+
+// errEmailOwned means a claim's address already belongs to an account.
+var errEmailOwned = errors.New("email address already belongs to an account")
+
+// ConsumeEmailVerification proves the claim a code belongs to and returns the
+// account that now owns its address: a new account for a sign-up, the guest
+// itself for an upgrade. With a claim id the code proves that claim or
+// nothing; without one (a code from an email link) it proves whichever claim
+// it was issued for. The first proof of an address wins. Ownership changes
+// hands here, so an upgraded guest loses every session issued before the
+// proof, and every other claim pending on the address dies with it.
+func (r *AuthRepository) ConsumeEmailVerification(ctx context.Context, tokenHash string, onlyClaim uuid.UUID) (uuid.UUID, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback(ctx)
-	var userID uuid.UUID
+	var claimID uuid.UUID
+	var claim models.EmailClaim
 	if err = tx.QueryRow(ctx, `
-		UPDATE email_verification_tokens SET used_at = NOW()
+		SELECT id, email, password_hash, first_name, last_name, user_id
+		FROM email_verification_tokens
 		WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
-		RETURNING user_id
-	`, tokenHash).Scan(&userID); err != nil {
+		AND ($2::uuid IS NULL OR id = $2)
+		FOR UPDATE
+	`, tokenHash, nilIfZero(onlyClaim)).Scan(&claimID, &claim.Email, &claim.PasswordHash, &claim.FirstName, &claim.LastName, &claim.GuestID); err != nil {
 		return uuid.Nil, err
 	}
-	// Verification is also the point at which a converted guest becomes a
-	// durable account. Ordinary registrations already have is_guest = FALSE.
-	cmd, err := tx.Exec(ctx, `UPDATE users SET is_verified = TRUE, is_guest = FALSE, email_unproven = FALSE, updated_at = NOW() WHERE id = $1 AND is_active AND deleted_at IS NULL`, userID)
-	if err != nil || cmd.RowsAffected() != 1 {
+	if err = releaseUnprovenHolder(ctx, tx, &claim); err != nil {
+		return uuid.Nil, err
+	}
+
+	var userID uuid.UUID
+	if claim.GuestID == nil {
+		userID = uuid.New()
+		if _, err = tx.Exec(ctx, `
+			INSERT INTO users (id, email, password_hash, first_name, last_name, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, TRUE, TRUE, FALSE, TRUE, NOW(), NOW())
+		`, userID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName); err != nil {
+			return uuid.Nil, err
+		}
+	} else {
+		userID = *claim.GuestID
+		cmd, err := tx.Exec(ctx, `
+			UPDATE users
+			SET email = $2, password_hash = $3, first_name = $4, last_name = $5,
+			    is_guest = FALSE, is_verified = TRUE, email_unproven = FALSE,
+			    auth_valid_after = NOW(), updated_at = NOW()
+			WHERE id = $1 AND is_guest AND is_active AND deleted_at IS NULL
+		`, userID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName)
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return uuid.Nil, pgx.ErrNoRows
+		if cmd.RowsAffected() != 1 {
+			return uuid.Nil, pgx.ErrNoRows
+		}
+		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
+			return uuid.Nil, err
+		}
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
+
+	if _, err = tx.Exec(ctx, `UPDATE email_verification_tokens SET used_at = NOW(), user_id = $2, password_hash = NULL WHERE id = $1`, claimID, userID); err != nil {
+		return uuid.Nil, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE used_at IS NULL AND (email = $1 OR user_id = $2)`, claim.Email, userID); err != nil {
 		return uuid.Nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return uuid.Nil, err
 	}
 	return userID, nil
+}
+
+// releaseUnprovenHolder clears the way for a claim's proof. An address
+// belongs to whoever proves it, so a row holding it unproven (a sign-up or a
+// guest conversion from before claims carried their own address) gives it
+// up: a guest goes back to being a plain guest, a pending sign-up, which can
+// never have been signed in to, is retired. An account that proved the
+// address keeps it, and the claim fails.
+func releaseUnprovenHolder(ctx context.Context, tx pgx.Tx, claim *models.EmailClaim) error {
+	var holderID uuid.UUID
+	var verified, guest bool
+	err := tx.QueryRow(ctx, `
+		SELECT id, is_verified, is_guest FROM users WHERE email = $1 AND deleted_at IS NULL FOR UPDATE
+	`, claim.Email).Scan(&holderID, &verified, &guest)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if claim.GuestID != nil && holderID == *claim.GuestID {
+		return nil
+	}
+	if verified {
+		return errEmailOwned
+	}
+	if guest {
+		_, err = tx.Exec(ctx, `
+			UPDATE users SET email = 'guest_' || gen_random_uuid()::text || '@mitlist.local',
+			    password_hash = '', is_verified = TRUE, updated_at = NOW()
+			WHERE id = $1
+		`, holderID)
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE users SET email = 'deleted+' || id::text || '@deleted.invalid', password_hash = '',
+		    is_active = FALSE, auth_valid_after = NOW(), deleted_at = NOW(), updated_at = NOW()
+		WHERE id = $1
+	`, holderID)
+	return err
 }
 
 // ReserveLoginAttempt atomically consumes one attempt from a database-backed
@@ -452,8 +562,9 @@ func (r *AuthRepository) DeletePushSubscription(ctx context.Context, id uuid.UUI
 // Device tokens (FCM — mobile push)
 // ---------------------------------------------------------------------------
 
-// SaveDeviceToken upserts an FCM device token for a user.
-func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
+// SaveDeviceToken upserts an FCM device token for a user. relayKey is the
+// install's push relay key, or nil; registering again without one clears it.
+func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -463,17 +574,18 @@ func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, 
 		return nil, err
 	}
 	query := `
-		INSERT INTO device_tokens (user_id, platform, token)
-		VALUES ($1, $2, $3)
+		INSERT INTO device_tokens (user_id, platform, token, relay_key)
+		VALUES ($1, $2, $3, $4)
 		ON CONFLICT (token) DO UPDATE SET
 			user_id = EXCLUDED.user_id,
 			platform = EXCLUDED.platform,
+			relay_key = EXCLUDED.relay_key,
 			created_at = NOW()
-		RETURNING id, user_id, platform, token, created_at
+		RETURNING id, user_id, platform, token, created_at, relay_key
 	`
 	var dt models.DeviceToken
-	err = tx.QueryRow(ctx, query, userID, platform, token).Scan(
-		&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt,
+	err = tx.QueryRow(ctx, query, userID, platform, token, relayKey).Scan(
+		&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey,
 	)
 	if err != nil {
 		return nil, err
@@ -509,10 +621,11 @@ func lockPushRegistrationOwner(ctx context.Context, tx pgx.Tx, userID uuid.UUID)
 // ListDeviceTokensByUser returns all device tokens for a user.
 func (r *AuthRepository) ListDeviceTokensByUser(ctx context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {
 	query := `
-		SELECT id, user_id, platform, token, created_at
-		FROM device_tokens
-		WHERE user_id = $1
-		ORDER BY created_at DESC
+		SELECT dt.id, dt.user_id, dt.platform, dt.token, dt.created_at, dt.relay_key, COALESCE(u.language, '')
+		FROM device_tokens dt
+		JOIN users u ON u.id = dt.user_id
+		WHERE dt.user_id = $1
+		ORDER BY dt.created_at DESC
 	`
 	rows, err := r.db.Query(ctx, query, userID)
 	if err != nil {
@@ -523,7 +636,7 @@ func (r *AuthRepository) ListDeviceTokensByUser(ctx context.Context, userID uuid
 	var tokens []models.DeviceToken
 	for rows.Next() {
 		var dt models.DeviceToken
-		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt); err != nil {
+		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey, &dt.Language); err != nil {
 			return nil, err
 		}
 		tokens = append(tokens, dt)
@@ -538,10 +651,11 @@ func (r *AuthRepository) ListDeviceTokensByUserIDs(ctx context.Context, userIDs 
 		return out, nil
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, platform, token, created_at
-		FROM device_tokens
-		WHERE user_id = ANY($1)
-		ORDER BY user_id ASC, created_at DESC
+		SELECT dt.id, dt.user_id, dt.platform, dt.token, dt.created_at, dt.relay_key, COALESCE(u.language, '')
+		FROM device_tokens dt
+		JOIN users u ON u.id = dt.user_id
+		WHERE dt.user_id = ANY($1)
+		ORDER BY dt.user_id ASC, dt.created_at DESC
 	`, userIDs)
 	if err != nil {
 		return nil, err
@@ -549,7 +663,7 @@ func (r *AuthRepository) ListDeviceTokensByUserIDs(ctx context.Context, userIDs 
 	defer rows.Close()
 	for rows.Next() {
 		var dt models.DeviceToken
-		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt); err != nil {
+		if err := rows.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey, &dt.Language); err != nil {
 			return nil, err
 		}
 		out[dt.UserID] = append(out[dt.UserID], dt)

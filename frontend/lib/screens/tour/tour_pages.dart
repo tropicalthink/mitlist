@@ -377,7 +377,7 @@ class _ExpenseHeader extends StatelessWidget {
         const SizedBox(width: MitlistSpacing.sm),
         Text(
           amount,
-          style: MitlistTypography.monoBody(color: colorScheme.onSurface)
+          style: MitlistTypography.money(color: colorScheme.onSurface)
               .copyWith(fontSize: 18),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import '../models/group_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
+import 'device_time_zone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Service for managing groups/households.
@@ -19,11 +20,18 @@ class GroupService {
   }
 
   /// Creates a new group.
+  ///
+  /// A household starts in the creator's time zone: the device's, unless the
+  /// request names one.
   Future<Group> createGroup(CreateGroupRequest request) async {
     try {
+      final timeZone = request.timeZone ?? await deviceTimeZone();
       final response = await _dio.post(
         '/groups',
-        data: request.toJson(),
+        data: {
+          ...request.toJson(),
+          if (timeZone != null) 'time_zone': timeZone,
+        },
       );
       return Group.fromJson(response.data);
     } on DioException catch (e) {
@@ -170,50 +178,6 @@ class GroupService {
       await _dio.delete('/groups/$groupId/members/$userId');
     } on DioException catch (e) {
       _logger.e('Remove member failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> updateMemberRole(
-      String groupId, String userId, UpdateMemberRoleRequest request) async {
-    try {
-      await _dio.patch('/groups/$groupId/members/$userId',
-          data: request.toJson());
-    } on DioException catch (e) {
-      _logger.e('Update member role failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<List<PendingClaim>> listPendingClaims(String groupId) async {
-    try {
-      final response = await _dio.get('/groups/$groupId/pending-claims');
-      final data = response.data;
-      if (data is! List) return [];
-      return data
-          .map((json) =>
-              PendingClaim.fromJson((json as Map).cast<String, dynamic>()))
-          .toList();
-    } on DioException catch (e) {
-      _logger.e('List pending claims failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> approveClaim(String groupId, String claimId) async {
-    try {
-      await _dio.post('/groups/$groupId/pending-claims/$claimId/approve');
-    } on DioException catch (e) {
-      _logger.e('Approve claim failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> rejectClaim(String groupId, String claimId) async {
-    try {
-      await _dio.post('/groups/$groupId/pending-claims/$claimId/reject');
-    } on DioException catch (e) {
-      _logger.e('Reject claim failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

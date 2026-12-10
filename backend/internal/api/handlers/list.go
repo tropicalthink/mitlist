@@ -522,7 +522,9 @@ func (h *ListHandler) ClearItems(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, map[string]any{"deleted": deleted})
+	// The ids let the device that cleared drop what it never saw checked:
+	// it skips the event its own write publishes.
+	api.RespondJSON(w, http.StatusOK, map[string]any{"deleted": len(deleted), "deleted_ids": deleted})
 }
 
 // AddItemAmount handles POST /api/v1/lists/{id}/items/add.

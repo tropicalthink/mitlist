@@ -64,6 +64,14 @@ type RecipeFilter struct {
 	Offset int
 }
 
+// recipeSharedWithGroup is the SQL form of models.Recipe.SharedWithHousehold
+// for one household: the recipes every member of that household may open.
+// alias qualifies the recipes table; group is the SQL expression naming the
+// household, a placeholder or a column.
+func recipeSharedWithGroup(alias, group string) string {
+	return fmt.Sprintf("(%[1]s.visibility = '%[3]s' AND %[1]s.group_id = %[2]s)", alias, group, models.RecipeVisibilityHousehold)
+}
+
 // recipeColumns is the SELECT list every recipe query shares. `alias` is the
 // table alias to qualify each column with, or "" for an unaliased query.
 func recipeColumns(alias string) string {
@@ -71,7 +79,8 @@ func recipeColumns(alias string) string {
 		alias += "."
 	}
 	return fmt.Sprintf(`%[1]sid, %[1]suser_id, %[1]sgroup_id, %[1]svisibility, %[1]stitle, %[1]sdescription,
-	       %[1]sdescription_short, %[1]sauthor, %[1]srating_value, %[1]srating_count,
+	       %[1]sdescription_short, %[1]sauthor,
+	       COALESCE(%[1]srating_value, 0), COALESCE(%[1]srating_count, 0),
 	       COALESCE(%[1]snutrition_json, '{}'::jsonb)::text,
 	       %[1]svideo_url,
 	       COALESCE(%[1]sequipment_json, '{}'::jsonb)::text,
@@ -147,6 +156,38 @@ func collectRecipes(rows pgx.Rows) ([]models.Recipe, error) {
 
 // CreateRecipe inserts a new recipe.
 func (r *RecipeRepo) CreateRecipe(ctx context.Context, rec *models.Recipe) error {
+	return insertRecipe(ctx, r.pool, rec)
+}
+
+// CreateRecipeWithContent inserts a recipe with its ingredients and steps, all
+// or nothing: a failure part way leaves no recipe missing its ingredients.
+// Their RecipeID and Position are set here.
+func (r *RecipeRepo) CreateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := insertRecipe(ctx, tx, rec); err != nil {
+		return err
+	}
+	content := RecipeRepo{pool: tx}
+	for i := range ingredients {
+		ingredients[i].RecipeID, ingredients[i].Position = rec.ID, i
+		if err := content.CreateIngredient(ctx, &ingredients[i]); err != nil {
+			return err
+		}
+	}
+	for i := range steps {
+		steps[i].RecipeID, steps[i].Position = rec.ID, i
+		if err := content.CreateStep(ctx, &steps[i]); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	if rec.ID == uuid.Nil {
 		rec.ID = uuid.New()
 	}
@@ -162,7 +203,7 @@ func (r *RecipeRepo) CreateRecipe(ctx context.Context, rec *models.Recipe) error
 	imageOptions := mustJSONArrayText(rec.ImageOptions)
 	tags := mustJSONArrayText(rec.Tags)
 
-	_, err := r.pool.Exec(ctx, `
+	_, err := db.Exec(ctx, `
 		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22)
 	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt)
@@ -209,13 +250,13 @@ func (r *RecipeRepo) GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUI
 		WHERE r.id = ANY($1)
 		  AND (
 			r.user_id = $2
-			OR (r.group_id = $3 AND r.visibility = $4)
+			OR `+recipeSharedWithGroup("r", "$3")+`
 			OR EXISTS (
 				SELECT 1 FROM recipe_shares rs
 				WHERE rs.recipe_id = r.id AND rs.shared_with_user_id = $2
 			)
 		  )
-	`, ids, userID, groupID, models.RecipeVisibilityHousehold)
+	`, ids, userID, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("get readable recipes by ids: %w", err)
 	}
@@ -303,8 +344,7 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 	scope := "user_id = $1"
 	if filter.GroupID != nil {
 		args = append(args, *filter.GroupID)
-		scope = fmt.Sprintf("(user_id = $1 OR (group_id = $%d AND visibility = '%s'))",
-			len(args), models.RecipeVisibilityHousehold)
+		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 
 	where := []string{scope}
@@ -345,8 +385,7 @@ func (r *RecipeRepo) ListDistinctTags(ctx context.Context, userID uuid.UUID, gro
 	scope := "user_id = $1"
 	if groupID != nil {
 		args = append(args, *groupID)
-		scope = fmt.Sprintf("(user_id = $1 OR (group_id = $%d AND visibility = '%s'))",
-			len(args), models.RecipeVisibilityHousehold)
+		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 	args = append(args, clampLimit(limit))
 

@@ -16,7 +16,6 @@ import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -117,7 +116,6 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
         groupId: household?.id,
       );
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.sharedRecipeSaved);
       // Straight into the user's own copy — the shared view is a preview and
       // has nothing more to offer once it has been saved.
@@ -152,7 +150,6 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
         );
       case _Phase.notFound:
         return AppEmptyState(
-          icon: const AppIcon(name: 'link', size: 40),
           title: l10n.sharedRecipeNotFoundTitle,
           description: l10n.sharedRecipeNotFoundBody,
         );
@@ -203,6 +200,10 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
               height: 200,
               width: double.infinity,
               fit: BoxFit.cover,
+              cacheWidth: (MediaQuery.sizeOf(context).width *
+                      MediaQuery.devicePixelRatioOf(context) *
+                      1.5)
+                  .round(),
               errorBuilder: (_, __, ___) => const SizedBox.shrink(),
             ),
           ),

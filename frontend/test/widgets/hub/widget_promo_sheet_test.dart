@@ -103,7 +103,7 @@ void main() {
       final bridge = FakeWidgetBridge()..pinSupported = true;
       await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
       await _open(tester);
-      expect(find.text('ADD TO HOME SCREEN'), findsOneWidget);
+      expect(find.text('Add to home screen'), findsOneWidget);
 
       await tester.tap(find.byKey(_primary));
       await tester.pumpAndSettle();
@@ -131,7 +131,7 @@ void main() {
       final bridge = FakeWidgetBridge()..pinSupported = false;
       await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
       await _open(tester);
-      expect(find.text('SHOW ME HOW'), findsOneWidget);
+      expect(find.text('Show me how'), findsOneWidget);
 
       await tester.tap(find.byKey(_primary));
       await tester.pumpAndSettle();
@@ -143,7 +143,7 @@ void main() {
       final bridge = FakeWidgetBridge()..pinSupported = true;
       await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.iOS);
       await _open(tester);
-      expect(find.text('SHOW ME HOW'), findsOneWidget);
+      expect(find.text('Show me how'), findsOneWidget);
 
       await tester.tap(find.byKey(_primary));
       await tester.pumpAndSettle();

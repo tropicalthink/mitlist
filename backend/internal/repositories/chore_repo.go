@@ -114,42 +114,58 @@ func (r *ChoreRepository) ListChoresByGroup(ctx context.Context, groupID uuid.UU
 	return chores, nil
 }
 
-// ListCurrentChoresByGroup returns chores with their latest pending and last finished assignment.
-func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, error) {
+// ListCurrentChoresByGroup returns chores with their latest pending and last
+// finished assignment, and the household's time zone, which places their due
+// dates (one round trip for both).
+func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error) {
+	// The page is chosen by the pending turn's due date; each chore's latest
+	// finished turn is looked up only for the chores on that page.
 	query := `
 		SELECT
-			c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
-			c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
-			c.assignment_type, c.assignment_config, c.is_active, c.category, c.created_at, c.updated_at,
-			pa.id, pa.chore_id, pa.user_id, pa.status, pa.due_date, pa.assigned_at, pa.completed_at, pa.skip_reason,
-			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason
-		FROM chores c
+			p.id, p.group_id, p.name, p.description, p.rotation_type, p.frequency,
+			p.period_interval, p.period_config, p.start_date, p.track_date_only, p.rollover,
+			p.assignment_type, p.assignment_config, p.is_active, p.category, p.created_at, p.updated_at,
+			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
+			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
+			(SELECT household_time_zone($1))
+		FROM (
+			SELECT
+				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
+				c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
+				c.assignment_type, c.assignment_config, c.is_active, c.category, c.created_at, c.updated_at,
+				pa.id AS pa_id, pa.chore_id AS pa_chore_id, pa.user_id AS pa_user_id, pa.status AS pa_status,
+				pa.due_date AS pa_due_date, pa.assigned_at AS pa_assigned_at, pa.completed_at AS pa_completed_at,
+				pa.skip_reason AS pa_skip_reason
+			FROM chores c
+			LEFT JOIN LATERAL (
+				SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
+				FROM chore_assignments
+				WHERE chore_id = c.id AND status = 'pending'
+				ORDER BY assigned_at DESC, id DESC
+				LIMIT 1
+			) pa ON true
+			WHERE c.group_id = $1
+			ORDER BY pa.due_date ASC NULLS LAST, c.name ASC, c.id ASC
+			LIMIT $2 OFFSET $3
+		) p
 		LEFT JOIN LATERAL (
 			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
 			FROM chore_assignments
-			WHERE chore_id = c.id AND status = 'pending'
-			ORDER BY assigned_at DESC, id DESC
-			LIMIT 1
-		) pa ON true
-		LEFT JOIN LATERAL (
-			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
-			FROM chore_assignments
-			WHERE chore_id = c.id AND status <> 'pending'
+			WHERE chore_id = p.id AND status <> 'pending'
 			ORDER BY completed_at DESC NULLS LAST, assigned_at DESC, id DESC
 			LIMIT 1
 		) la ON true
-		WHERE c.group_id = $1
-		ORDER BY pa.due_date ASC NULLS LAST, c.name ASC, c.id ASC
-		LIMIT $2 OFFSET $3
+		ORDER BY p.pa_due_date ASC NULLS LAST, p.name ASC, p.id ASC
 	`
 	limit = clampLimit(limit)
 	rows, err := r.pool.Query(ctx, query, groupID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list current chores: %w", err)
+		return nil, "", fmt.Errorf("failed to list current chores: %w", err)
 	}
 	defer rows.Close()
 
 	var current []models.CurrentChore
+	var zone string
 	for rows.Next() {
 		var item models.CurrentChore
 		var pending nullableAssignment
@@ -163,17 +179,18 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			&item.Chore.CreatedAt, &item.Chore.UpdatedAt,
 			&pending.ID, &pending.ChoreID, &pending.UserID, &pending.Status, &pending.DueDate, &pending.AssignedAt, &pending.CompletedAt, &pending.SkipReason,
 			&last.ID, &last.ChoreID, &last.UserID, &last.Status, &last.DueDate, &last.AssignedAt, &last.CompletedAt, &last.SkipReason,
+			&zone,
 		); err != nil {
-			return nil, fmt.Errorf("failed to scan current chore: %w", err)
+			return nil, "", fmt.Errorf("failed to scan current chore: %w", err)
 		}
 		item.PendingAssignment = pending.assignment()
 		item.LastAssignment = last.assignment()
 		current = append(current, item)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("current chore rows error: %w", err)
+		return nil, "", fmt.Errorf("current chore rows error: %w", err)
 	}
-	return current, nil
+	return current, zone, nil
 }
 
 // GetChoreLoadByGroup returns the number of chore completions per member for a
@@ -481,37 +498,36 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 	return assignments, nil
 }
 
-// UpdateAssignment updates a chore assignment.
+// UpdateAssignment updates a chore assignment. A completion records that an
+// assignment was done, so an assignment set to any other status (undo puts
+// it back to pending) loses its completion in the same statement, and stops
+// counting in the chore's history, the household's load and the feed.
 func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
 	query := `
-		UPDATE chore_assignments
-		SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5
-		WHERE id = $6
+		WITH updated AS (
+			UPDATE chore_assignments
+			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5
+			WHERE id = $6
+			RETURNING id, status
+		), undone AS (
+			DELETE FROM chore_completions cc
+			USING updated u
+			WHERE cc.assignment_id = u.id AND u.status <> 'completed'
+		)
+		SELECT COUNT(*) FROM updated
 	`
-	tag, err := r.pool.Exec(ctx, query,
+	var updated int
+	err := r.pool.QueryRow(ctx, query,
 		assignment.UserID, assignment.Status, assignment.DueDate,
 		assignment.CompletedAt, assignment.SkipReason, assignment.ID,
-	)
+	).Scan(&updated)
 	if err != nil {
 		return fmt.Errorf("failed to update assignment: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	if updated == 0 {
 		return fmt.Errorf("assignment not found")
 	}
 	return nil
-}
-
-func (r *ChoreRepository) CompleteAssignment(ctx context.Context, id uuid.UUID, status string, completedAt time.Time, skipReason *string) (bool, error) {
-	query := `
-		UPDATE chore_assignments
-		SET status = $1, completed_at = $2, skip_reason = $3
-		WHERE id = $4 AND status = 'pending'
-	`
-	tag, err := r.pool.Exec(ctx, query, status, completedAt, skipReason, id)
-	if err != nil {
-		return false, fmt.Errorf("failed to complete assignment: %w", err)
-	}
-	return tag.RowsAffected() > 0, nil
 }
 
 // CompleteAssignmentAndAdvance atomically (a) CAS-completes/skips the given
@@ -552,10 +568,7 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 		if completion.ID == uuid.Nil {
 			completion.ID = uuid.New()
 		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO chore_completions (id, assignment_id, completed_by, completed_at, notes)
-			VALUES ($1, $2, $3, $4, $5)
-		`, completion.ID, completion.AssignmentID, completion.CompletedBy,
+		if _, err = tx.Exec(ctx, insertChoreCompletion, completion.ID, completion.AssignmentID, completion.CompletedBy,
 			completion.CompletedAt, completion.Notes); err != nil {
 			return false, fmt.Errorf("failed to record completion: %w", err)
 		}
@@ -604,19 +617,29 @@ func (r *ChoreRepository) DeleteAssignment(ctx context.Context, id uuid.UUID) er
 	return nil
 }
 
+// insertChoreCompletion records a completion with its assignment's household
+// ($1 id, $2 assignment, $3 completed by, $4 completed at, $5 notes). It
+// inserts nothing for an assignment that does not exist.
+const insertChoreCompletion = `
+	INSERT INTO chore_completions (id, assignment_id, group_id, completed_by, completed_at, notes)
+	SELECT $1, a.id, ch.group_id, $3, $4, $5
+	FROM chore_assignments a
+	JOIN chores ch ON ch.id = a.chore_id
+	WHERE a.id = $2
+`
+
 // CreateCompletion inserts a new chore completion record.
 func (r *ChoreRepository) CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error {
 	completion.ID = uuid.New()
-	query := `
-		INSERT INTO chore_completions (id, assignment_id, completed_by, completed_at, notes)
-		VALUES ($1, $2, $3, $4, $5)
-	`
-	_, err := r.pool.Exec(ctx, query,
+	tag, err := r.pool.Exec(ctx, insertChoreCompletion,
 		completion.ID, completion.AssignmentID, completion.CompletedBy,
 		completion.CompletedAt, completion.Notes,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create completion: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("failed to create completion: assignment %s not found", completion.AssignmentID)
 	}
 	return nil
 }
@@ -644,44 +667,24 @@ func (r *ChoreRepository) GetPendingAssignmentByChore(ctx context.Context, chore
 	return &a, nil
 }
 
-// ListDueAssignments returns pending assignments due within the given window.
-func (r *ChoreRepository) ListDueAssignments(ctx context.Context, from, to time.Time) ([]models.ChoreAssignment, error) {
-	query := `
-		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
-		FROM chore_assignments
-		WHERE status = 'pending' AND due_date >= $1 AND due_date <= $2
-		ORDER BY due_date ASC
-	`
-	rows, err := r.pool.Query(ctx, query, from, to)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list due assignments: %w", err)
-	}
-	defer rows.Close()
-
-	var assignments []models.ChoreAssignment
-	for rows.Next() {
-		var a models.ChoreAssignment
-		if err := rows.Scan(
-			&a.ID, &a.ChoreID, &a.UserID, &a.Status,
-			&a.DueDate, &a.AssignedAt, &a.CompletedAt, &a.SkipReason,
-		); err != nil {
-			return nil, fmt.Errorf("failed to scan due assignment: %w", err)
-		}
-		assignments = append(assignments, a)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("due assignment rows error: %w", err)
-	}
-	return assignments, nil
-}
-
 // ListDueAssignmentsByGroup returns pending assignments for a group due within the window.
 func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error) {
 	query := `
 		SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason, c.name
-		FROM chore_assignments a
-		JOIN chores c ON c.id = a.chore_id
-		WHERE c.group_id = $1 AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
+		FROM chores c
+		-- One probe per chore of the household (a chore has at most one
+		-- pending assignment, idx_chore_assignments_one_pending_per_chore).
+		-- Starting from the due-date index instead reads every household's
+		-- pending chore that falls in the window, and near-term windows hold
+		-- most of them.
+		-- LIMIT 1 keeps the planner from flattening it back into the join.
+		JOIN LATERAL (
+			SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason
+			FROM chore_assignments a
+			WHERE a.chore_id = c.id AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
+			LIMIT 1
+		) a ON true
+		WHERE c.group_id = $1
 		ORDER BY a.due_date ASC
 	`
 	rows, err := r.pool.Query(ctx, query, groupID, from, to)
@@ -800,15 +803,6 @@ func (r *ChoreRepository) DeleteSubtask(ctx context.Context, id uuid.UUID) error
 	}
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("subtask not found")
-	}
-	return nil
-}
-
-// DeleteSubtasksByChore deletes all subtasks for a chore.
-func (r *ChoreRepository) DeleteSubtasksByChore(ctx context.Context, choreID uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM chore_subtasks WHERE chore_id = $1`, choreID)
-	if err != nil {
-		return fmt.Errorf("failed to delete subtasks by chore: %w", err)
 	}
 	return nil
 }

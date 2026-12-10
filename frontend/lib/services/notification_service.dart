@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
 import '../models/notification_models.dart';
-import '../models/push_subscription_models.dart';
 import 'api_client.dart';
 
 class NotificationService {
@@ -47,17 +46,18 @@ class NotificationService {
     return (r.data as Map<String, dynamic>)['count'] as int? ?? 0;
   }
 
-  Future<NotificationModel> getNotification(String id) async {
-    final r = await _dio.get('/notifications/$id');
-    return NotificationModel.fromJson((r.data as Map).cast<String, dynamic>());
-  }
-
   Future<void> markAsRead(String id) async {
     await _dio.patch('/notifications/$id/read');
   }
 
-  Future<void> markAllAsRead() async {
-    await _dio.patch('/notifications/read-all');
+  /// Marks the inbox read. [before] is when the person asked: the request
+  /// may be sent much later, and what arrived since stays unread.
+  Future<void> markAllAsRead({DateTime? before}) async {
+    await _dio.patch(
+      '/notifications/read-all',
+      data:
+          before == null ? null : {'before': before.toUtc().toIso8601String()},
+    );
   }
 
   Future<void> deleteNotification(String id) async {
@@ -71,13 +71,6 @@ class NotificationService {
         .map((e) => NotificationPreferenceModel.fromJson(
             (e as Map).cast<String, dynamic>()))
         .toList();
-  }
-
-  Future<NotificationPreferenceModel> getGroupPreference(String groupId) async {
-    final r = await _dio.get('/notifications/preferences',
-        queryParameters: {'group_id': groupId});
-    return NotificationPreferenceModel.fromJson(
-        (r.data as Map).cast<String, dynamic>());
   }
 
   Future<void> updatePreference(NotificationPreferenceModel pref) async {
@@ -100,30 +93,4 @@ class NotificationService {
   // ---------------------------------------------------------------------------
   // Push subscriptions (web push)
   // ---------------------------------------------------------------------------
-
-  Future<PushSubscriptionModel> createPushSubscription({
-    required String endpoint,
-    required String p256dh,
-    required String auth,
-  }) async {
-    final r = await _dio.post(
-      '/auth/push-subscriptions',
-      data: {'endpoint': endpoint, 'p256dh': p256dh, 'auth': auth},
-    );
-    return PushSubscriptionModel.fromJson(
-        (r.data as Map).cast<String, dynamic>());
-  }
-
-  Future<List<PushSubscriptionModel>> listPushSubscriptions() async {
-    final r = await _dio.get('/auth/push-subscriptions');
-    final data = (r.data as List).cast<dynamic>();
-    return data
-        .map((e) =>
-            PushSubscriptionModel.fromJson((e as Map).cast<String, dynamic>()))
-        .toList();
-  }
-
-  Future<void> deletePushSubscription(String id) async {
-    await _dio.delete('/auth/push-subscriptions/$id');
-  }
 }

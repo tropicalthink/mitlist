@@ -31,12 +31,58 @@ class ApiException implements Exception {
   /// Callers open the verification step instead of showing an error.
   bool get isEmailUnverified => code == 'email_unverified';
 
+  /// With [isEmailUnverified]: the reference to the pending sign-up the
+  /// credentials matched, for the verify step's resend and code.
+  String? get claim {
+    final data = cause?.response?.data;
+    return data is Map<String, dynamic> ? data['claim'] as String? : null;
+  }
+
   /// True when the server has no email provider, so it cannot send the code
   /// the action depends on (a password reset). Callers say so plainly.
   bool get isEmailUnavailable => code == 'email_unavailable';
 
   @override
   String toString() => message;
+}
+
+/// Who answered in our server's place; see [NotOurServer].
+enum ForeignAnswerKind {
+  /// A page or redirect instead of our answer: a hotel, train or shop wifi
+  /// sending its sign-in page, a network blocking the server. Signing in to
+  /// the wifi often fixes it.
+  intercepted,
+
+  /// A proxy or CDN in front of our server says it cannot reach it (502, 503,
+  /// 504 without our error body, or an HTML error page).
+  gateway,
+}
+
+/// The error a [DioException] of type [DioExceptionType.connectionError]
+/// carries when the API client got an answer that did not come from our
+/// server. Such an answer says nothing about the request, so everything
+/// downstream treats it like a failed connection: the saved copy is served,
+/// the server counts as unreachable and a queued write keeps its attempts.
+class NotOurServer implements Exception {
+  const NotOurServer(this.kind, this.statusCode);
+
+  final ForeignAnswerKind kind;
+
+  /// The status the foreign answer came with, for logs.
+  final int? statusCode;
+
+  @override
+  String toString() => 'NotOurServer(${kind.name}, $statusCode)';
+}
+
+/// The wait our server asked for with `Retry-After` (whole seconds; the
+/// HTTP-date form is not sent by our server and is ignored), at most ten
+/// minutes so a bad header cannot stop sync for long. Null without one.
+Duration? retryAfterOf(Response<dynamic>? response) {
+  final value = response?.headers.value('retry-after');
+  final seconds = value == null ? null : int.tryParse(value.trim());
+  if (seconds == null || seconds < 0) return null;
+  return Duration(seconds: seconds.clamp(0, 600));
 }
 
 Exception apiException(DioException e) => ApiException(
@@ -90,6 +136,13 @@ class ApiErrorMapper {
         final mapped = _codeMessages[code];
         if (mapped != null) return mapped;
       }
+    }
+
+    final foreign = e.error;
+    if (foreign is NotOurServer) {
+      return foreign.kind == ForeignAnswerKind.gateway
+          ? 'Something went wrong on our end. Please try again.'
+          : 'This network wants you to sign in first.';
     }
 
     // 2. Fall back to HTTP status.

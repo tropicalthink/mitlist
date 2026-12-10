@@ -14,12 +14,12 @@ import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
 import '../../theme/list_tile_accent.dart';
-import '../../theme/shadows.dart';
 import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -83,7 +83,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   String _searchQuery = '';
   bool _showSearch = false;
   _SortOption _sort = _SortOption.newest;
-  Timer? _searchTimer;
   bool _hasHousehold = false;
   final TextEditingController _searchController = TextEditingController();
 
@@ -130,7 +129,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _listsSub?.cancel();
-    _searchTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -291,15 +289,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     }
   }
 
+  // The lists are in memory: filter on the keystroke's frame.
   void _onSearchChanged(String value) {
-    _searchTimer?.cancel();
-    _searchTimer = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        setState(() {
-          _searchQuery = value;
-        });
-      }
-    });
+    setState(() => _searchQuery = value);
   }
 
   void _clearSearch() {
@@ -616,17 +608,19 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(MitlistSpacing.md),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppAlert(type: AppAlertType.error, message: _error!),
-                        const SizedBox(height: MitlistSpacing.md),
-                        AppButton(
-                          text: l10n.commonRetry,
-                          icon: const AppIcon(name: 'arrowPath'),
-                          onPressed: _loadLists,
-                        ),
-                      ],
+                    child: ScreenErrorShown(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppAlert(type: AppAlertType.error, message: _error!),
+                          const SizedBox(height: MitlistSpacing.md),
+                          AppButton(
+                            text: l10n.commonRetry,
+                            icon: const AppIcon(name: 'arrowPath'),
+                            onPressed: _loadLists,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -697,6 +691,27 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       _FilterOption.custom: l10n.listFilterCustom,
     };
 
+    // Offer only the kinds the household has: "Custom" with no custom lists
+    // could only ever show nothing. When every list is one kind the bar has
+    // nothing to choose between and goes. A filter already chosen stays, so
+    // the person can always get back to All.
+    if (!_isLoading) {
+      final active = _lists.where((l) => !l.isArchived);
+      final kinds = active.map((l) => l.type.toLowerCase()).toSet();
+      bool offered(_FilterOption option) =>
+          option == _filter ||
+          switch (option) {
+            _FilterOption.all => true,
+            _FilterOption.shopping => kinds.contains('shopping'),
+            _FilterOption.todo => kinds.contains('todo'),
+            _FilterOption.custom => kinds.contains('custom'),
+          };
+      labelMap.removeWhere((option, _) => !offered(option));
+      if (labelMap.length <= 2 && _filter == _FilterOption.all) {
+        return const SizedBox.shrink();
+      }
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(
@@ -729,15 +744,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   // loading state.
   static const double _minTileWidth = 190.0;
 
-  /// Extra bottom inset so the floating "New list" button never covers the
-  /// last row's actions.
-  static const double _fabClearance = 72.0;
-
+  /// The bottom inset keeps the floating "New list" button off the last row.
   static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(
     MitlistSpacing.md,
     MitlistSpacing.md,
     MitlistSpacing.md,
-    MitlistSpacing.md + _fabClearance,
+    MitlistSpacing.fabClearance,
   );
 
   static int _gridColumns(double maxWidth) =>
@@ -889,43 +901,39 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 child: _searchQuery.isNotEmpty
                     ? _buildSearchEmptyState()
                     : AppEmptyState(
-                        lottieAsset:
-                            'assets/animations/lottie/checklist.lottie',
-                        icon: const AppIcon(name: 'queueList'),
                         title: emptyTitle,
                         description: emptyDesc,
-                        actions: [
-                          AppButton(
-                            text: actionLabel,
-                            icon: const AppIcon(name: 'plus'),
-                            onPressed: _showCreateSheet,
-                          ),
-                          if (_lists.isEmpty)
-                            SizedBox(
-                              width: double.infinity,
-                              child: EmptyStateSuggestions(
-                                suggestions: [
-                                  (
-                                    label: l10n.listSuggestionGroceries,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionGroceries,
-                                        'shopping'),
-                                  ),
-                                  (
-                                    label: l10n.listSuggestionSupplies,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionSupplies,
-                                        'shopping'),
-                                  ),
-                                  (
-                                    label: l10n.listSuggestionTodo,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionTodo, 'todo'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
+                        action: AppButton(
+                          text: actionLabel,
+                          icon: const AppIcon(name: 'plus'),
+                          onPressed: _showCreateSheet,
+                        ),
+                        footer: _lists.isEmpty
+                            ? SizedBox(
+                                width: double.infinity,
+                                child: EmptyStateSuggestions(
+                                  suggestions: [
+                                    (
+                                      label: l10n.listSuggestionGroceries,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionGroceries,
+                                          'shopping'),
+                                    ),
+                                    (
+                                      label: l10n.listSuggestionSupplies,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionSupplies,
+                                          'shopping'),
+                                    ),
+                                    (
+                                      label: l10n.listSuggestionTodo,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionTodo, 'todo'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
                       ),
               ),
             ),
@@ -937,41 +945,15 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   Widget _buildSearchEmptyState() {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIcon(
-          name: 'magnifyingGlass',
-          size: 40,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
-        Text(
-          l10n.listNoMatch(_searchQuery),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          l10n.listSearchDesc,
-          textAlign: TextAlign.center,
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppButton(
-          text: l10n.commonClearSearch,
-          variant: AppButtonVariant.outline,
-          onPressed: _clearSearch,
-        ),
-      ],
+    return AppEmptyState(
+      paddingPreset: AppEmptyStatePadding.sm,
+      title: l10n.listNoMatch(_searchQuery),
+      description: l10n.listSearchDesc,
+      action: AppButton(
+        text: l10n.commonClearSearch,
+        variant: AppButtonVariant.outline,
+        onPressed: _clearSearch,
+      ),
     );
   }
 
@@ -981,16 +963,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/House.lottie',
-          icon: const AppIcon(name: 'userGroup'),
           title: l10n.commonNoHousehold,
           description: l10n.commonCreateJoinHousehold,
-          actions: [
-            AppButton(
-              text: l10n.commonGoToHouseholds,
-              onPressed: () => context.goNamed('groupsList'),
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonGoToHouseholds,
+            onPressed: () => context.goNamed('groupsList'),
+          ),
         ),
       ),
     );
@@ -1085,9 +1063,7 @@ class _ListCard extends ConsumerWidget {
     return parts.join('. ');
   }
 
-  /// Card actions in a bottom sheet — the same grammar as item long-press on
-  /// the detail screen, and reachable from both the visible menu button and
-  /// long-pressing the card.
+  /// Card actions in a bottom sheet, on a long press of the card.
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     unawaited(Haptics.medium());
     final l10n = AppLocalizations.of(context)!;
@@ -1159,7 +1135,6 @@ class _ListCard extends ConsumerWidget {
       );
     } catch (_) {
       if (context.mounted) {
-        unawaited(Haptics.failure());
         AppToast.error(context, l10n.listCouldNotRename);
       }
     }
@@ -1191,7 +1166,6 @@ class _ListCard extends ConsumerWidget {
       await repo.deleteListOfflineFirst(list.id);
     } catch (_) {
       if (context.mounted) {
-        unawaited(Haptics.failure());
         AppToast.error(context, l10n.listCouldNotDelete);
       }
     }
@@ -1240,8 +1214,10 @@ class _ListCard extends ConsumerWidget {
 
     // "N left" from live local counts; lists never opened on this device have
     // no local items yet, so fall back to the server's total item count.
-    final counts =
-        ref.watch(listItemCountsProvider(list.groupId)).valueOrNull?[list.id];
+    // Selects this card's counts: a write to one list re-emits the whole
+    // household's map, and only that list's card should redraw.
+    final counts = ref.watch(listItemCountsProvider(list.groupId)
+        .select((counts) => counts.valueOrNull?[list.id]));
     final String? countLabel;
     if (counts != null && counts.total > 0) {
       countLabel = l10n.listOpenCount(counts.open);
@@ -1344,19 +1320,14 @@ class _ListCard extends ConsumerWidget {
                 ),
               ] else
                 const Spacer(),
+              // Rename and delete are a long press away: the footer keeps
+              // its room for the count.
               _CardActionButton(
                 iconName: 'addCircleOutline',
                 color: accent.iconColor,
                 tooltip: l10n.listQuickAddItemTooltip,
                 semanticLabel: l10n.listQuickAddItemSemantics(list.name),
                 onTap: () => _openList(context, composer: true),
-              ),
-              _CardActionButton(
-                iconName: 'ellipsisVertical',
-                color: snippetColor,
-                tooltip: l10n.listOptionsTooltip,
-                semanticLabel: l10n.listOptionsTooltip,
-                onTap: () => _showActions(context, ref),
               ),
             ],
           ),
@@ -1444,13 +1415,9 @@ class _SkeletonCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 2,
-        ),
-        // Matches AppCard's resting shadow so loaded cards don't pop in with
+        // Matches AppCard's resting border so loaded cards don't pop in with
         // a different silhouette.
-        boxShadow: MitlistShadows.shadowSoft,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       padding: const EdgeInsets.all(MitlistSpacing.md),
       child: Column(

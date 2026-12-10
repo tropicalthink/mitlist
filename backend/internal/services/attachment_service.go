@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -245,6 +246,10 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 	if a.GroupID != groupID {
 		return nil, &api.PermissionDeniedError{Message: "attachment does not belong to this group"}
 	}
+	if a.Status == models.AttachmentStatusReady {
+		// A retry after the answer to a finalize was lost: it is done.
+		return a, nil
+	}
 	if a.Status != models.AttachmentStatusPending {
 		return nil, &api.ValidationError{Message: "upload is no longer pending"}
 	}
@@ -280,6 +285,10 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 			return nil, &api.ValidationError{Message: "household storage limit exceeded"}
 		}
 		if errors.Is(err, repositories.ErrAttachmentNotPending) {
+			// A concurrent finalize of the same upload may have won.
+			if current, getErr := s.repo.GetByID(ctx, attachmentID); getErr == nil && current.Status == models.AttachmentStatusReady {
+				return current, nil
+			}
 			return nil, &api.ValidationError{Message: "upload is no longer pending"}
 		}
 		return nil, err
@@ -361,15 +370,25 @@ func (s *AttachmentService) failPendingUpload(ctx context.Context, a *models.Att
 	return s.repo.Delete(ctx, a.ID)
 }
 
-// CleanupExpiredUploads releases abandoned reservations and deletes failed
-// objects. Failed rows are retained when object deletion fails so a later run
-// can retry safely.
+// unattachedGrace is how long a finished upload may stay unattached before
+// it is deleted. An attach can wait in the app's outbox while it is offline,
+// so this is generous.
+const unattachedGrace = 7 * 24 * time.Hour
+
+// CleanupExpiredUploads releases abandoned reservations, deletes failed
+// objects and uploads never attached to anything, and deletes the files
+// queued for a later delete. Failed rows are retained when object deletion
+// fails so a later run can retry safely.
 func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, error) {
-	candidates, err := s.repo.ListCleanupCandidates(ctx, time.Now(), 200)
+	now := time.Now()
+	candidates, err := s.repo.ListCleanupCandidates(ctx, now, now.Add(-unattachedGrace), 200)
 	if err != nil {
 		return 0, err
 	}
-	cleaned := 0
+	cleaned, err := s.deleteDueFiles(ctx, now)
+	if err != nil {
+		return cleaned, err
+	}
 	for i := range candidates {
 		a := &candidates[i]
 		if a.Status == models.AttachmentStatusPending {
@@ -394,6 +413,26 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 		cleaned++
 	}
 	return cleaned, nil
+}
+
+// deleteDueFiles deletes the files queued for a later delete (those of
+// uploads in flight when their household was deleted).
+func (s *AttachmentService) deleteDueFiles(ctx context.Context, now time.Time) (int, error) {
+	keys, err := s.repo.DueFileDeletions(ctx, now, 200)
+	if err != nil {
+		return 0, err
+	}
+	deleted := 0
+	for _, key := range keys {
+		if err := s.storage.Delete(key); err != nil {
+			continue
+		}
+		if err := s.repo.ForgetFileDeletion(ctx, key); err != nil {
+			return deleted, err
+		}
+		deleted++
+	}
+	return deleted, nil
 }
 
 func (s *AttachmentService) GetDownloadURL(ctx context.Context, user *models.User, groupID, attachmentID uuid.UUID) (string, error) {
@@ -456,20 +495,63 @@ func (s *AttachmentService) DeleteAttachment(ctx context.Context, user *models.U
 		return &api.PermissionDeniedError{Message: "attachment does not belong to this group"}
 	}
 
-	// Best-effort delete of backing object.
-	if a.ObjectKey != "" && a.ObjectKey != "pending" {
-		if err := s.storage.Delete(a.ObjectKey); err != nil {
-			return err
-		}
-	}
-
-	if err := s.repo.Delete(ctx, attachmentID); err != nil {
+	if err := s.deleteStored(ctx, a); err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "attachment", ID: attachmentID.String()}
 		}
 		return err
 	}
-	publishDomainEvent(s.hub, "attachment:deleted", groupID, map[string]string{"attachment_id": attachmentID.String()})
+	return nil
+}
+
+// DeleteOrphaned deletes attachments of groupID that nothing links to any
+// more, such as the receipts of a deleted expense. Ones already gone are
+// skipped.
+func (s *AttachmentService) DeleteOrphaned(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) error {
+	for _, id := range ids {
+		a, err := s.repo.GetByID(ctx, id)
+		if err == pgx.ErrNoRows {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if a.GroupID != groupID {
+			continue
+		}
+		if err := s.deleteStored(ctx, a); err != nil && err != pgx.ErrNoRows {
+			return err
+		}
+	}
+	return nil
+}
+
+// DeleteFiles deletes stored files whose attachment rows are already gone,
+// such as those of a deleted household. A file that cannot be deleted is
+// logged and left behind.
+func (s *AttachmentService) DeleteFiles(keys []string) {
+	for _, key := range keys {
+		if key == "" || key == "pending" {
+			continue
+		}
+		if err := s.storage.Delete(key); err != nil {
+			log.Warn().Err(err).Str("key", key).Msg("delete a stored file of a deleted attachment")
+		}
+	}
+}
+
+// deleteStored deletes an attachment's file, then its row, which gives its
+// bytes back to the household's storage quota.
+func (s *AttachmentService) deleteStored(ctx context.Context, a *models.Attachment) error {
+	if a.ObjectKey != "" && a.ObjectKey != "pending" {
+		if err := s.storage.Delete(a.ObjectKey); err != nil {
+			return err
+		}
+	}
+	if err := s.repo.Delete(ctx, a.ID); err != nil {
+		return err
+	}
+	publishDomainEvent(s.hub, "attachment:deleted", a.GroupID, map[string]string{"attachment_id": a.ID.String()})
 	return nil
 }
 
@@ -482,8 +564,15 @@ func sanitizeFilename(name string) string {
 	name = strings.ReplaceAll(name, "..", ".")
 	name = strings.ReplaceAll(name, "/", "_")
 	name = strings.ReplaceAll(name, "\x00", "")
+	// Object keys are stored as text, which must be valid UTF-8: drop bad
+	// bytes and cut a long name between letters, not inside one.
+	name = strings.ToValidUTF8(name, "")
 	if len(name) > 120 {
-		name = name[:120]
+		cut := 120
+		for !utf8.RuneStart(name[cut]) {
+			cut--
+		}
+		name = name[:cut]
 	}
 	return name
 }

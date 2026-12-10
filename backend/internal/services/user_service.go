@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,9 +16,11 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -29,10 +32,29 @@ type UserService struct {
 	password    PasswordService
 	mail        MailService
 	frontendURL string
+	// background tracks work started after a response (afterResponse).
+	background sync.WaitGroup
 	// emailDisabled is set on a server with no email provider: sign-up then
 	// cannot deliver a verification code, so it skips verification, and
 	// password reset is refused instead of pretending a code was sent.
 	emailDisabled bool
+	// signup decides whether a new account may be made (SIGNUP_MODE); nil
+	// is open.
+	signup *SignupPolicy
+	// billing stops a deleted account's web subscription; nil on a server
+	// without billing.
+	billing billingStopper
+	// hub tells households an account left them.
+	hub *sse.Hub
+}
+
+type billingStopper interface {
+	StopBillingOfDeletedAccounts(ctx context.Context) error
+}
+
+// SetBillingStopper lets DeleteMe stop the deleted account's subscription.
+func (s *UserService) SetBillingStopper(b billingStopper) {
+	s.billing = b
 }
 
 // SetEmailConfigured tells the service whether an email provider exists
@@ -51,6 +73,12 @@ func (s *UserService) EmailConfigured() bool {
 var errPasswordResetUnavailable = &api.EmailUnavailableError{
 	Message: "password reset is unavailable because this server has no email provider configured",
 }
+
+// SetHub lets account deletion tell the households the account leaves.
+func (s *UserService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetSignupPolicy sets who may register a new account.
+func (s *UserService) SetSignupPolicy(p *SignupPolicy) { s.signup = p }
 
 // SetFrontendURL adds a clickable signup/recovery link to email messages while
 // retaining the short code for clients that cannot open app links.
@@ -89,87 +117,149 @@ type RegisterInput struct {
 	Password  string
 	FirstName string
 	LastName  string
+	// ClientIP is the caller's address, which scopes the code-send budget
+	// the sign-up spends.
+	ClientIP string
+	// InviteCode is the household invite the person came with, if any; an
+	// invite-only server (SIGNUP_MODE=invite) needs one that still works.
+	InviteCode string
 }
 
-// Register creates an inactive-login account and sends a one-time email
-// verification credential. Sessions are issued only after verification.
+// Register mails a one-time code to the address and returns no account: the
+// account exists only once the code comes back (VerifyEmail), so an address
+// belongs to whoever proves it. Until then the claim holds the password this
+// person chose; another sign-up on the same address is a separate claim with
+// its own code and cannot change this one. Register returns the claim's
+// reference, which the app sends back with a resend or the code so neither
+// reaches another person's claim on the address. An address an account
+// already owns gets no code and a reference to no claim, and the caller
+// answers exactly as it does for a fresh address, so sign-up never says
+// whether an address is registered.
 //
 // On a server with no email provider the code could never arrive, so the
-// account is created verified instead and the caller signs it in at once.
-// Such an account is marked email_unproven: the address was claimed, not
-// shown to belong to the person, and OAuth sign-in will not link to it by
-// matching email (see OAuthService.processOAuthUser).
-func (s *UserService) Register(ctx context.Context, input RegisterInput) (*models.User, error) {
+// account is created verified instead and returned for the caller to sign in
+// at once; a taken address is a conflict. Such an account is marked
+// email_unproven: the address was claimed, not shown to belong to the
+// person, and OAuth sign-in will not link to it by matching email (see
+// OAuthService.processOAuthUser).
+func (s *UserService) Register(ctx context.Context, input RegisterInput) (*models.User, uuid.UUID, error) {
 	input.Email = validation.NormalizeEmail(input.Email)
 	if err := validation.Email(input.Email); err != nil {
-		return nil, &api.ValidationError{Field: "email", Message: err.Error()}
+		return nil, uuid.Nil, &api.ValidationError{Field: "email", Message: err.Error()}
 	}
 	if err := validation.Password(input.Password); err != nil {
-		return nil, &api.ValidationError{Field: "password", Message: err.Error()}
+		return nil, uuid.Nil, &api.ValidationError{Field: "password", Message: err.Error()}
 	}
 	if input.FirstName != "" {
 		if err := validation.Name(input.FirstName, "first_name"); err != nil {
-			return nil, &api.ValidationError{Field: "first_name", Message: err.Error()}
+			return nil, uuid.Nil, &api.ValidationError{Field: "first_name", Message: err.Error()}
 		}
 	}
 	if input.LastName != "" {
 		if err := validation.Name(input.LastName, "last_name"); err != nil {
-			return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
+			return nil, uuid.Nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
 		}
+	}
+	if err := s.signup.Allow(ctx, input.InviteCode); err != nil {
+		return nil, uuid.Nil, err
 	}
 
 	existing, err := s.userRepo.GetByEmail(ctx, input.Email)
-	if err != nil {
-		if !isNotFound(err) {
-			return nil, err
-		}
-	} else if existing != nil {
-		return nil, &api.ConflictError{Message: "email already registered"}
+	if err != nil && !isNotFound(err) {
+		return nil, uuid.Nil, err
 	}
-
-	hash, err := s.password.Hash(input.Password)
-	if err != nil {
-		return nil, err
-	}
-
-	user := &models.User{
-		Email:        input.Email,
-		PasswordHash: hash,
-		FirstName:    input.FirstName,
-		LastName:     input.LastName,
-		IsActive:     true,
-		IsVerified:   false,
-		IsGuest:      false,
-		// The tips series is opt-out; every email carries the way out.
-		TipsEmailsEnabled: true,
-	}
+	taken := err == nil
 
 	if s.emailDisabled {
-		user.IsVerified = true
-		if err := s.authRepo.CreateUnprovenUser(ctx, user); err != nil {
-			return nil, err
+		if taken {
+			return nil, uuid.Nil, &api.ConflictError{Message: "email already registered"}
 		}
-		return user, nil
+		hash, err := s.password.Hash(input.Password)
+		if err != nil {
+			return nil, uuid.Nil, err
+		}
+		user := &models.User{
+			Email:        input.Email,
+			PasswordHash: hash,
+			FirstName:    input.FirstName,
+			LastName:     input.LastName,
+			IsActive:     true,
+			IsVerified:   true,
+			// The tips series is opt-out; every email carries the way out.
+			TipsEmailsEnabled: true,
+		}
+		if err := s.authRepo.CreateUnprovenUser(ctx, user); err != nil {
+			return nil, uuid.Nil, err
+		}
+		return user, uuid.Nil, nil
 	}
 
-	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
+	// Up to the answer every address costs the same: the send budget and the
+	// password hash are paid whether or not a claim follows. Storing the claim
+	// and mailing its code happen only for an address that can be claimed,
+	// so they run after the answer, where their time cannot be measured.
+	allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email, "ip:"+input.ClientIP)
 	if err != nil {
-		return nil, err
+		return nil, uuid.Nil, err
 	}
-	if err := s.authRepo.CreateUnverifiedUser(ctx, user, tokenHash, expiresAt); err != nil {
-		return nil, err
+	hash, err := s.password.Hash(input.Password)
+	if err != nil {
+		return nil, uuid.Nil, err
 	}
-	if err := sendVerificationEmail(s.mail, user.Email, rawToken, s.frontendURL); err != nil {
-		// Deliberately not fatal. The account is already persisted above, so
-		// failing here told the caller registration failed while leaving a real
-		// pending account behind — and the retry then looked like a duplicate.
-		// Registration answers 202 either way; the caller recovers through
-		// verify-email/resend, which the register handler already routes a
-		// repeat attempt into.
-		log.Error().Err(err).Str("user_id", user.ID.String()).Msg("registration verification delivery failed")
+	claim := &models.EmailClaim{ID: uuid.New(), Email: input.Email, PasswordHash: hash, FirstName: input.FirstName, LastName: input.LastName}
+	if !allowed || (taken && existing.IsVerified) {
+		// claim.ID then names no claim; it only looks like one.
+		return nil, claim.ID, nil
 	}
+	s.afterResponse(ctx, "registration verification failed", func(ctx context.Context) error {
+		rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
+			return err
+		}
+		// A failed send leaves the claim stored; the person recovers through
+		// resend.
+		return sendVerificationEmail(s.mail, claim.Email, rawToken, s.frontendURL)
+	})
+	return nil, claim.ID, nil
+}
 
-	return user, nil
+// afterResponse runs work only some addresses need (storing a claim or a
+// reset token, mailing a code) after the caller has its answer, so the
+// answer's timing cannot tell those addresses from the rest. The work outlives
+// the request's context and logs its own failure.
+func (s *UserService) afterResponse(ctx context.Context, failure string, work func(context.Context) error) {
+	ctx = context.WithoutCancel(ctx)
+	s.background.Add(1)
+	go func() {
+		defer s.background.Done()
+		if err := work(ctx); err != nil {
+			log.Error().Err(err).Msg(failure)
+		}
+	}()
+}
+
+// Drain waits for work started after a response, such as a code being
+// mailed, to finish.
+func (s *UserService) Drain() {
+	s.background.Wait()
+}
+
+// DrainContext is Drain bounded by ctx. It reports whether the work finished.
+func (s *UserService) DrainContext(ctx context.Context) bool {
+	done := make(chan struct{})
+	go func() {
+		s.background.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err error) {
@@ -188,14 +278,21 @@ func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err err
 }
 
 // VerifyEmail atomically consumes a verification credential and returns the
-// newly verified account.
-func (s *UserService) VerifyEmail(ctx context.Context, token string) (*models.User, error) {
+// newly verified account. With a claim reference (the verify screen of the
+// app that made the claim) the code proves that claim or nothing; without
+// one (a code from an email link) it proves the claim it was issued for.
+func (s *UserService) VerifyEmail(ctx context.Context, token, claim string) (*models.User, error) {
+	invalid := &api.ValidationError{Message: "invalid or expired verification code"}
 	if token == "" {
 		return nil, &api.ValidationError{Field: "token", Message: "verification code is required"}
 	}
-	userID, err := s.authRepo.ConsumeEmailVerification(ctx, resetTokenHash(token))
+	claimID, ok := parseClaimRef(claim)
+	if !ok {
+		return nil, invalid
+	}
+	userID, err := s.authRepo.ConsumeEmailVerification(ctx, resetTokenHash(token), claimID)
 	if err != nil {
-		return nil, &api.ValidationError{Message: "invalid or expired verification code"}
+		return nil, invalid
 	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -204,23 +301,45 @@ func (s *UserService) VerifyEmail(ctx context.Context, token string) (*models.Us
 	return user, nil
 }
 
+// parseClaimRef reads a claim reference from a client. Empty is no reference
+// (uuid.Nil); anything else that is not a claim id is not ok.
+func parseClaimRef(claim string) (uuid.UUID, bool) {
+	if claim == "" {
+		return uuid.Nil, true
+	}
+	id, err := uuid.Parse(claim)
+	return id, err == nil && id != uuid.Nil
+}
+
 // Every code-sending endpoint is public and answers the same way for every
 // address, which makes it a free way to flood someone's inbox and burn the
-// mail quota. Three sends per address per window is plenty for a person and
-// nothing for an abuser; a throttled request is dropped silently, because a
-// 429 would confirm the address exists.
+// mail quota. Three sends per window from one requester (a client address,
+// or the app holding a sign-up's claim) is plenty for a person and nothing
+// for an abuser, and spending it throttles only that requester: a stranger
+// cannot hold back the owner's own sign-up or reset code. Sends spread over
+// many requesters meet the looser cap on the address itself. A throttled
+// request is dropped silently, because a 429 would confirm the address
+// exists.
 const (
-	emailCodeSendLimit  = 3
-	emailCodeSendWindow = 15 * time.Minute
+	emailCodeSendLimit        = 3
+	emailCodeSendAddressLimit = 20
+	emailCodeSendWindow       = 15 * time.Minute
+	// verificationCodePurpose is the budget sign-up and resend share: both
+	// mail the same kind of code to the same inbox.
+	verificationCodePurpose = "verify-resend"
 )
 
 // allowEmailCodeSend reserves one send for the address under the given
-// purpose. It reports true when the send may go ahead.
-func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email string) (bool, error) {
+// purpose, from requester's budget and the address's. It reports true when
+// the send may go ahead.
+func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email, requester string) (bool, error) {
 	if s.authRepo == nil {
 		return true, nil
 	}
-	allowed, err := s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email, emailCodeSendLimit, emailCodeSendWindow)
+	allowed, err := s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email+"|"+requester, emailCodeSendLimit, emailCodeSendWindow)
+	if err == nil && allowed {
+		allowed, err = s.authRepo.ReserveLoginAttempt(ctx, purpose+":"+email, emailCodeSendAddressLimit, emailCodeSendWindow)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -230,44 +349,68 @@ func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email str
 	return allowed, nil
 }
 
-// ResendEmailVerification intentionally returns no account-existence signal.
-func (s *UserService) ResendEmailVerification(ctx context.Context, email string) error {
+// ResendEmailVerification mails a new code for the claim the caller names, and
+// for no other claim on the address. It intentionally returns no
+// account-existence signal. clientIP is the caller's address.
+func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim, clientIP string) error {
 	if s.emailDisabled {
 		// Nothing can be delivered; answering like every other address keeps
 		// this endpoint as uninformative as it is with mail.
 		return nil
 	}
-	email = validation.NormalizeEmail(email)
-	if allowed, err := s.allowEmailCodeSend(ctx, "verify-resend", email); err != nil || !allowed {
-		return err
-	}
-	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil || user.IsVerified || !user.IsActive {
+	claimID, ok := parseClaimRef(claim)
+	if !ok {
 		return nil
 	}
-	raw, hash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
+	email = validation.NormalizeEmail(email)
+	// The app that made a claim names it, and only it can: its budget is
+	// that claim's. A resend by address alone spends the client's.
+	requester := "ip:" + clientIP
+	if claimID != uuid.Nil {
+		requester = "claim:" + claimID.String()
+	}
+	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, email, requester); err != nil || !allowed {
 		return err
 	}
-	if err = s.authRepo.CreateEmailVerification(ctx, user.ID, hash, expiresAt); err != nil {
-		return err
-	}
-	if err = sendVerificationEmail(s.mail, user.Email, raw, s.frontendURL); err != nil {
-		// Same reasoning as Register, plus an enumeration one: this call only
-		// reaches a send for an address that exists and is unverified, so
-		// surfacing the failure would answer 500 for real addresses and nil for
-		// unknown ones — the account-existence signal this function promises
-		// not to give.
-		log.Error().Err(err).Str("user_id", user.ID.String()).Msg("verification resend delivery failed")
-	}
+	// Only an address with a pending claim gets a renewed code and a mail, so
+	// both happen after the answer: a pending sign-up must not answer
+	// measurably slower than an address with none.
+	s.afterResponse(ctx, "verification resend failed", func(ctx context.Context) error {
+		raw, hash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		renewed, err := s.authRepo.RenewEmailClaim(ctx, claimID, email, hash, expiresAt)
+		if err != nil || !renewed {
+			return err
+		}
+		return sendVerificationEmail(s.mail, email, raw, s.frontendURL)
+	})
 	return nil
 }
 
-// Login validates credentials and returns the user with an access/refresh token pair.
-func (s *UserService) Login(ctx context.Context, email, password string) (*models.User, string, string, error) {
+// Sign-in budgets. Guessing one address from one client gets a few tries;
+// spending them throttles only that client, so a stranger cannot lock the
+// owner out of signing in from their own connection. Guessing spread over
+// many clients meets the looser cap on the address itself.
+const (
+	loginAttemptsPerClient  = 5
+	loginClientWindow       = 5 * time.Minute
+	loginAttemptsPerAddress = 30
+	loginAddressWindow      = 15 * time.Minute
+)
+
+// Login validates credentials and returns the user with an access/refresh
+// token pair. clientIP is the caller's address, which scopes the sign-in
+// budget it spends.
+func (s *UserService) Login(ctx context.Context, email, password, clientIP string) (*models.User, string, string, error) {
 	email = validation.NormalizeEmail(email)
+	clientKey, addressKey := "login:"+email+"|"+clientIP, "login:"+email
 	if s.authRepo != nil {
-		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, email, 5, 5*time.Minute)
+		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, clientKey, loginAttemptsPerClient, loginClientWindow)
+		if err == nil && allowed {
+			allowed, err = s.authRepo.ReserveLoginAttempt(ctx, addressKey, loginAttemptsPerAddress, loginAddressWindow)
+		}
 		if err != nil {
 			return nil, "", "", err
 		}
@@ -276,12 +419,22 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 		}
 	}
 	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil {
-		if isNotFound(err) {
-			s.password.Compare(dummyPasswordHash, password)
-			return nil, "", "", &api.ValidationError{Message: "invalid email or password"}
-		}
+	if err != nil && !isNotFound(err) {
 		return nil, "", "", err
+	}
+	if err != nil || !user.IsVerified {
+		// No account owns the address yet. The password may be the one chosen
+		// on a sign-up still waiting for its code: say so, distinct from a bad
+		// credential, so the client opens the verification step instead of a
+		// dead end.
+		claimID, err := s.matchesPendingClaim(ctx, email, password)
+		if err != nil {
+			return nil, "", "", err
+		}
+		if claimID != uuid.Nil {
+			return nil, "", "", &api.EmailUnverifiedError{Claim: claimID.String()}
+		}
+		return nil, "", "", &api.ValidationError{Message: "invalid email or password"}
 	}
 
 	if !s.password.Compare(user.PasswordHash, password) {
@@ -290,15 +443,12 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 	if !user.IsActive {
 		return nil, "", "", &api.ValidationError{Message: "account is inactive"}
 	}
-	if !user.IsVerified {
-		// Right password, unproven address. Distinct from a bad credential so
-		// the client can open the verification step instead of a dead end.
-		return nil, "", "", &api.EmailUnverifiedError{}
-	}
 
 	if s.authRepo != nil {
-		if err := s.authRepo.ClearLoginAttempts(ctx, email); err != nil {
-			return nil, "", "", err
+		for _, key := range []string{clientKey, addressKey} {
+			if err := s.authRepo.ClearLoginAttempts(ctx, key); err != nil {
+				return nil, "", "", err
+			}
 		}
 	}
 	access, refresh, err := s.jwt.GenerateTokenPair(user.ID.String(), []string{})
@@ -307,6 +457,29 @@ func (s *UserService) Login(ctx context.Context, email, password string) (*model
 	}
 
 	return user, access, refresh, nil
+}
+
+// matchesPendingClaim returns the claim still waiting on the address whose
+// chosen password this is, or uuid.Nil. With no claim it still pays for one
+// comparison, so an unknown address answers no faster than a known one.
+func (s *UserService) matchesPendingClaim(ctx context.Context, email, password string) (uuid.UUID, error) {
+	var claims []models.EmailClaim
+	if s.authRepo != nil {
+		var err error
+		if claims, err = s.authRepo.PendingClaims(ctx, email); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	if len(claims) == 0 {
+		s.password.Compare(dummyPasswordHash, password)
+		return uuid.Nil, nil
+	}
+	for _, claim := range claims {
+		if s.password.Compare(claim.PasswordHash, password) {
+			return claim.ID, nil
+		}
+	}
+	return uuid.Nil, nil
 }
 
 // GetMe returns the authenticated user's profile from PostgreSQL.
@@ -409,6 +582,8 @@ type UpdateMeInput struct {
 	TipsEmailsEnabled *bool
 	// Language is the app's UI language; an empty string clears it.
 	Language *string
+	// TimeZone is the device's IANA zone.
+	TimeZone *string
 }
 
 // UpdateMe updates the authenticated user's profile fields.
@@ -448,6 +623,9 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if input.TipsEmailsEnabled != nil {
 		user.TipsEmailsEnabled = *input.TipsEmailsEnabled
 	}
+	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
+		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	}
 	var language *string
 	if input.Language != nil && *input.Language != "" {
 		if err := validation.Language(*input.Language, "language"); err != nil {
@@ -464,6 +642,11 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 			return nil, err
 		}
 		user.Language = language
+	}
+	if input.TimeZone != nil {
+		if err := s.userRepo.SetTimeZone(ctx, user.ID, *input.TimeZone); err != nil {
+			return nil, err
+		}
 	}
 	return user, nil
 }
@@ -488,8 +671,14 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 			return err
 		}
 	}
-	if err := s.userRepo.SoftDelete(ctx, userID); err != nil {
+	left, err := s.userRepo.SoftDelete(ctx, userID)
+	if err != nil {
 		return err
+	}
+	PublishMembersLeft(s.hub, left)
+	// After the answer and never failing it: the billing job retries.
+	if s.billing != nil {
+		s.afterResponse(ctx, "stop billing of a deleted account", s.billing.StopBillingOfDeletedAccounts)
 	}
 	return nil
 }
@@ -532,40 +721,34 @@ func (s *UserService) ChangePassword(ctx context.Context, userID uuid.UUID, oldP
 // To prevent email enumeration, it always returns nil when the email is not found.
 // On a server with no email provider it refuses every request alike with
 // an EmailUnavailableError, which says nothing about the address.
-func (s *UserService) RequestPasswordReset(ctx context.Context, email string) error {
+func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP string) error {
 	if s.emailDisabled {
 		return errPasswordResetUnavailable
 	}
 	email = validation.NormalizeEmail(email)
-	if allowed, err := s.allowEmailCodeSend(ctx, "password-reset", email); err != nil || !allowed {
+	if allowed, err := s.allowEmailCodeSend(ctx, "password-reset", email, "ip:"+clientIP); err != nil || !allowed {
 		return err
 	}
 	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil {
+	if err != nil || !user.IsActive || !user.IsVerified {
 		return nil
 	}
-	if !user.IsActive || !user.IsVerified {
+	// Only a real account gets a token and an email, so both happen after the
+	// answer: an unknown address must not answer measurably faster.
+	s.afterResponse(ctx, "password reset delivery failed", func(ctx context.Context) error {
+		tokenStr, tokenHash, expiresAt, err := newEmailVerificationToken()
+		if err != nil {
+			return err
+		}
+		resetToken := &models.PasswordResetToken{UserID: user.ID, Token: tokenHash, ExpiresAt: expiresAt}
+		if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
+			return err
+		}
+		if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL); err != nil {
+			return fmt.Errorf("send password reset email: %w", err)
+		}
 		return nil
-	}
-
-	tokenStr, tokenHash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
-		return err
-	}
-
-	resetToken := &models.PasswordResetToken{
-		UserID:    user.ID,
-		Token:     tokenHash,
-		ExpiresAt: expiresAt,
-	}
-
-	if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
-		return err
-	}
-
-	if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL); err != nil {
-		return fmt.Errorf("send password reset email: %w", err)
-	}
+	})
 	return nil
 }
 
@@ -729,8 +912,9 @@ func (s *UserService) DeletePushSubscription(ctx context.Context, userID, subID 
 // Device tokens (FCM — mobile push)
 // ---------------------------------------------------------------------------
 
-// SaveDeviceToken upserts an FCM device token for the current user.
-func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
+// SaveDeviceToken upserts an FCM device token for the current user, with
+// the install's push relay key when the app sent one (32 bytes).
+func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
 	if userID == uuid.Nil {
 		return nil, &api.ValidationError{Field: "user_id", Message: "user_id is required"}
 	}
@@ -744,12 +928,10 @@ func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, pla
 	if len(token) > maxDeviceTokenLength {
 		return nil, &api.ValidationError{Field: "token", Message: "token exceeds maximum length of 4096 bytes"}
 	}
-	return s.authRepo.SaveDeviceToken(ctx, userID, platform, token)
-}
-
-// ListDeviceTokens returns all device tokens for a user.
-func (s *UserService) ListDeviceTokens(ctx context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {
-	return s.authRepo.ListDeviceTokensByUser(ctx, userID)
+	if relayKey != nil && len(relayKey) != 32 {
+		return nil, &api.ValidationError{Field: "relay_key", Message: "relay_key must be 32 bytes"}
+	}
+	return s.authRepo.SaveDeviceToken(ctx, userID, platform, token, relayKey)
 }
 
 // DeleteDeviceToken removes a device token by ID, scoped to the owning user.

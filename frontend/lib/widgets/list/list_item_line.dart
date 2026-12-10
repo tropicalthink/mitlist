@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/outbox_provider.dart';
 import '../../theme/spacing.dart';
@@ -10,6 +13,8 @@ import '../animated_check_toggle.dart';
 import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
+import '../attachment_image.dart';
+import '../spinner.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -21,7 +26,9 @@ import '../app_icon.dart';
 ///   price, photo, delete) in a row above the keyboard.
 /// - Long-pressing picks the line up to move it, when the list allows it.
 ///
-/// Amount, note, price and who added it share one quiet line underneath.
+/// A line is one row: the amount and price sit quietly at its end, and only
+/// a note (or "claimed") adds a second line. Who added an item shows in the
+/// edit controls, not on every line.
 class ListItemLine extends ConsumerWidget {
   const ListItemLine({
     super.key,
@@ -38,11 +45,13 @@ class ListItemLine extends ConsumerWidget {
     this.showNoteField = false,
     this.onSubmitNote,
     this.editTapRegionGroupId,
-    this.photoUrl,
+    this.photo,
+    this.photoBytes,
+    this.photoSending = false,
+    this.photoFailed = false,
     this.onPhotoTap,
     this.currencySymbol = '\$',
     this.claimed = false,
-    this.addedByName,
     this.reorderIndex,
     this.onMoveUp,
     this.onMoveDown,
@@ -77,13 +86,23 @@ class ListItemLine extends ConsumerWidget {
   /// as inside this line's fields.
   final Object? editTapRegionGroupId;
 
-  final String? photoUrl;
+  /// The item's photo on the server, painted from this device once it has
+  /// been seen, whatever URL the server signed this time.
+  final ListItemPhoto? photo;
+
+  /// The photo's bytes on this device (one just picked, or just sent),
+  /// painted instead of [photo].
+  final Uint8List? photoBytes;
+
+  /// [photoBytes] are still on their way to the server: a ring over them.
+  final bool photoSending;
+
+  /// [photoBytes] could not be sent: a warning over them, and [onPhotoTap]
+  /// retries.
+  final bool photoFailed;
   final VoidCallback? onPhotoTap;
   final String currencySymbol;
   final bool claimed;
-
-  /// Who added the item, when it was someone other than the viewer.
-  final String? addedByName;
 
   /// Index in the open items' reorderable list; null where lines don't move.
   final int? reorderIndex;
@@ -97,6 +116,25 @@ class ListItemLine extends ConsumerWidget {
   final bool? checked;
 
   static String formatQuantity(double value) => formatItemAmount(value);
+
+  Widget _thumbnail(BuildContext context) {
+    final cacheWidth =
+        (32 * MediaQuery.devicePixelRatioOf(context) * 1.5).round();
+    Widget broken(BuildContext _, Object __, StackTrace? ___) =>
+        const AppIcon(name: 'imageNotSupportedOutline', size: 16);
+    final bytes = photoBytes;
+    if (bytes != null) {
+      return Image.memory(bytes,
+          fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: broken);
+    }
+    final shown = photo!;
+    return AttachmentImage(
+        cacheKey: shown.attachmentId,
+        url: shown.url,
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        errorBuilder: broken);
+  }
 
   /// The character of [text] under [position] when laid out like the
   /// line's name in [maxWidth].
@@ -119,8 +157,8 @@ class ListItemLine extends ConsumerWidget {
     return offset.clamp(0, text.length);
   }
 
-  /// "2 l · ripe ones · €3.00 · Sam": everything about the item but its name.
-  String? details(AppLocalizations l10n) {
+  /// "2 l · €3.00": the amount and price, at the end of the name's row.
+  String? facts() {
     final amount = item.quantity > 1 || item.unit.isNotEmpty
         ? (item.unit.isNotEmpty
             ? '${formatQuantity(item.quantity)} ${item.unit}'
@@ -129,14 +167,16 @@ class ListItemLine extends ConsumerWidget {
     final price = item.priceCents != null && item.priceCents! > 0
         ? '$currencySymbol${(item.priceCents! / 100).toStringAsFixed(2)}'
         : null;
+    final parts = [amount, price].whereType<String>().toList();
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  /// "ripe ones · claimed": the line under the name, when there is one.
+  String? details(AppLocalizations l10n) {
     final parts = [
-      amount,
       if (item.note.isNotEmpty) item.note,
-      price,
       if (claimed) l10n.listItemClaimed,
-      if (addedByName != null && addedByName!.isNotEmpty)
-        l10n.listItemAddedBy(addedByName!),
-    ].whereType<String>().toList();
+    ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
@@ -145,18 +185,22 @@ class ListItemLine extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final failedToSync = ref.watch(failedEntityIdsProvider).contains(item.id);
+    // Selects this row's flag: every outbox write re-emits the set, and only
+    // the row whose flag flipped should redraw.
+    final failedToSync = ref
+        .watch(failedEntityIdsProvider.select((ids) => ids.contains(item.id)));
     final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
       height: 1.3,
     );
+    // While editing, the details sit in the controls above the keyboard.
     final detailText = failedToSync
         ? l10n.listItemFailedSave
-        // While editing, the details sit in the controls above the keyboard.
         : editing
             ? null
             : details(l10n);
+    final factsText = editing ? null : facts();
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
@@ -228,6 +272,10 @@ class ListItemLine extends ConsumerWidget {
           builder: (context, constraints) => GestureDetector(
             key: ValueKey('item-line-name-${item.id}'),
             behavior: HitTestBehavior.opaque,
+            // Only a finger needs the caret where it tapped. A screen reader
+            // edits through the whole line's tap, a target of full height,
+            // instead of a second one as tall as the words.
+            excludeFromSemantics: true,
             onTapUp: (details) => onEditAt!(
               caretOffsetAt(
                 context,
@@ -257,14 +305,32 @@ class ListItemLine extends ConsumerWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: MitlistSpacing.sm + 2,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  words,
+                  if (factsText == null)
+                    words
+                  else
+                    Row(
+                      children: [
+                        Expanded(child: words),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        // A long amount gives way before the name does.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                          ),
+                          child: Text(
+                            factsText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: detailStyle,
+                          ),
+                        ),
+                      ],
+                    ),
                   if (detailText != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -279,10 +345,12 @@ class ListItemLine extends ConsumerWidget {
               ),
             ),
           ),
-          if (photoUrl != null)
+          if (photo != null || photoBytes != null)
             Semantics(
               button: true,
-              label: l10n.listItemViewPhotoFor(item.name),
+              label: photoFailed
+                  ? l10n.listItemRetryPhotoFor(item.name)
+                  : l10n.listItemViewPhotoFor(item.name),
               child: GestureDetector(
                 onTap: onPhotoTap,
                 child: SizedBox(
@@ -293,17 +361,23 @@ class ListItemLine extends ConsumerWidget {
                       child: SizedBox(
                         width: 32,
                         height: 32,
-                        child: Image.network(
-                          photoUrl!,
-                          fit: BoxFit.cover,
-                          cacheWidth: (32 *
-                                  MediaQuery.devicePixelRatioOf(context) *
-                                  1.5)
-                              .round(),
-                          errorBuilder: (_, __, ___) => const AppIcon(
-                            name: 'imageNotSupportedOutline',
-                            size: 16,
-                          ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _thumbnail(context),
+                            if (photoFailed)
+                              Center(
+                                child: AppIcon(
+                                  name: 'exclamationTriangle',
+                                  size: 18,
+                                  color: scheme.error,
+                                ),
+                              )
+                            else if (photoSending)
+                              const Center(
+                                child: AppSpinner(size: AppSpinnerSize.sm),
+                              ),
+                          ],
                         ),
                       ),
                     ),

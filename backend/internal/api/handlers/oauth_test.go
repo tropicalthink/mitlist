@@ -138,21 +138,21 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 		{
 			name: "none configured",
 			cfg:  func() *config.Config { return &config.Config{} },
-			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "google only",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id", GoogleClientSecret: "secret"}
 			},
-			want: `{"apple":false,"google":true,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":true,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "google secret missing",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id"}
 			},
-			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "both configured",
@@ -166,42 +166,49 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 					ApplePrivateKey:    "pem",
 				}
 			},
-			want: `{"apple":true,"google":true,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":true,"google":true,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "apple partially configured",
 			cfg: func() *config.Config {
 				return &config.Config{AppleClientID: "me.mitlist", AppleTeamID: "TEAM"}
 			},
-			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "password only, the self-hosted default",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"guest":false,"password":true,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":true,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "password with an email provider offers reset",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true, SMTPHost: "mail.example.org"}
 			},
-			want: `{"apple":false,"google":false,"guest":false,"password":true,"password_reset":true}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":true,"password_reset":true,"signup":"open"}`,
 		},
 		{
 			name: "email provider without password auth offers no reset",
 			cfg: func() *config.Config {
 				return &config.Config{SESRegion: "eu-central-1"}
 			},
-			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":false,"password":false,"password_reset":false,"signup":"open"}`,
 		},
 		{
 			name: "guests opted in",
 			cfg: func() *config.Config {
 				return &config.Config{GuestAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"guest":true,"password":false,"password_reset":false}`,
+			want: `{"apple":false,"google":false,"guest":true,"password":false,"password_reset":false,"signup":"open"}`,
+		},
+		{
+			name: "invite-only sign-up",
+			cfg: func() *config.Config {
+				return &config.Config{PasswordAuthEnabled: true, SignupMode: "invite"}
+			},
+			want: `{"apple":false,"google":false,"guest":false,"password":true,"password_reset":false,"signup":"invite"}`,
 		},
 	}
 
@@ -223,7 +230,7 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 
 func TestOAuth_redirectWithHandoff_MitlistUsesQuery(t *testing.T) {
 	h := NewOAuthHandler(testCfg, nil)
-	got := h.redirectWithHandoff("mitlist:///auth/callback", "google", "one-time-code", false)
+	got := h.redirectWithHandoff("mitlist:///auth/callback", "google", "one-time-code", callbackMarks{})
 
 	u, err := url.Parse(got)
 	require.NoError(t, err)
@@ -239,12 +246,12 @@ func TestOAuth_redirectWithHandoff_MarksUpgrades(t *testing.T) {
 
 	// The app keys off link=1 to return to the account page rather than
 	// start onboarding; it travels with the handoff on both shapes.
-	deep := h.redirectWithHandoff("mitlist:///auth/callback", "google", "code", true)
+	deep := h.redirectWithHandoff("mitlist:///auth/callback", "google", "code", callbackMarks{linked: true})
 	u, err := url.Parse(deep)
 	require.NoError(t, err)
 	assert.Equal(t, "1", u.Query().Get("link"))
 
-	web := h.redirectWithHandoff("https://app.mitlist.me/auth/callback", "apple", "code", true)
+	web := h.redirectWithHandoff("https://app.mitlist.me/auth/callback", "apple", "code", callbackMarks{linked: true})
 	u, err = url.Parse(web)
 	require.NoError(t, err)
 	frag, err := url.ParseQuery(u.Fragment)
@@ -252,7 +259,7 @@ func TestOAuth_redirectWithHandoff_MarksUpgrades(t *testing.T) {
 	assert.Equal(t, "1", frag.Get("link"))
 
 	// And a failed upgrade still says it was one.
-	failed := h.redirectWithError("https://app.mitlist.me/auth/callback", "apple", "email is not available", true)
+	failed := h.redirectWithError("https://app.mitlist.me/auth/callback", "apple", "email is not available", callbackMarks{linked: true})
 	u, err = url.Parse(failed)
 	require.NoError(t, err)
 	assert.Equal(t, "1", u.Query().Get("link"))
@@ -261,7 +268,7 @@ func TestOAuth_redirectWithHandoff_MarksUpgrades(t *testing.T) {
 
 func TestOAuth_redirectWithHandoff_HttpsUsesFragment(t *testing.T) {
 	h := NewOAuthHandler(testCfg, nil)
-	got := h.redirectWithHandoff("https://app.mitlist.me/auth/callback", "google", "one-time-code", false)
+	got := h.redirectWithHandoff("https://app.mitlist.me/auth/callback", "google", "one-time-code", callbackMarks{})
 
 	u, err := url.Parse(got)
 	require.NoError(t, err)

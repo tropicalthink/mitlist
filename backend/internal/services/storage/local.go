@@ -485,6 +485,25 @@ func (l *LocalStore) servePut(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// sniffedTypes are the types a file with no recorded type is served as when
+// its bytes say so. Anything else, HTML or script included, is served as
+// opaque bytes: the file name is the uploader's choice, so it never decides
+// the type, and a sniffed "text/html" would run on the API's origin.
+var sniffedTypes = map[string]bool{
+	"image/jpeg": true, "image/png": true, "image/gif": true, "image/webp": true, "application/pdf": true,
+}
+
+// sniffedType reads the start of f to pick its served type, then rewinds it.
+func sniffedType(f io.ReadSeeker) string {
+	var head [512]byte
+	n, _ := io.ReadFull(f, head[:])
+	_, _ = f.Seek(0, io.SeekStart)
+	if t := http.DetectContentType(head[:n]); sniffedTypes[t] {
+		return t
+	}
+	return "application/octet-stream"
+}
+
 func (l *LocalStore) serveGet(w http.ResponseWriter, r *http.Request) {
 	key, err := keyFromRequest(r)
 	if err != nil {
@@ -513,9 +532,9 @@ func (l *LocalStore) serveGet(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	if ct, err := l.root.ReadFile(path.Join(metaDir, key)); err == nil && len(ct) > 0 {
 		h.Set("Content-Type", string(ct))
+	} else {
+		h.Set("Content-Type", sniffedType(f))
 	}
-	// Without a recorded type, ServeContent infers one from the extension
-	// or by sniffing the first 512 bytes.
 	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(localDownloadExpiry.Seconds())))
 	// The global SecurityHeaders middleware sends CORP same-origin, which
 	// would stop the web app on another origin from showing these images.

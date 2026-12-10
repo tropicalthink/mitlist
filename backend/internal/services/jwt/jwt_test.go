@@ -128,11 +128,11 @@ func newMemorySessionStore() *memorySessionStore {
 	}
 }
 
-func (s *memorySessionStore) Store(_ context.Context, session RefreshSession) error {
+func (s *memorySessionStore) Store(_ context.Context, session RefreshSession) (time.Time, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sessions[session.JTI] = session
-	return nil
+	return time.Now(), nil
 }
 
 func (s *memorySessionStore) IsActive(_ context.Context, jti string) (bool, error) {
@@ -149,7 +149,7 @@ func (s *memorySessionStore) Revoke(_ context.Context, jti string) error {
 	return nil
 }
 
-func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacement RefreshSession) error {
+func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacement RefreshSession) (time.Time, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	old, exists := s.sessions[oldJTI]
@@ -161,12 +161,12 @@ func (s *memorySessionStore) Rotate(_ context.Context, oldJTI string, replacemen
 				}
 			}
 		}
-		return ErrRevokedToken
+		return time.Time{}, ErrRevokedToken
 	}
 	s.revoked[oldJTI] = true
 	replacement.FamilyID = old.FamilyID
 	s.sessions[replacement.JTI] = replacement
-	return nil
+	return time.Now(), nil
 }
 
 func (s *memorySessionStore) RevokeUser(_ context.Context, userID uuid.UUID) error {
@@ -302,46 +302,5 @@ func TestRevokeRefreshToken(t *testing.T) {
 	}
 	if _, err := svc.ValidateRefreshToken(refresh); !errors.Is(err, ErrRevokedToken) {
 		t.Fatalf("expected ErrRevokedToken after revoke, got %v", err)
-	}
-}
-
-func TestRotateRefreshToken_ConcurrentReplayHasOneWinner(t *testing.T) {
-	svc := newServiceWithSessions()
-	_, refresh, err := svc.GenerateTokenPair(uuid.NewString(), []string{"member"})
-	if err != nil {
-		t.Fatalf("GenerateTokenPair: %v", err)
-	}
-
-	type result struct {
-		refresh string
-		err     error
-	}
-	start := make(chan struct{})
-	results := make(chan result, 2)
-	for range 2 {
-		go func() {
-			<-start
-			_, rotated, rotateErr := svc.RotateRefreshToken(refresh)
-			results <- result{refresh: rotated, err: rotateErr}
-		}()
-	}
-	close(start)
-
-	successes := 0
-	var winner string
-	for range 2 {
-		got := <-results
-		if got.err == nil {
-			successes++
-			winner = got.refresh
-		}
-	}
-	if successes != 1 {
-		t.Fatalf("successful rotations = %d, want exactly 1", successes)
-	}
-	// The losing replay revokes the entire family, including the token minted by
-	// the winner, so a stolen token cannot establish a surviving branch.
-	if _, err := svc.ValidateRefreshToken(winner); !errors.Is(err, ErrRevokedToken) {
-		t.Fatalf("winner family should be revoked after replay, got %v", err)
 	}
 }

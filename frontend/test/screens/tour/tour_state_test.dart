@@ -1,11 +1,15 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/screens/tour/tour_state.dart';
+
+final _english = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   group('TourSandbox', () {
     test('seed has four things to buy, one overdue chore, a positive balance',
         () {
-      final state = seedTourState();
+      final state = seedTourState(_english);
       expect(state.items.where((i) => !i.checked).length, 4);
       expect(state.chores.where((c) => c.overdue).map((c) => c.id),
           [tourChoreBinsId]);
@@ -17,7 +21,7 @@ void main() {
     });
 
     test('toggling and adding items changes the list', () {
-      final sandbox = TourSandbox();
+      final sandbox = TourSandbox(_english);
       sandbox.toggleItem('i3');
       expect(sandbox.state.items.firstWhere((i) => i.id == 'i3').checked, true);
       sandbox.toggleItem('i3');
@@ -34,7 +38,7 @@ void main() {
     });
 
     test('leaving people out of the pizza split moves the balance', () {
-      final sandbox = TourSandbox();
+      final sandbox = TourSandbox(_english);
       sandbox.togglePizzaShare(tourInesId);
       // Two ways: Sam owes $21; the person still owes $20 for the repair.
       expect(sandbox.state.pizzaSharesOwed, {tourSamId: 2100});
@@ -50,7 +54,7 @@ void main() {
     });
 
     test('chores rotate to the next member', () {
-      final sandbox = TourSandbox();
+      final sandbox = TourSandbox(_english);
       final bathroom =
           sandbox.state.chores.firstWhere((c) => c.id == tourChoreBathroomId);
       expect(bathroom.assigneeId, tourMeId);

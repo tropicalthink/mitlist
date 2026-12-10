@@ -19,6 +19,9 @@ import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
+import 'package:mitlist/widgets/pinwall/pinwall_note_card.dart';
+
+import '../../support/frame_clock.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,23 +55,36 @@ void main() {
       groupId: groupId,
       userId: userId,
       content: 'Call plumber',
-      createdAt: now,
+      createdAt: now.add(const Duration(hours: 1)),
       remindAt: now.add(const Duration(days: 1)),
     ),
   ];
 
   /// The board's own provider wiring, shared by every case below.
-  List<Override> boardOverrides(Completer<PinwallRepository> pending) => [
+  List<Override> boardOverrides(
+    Completer<PinwallRepository> pending, {
+    List<PinwallPost>? notes,
+  }) =>
+      [
         pinwallRepositoryProvider.overrideWith((ref) => pending.future),
         pinwallPostsByGroupProvider(groupId).overrideWith(
-          (ref) => Stream.value(posts),
+          (ref) => Stream.value(notes ?? posts),
         ),
-        for (final post in posts)
+        for (final post in notes ?? posts)
           pinwallMediaByPostProvider(
             (groupId: groupId, postId: post.id),
           ).overrideWith(
             (ref) async => const <PinwallMediaItem>[],
           ),
+        boardMembersProvider(groupId).overrideWith(
+          (ref) async => const [
+            GroupMemberProfile(
+              userId: userId,
+              displayName: 'Test User',
+              role: 'admin',
+            ),
+          ],
+        ),
         presentMembersProvider((groupId: groupId, meId: userId))
             .overrideWithValue(
           const [
@@ -147,6 +163,10 @@ void main() {
   }) async {
     await tester.binding.setSurfaceSize(surface);
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The board picks its layout from the screen MediaQuery reports.
+    tester.view.physicalSize = surface;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -195,16 +215,49 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('opens at a readable zoom even on a narrow viewport',
-      (tester) async {
-    // A phone-width viewport cannot frame the cluster at 1:1; the board must
-    // stop shrinking at the readable floor rather than fitting everything.
-    await pumpBoard(tester, surface: const Size(400, 800));
+  /// The on-screen rect of the note card that shows [text].
+  Rect noteRect(WidgetTester tester, String text) => tester.getRect(
+        find
+            .ancestor(
+              of: find.text(text),
+              matching: find.byType(PinwallNoteCard),
+            )
+            .first,
+      );
 
-    // Readable floor, and genuinely zoomed out from 1:1 — so this is measuring
-    // the board's transform and not a fixed canvas size.
+  testWidgets('on a phone the notes are a readable column, newest first',
+      (tester) async {
+    const phone = Size(390, 844);
+    await pumpBoard(tester, surface: phone);
+
+    // No zoomed-out free board on a phone.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is SizedBox && w.width == 3200 && w.height == 2400,
+      ),
+      findsNothing,
+    );
+    final newest = noteRect(tester, 'Call plumber');
+    final older = noteRect(tester, 'Remember milk');
+    for (final r in [newest, older]) {
+      // Whole note on screen, at close to the screen's width.
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(phone.width));
+      expect(r.width, greaterThan(phone.width * 0.75));
+    }
+    // One under the other, the newest on top.
+    expect(older.top, greaterThanOrEqualTo(newest.bottom));
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a tablet keeps the free board at a readable zoom',
+      (tester) async {
+    await pumpBoard(tester, surface: const Size(834, 1112));
+
     expect(openingScale(tester), greaterThanOrEqualTo(0.79));
-    expect(openingScale(tester), lessThan(1.0));
+    expect(openingScale(tester), lessThanOrEqualTo(1.0));
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 3));
@@ -218,11 +271,125 @@ void main() {
     );
 
     expect(find.text('Remember milk'), findsOneWidget);
-    expect(openingScale(tester), greaterThanOrEqualTo(0.79));
-    // Any RenderFlex overflow inside a note, the summary band, or the board
-    // chrome would surface here.
+    // Any RenderFlex overflow inside a note or the board chrome would surface
+    // here.
     expect(tester.takeException(), isNull);
 
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a 20-note board is open with every note pinned within 300 ms',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final notes = [
+      for (var i = 0; i < 20; i++)
+        PinwallPost(
+          id: '33333333-3333-3333-3333-3333333333${i.toString().padLeft(2, '0')}',
+          groupId: groupId,
+          userId: userId,
+          content: 'Note $i',
+          createdAt: now,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: boardOverrides(Completer<PinwallRepository>(), notes: notes),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => PinwallBoardScreen.show(
+                  context,
+                  groupId: groupId,
+                  me: user,
+                  posts: notes,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+
+    bool pinned(int i) {
+      final note = find.text('Note $i');
+      if (note.evaluate().isEmpty) return false;
+      final fades =
+          find.ancestor(of: note, matching: find.byType(FadeTransition));
+      return fades
+          .evaluate()
+          .every((e) => (e.widget as FadeTransition).opacity.value == 1.0);
+    }
+
+    bool open() {
+      final board = find.byType(PinwallBoardScreen);
+      if (board.evaluate().isEmpty) return false;
+      final route = ModalRoute.of(tester.element(board))!;
+      return route.animation!.status == AnimationStatus.completed &&
+          List.generate(notes.length, pinned).every((p) => p);
+    }
+
+    final ms = await pumpUntil(tester, open);
+    // ignore: avoid_print
+    print('A2 board open, 20 notes pinned: $ms ms');
+    // The 300 ms pin-in starts on the board's first frame, one or two
+    // frames after the tap.
+    expect(ms, lessThanOrEqualTo(350));
+
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('opened for a reminder, a phone board scrolls to that note',
+      (tester) async {
+    const surface = Size(390, 844);
+    await tester.binding.setSurfaceSize(surface);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = surface;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final many = [
+      for (var i = 0; i < 10; i++)
+        PinwallPost(
+          id: '00000000-0000-0000-0000-00000000000$i',
+          groupId: groupId,
+          userId: userId,
+          content: 'Note number $i',
+          createdAt: now.add(Duration(hours: i)),
+        ),
+    ];
+    // The oldest note sits at the bottom of the newest-first column.
+    final reminded = many.first;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: boardOverrides(Completer<PinwallRepository>(), notes: many),
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PinwallBoardScreen(
+            groupId: groupId,
+            me: user,
+            posts: many,
+            focusPostId: reminded.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final rect = tester.getRect(find.text('Note number 0'));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(surface.height));
     await tester.pump(const Duration(seconds: 3));
   });
 }

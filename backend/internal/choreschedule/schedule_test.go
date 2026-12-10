@@ -76,6 +76,36 @@ func TestNextDueForRule(t *testing.T) {
 			want: ptrTime(time.Date(2026, 3, 9, 9, 30, 0, 0, time.UTC)),
 		},
 		{
+			name: "weekly days interval 2 skips the week between",
+			from: time.Date(2026, 3, 2, 9, 30, 0, 0, time.UTC), // Monday
+			rule: Rule{
+				Frequency:    FrequencyWeekly,
+				Interval:     2,
+				PeriodConfig: []string{"monday"},
+			},
+			want: ptrTime(time.Date(2026, 3, 16, 9, 30, 0, 0, time.UTC)),
+		},
+		{
+			name: "weekly days interval 2 keeps this week's later days",
+			from: time.Date(2026, 3, 2, 9, 30, 0, 0, time.UTC), // Monday
+			rule: Rule{
+				Frequency:    FrequencyWeekly,
+				Interval:     2,
+				PeriodConfig: []string{"monday", "thursday"},
+			},
+			want: ptrTime(time.Date(2026, 3, 5, 9, 30, 0, 0, time.UTC)),
+		},
+		{
+			name: "weekly days interval 2 after the week's last day",
+			from: time.Date(2026, 3, 5, 9, 30, 0, 0, time.UTC), // Thursday
+			rule: Rule{
+				Frequency:    FrequencyWeekly,
+				Interval:     2,
+				PeriodConfig: []string{"monday", "thursday"},
+			},
+			want: ptrTime(time.Date(2026, 3, 16, 9, 30, 0, 0, time.UTC)),
+		},
+		{
 			name: "monthly interval 1",
 			from: base,
 			rule: Rule{Frequency: FrequencyMonthly, Interval: 1},

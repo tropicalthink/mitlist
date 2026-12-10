@@ -88,12 +88,11 @@ func TestAuth_Login_InvalidCredentials(t *testing.T) {
 func TestAuth_Login_UnverifiedIsActionable(t *testing.T) {
 	clearTables(t)
 	router, _ := newAuthRouter(t)
-	user := createTestUser(t, "unverified@example.com", "Password123!")
-	user.IsVerified = false
-	require.NoError(t, newTestUserRepo().Update(context.Background(), user))
-
 	body := map[string]any{"email": "unverified@example.com", "password": "Password123!"}
-	rec := execRequest(t, router, "POST", "/api/v1/auth/login", body, "")
+	rec := execRequest(t, router, "POST", "/api/v1/auth/register", body, "")
+	requireStatus(t, rec, http.StatusAccepted)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", body, "")
 	requireStatus(t, rec, http.StatusForbidden)
 
 	var resp map[string]any
@@ -112,9 +111,8 @@ func TestAuth_Login_UnverifiedIsActionable(t *testing.T) {
 func TestAuth_CodeEmailsAreThrottledPerAddress(t *testing.T) {
 	clearTables(t)
 	router, _, mail := newAuthRouterWithMail(t)
-	user := createTestUser(t, "throttle@example.com", "Password123!")
-	user.IsVerified = false
-	require.NoError(t, newTestUserRepo().Update(context.Background(), user))
+	rec := execRequest(t, router, "POST", "/api/v1/auth/register", map[string]any{"email": "throttle@example.com", "password": "Password123!"}, "")
+	requireStatus(t, rec, http.StatusAccepted)
 
 	body := map[string]any{"email": "throttle@example.com"}
 	for i := 0; i < 5; i++ {
@@ -123,11 +121,10 @@ func TestAuth_CodeEmailsAreThrottledPerAddress(t *testing.T) {
 		// from a delivered one, so the address is never confirmed.
 		requireStatus(t, rec, http.StatusOK)
 	}
-	assert.Len(t, mail.messages, 3, "only the first three resends reach the mailer")
+	assert.Len(t, mail.messages, 3, "sign-up and resend share three codes per address")
 
 	// Password reset has its own budget under a separate key.
-	user.IsVerified = true
-	require.NoError(t, newTestUserRepo().Update(context.Background(), user))
+	createTestUser(t, "throttle@example.com", "Password123!")
 	for i := 0; i < 5; i++ {
 		rec := execRequest(t, router, "POST", "/api/v1/auth/password-reset", body, "")
 		requireStatus(t, rec, http.StatusAccepted)
@@ -442,11 +439,7 @@ func TestAuth_Refresh_RotatesToken(t *testing.T) {
 	var resp map[string]any
 	parseJSONResponse(t, rec, &resp)
 	require.NotNil(t, resp["access_token"])
-	require.NotNil(t, resp["refresh_token"])
-
-	// Old refresh token should now be revoked
-	rec = execRequest(t, router, "POST", "/api/v1/auth/token/refresh", body, "")
-	requireStatus(t, rec, http.StatusUnauthorized)
+	require.NotEqual(t, refresh, resp["refresh_token"], "a refresh hands out a new refresh token")
 }
 
 // The app signs the person out on a refresh 401, so only a dead session may

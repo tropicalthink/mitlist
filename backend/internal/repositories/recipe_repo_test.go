@@ -100,7 +100,7 @@ func TestRecipeRepo_GetReadableRecipesByIDs(t *testing.T) {
 	rows := pgxmock.NewRows(recipeCols()).AddRow(recipeRow(id, userID)...)
 
 	mock.ExpectQuery("SELECT .* FROM recipes r WHERE r.id = ANY.*recipe_shares").
-		WithArgs([]uuid.UUID{id}, userID, groupID, models.RecipeVisibilityHousehold).
+		WithArgs([]uuid.UUID{id}, userID, groupID).
 		WillReturnRows(rows)
 
 	recipes, err := repo.GetReadableRecipesByIDs(context.Background(), []uuid.UUID{id}, userID, groupID)

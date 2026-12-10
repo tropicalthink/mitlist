@@ -8,12 +8,29 @@ import '../theme/typography.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_button_pair.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/chip.dart';
+
+/// The figures only the server knows about a chore: how often it was done,
+/// when and by whom.
+class ChoreDetailStats {
+  const ChoreDetailStats({
+    this.trackedCount,
+    this.lastTrackedAt,
+    this.lastDoneByLabel,
+    this.averageFrequencyHours,
+  });
+
+  final int? trackedCount;
+  final DateTime? lastTrackedAt;
+  final String? lastDoneByLabel;
+  final double? averageFrequencyHours;
+}
 
 class ChoreDetailSheet extends StatefulWidget {
   const ChoreDetailSheet({
@@ -31,6 +48,8 @@ class ChoreDetailSheet extends StatefulWidget {
     this.lastDoneByLabel,
     this.averageFrequencyHours,
     this.subtasks = const [],
+    this.statsLater,
+    this.subtasksLater,
     this.supplies = const [],
     this.onMarkDone,
     this.onSkip,
@@ -66,6 +85,14 @@ class ChoreDetailSheet extends StatefulWidget {
   final String? lastDoneByLabel;
   final double? averageFrequencyHours;
   final List<ChoreSubtask> subtasks;
+
+  /// Server figures that arrive after the sheet opened from the cache; they
+  /// replace the ones given directly.
+  final Future<ChoreDetailStats?>? statsLater;
+
+  /// The server's subtasks, arriving after the sheet opened with the cached
+  /// ones. Ignored once the person has changed a subtask here.
+  final Future<List<ChoreSubtask>?>? subtasksLater;
   final List<String> supplies;
   final VoidCallback? onMarkDone;
   final ValueChanged<String?>? onSkip;
@@ -94,6 +121,8 @@ class ChoreDetailSheet extends StatefulWidget {
     String? lastDoneByLabel,
     double? averageFrequencyHours,
     List<ChoreSubtask> subtasks = const [],
+    Future<ChoreDetailStats?>? statsLater,
+    Future<List<ChoreSubtask>?>? subtasksLater,
     List<String> supplies = const [],
     VoidCallback? onMarkDone,
     ValueChanged<String?>? onSkip,
@@ -125,6 +154,8 @@ class ChoreDetailSheet extends StatefulWidget {
         lastDoneByLabel: lastDoneByLabel,
         averageFrequencyHours: averageFrequencyHours,
         subtasks: subtasks,
+        statsLater: statsLater,
+        subtasksLater: subtasksLater,
         supplies: supplies,
         onMarkDone: onMarkDone,
         onSkip: onSkip,
@@ -151,11 +182,28 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   bool _showAddSubtask = false;
   bool _isDeleting = false;
   bool _isSavingSubtask = false;
+  bool _subtasksEdited = false;
+  ChoreDetailStats? _lateStats;
+
+  int? get _trackedCount => _lateStats?.trackedCount ?? widget.trackedCount;
+  DateTime? get _lastTrackedAt =>
+      _lateStats?.lastTrackedAt ?? widget.lastTrackedAt;
+  String? get _lastDoneByLabel =>
+      _lateStats?.lastDoneByLabel ?? widget.lastDoneByLabel;
+  double? get _averageFrequencyHours =>
+      _lateStats?.averageFrequencyHours ?? widget.averageFrequencyHours;
 
   @override
   void initState() {
     super.initState();
     _subtasks = List.from(widget.subtasks);
+    widget.statsLater?.then((stats) {
+      if (mounted && stats != null) setState(() => _lateStats = stats);
+    }, onError: (Object _) {});
+    widget.subtasksLater?.then((subtasks) {
+      if (!mounted || subtasks == null || _subtasksEdited) return;
+      setState(() => _subtasks = List.from(subtasks));
+    }, onError: (Object _) {});
   }
 
   @override
@@ -208,6 +256,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleToggleSubtask(String subtaskId) {
+    _subtasksEdited = true;
     bool newCompleted = false;
     setState(() {
       final idx = _subtasks.indexWhere((s) => s.id == subtaskId);
@@ -222,6 +271,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleAddSubtask() async {
+    _subtasksEdited = true;
     if (!_showAddSubtask) {
       setState(() => _showAddSubtask = true);
       return;
@@ -251,6 +301,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 
   void _handleDeleteSubtask(String subtaskId) {
+    _subtasksEdited = true;
     setState(() {
       _subtasks.removeWhere((s) => s.id == subtaskId);
     });
@@ -266,17 +317,67 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppChip(
-          label: widget.statusLabel,
-          selected: true,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
         Text(
           widget.title,
           style: textTheme.headlineSmall,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
+        const SizedBox(height: MitlistSpacing.space1),
+        // The state reads as a line under the name, not a filled pill: the
+        // sheet's one loud thing is Mark done.
+        Text(
+          widget.statusLabel,
+          style: textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        // The one thing people open the sheet for, first and never below the
+        // fold (plans/051); Skip and Move to tomorrow share the row under it.
+        if (widget.onMarkDone != null) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              variant: AppButtonVariant.solid,
+              color: AppButtonColor.success,
+              size: AppButtonSize.lg,
+              icon: const AppIcon(name: 'check'),
+              text: l10n.choreDetailMarkDone,
+              onPressed: widget.onMarkDone,
+            ),
+          ),
+        ],
+        if (widget.onSkip != null || widget.onRescheduleTomorrow != null) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Builder(
+            builder: (context) {
+              final skip = widget.onSkip == null
+                  ? null
+                  : AppButton(
+                      variant: AppButtonVariant.outline,
+                      color: AppButtonColor.neutral,
+                      size: AppButtonSize.md,
+                      text: l10n.commonSkip,
+                      onPressed: _handleSkip,
+                    );
+              final tomorrow = widget.onRescheduleTomorrow == null
+                  ? null
+                  : AppButton(
+                      variant: AppButtonVariant.outline,
+                      color: AppButtonColor.neutral,
+                      size: AppButtonSize.md,
+                      text: l10n.choreDetailMoveToTomorrow,
+                      onPressed: widget.onRescheduleTomorrow,
+                    );
+              if (skip != null && tomorrow != null) {
+                // Equal heights when one label wraps; stacked at large text.
+                return AppButtonPair(secondary: skip, primary: tomorrow);
+              }
+              return SizedBox(width: double.infinity, child: skip ?? tomorrow);
+            },
+          ),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         AppCard(
           variant: AppCardVariant.outlined,
@@ -310,33 +411,31 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
               ],
               _DetailRow(
                 label: l10n.choreDetailDue,
-                value: DateFormat.yMMMd().format(widget.dueDate),
+                value: _dateLabel(widget.dueDate),
               ),
-              if (widget.trackedCount != null) ...[
+              if (_trackedCount != null) ...[
                 const AppDivider(),
                 _DetailRow(
                     label: l10n.choreDetailTracked,
-                    value: widget.trackedCount.toString()),
+                    value: _trackedCount.toString()),
               ],
-              if (widget.lastTrackedAt != null) ...[
+              if (_lastTrackedAt != null) ...[
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailLastDone,
-                  value: DateFormat.yMMMd().format(widget.lastTrackedAt!),
+                  value: _dateLabel(_lastTrackedAt!),
                 ),
               ],
-              if (widget.lastDoneByLabel != null &&
-                  widget.lastDoneByLabel!.isNotEmpty) ...[
+              if (_lastDoneByLabel != null && _lastDoneByLabel!.isNotEmpty) ...[
                 const AppDivider(),
                 _DetailRow(
-                    label: l10n.choreDetailLastBy,
-                    value: widget.lastDoneByLabel!),
+                    label: l10n.choreDetailLastBy, value: _lastDoneByLabel!),
               ],
-              if (widget.averageFrequencyHours != null) ...[
+              if (_averageFrequencyHours != null) ...[
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailAverage,
-                  value: _formatAverageFrequency(widget.averageFrequencyHours!),
+                  value: _formatAverageFrequency(_averageFrequencyHours!),
                 ),
               ],
             ],
@@ -404,77 +503,33 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
             ),
           ],
         ],
-        if (widget.onMarkDone != null ||
-            widget.onSkip != null ||
-            widget.onRescheduleTomorrow != null ||
-            widget.onUndo != null ||
+        if (widget.onUndo != null ||
             widget.onEdit != null ||
             widget.onDelete != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          if (widget.onMarkDone != null)
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.success,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailMarkDone,
-                onPressed: widget.onMarkDone,
-              ),
-            ),
-          if (widget.onSkip != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.commonSkip,
-                onPressed: _handleSkip,
-              ),
-            ),
-          ],
-          if (widget.onRescheduleTomorrow != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailMoveToTomorrow,
-                onPressed: widget.onRescheduleTomorrow,
-              ),
-            ),
-          ],
-          if (widget.onUndo != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.choreDetailUndoLast,
-                onPressed: widget.onUndo,
-              ),
-            ),
-          ],
-          if (widget.onEdit != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.lg,
-                text: l10n.choreEditTitle,
-                icon: const AppIcon(name: 'pencil'),
-                onPressed: widget.onEdit,
-              ),
-            ),
-          ],
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
+            children: [
+              if (widget.onUndo != null)
+                AppButton(
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.md,
+                  text: l10n.choreDetailUndoLast,
+                  onPressed: widget.onUndo,
+                ),
+              if (widget.onEdit != null)
+                AppButton(
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.md,
+                  text: l10n.choreEditTitle,
+                  icon: const AppIcon(name: 'pencil'),
+                  onPressed: widget.onEdit,
+                ),
+            ],
+          ),
           if (widget.onDelete != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
             SizedBox(
@@ -537,6 +592,11 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
   }
 }
 
+/// "Dec 13", with the year only when it is not this year.
+String _dateLabel(DateTime date) => date.year == DateTime.now().year
+    ? DateFormat.MMMd().format(date)
+    : DateFormat.yMMMd().format(date);
+
 class _DetailRow extends StatelessWidget {
   const _DetailRow({required this.label, required this.value});
 
@@ -561,7 +621,7 @@ class _DetailRow extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.monoBody(
+            style: MitlistTypography.figure(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

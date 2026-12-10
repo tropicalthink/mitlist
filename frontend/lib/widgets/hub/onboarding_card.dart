@@ -18,7 +18,8 @@ import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
-import '../board/artifact_scraps.dart' show InviteSeats;
+import '../app_icon.dart';
+import 'invite_seats.dart';
 import 'hub_create_actions.dart';
 
 /// Home's getting-started checklist (plans/048 stage 5), under Needs you.
@@ -61,6 +62,7 @@ class HubQuickStart extends ConsumerWidget {
 
     final group =
         groupsAsync.valueOrNull?.firstWhereOrNull((g) => g.id == groupId);
+    final memberCount = ref.watch(householdMemberCountProvider(groupId));
     final prefs = prefsAsync.value!;
     final areas = ref.watch(visibleAreasProvider);
     final inUse = listsAsync.value!.isNotEmpty ||
@@ -81,7 +83,7 @@ class HubQuickStart extends ConsumerWidget {
                 id: _StepId.invite,
                 title: l10n.hubChecklistInvite,
                 subtitle: l10n.hubChecklistInviteSub,
-                done: prefs.invited || (group?.memberCount ?? 1) > 1,
+                done: prefs.invited || (memberCount ?? 1) > 1,
                 onTap: () async {
                   await markHubQuickStartInvited(groupId);
                   ref.invalidate(hubQuickStartPrefsProvider(groupId));
@@ -271,10 +273,11 @@ class _Checklist extends StatelessWidget {
                 child: Text(
                   l10n.hubChecklistTitle,
                   style: textTheme.titleMedium,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: MitlistSpacing.sm),
               Text(
                 l10n.hubChecklistProgress(done, steps.length),
                 style: textTheme.bodySmall
@@ -310,27 +313,37 @@ class _Checklist extends StatelessWidget {
             ),
           ],
           if (later.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: MitlistSpacing.xs,
-              children: [
-                Text(
-                  l10n.hubChecklistLater,
-                  style: textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                for (final step in later)
-                  AppButton(
-                    key: ValueKey('quick-start-later-${step.id.name}'),
-                    variant: AppButtonVariant.ghost,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.sm,
-                    text: step.title,
-                    onPressed: () => _run(step),
-                  ),
-              ],
+            const SizedBox(height: MitlistSpacing.md),
+            Text(
+              l10n.hubChecklistLater,
+              style: textTheme.labelMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
+            for (final step in later)
+              InkWell(
+                key: ValueKey('quick-start-later-${step.id.name}'),
+                onTap: () => _run(step),
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minHeight: MitlistSpacing.space11),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: textTheme.bodyMedium
+                              ?.copyWith(color: scheme.onSurface),
+                        ),
+                      ),
+                      AppIcon(
+                        name: 'chevronRight',
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ],
       ),
@@ -423,12 +436,10 @@ class HubSoloInviteCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final group = ref
-        .watch(cachedGroupsProvider)
-        .valueOrNull
-        ?.firstWhereOrNull((g) => g.id == groupId);
     // Unknown member count: say nothing rather than guess.
-    if (group?.memberCount != 1) return const SizedBox.shrink();
+    if (ref.watch(householdMemberCountProvider(groupId)) != 1) {
+      return const SizedBox.shrink();
+    }
 
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;

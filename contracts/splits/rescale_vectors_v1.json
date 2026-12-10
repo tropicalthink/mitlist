@@ -1,0 +1,75 @@
+{
+  "about": "Rescale vectors: when an edit changes an expense's household-currency amount, the server's rescaleSplits (backend/internal/services) and the app's FinanceRepository.rescaleSplits must both turn `splits` (amount per user_id, in cents) into `expected` for the new `total`. `refused` means the server refuses the edit. Every case is checked by both sides' tests.",
+  "cases": [
+    {
+      "name": "equal pair, doubled",
+      "total": 200,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000a": 50,
+        "00000000-0000-0000-0000-00000000000b": 50
+      },
+      "expected": {
+        "00000000-0000-0000-0000-00000000000a": 100,
+        "00000000-0000-0000-0000-00000000000b": 100
+      }
+    },
+    {
+      "name": "equal pair, odd cent to the first by id",
+      "total": 101,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000b": 50,
+        "00000000-0000-0000-0000-00000000000a": 50
+      },
+      "expected": {
+        "00000000-0000-0000-0000-00000000000a": 51,
+        "00000000-0000-0000-0000-00000000000b": 50
+      }
+    },
+    {
+      "name": "shares a cent apart stay equal",
+      "total": 99,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000a": 34,
+        "00000000-0000-0000-0000-00000000000b": 33,
+        "00000000-0000-0000-0000-00000000000c": 33
+      },
+      "expected": {
+        "00000000-0000-0000-0000-00000000000a": 33,
+        "00000000-0000-0000-0000-00000000000b": 33,
+        "00000000-0000-0000-0000-00000000000c": 33
+      }
+    },
+    {
+      "name": "uneven shares keep their proportion",
+      "total": 2000,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000a": 7500,
+        "00000000-0000-0000-0000-00000000000b": 2500
+      },
+      "expected": {
+        "00000000-0000-0000-0000-00000000000a": 1500,
+        "00000000-0000-0000-0000-00000000000b": 500
+      }
+    },
+    {
+      "name": "a zero share drops out",
+      "total": 300,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000a": 100,
+        "00000000-0000-0000-0000-00000000000b": 0
+      },
+      "expected": {
+        "00000000-0000-0000-0000-00000000000a": 300
+      }
+    },
+    {
+      "name": "a share that would come to nothing is refused",
+      "total": 1,
+      "splits": {
+        "00000000-0000-0000-0000-00000000000a": 1,
+        "00000000-0000-0000-0000-00000000000b": 99
+      },
+      "refused": true
+    }
+  ]
+}

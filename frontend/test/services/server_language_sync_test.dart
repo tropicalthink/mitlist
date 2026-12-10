@@ -1,5 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/services/server_language_sync.dart';
 
@@ -33,17 +34,32 @@ void main() {
       );
     });
 
-    test('an unsupported device language reports what the app falls back to',
-        () {
-      // MaterialApp shows the first supported locale when nothing matches;
-      // the server must get that same language, not a guess.
-      final shown = basicLocaleListResolution(
-        const [Locale('it')],
-        const [Locale('de'), Locale('en'), Locale('es')],
-      ).languageCode;
-      expect(shown, 'de');
-      expect(effectiveLanguageCode(null, const [Locale('it')]), 'de');
+    test('an unsupported device language falls back to English', () {
+      // Not to the first shipped translation: gen-l10n sorts those, so an
+      // Italian or Japanese phone was shown German and mailed in German.
+      expect(effectiveLanguageCode(null, const [Locale('it')]), 'en');
+      expect(
+        effectiveLanguageCode(null, const [Locale('ja'), Locale('pl')]),
+        'en',
+      );
     });
+  });
+
+  testWidgets('the app shows English to a device in an unshipped language',
+      (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('it', 'IT')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    Locale? shown;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
+      home: Builder(builder: (context) {
+        shown = Localizations.localeOf(context);
+        return const SizedBox.shrink();
+      }),
+    ));
+    expect(shown, const Locale('en'));
   });
 
   group('languageToQueueMarker', () {
@@ -55,6 +71,25 @@ void main() {
       expect(
         languageToQueueMarker(language: 'de', me: _user(), lastQueued: null),
         'u1:de',
+      );
+    });
+
+    test('a new device time zone is queued with the language', () {
+      expect(
+        languageToQueueMarker(
+            language: 'de',
+            me: _user(),
+            lastQueued: 'u1:de:Europe/Berlin',
+            timeZone: 'Asia/Tokyo'),
+        'u1:de:Asia/Tokyo',
+      );
+      expect(
+        languageToQueueMarker(
+            language: 'de',
+            me: _user(),
+            lastQueued: 'u1:de:Asia/Tokyo',
+            timeZone: 'Asia/Tokyo'),
+        isNull,
       );
     });
 

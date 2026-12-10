@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,6 +29,13 @@ type SSEHandler struct {
 	userSvc           *userservice.UserService
 	groupRepo         repositories.GroupRepo
 	credentialService *userservice.IntegrationCredentialService
+	// keepAlive is how often an open stream sends a keep-alive comment.
+	keepAlive time.Duration
+	// accessCheck is how often an open stream re-proves its access.
+	accessCheck time.Duration
+	// replayLimit is the most events a reconnect is replayed; a client that
+	// missed more is told to start over (409 cursor_expired).
+	replayLimit int
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -42,6 +50,9 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		userSvc:           userSvc,
 		groupRepo:         groupRepo,
 		credentialService: credentials,
+		keepAlive:         25 * time.Second,
+		accessCheck:       5 * time.Minute,
+		replayLimit:       1000,
 	}
 }
 
@@ -79,6 +90,11 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, api.ErrPermissionDenied)
 		return
 	}
+	signedIn, err := h.sessionCheck(r, user.ID)
+	if err != nil {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
 
 	groupID := parsedGroupID.String()
 	lastEventID := r.Header.Get("Last-Event-ID")
@@ -110,7 +126,18 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// Subscribe before loading the replay. Events arriving while the query is
 	// running are buffered in ch; the sent-ID set below removes the overlap and
 	// guarantees that no mutation falls between the replay and live stream.
-	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, 1000)
+	// Where the log stands, read before the replay: every event of this
+	// household at or below it is in the replay, and every later one is in
+	// the replay or buffered in ch. A cursor read after the replay could pass
+	// an event still waiting in ch, and a client dropping right after it
+	// would never get that event.
+	head, headErr := h.hub.Head(r.Context())
+	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, h.replayLimit+1)
+	if replayErr == nil && len(replay) > h.replayLimit {
+		// More than one replay holds: sending the first part would lose the
+		// rest without telling the client.
+		replayErr = sse.ErrCursorExpired
+	}
 	if replayErr != nil {
 		h.hub.Unsubscribe(groupID, ch)
 		if errors.Is(replayErr, sse.ErrCursorExpired) {
@@ -176,23 +203,43 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// An id-only frame with the head, so the client has a replay cursor even
+	// before this household's first event and a reconnect replays the gap
+	// instead of refetching everything. Skipped when the replay already
+	// ended at or past it. Old clients skip a frame without data.
+	if headErr == nil && head != "" && headAhead(head, replay) {
+		if !write("id: " + head + "\n\n") {
+			return
+		}
+	}
+
 	// Announce presence now that this client is subscribed; the broadcast also
 	// delivers the current roster to the just-connected viewer.
 	h.hub.BroadcastPresence(groupID)
 
-	ticker := time.NewTicker(25 * time.Second)
+	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
-
-	// recheckEveryNTicks controls how often we re-validate group membership on a
-	// live stream. ticker is 25s → every 4th tick ≈ every 100s.
-	const recheckEveryNTicks = 4
-	tickCount := 0
+	var sinceAccessCheck time.Duration
 
 	for {
 		select {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
+			// Every accessCheck the stream re-proves its access, so a revoked
+			// session or credential, a deleted account or a membership that
+			// ended without an event loses the stream within that interval.
+			// A failed lookup keeps it; the next check asks again.
+			sinceAccessCheck += h.keepAlive
+			if sinceAccessCheck >= h.accessCheck {
+				sinceAccessCheck = 0
+				if !signedIn(r.Context()) {
+					return
+				}
+				if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); errors.Is(err, pgx.ErrNoRows) {
+					return
+				}
+			}
 			// Keep-alive comment to prevent proxy timeouts.
 			if !write(": keep-alive\n\n") {
 				return
@@ -204,24 +251,28 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 			}
-			tickCount++
-			if tickCount%recheckEveryNTicks == 0 {
-				if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
-					if errors.Is(err, pgx.ErrNoRows) {
-						return // membership revoked — close the stream
-					}
-					// transient error: keep the connection, try again next cycle
-				}
-			}
 		case event, open := <-ch:
 			if !open {
 				return
 			}
 			var envelope struct {
-				ID   string `json:"id"`
-				Type string `json:"type"`
+				ID      string `json:"id"`
+				Type    string `json:"type"`
+				Payload struct {
+					UserID string `json:"user_id"`
+				} `json:"payload"`
 			}
 			_ = json.Unmarshal(event, &envelope)
+			// The household's own events say when this person stops being a
+			// member, so the stream ends then rather than at the next tick.
+			switch envelope.Type {
+			case "group:deleted":
+				return
+			case "member:removed", "member:left":
+				if envelope.Payload.UserID == user.ID.String() {
+					return
+				}
+			}
 			if !integrationMayReceiveEvent(r, envelope.Type) {
 				continue
 			}
@@ -236,6 +287,35 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// sessionCheck returns a check that the session or credential that opened
+// the stream still stands: not signed out or revoked, and its account not
+// deleted or deactivated. Only a definite refusal fails it.
+func (h *SSEHandler) sessionCheck(r *http.Request, userID uuid.UUID) (func(context.Context) bool, error) {
+	token := middleware.ExtractToken(r)
+	if middleware.IsIntegrationCredential(r.Context()) {
+		ip, agent := middleware.ExtractIP(r), r.UserAgent()
+		return func(ctx context.Context) bool {
+			_, err := h.credentialService.Authenticate(ctx, token, ip, agent)
+			return !errors.Is(err, repositories.ErrIntegrationCredentialNotFound)
+		}, nil
+	}
+	// The middleware has just accepted this token. Its expiry does not end
+	// the stream; revocation does.
+	claims, err := h.jwtService.ValidateAccessTokenClaims(token)
+	if err != nil {
+		return nil, err
+	}
+	issuedAt, err := claims.RevocationTime()
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) bool {
+		_, err := h.userSvc.GetMeForAccessToken(ctx, userID, claims.ID, issuedAt)
+		var inactive *api.ValidationError
+		return !errors.Is(err, userservice.ErrAccessRevoked) && !errors.As(err, &inactive)
+	}, nil
 }
 
 // integrationMayReceiveEvent applies the same least-privilege domain scopes
@@ -255,7 +335,7 @@ func integrationMayReceiveEvent(r *http.Request, eventType string) bool {
 func eventScopeDomain(eventType string) string {
 	prefix, _, _ := strings.Cut(eventType, ":")
 	switch prefix {
-	case "list", "shopping", "product", "store", "template":
+	case "list", "shopping", "product", "store":
 		return "lists"
 	case "chore", "subtask", "chore_template":
 		return "chores"
@@ -286,4 +366,17 @@ func sseFrame(id string, data []byte) string {
 		return fmt.Sprintf("data: %s\n\n", data)
 	}
 	return fmt.Sprintf("id: %s\ndata: %s\n\n", id, data)
+}
+
+// headAhead reports whether head is past the last replayed event's id.
+func headAhead(head string, replay []sse.Event) bool {
+	if len(replay) == 0 {
+		return true
+	}
+	h, err := strconv.ParseInt(head, 10, 64)
+	if err != nil {
+		return false
+	}
+	last, err := strconv.ParseInt(replay[len(replay)-1].ID, 10, 64)
+	return err != nil || h > last
 }

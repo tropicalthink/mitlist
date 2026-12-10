@@ -21,12 +21,14 @@ import 'package:mitlist/services/auth_service.dart';
 Future<void> _pumpSignup(
   WidgetTester tester, {
   AuthService? authService,
+  SignupMode signup = SignupMode.open,
+  String initialLocation = '/signup',
 }) async {
   await tester.binding.setSurfaceSize(const Size(1200, 2000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
   final router = GoRouter(
-    initialLocation: '/signup',
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/signup',
@@ -59,6 +61,7 @@ Future<void> _pumpSignup(
             password: true,
             guest: false,
             passwordReset: true,
+            signup: signup,
           ),
         ),
       ],
@@ -82,7 +85,7 @@ Future<void> _fillForm(WidgetTester tester, {required String password}) async {
 
 Future<void> _submit(WidgetTester tester) async {
   // The solid button variant renders its label uppercased.
-  await tester.tap(find.text('CREATE ACCOUNT'));
+  await tester.tap(find.text('Create account'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -120,6 +123,36 @@ class _FakeAuthService implements AuthService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// Records what the code step sends back: the sign-up it resends and the
+/// sign-up it proves.
+class _CodeStepAuthService extends _FakeAuthService {
+  _CodeStepAuthService()
+      : super(
+          result: RegistrationResult.fromJson({
+            'verification_required': true,
+            'claim': 'claim-of-this-sign-up',
+          }),
+        );
+
+  String? resentClaim;
+  String? verifiedClaim;
+
+  @override
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
+    resentClaim = claim;
+  }
+
+  @override
+  Future<TokenPair> verifyEmail(
+    String token, {
+    bool rememberMe = true,
+    String? claim,
+  }) async {
+    verifiedClaim = claim;
+    return const TokenPair(accessToken: 'access', refreshToken: 'refresh');
+  }
+}
+
 void main() {
   testWidgets(
       'one password field, with a show/hide button instead of a '
@@ -137,49 +170,30 @@ void main() {
     expect(find.byTooltip('Hide password'), findsOneWidget);
   });
 
-  testWidgets('renders the requirement checklist', (tester) async {
+  testWidgets('states the one rule: at least 10 characters', (tester) async {
     await _pumpSignup(tester);
-    expect(find.text('At least 8 characters'), findsOneWidget);
-    expect(find.text('One uppercase letter'), findsOneWidget);
-    expect(find.text('One number'), findsOneWidget);
-    expect(find.text('One special character'), findsOneWidget);
+    expect(find.text('At least 10 characters'), findsOneWidget);
   });
 
-  testWidgets('blocks a password missing an uppercase letter', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'passw0rd!');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('blocks a password missing a number', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Password!');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('blocks a password missing a special character', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Passw0rdd');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('a short password reports length, not the generic policy error',
-      (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Pa0!');
+  testWidgets('blocks 9 characters, however mixed', (tester) async {
+    final auth = _FakeAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'Pa0!aaaaa');
     await _submit(tester);
 
     expect(
-        find.text('Password must be at least 8 characters.'), findsOneWidget);
+        find.text('Password must be at least 10 characters.'), findsOneWidget);
+    expect(auth.registered, isNull);
+  });
+
+  testWidgets('accepts 10 plain characters', (tester) async {
+    final auth = _FakeAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'plainwords');
+    await _submit(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(auth.registered?.password, 'plainwords');
   });
 
   testWidgets(
@@ -187,15 +201,37 @@ void main() {
       'screen', (tester) async {
     final auth = _FakeAuthService();
     await _pumpSignup(tester, authService: auth);
-    await _fillForm(tester, password: 'Passw0rd!');
+    await _fillForm(tester, password: 'Passw0rd!!');
     await _submit(tester);
     await tester.pump(const Duration(seconds: 1));
 
     expect(auth.registered?.email, 'ada@example.com');
-    expect(auth.registered?.password, 'Passw0rd!');
+    expect(auth.registered?.password, 'Passw0rd!!');
     expect(find.text('Enter the code we emailed to ada@example.com.'),
         findsOneWidget);
     expect(auth.loginCalled, isFalse);
+  });
+
+  testWidgets(
+      'the code step resends and proves only the sign-up this screen '
+      'made', (tester) async {
+    final auth = _CodeStepAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'Passw0rd!!');
+    await _submit(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(
+        find.textContaining(RegExp('send a new code', caseSensitive: false)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(auth.resentClaim, 'claim-of-this-sign-up',
+        reason: 'a resend must name this sign-up, not just the address');
+
+    await tester.enterText(find.byType(TextField).last, 'ABCD2345');
+    await tester.tap(find.text('Verify'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(auth.verifiedClaim, 'claim-of-this-sign-up',
+        reason: 'a code typed here must only prove this sign-up');
   });
 
   testWidgets(
@@ -213,7 +249,7 @@ void main() {
     );
     container.read(authStateProvider.notifier).state = false;
 
-    await _fillForm(tester, password: 'Passw0rd!');
+    await _fillForm(tester, password: 'Passw0rd!!');
     await _submit(tester);
     await tester.pump(const Duration(seconds: 1));
 
@@ -240,5 +276,37 @@ void main() {
     });
     expect(pending.verificationRequired, isTrue);
     expect(pending.session, isNull);
+  });
+
+  group('sign-up modes (SIGNUP_MODE)', () {
+    testWidgets('a closed server says so instead of offering the form',
+        (tester) async {
+      await _pumpSignup(tester, signup: SignupMode.closed);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.authSignupClosedTitle), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('an invite-only server without an invite says how to get in',
+        (tester) async {
+      await _pumpSignup(tester, signup: SignupMode.invite);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.authSignupInviteTitle), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('with an invite the form is there and sends the code',
+        (tester) async {
+      final auth = _FakeAuthService();
+      await _pumpSignup(
+        tester,
+        authService: auth,
+        signup: SignupMode.invite,
+        initialLocation: '/signup?invite=ABCD2345',
+      );
+      await _fillForm(tester, password: 'Passw0rd!!');
+      await _submit(tester);
+      expect(auth.registered?.toJson()['invite_code'], 'ABCD2345');
+    });
   });
 }

@@ -294,9 +294,9 @@ func TestChoreRepository_UpdateAssignment(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE chore_assignments SET").
+	mock.ExpectQuery("UPDATE chore_assignments").
 		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
 
 	assignment := &models.ChoreAssignment{ID: id, UserID: fixedUUID(), Status: "completed"}
 	err := repo.UpdateAssignment(context.Background(), assignment)
@@ -309,9 +309,9 @@ func TestChoreRepository_UpdateAssignment_NotFound(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE chore_assignments SET").
+	mock.ExpectQuery("UPDATE chore_assignments").
 		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(0))
 
 	assignment := &models.ChoreAssignment{ID: id, UserID: fixedUUID(), Status: "completed"}
 	err := repo.UpdateAssignment(context.Background(), assignment)

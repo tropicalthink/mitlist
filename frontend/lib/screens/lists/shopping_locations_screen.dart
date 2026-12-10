@@ -5,7 +5,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../theme/spacing.dart';
@@ -13,6 +12,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_card.dart';
@@ -20,6 +20,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../utils/connection_trouble.dart';
 
 class ShoppingLocationsScreen extends ConsumerStatefulWidget {
   const ShoppingLocationsScreen({super.key});
@@ -80,9 +81,7 @@ class _ShoppingLocationsScreenState
         final service = await ref.read(listServiceProviderAsync.future);
         items = await service.listShoppingLocations(groupId);
       } catch (e) {
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline || queued.isEmpty) rethrow;
+        if (!isConnectionTrouble(e) || queued.isEmpty) rethrow;
       }
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
@@ -97,9 +96,7 @@ class _ShoppingLocationsScreenState
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
       if (hadContent) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        AppToast.error(context, message);
         return;
       }
       setState(() {
@@ -165,17 +162,13 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/404.lottie',
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -184,8 +177,6 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/House.lottie',
-            icon: const AppIcon(name: 'homeOutline'),
             title: l10n.commonNoHousehold,
             description: l10n.shoppingLocationsNoHouseholdDesc,
           ),
@@ -196,24 +187,26 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'storeOutline'),
             title: l10n.shoppingLocationsEmptyTitle,
             description: l10n.shoppingLocationsEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.shoppingLocationsAdd,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.shoppingLocationsAdd,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );
     }
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.fabClearance,
+      ),
       itemCount: _items.length,
       itemBuilder: (context, index) {
         final item = _items[index];
@@ -252,9 +245,7 @@ class _ShoppingLocationsScreenState
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.shoppingLocationsCouldNotCreate)),
-      );
+      AppToast.error(context, l10n.shoppingLocationsCouldNotCreate);
     }
   }
 }

@@ -30,6 +30,7 @@ const (
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"
+	NotificationTemplateRecurringExpensePaused  = "recurring_expense_paused"
 	NotificationTemplateSettlementPaidYou       = "settlement_requested_paid_you"
 	NotificationTemplateSettlementYouPaid       = "settlement_requested_you_paid"
 	NotificationTemplateSettlementConfirmed     = "settlement_confirmed"

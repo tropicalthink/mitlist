@@ -103,16 +103,6 @@ class FinanceService {
     }
   }
 
-  Future<Expense> getExpense(String id) async {
-    try {
-      final r = await _dio.get('/expenses/$id');
-      return Expense.fromJson(r.data);
-    } on DioException catch (e) {
-      _logger.e('Get expense failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<Expense> updateExpense(String id, UpdateExpenseRequest req,
       {String? idempotencyKey}) async {
     try {
@@ -209,52 +199,6 @@ class FinanceService {
     }
   }
 
-  Future<void> createSplit(String expenseId, CreateSplitRequest req) async {
-    try {
-      await _dio.post('/expenses/$expenseId/splits', data: req.toJson());
-    } on DioException catch (e) {
-      _logger.e('Create split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Split> createSplitReturn(
-      String expenseId, CreateSplitRequest req) async {
-    try {
-      final r =
-          await _dio.post('/expenses/$expenseId/splits', data: req.toJson());
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return Split.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Create split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<Split> updateSplit(
-      String expenseId, String splitId, UpdateSplitRequest req) async {
-    try {
-      final r = await _dio.patch('/expenses/$expenseId/splits/$splitId',
-          data: req.toJson());
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return Split.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Update split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<void> deleteSplit(String expenseId, String splitId) async {
-    try {
-      await _dio.delete('/expenses/$expenseId/splits/$splitId');
-    } on DioException catch (e) {
-      _logger.e('Delete split failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<List<Settlement>> listSettlements(String groupId,
       {int limit = 50, int offset = 0}) async {
     ensureValidGroupId(groupId);
@@ -276,16 +220,19 @@ class FinanceService {
     }
   }
 
-  Future<Settlement> confirmSettlement(String settlementId) =>
-      _respondToSettlement(settlementId, 'confirm');
+  Future<Settlement> confirmSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respondToSettlement(settlementId, 'confirm', idempotencyKey);
 
-  Future<Settlement> declineSettlement(String settlementId) =>
-      _respondToSettlement(settlementId, 'decline');
+  Future<Settlement> declineSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respondToSettlement(settlementId, 'decline', idempotencyKey);
 
   Future<Settlement> _respondToSettlement(
-      String settlementId, String action) async {
+      String settlementId, String action, String? idempotencyKey) async {
     try {
-      final r = await _dio.post('/finance/settlements/$settlementId/$action');
+      final r = await _dio.post('/finance/settlements/$settlementId/$action',
+          options: outboxOptions(idempotencyKey));
       final data = r.data;
       if (data is! Map) throw ApiException('Unexpected response format');
       return Settlement.fromJson(data.cast<String, dynamic>());
@@ -369,18 +316,6 @@ class FinanceService {
     }
   }
 
-  Future<RecurringExpense> getRecurringExpense(String id) async {
-    try {
-      final r = await _dio.get('/recurring-expenses/$id');
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return RecurringExpense.fromJson(data.cast<String, dynamic>());
-    } on DioException catch (e) {
-      _logger.e('Get recurring expense failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<RecurringExpense> updateRecurringExpense(
       String id, UpdateRecurringExpenseRequest req,
       {String? idempotencyKey}) async {
@@ -413,11 +348,21 @@ class FinanceService {
   /// disabled, the provider is unreachable, or any error occurs. The caller
   /// must treat null as "no rate available — let the user enter it manually."
   /// This method never throws; errors are swallowed and null is returned.
-  Future<double?> fetchAdvisoryFxRate(String from, String to) async {
+  /// [date] is the expense's calendar day, so a backdated expense gets that
+  /// day's rate; servers that predate it ignore the parameter.
+  Future<double?> fetchAdvisoryFxRate(String from, String to,
+      {DateTime? date}) async {
     try {
       final r = await _dio.get(
         '/fx/rate',
-        queryParameters: {'from': from, 'to': to},
+        queryParameters: {
+          'from': from,
+          'to': to,
+          if (date != null)
+            'date': '${date.year.toString().padLeft(4, '0')}-'
+                '${date.month.toString().padLeft(2, '0')}-'
+                '${date.day.toString().padLeft(2, '0')}',
+        },
       );
       final data = r.data;
       if (data is! Map) return null;

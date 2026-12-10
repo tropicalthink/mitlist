@@ -204,21 +204,47 @@ func (r *ListRepository) ListListsByGroupAndRemindAtRange(ctx context.Context, g
 	return lists, rows.Err()
 }
 
-// HardDeleteList permanently deletes a list by ID.
-func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id)
-	return err
+// HardDeleteList permanently deletes a list by ID with its items. It returns
+// the photos of those items, deleted ones included, that nothing else shows,
+// which the caller deletes with their files.
+func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT lia.attachment_id
+		FROM list_item_attachments lia
+		JOIN list_items li ON li.id = lia.list_item_id
+		WHERE li.list_id = $1`, id)
+	if err != nil {
+		return nil, fmt.Errorf("list item photos of list: %w", err)
+	}
+	photos, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("list item photos of list: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id); err != nil {
+		return nil, err
+	}
+	orphans, err := unlinkedAttachments(ctx, tx, photos)
+	if err != nil {
+		return nil, err
+	}
+	return orphans, tx.Commit(ctx)
 }
 
 // SetListArchived sets or clears the archived_at timestamp for a list.
 func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error {
 	var query string
 	if archived {
-		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)`
+		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	} else {
-		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)`
+		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	}
-	res, err := r.pool.Exec(ctx, query, id, actorID)
+	res, err := r.pool.Exec(ctx, query, id, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
 		return fmt.Errorf("list not found or access denied")
 	}
@@ -237,7 +263,7 @@ func (r *ListRepository) CreateItem(ctx context.Context, item *models.ListItem) 
 	// A negative position is the "append" sentinel: the item lands one past the
 	// current max for the list (or 0 when empty), computed atomically in-statement
 	// so concurrent appends don't all collapse onto the same position. A
-	// non-negative position is honoured as-is (templates/shares place explicitly).
+	// non-negative position is honoured as-is (shares place explicitly).
 	query := `INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
 			CASE WHEN $13 < 0
@@ -291,14 +317,40 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 		checked[i] = items[i].Checked
 		positions[i] = int32(items[i].Position)
 	}
-	_, err := r.pool.Exec(ctx, `
+	// A negative position appends, as in CreateItem: those rows follow the
+	// list's last row in the order given.
+	rows, err := r.pool.Query(ctx, `
 		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, $1, $1
-		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[]) AS t(
-			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id
+		SELECT t.id, t.list_id, t.name, t.quantity, t.unit, t.note, t.price_cents, t.product_id, t.store_id, t.canonical_item_id, t.added_by, t.checked,
+			CASE WHEN t.position >= 0 THEN t.position
+			ELSE (SELECT COALESCE(MAX(li.position), -1) FROM list_items li WHERE li.list_id = t.list_id AND li.deleted_at IS NULL)
+				+ ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
+			$1, $1
+		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[]) WITH ORDINALITY AS t(
+			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, ord
 		)
+		RETURNING id, position
 	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs)
-	return err
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	positionByID := make(map[uuid.UUID]int, len(items))
+	for rows.Next() {
+		var id uuid.UUID
+		var position int
+		if err := rows.Scan(&id, &position); err != nil {
+			return err
+		}
+		positionByID[id] = position
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range items {
+		items[i].Position = positionByID[items[i].ID]
+	}
+	return nil
 }
 
 // BulkMarkItemsChecked marks items checked when the user is a member of the
@@ -313,9 +365,10 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 		SET checked = true, updated_at = NOW()
 		FROM lists l
 		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $1 AND gm.left_at IS NULL
+		     AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3))
 		WHERE li.id = ANY($2) AND li.list_id = l.id AND li.deleted_at IS NULL
 		RETURNING li.id, li.list_id, l.group_id
-	`, userID, itemIDs)
+	`, userID, itemIDs, groupScopeArg(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -357,13 +410,16 @@ func (r *ListRepository) GetItemByListNameUnit(ctx context.Context, listID uuid.
 	return &i, nil
 }
 
-// ListItemsByList returns items belonging to a list.
+// ListItemsByList returns items belonging to a list, a page of them when
+// limit is positive and all of them otherwise: callers that match against
+// what a list holds (adding ingredients, recipe lines) must see every row.
 func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error) {
-	if limit <= 0 {
-		limit = 200
+	var pageSize *int
+	if limit > 0 {
+		pageSize = &limit
 	}
 	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND deleted_at IS NULL ORDER BY position ASC, id ASC LIMIT $2 OFFSET $3`
-	rows, err := r.pool.Query(ctx, query, listID, limit, offset)
+	rows, err := r.pool.Query(ctx, query, listID, pageSize, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -381,6 +437,55 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 		return nil, err
 	}
 	return items, nil
+}
+
+// OpenItemsOfGroupLists returns, for each of listIDs that belongs to groupID,
+// its first show open (unchecked) items in list order (position, then id)
+// and how many open items are among its first window live items: what a
+// list preview shows, without reading the items it would skip.
+func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
+	if len(listIDs) == 0 {
+		return out, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, open_count
+		FROM (
+			SELECT live.*,
+			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
+			       COUNT(*) OVER (PARTITION BY list_id) AS open_count
+			FROM (
+				SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
+				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at,
+				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
+				FROM list_items li
+				JOIN lists l ON l.id = li.list_id
+				WHERE li.list_id = ANY($1) AND l.group_id = $2 AND li.deleted_at IS NULL
+			) live
+			WHERE live.rn <= $3 AND NOT live.checked
+		) open
+		WHERE open_rn <= $4
+		ORDER BY list_id, open_rn
+	`, listIDs, groupID, window, show)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var i models.ListItem
+		var openCount int
+		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &openCount); err != nil {
+			return nil, err
+		}
+		open := out[i.ListID]
+		if open.Items == nil {
+			open.Items = make([]models.ListItem, 0, min(openCount, show))
+		}
+		open.Items = append(open.Items, i)
+		open.OpenCount = openCount
+		out[i.ListID] = open
+	}
+	return out, rows.Err()
 }
 
 // ListItemsByListIDs returns items grouped by list_id.
@@ -411,8 +516,14 @@ func (r *ListRepository) ListItemsByListIDs(ctx context.Context, listIDs []uuid.
 
 // UpdateItem updates a list item.
 func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) error {
-	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, updated_at = NOW() WHERE id = $10 AND deleted_at IS NULL`
-	_, err := r.pool.Exec(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.ID)
+	// The new updated_at comes back into item: the app bases its next edit of
+	// the item on the answer, and an old stamp there reads as someone else's
+	// change.
+	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, updated_at = NOW() WHERE id = $10 AND deleted_at IS NULL RETURNING updated_at`
+	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.ID).Scan(&item.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	return err
 }
 
@@ -470,17 +581,22 @@ func (r *ListRepository) RestoreItem(ctx context.Context, listID, id uuid.UUID) 
 	return &i, false, nil
 }
 
-// SoftDeleteItemsByList marks all or checked items in a list as deleted.
-func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) (int64, error) {
+// SoftDeleteItemsByList marks all or checked items in a list as deleted and
+// returns their ids.
+func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
 	now := time.Now().UTC()
-	query := `UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE list_id = $3 AND deleted_at IS NULL AND ($4 = false OR checked = true)`
-	res, err := r.pool.Exec(ctx, query, now, now, listID, onlyChecked)
+	query := `UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE list_id = $3 AND deleted_at IS NULL AND ($4 = false OR checked = true) RETURNING id`
+	rows, err := r.pool.Query(ctx, query, now, now, listID, onlyChecked)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return res.RowsAffected(), nil
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
+// BatchUpdateItemPositions moves items. A move is not an edit of an item, so
+// updated_at, the base an edit's conflict check compares, stays: an edit
+// queued behind a reorder, or made by a housemate while someone reorders,
+// still applies.
 func (r *ListRepository) BatchUpdateItemPositions(ctx context.Context, items []models.ListItem) error {
 	if len(items) == 0 {
 		return nil
@@ -493,7 +609,7 @@ func (r *ListRepository) BatchUpdateItemPositions(ctx context.Context, items []m
 	}
 	_, err := r.pool.Exec(ctx, `
 		UPDATE list_items AS li
-		SET position = v.pos, updated_at = NOW()
+		SET position = v.pos
 		FROM (
 			SELECT unnest($1::uuid[]) AS id, unnest($2::int[]) AS pos
 		) AS v
@@ -510,8 +626,9 @@ func (r *ListRepository) ClaimItem(ctx context.Context, listID, id, userID uuid.
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
 			WHERE l.id = li.list_id AND gm.user_id = $1 AND gm.left_at IS NULL
+			  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
 		)
-	`, userID, id, listID)
+	`, userID, id, listID, groupScopeArg(ctx))
 	if err != nil {
 		return err
 	}
@@ -529,8 +646,9 @@ func (r *ListRepository) UnclaimItem(ctx context.Context, listID, id, actorID uu
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
 			WHERE l.id = li.list_id AND gm.user_id = $3 AND gm.left_at IS NULL
+			  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
 		)
-	`, id, listID, actorID)
+	`, id, listID, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
 		return fmt.Errorf("item not found or access denied")
 	}

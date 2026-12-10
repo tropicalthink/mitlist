@@ -823,7 +823,16 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                           ),
                           borderRadius: BorderRadius.zero,
                           image: DecorationImage(
-                            image: NetworkImage(imgUrl),
+                            // Decoded at the thumbnail's size, not the
+                            // page's full photo.
+                            image: ResizeImage.resizeIfNeeded(
+                              (80 *
+                                      MediaQuery.devicePixelRatioOf(context) *
+                                      1.5)
+                                  .round(),
+                              null,
+                              NetworkImage(imgUrl),
+                            ),
                             fit: BoxFit.cover,
                           ),
                         ),

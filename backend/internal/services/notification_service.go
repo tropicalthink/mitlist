@@ -93,6 +93,7 @@ var emailEligibleTypes = map[string]bool{
 	models.NotificationTypeChoreDueDayOf:           true,
 	models.NotificationTypeExpenseCreated:          true,
 	models.NotificationTypeRecurringExpenseCreated: true,
+	models.NotificationTypeRecurringExpensePaused:  true,
 	models.NotificationTypeSettlementRequested:     true,
 	models.NotificationTypePinwallReminder:         true,
 	models.NotificationTypeListReminder:            true,
@@ -120,10 +121,6 @@ var coalescedNotificationTypes = map[string]bool{
 	models.NotificationTypeMealPlanChanged: true,
 	models.NotificationTypeExpenseCreated:  true,
 }
-
-// IsCoalescedNotificationType reports whether nType is delivered through the
-// activity digest rather than immediately.
-func IsCoalescedNotificationType(nType string) bool { return coalescedNotificationTypes[nType] }
 
 // DispatchToGroup persists in-app notifications and sends push to every group
 // member (except actorID) whose preferences allow this type. Persist is
@@ -487,6 +484,7 @@ func preferenceForType(pref *models.NotificationPreference, nType string) bool {
 		return pref.ListItemAdded
 	case models.NotificationTypeExpenseCreated,
 		models.NotificationTypeRecurringExpenseCreated,
+		models.NotificationTypeRecurringExpensePaused,
 		models.NotificationTypeSettlementRequested,
 		models.NotificationTypeSettlementConfirmed,
 		models.NotificationTypeSettlementDeclined:
@@ -626,15 +624,17 @@ func (s *NotificationService) MarkAsRead(ctx context.Context, userID, notificati
 	return s.notificationRepo.MarkAsRead(ctx, notificationID)
 }
 
-// MarkAllAsRead marks all notifications for a user as read.
-func (s *NotificationService) MarkAllAsRead(ctx context.Context, userID uuid.UUID) error {
-	return s.notificationRepo.MarkAllAsRead(ctx, userID)
+// MarkAllAsRead marks the user's notifications read. A non-nil before limits
+// it to those created by then: the app queues a read-all and may send it much
+// later, and what arrived in between has not been seen.
+func (s *NotificationService) MarkAllAsRead(ctx context.Context, userID uuid.UUID, before *time.Time) error {
+	return s.notificationRepo.MarkAllAsRead(ctx, userID, before)
 }
 
 // MarkAllAsReadForGroups marks only notifications inside the supplied
-// household allow-list.
-func (s *NotificationService) MarkAllAsReadForGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID) error {
-	return s.notificationRepo.MarkAllAsReadByGroups(ctx, userID, groupIDs)
+// household allow-list, limited by before as for MarkAllAsRead.
+func (s *NotificationService) MarkAllAsReadForGroups(ctx context.Context, userID uuid.UUID, groupIDs []uuid.UUID, before *time.Time) error {
+	return s.notificationRepo.MarkAllAsReadByGroups(ctx, userID, groupIDs, before)
 }
 
 // DeleteNotification deletes a notification.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../models/activity_models.dart';
 import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
@@ -27,6 +28,7 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../utils/haptics.dart';
+import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -65,10 +67,6 @@ class HouseholdHubScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<HouseholdHubScreen> createState() => _HouseholdHubScreenState();
 }
-
-/// Space under the last Home section: the Quick add FAB's height plus a
-/// gap, so the FAB never covers the last activity row.
-const double _kFabClearance = MitlistSpacing.xxl + MitlistSpacing.lg;
 
 /// Live events that change who is in the household.
 const Set<String> _kMembershipEvents = {
@@ -122,7 +120,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   void _onLiveEvent(SseEvent event) {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
-    if (!_kMembershipEvents.contains(event.type)) return;
+    if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
     unawaited(refreshCachedGroups(ref).catchError((_) {}));
     unawaited(
       _hubRepo?.refresh(groupId, activityLimit: 10).catchError((_) {}),
@@ -380,12 +378,29 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         } catch (_) {}
         if (!mounted) return;
         try {
+          final groupId = _resolvedGroupId;
+          final groups = await ref.read(cachedGroupsProvider.future);
+          final group = groups.where((g) => g.id == groupId).firstOrNull;
+          int? memberCount;
+          if (groupId != null) {
+            memberCount = ref.read(householdMemberCountProvider(groupId));
+            // An older server sends no count: the roster answers instead.
+            if (memberCount == null) {
+              await ref
+                  .read(boardMembersProvider(groupId).future)
+                  .catchError((_) => const <GroupMemberProfile>[]);
+              memberCount = ref.read(householdMemberCountProvider(groupId));
+            }
+          }
+          if (!mounted) return;
           await maybeStartCalendarTour(
             context,
             ref,
             calendarButton: _calendarButtonKey,
             onboardingDone: true,
             otherPromoThisVisit: shown,
+            memberCount: memberCount,
+            householdSince: group?.createdAt,
           );
         } catch (_) {}
       }());
@@ -713,12 +728,6 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final name = _data?.name ?? l10n.hubAppBarTitle;
     final titleTextStyle = Theme.of(context).appBarTheme.titleTextStyle ??
         Theme.of(context).textTheme.titleLarge;
-    final screenW = MediaQuery.sizeOf(context).width;
-    final padding = MediaQuery.paddingOf(context).horizontal;
-    final actionsReserve =
-        MitlistSpacing.space12 * 4 + MitlistSpacing.md + MitlistSpacing.sm;
-    final textMax = (screenW - padding - actionsReserve - MitlistSpacing.space6)
-        .clamp(MitlistSpacing.space20, screenW);
 
     return Semantics(
       button: true,
@@ -733,8 +742,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: textMax),
+                Flexible(
                   child: Text(
                     name,
                     maxLines: 1,
@@ -803,25 +811,27 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppAlert(
-                        type: AppAlertType.error,
-                        message: l10n.hubLoadError,
-                      ),
-                      const SizedBox(height: MitlistSpacing.md),
-                      AppButton(
-                        text: l10n.commonRetry,
-                        onPressed: () {
-                          setState(() {
-                            _isLoading = true;
-                            _error = null;
-                          });
-                          _resolveAndLoad();
-                        },
-                      ),
-                    ],
+                  child: ScreenErrorShown(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AppAlert(
+                          type: AppAlertType.error,
+                          message: l10n.hubLoadError,
+                        ),
+                        const SizedBox(height: MitlistSpacing.md),
+                        AppButton(
+                          text: l10n.commonRetry,
+                          onPressed: () {
+                            setState(() {
+                              _isLoading = true;
+                              _error = null;
+                            });
+                            _resolveAndLoad();
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -833,19 +843,21 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(MitlistSpacing.md),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AppAlert(
-                                type: AppAlertType.error,
-                                message: l10n.hubLoadError,
-                              ),
-                              const SizedBox(height: MitlistSpacing.md),
-                              AppButton(
-                                text: l10n.commonRetry,
-                                onPressed: _loadData,
-                              ),
-                            ],
+                          child: ScreenErrorShown(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AppAlert(
+                                  type: AppAlertType.error,
+                                  message: l10n.hubLoadError,
+                                ),
+                                const SizedBox(height: MitlistSpacing.md),
+                                AppButton(
+                                  text: l10n.commonRetry,
+                                  onPressed: _loadData,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       )
@@ -909,7 +921,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
                                   const SizedBox(
-                                    height: _kFabClearance,
+                                    height: MitlistSpacing.fabClearance,
                                   ),
                                 ]),
                               ),

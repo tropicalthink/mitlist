@@ -10,7 +10,17 @@ void main() {
       routes: [
         GoRoute(path: '/start', builder: (_, __) => const SizedBox()),
         GoRoute(
-            path: '/home', name: 'home', builder: (_, __) => const SizedBox()),
+          path: '/home',
+          name: 'home',
+          builder: (_, __) => const SizedBox(),
+          routes: [
+            GoRoute(
+              path: 'pinwall',
+              name: 'pinwallBoard',
+              builder: (_, __) => const SizedBox(),
+            ),
+          ],
+        ),
         GoRoute(
             path: '/chores',
             name: 'chores',
@@ -48,6 +58,13 @@ void main() {
       {'screen': 'recipeDetail', 'id': 'recipe-1'}: '/recipes/recipe-1',
       {'screen': 'mealPlan'}: '/meal-plan',
       {'screen': 'householdHub'}: '/home',
+      // A note's reminder opens the board, where every note is, not Home,
+      // which shows only the newest two.
+      {
+        'screen': 'householdHub',
+        'entity_type': 'pinwall_post',
+        'id': 'post-1',
+      }: '/home/pinwall',
       {'screen': 'recurringExpenses'}: '/recurring',
     };
 
@@ -63,6 +80,15 @@ void main() {
       await tester.pump();
       expect(router.routeInformationProvider.value.uri.path, entry.value);
     }
+
+    await navigateNotificationPayload(
+      router,
+      {'screen': 'householdHub', 'entity_type': 'pinwall_post', 'id': 'p-9'},
+      preserveInbox: true,
+    );
+    await tester.pump();
+    expect(router.routeInformationProvider.value.uri.queryParameters['note'],
+        'p-9');
   });
 
   testWidgets(

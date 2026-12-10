@@ -93,19 +93,6 @@ class AttachmentService {
     return Attachment.fromJson((r.data as Map).cast<String, dynamic>());
   }
 
-  Future<String> getDownloadUrl({
-    required String groupId,
-    required String attachmentId,
-  }) async {
-    ensureValidGroupId(groupId);
-    final r = await _dio.get(
-      '/attachments/$attachmentId/url',
-      queryParameters: {'group_id': groupId},
-    );
-    final data = (r.data as Map).cast<String, dynamic>();
-    return data['url'] as String;
-  }
-
   Future<void> deleteAttachment({
     required String groupId,
     required String attachmentId,

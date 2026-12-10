@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/pinwall_media_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_note_card.dart';
@@ -39,6 +41,7 @@ final _me = User(
 
 PinwallPost _post({
   String id = '33333333-3333-3333-3333-333333333333',
+  String userId = _userId,
   String content = 'Remember the milk',
   DateTime? remindAt,
   DateTime? reminderSentAt,
@@ -48,7 +51,7 @@ PinwallPost _post({
     PinwallPost(
       id: id,
       groupId: _groupId,
-      userId: _userId,
+      userId: userId,
       content: content,
       createdAt: _now,
       remindAt: remindAt,
@@ -66,14 +69,19 @@ Future<void> _pumpCard(
   List<PinwallMediaItem> media = const [],
   void Function(BuildContext)? onOpenLinkedEntity,
   double? width,
+  List<GroupMemberProfile> roster = const [],
+  VoidCallback? onEdit,
+  Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
             .overrideWith((ref) async => media),
+        boardMembersProvider(_groupId).overrideWith((ref) async => roster),
       ],
       child: MaterialApp(
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -85,6 +93,7 @@ Future<void> _pumpCard(
             post: post,
             width: width,
             onOpenLinkedEntity: onOpenLinkedEntity ?? (_) {},
+            onEdit: onEdit,
           ),
         ),
       ),
@@ -169,15 +178,50 @@ void main() {
       expect(find.byIcon(Icons.more_horiz), findsOneWidget);
     });
 
-    testWidgets('renders an inline "Open <entity>" row when linked',
+    testWidgets('a linked note carries the same link chip as on the board',
         (tester) async {
+      var opened = false;
       await _pumpCard(
         tester,
         variant: PinwallNoteCardVariant.hub,
         post: _post(linkedEntityType: 'list', linkedEntityId: 'list-1'),
+        onOpenLinkedEntity: (_) => opened = true,
       );
 
-      expect(find.textContaining('Open'), findsOneWidget);
+      expect(find.byType(PinwallLinkChip), findsOneWidget);
+      expect(find.text('Linked list'), findsOneWidget);
+      await tester.tap(find.byType(PinwallLinkChip));
+      await tester.pump();
+      expect(opened, isTrue);
+    });
+
+    testWidgets('tapping the note opens its editor, as on the board',
+        (tester) async {
+      var edited = 0;
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(content: 'Buy oat milk'),
+        onEdit: () => edited++,
+      );
+
+      await tester.tap(find.text('Buy oat milk'));
+      await tester.pump();
+      expect(edited, 1);
+    });
+
+    testWidgets('the reminder time reads the way the language writes it',
+        (tester) async {
+      // 15:00 local on Jan 3.
+      final remindAt = DateTime(2026, 1, 3, 15);
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(remindAt: remindAt),
+        locale: const Locale('de'),
+      );
+      expect(find.textContaining('15:00'), findsOneWidget);
+      expect(find.textContaining('PM'), findsNothing);
     });
   });
 
@@ -208,6 +252,8 @@ void main() {
             pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
                 .overrideWith((ref) async => const <PinwallMediaItem>[]),
             pinwallRepositoryProvider.overrideWith((ref) async => repo),
+            boardMembersProvider(_groupId)
+                .overrideWith((ref) async => const <GroupMemberProfile>[]),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -238,11 +284,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Confirm.
-      await tester.tap(find.text('DELETE'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       // The dialog closed and the hub page is still on its branch.
-      expect(find.text('DELETE PIN'), findsNothing);
+      expect(find.text('Delete pin'), findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       // ...and the note is gone from the cache, with the delete queued.
       expect(await repo.getPostsOnce(_groupId), isEmpty);
@@ -270,6 +316,8 @@ void main() {
             pinwallMediaByPostProvider((groupId: _groupId, postId: post.id))
                 .overrideWith((ref) async => const <PinwallMediaItem>[]),
             pinwallRepositoryProvider.overrideWith((ref) async => repo),
+            boardMembersProvider(_groupId)
+                .overrideWith((ref) async => const <GroupMemberProfile>[]),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -299,13 +347,71 @@ void main() {
       await tester.tap(find.text('Delete').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('CANCEL'));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('DELETE PIN'), findsNothing);
+      expect(find.text('Delete pin'), findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       expect(await repo.getPostsOnce(_groupId), hasLength(1));
       expect(await db.outboxCount(), 0);
+    });
+  });
+
+  group('PinwallNoteCard author', () {
+    const jonasId = '55555555-5555-5555-5555-555555555555';
+    const samBId = '66666666-6666-6666-6666-666666666666';
+    const samOId = '77777777-7777-7777-7777-777777777777';
+
+    testWidgets("names a housemate's note by their first name", (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(userId: jonasId),
+        roster: const [
+          GroupMemberProfile(
+              userId: _userId, displayName: 'Test User', role: 'admin'),
+          GroupMemberProfile(
+              userId: jonasId, displayName: 'Jonas Weber', role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining('Jonas'), findsOneWidget);
+      expect(find.textContaining('Weber'), findsNothing);
+      expect(find.textContaining('Member'), findsNothing);
+    });
+
+    testWidgets('housemates who share a first name get a last initial',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(userId: samOId),
+        roster: const [
+          GroupMemberProfile(
+              userId: samBId, displayName: 'Sam Becker', role: 'member'),
+          GroupMemberProfile(
+              userId: samOId, displayName: 'Sam Ortiz', role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining('Sam O.'), findsOneWidget);
+    });
+
+    testWidgets('never shows a raw id when the roster has no name',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.hub,
+        post: _post(userId: jonasId),
+        // What GroupMemberProfile.fromJson makes of a row without a name.
+        roster: const [
+          GroupMemberProfile(
+              userId: jonasId, displayName: jonasId, role: 'member'),
+        ],
+      );
+
+      expect(find.textContaining(jonasId), findsNothing);
+      expect(find.textContaining('Member'), findsOneWidget);
     });
   });
 

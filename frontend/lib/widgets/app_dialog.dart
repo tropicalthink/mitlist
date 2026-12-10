@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
-import '../theme/typography.dart';
 
 /// A custom dialog matching the mitlist design system.
 ///
@@ -46,9 +44,8 @@ class AppDialog extends StatelessWidget {
             Radius.circular(MitlistTheme.radiusLg),
           ),
           border: Border.fromBorderSide(
-            BorderSide(color: Theme.of(context).colorScheme.outline, width: 2),
+            BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
           ),
-          boxShadow: MitlistShadows.shadowMedium,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -60,10 +57,7 @@ class AppDialog extends StatelessWidget {
                 child: body,
               ),
             ),
-            if (dialogActions != null)
-              _ActionBar(actions: dialogActions)
-            else
-              const _Footer(),
+            if (dialogActions != null) _ActionBar(actions: dialogActions),
           ],
         ),
       ),
@@ -83,8 +77,8 @@ class _Header extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-              color: Theme.of(context).colorScheme.outline, width: 2),
+          bottom:
+              BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
       ),
       padding: const EdgeInsets.only(
@@ -97,7 +91,7 @@ class _Header extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title.toUpperCase(),
+              title,
               style: textTheme.titleLarge,
             ),
           ),
@@ -114,27 +108,6 @@ class _Header extends StatelessWidget {
             padding: EdgeInsets.zero,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.all(MitlistSpacing.lg),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Text(
-          l10n.appDialogPressBack,
-          style: MitlistTypography.labelXSmall(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
       ),
     );
   }

@@ -24,18 +24,25 @@ class ListTileAccent {
         tileBackground,
       );
 
+  /// Dark tiles are the light ones' hues as a faint tint over the dark
+  /// surface. The full 900 shades (rust, forest green, brown) were the
+  /// loudest thing on a dark screen (plans/051, smaller notes).
+  static final List<Color> _darkBackgrounds = <Color>[
+    MitlistColors.neutral800,
+    _darkTint(MitlistColors.primary500, 0.16),
+    _darkTint(MitlistColors.neutral400, 0.10),
+    _darkTint(MitlistColors.success500, 0.14),
+    _darkTint(MitlistColors.warning500, 0.12),
+  ];
+
+  static Color _darkTint(Color hue, double alpha) =>
+      Color.alphaBlend(hue.withValues(alpha: alpha), MitlistColors.neutral900);
+
   static ListTileAccent fromSeed(String seed, Brightness brightness) {
     final i = seed.hashCode.abs() % 5;
     if (brightness == Brightness.dark) {
-      const backgrounds = <Color>[
-        MitlistColors.neutral800,
-        MitlistColors.primary900,
-        MitlistColors.neutral900,
-        MitlistColors.success900,
-        MitlistColors.warning900,
-      ];
       return ListTileAccent(
-        tileBackground: backgrounds[i],
+        tileBackground: _darkBackgrounds[i],
         titleColor: MitlistColors.surfaceSoft,
         iconColor: MitlistColors.primary300,
         stripe: MitlistColors.primary400,

@@ -100,11 +100,6 @@ func parsePagination(r *http.Request) (limit, offset int) {
 	return limit, offset
 }
 
-// parseLimitOffset is an alias for parsePagination kept for callers that expect a distinct name.
-func parseLimitOffset(r *http.Request) (limit, offset int) {
-	return parsePagination(r)
-}
-
 // ---------------------------------------------------------------------------
 // Response helpers (delegated to api.WriteError / api.RespondError in api/errors.go)
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/list_provider.dart' show syncSchedulerProvider;
 import '../../repositories/outbox_error_classifier.dart';
@@ -104,11 +106,31 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The typed-suggestion lines under the add line, kept scrolled into view
   /// above the keyboard as they arrive.
-  final GlobalKey _typedSuggestionsKey = GlobalKey();
 
   /// Words are on the add line and it has the keyboard: typed suggestions
   /// show, and the "you might also need" lines step aside for them.
-  bool _wasTyping = false;
+  final ValueNotifier<bool> _typing = ValueNotifier(false);
+
+  /// Each line as last built and what it was built from. A line whose item
+  /// and surroundings are unchanged is handed back as the same widget, so a
+  /// tick, an add or an undo redraws the lines it changed, not every line on
+  /// screen.
+  final Map<
+      String,
+      ({
+        ({
+          ListItem item,
+          int? index,
+          bool canMoveDown,
+          bool collapsing,
+          ListItemPhoto? photo,
+          Uint8List? photoBytes,
+          bool photoSending,
+          bool photoFailed,
+          String currency,
+        }) inputs,
+        Widget line,
+      })> _lineCache = {};
 
   bool get _typingAnItem =>
       _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
@@ -205,7 +227,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     for (final node in _editFocusNodes) {
       node.addListener(_onEditFocusChanged);
     }
-    _controller.suggestionsRevision.addListener(_revealTypedSuggestions);
     if (widget.autoFocusTitle) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startEditingTitle());
     }
@@ -215,6 +236,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // A cached line holds this screen's theme colours (its swipe background).
+    _lineCache.clear();
     final router = GoRouter.maybeOf(context);
     if (!identical(router, _router)) {
       _router?.routerDelegate.removeListener(_syncOutboxHold);
@@ -342,9 +365,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!mounted || !identical(_controller, controller)) return;
     if (controller.consumeRefreshFailure()) {
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotLoad)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotLoad);
     }
     // A populated cached list can expose the composer before the remote list
     // metadata (and therefore group id) has arrived. If the user focused the
@@ -361,22 +382,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  /// Scrolls just enough that the last typed suggestion clears the keyboard.
-  void _revealTypedSuggestions() {
-    if (!_typingAnItem) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _typedSuggestionsKey.currentContext;
-      if (!mounted || target == null || !_typingAnItem) return;
-      unawaited(Scrollable.ensureVisible(
-        target,
-        duration: MediaQuery.of(context).disableAnimations
-            ? Duration.zero
-            : MitlistAnimations.micro,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ));
-    });
-  }
-
   void _onComposerFocusChanged() {
     if (_composerFocusNode.hasFocus) {
       _controller.refreshSuggestions(_newItemController.text);
@@ -384,6 +389,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } else {
       setState(() => _showProductSuggestions = false);
     }
+    _typing.value = _typingAnItem;
   }
 
   void _onComposerTextChanged() {
@@ -394,8 +400,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _pendingTypedQuery = null;
     // The first letter swaps "you might also need" for typed suggestions,
     // and clearing the line swaps them back.
-    final typing = _typingAnItem;
-    if (typing != _wasTyping) setState(() => _wasTyping = typing);
+    // Only what depends on it listens: the items need not redraw for a key.
+    _typing.value = _typingAnItem;
     if (!_composerFocusNode.hasFocus) return;
     _controller.refreshSuggestionsDebounced(_newItemController.text);
   }
@@ -424,9 +430,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listCouldNotRename)),
-      );
+      AppToast.error(context, l10n.listCouldNotRename);
     }
   }
 
@@ -491,12 +495,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     for (final node in _editFocusNodes) {
       node.removeListener(_onEditFocusChanged);
     }
-    _controller.suggestionsRevision.removeListener(_revealTypedSuggestions);
     _controller
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
       ..dispose();
     _newItemController.dispose();
+    _typing.dispose();
     _searchController.dispose();
     _titleController.dispose();
     _composerFocusNode.dispose();
@@ -530,13 +534,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_needsConnection(e)
+        AppToast.error(
+            context,
+            _needsConnection(e)
                 ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotAddPhoto),
-          ),
-        );
+                : l10n.listDetailCouldNotAddPhoto);
       }
     } finally {
       _finishOperation(operation);
@@ -551,13 +553,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_needsConnection(e)
+        AppToast.error(
+            context,
+            _needsConnection(e)
                 ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotRemovePhoto),
-          ),
-        );
+                : l10n.listDetailCouldNotRemovePhoto);
       }
     } finally {
       _finishOperation(operation);
@@ -575,9 +575,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotUpdate);
     } finally {
       _finishOperation(operation);
     }
@@ -591,9 +589,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     } finally {
       _finishOperation(operation);
@@ -608,9 +604,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     } finally {
       _finishOperation(operation);
@@ -668,9 +662,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _pendingTypedQuery = typedQuery;
       }
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotAddItem)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotAddItem);
     }
   }
 
@@ -684,8 +676,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       AddItemOutcome.created || AddItemOutcome.increased => null,
     };
     if (message == null) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    AppToast.info(context, message);
   }
 
   Future<void> _addRestockSuggestion(RestockSuggestion suggestion) async {
@@ -699,9 +690,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotAddItem)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotAddItem);
     } finally {
       _finishOperation(operation);
     }
@@ -745,9 +734,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotClear)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotClear);
       }
     } finally {
       _finishOperation(operation);
@@ -763,12 +750,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       await _controller.deleteItem(item);
     } catch (e) {
       if (mounted) {
-        unawaited(Haptics.failure());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(friendlyErrorMessage(e, AppLocalizations.of(context)!))),
-        );
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       }
     } finally {
       _finishOperation(operation);
@@ -815,7 +798,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
     } catch (_) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(
         context,
         undo ? l10n.listUndoCouldNotUndo : l10n.listUndoCouldNotRedo,
@@ -980,9 +962,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (ok) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailFailedArchive)),
-        );
+        AppToast.error(context, l10n.listDetailFailedArchive);
       }
     } finally {
       _finishOperation(operation);
@@ -1022,9 +1002,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (ok) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotDelete)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotDelete);
       }
     } finally {
       _finishOperation(operation);
@@ -1056,19 +1034,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 try {
                   await _controller.generateExpense();
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.listDetailExpenseGenerated)),
-                    );
+                    AppToast.success(context, l10n.listDetailExpenseGenerated);
                   }
                 } catch (e) {
                   if (mounted) {
                     final l10n = AppLocalizations.of(context)!;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(_needsConnection(e)
-                              ? l10n.commonCheckConnection
-                              : friendlyErrorMessage(e, l10n))),
-                    );
+                    AppToast.error(
+                        context,
+                        _needsConnection(e)
+                            ? l10n.commonCheckConnection
+                            : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);
@@ -1078,9 +1053,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotLoadCostSummary)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotLoadCostSummary);
       }
     }
   }
@@ -1091,11 +1064,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.listDetailCouldNotReorder),
-        ),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotReorder);
     }
   }
 
@@ -1105,9 +1074,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (groupId == null || userId == null) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotStartScan)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotStartScan);
       return;
     }
     if (!mounted) return;
@@ -1123,9 +1090,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!mounted || addedCount == null || addedCount <= 0) return;
     final l10n2 = AppLocalizations.of(context)!;
     final message = l10n2.listDetailItemsAdded(addedCount);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    AppToast.success(context, message);
   }
 
   @override
@@ -1199,12 +1164,22 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   : Semantics(
                       button: true,
                       label: l10n.listDetailEditName(_controller.listName),
+                      // The label already says the name once.
+                      excludeSemantics: true,
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: _startEditingTitle,
-                        child: Text(
-                          _controller.listName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        // A full 44 dp target, not just the line of text.
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: MitlistSpacing.space11,
+                          ),
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            _controller.listName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ),
@@ -1265,13 +1240,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       child: Text(l10n.listDetailUncheckAll),
                     ),
                     PopupMenuItem(
-                      value: 'clear_all',
-                      child: Text(l10n.listDetailClearTitle),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
                       value: 'archive',
                       child: Text(l10n.commonArchive),
+                    ),
+                    // What empties or removes the list stands apart, in red.
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'clear_all',
+                      child: Text(
+                        l10n.listDetailClearTitle,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                      ),
                     ),
                     PopupMenuItem(
                       value: 'delete',
@@ -1449,7 +1430,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   Widget _buildBodyContent() {
     if (_controller.isLoading) {
-      return _wrapForRefresh(const ListDetailSkeleton());
+      // Rows this device holds arrive a frame or two into the push: the
+      // skeleton fades in only once a load has run long enough to notice,
+      // instead of flashing before them.
+      return _wrapForRefresh(TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 250),
+        curve: const Interval(0.6, 1),
+        builder: (context, opacity, skeleton) =>
+            Opacity(opacity: opacity, child: skeleton),
+        child: const ListDetailSkeleton(),
+      ));
     }
     if (_controller.hasError) {
       return _wrapForRefresh(ListDetailErrorView(
@@ -1474,7 +1465,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final open = _controller.openItemsSorted;
     final done = _controller.doneItemsSorted;
 
-    return CustomScrollView(
+    final items = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (open.isNotEmpty)
@@ -1491,50 +1482,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               );
             },
           ),
-        SliverToBoxAdapter(
-          child: ListAddLine(
-            controller: _newItemController,
-            focusNode: _composerFocusNode,
-            onAdd: _addItem,
-            onScan: () => _launchScan(),
-          ),
-        ),
-        // What matches the words being typed, right under them.
-        SliverToBoxAdapter(
-          child: KeyedSubtree(
-            key: _typedSuggestionsKey,
-            child: ValueListenableBuilder<int>(
-              valueListenable: _controller.suggestionsRevision,
-              builder: (context, _, __) => _typingAnItem
-                  ? ListComposerSuggestions(
-                      controller: _newItemController,
-                      onAdd: _addItem,
-                      suggestions: _controller.suggestions,
-                      onSuggestionSelected: (s, typedQuery) {
-                        _pendingCanonicalId = s.canonicalItemId;
-                        _pendingTypedQuery = typedQuery;
-                      },
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ),
-        ),
-        if (_controller.groupId != null &&
-            _controller.listType == 'shopping' &&
-            !_typingAnItem)
-          SliverToBoxAdapter(
-            child: RunningLowLines(
-              groupId: _controller.groupId!,
-              currentItemNames: _controller.items
-                  .where((it) => !it.checked)
-                  .map((it) => it.name.toLowerCase())
-                  .toSet(),
-              currentCanonicalIds: _controller.items
-                  .where((it) => !it.checked)
-                  .map((it) => it.canonicalItemId)
-                  .whereType<String>()
-                  .toSet(),
-              onAdd: _addRestockSuggestion,
+        if (_controller.groupId != null && _controller.listType == 'shopping')
+          ValueListenableBuilder<bool>(
+            valueListenable: _typing,
+            builder: (context, _, __) => SliverToBoxAdapter(
+              child: _typingAnItem
+                  ? const SizedBox.shrink()
+                  : RunningLowLines(
+                      groupId: _controller.groupId!,
+                      currentItemNames: _controller.items
+                          .where((it) => !it.checked)
+                          .map((it) => it.name.toLowerCase())
+                          .toSet(),
+                      currentCanonicalIds: _controller.items
+                          .where((it) => !it.checked)
+                          .map((it) => it.canonicalItemId)
+                          .whereType<String>()
+                          .toSet(),
+                      onAdd: _addRestockSuggestion,
+                    ),
             ),
           ),
         if (open.isEmpty && done.isNotEmpty)
@@ -1558,11 +1524,61 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               childCount: done.length,
             ),
           ),
-        // Room to scroll the last lines clear of the suggestion strip.
+        // Room to scroll the last lines up from the bottom edge.
         const SliverToBoxAdapter(
           child: SizedBox(height: MitlistSpacing.xxl * 2),
         ),
       ],
+    );
+    final scheme = Theme.of(context).colorScheme;
+    // The add line stays at the top whatever the scroll, and what matches
+    // the words being typed opens right under it, above the items. With the
+    // keyboard up on a small phone the two scroll on their own rather than
+    // push the list off the screen.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(
+                0,
+                constraints.maxHeight - MitlistSpacing.space11,
+              ),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListAddLine(
+                    controller: _newItemController,
+                    focusNode: _composerFocusNode,
+                    onAdd: _addItem,
+                    onScan: () => _launchScan(),
+                  ),
+                  ListenableBuilder(
+                    listenable: Listenable.merge(
+                        [_controller.suggestionsRevision, _typing]),
+                    builder: (context, _) => _typingAnItem
+                        ? ListComposerSuggestions(
+                            controller: _newItemController,
+                            onAdd: _addItem,
+                            suggestions: _controller.suggestions,
+                            onSuggestionSelected: (s, typedQuery) {
+                              _pendingCanonicalId = s.canonicalItemId;
+                              _pendingTypedQuery = typedQuery;
+                            },
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+          Expanded(child: items),
+        ],
+      ),
     );
   }
 
@@ -1582,6 +1598,33 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     int? reorderIndex,
     int openCount = 0,
   }) {
+    // The line being edited holds live fields: always built fresh.
+    if (_editingItemId == item.id) {
+      _lineCache.remove(item.id);
+      return _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    }
+    final photos = _controller.photosFor(item.id);
+    final pending = _controller.pendingPhotoFor(item.id);
+    final inputs = (
+      item: item,
+      index: reorderIndex,
+      canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
+      collapsing: _controller.isCollapsing(item.id),
+      photo: (photos != null && photos.isNotEmpty) ? photos.first : null,
+      photoBytes: _controller.photoBytesFor(item.id),
+      photoSending: pending != null && !pending.failed,
+      photoFailed: pending?.failed ?? false,
+      currency: _controller.groupCurrency,
+    );
+    final cached = _lineCache[item.id];
+    if (cached != null && cached.inputs == inputs) return cached.line;
+    final line =
+        _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    _lineCache[item.id] = (inputs: inputs, line: line);
+    return line;
+  }
+
+  Widget _buildLine(ListItem item, {int? reorderIndex, int openCount = 0}) {
     return SettleCollapse(
       key: ValueKey(item.id),
       collapsed: _controller.isCollapsing(item.id),
@@ -1634,8 +1677,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   Widget _buildItemRow(ListItem item, {int? reorderIndex, int openCount = 0}) {
     final photos = _controller.photosFor(item.id);
-    final thumbUrl =
-        (photos != null && photos.isNotEmpty) ? photos.first.url : null;
+    final photo = (photos != null && photos.isNotEmpty) ? photos.first : null;
+    final pending = _controller.pendingPhotoFor(item.id);
     final editing = _editingItemId == item.id;
     final index = reorderIndex;
 
@@ -1653,11 +1696,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onEditAt: (offset) => _startEdit(item, caret: offset),
       onSubmitEdit: () => _commitEdit(thenAddNext: true),
       onSubmitNote: _commitEdit,
-      photoUrl: thumbUrl,
-      onPhotoTap: thumbUrl != null ? () => _viewEditPhoto(item) : null,
+      photo: photo,
+      photoBytes: _controller.photoBytesFor(item.id),
+      photoSending: pending != null && !pending.failed,
+      photoFailed: pending?.failed ?? false,
+      onPhotoTap: pending != null && pending.failed
+          ? () => _controller.retryPhoto(pending)
+          : photo != null
+              ? () => _viewEditPhoto(item)
+              : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
-      addedByName: _addedByName(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)
@@ -1720,6 +1769,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onAddPhoto: () => _whileEditPaused(item, () => _addItemPhoto(item)),
       onViewPhoto: () => _viewEditPhoto(item),
       onRemovePhoto: () => _removeItemPhoto(item),
+      addedByName: _addedByName(item),
     );
   }
 
@@ -1858,7 +1908,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (photos == null || photos.isEmpty) return;
     await _whileEditPaused(
       item,
-      () => ListItemPhotoViewer.show(context, photos.first.url),
+      () => ListItemPhotoViewer.show(context, photos.first),
     );
   }
 
@@ -1901,9 +1951,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (edit.priceUnreadable) {
       // An unreadable price is dropped, not guessed at; say so.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.listDetailCouldNotSetPrice)),
-      );
+      AppToast.error(context, l10n.listDetailCouldNotSetPrice);
     }
     if (!edit.hasChanges) return;
     try {
@@ -1917,9 +1965,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.listDetailCouldNotUpdate)),
-        );
+        AppToast.error(context, l10n.listDetailCouldNotUpdate);
       }
     }
   }
@@ -1950,9 +1996,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     await _deleteItem(item);
   }
 
-  /// Name to credit under the row. Your own additions stay unlabelled: on a
-  /// list you fill yourself every row would otherwise repeat your name, and
-  /// the point of the line is spotting what the others asked for.
+  /// Who to credit in the edit controls. Your own additions stay unlabelled:
+  /// the point is spotting what the others asked for.
   String? _addedByName(ListItem item) {
     final addedBy = item.addedBy;
     if (addedBy == null || addedBy == _controller.userId) return null;

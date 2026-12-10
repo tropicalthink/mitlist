@@ -8,6 +8,24 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  test('a paused recurring expense says why, in the app language', () {
+    final de = AppLocalizationsDe();
+    final result = resolveNotificationText(
+      l10n: de,
+      fallbackTitle: 'server title',
+      fallbackBody: 'server body',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'recurring_expense_paused',
+          'params': {'expense_name': 'Miete', 'reason': 'currency'},
+        },
+      },
+    );
+    expect(result.title, de.notificationRecurringExpensePausedTitle);
+    expect(result.body, de.notificationRecurringExpensePausedCurrency('Miete'));
+  });
+
   test('renders structured expense copy in every supported locale', () {
     final locales = <AppLocalizations, String>{
       AppLocalizationsEn(): 'Expense added',
@@ -276,5 +294,53 @@ void main() {
     );
     expect(result.title, 'Safe title');
     expect(result.body, 'Safe body');
+  });
+
+  test('settlement amounts are written as money in the reader\'s language', () {
+    Map<String, dynamic> data(Map<String, String> amount) => {
+          'copy': {
+            'version': 1,
+            'template': 'settlement_requested_paid_you',
+            'params': {'actor_name': 'Jonas', 'group_name': 'Flat', ...amount},
+          },
+        };
+    String body(AppLocalizations l10n, Map<String, String> amount) =>
+        resolveNotificationText(
+          l10n: l10n,
+          fallbackTitle: 't',
+          fallbackBody: 'b',
+          data: data(amount),
+        ).body.replaceAll('\u{a0}', ' ');
+
+    // What servers sent before: the amount pre-formatted with its code.
+    expect(
+      body(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
+      contains('€20.00'),
+    );
+    expect(
+      body(AppLocalizationsDe(), {'amount': '20.00 EUR'}),
+      contains('20,00 €'),
+    );
+    // What servers send now: minor units and the code.
+    expect(
+      body(AppLocalizationsEn(), {
+        'amount': '€20.00',
+        'amount_minor': '2000',
+        'currency': 'EUR',
+      }),
+      contains('€20.00'),
+    );
+    expect(
+      body(AppLocalizationsDe(), {
+        'amount': '€20.00',
+        'amount_minor': '2000',
+        'currency': 'EUR',
+      }),
+      contains('20,00 €'),
+    );
+    expect(
+      body(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
+      isNot(contains('EUR')),
+    );
   });
 }

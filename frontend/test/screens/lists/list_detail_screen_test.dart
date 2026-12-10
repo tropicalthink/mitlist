@@ -27,6 +27,7 @@ import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/a11y.dart';
 import '../../support/fakes.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
@@ -56,10 +57,19 @@ class _Repo implements ListRepository {
   Future<List<ListItem>> getItemsByListOnce(String listId) async => items;
 
   @override
-  Future<String?> getGroupId(String listId) async => _gid;
-
-  @override
-  Future<String?> getListType(String listId) async => 'shopping';
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (
+        list: ItemList(
+          id: _lid,
+          groupId: _gid,
+          name: 'Groceries',
+          type: 'shopping',
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+        items: items,
+      );
 
   @override
   Future<void> refreshListDetail(String listId) async {}
@@ -162,11 +172,16 @@ Future<_Repo> _open(
   List<ListItem> items, {
   List<RestockSuggestion> runningLow = const [],
   Size size = const Size(390, 844),
+  bool largeTextGerman = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  if (largeTextGerman) {
+    useSmallPhone(tester);
+  } else {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
   final db = AppDatabase(
     DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true),
@@ -185,6 +200,8 @@ Future<_Repo> _open(
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      locale: largeTextGerman ? a11yLocale : null,
+      builder: largeTextGerman ? largeText : null,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -226,6 +243,16 @@ Future<void> _tapOutside(WidgetTester tester) async {
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
+      (tester) async {
+    await _open(
+      tester,
+      [_item('a', 'Vollkornbrot vom Bäcker', 0), _item('b', 'Bananen', 1)],
+      largeTextGerman: true,
+    );
+    await expectAccessibleTapTargets(tester);
+  });
+
   testWidgets('tapping the words edits them in place; return saves',
       (tester) async {
     final repo = await _open(tester, [
@@ -281,6 +308,31 @@ void main() {
     final field = tester.widget<TextField>(addLine);
     expect(field.controller!.text, isEmpty);
     expect(field.focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets(
+      'the add line sits above the items and stays there on a long list',
+      (tester) async {
+    final repo = await _open(tester, [
+      for (var i = 0; i < 40; i++) _item('i$i', 'Item $i', i),
+    ]);
+
+    final addLine = find.byKey(const ValueKey('list-add-line'));
+    final top = tester.getTopLeft(addLine).dy;
+    expect(top, lessThan(tester.getTopLeft(find.text('Item 0')).dy));
+    expect(tester.getBottomLeft(addLine).dy, lessThan(844));
+
+    // Scrolling the items leaves it where it is.
+    await tester.drag(find.text('Item 5'), const Offset(0, -600));
+    await _settle(tester);
+    expect(find.text('Item 0'), findsNothing);
+    expect(tester.getTopLeft(addLine).dy, top);
+
+    await tester.tap(addLine);
+    await tester.enterText(addLine, 'Eggs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(repo.created, ['Eggs']);
   });
 
   testWidgets('tapping the name edits it and does not tick it', (tester) async {
@@ -494,8 +546,8 @@ void main() {
   });
 
   testWidgets(
-      'on a 320dp screen at twice the text size the controls scroll, '
-      'nothing overflows, and delete is reachable', (tester) async {
+      'on a 320dp screen at twice the text size the controls wrap, '
+      'nothing overflows, and delete is in view', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final repo = await _open(
@@ -511,12 +563,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_key('list-edit-accessory'), findsOneWidget);
 
-    await tester.dragUntilVisible(
-      _key('list-edit-delete'),
-      _key('list-edit-accessory-scroll'),
-      const Offset(-120, 0),
-    );
-    expect(tester.takeException(), isNull);
+    expect(
+        tester.getRect(_key('list-edit-delete')).right, lessThanOrEqualTo(320));
     await tester.tap(_key('list-edit-delete'));
     await _settle(tester);
 
@@ -557,6 +605,11 @@ void main() {
     expect(
       tester.getTopLeft(find.text('Milk')).dy,
       greaterThan(tester.getTopLeft(addLine).dy),
+    );
+    // …above the list's own lines.
+    expect(
+      tester.getTopLeft(find.text('Mint')).dy,
+      lessThan(tester.getTopLeft(find.text('Bananas')).dy),
     );
     // …and the usual buys step aside.
     expect(find.text('Coffee'), findsNothing);
@@ -679,11 +732,6 @@ void main() {
       ]);
 
       await _startEditing(tester, 'Bananas');
-      await tester.dragUntilVisible(
-        _key('list-edit-delete'),
-        _key('list-edit-accessory-scroll'),
-        const Offset(-120, 0),
-      );
       await tester.tap(_key('list-edit-delete'));
       await _settle(tester);
       expect(await _stored(repo, 'b'), isNull);
@@ -761,9 +809,8 @@ void main() {
     });
   });
 
-  testWidgets(
-      'on a 360dp phone amount, unit, price and note fit without scrolling, '
-      'and the row shows it scrolls to the rest', (tester) async {
+  testWidgets('on a 360dp phone every control is in view without scrolling',
+      (tester) async {
     await _open(
       tester,
       [
@@ -781,27 +828,17 @@ void main() {
       'list-edit-unit',
       'list-edit-price',
       'list-edit-note',
+      'list-edit-delete',
     ]) {
       final rect = tester.getRect(_key(key));
       expect(rect.left, greaterThanOrEqualTo(0), reason: key);
       expect(rect.right, lessThanOrEqualTo(360), reason: key);
+      expect(rect.bottom, lessThanOrEqualTo(780), reason: key);
       expect(rect.height, greaterThanOrEqualTo(44), reason: key);
     }
     expect(find.text('kg'), findsOneWidget);
     expect(find.text('\$3.50'), findsOneWidget);
-    expect(_key('list-edit-accessory-more'), findsOneWidget);
-    expect(_key('list-edit-accessory-more-before'), findsNothing);
-
-    await tester.dragUntilVisible(
-      _key('list-edit-delete'),
-      _key('list-edit-accessory-scroll'),
-      const Offset(-200, 0),
-    );
-    await tester.drag(
-        _key('list-edit-accessory-scroll'), const Offset(-400, 0));
-    await _settle(tester);
-    expect(_key('list-edit-accessory-more'), findsNothing);
-    expect(_key('list-edit-accessory-more-before'), findsOneWidget);
+    expect(_key('list-edit-accessory-scroll'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -843,7 +880,7 @@ void main() {
       ]);
 
       await _menu(tester, 'Clear list');
-      await tester.tap(find.widgetWithText(AppButton, 'CLEAR LIST').last);
+      await tester.tap(find.widgetWithText(AppButton, 'Clear list').last);
       await _settle(tester);
       expect(await repo.getItemsByListOnce(_lid), isEmpty);
 

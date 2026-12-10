@@ -156,16 +156,6 @@ func Due(createdAt, now time.Time) []Step {
 	return due
 }
 
-// StepByKey finds a step by its ledger key.
-func StepByKey(key string) (Step, bool) {
-	for _, s := range Steps {
-		if s.Key == key {
-			return s, true
-		}
-	}
-	return Step{}, false
-}
-
 // joinURL glues an origin and a path without doubling the slash.
 func joinURL(origin, path string) string {
 	return strings.TrimRight(origin, "/") + "/" + strings.TrimLeft(path, "/")

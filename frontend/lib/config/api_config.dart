@@ -9,6 +9,14 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
+  /// Set by tests to run the browser's session paths (a refresh token the
+  /// server keeps in a cookie) on the VM; null means [kIsWeb].
+  @visibleForTesting
+  static bool? debugIsWeb;
+
+  /// Whether the app runs in a browser.
+  static bool get isWeb => debugIsWeb ?? kIsWeb;
+
   /// The base URL for the API.
   ///
   /// Set at build time via `--dart-define=API_BASE_URL=https://api.example.com`.
@@ -72,6 +80,14 @@ class ApiConfig {
   static const Duration requestTimeout =
       Duration(seconds: requestTimeoutSeconds);
 
+  /// The response budget of a `GET` the response cache holds a saved copy
+  /// for (see ResponseCacheInterceptor). Past it the saved copy is shown: on
+  /// one bar in a supermarket a request can stall for the whole
+  /// [requestTimeout], and a screen with something to show should not wait
+  /// that long. Writes, uploads and reads with nothing saved keep their full
+  /// budgets.
+  static const Duration savedCopyReceiveTimeout = Duration(seconds: 8);
+
   /// How long to wait to establish a connection before declaring the server
   /// unreachable.
   ///
@@ -104,8 +120,9 @@ class ApiConfig {
   /// Whether the current session should survive app restarts.
   static const String persistSessionKey = 'persist_session';
 
-  /// Temporary remember-me choice saved across browser OAuth redirects.
-  static const String pendingOAuthRememberMeKey = 'pending_oauth_remember_me';
+  /// The provider round-trip this device started and has not finished, kept
+  /// across the browser redirect.
+  static const String pendingOAuthKey = 'pending_oauth';
 
   /// Where to land after a browser OAuth redirect (an invite accept page, a
   /// shared recipe). On web the round-trip is a full page load, so the

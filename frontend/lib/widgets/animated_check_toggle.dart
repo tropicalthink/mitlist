@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 
 class AnimatedCheckToggle extends StatefulWidget {
@@ -99,9 +98,6 @@ class _AnimatedCheckToggleState extends State<AnimatedCheckToggle>
                     width: 2,
                   ),
                   borderRadius: BorderRadius.zero,
-                  boxShadow: t > 0.5
-                      ? MitlistShadows.shadowSoft
-                      : MitlistShadows.shadowNone,
                 ),
                 child: Opacity(
                   opacity: t.clamp(0.0, 1.0),

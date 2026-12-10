@@ -8,12 +8,14 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
+import '../../repositories/recipe_repository.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -29,12 +31,17 @@ class CookModeScreen extends ConsumerStatefulWidget {
   final List<RecipeIngredient>? ingredients;
   final List<RecipeStep>? steps;
 
+  /// Servings to start from, such as the ones a meal plan set; the recipe's
+  /// own when null.
+  final int? servings;
+
   const CookModeScreen({
     super.key,
     required this.recipeId,
     this.recipe,
     this.ingredients,
     this.steps,
+    this.servings,
   });
 
   @override
@@ -48,6 +55,8 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   List<RecipeStep> _steps = const [];
   bool _isLoading = true;
   bool _hasError = false;
+  bool _liveLanded = false;
+  bool _paintedSaved = false;
 
   // Phase A: mise en place
   int _selectedServings = 1;
@@ -76,7 +85,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _recipe = widget.recipe;
       _ingredients = widget.ingredients!;
       _steps = widget.steps!;
-      _selectedServings = _recipe!.servings.clamp(1, 9999);
+      _selectedServings = (widget.servings ?? _recipe!.servings).clamp(1, 9999);
       _isLoading = false;
       _initStepKeys();
     } else {
@@ -109,31 +118,58 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       // Cooking happens in kitchens with bad signal: the repository answers
       // from the cache (or the queued create of a recipe made offline).
       final repo = await ref.read(recipeRepositoryProvider.future);
-      final recipe = await repo.loadRecipe(widget.recipeId);
-      List<RecipeIngredient> ingredients = const [];
-      List<RecipeStep> steps = const [];
-      try {
-        ingredients = await repo.loadIngredients(widget.recipeId);
-      } catch (_) {}
-      try {
-        steps = await repo.loadSteps(widget.recipeId);
-      } catch (_) {}
+      final recipeLoad = repo.loadRecipe(widget.recipeId);
+      final ingredientsLoad = repo
+          .loadIngredients(widget.recipeId)
+          .catchError((Object _) => const <RecipeIngredient>[]);
+      final stepsLoad = repo
+          .loadSteps(widget.recipeId)
+          .catchError((Object _) => const <RecipeStep>[]);
+      unawaited(_paintSaved(repo));
+      final recipe = await recipeLoad;
+      final ingredients = await ingredientsLoad;
+      final steps = await stepsLoad;
       if (!mounted) return;
+      _liveLanded = true;
       setState(() {
         _recipe = recipe;
+        _isLoading = false;
+        // Once cooking has begun, the steps and ticks on screen stay put.
+        if (_cookStarted && _steps.isNotEmpty) return;
         _ingredients = ingredients;
         _steps = steps;
-        _selectedServings = recipe.servings.clamp(1, 9999);
-        _isLoading = false;
+        if (!_paintedSaved) {
+          _selectedServings =
+              (widget.servings ?? recipe.servings).clamp(1, 9999);
+        }
         _initStepKeys();
       });
     } catch (_) {
       if (!mounted) return;
+      if (_paintedSaved) return;
       setState(() {
         _isLoading = false;
         _hasError = true;
       });
     }
+  }
+
+  /// Paints the recipe as this device saved it while the network answers,
+  /// unless the network got there first.
+  Future<void> _paintSaved(RecipeRepository repo) async {
+    final saved = await repo.loadSavedDetail(widget.recipeId);
+    final recipe = saved.recipe;
+    if (!mounted || _liveLanded || recipe == null) return;
+    if (saved.ingredients.isEmpty && saved.steps.isEmpty) return;
+    _paintedSaved = true;
+    setState(() {
+      _recipe = recipe;
+      _ingredients = saved.ingredients;
+      _steps = saved.steps;
+      _selectedServings = (widget.servings ?? recipe.servings).clamp(1, 9999);
+      _isLoading = false;
+      _initStepKeys();
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -380,25 +416,58 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   // Build
   // ---------------------------------------------------------------------------
 
+  /// Leaving stops running timers, so back and the close button ask first
+  /// while one is running; otherwise they leave at once.
+  Future<void> _confirmLeave() async {
+    final l10n = AppLocalizations.of(context)!;
+    final leave = await showAppDialog<bool>(
+      context: context,
+      title: l10n.cookModeLeaveTitle,
+      body: Text(l10n.cookModeLeaveBody),
+      actions: [
+        AppButton(
+          text: l10n.cookModeKeepCooking,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        AppButton(
+          text: l10n.cookModeLeaveConfirm,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (leave != true || !mounted) return;
+    _ticker?.cancel();
+    _timers.clear();
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _activeTimers.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: _buildPhase(context),
+    );
+  }
+
+  Widget _buildPhase(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) return const _LoadingView();
     if (_hasError || _recipe == null) {
       return Scaffold(
         body: Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/404.lottie',
-            icon: const AppIcon(name: 'restaurant'),
             title: l10n.cookModeCouldNotLoad,
             description: l10n.commonCheckConnection,
-            actions: [
-              AppButton(
-                text: l10n.commonRetry,
-                variant: AppButtonVariant.outline,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.commonRetry,
+              variant: AppButtonVariant.outline,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -427,7 +496,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
     // Phase B: finished?
     if (_currentStepIndex >= _steps.length) {
-      return _FinishedView(onExit: () => Navigator.of(context).pop());
+      return _FinishedView(onExit: () => Navigator.of(context).maybePop());
     }
 
     return _CookFlowView(
@@ -541,15 +610,12 @@ class _MiseEnPlaceView extends StatelessWidget {
                         width: MitlistSpacing.space11,
                         height: MitlistSpacing.space11,
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: colorScheme.outline,
-                            width: 2,
-                          ),
+                          border: Border.all(color: colorScheme.outline),
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Center(
                           child: AppIcon(
-                            name: 'minusCircleOutline',
+                            name: 'minus',
                             color: selectedServings > 1
                                 ? colorScheme.onSurface
                                 : colorScheme.onSurface.withValues(alpha: 0.3),
@@ -563,7 +629,7 @@ class _MiseEnPlaceView extends StatelessWidget {
                     child: Center(
                       child: Text(
                         '$selectedServings',
-                        style: MitlistTypography.monoBody(
+                        style: MitlistTypography.figure(
                           color: colorScheme.onSurface,
                         ),
                       ),
@@ -578,16 +644,13 @@ class _MiseEnPlaceView extends StatelessWidget {
                         width: MitlistSpacing.space11,
                         height: MitlistSpacing.space11,
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: colorScheme.outline,
-                            width: 2,
-                          ),
+                          border: Border.all(color: colorScheme.outline),
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Center(
                           child: AppIcon(
                             name: 'plus',
-                            color: colorScheme.primary,
+                            color: colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -921,7 +984,7 @@ class _GlanceBar extends StatelessWidget {
         children: [
           Text(
             l10n.cookModeStepOf(stepIndex + 1, stepCount),
-            style: MitlistTypography.monoBody(color: colorScheme.onSurface),
+            style: MitlistTypography.figure(color: colorScheme.onSurface),
           ),
           if (activeTimers.isNotEmpty) ...[
             const SizedBox(width: MitlistSpacing.md),
@@ -947,7 +1010,7 @@ class _GlanceBar extends StatelessWidget {
                         ),
                         child: Text(
                           'S${t.step} · ${_durationLabel(t.remaining)}',
-                          style: MitlistTypography.monoBody(
+                          style: MitlistTypography.figure(
                             color: colorScheme.onPrimaryContainer,
                           ).copyWith(fontSize: 11),
                         ),
@@ -962,7 +1025,7 @@ class _GlanceBar extends StatelessWidget {
           IconButton(
             icon: AppIcon(name: 'xMark', color: colorScheme.onSurface),
             tooltip: l10n.cookModeExitTooltip,
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
         ],
       ),
@@ -1078,7 +1141,7 @@ class _StepRow extends StatelessWidget {
               children: [
                 Text(
                   l10n.cookModeStepLabel(stepNumber),
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                     color: colorScheme.primary,
                   ),
                 ),
@@ -1135,7 +1198,7 @@ class _StepRow extends StatelessWidget {
                                 const SizedBox(width: MitlistSpacing.xs),
                                 Text(
                                   label,
-                                  style: MitlistTypography.monoBody(
+                                  style: MitlistTypography.figure(
                                     color: isDoneTimer
                                         ? colorScheme.onPrimaryContainer
                                         : isRunning
@@ -1176,7 +1239,7 @@ class _StepRow extends StatelessWidget {
                 width: 28,
                 child: Text(
                   '$stepNumber.',
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                     color: colorScheme.onSurfaceVariant,
                   ).copyWith(fontSize: 13),
                 ),
@@ -1221,17 +1284,16 @@ class _StepRow extends StatelessWidget {
         text: text.substring(m.start, m.end),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ));
-      // Inline quantity suffix
+      // How much, in brackets after the name: "the onion (1)" reads as a
+      // note, where " · 1" in orange read like a stray mark.
       if (ing.quantity > 0) {
         final qty = formatScaledQuantity(ing.quantity, scale);
         final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
         spans.add(TextSpan(
-          text: ' · $qty$unit',
-          style: MitlistTypography.monoBody(
-            color: colorScheme.primary,
-          ).copyWith(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+          text: ' ($qty$unit)',
+          style: TextStyle(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w400,
           ),
         ));
       }

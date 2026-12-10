@@ -169,6 +169,19 @@ void main() {
     expect(read('831-373-7381').date, isNull);
   });
 
+  test('a long run of digits OCR read as one number does not lose the receipt',
+      () {
+    final reading = parser.parse([
+      _line('Milch', 0, 0),
+      _line('1,19', 600, 0),
+      _line('TSE 98765432109876543210,12', 0, 60),
+      _line('SUMME', 0, 120),
+      _line('1,19', 600, 120),
+    ], now: now);
+    expect(reading.totalCents, 119);
+    expect([for (final i in reading.items) i.name], ['Milch']);
+  });
+
   test('nothing priced reads as empty', () {
     final reading = parser.parse([
       const OcrLine(text: 'Milch'),

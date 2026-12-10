@@ -12,19 +12,22 @@ import '../../models/pinwall_models.dart';
 import '../../providers/attachment_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../repositories/outbox_error_classifier.dart';
+import '../../services/background_uploads.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
+import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../utils/hub_helpers.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
-import '../app_dialog.dart';
 import '../mitlist_app_bar.dart';
 import '../pinwall_link_chip.dart';
 import '../hub/pinned_memo_card.dart';
 
 import '../app_toast.dart';
+import '../attachment_image.dart';
+import '../spinner.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -113,8 +116,9 @@ class PinwallNoteCard extends ConsumerWidget {
             child: InteractiveViewer(
               minScale: 0.8,
               maxScale: 6,
-              child: Image.network(
-                m.url,
+              child: AttachmentImage(
+                cacheKey: m.attachmentId,
+                url: m.url,
                 fit: BoxFit.contain,
                 cacheWidth: (MediaQuery.sizeOf(context).width *
                         MediaQuery.devicePixelRatioOf(context) *
@@ -189,9 +193,7 @@ class PinwallNoteCard extends ConsumerWidget {
           debugPrint(
               '[Pinwall] Media cleanup failed for ${media.attachmentId}');
         }
-        ref.invalidate(
-          pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-        );
+        _photosChanged(ref);
       } catch (e) {
         if (context.mounted) {
           _showErrorSnack(
@@ -199,6 +201,23 @@ class PinwallNoteCard extends ConsumerWidget {
         }
       }
     }
+  }
+
+  /// The note's photos changed here: the post list carries them, so it is
+  /// what gets refreshed (one request), along with the per-note answer a
+  /// list without photos falls back on.
+  void _photosChanged(WidgetRef ref) {
+    ref.invalidate(
+      pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
+    );
+    unawaited(() async {
+      try {
+        final repo = await ref.read(pinwallRepositoryProvider.future);
+        await repo.refreshPosts(groupId);
+      } catch (_) {
+        // The next refresh brings them.
+      }
+    }());
   }
 
   Future<void> _addMediaToPost(BuildContext context, WidgetRef ref) async {
@@ -235,27 +254,12 @@ class PinwallNoteCard extends ConsumerWidget {
         );
       }
 
-      ref.invalidate(
-        pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-      );
+      _photosChanged(ref);
     } catch (e) {
       if (context.mounted) {
         _showErrorSnack(
             context, _photoError(e, l10n, l10n.pinwallCouldNotAddPhoto));
       }
-    }
-  }
-
-  String _entityDisplayLabel(String type, AppLocalizations l10n) {
-    switch (type) {
-      case 'list':
-        return l10n.pinwallLinkedList;
-      case 'chore':
-        return l10n.pinwallLinkedChore;
-      case 'expense':
-        return l10n.pinwallLinkedExpense;
-      default:
-        return type;
     }
   }
 
@@ -266,11 +270,14 @@ class PinwallNoteCard extends ConsumerWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     final content = post.content.trim();
-    final userLabel = formatUserLabel(post.userId, me?.id, l10n);
-    final when = relativeDay(post.createdAt);
+    final userLabel = formatUserLabel(post.userId, me?.id, l10n,
+        name: ref.watch(pinwallAuthorNamesProvider(groupId))[post.userId]);
+    final when = relativeDay(post.createdAt, l10n);
 
     final idHash = post.id.hashCode;
-    final rot = ((idHash % 13) - 6) * 0.012;
+    // Home shows notes flat and square: the tilt and the pins belong to the
+    // board (D-20).
+    final rot = _isHub ? 0.0 : ((idHash % 13) - 6) * 0.012;
 
     // An explicitly chosen color wins; otherwise fall back to the stable
     // id-hash palette pick so legacy notes keep the color they always had.
@@ -289,9 +296,25 @@ class PinwallNoteCard extends ConsumerWidget {
     ];
     final pinColor = pinColors[index % pinColors.length];
 
-    final media = ref.watch(
-      pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
-    );
+    // The post list carries the photos; only a list without them (an older
+    // server) costs a request per note.
+    final known = post.media;
+    final media = known != null
+        ? AsyncValue<List<PinwallMediaItem>>.data(known)
+        : ref.watch(
+            pinwallMediaByPostProvider((groupId: groupId, postId: post.id)),
+          );
+    // Photos still uploading from this device: shown from their bytes until
+    // they are among the note's own.
+    final uploads = ref.watch(backgroundUploadsProvider);
+    final attachedIds = {
+      for (final m in media.valueOrNull ?? const <PinwallMediaItem>[])
+        m.attachmentId,
+    };
+    final pending = [
+      for (final p in uploads.of(post.id))
+        if (!attachedIds.contains(p.attachmentId)) p,
+    ];
 
     final textColor = dark
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.9)
@@ -302,9 +325,8 @@ class PinwallNoteCard extends ConsumerWidget {
 
     final remindAt = post.remindAt;
     final reminderSentAt = post.reminderSentAt;
-    final reminderText = remindAt == null
-        ? null
-        : DateFormat('MMM d · h:mm a').format(remindAt.toLocal());
+    final reminderText =
+        remindAt == null ? null : pinwallReminderLabel(remindAt, l10n);
 
     // ── Variant-tuned card dimensions/chrome ──────────────────────────────
     // On the board a note's chosen size drives its footprint. The hub keeps
@@ -321,7 +343,7 @@ class PinwallNoteCard extends ConsumerWidget {
     final BoxConstraints? cardConstraints = (_isHub && width == null)
         ? BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7)
         : null;
-    final double borderRadius = _isHub ? 6 : MitlistTheme.radiusSm;
+    final double borderRadius = _isHub ? 0 : MitlistTheme.radiusSm;
     final int contentMaxLines = _isHub
         ? 8
         : switch (sizeKey) {
@@ -339,15 +361,6 @@ class PinwallNoteCard extends ConsumerWidget {
       'large' => 150,
       _ => 100,
     };
-
-    Future<void> onDelete() async {
-      unawaited(Haptics.light());
-      final repo = await ref.read(pinwallRepositoryProvider.future);
-      // Offline-first: removes the note from the cache immediately (the Drift
-      // stream re-paints) and queues the server delete for the next drain.
-      await repo.deletePostOfflineFirst(groupId, post.id);
-      repo.noteLocalWrite();
-    }
 
     Widget mediaRow() {
       return media.when(
@@ -377,12 +390,34 @@ class PinwallNoteCard extends ConsumerWidget {
             : const SizedBox(height: 42),
         error: (_, __) => const SizedBox.shrink(),
         data: (items) {
-          if (items.isEmpty) return const SizedBox.shrink();
+          if (items.isEmpty && pending.isEmpty) return const SizedBox.shrink();
+          Widget pendingThumb(PendingPhoto p) => ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  _isHub ? 0 : MitlistTheme.radiusSm,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: _PendingPhotoTile(
+                    photo: p,
+                    onRetry: () => uploads.retry(p),
+                    cacheWidth: (mediaThumbSize *
+                            MediaQuery.devicePixelRatioOf(context) *
+                            1.5)
+                        .round(),
+                  ),
+                ),
+              );
           if (!_isHub) {
             // Board: the first photo renders large so pictures actually read
             // from the cork; the rest line up as tappable thumbnails below.
-            final primary = items.first;
+            // A photo still uploading takes the same place it will keep.
+            final primary = items.firstOrNull;
             final rest = items.skip(1).take(mediaMaxCount - 1).toList();
+            final pendingRest = primary == null ? pending.skip(1) : pending;
+            final thumbs = [
+              ...rest,
+              ...pendingRest.take(mediaMaxCount - 1 - rest.length),
+            ];
             Widget photo(PinwallMediaItem m, Widget child) {
               return Semantics(
                 button: true,
@@ -401,33 +436,51 @@ class PinwallNoteCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  photo(
-                    primary,
+                  if (primary == null)
                     ClipRRect(
                       borderRadius:
                           BorderRadius.circular(MitlistTheme.radiusSm),
                       child: SizedBox(
                         height: mediaHeroHeight,
-                        child: Image.network(
-                          primary.url,
-                          fit: BoxFit.cover,
+                        child: _PendingPhotoTile(
+                          photo: pending.first,
+                          onRetry: () => uploads.retry(pending.first),
                           cacheWidth: (cardWidth *
                                   MediaQuery.devicePixelRatioOf(context) *
                                   1.5)
                               .round(),
-                          errorBuilder: (_, __, ___) => Container(
-                            color: border.withValues(alpha: 0.3),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 18,
+                        ),
+                      ),
+                    )
+                  else
+                    photo(
+                      primary,
+                      ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(MitlistTheme.radiusSm),
+                        child: SizedBox(
+                          height: mediaHeroHeight,
+                          child: AttachmentImage(
+                            cacheKey: primary.attachmentId,
+                            url: primary.url,
+                            fit: BoxFit.cover,
+                            cacheWidth: (cardWidth *
+                                    MediaQuery.devicePixelRatioOf(context) *
+                                    1.5)
+                                .round(),
+                            errorBuilder: (_, __, ___) => Container(
+                              color: border.withValues(alpha: 0.3),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  if (rest.isNotEmpty)
+                  if (thumbs.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: MitlistSpacing.xs),
                       child: SizedBox(
@@ -435,11 +488,13 @@ class PinwallNoteCard extends ConsumerWidget {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: rest.length,
+                          itemCount: thumbs.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(width: MitlistSpacing.xs),
                           itemBuilder: (context, i) {
-                            final m = rest[i];
+                            final m = thumbs[i];
+                            if (m is PendingPhoto) return pendingThumb(m);
+                            m as PinwallMediaItem;
                             return photo(
                               m,
                               ClipRRect(
@@ -447,8 +502,9 @@ class PinwallNoteCard extends ConsumerWidget {
                                     MitlistTheme.radiusSm),
                                 child: AspectRatio(
                                   aspectRatio: 1,
-                                  child: Image.network(
-                                    m.url,
+                                  child: AttachmentImage(
+                                    cacheKey: m.attachmentId,
+                                    url: m.url,
                                     fit: BoxFit.cover,
                                     cacheWidth: (mediaThumbSize *
                                             MediaQuery.devicePixelRatioOf(
@@ -485,11 +541,14 @@ class PinwallNoteCard extends ConsumerWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: _isHub ? null : const NeverScrollableScrollPhysics(),
-                itemCount: show.length,
+                itemCount: show.length + pending.length,
                 separatorBuilder: (_, __) => SizedBox(
                   width: _isHub ? 6 : MitlistSpacing.xs,
                 ),
                 itemBuilder: (context, i) {
+                  if (i >= show.length) {
+                    return pendingThumb(pending[i - show.length]);
+                  }
                   final m = show[i];
                   final thumb = ClipRRect(
                     borderRadius: BorderRadius.circular(
@@ -497,8 +556,9 @@ class PinwallNoteCard extends ConsumerWidget {
                     ),
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: Image.network(
-                        m.url,
+                      child: AttachmentImage(
+                        cacheKey: m.attachmentId,
+                        url: m.url,
                         fit: BoxFit.cover,
                         cacheWidth: (mediaThumbSize *
                                 MediaQuery.devicePixelRatioOf(context) *
@@ -538,46 +598,16 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // The same chip on Home and on the board.
     Widget linkedEntityRow() {
-      if (post.linkedEntityType == null) return const SizedBox.shrink();
-      final type = post.linkedEntityType!;
-      if (!_isHub) {
-        return Padding(
-          padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-          child: PinwallLinkChip(
-            entityType: type,
-            color: mutedColor,
-            onTap: () => onOpenLinkedEntity(context),
-          ),
-        );
-      }
-      final label = _entityDisplayLabel(type, l10n);
-      return Semantics(
-        button: true,
-        label: l10n.pinwallOpenLinkedEntity(label),
-        child: Tooltip(
-          message: l10n.pinwallOpenLinkedEntity(label),
-          child: GestureDetector(
-            onTap: () => onOpenLinkedEntity(context),
-            child: Padding(
-              padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-              child: Row(
-                children: [
-                  Icon(Icons.link, size: 12, color: mutedColor),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      'Open $label',
-                      style: textTheme.labelSmall?.copyWith(color: mutedColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, size: 12, color: mutedColor),
-                ],
-              ),
-            ),
-          ),
+      final type = post.linkedEntityType;
+      if (type == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+        child: PinwallLinkChip(
+          entityType: type,
+          color: mutedColor,
+          onTap: () => onOpenLinkedEntity(context),
         ),
       );
     }
@@ -614,31 +644,12 @@ class PinwallNoteCard extends ConsumerWidget {
               }
               if (v == 'delete') {
                 if (!context.mounted) return;
-                final confirmed = await showAppDialog<bool>(
-                  context: context,
-                  title: l10n.pinwallDeletePin,
-                  body: Text(l10n.pinwallDeletePinBody),
-                  // The dialog is pushed on the root navigator, but the hub
-                  // sits inside a shell branch with its own — popping the
-                  // nearest one would tear the hub off its branch and leave
-                  // the dialog stranded instead of answering it.
-                  actions: [
-                    AppButton(
-                      text: l10n.commonCancel,
-                      variant: AppButtonVariant.outline,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(false),
-                    ),
-                    const SizedBox(width: MitlistSpacing.sm),
-                    AppButton(
-                      text: l10n.commonDelete,
-                      color: AppButtonColor.error,
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(true),
-                    ),
-                  ],
+                await confirmDeletePinwallNote(
+                  context,
+                  ref,
+                  groupId: groupId,
+                  postId: post.id,
                 );
-                if (confirmed == true) await onDelete();
               }
             },
             itemBuilder: (_) => [
@@ -666,25 +677,26 @@ class PinwallNoteCard extends ConsumerWidget {
           Container(
             width: cardWidth,
             constraints: cardConstraints,
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               MitlistSpacing.sm + 4,
-              MitlistSpacing.lg,
+              _isHub ? MitlistSpacing.space3 : MitlistSpacing.lg,
               MitlistSpacing.sm,
-              MitlistSpacing.sm,
+              _isHub ? MitlistSpacing.xs : MitlistSpacing.sm,
             ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(color: border, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: MitlistColors.neutral950.withValues(
-                      alpha:
-                          dark ? (_isHub ? 0.42 : 0.5) : (_isHub ? 0.16 : 0.2)),
-                  blurRadius: _isHub ? 0 : 12,
-                  offset: _isHub ? const Offset(4, 5) : const Offset(4, 6),
-                ),
-              ],
+              boxShadow: _isHub
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: MitlistColors.neutral950
+                            .withValues(alpha: dark ? 0.5 : 0.2),
+                        blurRadius: 12,
+                        offset: const Offset(4, 6),
+                      ),
+                    ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -761,29 +773,85 @@ class PinwallNoteCard extends ConsumerWidget {
               ],
             ),
           ),
-          Positioned(
-            top: -14,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: PinwallPushpin(headColor: pinColor, size: pinSize),
+          if (!_isHub)
+            Positioned(
+              top: -14,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: PinwallPushpin(headColor: pinColor, size: pinSize),
+              ),
             ),
-          ),
         ],
       ),
     );
 
-    if (_isHub) return card;
-    // On the board a plain tap opens the editor. Child gestures (photos,
-    // linked-entity chip) still win their own taps; the board's drag wrapper
-    // keeps handling pans.
-    final Widget boardCard =
+    // A plain tap opens the editor, on Home as on the board. Child gestures
+    // (photos, the link chip, Home's menu) still win their own taps; the
+    // board's drag wrapper keeps handling pans.
+    final Widget tappable =
         onEdit == null ? card : GestureDetector(onTap: onEdit, child: card);
     return Semantics(
       label: l10n.pinwallNoteSemantics(userLabel, content),
       button: onEdit != null,
       hint: onEdit != null ? l10n.pinwallEditNote : null,
-      child: boardCard,
+      child: tappable,
     );
   }
 }
+
+/// A photo on its way to the server, painted from this device: a spinner
+/// while it uploads; when it failed, a retry the whole tile answers.
+class _PendingPhotoTile extends StatelessWidget {
+  const _PendingPhotoTile({
+    required this.photo,
+    required this.onRetry,
+    required this.cacheWidth,
+  });
+
+  final PendingPhoto photo;
+  final VoidCallback onRetry;
+  final int cacheWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final failed = photo.failed;
+    return Semantics(
+      label:
+          failed ? l10n.pinwallPhotoUploadFailed : l10n.pinwallPhotoUploading,
+      button: failed,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: failed ? onRetry : null,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.memory(
+              photo.bytes,
+              fit: BoxFit.cover,
+              cacheWidth: cacheWidth,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) =>
+                  ColoredBox(color: scheme.surfaceContainerLow),
+            ),
+            ColoredBox(
+              color: scheme.surface.withValues(alpha: failed ? 0.6 : 0.3),
+            ),
+            Center(
+              child: failed
+                  ? Icon(Icons.refresh, size: 18, color: scheme.error)
+                  : AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A note's reminder time the way the reader's language writes it
+/// ("Jan 3, 3:00 PM", "3. Jan., 15:00"). Shared by the note and the composer.
+String pinwallReminderLabel(DateTime remindAt, AppLocalizations l10n) =>
+    DateFormat.MMMd(l10n.localeName).add_jm().format(remindAt.toLocal());

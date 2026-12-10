@@ -106,10 +106,11 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	return &due
 }
 
+// nextWeeklyDue returns the next chosen weekday after from: a later one in
+// from's week (weeks start on Monday), or else the first one in the week
+// interval weeks after it, so "every 2 weeks on Monday" skips the week
+// between.
 func nextWeeklyDue(from time.Time, interval int, days []string) time.Time {
-	if len(days) == 0 {
-		return from.AddDate(0, 0, 7*interval)
-	}
 	allowed := map[time.Weekday]bool{}
 	for _, day := range days {
 		switch day {
@@ -129,11 +130,19 @@ func nextWeeklyDue(from time.Time, interval int, days []string) time.Time {
 			allowed[time.Saturday] = true
 		}
 	}
-	for i := 1; i <= 7*interval; i++ {
-		candidate := from.AddDate(0, 0, i)
-		if allowed[candidate.Weekday()] {
+	if len(allowed) == 0 {
+		return from.AddDate(0, 0, 7*interval)
+	}
+	sinceMonday := (int(from.Weekday()) + 6) % 7
+	for i := 1; sinceMonday+i < 7; i++ {
+		if candidate := from.AddDate(0, 0, i); allowed[candidate.Weekday()] {
 			return candidate
 		}
 	}
-	return from.AddDate(0, 0, 7*interval)
+	weekStart := from.AddDate(0, 0, 7*interval-sinceMonday)
+	for i := 0; ; i++ {
+		if candidate := weekStart.AddDate(0, 0, i); allowed[candidate.Weekday()] {
+			return candidate
+		}
+	}
 }

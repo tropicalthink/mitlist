@@ -41,15 +41,3 @@ final cachedSettlementsByGroupProvider =
   final repo = await ref.watch(financeRepositoryProvider.future);
   yield* repo.watchSettlements(groupId);
 });
-
-final expensesByGroupProvider =
-    FutureProvider.family<List<Expense>, String>((ref, groupId) async {
-  final service = await ref.read(financeServiceProviderAsync.future);
-  return service.listExpenses(groupId);
-});
-
-final financeSummaryByGroupProvider =
-    FutureProvider.family<FinanceSummary, String>((ref, groupId) async {
-  final service = await ref.read(financeServiceProviderAsync.future);
-  return service.getFinanceSummary(groupId);
-});

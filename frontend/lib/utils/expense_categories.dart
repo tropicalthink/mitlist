@@ -17,8 +17,14 @@ const List<String> expenseCategoryKeys = <String>[
 
 /// Localised label for a stored category [key]. Unknown/legacy values fall back
 /// to the "Other" label so old rows still read sensibly.
+/// Whether [key] names a category of its own, not "Other" or nothing.
+bool isNamedExpenseCategory(String key) {
+  final k = key.trim().toLowerCase();
+  return k != 'other' && expenseCategoryKeys.contains(k);
+}
+
 String expenseCategoryLabel(AppLocalizations l10n, String key) {
-  switch (key) {
+  switch (key.trim().toLowerCase()) {
     case 'groceries':
       return l10n.expenseCategoryGroceries;
     case 'dining':

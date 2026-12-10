@@ -56,6 +56,7 @@ void main() {
     addTearDown(groceryDb.close);
     final suggestions = _CapturingSuggestions(groceryDb);
     final chores = _FakeChoreService();
+    final choreRepo = _FakeChoreRepository(chores);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -68,8 +69,7 @@ void main() {
           // The sheet creates through the repository now (offline-first), so
           // that is where the request is captured. The repository→service leg
           // is covered by chore_repository_offline_test.
-          choreRepositoryProvider
-              .overrideWith((ref) async => _FakeChoreRepository(chores)),
+          choreRepositoryProvider.overrideWith((ref) async => choreRepo),
           grocerySeedProvider.overrideWith((ref) async {}),
           grocerySuggestionServiceProvider.overrideWithValue(
             suggestions,
@@ -94,21 +94,24 @@ void main() {
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(3));
     await tester.enterText(fields.at(1), 'Dish soap');
-    await tester.ensureVisible(find.text('ADD'));
+    await tester.ensureVisible(find.text('Add'));
     await tester.pump(const Duration(milliseconds: 250));
-    await tester.tap(find.text('ADD'));
+    await tester.tap(find.text('Add'));
     await tester.pump();
     expect(find.text('Dish soap'), findsOneWidget);
     expect(suggestions.context, GrocerySuggestionContext.choreSupply);
 
-    await tester.ensureVisible(find.text('ADD CHORE'));
+    await tester.ensureVisible(find.text('Add chore'));
     await tester.pump();
-    await tester.tap(find.text('ADD CHORE'));
+    await tester.tap(find.text('Add chore'));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
     expect(chores.lastCreate?.supplies, ['Dish soap']);
+    expect(choreRepo.lastSyncWindow, Duration.zero,
+        reason: 'the sheet closes on the local write, without waiting for '
+            'the server');
   });
 
   testWidgets('editing sends the full chore back through updateChore',
@@ -170,12 +173,12 @@ void main() {
     // Prefilled from the existing chore, and the CTA reads as a save.
     expect(find.text('Water plants'), findsOneWidget);
     expect(find.text('Balcony too'), findsOneWidget);
-    expect(find.text('SAVE'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'Water all plants');
-    await tester.ensureVisible(find.text('SAVE'));
+    await tester.ensureVisible(find.text('Save'));
     await tester.pump();
-    await tester.tap(find.text('SAVE'));
+    await tester.tap(find.text('Save'));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -214,12 +217,14 @@ class _FakeChoreRepository implements ChoreRepository {
   _FakeChoreRepository(this._chores);
 
   final _FakeChoreService _chores;
+  Duration? lastSyncWindow;
 
   @override
   Future<ChoreCreateResult> createOfflineFirst(
     CreateChoreRequest req, {
     Duration syncWindow = Duration.zero,
   }) async {
+    lastSyncWindow = syncWindow;
     return ChoreCreateResult(
       chore: await _chores.createChore(req),
       synced: true,

@@ -147,27 +147,4 @@ class MealPlanService {
       throw apiException(e);
     }
   }
-
-  Future<Map<String, dynamic>> generateShoppingList(
-    String groupId, {
-    required String from,
-    required String to,
-    String? listId,
-  }) async {
-    ensureValidGroupId(groupId);
-    try {
-      final data = <String, dynamic>{
-        'group_id': groupId,
-        'from': from,
-        'to': to,
-      };
-      if (listId != null) data['list_id'] = listId;
-      final r =
-          await _dio.post('/meal-plans/generate-shopping-list', data: data);
-      return Map<String, dynamic>.from(r.data as Map);
-    } on DioException catch (e) {
-      _logger.e('Generate shopping list failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
 }

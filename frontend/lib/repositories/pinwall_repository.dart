@@ -9,6 +9,7 @@ import '../services/pinwall_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
@@ -21,9 +22,21 @@ class PinwallRepository {
   /// instead of draining right away. See [noteLocalWrite].
   final void Function()? _onLocalWrite;
 
+  /// The drain pass in flight, which [syncPostNow] joins.
+  Future<void>? _draining;
+
+  /// Temp id → server id for notes whose create synced this session, so a
+  /// photo still uploading for a temp note finds the note's server row.
+  final Map<String, String> _syncedIds = {};
+
   SseService? _sseService;
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
+
+  /// Post events carry only an id, so each one means a refetch of the board.
+  /// A burst of them (a housemate dragging notes around) costs one fetch.
+  late final _sseRefreshes =
+      CoalescedRefresh<String>((groupId) => refreshPosts(groupId));
 
   PinwallRepository({
     required AppDatabase db,
@@ -42,6 +55,7 @@ class PinwallRepository {
   void attachSse(SseService sseService, String groupId) {
     if (_sseService == sseService && _sseGroupId == groupId) return;
     _sseSub?.cancel();
+    _sseRefreshes.cancel();
     _sseService = sseService;
     _sseGroupId = groupId;
     sseService.connect(groupId);
@@ -54,6 +68,7 @@ class PinwallRepository {
     _sseSub = null;
     _sseService = null;
     _sseGroupId = null;
+    _sseRefreshes.cancel();
   }
 
   Future<void> _handleSseEvent(SseEvent event) async {
@@ -62,9 +77,10 @@ class PinwallRepository {
       case 'pinwall:post_created':
       case 'pinwall:post_moved':
       case 'pinwall:post_updated':
+      case SseEvent.resyncType:
         // The event body is untrusted, so refetch the canonical list — this
         // also carries the new positions so open boards reconcile a move.
-        await refreshPosts(event.groupId).catchError((_) {});
+        _sseRefreshes.schedule(event.groupId);
       case 'pinwall:post_deleted':
         final id = event.payload['post_id'] as String?;
         if (id != null) {
@@ -96,19 +112,21 @@ class PinwallRepository {
     return _decode(row.postsJson);
   }
 
-  /// Replaces the cached post list for [groupId] with the server's.
-  ///
-  /// [limit] matches the server's own default. It must not be lowered per
-  /// caller: the cache is a single shared blob, so a smaller refresh doesn't
-  /// just fetch less — it overwrites the cache and drops every note past the
-  /// limit for the board too.
-  Future<void> refreshPosts(String groupId,
-      {int limit = 50, int offset = 0}) async {
+  /// Notes asked for per request: the most the server sends in one page.
+  static const pageSize = 500;
+
+  /// The most pages one refresh reads, so a runaway board cannot loop.
+  static const maxPages = 40;
+
+  /// Replaces the cached post list for [groupId] with the server's whole
+  /// board, read page by page: the cache is one shared blob, so a refresh
+  /// that read only the newest notes would drop every older one from it.
+  Future<void> refreshPosts(String groupId) async {
     // Live only (the service also marks the request): a stale offline body
     // would roll the board back. Offline the refresh fails and the cache
     // stands.
-    final posts = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listPosts(groupId, limit: limit, offset: offset));
+    final posts =
+        await ResponseCacheInterceptor.liveOnly(() => _listWholeBoard(groupId));
     final entries = await withPendingWrites(
       _db,
       groupId,
@@ -118,6 +136,55 @@ class PinwallRepository {
       groupId: groupId,
       postsJson: jsonEncode(entries),
     );
+  }
+
+  /// Every note of [groupId], newest first. A page shorter than [pageSize]
+  /// is the last; a page with nothing new (a server that ignores offset)
+  /// ends the read too. A note that moved between pages is kept once.
+  Future<List<PinwallPost>> _listWholeBoard(String groupId) async {
+    final seen = <String>{};
+    final posts = <PinwallPost>[];
+    for (var page = 0; page < maxPages; page++) {
+      final batch = await _remote.listPosts(groupId,
+          limit: pageSize, offset: page * pageSize);
+      var added = 0;
+      for (final post in batch) {
+        if (seen.add(post.id)) {
+          posts.add(post);
+          added++;
+        }
+      }
+      if (batch.length < pageSize || added == 0) break;
+    }
+    return posts;
+  }
+
+  /// Lays a server's newest notes ([newest], newest first, as Home's
+  /// aggregate sends them) over the cached board without dropping the older
+  /// notes the aggregate leaves out. [complete] says [newest] is the whole
+  /// board (fewer notes than the aggregate's limit), so the cache becomes
+  /// exactly it. Otherwise a cached note older than every note in [newest]
+  /// stays; a newer one missing from it was deleted.
+  static List<Map<String, dynamic>> mergeNewestPosts(
+    List<Map<String, dynamic>> cached,
+    List<Map<String, dynamic>> newest, {
+    required bool complete,
+  }) {
+    if (complete || newest.isEmpty) return newest;
+    DateTime? createdAt(Map<String, dynamic> e) =>
+        DateTime.tryParse(e['created_at'] as String? ?? '');
+    final oldest = newest
+        .map(createdAt)
+        .whereType<DateTime>()
+        .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    if (oldest == null) return newest;
+    final ids = {for (final e in newest) e['id']};
+    return [
+      ...newest,
+      for (final e in cached)
+        if (!ids.contains(e['id']) && (createdAt(e)?.isBefore(oldest) ?? false))
+          e,
+    ];
   }
 
   /// Every op type this repository queues, in no particular order.
@@ -322,6 +389,23 @@ class PinwallRepository {
 
   static bool _isLocalId(String id) => id.startsWith('local-');
 
+  /// The server id [id] ended up with if it was a temp id that has synced,
+  /// otherwise [id] itself.
+  String resolveId(String id) => _syncedIds[id] ?? id;
+
+  /// Sends [postId]'s queued create now and returns the note's server id, or
+  /// null while the note is still only on this device. For a photo, which
+  /// can only be attached to a note the server has.
+  Future<String?> syncPostNow(String postId) async {
+    // A pass already running may have read its batch before this note was
+    // queued, so a second pass picks it up.
+    for (var pass = 0; pass < 2 && _isLocalId(resolveId(postId)); pass++) {
+      await drainOutboxOnce();
+    }
+    final id = resolveId(postId);
+    return _isLocalId(id) ? null : id;
+  }
+
   /// Persists a note's placement on the shared cork board. Patches the cached
   /// blob so the move sticks immediately/offline, then queues the server sync
   /// (which broadcasts to other members via SSE). A move of a note that is
@@ -492,7 +576,13 @@ class PinwallRepository {
     }
   }
 
-  Future<void> drainOutboxOnce() async {
+  /// Runs one drain pass, or joins the one already running: of two passes
+  /// sending one note's create, the second would take the note for
+  /// discarded and delete it.
+  Future<void> drainOutboxOnce() =>
+      _draining ??= _drainPass().whenComplete(() => _draining = null);
+
+  Future<void> _drainPass() async {
     await OutboxDrainer(_db).drain(
       types: opTypes,
       handlers: {
@@ -544,7 +634,7 @@ class PinwallRepository {
             // Edits are last-write-wins; a 409 means an idempotency-key clash,
             // not a conflict to resolve. Drop the op and let refresh/SSE
             // reconcile rather than dead-lettering it.
-            if (e.response?.statusCode != 409) rethrow;
+            if (!await _settledByServer(e, payload)) rethrow;
           }
           await _db.deleteOutboxOp(op.id);
         },
@@ -566,12 +656,30 @@ class PinwallRepository {
             // which the server answers with a bare 409 on the next move.
             // Position is last-write-wins, so drop the move instead of
             // dead-lettering it and let refresh/SSE reconcile.
-            if (e.response?.statusCode != 409) rethrow;
+            if (!await _settledByServer(e, payload)) rethrow;
           }
           await _db.deleteOutboxOp(op.id);
         },
       },
     );
+  }
+
+  /// Whether a refused edit or move needs no retry: a 409 is an
+  /// idempotency-key clash on a last-write-wins write, and a 404 means a
+  /// housemate deleted the note meanwhile, so it leaves this board too.
+  Future<bool> _settledByServer(
+    DioException e,
+    Map<String, dynamic> payload,
+  ) async {
+    switch (e.response?.statusCode) {
+      case 409:
+        return true;
+      case 404:
+        await _removeCachedPost(
+            payload['groupId'] as String, payload['postId'] as String);
+        return true;
+    }
+    return false;
   }
 
   /// Bookkeeping once the server accepted a queued create: ops still queued
@@ -587,6 +695,7 @@ class PinwallRepository {
     String? tempId,
     PinwallPost created,
   ) async {
+    if (tempId != null) _syncedIds[tempId] = created.id;
     await _db.transaction(() async {
       final stillWanted = await _db.getOutboxOpById(op.id) != null;
       await _db.deleteOutboxOp(op.id);

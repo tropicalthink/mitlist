@@ -13,6 +13,7 @@ import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/pending_oauth.dart';
 import 'package:mitlist/models/home_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/notification_models.dart';
@@ -38,6 +39,7 @@ import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/auth/login_screen.dart';
 import 'package:mitlist/screens/auth/oauth_callback_screen.dart';
 import 'package:mitlist/screens/auth/reset_password_screen.dart';
@@ -68,11 +70,15 @@ import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'support/a11y.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -130,14 +136,14 @@ void main() {
     // An empty chores tab has one way in: its empty state's button, not the
     // FAB (plans/048, one primary action per screen).
     expect(find.byTooltip('Add chore'), findsNothing);
-    await tester.tap(find.text('ADD A CHORE'));
+    await tester.tap(find.text('Add a chore'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).first, 'Vacuum living room');
     await tester.pump();
     expect(find.byType(BottomSheet), findsOneWidget);
     final submitChore = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.text('ADD CHORE'),
+      matching: find.widgetWithText(AppButton, 'Add chore'),
     );
     await tester.ensureVisible(submitChore);
     await tester.pump();
@@ -224,6 +230,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeServiceProviderAsync.overrideWith((ref) async => financeService),
@@ -395,6 +402,118 @@ void main() {
     expect(find.text('Weekend Groceries'), findsOneWidget);
   });
 
+  testWidgets('a list card has one add button and its options on a long press',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: [
+      ItemList(
+        id: 'list-weekly',
+        groupId: groupId,
+        name: 'Weekly groceries',
+        type: 'shopping',
+        itemCount: 15,
+        itemPreview: const ['Oat milk', 'Bananas'],
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('Weekly groceries'), findsOneWidget);
+    expect(find.byTooltip('Quick add item'), findsOneWidget);
+    expect(find.byTooltip('List options'), findsNothing);
+
+    await tester.longPress(find.text('Weekly groceries'));
+    await _pumpAfter(tester);
+    expect(find.text('Rename'), findsOneWidget);
+  });
+
+  testWidgets(
+      'my households offers create and join as rows under the list, '
+      'not as floating buttons over it', (tester) async {
+    await _setLargeSurface(tester);
+    final now = DateTime.utc(2026, 1, 1);
+    final groupService = FakeGroupService(groups: [
+      Group(id: 'g1', name: 'Flat 3B', createdAt: now, updatedAt: now),
+    ]);
+
+    await _pumpScreen(
+      tester,
+      child: const GroupsListScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+      ],
+    );
+
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.floatingActionButton, isNull);
+    expect(find.text('Create household'), findsOneWidget);
+    expect(find.text('Join with code'), findsOneWidget);
+    // The rows follow the households.
+    expect(
+      tester.getTopLeft(find.text('Join with code')).dy,
+      greaterThan(tester.getTopLeft(find.text('Flat 3B')).dy),
+    );
+  });
+
+  // plans/053: a filter chip that can only show nothing ("Custom" with no
+  // custom lists) is noise, and so is the whole bar when every list is the
+  // same kind.
+  testWidgets('list filters offer only the kinds the household has',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    ItemList list(String id, String name, String type) => ItemList(
+          id: id,
+          groupId: groupId,
+          name: name,
+          type: type,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+    final listService = FakeListService(lists: [
+      list('l1', 'Weekly groceries', 'shopping'),
+      list('l2', 'Party on Saturday', 'todo'),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('Shopping (1)'), findsOneWidget);
+    expect(find.text('To-do (1)'), findsOneWidget);
+    expect(find.text('Custom'), findsNothing);
+
+    listService.lists.removeWhere((l) => l.id == 'l2');
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('All (1)'), findsNothing);
+    expect(find.text('Shopping (1)'), findsNothing);
+  });
+
   testWidgets('join household flow submits invite code and refreshes',
       (tester) async {
     await _setLargeSurface(tester);
@@ -408,7 +527,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byTooltip('Join with code'));
+    await tester.tap(find.text('Join with code'));
     await _pumpAfter(tester);
 
     // Longest code the backend can issue today (ADJ-NOUN-<13 chars>, 29
@@ -416,7 +535,7 @@ void main() {
     await tester.enterText(
         find.byType(TextField).first, 'clever-notebook-x7wm2k9pq6r8s');
     await _pumpAfter(tester);
-    await tester.tap(find.widgetWithText(AppButton, 'JOIN'));
+    await tester.tap(find.widgetWithText(AppButton, 'Join'));
     await _pumpAfter(tester);
 
     expect(groupService.lastJoinRequest, isNotNull);
@@ -663,8 +782,13 @@ void main() {
     );
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
+    // Joining another household is a labelled action, not a bare QR glyph.
+    expect(find.text('Join with code'), findsOneWidget);
+    // Kitchen and Lists once shared near-identical list icons (plans/051).
+    expect(
+        _navIconName(tester, 'Kitchen'), isNot(_navIconName(tester, 'Lists')));
 
     await tester.tap(_navTab('Lists'));
     await _pumpUi(tester);
@@ -681,7 +805,7 @@ void main() {
     await tester.tap(_navTab('Home'));
     await _pumpUi(tester);
 
-    expect(find.text('My Households'), findsOneWidget);
+    expect(find.text('My households'), findsOneWidget);
     expect(find.text('Test Household'), findsOneWidget);
   });
 
@@ -712,13 +836,12 @@ void main() {
 
     expect(find.text('Language'), findsOneWidget);
 
-    await tester.tap(find.text('Change Password'));
+    await tester.tap(find.text('Change password'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(0), 'oldpassword');
     await tester.enterText(find.byType(TextField).at(1), 'Newpassword123!');
     await tester.enterText(find.byType(TextField).at(2), 'Newpassword123!');
-    await tester
-        .tap(find.text('CHANGE PASSWORD')); // solid variant renders uppercase
+    await tester.tap(find.widgetWithText(AppButton, 'Change password'));
     await _pumpAfter(tester);
 
     expect(authService.lastChangePasswordRequest, isNotNull);
@@ -736,6 +859,66 @@ void main() {
       find.textContaining('Use the service responsibly'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('You groups its rows; one Export; OCR training behind Advanced',
+      (tester) async {
+    // plans/051 finding 19.
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+      ],
+    );
+
+    for (final section in ['Household', 'Preferences', 'Data', 'About']) {
+      expect(find.text(section), findsOneWidget, reason: section);
+    }
+    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Improve offline handwriting OCR'), findsNothing);
+
+    await tester.tap(find.text('Advanced'));
+    await _pumpAfter(tester);
+    expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
+
+    await tester.tap(find.text('Export'));
+    await _pumpAfter(tester);
+    expect(find.text('All my data (JSON)'), findsOneWidget);
+    expect(find.text('Export expenses (CSV)'), findsOneWidget);
+    expect(find.text('Export calendar (.ics)'), findsOneWidget);
+  });
+
+  testWidgets('Without a household, Export still offers all my data',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService(groups: const [])),
+      ],
+    );
+
+    await tester.tap(find.text('Export'));
+    await _pumpAfter(tester);
+    expect(find.text('Export expenses (CSV)'), findsNothing);
+
+    await tester.tap(find.text('All my data (JSON)'));
+    await _pumpAfter(tester);
+    expect(authService.exportCalls, 1);
   });
 
   testWidgets('login screen completes forgot-password confirm flow',
@@ -759,14 +942,15 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
-    expect(find.text('CONTINUE WITH GOOGLE'),
+    expect(find.text('Continue with Google'),
         findsOneWidget); // outline variant renders uppercase
-    expect(find.text('CONTINUE WITH APPLE'),
+    expect(find.text('Continue with Apple'),
         findsOneWidget); // outline variant renders uppercase
     expect(find.text('Remember me'), findsOneWidget);
 
@@ -779,8 +963,7 @@ void main() {
     await tester.tap(find.text('Forgot password?'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(2), 'reset@example.com');
-    await tester
-        .tap(find.text('SEND RESET CODE')); // solid variant renders uppercase
+    await tester.tap(find.text('Send reset code'));
     await _pumpAfter(tester);
 
     expect(authService.lastPasswordResetEmail, 'reset@example.com');
@@ -792,18 +975,18 @@ void main() {
     await tester.enterText(find.byType(TextField).at(3), 'reset-code-123');
     await tester.enterText(find.byType(TextField).at(4), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(5), 'Freshpassword1!');
-    await tester.ensureVisible(find.widgetWithText(
-        AppButton, 'RESET PASSWORD')); // solid variant renders uppercase
+    await tester
+        .ensureVisible(find.widgetWithText(AppButton, 'Reset password'));
     // The harness starts signed in; this flow begins signed out.
     container.read(authStateProvider.notifier).state = false;
-    await tester.tap(find.widgetWithText(AppButton, 'RESET PASSWORD'));
+    await tester.tap(find.widgetWithText(AppButton, 'Reset password'));
     await _pumpAfter(tester);
 
     expect(authService.lastConfirmPasswordResetToken, 'reset-code-123');
     expect(authService.lastConfirmPasswordResetPassword, 'Freshpassword1!');
     // The emailed code proved the address: the sheet closes and the person is
     // signed in, instead of being told to go and log in.
-    expect(find.text('Reset Password'), findsNothing);
+    expect(find.text('Reset password'), findsNothing);
     expect(find.text("Password updated. You're signed in."), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 700));
     expect(container.read(authStateProvider), isTrue);
@@ -852,7 +1035,7 @@ void main() {
     expect(authService.lastVerifyToken, isNull);
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'WXYZ5678');
-    await tester.tap(find.text('VERIFY')); // solid variant renders uppercase
+    await tester.tap(find.text('Verify'));
     await _pumpAfter(tester);
     expect(authService.lastVerifyToken, 'WXYZ5678');
   });
@@ -881,7 +1064,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(1), 'Freshpassword1!');
     await tester.tap(find.widgetWithText(
-        AppButton, 'SAVE PASSWORD AND SIGN IN')); // solid renders uppercase
+        AppButton, 'Save password and sign in')); // solid renders uppercase
     await _pumpAfter(tester);
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -907,7 +1090,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Freshpassword1!');
     await tester.enterText(find.byType(TextField).at(1), 'Different1!');
     await tester
-        .tap(find.widgetWithText(AppButton, 'SAVE PASSWORD AND SIGN IN'));
+        .tap(find.widgetWithText(AppButton, 'Save password and sign in'));
     await _pumpAfter(tester);
 
     expect(authService.lastConfirmPasswordResetToken, isNull);
@@ -931,20 +1114,21 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
     // Unconfigured providers must not render sign-in buttons.
-    expect(find.text('CONTINUE WITH GOOGLE'), findsNothing);
-    expect(find.text('CONTINUE WITH APPLE'), findsNothing);
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Apple'), findsNothing);
 
     await tester.tap(find.text('Remember me'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).at(0), 'user@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'secret123');
-    await tester.tap(find.text('SIGN IN')); // solid variant renders uppercase
+    await tester.tap(find.text('Sign in'));
     await _pumpAfter(tester);
 
     expect(authService.lastLoginRequest, isNotNull);
@@ -978,6 +1162,7 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
@@ -987,7 +1172,7 @@ void main() {
     container.read(authStateProvider.notifier).state = false;
     await tester.enterText(find.byType(TextField).at(0), 'new@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'Password123!');
-    await tester.tap(find.text('SIGN IN'));
+    await tester.tap(find.text('Sign in'));
     await _pumpAfter(tester);
 
     // Not an error: the verification sheet opens and a fresh code goes out.
@@ -996,7 +1181,7 @@ void main() {
     expect(container.read(authStateProvider), isFalse);
 
     await tester.enterText(find.byType(TextField).last, 'ABCD2345');
-    await tester.tap(find.text('VERIFY')); // solid variant renders uppercase
+    await tester.tap(find.text('Verify'));
     await _pumpAfter(tester);
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -1022,6 +1207,7 @@ void main() {
             password: false,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
@@ -1029,9 +1215,9 @@ void main() {
 
     // OAuth is the whole panel: no fields, no sign-in button, no links that
     // would dead-end at a 403.
-    expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('SIGN IN'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
     expect(find.text('Forgot password?'), findsNothing);
     expect(find.text('Create account'), findsNothing);
     expect(find.text('Sign in with email'), findsNothing);
@@ -1057,13 +1243,14 @@ void main() {
             password: true,
             guest: false,
             passwordReset: false,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
     // Signing in and creating an account still work; only reset is gone.
-    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
     expect(find.text('Forgot password?'), findsNothing);
   });
@@ -1085,13 +1272,14 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
     // Folded: a button at the bottom, no fields yet.
-    final googleY = tester.getTopLeft(find.text('CONTINUE WITH GOOGLE')).dy;
+    final googleY = tester.getTopLeft(find.text('Continue with Google')).dy;
     final buttonY = tester.getTopLeft(find.text('Sign in with email')).dy;
     expect(googleY, lessThan(buttonY));
     expect(find.byType(TextField), findsNothing);
@@ -1122,6 +1310,7 @@ void main() {
             password: false,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
@@ -1138,7 +1327,11 @@ void main() {
       (tester) async {
     await _setLargeSurface(tester);
     final authService = FakeAuthService(currentUser: user)
-      ..pendingOAuthRememberMe = false;
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: false,
+        rememberMe: false,
+      );
     final router = GoRouter(
       initialLocation: '/auth/callback',
       routes: [
@@ -1230,7 +1423,11 @@ void main() {
       (tester) async {
     await _setLargeSurface(tester);
     final authService = FakeAuthService(currentUser: user)
-      ..pendingOAuthRememberMe = true;
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: true,
+        rememberMe: true,
+      );
     final router = GoRouter(
       initialLocation: '/auth/callback',
       routes: [
@@ -1243,6 +1440,7 @@ void main() {
                 'provider': 'google',
                 'handoff': 'one-time-code',
                 'link': '1',
+                'app_state': 'this-device',
               },
             ),
           ),
@@ -1272,13 +1470,116 @@ void main() {
     );
     await _pumpUi(tester);
 
-    // The handoff was cashed in, the guest flag dropped, and the person is
-    // back on their account rather than in onboarding.
-    expect(authService.lastHandoffCode, 'one-time-code');
+    // The link was completed with the guest's own session (never cashed in
+    // as a sign-in), the guest flag dropped, and the person is back on their
+    // account rather than in onboarding.
+    expect(authService.lastLinkHandoffCode, 'one-time-code');
+    expect(authService.lastHandoffCode, isNull);
+    // The round-trip is over: a replay of this callback is not this
+    // device's own any more.
+    expect(authService.pendingOAuth, isNull);
     expect(container.read(isGuestProvider), isFalse);
     expect(container.read(pendingAuthNavigationProvider), isNull);
     expect(find.text('account page'), findsOneWidget);
   });
+
+  testWidgets('oauth callback cashes in the handoff of its own sign-in',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user)
+      ..pendingOAuth = const PendingOAuth(
+        appState: 'this-device',
+        link: false,
+        rememberMe: false,
+      );
+    final router = GoRouter(
+      initialLocation: '/auth/callback',
+      routes: [
+        GoRoute(
+          path: '/auth/callback',
+          builder: (context, state) => OAuthCallbackScreen(
+            uri: Uri(
+              path: '/auth/callback',
+              queryParameters: const {
+                'provider': 'google',
+                'handoff': 'own-code',
+                'app_state': 'this-device',
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+
+    late ProviderContainer container;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerProvider.overrideWith((ref) => router),
+          authServiceProviderAsync.overrideWith((ref) async => authService),
+        ],
+        child: Builder(builder: (context) {
+          container = ProviderScope.containerOf(context);
+          return _testMaterialAppRouter(router);
+        }),
+      ),
+    );
+    await _pumpUi(tester);
+
+    expect(authService.lastHandoffCode, 'own-code');
+    expect(authService.lastHandoffRememberMe, isFalse);
+    expect(authService.pendingOAuth, isNull);
+    expect(container.read(authStateProvider), isTrue);
+  });
+
+  // Someone finished their own sign-in and sent the callback link on. A
+  // handoff is good for two minutes, so cashing it in here would sign this
+  // device in to their account, or replace the session it already has.
+  for (final link in [false, true]) {
+    testWidgets(
+        'oauth callback ignores a handoff this device never asked for'
+        '${link ? ' (marked as an upgrade)' : ''}', (tester) async {
+      await _setLargeSurface(tester);
+      final authService = FakeAuthService(currentUser: user);
+      final router = GoRouter(
+        initialLocation: '/auth/callback',
+        routes: [
+          GoRoute(
+            path: '/auth/callback',
+            builder: (context, state) => OAuthCallbackScreen(
+              uri: Uri(
+                path: '/auth/callback',
+                queryParameters: {
+                  'provider': 'google',
+                  'handoff': 'someone-elses-code',
+                  if (link) 'link': '1',
+                },
+              ),
+            ),
+          ),
+        ],
+      );
+
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            routerProvider.overrideWith((ref) => router),
+            authServiceProviderAsync.overrideWith((ref) async => authService),
+          ],
+          child: Builder(builder: (context) {
+            container = ProviderScope.containerOf(context);
+            return _testMaterialAppRouter(router);
+          }),
+        ),
+      );
+      await _pumpUi(tester);
+
+      expect(authService.lastHandoffCode, isNull);
+      expect(authService.lastLinkHandoffCode, isNull);
+      expect(container.read(authStateProvider), isFalse);
+    });
+  }
 
   testWidgets('signup screen leads with OAuth and folds the form away',
       (tester) async {
@@ -1295,15 +1596,16 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
     // Reached from "create a household", so the providers have to be here.
-    expect(find.text('CONTINUE WITH GOOGLE'),
+    expect(find.text('Continue with Google'),
         findsOneWidget); // outline variant renders uppercase
-    expect(find.text('CONTINUE WITH APPLE'),
+    expect(find.text('Continue with Apple'),
         findsOneWidget); // outline variant renders uppercase
 
     // Registration waits behind a button while OAuth is on offer.
@@ -1312,7 +1614,7 @@ void main() {
     await _pumpAfter(tester);
     // Name, email, password: no confirm-password field (plans/048).
     expect(find.byType(TextField), findsNWidgets(3));
-    expect(find.text('CREATE ACCOUNT'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
   });
 
   testWidgets('signup screen exposes actionable terms and privacy',
@@ -1330,13 +1632,14 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],
     );
 
-    await tester.tap(find.text(
-        'Terms of Service')); // ghost variant, button text matches exactly
+    // The two documents are links inside one sentence.
+    await tester.tapOnText(find.textRange.ofSubstring('Terms of Service'));
     await _pumpAfter(tester);
     expect(find.text('Terms of Service'), findsWidgets);
     expect(
@@ -1347,7 +1650,7 @@ void main() {
     Navigator.of(tester.element(find.text('Terms of Service').first)).pop();
     await _pumpAfter(tester);
 
-    await tester.tap(find.text('Privacy Policy'));
+    await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
     await _pumpAfter(tester);
     expect(find.text('Privacy Policy'), findsWidgets);
     expect(
@@ -1355,6 +1658,164 @@ void main() {
       findsOneWidget,
     );
   });
+  testWidgets('chores screen paints cached chores before member names arrive',
+      (tester) async {
+    await _setLargeSurface(tester);
+    // The members request never answers, as on a slow network.
+    final groupService = FakeGroupService(
+      groups: [group],
+      groupDetail: group,
+      members: Completer<List<GroupMemberProfile>>().future,
+    );
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Water the plants',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final choreRepo = FakeChoreRepository(choreService);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    expect(find.text('Water the plants'), findsOneWidget);
+  });
+
+  testWidgets('a cached chore opens its details before the server answers',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Water the plants',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ])
+      ..detailsGate = Completer<void>().future;
+    final choreRepo = FakeChoreRepository(choreService);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    await tester.tap(find.text('Water the plants'));
+    await _pumpAfter(tester);
+
+    expect(find.text('Chore details'), findsOneWidget);
+  });
+
+  testWidgets('a hidden chores tab does not reload on a household switch',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final other = Group(
+      id: '22222222-2222-2222-2222-222222222222',
+      name: 'Cabin',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final groupService =
+        FakeGroupService(groups: [group, other], groupDetail: group);
+    final choreService = FakeChoreService(chores: []);
+    final choreRepo = FakeChoreRepository(choreService);
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+
+    await _pumpScreen(
+      tester,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: shown,
+        builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+        child: const ChoresScreen(),
+      ),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+    final loads = choreRepo.watchCalls;
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ChoresScreen)));
+
+    shown.value = false;
+    await _pumpAfter(tester);
+    await container.read(currentGroupIdProvider.notifier).set(other.id);
+    await _pumpAfter(tester);
+    expect(choreRepo.watchCalls, loads,
+        reason: 'a hidden tab reloads when it is shown again');
+    expect(find.text('No chores yet'), findsOneWidget,
+        reason: 'what the hidden tab shows is left alone');
+  });
+
+  testWidgets(
+      'with nothing on you it opens on everyone, and the add button never '
+      'covers a chore (German, 360 wide)', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final choreService = FakeChoreService(chores: [
+      Chore(
+        id: '55555555-5555-5555-5555-555555555555',
+        groupId: groupId,
+        name: 'Bad putzen',
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ], assignedToMe: false);
+    final choreRepo = FakeChoreRepository(choreService, assignedToMe: false);
+
+    await _pumpScreen(
+      tester,
+      child: const ChoresScreen(),
+      locale: const Locale('de'),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        choreServiceProviderAsync.overrideWith((ref) async => choreService),
+        choreRepositoryProvider.overrideWith((ref) async => choreRepo),
+      ],
+    );
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('de'));
+    final row = tester.getRect(
+      find
+          .ancestor(of: find.text('Bad putzen'), matching: find.byType(InkWell))
+          .first,
+    );
+    final add = tester.getRect(
+      find.widgetWithText(AppButton, l10n.choreAddChore),
+    );
+    expect(row.overlaps(add), isFalse,
+        reason: 'the chore row $row is under the add button $add');
+  });
+
   testWidgets('chores screen shows empty state when no chores exist',
       (tester) async {
     await _setLargeSurface(tester);
@@ -1387,6 +1848,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeServiceProviderAsync.overrideWith((ref) async => financeService),
@@ -1419,6 +1881,71 @@ void main() {
     expect(find.text('Build your kitchen'), findsOneWidget);
   });
 
+  testWidgets('recipes screen paints cached recipes before the server answers',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final cachedRecipe = Recipe(
+      id: '77777777-7777-7777-7777-777777777777',
+      title: 'Lentil soup',
+      description: '',
+      prepTime: 10,
+      cookTime: 30,
+      servings: 4,
+      groupId: groupId,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    // The server never answers, as on a slow network.
+    final recipeService = FakeRecipeService(
+      recipes: [cachedRecipe],
+      listGate: Completer<void>().future,
+    );
+
+    await _pumpScreen(
+      tester,
+      child: const RecipesScreen(),
+      seed: (db) => RecipeRepository(db: db, remote: recipeService)
+          .cacheRecipes([cachedRecipe]),
+      overrides: [
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+        recipeServiceProviderAsync.overrideWith((ref) async => recipeService),
+      ],
+    );
+
+    expect(find.text('Lentil soup'), findsOneWidget);
+  });
+
+  testWidgets('recipes screen shows a kitchen known to be empty at once',
+      (tester) async {
+    await _setLargeSurface(tester);
+    SharedPreferences.setMockInitialValues({
+      'current_group_id': groupId,
+      'kitchen_empty.$groupId': true,
+    });
+    addTearDown(() => SharedPreferences.setMockInitialValues({
+          'current_group_id': groupId,
+        }));
+    final recipeService = FakeRecipeService(
+      recipes: [],
+      listGate: Completer<void>().future,
+    );
+
+    await _pumpScreen(
+      tester,
+      child: const RecipesScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+        recipeServiceProviderAsync.overrideWith((ref) async => recipeService),
+      ],
+    );
+
+    expect(find.text('Build your kitchen'), findsOneWidget);
+  });
+
   testWidgets('expenses screen shows error state on API failure',
       (tester) async {
     await _setLargeSurface(tester);
@@ -1429,6 +1956,7 @@ void main() {
       tester,
       child: const ExpensesScreen(),
       overrides: [
+        sseServiceProvider.overrideWithValue(_FakeSse()),
         groupServiceProviderAsync.overrideWith((ref) async => groupService),
         authServiceProviderAsync.overrideWith((ref) async => authService),
         financeRepositoryProvider.overrideWith((ref) async {
@@ -1440,8 +1968,7 @@ void main() {
     await _pumpUi(tester);
 
     expect(find.textContaining("Couldn't load expenses"), findsOneWidget);
-    expect(
-        find.text('RETRY'), findsOneWidget); // solid variant renders uppercase
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('chores screen shows error state on API failure', (tester) async {
@@ -1459,9 +1986,8 @@ void main() {
       ],
     );
 
-    expect(find.text('Failed to load. Please try again.'), findsOneWidget);
-    expect(
-        find.text('RETRY'), findsOneWidget); // solid variant renders uppercase
+    expect(find.text("Couldn't load chores"), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('chore creation prevents submitting with empty name',
@@ -1481,11 +2007,10 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('ADD A CHORE'));
+    await tester.tap(find.text('Add a chore'));
     await _pumpAfter(tester);
 
-    final createButtons = find.widgetWithText(
-        AppButton, 'ADD CHORE'); // solid variant renders uppercase
+    final createButtons = find.widgetWithText(AppButton, 'Add chore');
     expect(createButtons, findsAtLeast(1));
     final button = tester.widget<AppButton>(createButtons.last);
     expect(button.onPressed, isNull);
@@ -1510,11 +2035,10 @@ void main() {
 
     // No lists yet: the empty state's button replaces the FAB.
     expect(find.byTooltip('New list'), findsNothing);
-    await tester.tap(find.text('CREATE YOUR FIRST LIST'));
+    await tester.tap(find.text('Create your first list'));
     await _pumpAfter(tester);
 
-    final createButton = find.widgetWithText(
-        AppButton, 'CREATE'); // solid variant renders uppercase
+    final createButton = find.widgetWithText(AppButton, 'Create');
     expect(createButton, findsOneWidget);
     final button = tester.widget<AppButton>(createButton);
     expect(button.onPressed, isNull);
@@ -1611,7 +2135,7 @@ void main() {
     );
 
     // Alone in the household: the quick start asks for the invite.
-    expect(find.text('INVITE SOMEONE'), findsOneWidget);
+    expect(find.text('Invite someone'), findsOneWidget);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -1651,7 +2175,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival ticks the invite step and starts the activity feed.
-    expect(find.text('INVITE SOMEONE'), findsNothing);
+    expect(find.text('Invite someone'), findsNothing);
     expect(find.text('Sam joined \u00b7 today'), findsOneWidget);
   });
 
@@ -1768,6 +2292,7 @@ void main() {
               password: true,
               guest: false,
               passwordReset: true,
+              signup: SignupMode.open,
             ),
           ),
           groupServiceProviderAsync.overrideWith((ref) async => groupService),
@@ -1812,30 +2337,30 @@ void main() {
     await _pumpUi(tester);
 
     // 1. The link, signed out: who invited them, and where to.
-    expect(find.text('SAM INVITED YOU'), findsOneWidget);
+    expect(find.text('Sam invited you'), findsOneWidget);
     expect(find.text('to Flat 3B \u00b7 3 people'), findsOneWidget);
-    await tester.tap(find.text('CREATE ACCOUNT TO JOIN'));
+    await tester.tap(find.text('Create account to join'));
     await _pumpUi(tester);
 
     // 2. Sign-up, then the emailed code on the same screen.
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Ada Lovelace');
     await tester.enterText(fields.at(1), 'ada@example.com');
-    await tester.enterText(fields.at(2), 'Passw0rd!');
-    await tester.tap(find.text('CREATE ACCOUNT'));
+    await tester.enterText(fields.at(2), 'Passw0rd!!');
+    await tester.tap(find.text('Create account'));
     await _pumpUi(tester);
     expect(authService.registered?.email, 'ada@example.com');
     expect(find.text('Enter the code we emailed to ada@example.com.'),
         findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'ABCD2345');
-    await tester.tap(find.text('VERIFY'));
+    await tester.tap(find.text('Verify'));
     await _pumpUi(tester);
     expect(authService.lastVerifyToken, 'ABCD2345');
 
     // 3. Straight to the invite, never household setup.
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Flat 3B'), findsOneWidget);
-    await tester.tap(find.text('ACCEPT INVITE'));
+    await tester.tap(find.text('Accept invite'));
     await _pumpUi(tester);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
     expect(find.text("You're in."), findsOneWidget);
@@ -1844,17 +2369,17 @@ void main() {
     expect(find.text('AL'), findsOneWidget);
 
     // 4. Into the household: Home with the joiner's own checklist.
-    await tester.tap(find.text('OPEN FLAT 3B'));
+    await tester.tap(find.text('Open Flat 3B'));
     await _pumpUi(tester);
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Nothing on you yet'), findsOneWidget);
     // One next step, the other two as small buttons under it.
-    expect(find.text('TICK SOMETHING OFF A LIST'), findsOneWidget);
+    expect(find.text('Tick something off a list'), findsOneWidget);
     expect(find.text('Take or complete a chore'), findsOneWidget);
     expect(find.text('Check your balance'), findsOneWidget);
     expect(find.text('1 of 4 done'), findsOneWidget);
-    expect(find.text('INVITE SOMEONE'), findsNothing);
+    expect(find.text('Invite someone'), findsNothing);
   });
 
   test('logout wipes expenses and lists tables from local database', () async {
@@ -1900,7 +2425,7 @@ void main() {
       Dio(),
       prefs,
       _MemoryTokenStore(),
-      wipeLocalData: db.clearAllUserData,
+      wipeLocalData: ({required keepQueuedWrites}) => db.clearAllUserData(),
     );
 
     // Call logout — FCM/network calls will fail, but logout must complete.
@@ -1914,6 +2439,193 @@ void main() {
     expect(await db.select(db.expensesTable).get(), isEmpty);
     expect(await db.select(db.listsTable).get(), isEmpty);
   });
+
+  // Accessibility at 360 dp wide, 200 % text, in German (see _auditA11y).
+  {
+    final recipe = Recipe(
+      id: '99999999-9999-9999-9999-999999999999',
+      title: 'Tomatensuppe mit gerösteten Paprika',
+      description: 'Pürieren und köcheln lassen.',
+      prepTime: 10,
+      cookTime: 25,
+      servings: 4,
+      imageUrl: null,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 2),
+    );
+    final chore = Chore(
+      id: '55555555-5555-5555-5555-555555555555',
+      groupId: groupId,
+      name: 'Pflanzen im Wohnzimmer gießen',
+      rotationType: 'none',
+      frequency: 'weekly',
+      isActive: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final groceries = ItemList(
+      id: '77777777-7777-7777-7777-777777777777',
+      groupId: groupId,
+      name: 'Wocheneinkauf',
+      type: 'shopping',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    const providers = (
+      google: true,
+      apple: true,
+      password: true,
+      guest: true,
+      passwordReset: true,
+      signup: SignupMode.open,
+    );
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Home',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: HouseholdHubScreen(groupId: groupId),
+        overrides: [
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          activityServiceProviderAsync
+              .overrideWith((ref) async => FakeActivityService()),
+          homeServiceProviderAsync
+              .overrideWith((ref) async => FakeHomeService(group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          pinwallServiceProviderAsync
+              .overrideWith((ref) async => FakePinwallService()),
+          pinwallRepositoryProvider.overrideWith(
+              (ref) async => FakePinwallRepository(FakePinwallService())),
+          choreRepositoryProvider.overrideWith((ref) async =>
+              FakeChoreRepository(FakeChoreService(chores: [chore]))),
+          listRepositoryProvider.overrideWith((ref) async =>
+              FakeListRepository(FakeListService(lists: [groceries]))),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(FakeFinanceService())),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Lists',
+        (tester) async {
+      final listService = FakeListService(lists: [groceries]);
+      await _auditA11y(
+        tester,
+        child: const ListsScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          listServiceProviderAsync.overrideWith((ref) async => listService),
+          listRepositoryProvider
+              .overrideWith((ref) async => FakeListRepository(listService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Money',
+        (tester) async {
+      final financeService = FakeFinanceService();
+      await financeService.createExpense(
+        CreateExpenseRequest(
+          groupId: groupId,
+          payerId: userId,
+          description: 'Großeinkauf im Supermarkt am Samstag',
+          amount: 12345,
+          baseAmount: 12345,
+          category: 'groceries',
+          currency: 'EUR',
+          date: DateTime.utc(2026, 1, 15),
+        ),
+      );
+      await _auditA11y(
+        tester,
+        child: const ExpensesScreen(),
+        overrides: [
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Chores',
+        (tester) async {
+      final choreService = FakeChoreService(chores: [chore]);
+      await _auditA11y(
+        tester,
+        child: const ChoresScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          choreServiceProviderAsync.overrideWith((ref) async => choreService),
+          choreRepositoryProvider
+              .overrideWith((ref) async => FakeChoreRepository(choreService)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Recipes',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const RecipesScreen(),
+        overrides: [
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          recipeServiceProviderAsync.overrideWith(
+              (ref) async => FakeRecipeService(recipes: [recipe])),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: You',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const AccountScreen(),
+        overrides: [
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          notificationServiceProviderAsync
+              .overrideWith((ref) async => FakeNotificationService()),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Sign in',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const LoginScreen(),
+        overrides: [
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          oauthProvidersProvider.overrideWith((ref) async => providers),
+        ],
+      );
+    });
+
+    testWidgets('accessibility at 360 dp, 200 % text, German: Sign up',
+        (tester) async {
+      await _auditA11y(
+        tester,
+        child: const SignupScreen(),
+        overrides: [
+          oauthProvidersProvider.overrideWith((ref) async => providers),
+        ],
+      );
+    });
+  }
 }
 
 class _MemoryTokenStore implements TokenStore {
@@ -1939,6 +2651,8 @@ Future<AppDatabase> _pumpScreen(
   required List<Override> overrides,
   AppDatabase? database,
   Future<void> Function(AppDatabase db)? seed,
+  Locale? locale,
+  double? textScale,
 }) async {
   final db = database ??
       AppDatabase(
@@ -1957,7 +2671,7 @@ Future<AppDatabase> _pumpScreen(
         ...overrides,
         appDatabaseProvider.overrideWithValue(db),
       ],
-      child: _testMaterialApp(child),
+      child: _testMaterialApp(child, locale: locale, textScale: textScale),
     ),
   );
   await tester.pump();
@@ -1969,12 +2683,42 @@ Future<AppDatabase> _pumpScreen(
   return db;
 }
 
-Widget _testMaterialApp(Widget child) {
+Widget _testMaterialApp(Widget child, {Locale? locale, double? textScale}) {
   return MaterialApp(
+    locale: locale,
+    theme: textScale == null ? null : MitlistTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: textScale == null
+        ? null
+        : (context, app) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: app!,
+            ),
     home: child,
   );
+}
+
+/// Pumps [child] as a German reader with the largest text on a small phone
+/// (360 dp wide, text at 200 %, the app's theme) and checks what a screen
+/// reader and a thumb need: every tap target at least 44 dp and labelled. A
+/// layout overflow fails the test on its own.
+Future<void> _auditA11y(
+  WidgetTester tester, {
+  required Widget child,
+  required List<Override> overrides,
+}) async {
+  useSmallPhone(tester);
+  await _pumpScreen(
+    tester,
+    child: child,
+    overrides: overrides,
+    locale: a11yLocale,
+    textScale: 2,
+  );
+  await _pumpUi(tester);
+  await expectAccessibleTapTargets(tester);
 }
 
 Widget _testMaterialAppRouter(GoRouter router) {
@@ -2007,6 +2751,16 @@ Finder _navTab(String label) => find
     )
     .first;
 
+/// The icon drawn above a tab's label.
+String _navIconName(WidgetTester tester, String label) {
+  final cell =
+      find.ancestor(of: _navTab(label), matching: find.byType(Expanded)).first;
+  return tester
+      .widget<AppIcon>(
+          find.descendant(of: cell, matching: find.byType(AppIcon)).first)
+      .name;
+}
+
 Future<void> _pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -2015,10 +2769,13 @@ Future<void> _pumpUi(WidgetTester tester) async {
 }
 
 class FakeGroupService implements GroupService {
-  FakeGroupService({required this.groups, this.groupDetail});
+  FakeGroupService({required this.groups, this.groupDetail, this.members});
 
   final List<Group> groups;
   final Group? groupDetail;
+
+  /// What [listMembers] answers with; none by default.
+  final Future<List<GroupMemberProfile>>? members;
   JoinGroupRequest? lastJoinRequest;
 
   @override
@@ -2044,7 +2801,8 @@ class FakeGroupService implements GroupService {
   }
 
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) async => [];
+  Future<List<GroupMemberProfile>> listMembers(String groupId) =>
+      members ?? Future.value(const []);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -2162,6 +2920,9 @@ class FakeChoreService implements ChoreService {
   final List<Chore> _chores;
   final bool shouldThrow;
   final bool assignedToMe;
+
+  /// When set, [getChoreDetails] waits for it, as on a slow network.
+  Future<void>? detailsGate;
   CreateChoreRequest? lastCreateRequest;
   final List<String> completedIds = [];
 
@@ -2212,6 +2973,12 @@ class FakeChoreService implements ChoreService {
   @override
   Future<Chore> getChore(String id) async {
     return _chores.firstWhere((c) => c.id == id);
+  }
+
+  @override
+  Future<ChoreDetails> getChoreDetails(String id, {int dueSoonDays = 7}) async {
+    await detailsGate;
+    throw Exception('details unavailable');
   }
 
   @override
@@ -2284,6 +3051,7 @@ class FakeAuthService implements AuthService {
   FakeAuthService({required this.currentUser});
 
   final User currentUser;
+  int exportCalls = 0;
   ChangePasswordRequest? lastChangePasswordRequest;
   String? lastPasswordResetEmail;
   LoginRequest? lastLoginRequest;
@@ -2300,15 +3068,27 @@ class FakeAuthService implements AuthService {
   String? lastOAuthState;
   String? lastOAuthIdToken;
   bool? lastOAuthRememberMe;
-  bool pendingOAuthRememberMe = true;
+  @override
+  PendingOAuth? pendingOAuth;
 
   @override
   Future<User> getMe() async => currentUser;
+
+  @override
+  Future<String> exportMyData() async {
+    exportCalls++;
+    return '{"format":"mitlist-export"}';
+  }
 
   // The money controller and hub read the cached profile before any network,
   // and this fake throws from noSuchMethod for anything unimplemented.
   @override
   User? get cachedMe => currentUser;
+
+  // The reset and verify screens compare it around saving a session; this
+  // fake signs no other account in.
+  @override
+  String? get localDataOwner => currentUser.id;
 
   @override
   Future<TokenPair> login(
@@ -2330,7 +3110,11 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<TokenPair> verifyEmail(String token, {bool rememberMe = true}) async {
+  Future<TokenPair> verifyEmail(
+    String token, {
+    bool rememberMe = true,
+    String? claim,
+  }) async {
     lastVerifyToken = token;
     lastVerifyRememberMe = rememberMe;
     return TokenPair(
@@ -2341,7 +3125,7 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> resendEmailVerification(String email) async {
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
     lastResendEmail = email;
   }
 
@@ -2357,6 +3141,17 @@ class FakeAuthService implements AuthService {
 
   String? lastHandoffCode;
   bool? lastHandoffRememberMe;
+  String? lastLinkHandoffCode;
+
+  @override
+  Future<TokenPair> completeOAuthLink(String code) async {
+    lastLinkHandoffCode = code;
+    return TokenPair(
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      user: currentUser,
+    );
+  }
 
   @override
   Future<TokenPair> exchangeOAuthHandoff(
@@ -2388,12 +3183,22 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> setPendingOAuthRememberMe(bool rememberMe) async {
-    pendingOAuthRememberMe = rememberMe;
+  Future<String> startPendingOAuth({
+    required bool link,
+    required bool rememberMe,
+  }) async {
+    pendingOAuth = PendingOAuth(
+      appState: 'started-here',
+      link: link,
+      rememberMe: rememberMe,
+    );
+    return 'started-here';
   }
 
   @override
-  Future<bool> consumePendingOAuthRememberMe() async => pendingOAuthRememberMe;
+  Future<void> clearPendingOAuth() async {
+    pendingOAuth = null;
+  }
 
   String? pendingOAuthNavigation;
 
@@ -2478,10 +3283,14 @@ class FakeHomeService implements HomeService {
 }
 
 class FakeRecipeService implements RecipeService {
-  FakeRecipeService({List<Recipe>? recipes}) : _recipes = recipes ?? [];
+  FakeRecipeService({List<Recipe>? recipes, this.listGate})
+      : _recipes = recipes ?? [];
 
   final List<Recipe> _recipes;
   CreateRecipeRequest? lastCreateRequest;
+
+  /// When set, [listRecipes] answers only once this completes.
+  final Future<void>? listGate;
 
   @override
   Future<List<Recipe>> listRecipes({
@@ -2490,8 +3299,10 @@ class FakeRecipeService implements RecipeService {
     String? groupId,
     List<String> tags = const [],
     String? search,
-  }) async =>
-      _recipes.skip(offset).take(limit).toList();
+  }) async {
+    await listGate;
+    return _recipes.skip(offset).take(limit).toList();
+  }
 
   @override
   Future<Recipe> getRecipe(String id) async {
@@ -2611,16 +3422,6 @@ class FakeMealPlanService implements MealPlanService {
   Future<void> deleteMealPlan(String id) async {}
 
   @override
-  Future<Map<String, dynamic>> generateShoppingList(
-    String groupId, {
-    required String from,
-    required String to,
-    String? listId,
-  }) async {
-    return {};
-  }
-
-  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
@@ -2692,6 +3493,9 @@ class FakePinwallService implements PinwallService {
 class FakeChoreRepository implements ChoreRepository {
   final ChoreService _service;
   final bool assignedToMe;
+
+  /// How many times a screen subscribed to the chore list.
+  int watchCalls = 0;
   final StreamController<List<CurrentChore>> _controller;
 
   FakeChoreRepository(this._service, {this.assignedToMe = true})
@@ -2707,6 +3511,7 @@ class FakeChoreRepository implements ChoreRepository {
 
   @override
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
+    watchCalls++;
     final chores = await _service.listChores(groupId);
     yield _toCurrent(chores);
     yield* _controller.stream;
@@ -2964,10 +3769,9 @@ class FakeListRepository implements ListRepository {
   Future<void> resolveConflictKeepLocal(Conflict conflict) async {}
 
   @override
-  Future<String?> getGroupId(String listId) async => null;
-
-  @override
-  Future<String?> getListType(String listId) async => null;
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (list: null, items: const <ListItem>[]);
 
   @override
   Future<ListItem> addItemAmountOfflineFirst(
@@ -3038,6 +3842,10 @@ class FakeFinanceRepository implements FinanceRepository {
   Stream<FinanceSummary?> watchSummaryByGroup(String groupId) => Stream.value(
         FinanceSummary(balances: const [], reimbursements: const []),
       ).asBroadcastStream();
+
+  @override
+  Future<FinanceSummary?> getSummaryOnce(String groupId) async =>
+      FinanceSummary(balances: const [], reimbursements: const []);
 
   // Settlements are cache-backed on the real repository; these flows don't
   // exercise them, so an in-memory list is enough to satisfy the interface.
@@ -3133,6 +3941,12 @@ class FakePinwallRepository implements PinwallRepository {
 
   @override
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;
+
+  @override
+  String resolveId(String id) => id;
+
+  @override
+  Future<String?> syncPostNow(String postId) async => postId;
 
   @override
   Future<List<PinwallPost>> getPostsOnce(String groupId) async =>

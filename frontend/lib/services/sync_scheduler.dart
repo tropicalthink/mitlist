@@ -47,9 +47,6 @@ class SyncScheduler {
   /// True while at least one [SyncHold] is active.
   bool get isHeld => _holds.isNotEmpty;
 
-  /// Why the outbox is held right now (one entry per active hold), for logs.
-  List<String> get holdReasons => [for (final h in _holds) h.reason];
-
   /// Takes a hold on the outbox. Holds nest: the outbox stays held until
   /// every one of them is released. Release each exactly once with
   /// [SyncHold.release] (repeat calls are no-ops).

@@ -134,7 +134,7 @@ class _StepsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return AppCard(
-      variant: AppCardVariant.outlined,
+      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -157,15 +157,12 @@ class _StepsCard extends StatelessWidget {
                     width: MitlistSpacing.space6,
                     height: MitlistSpacing.space6,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      border: Border.all(color: scheme.outline, width: 2),
-                    ),
+                    color: scheme.primaryContainer,
                     child: Text(
                       '${i + 1}',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onPrimary,
-                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -233,7 +230,7 @@ class _WidgetCard extends StatelessWidget {
                 child: Text(
                   homeWidgetName(l10n, kind),
                   style: theme.textTheme.titleMedium,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -276,21 +273,19 @@ class _AddedBadge extends StatelessWidget {
         horizontal: MitlistSpacing.sm,
         vertical: MitlistSpacing.space0_5,
       ),
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        border: Border.all(color: scheme.outline, width: 2),
-      ),
+      // Tertiary is the success colour: on the home screen already.
+      color: scheme.tertiaryContainer,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppIcon(name: 'check', size: 14, color: scheme.onPrimaryContainer),
+          AppIcon(name: 'check', size: 14, color: scheme.onTertiaryContainer),
           const SizedBox(width: MitlistSpacing.xs),
           Text(
             label,
             maxLines: 1,
             style: theme.textTheme.labelMedium?.copyWith(
-              color: scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
+              color: scheme.onTertiaryContainer,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

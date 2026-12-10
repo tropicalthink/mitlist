@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,10 +148,3 @@ class SecureTokenStore implements TokenStore {
     await prefs.remove(ApiConfig.refreshTokenKey);
   }
 }
-
-/// Riverpod provider for the application-wide [TokenStore].
-///
-/// Override this in tests with a [FakeTokenStore] (defined in the test tree).
-final tokenStoreProvider = Provider<TokenStore>((ref) {
-  return SecureTokenStore();
-});

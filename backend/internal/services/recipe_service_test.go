@@ -343,7 +343,7 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
 		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
-		recipeRepo.On("ListRecipesByCollection", ctx, collectionID, 50, 0).Return([]models.Recipe{{ID: recipeID}}, nil)
+		recipeRepo.On("ListRecipesByCollection", ctx, collectionID, 50, 0).Return([]models.Recipe{{ID: recipeID, UserID: userID}}, nil)
 
 		recipes, err := svc.ListCollectionRecipes(ctx, userID, collectionID, 50, 0)
 		require.NoError(t, err)

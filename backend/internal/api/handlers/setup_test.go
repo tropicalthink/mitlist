@@ -20,8 +20,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/config"
+	dbpkg "github.com/mitlist-app/mitlist/internal/db"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -101,6 +101,7 @@ func tryConnectDB(databaseURL string) (*pgxpool.Pool, error) {
 	}
 	cfg.MaxConns = 10
 	cfg.MinConns = 1
+	cfg.AfterConnect = dbpkg.RegisterTypes
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -143,7 +144,7 @@ func clearTables(t *testing.T) {
 		"settlement_methods", "payment_methods",
 		"splits", "settlements", "recurring_expenses", "expenses", "expense_categories",
 		"chore_completions", "chore_assignments", "chore_rotation_states", "chores",
-		"chore_template_items", "chore_templates", "template_items", "templates",
+		"chore_template_items", "chore_templates",
 		"list_items", "lists",
 		"item_aliases", "store_aisles", "purchase_history",
 		"item_cooccurrence", "corrections", "canonical_items", "grocery_versions",
@@ -153,7 +154,7 @@ func clearTables(t *testing.T) {
 		"auth_access_revocations", "auth_login_limits", "oauth_handoffs", "email_verification_tokens", "auth_sessions",
 		"push_subscriptions", "oauth_accounts", "password_reset_tokens",
 		"external_event_overrides", "external_events", "external_calendar_shares", "external_calendars", "calendar_connections",
-		"users",
+		"users", "stored_file_deletions",
 	}
 	for _, table := range tables {
 		_, err := testDB.Exec(ctx, fmt.Sprintf("DELETE FROM %s", table))
@@ -192,7 +193,7 @@ func newTestGroceryService() *services.GroceryService {
 func newTestPasswordService() *passwordservice.Service { return passwordservice.New() }
 func newTestMailService() *mailservice.Service         { return mailservice.New(testCfg, logger.New("test")) }
 func newTestPushService() *pushservice.Service {
-	return pushservice.New(testCfg, logger.New("test"), newTestAuthRepo(), newTestGroupRepo(), newTestNotificationRepo())
+	return pushservice.New(testCfg, logger.New("test"), newTestAuthRepo(), newTestGroupRepo(), newTestNotificationRepo(), nil)
 }
 
 // ---------------------------------------------------------------------------
@@ -234,41 +235,13 @@ func generateTestToken(userID uuid.UUID) string {
 	return access
 }
 
-// testAuthMiddleware validates the Bearer token, loads the user from DB,
-// and injects both the string user ID (for currentUserID) and the full
-// user object (for UserFromContext / api.UserFromContext).
+// testAuthMiddleware is the production session middleware: it validates the
+// Bearer token or cookie and loads the user in one query on the request's own
+// context. (A copy that checked the session on a detached 5-second context
+// turned database waits under load into 401s.)
 func testAuthMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := ""
-		if cookie, err := r.Cookie("access_token"); err == nil && cookie.Value != "" {
-			token = cookie.Value
-		} else if bearer := r.Header.Get("Authorization"); strings.HasPrefix(bearer, "Bearer ") {
-			token = strings.TrimPrefix(bearer, "Bearer ")
-		}
-		if token == "" {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		claims, err := testJWT.ValidateAccessToken(token)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		userID, err := uuid.Parse(claims.Subject)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		userRepo := newTestUserRepo()
-		user, err := userRepo.GetByID(r.Context(), userID)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		ctx := middleware.WithUserID(r.Context(), claims.Subject)
-		ctx = api.WithUser(ctx, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
+	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
+	return middleware.Auth(testJWT, users)(next)
 }
 
 // ---------------------------------------------------------------------------
@@ -337,10 +310,6 @@ func (m *captureMailService) Send(to, subject, body string, isHTML bool) error {
 	return nil
 }
 
-func (m *captureMailService) SendTemplate(to, subject, tmplStr string, data any) error {
-	return m.Send(to, subject, tmplStr, false)
-}
-
 // verificationCodeFor returns the code from the most recent message sent to the
 // address, matching the "code is: XXXXXXXX" line built by verificationMessage.
 func (m *captureMailService) verificationCodeFor(t *testing.T, to string) string {
@@ -391,12 +360,27 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 	oauthSvc := services.NewOAuthService(userRepo, authRepo, jwtSvc, nil, nil)
 
 	h := NewAuthHandler(cfg, userSvc, guestSvc, oauthSvc, jwtSvc)
+	h.SetDataExport(repositories.NewDataExportRepository(testDB))
+	if cfg.SignupMode != "" {
+		policy := services.NewSignupPolicy(cfg.SignupMode, userRepo, newTestGroupRepo())
+		userSvc.SetSignupPolicy(policy)
+		oauthSvc.SetSignupPolicy(policy)
+		h.SetSignupPolicy(policy)
+	}
 
 	// The handler's own routes, gates and real auth middleware, as the
 	// server mounts them: the password surface sits behind
 	// PASSWORD_AUTH_ENABLED, and registration hands back no tokens, so a test
 	// that needs an authenticated user has to complete verification.
 	r := chi.NewRouter()
+	// Codes are mailed after the response; finish that before the test
+	// reads the mailbox.
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			next.ServeHTTP(w, req)
+			userSvc.Drain()
+		})
+	})
 	r.Route("/api/v1", h.RegisterRoutes)
 	return r, h, ms
 }
@@ -428,8 +412,7 @@ func newListRouter(t *testing.T) (chi.Router, *ListHandler) {
 func newTemplateRouter(t *testing.T) (chi.Router, *TemplateHandler) {
 	templateRepo := newTestTemplateRepo()
 	groupRepo := newTestGroupRepo()
-	listRepo := newTestListRepo()
-	svc := services.NewTemplateService(templateRepo, groupRepo, listRepo)
+	svc := services.NewTemplateService(templateRepo, groupRepo)
 	h := NewTemplateHandler(svc)
 
 	r := chi.NewRouter()

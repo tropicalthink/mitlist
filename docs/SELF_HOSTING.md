@@ -6,6 +6,8 @@ PostgreSQL. The iOS and Android apps connect to it too.
 
 - [What you need](#what-you-need)
 - [Install](#install)
+- [Use prebuilt images](#use-prebuilt-images)
+- [Who can sign up](#who-can-sign-up)
 - [HTTPS](#https)
 - [Connect the mobile apps](#connect-the-mobile-apps)
 - [Email](#email)
@@ -57,6 +59,64 @@ rest from it.
 Migrations run automatically on every start. `docker compose logs backend`
 prints an `integration status` line on startup listing what is on and off.
 
+## Use prebuilt images
+
+Instead of building on your server, you can run published images: no 2 GB
+build, no 10–20 minute wait, and the same image on amd64 and arm64 (a
+Raspberry Pi 4/5 with a 64-bit OS works). The official images are public
+packages on the GitHub container registry, published per release as
+`ghcr.io/tropicalthink/mitlist-backend:<version>` and
+`ghcr.io/tropicalthink/mitlist-frontend:<version>`, so `MITLIST_IMAGE` is
+`ghcr.io/tropicalthink/mitlist`.
+
+They are built from <https://github.com/tropicalthink/mitlist> by
+[.github/workflows/release-images.yml](../.github/workflows/release-images.yml)
+on every `vX.Y.Z` tag.
+
+```bash
+git clone https://github.com/tropicalthink/mitlist.git
+cd mitlist
+MITLIST_IMAGE=ghcr.io/tropicalthink/mitlist MITLIST_TAG=1.2.3 ./scripts/selfhost-setup.sh
+docker compose pull
+docker compose up -d
+```
+
+The checkout is still needed for `docker-compose.yml` and the setup script,
+not to build. Pin an exact version (`1.2.3`), not `latest`: migrations only
+run forward and an upgrade should be one you chose. To upgrade,
+check out the matching release (`git checkout v1.2.4`), set
+`MITLIST_TAG=1.2.4` in `.env`, then `docker compose pull && docker compose up
+-d`. Images built this way leave out the official service's keys: the web app
+calls the address it is served from and sends no error reports or feedback to
+the project.
+
+To publish your own (for a fork): on GitHub the same workflow pushes to
+`ghcr.io/<owner>/mitlist` with the repository's own token; make the two new
+packages public once after the first run, as GHCR starts them private. On
+Forgejo, set the repository variable `SELFHOST_IMAGE` (for example
+`registry.example.com/someone/mitlist`) and the secrets
+`SELFHOST_REGISTRY_USER` / `SELFHOST_REGISTRY_TOKEN`, a login for the registry
+host named in `SELFHOST_IMAGE`, and push a `vX.Y.Z` tag:
+[.forgejo/workflows/release-images.yml](../.forgejo/workflows/release-images.yml)
+builds both for linux/amd64 and linux/arm64. Without the variable it does
+nothing.
+
+## Who can sign up
+
+The setup script asks, and writes the answer to `.env` as `SIGNUP_MODE`:
+
+| `SIGNUP_MODE` | Who can create an account |
+| --- | --- |
+| `open` (default) | Anyone who can reach your URL. |
+| `invite` | You, then only people who bring a household invite code that still works: they open the invite link, then sign up (or sign in with Google or Apple the first time). |
+| `closed` | You, then nobody new. Switch to `invite` when someone should join. |
+
+The first account always gets in, so a fresh server can be set up in every
+mode. Signing in, a guest's upgrade to a full account and password reset are
+never affected. Guest accounts (`GUEST_AUTH_ENABLED`) are new accounts too:
+`invite` lets one in only with a working invite code, `closed` not at all.
+Change the mode in `.env` and run `docker compose up -d` to apply it.
+
 ## HTTPS
 
 The iOS and Android apps only connect to `https://` servers, and browsers only
@@ -96,9 +156,10 @@ location / {
 }
 ```
 
-If your proxy runs on another machine, or in Docker on a network outside the
-private ranges, add its address to `TRUSTED_PROXIES` in `.env` so rate limits
-see the real client address.
+If your proxy runs on another machine, or in another Docker network, add its
+address to `TRUSTED_PROXIES` in `.env` (keep `own-networks`, the stack's own
+network, in the list) so rate limits see the real client address. Only list
+proxies: the API believes the client address a trusted peer forwards.
 
 **No public ports.** A tunnel gives you HTTPS without opening the firewall:
 `tailscale serve --bg 8080` on the server serves it at
@@ -118,19 +179,56 @@ same once.
 
 What differs from the hosted service:
 
-- **Mobile push notifications need the official push credentials.** A store
-  build of the app can only receive pushes sent through the official Firebase
-  project, so a self-hosted server can't reach it. The in-app notification
-  inbox, live updates while the app is open, and email all still work. Browser
-  push (the web app) works fully, using the VAPID keys the setup script
-  generated. Home screen widgets don't get instant push refreshes either.
+- **Phone notifications go through the push relay, if you turn it on.** A
+  store build of the app only receives pushes sent with the official
+  Firebase and Apple credentials, which a self-hosted server doesn't have. See
+  [Phone notifications](#phone-notifications). Without the relay, the in-app
+  notification inbox, live updates while the app is open, email and browser
+  push (the web app, with the VAPID keys the setup script generated) all still
+  work; phones get no notifications and home screen widgets no instant
+  refreshes.
 - **Sign in with Google/Apple** needs your own developer credentials (see the
   OAuth section of `backend/.env.example`). Email and password sign-in is on by
   default and needs nothing.
 
-To also receive mobile pushes, build the app yourself against your own
-Firebase project. See [build-configuration.md](build-configuration.md) and set
-`FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the server.
+### Phone notifications
+
+The mitlist project runs a push relay at `https://push.mitlist.me` that holds
+the official credentials. To send your server's phone notifications through
+it, add one line to `.env` and restart:
+
+```bash
+PUSH_RELAY_URL=https://push.mitlist.me
+```
+
+Nothing else to set up. On its first push the server registers itself with
+the relay under a key derived from `SECRET_KEY` (changing `SECRET_KEY` makes
+it a new instance, which registers by itself). The startup log says
+`mobile push goes through the push relay` with your instance id.
+
+What the relay sees, and what it doesn't:
+
+- It sees your instance id, each phone's push token, when a push is sent, the
+  phone's app language and the size of an encrypted blob. It keeps only
+  instance ids and their public keys, and logs no tokens or contents.
+- It never sees the notification text, who it is for, the household or your
+  server's address beyond the connection itself. The phone shows the relay's
+  own wording, "New activity in your household" in the phone's language, and
+  opens the app on tap. Each phone can register its own key, and the server
+  seals the real notification with it for the app to show. The current app
+  builds don't register one yet, so for now every relayed notification shows
+  that wording.
+- Apple and Google see what they see for any push: the token, the time and
+  the size.
+
+Limits per server: bursts of 300 pushes and 600 a minute after that; one
+phone gets at most 30 at once and 20 a minute. A server that abuses the relay
+can be cut off.
+
+Prefer no third party at all? Build the app yourself against your own
+Firebase project (see [build-configuration.md](build-configuration.md)), set
+`FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the server and
+leave `PUSH_RELAY_URL` empty. When `PUSH_RELAY_URL` is set it wins over both.
 
 ## Email
 
@@ -175,8 +273,8 @@ directly. Files already on local disk are not moved over automatically.
 | What | How |
 | --- | --- |
 | Recipe import from sites that block bots | Add `scraper` to `COMPOSE_PROFILES` and set `SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191`. Runs a headless Chromium (~500 MB RAM). |
-| Live currency rates | `FX_RATE_API_URL` (see backend/.env.example). Without it, people enter exchange rates by hand. |
-| Error reports to your own GlitchTip/Sentry | `SENTRY_DSN`. Off unless set. |
+| Live currency rates | `FX_RATE_API_URL=https://api.frankfurter.dev/v1` (free, no key). Without it, people enter exchange rates by hand. A URL that serves no rates is logged as an error at startup. |
+| Error reports to your own GlitchTip/Sentry | `SENTRY_DSN` (or `GLITCHTIP_DSN`, the name the app builds use). Off unless set: nothing is sent. Panics and 5xx answers are reported with the request id from the log line; request bodies, query strings, cookies, tokens and email addresses are stripped first. |
 | Guest accounts ("continue without signing up") | `GUEST_AUTH_ENABLED=true`. Off by default, since anyone who can reach the server can then create accounts. |
 | An external PostgreSQL | `DATABASE_URL` (and `DB_SSLMODE=require` across a network). The bundled `db` service still starts but is unused. |
 
@@ -215,6 +313,8 @@ docker compose exec -T backend tar -C /app/data/uploads -xzf - < backups/uploads
 git pull
 docker compose up -d --build
 ```
+
+With prebuilt images, see [Use prebuilt images](#use-prebuilt-images) instead.
 
 Database migrations apply on start. Read [CHANGELOG.md](../CHANGELOG.md) first
 for anything marked as needing a config change, and take a backup before

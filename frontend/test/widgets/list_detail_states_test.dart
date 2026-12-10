@@ -27,5 +27,8 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+    // The second action leaves the list; "Dismiss" did not say where to.
+    expect(find.text('Back'), findsOneWidget);
+    expect(find.text('Dismiss'), findsNothing);
   });
 }

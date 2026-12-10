@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -210,6 +211,26 @@ func (c *Client) GetProduct(ctx context.Context, productID string) (*Product, er
 		return nil, err
 	}
 	return &out, nil
+}
+
+// CancelAtPeriodEnd asks Polar to end a subscription when its paid period
+// ends: nothing more is charged and the period already paid for stays. A
+// subscription Polar no longer has, or one already set to end, counts as done,
+// so repeating the call is harmless.
+func (c *Client) CancelAtPeriodEnd(ctx context.Context, subscriptionID string) error {
+	if !c.Enabled() {
+		return ErrDisabled
+	}
+	if subscriptionID == "" {
+		return errors.New("polar: subscription id is required")
+	}
+	body := map[string]any{"cancel_at_period_end": true}
+	err := c.do(ctx, http.MethodPatch, "/v1/subscriptions/"+url.PathEscape(subscriptionID), body, nil)
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && (apiErr.StatusCode == http.StatusNotFound || apiErr.Mentions("AlreadyCanceledSubscription")) {
+		return nil
+	}
+	return err
 }
 
 // APIError is a non-2xx response from Polar. Body is kept verbatim because it

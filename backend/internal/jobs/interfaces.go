@@ -38,22 +38,25 @@ type Pusher interface {
 }
 
 type choreSchedulerRepo interface {
-	ListActiveScheduledChores(ctx context.Context) ([]models.Chore, error)
+	ListActiveScheduledChores(ctx context.Context) ([]scheduledChore, error)
 	GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error)
+	// CompletedTurns counts the turns of a chore each member has completed.
+	CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error)
 	ScheduleChore(ctx context.Context, assignment *models.ChoreAssignment, stateID uuid.UUID, nextIndex int) error
 }
 
 type choreReminderRepo interface {
 	ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error)
 	GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error)
-	GetChoreGroupID(ctx context.Context, choreID uuid.UUID) (uuid.UUID, error)
+	// GetChoreHousehold is a chore's household and its time zone.
+	GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error)
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
 	MarkReminderSent(ctx context.Context, assignmentID uuid.UUID, sentAt time.Time) error
 }
 
 type recurringExpenseRepo interface {
-	ListDueRecurringExpenses(ctx context.Context) ([]models.RecurringExpense, error)
-	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue time.Time, nextDue time.Time) error
+	ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error)
+	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error
 }
 
 type groupActivity struct {

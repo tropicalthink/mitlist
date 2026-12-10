@@ -250,10 +250,16 @@ class ReceiptParser {
     r'(?:\s?(?:€|EUR|eur))?(?:\s?[A-Z]{1,2}\*?|\s?\*)?$',
   );
 
+  /// More whole digits than this are not a price on a till receipt but a
+  /// code or a serial number run together by OCR.
+  static const _maxPriceDigits = 9;
+
   static _Money? _priceIn(String text) {
     final match = _trailingPrice.firstMatch(text.trim());
     if (match == null) return null;
-    final whole = int.parse(match.group(3)!.replaceAll(RegExp(r'[.,]'), ''));
+    final digits = match.group(3)!.replaceAll(RegExp(r'[.,]'), '');
+    if (digits.length > _maxPriceDigits) return null;
+    final whole = int.parse(digits);
     final cents = whole * 100 + int.parse(match.group(4)!);
     final negative = match.group(1)!.isNotEmpty || match.group(2)!.isNotEmpty;
     return _Money(negative ? -cents : cents, match.start);

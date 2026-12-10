@@ -153,6 +153,43 @@ class ListItem {
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
+
+  /// Equal when every field is: the list screen reuses a line whose item
+  /// came back unchanged from the database instead of building it again.
+  @override
+  bool operator ==(Object other) =>
+      other is ListItem &&
+      other.id == id &&
+      other.listId == listId &&
+      other.name == name &&
+      other.quantity == quantity &&
+      other.unit == unit &&
+      other.note == note &&
+      other.priceCents == priceCents &&
+      other.canonicalItemId == canonicalItemId &&
+      other.checked == checked &&
+      other.position == position &&
+      other.claimedBy == claimedBy &&
+      other.addedBy == addedBy &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      listId,
+      name,
+      quantity,
+      unit,
+      note,
+      priceCents,
+      canonicalItemId,
+      checked,
+      position,
+      claimedBy,
+      addedBy,
+      createdAt,
+      updatedAt);
 }
 
 class CreateListRequest {
@@ -238,6 +275,28 @@ class UpdateListItemRequest {
     if (expectedUpdatedAt != null) m['expected_updated_at'] = expectedUpdatedAt;
     return m;
   }
+
+  /// [item] with this edit applied, as the device stores it: a rename drops
+  /// the canonical link, which no longer describes the words.
+  ListItem applyTo(ListItem item, {required DateTime at}) => ListItem(
+        id: item.id,
+        listId: item.listId,
+        name: name ?? item.name,
+        quantity: quantity ?? item.quantity,
+        unit: unit ?? item.unit,
+        note: note ?? item.note,
+        checked: checked ?? item.checked,
+        position: position ?? item.position,
+        priceCents: priceCents ?? item.priceCents,
+        canonicalItemId: name != null &&
+                name!.trim().toLowerCase() != item.name.trim().toLowerCase()
+            ? null
+            : item.canonicalItemId,
+        claimedBy: item.claimedBy,
+        addedBy: item.addedBy,
+        createdAt: item.createdAt,
+        updatedAt: at,
+      );
 }
 
 class AddListItemAmountRequest {
@@ -258,24 +317,6 @@ class AddListItemAmountRequest {
         'amount': amount,
         'unit': unit,
         if (note.isNotEmpty) 'note': note,
-      };
-}
-
-class RemoveListItemAmountRequest {
-  final String name;
-  final double amount;
-  final String unit;
-
-  const RemoveListItemAmountRequest({
-    required this.name,
-    this.amount = 1,
-    this.unit = '',
-  });
-
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'amount': amount,
-        'unit': unit,
       };
 }
 

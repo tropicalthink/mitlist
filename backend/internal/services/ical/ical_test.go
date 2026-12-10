@@ -256,6 +256,25 @@ END:VEVENT`)
 	assert.Equal(t, 15*time.Minute, cal.Events[9].End.Sub(cal.Events[9].Start))
 }
 
+// An occurrence whose start falls in the spring-forward gap starts at the
+// first valid instant after it (RFC 5545 reads a gap time with the offset
+// before the gap) and keeps its length, rather than ending before it starts.
+func TestParse_OccurrenceInDSTGapKeepsItsLength(t *testing.T) {
+	data := feed(`
+BEGIN:VEVENT
+UID:reminder
+DTSTART;TZID=Europe/Berlin:20270326T023000
+DTEND;TZID=Europe/Berlin:20270326T030000
+RRULE:FREQ=DAILY;COUNT=3
+END:VEVENT`)
+	cal, err := Parse(data, time.Date(2027, 3, 20, 0, 0, 0, 0, time.UTC), time.Date(2027, 4, 10, 0, 0, 0, 0, time.UTC), Limits{})
+	require.NoError(t, err)
+	require.Len(t, cal.Events, 3)
+	gap := cal.Events[2] // 28 March 2027: 02:00 to 03:00 Berlin does not exist
+	assert.Equal(t, time.Date(2027, 3, 28, 1, 30, 0, 0, time.UTC), gap.Start)
+	assert.Equal(t, 30*time.Minute, gap.End.Sub(gap.Start))
+}
+
 func TestParse_MonthlyAndYearlyRules(t *testing.T) {
 	cal := parse(t, `
 BEGIN:VEVENT

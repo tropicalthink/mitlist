@@ -7,6 +7,8 @@ import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
+import 'package:intl/number_symbols.dart' show NumberSymbols;
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
 import '../models/group_models.dart';
@@ -17,12 +19,15 @@ import '../providers/group_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
 import '../repositories/finance_repository.dart';
+import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
+import '../services/response_cache_interceptor.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -208,6 +213,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// Reset to false the moment the user edits the field.
   bool _rateAutoFilled = false;
 
+  /// Bumped by every live-rate lookup and every typed rate. A lookup applies
+  /// its answer only while it is still the latest thing to touch the rate, so
+  /// a slow answer can't land on another currency or over a typed rate.
+  int _rateEdits = 0;
+
   /// Frequencies the backend accepts as presets (it also parses raw cron, which
   /// the UI deliberately doesn't expose).
   static const List<String> _repeatFrequencies = [
@@ -225,6 +235,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// When the first (or next) occurrence is charged. Only meaningful while
   /// [_isRecurring]; the one-off path uses [_date] instead.
   DateTime _nextDue = DateTime.now().add(const Duration(days: 1));
+
+  /// Whether the user picked a start date. An edit sends [_nextDue] only
+  /// then: the server moves a rule's next_due as occurrences post, and the
+  /// copy this sheet opened with may already be behind it.
+  bool _nextDueChanged = false;
   bool _showRepeatEditor = false;
 
   /// Whether the category chip row is unfolded.
@@ -304,15 +319,32 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         setState(() => _membersLoading = false);
         return;
       }
-      // Offline-first: each lookup falls back to what the device already
-      // knows (the user saved at sign-in, the cached household), and they run
-      // side by side so an offline open never waits out three timeouts.
+      // Cache first: the person saved at sign-in, the cached household and
+      // the member list the server last sent fill the form at once, so Save
+      // works before the network answers. The live lookups run side by side
+      // (an offline open never waits out three timeouts) and correct it.
       final cachedGroup = groups.where((g) => g.id == groupId).firstOrNull;
+      List<GroupMemberProfile>? cachedMembers;
+      try {
+        cachedMembers = await ResponseCacheInterceptor.savedOnly(
+            () => groupService.listMembers(groupId));
+      } catch (_) {}
+      if (!mounted) return;
+      final cachedMe = authService.cachedMe;
+      var appliedFromCache = false;
+      if (cachedMe != null &&
+          cachedGroup != null &&
+          cachedMembers != null &&
+          cachedMembers.isNotEmpty) {
+        _applyGroupContext(groupId, cachedMe, cachedGroup, cachedMembers,
+            rosterFromCache: false);
+        appliedFromCache = true;
+      }
       final lookups = await Future.wait<Object?>([
         authService
             .getMe()
             .then<Object?>((u) => u)
-            .catchError((Object _) => authService.cachedMe),
+            .catchError((Object _) => cachedMe),
         groupService
             .getGroup(groupId)
             .then<Object?>((g) => g)
@@ -322,46 +354,23 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             .then<Object?>((m) => m)
             .catchError((Object _) => null),
       ]);
+      if (!mounted) return;
       final me = lookups[0] as User?;
       final group = lookups[1] as Group?;
-      if (me == null || group == null) throw StateError('no household context');
+      if (me == null || group == null) {
+        if (appliedFromCache) return;
+        throw StateError('no household context');
+      }
       final fetchedMembers = lookups[2] as List<GroupMemberProfile>?;
+      if (appliedFromCache && fetchedMembers == null) return;
       // Never fetched online: fall back to everyone the cached balances know.
       // The split editor opens so the participants are visible, never a
       // silent split among a possibly partial roster.
       final rosterFromCache = fetchedMembers == null;
       final members = fetchedMembers ?? await _membersFromCache(groupId, me);
       if (!mounted) return;
-      setState(() {
-        if (rosterFromCache) _showSplitEditor = true;
-        _groupId = groupId;
-        _groupCurrency = group.currency;
-        _currency = group.currency;
-        // Former members stay in the roster for history; a new split only
-        // goes between people who are still in the household.
-        _members = members.where((m) => m.isActive).toList();
-        _membersLoading = false;
-        _membersFailed = false;
-        _myId = me.id;
-        _payerId ??= me.id;
-        // Editing a rule restores its own participants; everything else starts
-        // with the whole household selected.
-        final restored = _initialSplitInputs.keys
-            .where((id) => members.any((m) => m.userId == id))
-            .toSet();
-        _selectedMemberIds
-          ..clear()
-          ..addAll(
-              restored.isNotEmpty ? restored : members.map((m) => m.userId));
-        for (final member in members) {
-          _splitControllers.putIfAbsent(
-            member.userId,
-            () => TextEditingController(
-              text: _initialSplitText(_initialSplitInputs[member.userId]),
-            ),
-          );
-        }
-      });
+      _applyGroupContext(groupId, me, group, members,
+          rosterFromCache: rosterFromCache);
       _scheduleCategorySuggestion(_descriptionController.text);
     } catch (_) {
       if (!mounted) return;
@@ -370,6 +379,61 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _membersFailed = true;
       });
     }
+  }
+
+  /// Fills the household part of the form. Applied a second time (the live
+  /// answer after the cached one), it keeps what the person chose: someone
+  /// they left out stays out, a currency they picked stays, and only people
+  /// new to the roster join the split.
+  void _applyGroupContext(
+    String groupId,
+    User me,
+    Group group,
+    List<GroupMemberProfile> members, {
+    required bool rosterFromCache,
+  }) {
+    final firstApply = _groupId == null;
+    final previousRoster = {for (final m in _members) m.userId};
+    final previousGroupCurrency = _groupCurrency;
+    setState(() {
+      if (rosterFromCache) _showSplitEditor = true;
+      _groupId = groupId;
+      _groupCurrency = group.currency;
+      if (firstApply || _currency == previousGroupCurrency) {
+        _currency = group.currency;
+      }
+      // Former members stay in the roster for history; a new split only
+      // goes between people who are still in the household.
+      _members = members.where((m) => m.isActive).toList();
+      _membersLoading = false;
+      _membersFailed = false;
+      _myId = me.id;
+      _payerId ??= me.id;
+      if (firstApply) {
+        // Editing a rule restores its own participants; everything else
+        // starts with the whole household selected.
+        final restored = _initialSplitInputs.keys
+            .where((id) => members.any((m) => m.userId == id))
+            .toSet();
+        _selectedMemberIds
+          ..clear()
+          ..addAll(
+              restored.isNotEmpty ? restored : members.map((m) => m.userId));
+      } else {
+        final ids = {for (final m in members) m.userId};
+        _selectedMemberIds
+          ..retainWhere(ids.contains)
+          ..addAll(ids.difference(previousRoster));
+      }
+      for (final member in members) {
+        _splitControllers.putIfAbsent(
+          member.userId,
+          () => TextEditingController(
+            text: _initialSplitText(_initialSplitInputs[member.userId]),
+          ),
+        );
+      }
+    });
   }
 
   /// Members the device can name without the server: everyone in the cached
@@ -410,7 +474,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         description.trim().length < 2) {
       return;
     }
-    _categoryDebounce = Timer(const Duration(milliseconds: 350), () async {
+    _categoryDebounce = Timer(const Duration(milliseconds: 100), () async {
       String? suggestion;
       try {
         await ref.read(grocerySeedProvider.future);
@@ -441,17 +505,21 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// On any failure (feature disabled, network error, provider down) this is a
   /// no-op and the field stays empty for manual entry — never blocking the form.
   Future<void> _fetchAndPrefillRate(String from, String to) async {
+    final lookup = ++_rateEdits;
     try {
       final financeService = await ref.read(financeServiceProviderAsync.future);
       if (!mounted) return;
-      final rate = await financeService.fetchAdvisoryFxRate(from, to);
+      final rate =
+          await financeService.fetchAdvisoryFxRate(from, to, date: _date);
       if (!mounted || rate == null || rate <= 0) return;
+      if (lookup != _rateEdits || _currency != from) return;
       setState(() {
         _fxRate = rate;
         _fxRateController.text = rate
             .toStringAsFixed(6)
             .replaceAll(RegExp(r'0+$'), '')
-            .replaceAll(RegExp(r'\.$'), '');
+            .replaceAll(RegExp(r'\.$'), '')
+            .replaceAll('.', _deviceNumberSymbols().DECIMAL_SEP);
         _rateAutoFilled = true;
         _fxRateError = null;
       });
@@ -489,6 +557,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (picked == null || !mounted) return;
     setState(() => _date = picked);
     _markDirty();
+    // A looked-up rate was for the old day; a typed one stays the user's.
+    if (_isForeignCurrency &&
+        (_rateAutoFilled || _fxRateController.text.isEmpty)) {
+      unawaited(_fetchAndPrefillRate(_currency, _groupCurrency));
+    }
   }
 
   /// Unlike the expense date, a schedule only points forward.
@@ -503,7 +576,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null || !mounted) return;
-    setState(() => _nextDue = picked);
+    if (DateUtils.isSameDay(picked, _nextDue)) return;
+    setState(() {
+      _nextDue = picked;
+      _nextDueChanged = true;
+    });
     _markDirty();
   }
 
@@ -606,8 +683,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       unawaited(
         Scrollable.ensureVisible(
           summaryContext,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
+          duration: MitlistAnimations.medium,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.5,
         ),
       );
@@ -625,7 +702,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
     final amount = _parseAmountToCents(_amountController.text);
     if (amount == null) {
-      setState(() => _amountError = l10n.expenseCreationValidationAmount);
+      setState(() => _amountError = _amountErrorText(l10n));
       return;
     }
 
@@ -673,7 +750,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             category: _category,
             currency: _groupCurrency,
             frequency: _repeatFrequency,
-            nextDue: _nextDue,
+            nextDue: _nextDueChanged ? _nextDue : null,
             splitMode: _splitMode,
             splitInputs: _buildRecurringSplitInputs(),
           ),
@@ -705,7 +782,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             ? l10n.expenseCreationRecurringSaved
             : l10n.expenseCreationRecurringAdded,
       );
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -720,7 +796,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
     final amount = _parseAmountToCents(_amountController.text);
     if (amount == null) {
-      setState(() => _amountError = l10n.expenseCreationValidationAmount);
+      setState(() => _amountError = _amountErrorText(l10n));
       return;
     }
 
@@ -789,18 +865,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
       final receipt = widget.receiptImage;
       if (receipt != null) {
-        final attached =
-            await _attachReceipt(financeRepo, groupId, expense.id, receipt);
-        if (!attached && mounted) {
-          AppToast.error(context, l10n.expenseCreationReceiptUploadFailed);
-        }
+        final bytes = await receipt.readAsBytes();
+        if (!mounted) return;
+        _uploadReceipt(financeRepo, groupId, expense.id, receipt, bytes);
       }
 
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
       AppToast.success(context, l10n.expenseCreationExpenseAdded);
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -820,49 +893,52 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return (await authService.getMe()).id;
   }
 
-  /// Uploads the scanned receipt and attaches it. Online-only by design: the
-  /// image is not queued, so offline (or if the expense cannot sync right
-  /// now) this returns false and the expense itself stays saved and queued.
-  Future<bool> _attachReceipt(
+  /// Uploads the scanned receipt behind the closed sheet and attaches it once
+  /// the expense has its server id. The expense's Money row shows the
+  /// upload, and a retry when it fails (offline, or the expense cannot sync
+  /// yet); the expense itself is saved and queued either way.
+  void _uploadReceipt(
     FinanceRepository financeRepo,
     String groupId,
     String expenseId,
     File receipt,
-  ) async {
-    try {
-      var knownOffline = false;
-      try {
-        knownOffline = ref.read(connectivityServiceProvider).isKnownOffline;
-      } catch (_) {}
-      if (knownOffline) return false;
-      // Attaching needs the server id, so push the queued create now.
-      final serverId = await financeRepo.syncExpenseNow(expenseId);
-      if (serverId == null) return false;
-      final bytes = await receipt.readAsBytes();
-      final attachmentRepo =
-          await ref.read(attachmentRepositoryProvider.future);
-      final attachment = await attachmentRepo.uploadAttachment(
-        groupId: groupId,
-        purpose: 'expense_receipt',
-        filename: receipt.path.split('/').last,
-        contentType: 'image/jpeg',
-        bytes: Uint8List.fromList(bytes),
-      );
-      final financeService = await ref.read(financeServiceProviderAsync.future);
-      await financeService.attachExpenseReceipt(
-        groupId: groupId,
-        expenseId: serverId,
-        attachmentId: attachment.id,
-      );
-      return true;
-    } catch (_) {
-      return false;
-    }
+    Uint8List bytes,
+  ) {
+    // Lazy reads for the upload, which outlives this sheet.
+    final container = ProviderScope.containerOf(context, listen: false);
+    ref.read(backgroundUploadsProvider).add(
+          ownerId: expenseId,
+          bytes: bytes,
+          resolveOwnerId: financeRepo.resolveId,
+          upload: () async {
+            final attachments =
+                await container.read(attachmentRepositoryProvider.future);
+            final attachment = await attachments.uploadAttachment(
+              groupId: groupId,
+              purpose: 'expense_receipt',
+              filename: receipt.path.split('/').last,
+              contentType: 'image/jpeg',
+              bytes: bytes,
+            );
+            return attachment.id;
+          },
+          attach: (attachmentId) async {
+            // Attaching needs the server id, so push the queued create now.
+            final serverId = await financeRepo.syncExpenseNow(expenseId);
+            if (serverId == null) throw StateError('expense not synced yet');
+            final financeService =
+                await container.read(financeServiceProviderAsync.future);
+            await financeService.attachExpenseReceipt(
+              groupId: groupId,
+              expenseId: serverId,
+              attachmentId: attachmentId,
+            );
+          },
+        );
   }
 
   int? _parseAmountToCents(String value) {
-    final normalized = value.replaceAll(',', '.').trim();
-    final parsed = double.tryParse(normalized);
+    final parsed = parseTypedNumber(value).value;
     if (parsed == null || parsed <= 0) {
       return null;
     }
@@ -870,6 +946,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       return null; // Reject unrealistically large values.
     }
     return (parsed * 100).round();
+  }
+
+  /// Why the amount field was refused: a number that reads two ways is asked
+  /// about by name, anything else gets the plain "enter a valid amount".
+  String _amountErrorText(AppLocalizations l10n) {
+    final whole = parseTypedNumber(_amountController.text).ambiguousWhole;
+    return whole == null
+        ? l10n.expenseCreationValidationAmount
+        : l10n.expenseCreationAmountAmbiguous(whole);
   }
 
   /// Percent shares that can't be written exactly — three ways at 33.33% each —
@@ -886,7 +971,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     var assigned = 0;
     for (final userId in _selectedMemberIds) {
       final raw = _splitControllers[userId]?.text.trim() ?? '';
-      final value = double.tryParse(raw.replaceAll(',', '.')) ?? 0;
+      final value = parseTypedNumber(raw).value ?? 0;
       final basisPoints = (value * 100).round();
       points[userId] = basisPoints;
       assigned += basisPoints;
@@ -899,7 +984,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     var remainder = 10000 - assigned;
     if (remainder == 0) return points;
 
-    final byDescendingShare = points.keys.toList()
+    // A member at 0 is not taking part (see [_buildSplitRequests]), so the
+    // leftover never lands on them.
+    final byDescendingShare = points.keys
+        .where((id) => points[id]! > 0)
+        .toList()
       ..sort((a, b) => points[b]!.compareTo(points[a]!));
     final step = remainder > 0 ? 1 : -1;
     // Repeat the sweep in case a single pass can't absorb it — with the ±0.05%
@@ -931,6 +1020,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return group?.memberCount == 1;
   }
 
+  /// A member left at 0 pays nothing, which is the same as not taking part,
+  /// and the server refuses a 0 weight, so such members are left out of the
+  /// request rather than sent and rejected after the sheet said "added".
   List<CreateExpenseSplitRequest> _buildSplitRequests() {
     final percentages = _splitMode == 'percentage'
         ? _percentageBasisPoints()
@@ -956,6 +1048,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         default:
           return CreateExpenseSplitRequest(userId: userId);
       }
+    }).where((split) {
+      if (_splitMode == 'equal') return true;
+      final weight =
+          (split.amount ?? 0) + (split.shares ?? 0) + (split.percentage ?? 0);
+      return weight > 0;
     }).toList();
   }
 
@@ -987,6 +1084,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         default:
           return RecurringSplitInput(userId: userId);
       }
+    }).where((split) {
+      if (_splitMode == 'equal') return true;
+      return split.amount + split.shares + split.percentage > 0;
     }).toList();
   }
 
@@ -1094,9 +1194,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               _markDirty();
               setState(() {
                 _fxRate =
-                    double.tryParse(value.replaceAll(',', '.').trim()) ?? 0;
+                    parseTypedNumber(value, maxFractionDigits: 8).value ?? 0;
                 _fxRateError = null;
                 _rateAutoFilled = false; // user overrode the prefilled value
+                _rateEdits++;
               });
             },
           ),
@@ -1142,36 +1243,31 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               setState(() => _showCategoryEditor = !_showCategoryEditor),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: MitlistAnimations.fast,
+          curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: _showCategoryEditor
               ? Padding(
                   padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final key in expenseCategoryKeys)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(right: MitlistSpacing.xs),
-                            child: AppChip(
-                              label: expenseCategoryLabel(l10n, key),
-                              selected: _category == key,
-                              onSelected: (_) {
-                                setState(() {
-                                  _category = key;
-                                  _categoryWasChosen = true;
-                                  _categoryWasSuggested = false;
-                                });
-                                _categoryDebounce?.cancel();
-                                _markDirty();
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
+                  child: Wrap(
+                    spacing: MitlistSpacing.xs,
+                    runSpacing: MitlistSpacing.xs,
+                    children: [
+                      for (final key in expenseCategoryKeys)
+                        AppChip(
+                          label: expenseCategoryLabel(l10n, key),
+                          selected: _category == key,
+                          onSelected: (_) {
+                            setState(() {
+                              _category = key;
+                              _categoryWasChosen = true;
+                              _categoryWasSuggested = false;
+                            });
+                            _categoryDebounce?.cancel();
+                            _markDirty();
+                          },
+                        ),
+                    ],
                   ),
                 )
               : const SizedBox.shrink(),
@@ -1214,8 +1310,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onTap: () => setState(() => _showSplitEditor = !_showSplitEditor),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
+            duration: MitlistAnimations.fast,
+            curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: splitEditorOpen
                 ? Padding(
@@ -1286,8 +1382,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onTap: () => setState(() => _showRepeatEditor = !_showRepeatEditor),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
+            duration: MitlistAnimations.fast,
+            curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: _showRepeatEditor
                 ? Padding(
@@ -1402,6 +1498,93 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 }
 
+/// A number typed into a money field: [value] is null when the text is not a
+/// number the sheet accepts. [ambiguousWhole] is set instead when the text
+/// reads both as a whole number with a thousands separator and as a decimal
+/// ("1,200" where a comma is the decimal point), so the sheet can ask rather
+/// than guess; it holds the whole-number reading.
+typedef TypedNumber = ({double? value, String? ambiguousWhole});
+
+/// The device's number symbols: the device locale sets which separator the
+/// keyboard offers as the decimal point, whatever language the app shows.
+NumberSymbols _deviceNumberSymbols() {
+  try {
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    return NumberFormat.decimalPattern(locale.toString()).symbols;
+  } catch (_) {
+    return NumberFormat.decimalPattern('en').symbols;
+  }
+}
+
+/// Reads [text] with the device locale's separators. A form only one reading
+/// fits is accepted whatever the locale ("12,50" can only be a decimal, and
+/// "1.234,56" only groups with the dot); the locale settles a lone separator
+/// followed by exactly three digits, and anything it cannot settle is
+/// ambiguous. At most [maxFractionDigits] decimals are accepted.
+TypedNumber parseTypedNumber(String text, {int maxFractionDigits = 2}) {
+  const TypedNumber invalid = (value: null, ambiguousWhole: null);
+  // Spaces (\s covers the no-break ones) and apostrophes only ever group.
+  final s = text.trim().replaceAll(RegExp(r"[\s'’]"), '');
+  if (!RegExp(r'^[0-9.,]*[0-9][0-9.,]*$').hasMatch(s)) return invalid;
+
+  final marks = s.replaceAll(RegExp('[0-9]'), '');
+  var whole = s;
+  var fraction = '';
+  if (marks.isNotEmpty) {
+    final first = marks[0];
+    final last = marks[marks.length - 1];
+    if (first != last) {
+      // Both marks: the last one is the decimal point, the other groups.
+      if (marks.indexOf(last) != marks.length - 1) return invalid;
+      final at = s.lastIndexOf(last);
+      whole = s.substring(0, at);
+      fraction = s.substring(at + 1);
+      if (!_isGrouped(whole, first)) return invalid;
+    } else if (marks.length > 1) {
+      // One mark, several times: only grouping fits.
+      if (!_isGrouped(s, last)) return invalid;
+    } else {
+      final at = s.indexOf(last);
+      final before = s.substring(0, at);
+      final after = s.substring(at + 1);
+      final symbols = _deviceNumberSymbols();
+      if (after.length != 3 || !_isGrouped(s, last)) {
+        whole = before;
+        fraction = after;
+      } else if (last == symbols.GROUP_SEP) {
+        // Grouping, the way this locale writes it.
+      } else if (last == symbols.DECIMAL_SEP && maxFractionDigits >= 3) {
+        whole = before;
+        fraction = after;
+      } else {
+        return (value: null, ambiguousWhole: '$before$after');
+      }
+    }
+  }
+  if (fraction.length > maxFractionDigits) return invalid;
+  final digits = whole.replaceAll(RegExp('[.,]'), '');
+  final value = double.tryParse(
+      '${digits.isEmpty ? '0' : digits}.${fraction.isEmpty ? '0' : fraction}');
+  return (value: value, ambiguousWhole: null);
+}
+
+/// True when [mark] groups [number]'s digits in threes: "1,234,567", not
+/// "12,34" or "0,500".
+bool _isGrouped(String number, String mark) {
+  final groups = number.split(mark);
+  final head = groups.first;
+  if (head.isEmpty || head.length > 3) return false;
+  if (groups.length > 1 && head.startsWith('0')) return false;
+  return groups.skip(1).every((g) => RegExp(r'^[0-9]{3}$').hasMatch(g));
+}
+
+/// Whether dividing [totalCents] by [weights] as the server does leaves some
+/// participant a zero share, which the server refuses ("too small to split").
+bool _someoneOwesNothing(int totalCents, List<int> weights) {
+  if (weights.any((w) => w <= 0)) return false; // reported on its own
+  return FinanceRepository.apportion(totalCents, weights).any((p) => p <= 0);
+}
+
 /// Result of reconciling the split inputs against the expense total.
 class SplitSummary {
   final String text;
@@ -1429,8 +1612,18 @@ SplitSummary computeSplitSummary({
   }
 
   double parseValue(String userId) =>
-      double.tryParse((controllers[userId]?.text ?? '').replaceAll(',', '.')) ??
-      0;
+      parseTypedNumber(controllers[userId]?.text ?? '').value ?? 0;
+
+  // A value typed but unreadable ("1,200" where that could mean 1.20) must
+  // not pass as 0, which would leave that member out of the split.
+  if (mode == 'amount' || mode == 'percentage') {
+    for (final id in selectedIds) {
+      final text = controllers[id]?.text.trim() ?? '';
+      if (text.isNotEmpty && parseTypedNumber(text).value == null) {
+        return SplitSummary(l10n.expenseCreationValidationAmount, false);
+      }
+    }
+  }
 
   switch (mode) {
     case 'amount':
@@ -1489,6 +1682,11 @@ SplitSummary computeSplitSummary({
         );
       }
       final balanced = (sum - 100).abs() < 0.05;
+      if (balanced &&
+          _someoneOwesNothing(totalCents,
+              [for (final id in selectedIds) (parseValue(id) * 100).round()])) {
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       return SplitSummary(
           l10n.expenseCreationSplitPercentOf100(sumLabel), balanced);
 
@@ -1506,6 +1704,12 @@ SplitSummary computeSplitSummary({
       if (totalShares <= 0) {
         return SplitSummary(l10n.expenseCreationAssignShare, false);
       }
+      if (_someoneOwesNothing(totalCents, [
+        for (final id in selectedIds)
+          int.tryParse((controllers[id]?.text ?? '').trim()) ?? 0
+      ])) {
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       final perShare = (totalCents / totalShares).round();
       return SplitSummary(
         l10n.expenseCreationSplitSharesPerShare(
@@ -1516,6 +1720,10 @@ SplitSummary computeSplitSummary({
       );
 
     default: // equal
+      if (totalCents < n) {
+        // The server refuses a split that leaves someone owing nothing.
+        return SplitSummary(l10n.expenseCreationSplitTooSmall, false);
+      }
       final perPerson = totalCents ~/ n;
       final remainder = totalCents - perPerson * n;
       final each = l10n.expenseCreationSplitEach(
@@ -1641,16 +1849,16 @@ class _SplitOptions extends StatelessWidget {
               ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
-            Text(
-              totalCents == null
-                  ? l10n.expenseCreationSplitTotal('—')
-                  : l10n.expenseCreationSplitTotal(
-                      formatCurrency(totalCents!, currency),
-                    ),
-              style: textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+            // Nothing to reconcile against until there is an amount.
+            if (totalCents != null)
+              Text(
+                l10n.expenseCreationSplitTotal(
+                  formatCurrency(totalCents!, currency),
+                ),
+                style: textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.sm),
@@ -1860,8 +2068,8 @@ class _SummaryLine extends StatelessWidget {
               if (expandable)
                 AnimatedRotation(
                   turns: expanded ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
+                  duration: MitlistAnimations.fast,
+                  curve: MitlistAnimations.easeMove,
                   child: Icon(
                     Icons.expand_more,
                     size: 18,
@@ -1958,6 +2166,7 @@ class _CompactCurrencyButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final items = currencyDropdownItems(l10n);
     return DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,
@@ -1970,7 +2179,16 @@ class _CompactCurrencyButton extends StatelessWidget {
           size: 16,
           color: colorScheme.onSurfaceVariant,
         ),
-        items: currencyDropdownItems(l10n),
+        items: items,
+        // Closed, it shows only the code ("EUR"), so the amount keeps the
+        // row's width; the open menu still names each currency.
+        selectedItemBuilder: (context) => [
+          for (final item in items)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(item.value ?? '', maxLines: 1),
+            ),
+        ],
         onChanged: onChanged,
       ),
     );
@@ -2025,21 +2243,17 @@ class _PaidByRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: members.map((member) {
-              final selected = member.userId == payerId;
-              return Padding(
-                padding: const EdgeInsets.only(right: MitlistSpacing.xs),
-                child: AppChip(
-                  label: member.displayName,
-                  selected: selected,
-                  onSelected: (_) => onChanged(member.userId),
-                ),
-              );
-            }).toList(),
-          ),
+        Wrap(
+          spacing: MitlistSpacing.xs,
+          runSpacing: MitlistSpacing.xs,
+          children: [
+            for (final member in members)
+              AppChip(
+                label: member.displayName,
+                selected: member.userId == payerId,
+                onSelected: (_) => onChanged(member.userId),
+              ),
+          ],
         ),
       ],
     );

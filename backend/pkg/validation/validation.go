@@ -2,9 +2,9 @@
 package validation
 
 import (
+	"fmt"
 	"net/mail"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -19,7 +19,7 @@ const (
 	MaxListNameLength    = 100
 	MaxItemNameLength    = 200
 	MaxGroupNameLength   = 100
-	MinPasswordLength    = 8
+	MinPasswordLength    = 10
 )
 
 // NewFieldError creates a validation error for a specific field.
@@ -58,19 +58,17 @@ func NormalizeEmail(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
 }
 
-// Password validates password length and character-class requirements.
+// Password validates a new password: at least MinPasswordLength characters,
+// and nothing else about what they are (D-23, length only, no composition
+// rules).
 //
 // Every flow that *sets* a password routes through here (registration, change,
-// reset confirmation, account claim, guest conversion). Login does not, so
-// tightening this policy never locks out an existing account — it only applies
-// when a new password is chosen.
-//
-// Whitespace deliberately does not satisfy the special-character rule: a
-// trailing space is usually a typo, and accepting it as "special" would let a
-// password satisfy the policy in a way the user cannot see.
+// reset confirmation, account claim, guest conversion). Login does not, so a
+// shorter password chosen under an older rule keeps working; the rule applies
+// only when a new password is chosen.
 func Password(s string) error {
-	if len(s) < MinPasswordLength {
-		return NewFieldError("password", "password must be at least 8 characters")
+	if utf8.RuneCountInString(s) < MinPasswordLength {
+		return NewFieldError("password", fmt.Sprintf("password must be at least %d characters", MinPasswordLength))
 	}
 	// Length is measured in bytes because bcrypt silently truncates input past
 	// 72 bytes; a rune-based limit would let a multi-byte password lose
@@ -79,30 +77,6 @@ func Password(s string) error {
 		return NewFieldError("password", "password too long")
 	}
 
-	var hasUpper, hasDigit, hasSpecial bool
-	for _, r := range s {
-		switch {
-		case unicode.IsUpper(r):
-			hasUpper = true
-		case unicode.IsDigit(r):
-			hasDigit = true
-		case unicode.IsLetter(r), unicode.IsSpace(r):
-			// Lower-case letters, caseless scripts, and whitespace are allowed
-			// but satisfy none of the requirements below.
-		default:
-			hasSpecial = true
-		}
-	}
-
-	if !hasUpper {
-		return NewFieldError("password", "password must contain at least one uppercase letter")
-	}
-	if !hasDigit {
-		return NewFieldError("password", "password must contain at least one number")
-	}
-	if !hasSpecial {
-		return NewFieldError("password", "password must contain at least one special character")
-	}
 	return nil
 }
 

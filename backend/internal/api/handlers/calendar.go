@@ -43,21 +43,9 @@ func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fromStr := r.URL.Query().Get("from")
-	toStr := r.URL.Query().Get("to")
-	if fromStr == "" || toStr == "" {
-		api.RespondError(w, &api.ValidationError{Field: "from,to", Message: "from and to dates are required"})
-		return
-	}
-
-	from, err := time.Parse("2006-01-02", fromStr)
+	rng, err := h.calendarRange(r, groupID)
 	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "from", Message: "invalid date format, expected YYYY-MM-DD"})
-		return
-	}
-	to, err := time.Parse("2006-01-02", toStr)
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "to", Message: "invalid date format, expected YYYY-MM-DD"})
+		api.RespondError(w, err)
 		return
 	}
 
@@ -67,7 +55,7 @@ func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
 	opts := services.CalendarOptions{
 		IncludeExternal: wantsExternal(r) && !middleware.IsIntegrationCredential(r.Context()),
 	}
-	events, err := h.service.GetCalendarWithOptions(r.Context(), user, groupID, from, to, opts)
+	events, err := h.service.GetCalendarWithOptions(r.Context(), user, groupID, rng, opts)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -89,18 +77,24 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Default to current month if no range provided
-	now := time.Now()
-	from, _ := time.Parse("2006-01-02", r.URL.Query().Get("from"))
-	if from.IsZero() {
-		from = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	// Default to the current month if no range is given.
+	if r.URL.Query().Get("from") == "" {
+		now := time.Now()
+		q := r.URL.Query()
+		first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+		q.Set("from", first.Format(time.DateOnly))
+		if q.Get("to") == "" {
+			q.Set("to", first.AddDate(0, 1, 0).Format(time.DateOnly))
+		}
+		r.URL.RawQuery = q.Encode()
 	}
-	to, _ := time.Parse("2006-01-02", r.URL.Query().Get("to"))
-	if to.IsZero() {
-		to = from.AddDate(0, 1, 0)
+	rng, err := h.calendarRange(r, groupID)
+	if err != nil {
+		api.RespondError(w, err)
+		return
 	}
 
-	events, err := h.service.GetCalendar(r.Context(), user, groupID, from, to)
+	events, err := h.service.GetCalendar(r.Context(), user, groupID, rng)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -134,6 +128,39 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename=mitlist.ics")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(b.String()))
+}
+
+// calendarRange reads from and to: either the reader's local midnights as
+// RFC 3339 times with their offset ([from, to)), so events near midnight land
+// in the week the reader sees, or bare dates (to is the last day shown), read
+// as days of the household's calendar.
+func (h *CalendarHandler) calendarRange(r *http.Request, groupID uuid.UUID) (services.CalendarRange, error) {
+	fromStr, toStr := r.URL.Query().Get("from"), r.URL.Query().Get("to")
+	if fromStr == "" || toStr == "" {
+		return services.CalendarRange{}, &api.ValidationError{Field: "from,to", Message: "from and to are required"}
+	}
+	if from, err := time.Parse(time.RFC3339, fromStr); err == nil {
+		to, err := time.Parse(time.RFC3339, toStr)
+		if err != nil {
+			return services.CalendarRange{}, &api.ValidationError{Field: "to", Message: "invalid time, expected RFC 3339 like from"}
+		}
+		return services.InstantRange(from, to), nil
+	}
+	from, err := time.Parse(time.DateOnly, fromStr)
+	if err != nil {
+		return services.CalendarRange{}, &api.ValidationError{Field: "from", Message: "invalid date, expected YYYY-MM-DD or an RFC 3339 time"}
+	}
+	to, err := time.Parse(time.DateOnly, toStr)
+	if err != nil {
+		return services.CalendarRange{}, &api.ValidationError{Field: "to", Message: "invalid date, expected YYYY-MM-DD"}
+	}
+	if to.Before(from) {
+		return services.CalendarRange{}, &api.ValidationError{Field: "to", Message: "to must not be before from"}
+	}
+	if to.Sub(from) > services.MaxCalendarSpan {
+		return services.CalendarRange{}, &api.ValidationError{Field: "to", Message: "the range can cover at most 366 days"}
+	}
+	return h.service.DayRange(r.Context(), groupID, from, to)
 }
 
 // wantsExternal reports include=external (also within a comma list).

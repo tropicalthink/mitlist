@@ -6,7 +6,8 @@ import '../../providers/group_provider.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
 
-/// Renders the "shared with `<group>`" banner. Isolated as its own
+/// Renders the "shared with `<group>`" banner for someone in several
+/// households. Isolated as its own
 /// [ConsumerWidget] so `cachedGroupsProvider` changes only rebuild this widget,
 /// not the entire list screen.
 class ListGroupBanner extends ConsumerWidget {
@@ -17,6 +18,9 @@ class ListGroupBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
+    // Every list belongs to a household; naming it only helps someone in
+    // more than one (the list cards follow the same rule).
+    if (groups.length < 2) return const SizedBox.shrink();
     final groupName = groups.where((g) => g.id == groupId).firstOrNull?.name;
     if (groupName == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;

@@ -213,44 +213,29 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
               )
             else if (_error != null)
               AppEmptyState(
-                icon: const AppIcon(name: 'alertCircleOutline'),
                 title: l10n.featureBoardLoadFailed,
                 description: l10n.featureBoardTryAgain,
-                isError: true,
-                actions: [
-                  AppButton(text: l10n.commonRetry, onPressed: _load),
-                ],
+                action: AppButton(text: l10n.commonRetry, onPressed: _load),
               )
             else if (items.isEmpty && _items.isNotEmpty)
               AppEmptyState(
-                icon: const AppIcon(name: 'checkCircle'),
                 title: l10n.featureBoardAllShippedTitle,
                 description: l10n.featureBoardAllShippedBody,
-                actions: [
-                  AppButton(
-                    text: l10n.featureBoardShowShipped,
-                    variant: AppButtonVariant.outline,
-                    onPressed: () => _setShowShipped(true),
-                  ),
-                  AppButton(
-                    text: l10n.featureBoardAdd,
-                    icon: const AppIcon(name: 'plus'),
-                    onPressed: _openCreateSheet,
-                  ),
-                ],
+                action: AppButton(
+                  text: l10n.featureBoardShowShipped,
+                  variant: AppButtonVariant.outline,
+                  onPressed: () => _setShowShipped(true),
+                ),
               )
             else if (items.isEmpty)
               AppEmptyState(
-                icon: const AppIcon(name: 'chatBubbleLeftRight'),
                 title: l10n.featureBoardNoFeaturesTitle,
                 description: l10n.featureBoardNoFeaturesBody,
-                actions: [
-                  AppButton(
-                    text: l10n.featureBoardAdd,
-                    icon: const AppIcon(name: 'plus'),
-                    onPressed: _openCreateSheet,
-                  ),
-                ],
+                action: AppButton(
+                  text: l10n.featureBoardAdd,
+                  icon: const AppIcon(name: 'plus'),
+                  onPressed: _openCreateSheet,
+                ),
               )
             else
               for (var index = 0; index < items.length; index++) ...[

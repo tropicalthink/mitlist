@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,14 +8,12 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_error_mapper.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/password_policy.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_input.dart';
-import '../../widgets/board/cork_board.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/password_strength_bar.dart';
 
@@ -110,9 +109,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       return;
     }
     if (!PasswordPolicy.isSatisfied(password)) {
-      setState(() => _passwordError = PasswordPolicy.hasMinLength(password)
-          ? l10n.authSignupPasswordRequirementsNotMet
-          : l10n.authSignupPasswordMinLength);
+      setState(() => _passwordError = l10n.authSignupPasswordMinLength);
       return;
     }
     if (password != confirm) {
@@ -123,6 +120,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     setState(() => _isSubmitting = true);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final ownerBefore = authService.localDataOwner;
       await authService.confirmPasswordReset(code, password);
       if (!mounted) return;
       setState(() {
@@ -135,7 +133,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       // already live on this device, the parked destination alone) moves the
       // router on.
       ref.read(pendingAuthNavigationProvider.notifier).state = '/home';
-      ref.read(authStateProvider.notifier).state = true;
+      enterSavedSession(ref, authService, ownerBefore);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -149,39 +147,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CorkBoardBackground(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'mitlist',
-                        style: MitlistTypography.logo(color: scheme.onSurface),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space8),
-                      TapedPanel(
-                        padding: const EdgeInsets.all(MitlistSpacing.space6),
-                        child: _buildForm(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return AuthPage(child: _buildForm());
   }
 
   Widget _buildForm() {

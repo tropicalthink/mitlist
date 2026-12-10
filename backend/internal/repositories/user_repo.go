@@ -21,6 +21,14 @@ func NewUserRepository(db DBTX) *UserRepository {
 	return &UserRepository{db: db}
 }
 
+// HasActiveAccount reports whether any active account that is not a guest
+// exists, which SIGNUP_MODE uses to let a fresh server's first account in.
+func (r *UserRepository) HasActiveAccount(ctx context.Context) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE NOT is_guest AND is_active)`).Scan(&exists)
+	return exists, err
+}
+
 // Create inserts a new user and populates generated fields.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 	if user.ID == uuid.Nil {
@@ -271,49 +279,100 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // retaining the user row as an anonymized tombstone for shared-household
 // foreign keys. It also advances auth_valid_after so already-issued access
 // tokens stop working immediately, and revokes refresh sessions and recovery
-// credentials in the same transaction.
-func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) error {
+// credentials in the same transaction. The account leaves every household it
+// was in, and a household it ran keeps an admin; the households it left are
+// returned for the caller to tell.
+func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	now := time.Now().UTC()
-	cmd, err := tx.Exec(ctx, `
+	n, left, err := AnonymizeAccounts(ctx, tx, []uuid.UUID{id}, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, fmt.Errorf("user not found")
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return left, nil
+}
+
+// personalDataQueries delete what belongs to an account ($1, the ids) and to
+// no one else. What it added to a household (lists, money, chores, notes,
+// household recipes and cookbooks, photos) stays for the members who remain,
+// pointing at the anonymous tombstone, and billing records stay for their
+// statutory period.
+var personalDataQueries = []string{
+	`DELETE FROM auth_sessions WHERE user_id = ANY($1)`,
+	`DELETE FROM password_reset_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM email_verification_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM oauth_accounts WHERE user_id = ANY($1)`,
+	`DELETE FROM oauth_handoffs WHERE user_id = ANY($1)`,
+	`DELETE FROM push_subscriptions WHERE user_id = ANY($1)`,
+	`DELETE FROM device_tokens WHERE user_id = ANY($1)`,
+	// Integration and widget credentials, with their push tokens and the
+	// address they were last used from.
+	`DELETE FROM integration_credentials WHERE user_id = ANY($1)`,
+	// Replays of the account's own responses.
+	`DELETE FROM request_idempotency WHERE user_id = ANY($1)`,
+	`DELETE FROM notifications WHERE user_id = ANY($1)`,
+	`DELETE FROM notification_preferences WHERE user_id = ANY($1)`,
+	// Digests not yet sent to housemates carry the account's name.
+	`DELETE FROM list_notification_batches WHERE actor_id = ANY($1)`,
+	`DELETE FROM activity_notification_batches WHERE actor_id = ANY($1)`,
+	`DELETE FROM onboarding_email_sends WHERE user_id = ANY($1)`,
+	`DELETE FROM reengagement_email_sends WHERE user_id = ANY($1)`,
+	`DELETE FROM product_events WHERE user_id = ANY($1)`,
+	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
+	// Synced personal calendars (and their encrypted ICS links): the
+	// calendars, shares, events and overrides cascade from here.
+	`DELETE FROM calendar_connections WHERE user_id = ANY($1)`,
+	`DELETE FROM recipe_shares WHERE shared_with_user_id = ANY($1)`,
+	// A private recipe no one else can open: not planned in a household and
+	// not shared with another person.
+	`DELETE FROM recipes r WHERE r.user_id = ANY($1) AND r.visibility = 'private'
+		AND NOT EXISTS (SELECT 1 FROM meal_plans mp WHERE mp.recipe_id = r.id)
+		AND NOT EXISTS (SELECT 1 FROM recipe_shares s WHERE s.recipe_id = r.id)`,
+	`DELETE FROM collections WHERE user_id = ANY($1) AND group_id IS NULL`,
+}
+
+// AnonymizeAccounts turns live accounts into anonymous tombstones inside the
+// caller's transaction: no email, name, password, avatar or settings that
+// describe the person, every session cut off at now, their personal data
+// deleted (personalDataQueries) and their memberships ended. Account deletion
+// and the guest cleanup job both retire accounts through it. It returns how
+// many accounts it anonymized and the households they left.
+func AnonymizeAccounts(ctx context.Context, db DBTX, ids []uuid.UUID, now time.Time) (int64, []EndedMembership, error) {
+	cmd, err := db.Exec(ctx, `
 		UPDATE users
 		SET email = 'deleted+' || id::text || '@deleted.invalid',
 		    password_hash = '', first_name = '', last_name = '', avatar_url = NULL,
+		    language = NULL, time_zone = NULL, last_active_at = NULL,
+		    guest_last_seen_at = NULL, tips_emails_enabled = FALSE,
 		    is_active = FALSE, is_verified = FALSE, is_guest = FALSE,
 		    auth_valid_after = $1, deleted_at = $1, updated_at = $1
-		WHERE id = $2 AND deleted_at IS NULL
-	`, now, id)
+		WHERE id = ANY($2) AND deleted_at IS NULL
+	`, now, ids)
 	if err != nil {
-		return err
+		return 0, nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return 0, nil, nil
 	}
-	for _, query := range []string{
-		`DELETE FROM auth_sessions WHERE user_id = $1`,
-		`DELETE FROM password_reset_tokens WHERE user_id = $1`,
-		`DELETE FROM email_verification_tokens WHERE user_id = $1`,
-		`DELETE FROM push_subscriptions WHERE user_id = $1`,
-		`DELETE FROM device_tokens WHERE user_id = $1`,
-		`DELETE FROM oauth_accounts WHERE user_id = $1`,
-		// Product usage events are the person's, not the household's.
-		`DELETE FROM product_events WHERE user_id = $1`,
-		// Synced personal calendars (and their encrypted ICS links): the
-		// calendars, shares, events and overrides cascade from here.
-		`DELETE FROM calendar_connections WHERE user_id = $1`,
-	} {
-		if _, err := tx.Exec(ctx, query, id); err != nil {
-			return err
+	for _, query := range personalDataQueries {
+		if _, err := db.Exec(ctx, query, ids); err != nil {
+			return 0, nil, fmt.Errorf("delete personal data: %w", err)
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
+	left, err := EndAccountMemberships(ctx, db, ids)
+	if err != nil {
+		return 0, nil, err
 	}
-	return nil
+	return cmd.RowsAffected(), left, nil
 }
 
 // TouchGuestActivity records authenticated use at most once per hour without
@@ -327,6 +386,12 @@ func (r *UserRepository) TouchGuestActivity(ctx context.Context, id uuid.UUID) e
 		WHERE id = $1 AND is_guest AND is_active AND deleted_at IS NULL
 		  AND (guest_last_seen_at IS NULL OR guest_last_seen_at < NOW() - INTERVAL '1 hour')
 	`, id)
+	return err
+}
+
+// SetTimeZone stores the IANA zone the user's device reported.
+func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
+	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)
 	return err
 }
 

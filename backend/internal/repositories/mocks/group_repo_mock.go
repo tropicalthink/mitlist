@@ -61,9 +61,32 @@ func (m *MockGroupRepo) UpdateGroup(ctx context.Context, group *models.Group) er
 	return args.Error(0)
 }
 
-func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockGroupRepo) SetTimeZone(ctx context.Context, groupID uuid.UUID, zone string) error {
+	args := m.Called(ctx, groupID, zone)
 	return args.Error(0)
+}
+
+// HouseholdTimeZone answers UTC unless a test sets an expectation for it, so
+// tests that never think about time zones need not.
+func (m *MockGroupRepo) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
+	for _, call := range m.ExpectedCalls {
+		if call.Method == "HouseholdTimeZone" {
+			args := m.Called(ctx, groupID)
+			return args.String(0), args.Error(1)
+		}
+	}
+	return "UTC", nil
+}
+
+func (m *MockGroupRepo) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error) {
+	args := m.Called(ctx, groupID)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
+	args := m.Called(ctx, id)
+	keys, _ := args.Get(0).([]string)
+	return keys, args.Error(1)
 }
 
 func (m *MockGroupRepo) CreateMembership(ctx context.Context, membership *models.GroupMembership) error {
@@ -86,6 +109,11 @@ func (m *MockGroupRepo) UpdateMembership(ctx context.Context, membership *models
 
 func (m *MockGroupRepo) EndMembership(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) ExpireInvites(ctx context.Context, groupID uuid.UUID) error {
+	args := m.Called(ctx, groupID)
 	return args.Error(0)
 }
 

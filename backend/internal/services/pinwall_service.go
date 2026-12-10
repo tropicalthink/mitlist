@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -17,9 +18,11 @@ import (
 )
 
 type PinwallService struct {
-	repo      repositories.PinwallRepo
-	groupRepo repositories.GroupRepo
-	hub       *sse.Hub // optional; nil disables SSE broadcasts
+	repo        repositories.PinwallRepo
+	groupRepo   repositories.GroupRepo
+	hub         *sse.Hub             // optional; nil disables SSE broadcasts
+	media       *PinwallMediaService // optional; nil leaves the lists without photos
+	attachments attachmentDeleter    // optional; nil leaves a deleted note's photos stored
 }
 
 func NewPinwallService(repo repositories.PinwallRepo, groupRepo repositories.GroupRepo) *PinwallService {
@@ -29,6 +32,27 @@ func NewPinwallService(repo repositories.PinwallRepo, groupRepo repositories.Gro
 // SetHub injects the SSE hub so pinwall changes broadcast to the household in
 // real time. Without a hub, the board only updates on manual refresh.
 func (s *PinwallService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetMedia lets the post lists carry each note's photos (see
+// models.PinwallPost.Media).
+func (s *PinwallService) SetMedia(m *PinwallMediaService) { s.media = m }
+
+// listWithMedia lists a household's posts with their photos. The photos are
+// best effort: without them a client asks per note, which beats no board.
+func (s *PinwallService) listWithMedia(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
+	posts, err := s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	if err != nil || s.media == nil {
+		return posts, err
+	}
+	if err := s.media.fillPostMedia(ctx, posts); err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("pinwall list without photos")
+	}
+	return posts, nil
+}
+
+// SetAttachments injects the attachment service that deletes the photos a
+// deleted note leaves behind.
+func (s *PinwallService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 
 // publishPost emits an SSE event for a pinwall post change. The payload carries
 // just the post id; clients reconcile against their cache (refetch on create,
@@ -55,6 +79,7 @@ func (s *PinwallService) CreatePost(
 	groupID uuid.UUID,
 	content string,
 	remindAt *time.Time,
+	link *models.PinwallLink,
 ) (*models.PinwallPost, error) {
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
@@ -71,12 +96,12 @@ func (s *PinwallService) CreatePost(
 		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
 
+	// A reminder time already past is kept: a note pinned offline reaches
+	// the server after its reminder time (or comes from a phone whose clock
+	// runs behind), and then its reminder goes out at once. Refusing it lost
+	// the whole note in the app's outbox.
 	if remindAt != nil {
 		t := remindAt.UTC()
-		now := time.Now().UTC()
-		if !t.After(now) {
-			return nil, &api.ValidationError{Field: "remind_at", Message: "must be in the future"}
-		}
 		remindAt = &t
 	}
 
@@ -85,6 +110,10 @@ func (s *PinwallService) CreatePost(
 		UserID:   user.ID,
 		Content:  content,
 		RemindAt: remindAt,
+	}
+	if link != nil {
+		p.LinkedEntityType = &link.Type
+		p.LinkedEntityID = &link.ID
 	}
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err
@@ -100,7 +129,7 @@ func (s *PinwallService) ListPosts(ctx context.Context, user *models.User, group
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	return s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	return s.listWithMedia(ctx, groupID, limit, offset)
 }
 
 // listPostsForMember is for composite services that have already proved
@@ -110,7 +139,7 @@ func (s *PinwallService) listPostsForMember(ctx context.Context, user *models.Us
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
 	}
-	return s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	return s.listWithMedia(ctx, groupID, limit, offset)
 }
 
 // DeletePost deletes a post; any group member may delete.
@@ -133,13 +162,21 @@ func (s *PinwallService) DeletePost(ctx context.Context, user *models.User, grou
 		return &api.PermissionDeniedError{Message: "post does not belong to this group"}
 	}
 
-	if err := s.repo.DeletePost(ctx, postID); err != nil {
+	photos, err := s.repo.DeletePost(ctx, postID)
+	if err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
 		}
 		return err
 	}
 	s.publishPost("pinwall:post_deleted", groupID, postID)
+	if s.attachments != nil && len(photos) > 0 {
+		if err := s.attachments.DeleteOrphaned(ctx, groupID, photos); err != nil {
+			// The note is gone; failing the request would only make the app
+			// retry a delete that 404s.
+			log.Warn().Err(err).Str("post_id", postID.String()).Msg("delete photos of a deleted pinwall note")
+		}
+	}
 	return nil
 }
 

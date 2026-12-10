@@ -96,12 +96,20 @@ func TestFinanceRepo_UpdateExpense(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("INSERT INTO expense_edits").
+		WithArgs(id, fixedUUID(), fixedUUID(), pgxmock.AnyArg(), []string{"amount"}, int64(1500), int64(2000), "USD", "USD").
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectCommit()
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}
-	err := repo.UpdateExpense(context.Background(), e)
+	edit := &models.ExpenseEdit{ExpenseID: id, GroupID: fixedUUID(), EditedBy: fixedUUID(), ExpenseChange: models.ExpenseChange{
+		Changed: []string{"amount"}, AmountBefore: 1500, AmountAfter: 2000, Currency: "USD",
+	}}
+	err := repo.UpdateExpense(context.Background(), e, edit)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -111,12 +119,14 @@ func TestFinanceRepo_UpdateExpense_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectRollback()
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}
-	err := repo.UpdateExpense(context.Background(), e)
+	err := repo.UpdateExpense(context.Background(), e, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -128,6 +138,9 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -136,7 +149,7 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 	mock.ExpectCommit()
 
-	err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -147,6 +160,9 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
@@ -155,7 +171,7 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	mock.ExpectRollback()
 
-	err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -277,7 +293,7 @@ func TestFinanceRepo_CreateSettlement(t *testing.T) {
 		WithArgs(s.GroupID).
 		WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("INSERT INTO settlements").
-		WithArgs(pgxmock.AnyArg(), s.GroupID, s.FromUserID, s.ToUserID, s.Amount, models.SettlementStatusPending, s.CreatedBy, pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), s.GroupID, s.FromUserID, s.ToUserID, s.Amount, models.SettlementStatusPending, s.CreatedBy, pgxmock.AnyArg(), s.RespondedAt).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	mock.ExpectCommit()
 
@@ -311,10 +327,10 @@ func TestFinanceRepo_DeleteSettlement(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
-		WithArgs(id).
+		WithArgs(id, models.SettlementStatusPending).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 
-	err := repo.DeleteSettlement(context.Background(), id)
+	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -325,10 +341,10 @@ func TestFinanceRepo_DeleteSettlement_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
-		WithArgs(id).
+		WithArgs(id, models.SettlementStatusPending).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 
-	err := repo.DeleteSettlement(context.Background(), id)
+	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -416,9 +432,14 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE recurring_expenses SET").
-		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(fixedTime(), nil, true, "UTC"))
+	mock.ExpectExec("UPDATE recurring_expenses").
+		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectCommit()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
@@ -431,9 +452,11 @@ func TestFinanceRepo_UpdateRecurringExpense_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("UPDATE recurring_expenses SET").
-		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}))
+	mock.ExpectRollback()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
@@ -552,7 +575,7 @@ func TestFinanceRepo_GetGroupBalanceAggregates(t *testing.T) {
 		AddRow(userA, int64(10000), int64(5000), int64(0), int64(0)).
 		AddRow(userB, int64(0), int64(5000), int64(0), int64(0))
 
-	mock.ExpectQuery("WITH all_users AS").
+	mock.ExpectQuery("split_owed AS").
 		WithArgs(gid).
 		WillReturnRows(rows)
 

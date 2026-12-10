@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_button.dart';
@@ -95,11 +94,10 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
               top: Radius.circular(MitlistTheme.radiusLg),
             ),
             border: Border(
-              top: BorderSide(color: colorScheme.outline, width: 2),
-              left: BorderSide(color: colorScheme.outline, width: 2),
-              right: BorderSide(color: colorScheme.outline, width: 2),
+              top: BorderSide(color: colorScheme.outlineVariant),
+              left: BorderSide(color: colorScheme.outlineVariant),
+              right: BorderSide(color: colorScheme.outlineVariant),
             ),
-            boxShadow: MitlistShadows.shadowFloating,
           ),
           // Transparent Material, not decoration: a ListTile paints its
           // background and ink on the nearest Material ancestor, and without

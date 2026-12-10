@@ -24,9 +24,9 @@ func TestGroupRepository_CreateGroup(t *testing.T) {
 		CreatedBy:   fixedUUID(),
 	}
 
-	mock.ExpectExec("INSERT INTO groups").
-		WithArgs(pgxmock.AnyArg(), group.Name, group.Description, group.Currency, pgxmock.AnyArg(), group.CreatedBy, pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery("INSERT INTO groups").
+		WithArgs(pgxmock.AnyArg(), group.Name, group.Description, group.Currency, pgxmock.AnyArg(), group.CreatedBy, pgxmock.AnyArg(), pgxmock.AnyArg(), "").
+		WillReturnRows(pgxmock.NewRows([]string{"time_zone"}).AddRow("UTC"))
 
 	err := repo.CreateGroup(context.Background(), group)
 	require.NoError(t, err)
@@ -39,8 +39,8 @@ func TestGroupRepository_GetGroupByID(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at"}).
-		AddRow(id, "Home", nil, "USD", []string{}, fixedUUID(), fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "time_zone"}).
+		AddRow(id, "Home", nil, "USD", []string{}, fixedUUID(), fixedTime(), fixedTime(), "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups WHERE id = .*").
 		WithArgs(id).
@@ -73,8 +73,8 @@ func TestGroupRepository_GetGroupByIDForUser(t *testing.T) {
 	id := fixedUUID()
 	userID := uuid.New()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at"}).
-		AddRow(id, "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count", "time_zone"}).
+		AddRow(id, "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 3, "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups g JOIN group_memberships gm").
 		WithArgs(id, userID).
@@ -91,11 +91,11 @@ func TestGroupRepository_ListGroupsByUser(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	userID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at"}).
-		AddRow(fixedUUID(), "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "name", "description", "currency", "chore_zones", "created_by", "created_at", "updated_at", "member_count", "time_zone"}).
+		AddRow(fixedUUID(), "Home", nil, "USD", []string{}, userID, fixedTime(), fixedTime(), 2, "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM groups g JOIN group_memberships gm").
-		WithArgs(userID, 50, 0).
+		WithArgs(userID, 50, 0, nil).
 		WillReturnRows(rows)
 
 	groups, err := repo.ListGroupsByUser(context.Background(), userID, 0, 0)
@@ -124,12 +124,13 @@ func TestGroupRepository_DeleteGroup(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("DELETE FROM groups WHERE id = .*").
+	mock.ExpectQuery("DELETE FROM groups WHERE id = .*").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "object_key"}).AddRow(id, strPtr("groups/a/photo.jpg")))
 
-	err := repo.DeleteGroup(context.Background(), id)
+	keys, err := repo.DeleteGroup(context.Background(), id)
 	require.NoError(t, err)
+	assert.Equal(t, []string{"groups/a/photo.jpg"}, keys)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -254,12 +255,23 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
+	groupID := uuid.New()
+
 	// Soft removal: the row is stamped, never deleted, so the person's
 	// history in the group keeps its name. The same statement drops their
-	// calendar shares with the household.
-	mock.ExpectExec("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE id = .* AND left_at IS NULL.*DELETE FROM external_calendar_shares").
+	// calendar shares with the household, and a household left without an
+	// admin gets one.
+	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
+	mock.ExpectQuery("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND id = .*DELETE FROM external_calendar_shares").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, uuid.New()))
+	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
+		WithArgs([]uuid.UUID{groupID}).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
+	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
+		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	}
 
 	err := repo.EndMembership(context.Background(), id)
 	require.NoError(t, err)

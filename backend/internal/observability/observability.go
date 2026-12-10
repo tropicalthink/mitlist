@@ -4,6 +4,7 @@
 package observability
 
 import (
+	"regexp"
 	"strings"
 	"time"
 
@@ -12,16 +13,23 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 )
 
-// sensitiveHeaders are redacted from event request data before sending, so
-// tokens and cookies never leave the host. This is defence-in-depth on top of
-// SendDefaultPII=false (which already omits most of this).
-var sensitiveHeaders = map[string]struct{}{
-	"authorization":       {},
-	"proxy-authorization": {},
-	"cookie":              {},
-	"set-cookie":          {},
-	"x-csrf-token":        {},
+// keptHeaders are the only request headers a report keeps: enough to read
+// the request, nothing that identifies or authenticates the person.
+var keptHeaders = map[string]struct{}{
+	"accept":           {},
+	"content-length":   {},
+	"content-type":     {},
+	"host":             {},
+	"x-mitlist-client": {},
+	"x-request-id":     {},
 }
+
+var (
+	emailPattern = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}`)
+	// secretPath matches a path segment that is itself a secret: an invite
+	// code or a shared-recipe token.
+	secretPath = regexp.MustCompile(`/(invites|join|r|shared-recipes)/[^/?#\s]+`)
+)
 
 // Init configures the Sentry/GlitchTip SDK from config. It returns a flush
 // function to defer on shutdown, whether reporting was enabled, and any init
@@ -29,7 +37,8 @@ var sensitiveHeaders = map[string]struct{}{
 // disables reporting and returns a no-op flush.
 func Init(cfg *config.Config, version string) (flush func(), enabled bool, err error) {
 	noop := func() {}
-	if cfg.SentryDSN == "" {
+	dsn := cfg.ErrorReportingDSN()
+	if dsn == "" {
 		return noop, false, nil
 	}
 
@@ -39,7 +48,7 @@ func Init(cfg *config.Config, version string) (flush func(), enabled bool, err e
 	}
 
 	initErr := sentry.Init(sentry.ClientOptions{
-		Dsn:              cfg.SentryDSN,
+		Dsn:              dsn,
 		Environment:      cfg.Environment,
 		Release:          release,
 		ServerName:       cfg.SentryServerName,
@@ -57,18 +66,67 @@ func Init(cfg *config.Config, version string) (flush func(), enabled bool, err e
 	return func() { sentry.Flush(2 * time.Second) }, true, nil
 }
 
-// scrubEvent redacts sensitive request headers/cookies before an event is sent.
+// scrubEvent strips what a report must not carry before it leaves the host:
+// request bodies (the SDK buffers up to 10 KB of every request body, a
+// password included), query strings, cookies, every header but a short
+// allowlist, the user's email, IP and name (the id stays), email addresses
+// anywhere in the text, and invite codes or share tokens in paths.
 func scrubEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
-	if event.Request == nil {
-		return event
+	if r := event.Request; r != nil {
+		r.Data = ""
+		r.QueryString = ""
+		r.Cookies = ""
+		r.Env = nil
+		for name := range r.Headers {
+			if _, ok := keptHeaders[strings.ToLower(name)]; !ok {
+				delete(r.Headers, name)
+			}
+		}
+		r.URL = scrubText(r.URL)
 	}
-	for name := range event.Request.Headers {
-		if _, ok := sensitiveHeaders[strings.ToLower(name)]; ok {
-			event.Request.Headers[name] = "[redacted]"
+	event.User = sentry.User{ID: event.User.ID}
+	event.Message = scrubText(event.Message)
+	event.Transaction = scrubText(event.Transaction)
+	for i := range event.Exception {
+		event.Exception[i].Value = scrubText(event.Exception[i].Value)
+	}
+	for k, v := range event.Tags {
+		event.Tags[k] = scrubText(v)
+	}
+	for _, c := range event.Contexts {
+		for k, v := range c {
+			c[k] = scrubValue(v)
 		}
 	}
-	if event.Request.Cookies != "" {
-		event.Request.Cookies = "[redacted]"
+	for _, b := range event.Breadcrumbs {
+		b.Message = scrubText(b.Message)
+		for k, v := range b.Data {
+			b.Data[k] = scrubValue(v)
+		}
 	}
 	return event
+}
+
+func scrubText(s string) string {
+	s = emailPattern.ReplaceAllString(s, "[email]")
+	return secretPath.ReplaceAllString(s, "/$1/[redacted]")
+}
+
+func scrubValue(v any) any {
+	switch t := v.(type) {
+	case string:
+		return scrubText(t)
+	case map[string]any:
+		for k, inner := range t {
+			t[k] = scrubValue(inner)
+		}
+		return t
+	case []any:
+		for i, inner := range t {
+			t[i] = scrubValue(inner)
+		}
+		return t
+	default:
+		return v
+	}
 }

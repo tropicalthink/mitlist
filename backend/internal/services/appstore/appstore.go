@@ -56,6 +56,11 @@ func init() {
 // ErrDisabled is returned by verification when no bundle id is configured.
 var ErrDisabled = errors.New("appstore: Apple IAP is not configured")
 
+// ErrNotOurs marks a genuine notification meant for another app, product or
+// environment. It is no fault of the sender, so it is acknowledged, not
+// refused.
+var ErrNotOurs = errors.New("appstore: notification is for another app, product or environment")
+
 // Config is the credentials and identifiers Apple IAP needs.
 type Config struct {
 	// BundleID is the app's bundle identifier. A verified transaction whose
@@ -156,6 +161,17 @@ func (t *TransactionInfo) ModifiedAt() time.Time {
 	latest := max(t.PurchaseDate, t.RevocationDate, t.SignedDate)
 	if latest == 0 {
 		return time.Time{}
+	}
+	return time.UnixMilli(latest).UTC()
+}
+
+// HappenedAt is when the transaction's last event happened: its purchase, or
+// its refund. Unlike ModifiedAt it ignores signedDate, which StoreKit renews
+// whenever it hands an old transaction out again (a restore).
+func (t *TransactionInfo) HappenedAt() time.Time {
+	latest := max(t.PurchaseDate, t.RevocationDate)
+	if latest == 0 {
+		return time.Now().UTC()
 	}
 	return time.UnixMilli(latest).UTC()
 }
@@ -268,13 +284,13 @@ func (c *Client) VerifyNotification(signedPayload string) (*VerifiedNotification
 		return nil, err
 	}
 	if env.Data.BundleID != "" && env.Data.BundleID != c.cfg.BundleID {
-		return nil, fmt.Errorf("appstore: notification bundle id %q is not this app", env.Data.BundleID)
+		return nil, fmt.Errorf("%w: bundle id %q", ErrNotOurs, env.Data.BundleID)
 	}
 	if env.Data.Environment == "Production" && (c.cfg.AppAppleID == 0 || env.Data.AppAppleID != c.cfg.AppAppleID) {
-		return nil, fmt.Errorf("appstore: notification app Apple ID %d is not this app", env.Data.AppAppleID)
+		return nil, fmt.Errorf("%w: app Apple ID %d", ErrNotOurs, env.Data.AppAppleID)
 	}
 	if !environmentMatches(c.cfg.Environment, env.Data.Environment) {
-		return nil, fmt.Errorf("appstore: notification signed for %q, server expects %q", env.Data.Environment, c.cfg.Environment)
+		return nil, fmt.Errorf("%w: signed for %q, server expects %q", ErrNotOurs, env.Data.Environment, c.cfg.Environment)
 	}
 
 	out := &VerifiedNotification{
@@ -288,7 +304,7 @@ func (c *Client) VerifyNotification(signedPayload string) (*VerifiedNotification
 			return nil, fmt.Errorf("appstore: nested transaction: %w", err)
 		}
 		if tx.BundleID != "" && tx.BundleID != c.cfg.BundleID {
-			return nil, fmt.Errorf("appstore: nested transaction bundle id %q is not this app", tx.BundleID)
+			return nil, fmt.Errorf("%w: nested transaction bundle id %q", ErrNotOurs, tx.BundleID)
 		}
 		if !environmentMatches(c.cfg.Environment, tx.Environment) {
 			return nil, fmt.Errorf("appstore: nested transaction environment %q is not accepted", tx.Environment)
@@ -297,7 +313,7 @@ func (c *Client) VerifyNotification(signedPayload string) (*VerifiedNotification
 			return nil, fmt.Errorf("appstore: transaction environment %q does not match notification environment %q", tx.Environment, env.Data.Environment)
 		}
 		if !c.productAllowed(tx.ProductID) {
-			return nil, fmt.Errorf("appstore: product id %q is not configured", tx.ProductID)
+			return nil, fmt.Errorf("%w: product id %q", ErrNotOurs, tx.ProductID)
 		}
 		out.Transaction = &tx
 	}

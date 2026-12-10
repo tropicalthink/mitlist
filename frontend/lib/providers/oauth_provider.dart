@@ -7,13 +7,29 @@ import '../services/api_client.dart';
 /// `guest` is whether new guest accounts can be created at all.
 /// `passwordReset` is whether a forgotten password can be reset by emailed
 /// code; a server with no email provider cannot send one.
+/// Who may create a new account on this server (`SIGNUP_MODE`): anyone,
+/// only someone bringing a working household invite, or nobody. Sign-in is
+/// never affected.
+enum SignupMode { open, invite, closed }
+
 typedef OAuthProviderAvailability = ({
   bool google,
   bool apple,
   bool password,
   bool guest,
   bool passwordReset,
+  SignupMode signup,
 });
+
+/// Whether this server turns a new account away: [SignupMode.closed], or
+/// [SignupMode.invite] when the person brought no invite code. Null when a
+/// new account may be made (an invite-only server still checks the code).
+SignupMode? signupRefusal(SignupMode mode, {required bool hasInvite}) =>
+    switch (mode) {
+      SignupMode.closed => SignupMode.closed,
+      SignupMode.invite when !hasInvite => SignupMode.invite,
+      _ => null,
+    };
 
 /// What to assume when the server cannot be asked: no OAuth buttons (they
 /// would dead-end), but the password form, because a backend too old to
@@ -25,6 +41,7 @@ const OAuthProviderAvailability _unknownAvailability = (
   password: true,
   guest: false,
   passwordReset: true,
+  signup: SignupMode.open,
 );
 
 /// Fetches `/oauth/providers` so sign-in buttons and forms for methods the
@@ -51,6 +68,12 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
       // Missing key: a backend that predates the flag, where reset came with
       // passwords unconditionally.
       passwordReset: password && data['password_reset'] != false,
+      // Missing key: a server from before SIGNUP_MODE, which is open.
+      signup: switch (data['signup']) {
+        'invite' => SignupMode.invite,
+        'closed' => SignupMode.closed,
+        _ => SignupMode.open,
+      },
     );
   } catch (_) {
     return _unknownAvailability;

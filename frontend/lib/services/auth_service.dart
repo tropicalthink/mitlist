@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show Random;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../config/api_config.dart';
 import '../models/auth_models.dart';
+import '../models/pending_oauth.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'app_check_service.dart';
@@ -17,6 +19,12 @@ import 'token_store.dart';
 import 'widgets/widget_credential_provisioner.dart';
 import 'dio_platform.dart';
 import 'token_refresh_coordinator.dart';
+
+/// Wipes this device's local data: the Drift caches, queued writes, cached
+/// HTTP answers and home screen widgets. With [keepQueuedWrites], a database
+/// that still holds queued writes is kept whole, for the same account to send
+/// after signing back in.
+typedef LocalDataWipe = Future<void> Function({required bool keepQueuedWrites});
 
 /// Authentication service for managing user authentication.
 ///
@@ -29,6 +37,10 @@ import 'token_refresh_coordinator.dart';
 /// - User profile management
 class AuthService {
   static const _installIdKey = 'mitlist_install_id';
+
+  /// Whose local data this device holds: the server and user id of the
+  /// session that wrote it. A session for anyone else wipes it first.
+  static const _localDataOwnerKey = 'local_data_owner';
   final Dio _dio;
   final Logger _logger = Logger();
   final SharedPreferences _prefs;
@@ -36,21 +48,25 @@ class AuthService {
   final AppCheckTokenProvider _appCheck;
   final TurnstileTokenProvider _turnstile;
 
+  /// Stops this device's push for the session that is ending.
+  final Future<void> Function() _endDevicePush;
+
   void _logFailure(String operation, DioException error) {
     if (!kDebugMode) return;
     _logger.e(
         '$operation failed (status: ${error.response?.statusCode}, type: ${error.type})');
   }
 
-  /// Optional callback invoked during logout to wipe the local Drift database.
-  /// Wrapped in try/catch so a wipe failure never blocks token clearance.
-  final Future<void> Function()? _wipeLocalData;
+  /// Wipes the local data when a session ends or another account's starts.
+  final LocalDataWipe? _wipeLocalData;
 
   AuthService._(this._dio, this._prefs, this._tokenStore,
-      {Future<void> Function()? wipeLocalData,
+      {LocalDataWipe? wipeLocalData,
       AppCheckTokenProvider? appCheck,
-      TurnstileTokenProvider? turnstile})
+      TurnstileTokenProvider? turnstile,
+      Future<void> Function()? endDevicePush})
       : _wipeLocalData = wipeLocalData,
+        _endDevicePush = endDevicePush ?? FcmService.endSession,
         _appCheck = appCheck ?? FirebaseAppCheckService.instance,
         _turnstile = turnstile ?? TurnstileService.instance;
 
@@ -60,13 +76,15 @@ class AuthService {
     Dio dio,
     SharedPreferences prefs,
     TokenStore tokenStore, {
-    Future<void> Function()? wipeLocalData,
+    LocalDataWipe? wipeLocalData,
     AppCheckTokenProvider? appCheck,
     TurnstileTokenProvider? turnstile,
+    Future<void> Function()? endDevicePush,
   }) : this._(dio, prefs, tokenStore,
             wipeLocalData: wipeLocalData,
             appCheck: appCheck,
-            turnstile: turnstile);
+            turnstile: turnstile,
+            endDevicePush: endDevicePush);
 
   static Future<AuthService> create([Ref? ref]) async {
     final prefs = await SharedPreferences.getInstance();
@@ -80,7 +98,7 @@ class AuthService {
   /// Creates an [AuthService] wired to wipe the local Drift database on logout.
   static Future<AuthService> createWithWipe({
     Ref? ref,
-    required Future<void> Function() wipeLocalData,
+    required LocalDataWipe wipeLocalData,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final dio = resolveDio(ref);
@@ -113,7 +131,7 @@ class AuthService {
     try {
       final response = await _dio.post(
         '/auth/register',
-        data: request.toJson(),
+        data: {...request.toJson(), ..._rememberField(rememberMe)},
       );
 
       final result = RegistrationResult.fromJson(response.data);
@@ -128,14 +146,28 @@ class AuthService {
     }
   }
 
+  /// Only a web session lives in a cookie the server sets, so only the web
+  /// asks the server to remember it, on every way of signing in. An older
+  /// self-hosted server answers a field it does not know with a 400.
+  static Map<String, Object> _rememberField(bool rememberMe) =>
+      ApiConfig.isWeb ? {'remember_me': rememberMe} : const {};
+
+  /// Proves an address with an emailed code. Pass the [claim] the sign-up or
+  /// sign-in answered with, so the code proves that
+  /// claim and no other; a code from an email link comes without one.
   Future<TokenPair> verifyEmail(
     String token, {
     bool rememberMe = true,
+    String? claim,
   }) async {
     try {
       final response = await _dio.post(
         '/auth/verify-email',
-        data: {'token': token},
+        data: {
+          'token': token,
+          if (claim != null) 'claim': claim,
+          ..._rememberField(rememberMe),
+        },
       );
       final tokenPair = TokenPair.fromJson(response.data);
       await _saveTokens(tokenPair, persistSession: rememberMe);
@@ -146,11 +178,13 @@ class AuthService {
     }
   }
 
-  Future<void> resendEmailVerification(String email) async {
+  /// Asks for a new code for the [claim] this screen made, and no other
+  /// claim on the address.
+  Future<void> resendEmailVerification(String email, {String? claim}) async {
     try {
       await _dio.post(
         '/auth/verify-email/resend',
-        data: {'email': email},
+        data: {'email': email, if (claim != null) 'claim': claim},
       );
     } on DioException catch (e) {
       _logFailure('Email verification resend', e);
@@ -168,7 +202,10 @@ class AuthService {
     try {
       final response = await _dio.post(
         '/auth/login',
-        data: request.toJson(),
+        data: {
+          ...request.toJson(),
+          ..._rememberField(rememberMe),
+        },
       );
 
       final tokenPair = TokenPair.fromJson(response.data);
@@ -208,12 +245,6 @@ class AuthService {
   Future<void> logout() async {
     final accessToken = await _tokenStore.getAccessToken();
     final refreshToken = await _tokenStore.getRefreshToken();
-    try {
-      await FcmService.reset().timeout(const Duration(seconds: 2));
-    } catch (e) {
-      if (kDebugMode) _logger.e('FCM reset failed (${e.runtimeType})');
-    }
-
     final cleanupDio = Dio(BaseOptions(
       baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}',
       connectTimeout: const Duration(seconds: 3),
@@ -221,7 +252,7 @@ class AuthService {
       sendTimeout: const Duration(seconds: 3),
       headers: {
         'Content-Type': 'application/json',
-        if (kIsWeb) 'X-Mitlist-Client': 'web',
+        if (ApiConfig.isWeb) 'X-Mitlist-Client': 'web',
         if (accessToken != null)
           ApiConfig.authorizationHeader:
               '${ApiConfig.authorizationPrefix}$accessToken',
@@ -234,7 +265,7 @@ class AuthService {
         // Home screen widgets stop working on this device (plans/047).
         WidgetCredentialProvisioner.revokeOnSignOut(cleanupDio),
         PushSubscriptionService(_tokenStore).unsubscribe(),
-        if (refreshToken != null || kIsWeb)
+        if (refreshToken != null || ApiConfig.isWeb)
           cleanupDio.post<void>('/auth/logout',
               data: {'refresh_token': refreshToken ?? ''}),
       ]).timeout(const Duration(seconds: 4));
@@ -248,11 +279,21 @@ class AuthService {
     }
   }
 
-  Future<void> clearLocalSession() async {
+  /// Ends this device's session locally. A database that still holds queued
+  /// writes stays, so the same person signing back in still sends them;
+  /// anyone else's sign-in wipes it first ([_claimLocalData]).
+  Future<void> clearLocalSession() => _endSession(keepQueuedWrites: true);
+
+  Future<void> _endSession({required bool keepQueuedWrites}) async {
+    try {
+      await _endDevicePush().timeout(const Duration(seconds: 2));
+    } catch (e) {
+      if (kDebugMode) _logger.e('Ending push failed (${e.runtimeType})');
+    }
     await _clearTokens();
     if (_wipeLocalData != null) {
       try {
-        await _wipeLocalData();
+        await _wipeLocalData(keepQueuedWrites: keepQueuedWrites);
       } catch (e) {
         if (kDebugMode) {
           _logger.e('Failed to wipe local database (${e.runtimeType})');
@@ -319,6 +360,7 @@ class AuthService {
           'redirect_uri': redirectUri,
           'state': state,
           if (idToken != null && idToken.isNotEmpty) 'id_token': idToken,
+          ..._rememberField(rememberMe),
         },
       );
       final tokenPair = TokenPair.fromJson(response.data);
@@ -330,26 +372,34 @@ class AuthService {
     }
   }
 
-  /// Stores an already-issued token pair from a backend OAuth redirect handoff.
-  Future<void> saveTokenPair(
-    TokenPair tokenPair, {
-    required bool rememberMe,
-  }) async {
-    await _saveTokens(tokenPair, persistSession: rememberMe);
-  }
-
   Future<TokenPair> exchangeOAuthHandoff(
     String code, {
     required bool rememberMe,
   }) async {
     try {
-      final response =
-          await _dio.post('/oauth/handoff/exchange', data: {'code': code});
+      final response = await _dio.post('/oauth/handoff/exchange',
+          data: {'code': code, ..._rememberField(rememberMe)});
       final pair = TokenPair.fromJson(response.data);
       await _saveTokens(pair, persistSession: rememberMe);
       return pair;
     } on DioException catch (e) {
       _logFailure('OAuth handoff exchange', e);
+      throw apiException(e);
+    }
+  }
+
+  /// Finishes upgrading the signed-in guest with the provider account a link
+  /// round-trip verified. The server accepts [code] only from the guest who
+  /// started the link, and answers with the upgraded account's first pair.
+  Future<TokenPair> completeOAuthLink(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/oauth-link/complete', data: {'code': code});
+      final pair = TokenPair.fromJson(response.data);
+      await _saveTokens(pair, persistSession: true);
+      return pair;
+    } on DioException catch (e) {
+      _logFailure('OAuth link completion', e);
       throw apiException(e);
     }
   }
@@ -366,17 +416,38 @@ class AuthService {
     }
   }
 
-  /// Persists the remember-me choice before handing off to a browser OAuth flow.
-  Future<void> setPendingOAuthRememberMe(bool rememberMe) async {
-    await _prefs.setBool(ApiConfig.pendingOAuthRememberMeKey, rememberMe);
+  /// Records the provider round-trip this device is starting and returns the
+  /// app state to send with it. Only a callback that carries it back is this
+  /// device's own. A newer start replaces an abandoned one.
+  Future<String> startPendingOAuth({
+    required bool link,
+    required bool rememberMe,
+  }) async {
+    final random = Random.secure();
+    final appState = base64Url
+        .encode(List<int>.generate(24, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+    final pending =
+        PendingOAuth(appState: appState, link: link, rememberMe: rememberMe);
+    await _prefs.setString(
+        ApiConfig.pendingOAuthKey, jsonEncode(pending.toJson()));
+    return appState;
   }
 
-  /// Returns and clears the pending browser OAuth remember-me choice.
-  Future<bool> consumePendingOAuthRememberMe() async {
-    final rememberMe =
-        _prefs.getBool(ApiConfig.pendingOAuthRememberMeKey) ?? true;
-    await _prefs.remove(ApiConfig.pendingOAuthRememberMeKey);
-    return rememberMe;
+  /// The round-trip this device started and has not finished, if any.
+  PendingOAuth? get pendingOAuth {
+    final raw = _prefs.getString(ApiConfig.pendingOAuthKey);
+    if (raw == null) return null;
+    try {
+      return PendingOAuth.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Forgets the round-trip this device was waiting on once it has ended.
+  Future<void> clearPendingOAuth() async {
+    await _prefs.remove(ApiConfig.pendingOAuthKey);
   }
 
   /// Parks the post-sign-in destination before handing off to a browser
@@ -400,7 +471,10 @@ class AuthService {
   /// Creates a guest account.
   ///
   /// Returns a [TokenPair] with access and refresh tokens.
-  Future<TokenPair> createGuest({bool rememberMe = true}) async {
+  Future<TokenPair> createGuest({
+    bool rememberMe = true,
+    String? inviteCode,
+  }) async {
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -409,8 +483,14 @@ class AuthService {
       // Turnstile returns null everywhere else. The API accepts either.
       final appCheckToken = await _appCheck.getToken();
       final turnstileToken = await _turnstile.getToken();
+      final invite = inviteCode?.trim();
       final response = await _dio.post(
         '/auth/guest',
+        // An invite-only server lets a new guest in only with a working
+        // household invite.
+        queryParameters: {
+          if (invite != null && invite.isNotEmpty) 'invite_code': invite,
+        },
         options: Options(
           headers: {
             if (appCheckToken != null && appCheckToken.isNotEmpty)
@@ -431,13 +511,39 @@ class AuthService {
   }
 
   /// Gets the current user's profile.
-  Future<User> getMe() async {
+  ///
+  /// One request serves everyone who asks within [_meFreshFor]: at a cold
+  /// start the session bootstrap, Home and the first visit to each tab all
+  /// want the profile, and callers that arrive while it is in flight share
+  /// that request.
+  Future<User> getMe() {
+    final fetched = _fetchedMe;
+    if (fetched != null &&
+        DateTime.now().difference(fetched.at) < _meFreshFor) {
+      return Future.value(fetched.user);
+    }
+    final running = _meInFlight;
+    if (running != null) return running;
+    final request = _fetchMe();
+    _meInFlight = request;
+    request.whenComplete(() {
+      if (identical(_meInFlight, request)) _meInFlight = null;
+    }).ignore();
+    return request;
+  }
+
+  static const _meFreshFor = Duration(minutes: 1);
+  ({User user, DateTime at})? _fetchedMe;
+  Future<User>? _meInFlight;
+
+  Future<User> _fetchMe() async {
     try {
       final response = await _dio.get('/auth/me');
       final user = User.fromJson(response.data);
       // Keep the offline copy current so [cachedMe] never lags a rename or
       // verification the server already knows about.
       await _prefs.setString(ApiConfig.userDataKey, jsonEncode(user.toJson()));
+      _fetchedMe = (user: user, at: DateTime.now());
       return user;
     } on DioException catch (e) {
       _logFailure('Get user', e);
@@ -467,9 +573,25 @@ class AuthService {
         '/auth/me',
         data: request.toJson(),
       );
+      _fetchedMe = null;
       return User.fromJson(response.data);
     } on DioException catch (e) {
       _logFailure('Update user', e);
+      throw apiException(e);
+    }
+  }
+
+  /// Everything the signed-in person may take with them, as the JSON text
+  /// the server sends (GET /auth/me/export).
+  Future<String> exportMyData() async {
+    try {
+      final response = await _dio.get<String>(
+        '/auth/me/export',
+        options: Options(responseType: ResponseType.plain),
+      );
+      return response.data ?? '';
+    } on DioException catch (e) {
+      _logFailure('Export data', e);
       throw apiException(e);
     }
   }
@@ -478,11 +600,13 @@ class AuthService {
   Future<void> deleteMe() async {
     try {
       await _dio.delete('/auth/me');
-      await _clearTokens();
     } on DioException catch (e) {
       _logFailure('Delete user', e);
       throw apiException(e);
     }
+    // Everything signing out clears; queued writes too, since the account
+    // they were for is gone.
+    await _endSession(keepQueuedWrites: false);
   }
 
   /// Changes the current user's password.
@@ -503,7 +627,9 @@ class AuthService {
     }
   }
 
-  /// Converts a guest account to a full account.
+  /// Converts a guest account to a full account. The answer's
+  /// [TokenPair.claim] names the conversion: its emailed code proves that
+  /// conversion and no other sign-up on the address.
   Future<TokenPair> convertGuest(
     ConvertGuestRequest request, {
     bool rememberMe = true,
@@ -523,26 +649,6 @@ class AuthService {
     }
   }
 
-  /// Claims an account (for users who signed up with a different method).
-  Future<TokenPair> claimAccount(
-    ClaimAccountRequest request, {
-    bool rememberMe = true,
-  }) async {
-    try {
-      final response = await _dio.post(
-        '/auth/claim-account',
-        data: request.toJson(),
-      );
-
-      final tokenPair = TokenPair.fromJson(response.data);
-      await _saveTokens(tokenPair, persistSession: rememberMe);
-      return tokenPair;
-    } on DioException catch (e) {
-      _logFailure('Claim account', e);
-      throw apiException(e);
-    }
-  }
-
   /// Checks if the user is authenticated.
   Future<bool> isAuthenticated() async {
     final token = await _tokenStore.getAccessToken();
@@ -553,7 +659,7 @@ class AuthService {
   Future<bool> bootstrapSession() async {
     final token = await _tokenStore.getAccessToken();
     if (token == null) {
-      if (kIsWeb) {
+      if (ApiConfig.isWeb) {
         final outcome = await TokenRefreshCoordinator(
           _tokenStore,
           _dio,
@@ -567,18 +673,69 @@ class AuthService {
           return cachedMe != null &&
               _prefs.getBool(ApiConfig.persistSessionKey) != false;
         }
-        return outcome.type == TokenRefreshOutcomeType.success;
+        if (outcome.type != TokenRefreshOutcomeType.success) return false;
+        // The cookie's session owns the local data from here; another
+        // account's is wiped first, as a sign-in would. Without an owner the
+        // first token this session saves would wipe its own queued writes.
+        final restored = await _tokenStore.getAccessToken();
+        if (restored != null) {
+          final owner = _ownerOf(restored);
+          if (_prefs.containsKey(_localDataOwnerKey)) {
+            await _claimLocalData(owner);
+          } else {
+            // As on a native restore: a session from before local data had
+            // an owner owns what it wrote.
+            await _prefs.setString(_localDataOwnerKey, owner);
+          }
+        }
+        return true;
       }
       return false;
     }
 
-    final persistSession = _prefs.getBool(ApiConfig.persistSessionKey);
-    if (persistSession == false) {
+    // Every saved session records whether to remember it. No record means
+    // the tokens outlived the install that saved them: the iOS Keychain
+    // survives an uninstall, the preferences do not.
+    if (_prefs.getBool(ApiConfig.persistSessionKey) != true) {
       await _clearTokens();
       return false;
     }
 
+    // A session from before local data had an owner owns what it wrote.
+    if (!_prefs.containsKey(_localDataOwnerKey)) {
+      await _prefs.setString(_localDataOwnerKey, _ownerOf(token));
+    }
     return true;
+  }
+
+  /// Who the local data belongs to while [_localDataOwnerKey]'s session is
+  /// live, or belonged to when it ended.
+  String? get localDataOwner => _prefs.getString(_localDataOwnerKey);
+
+  /// The server and user a session's [accessToken] (a JWT whose subject is
+  /// the user id) belongs to.
+  static String _ownerOf(String accessToken) {
+    String? subject;
+    final parts = accessToken.split('.');
+    if (parts.length == 3) {
+      try {
+        final claims = jsonDecode(
+            utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+        if (claims is Map && claims['sub'] is String) subject = claims['sub'];
+      } catch (_) {}
+    }
+    return '${ApiConfig.baseUrl} ${subject ?? ''}';
+  }
+
+  /// Hands the local data to [owner] before their session is saved. Whatever
+  /// another account (or an unknown one) left on this device goes first,
+  /// queued writes included: they must never be shown to, or sent as,
+  /// someone else.
+  Future<void> _claimLocalData(String owner) async {
+    if (_prefs.getString(_localDataOwnerKey) == owner) return;
+    await _clearAccountPrefs();
+    await _wipeLocalData?.call(keepQueuedWrites: false);
+    await _prefs.setString(_localDataOwnerKey, owner);
   }
 
   /// Gets the stored access token.
@@ -590,7 +747,10 @@ class AuthService {
     TokenPair tokenPair, {
     required bool persistSession,
   }) async {
-    if ((kIsWeb || !persistSession) && _tokenStore is SecureTokenStore) {
+    _fetchedMe = null;
+    await _claimLocalData(_ownerOf(tokenPair.accessToken));
+    if ((ApiConfig.isWeb || !persistSession) &&
+        _tokenStore is SecureTokenStore) {
       await _tokenStore.saveEphemeral(
         accessToken: tokenPair.accessToken,
         refreshToken: tokenPair.refreshToken,
@@ -612,10 +772,16 @@ class AuthService {
 
   /// Clears all stored tokens, user data, and user-specific UI preferences.
   Future<void> _clearTokens() async {
+    _fetchedMe = null;
     await _tokenStore.clear();
-    await _prefs.remove(ApiConfig.userDataKey);
     await _prefs.remove(ApiConfig.persistSessionKey);
-    await _prefs.remove(ApiConfig.pendingOAuthRememberMeKey);
+    await _prefs.remove(ApiConfig.pendingOAuthKey);
+    await _clearAccountPrefs();
+  }
+
+  /// The signed-in user's profile and their UI preferences.
+  Future<void> _clearAccountPrefs() async {
+    await _prefs.remove(ApiConfig.userDataKey);
     // The quick start's per-household state and the old global dismiss
     // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
     for (final key in _prefs.getKeys()) {

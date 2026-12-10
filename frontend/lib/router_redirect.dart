@@ -7,7 +7,7 @@ class AppRedirectInput {
     required this.authState,
     this.pendingAuthNavigation,
     this.requestedPathWithQuery,
-    this.isOAuthLinkCallback = false,
+    this.isOwnOAuthCallback = false,
   });
 
   final String location;
@@ -19,9 +19,12 @@ class AppRedirectInput {
   /// Full path + query of the route being redirected (e.g. `/lists?foo=bar`).
   final String? requestedPathWithQuery;
 
-  /// The callback is a guest's provider upgrade (`link=1`), which arrives
-  /// already signed in and must reach the callback screen untouched.
-  final bool isOAuthLinkCallback;
+  /// The callback carries back the app state of a provider round-trip this
+  /// device started and has not finished: a guest's upgrade, which arrives
+  /// already signed in and must reach the callback screen untouched. Any
+  /// other callback (a finished one replayed, or someone else's link) is not
+  /// this device's sign-in.
+  final bool isOwnOAuthCallback;
 }
 
 class AppRedirectResult {
@@ -164,7 +167,7 @@ AppRedirectResult resolveAppRedirect(AppRedirectInput input) {
   }
 
   if (input.authState &&
-      input.isOAuthLinkCallback &&
+      input.isOwnOAuthCallback &&
       location.startsWith('/auth/callback')) {
     return const AppRedirectResult();
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -36,10 +37,17 @@ class _GroupService implements GroupService {
   List<Group> groups = [];
   Object? updateError;
   final updates = <(String, UpdateGroupRequest)>[];
+  int listCalls = 0;
+
+  /// When set, [listGroups] answers only once this completes.
+  Future<void>? listGate;
 
   @override
-  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
-      List.of(groups);
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
+    listCalls++;
+    await listGate;
+    return List.of(groups);
+  }
 
   @override
   Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
@@ -99,6 +107,38 @@ void main() {
       (jsonDecode((await db.getHubGroupOnce('g1'))!.groupJson) as Map)
           .cast<String, dynamic>());
 
+  test('reads and the initial sync at a cold start share one request',
+      () async {
+    final gate = Completer<void>();
+    service
+      ..listGate = gate.future
+      ..listCalls = 0;
+
+    await repo.loadGroups(); // answers from the cache, refreshes behind it
+    await repo.loadGroups(); // a second screen reading the households
+    final sync = repo.refreshGroups(joinRunning: true);
+    gate.complete();
+    await sync;
+
+    expect(service.listCalls, 1);
+  });
+
+  test('a refresh after a membership change never reuses a running one',
+      () async {
+    final gate = Completer<void>();
+    service
+      ..listGate = gate.future
+      ..listCalls = 0;
+    await repo.loadGroups();
+
+    service.groups = [...service.groups, _group('g2', 'Cabin')];
+    final after = repo.refreshGroups();
+    gate.complete();
+
+    expect((await after).map((g) => g.id), contains('g2'));
+    expect(service.listCalls, 2);
+  });
+
   test('offline, a rename is applied to every cached copy and queued',
       () async {
     offline = true;
@@ -146,23 +186,39 @@ void main() {
     expect((await repo.getGroupsOnce()).single.name, 'Home');
   });
 
+  test(
+      'a currency change that cannot reach the server is refused, never queued',
+      () async {
+    offline = true;
+    service.updateError = ApiException('offline', cause: _offline());
+
+    await expectLater(
+      repo.updateGroupOfflineFirst(
+          'g1', const UpdateGroupRequest(currency: 'GBP')),
+      throwsA(isA<ApiException>()),
+    );
+    expect(await db.outboxCount(), 0);
+    expect((await repo.getGroupsOnce()).single.currency, 'EUR');
+    expect((await hubGroup()).currency, 'EUR');
+  });
+
   test('queued edits coalesce, and a refresh keeps them on top', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(
         'g1', const UpdateGroupRequest(name: 'Flat'));
     await repo.updateGroupOfflineFirst(
-        'g1', const UpdateGroupRequest(currency: 'GBP'));
+        'g1', const UpdateGroupRequest(description: 'Ours'));
 
     final ops = await db.getOutboxOpsByType(GroupRepository.updateGroupOp);
     expect(ops, hasLength(1));
     expect(jsonDecode(ops.single.payloadJson)['patch'],
-        {'name': 'Flat', 'currency': 'GBP'});
+        {'name': 'Flat', 'description': 'Ours'});
 
     // The server still has the old details.
     await repo.refreshGroups();
     final cached = (await repo.getGroupsOnce()).single;
     expect(cached.name, 'Flat');
-    expect(cached.currency, 'GBP');
+    expect(cached.description, 'Ours');
     expect(
         (await GroupRepository.withPendingEdits(db, _group('g1', 'Home'))).name,
         'Flat');
@@ -184,13 +240,13 @@ void main() {
   test('the drain sends the queued patch and caches the answer', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(
-        'g1', const UpdateGroupRequest(name: 'Flat', currency: 'GBP'));
+        'g1', const UpdateGroupRequest(name: 'Flat', description: 'Ours'));
 
     await repo.drainOutboxOnce();
 
     expect(service.updates.single.$2.name, 'Flat');
-    expect(service.updates.single.$2.currency, 'GBP');
-    expect(service.updates.single.$2.description, isNull);
+    expect(service.updates.single.$2.description, 'Ours');
+    expect(service.updates.single.$2.currency, isNull);
     expect(await db.outboxCount(), 0);
     expect((await repo.getGroupsOnce()).single.name, 'Flat');
     expect((await hubGroup()).name, 'Flat');

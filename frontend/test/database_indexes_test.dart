@@ -42,6 +42,7 @@ void main() {
         'idx_store_aisles_table_group_id',
         'idx_purchase_history_table_group_id',
         'idx_purchase_history_table_canonical_item_id',
+        'idx_purchase_history_list_item',
         'idx_item_cooccurrence_table_group_id',
       };
 

@@ -1,4 +1,9 @@
+import 'package:flutter/widgets.dart' show Locale, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../providers/locale_provider.dart';
+import '../../services/server_language_sync.dart' show effectiveLanguageCode;
 
 /// The sample household the feature tour is played on. Everything here lives
 /// in memory for the length of one tour and is thrown away afterwards: it is
@@ -159,45 +164,61 @@ const tourChoreBinsId = 'bins';
 const tourChoreBathroomId = 'bathroom';
 const tourChorePlantsId = 'plants';
 
-TourState seedTourState() => const TourState(
+/// The sample household, in the language the tour is shown in ([l10n]).
+TourState seedTourState(AppLocalizations l10n) => TourState(
       householdName: 'Flat 3B',
       members: [
-        TourMember(id: tourMeId, name: 'You'),
-        TourMember(id: tourSamId, name: 'Sam'),
-        TourMember(id: tourInesId, name: 'Ines'),
+        TourMember(id: tourMeId, name: l10n.tourSampleYou),
+        const TourMember(id: tourSamId, name: 'Sam'),
+        const TourMember(id: tourInesId, name: 'Ines'),
       ],
-      listName: 'Weekend groceries',
+      listName: l10n.tourSampleListName,
       items: [
-        TourListItem(id: 'i1', name: 'Oat milk', checked: true, addedBy: 'Sam'),
-        TourListItem(id: 'i2', name: 'Bananas', checked: true, addedBy: 'Sam'),
-        TourListItem(id: 'i3', name: 'Coffee beans', checked: false),
         TourListItem(
-            id: 'i4', name: 'Dish soap', checked: false, addedBy: 'Ines'),
-        TourListItem(id: 'i5', name: 'Rice', checked: false),
+            id: 'i1',
+            name: l10n.tourSampleItemOatMilk,
+            checked: true,
+            addedBy: 'Sam'),
         TourListItem(
-            id: 'i6', name: 'Toilet paper', checked: false, addedBy: 'Sam'),
+            id: 'i2',
+            name: l10n.tourSampleItemBananas,
+            checked: true,
+            addedBy: 'Sam'),
+        TourListItem(
+            id: 'i3', name: l10n.tourSampleItemCoffeeBeans, checked: false),
+        TourListItem(
+            id: 'i4',
+            name: l10n.tourSampleItemDishSoap,
+            checked: false,
+            addedBy: 'Ines'),
+        TourListItem(id: 'i5', name: l10n.tourSampleItemRice, checked: false),
+        TourListItem(
+            id: 'i6',
+            name: l10n.tourSampleItemToiletPaper,
+            checked: false,
+            addedBy: 'Sam'),
       ],
       pizzaCents: 4200,
-      pizzaSplit: {tourMeId, tourSamId, tourInesId},
+      pizzaSplit: const {tourMeId, tourSamId, tourInesId},
       repairCents: 6000,
       chores: [
         TourChore(
           id: tourChoreBinsId,
-          title: 'Take out bins',
+          title: l10n.tourSampleChoreBins,
           assigneeId: tourInesId,
           dueInDays: -1,
           everyDays: 7,
         ),
         TourChore(
           id: tourChoreBathroomId,
-          title: 'Clean bathroom',
+          title: l10n.tourSampleChoreBathroom,
           assigneeId: tourMeId,
           dueInDays: 2,
           everyDays: 7,
         ),
         TourChore(
           id: tourChorePlantsId,
-          title: 'Water plants',
+          title: l10n.tourSampleChorePlants,
           assigneeId: tourSamId,
           dueInDays: 4,
           everyDays: 7,
@@ -206,7 +227,7 @@ TourState seedTourState() => const TourState(
     );
 
 class TourSandbox extends StateNotifier<TourState> {
-  TourSandbox() : super(seedTourState());
+  TourSandbox(AppLocalizations l10n) : super(seedTourState(l10n));
 
   int _nextItem = 100;
 
@@ -257,8 +278,12 @@ class TourSandbox extends StateNotifier<TourState> {
   }
 }
 
-/// One sandbox per visit to the tour; leaving the tour throws it away.
+/// One sandbox per visit to the tour; leaving the tour throws it away. Its
+/// sample household speaks the language the app shows.
 final tourSandboxProvider =
     StateNotifierProvider.autoDispose<TourSandbox, TourState>(
-  (ref) => TourSandbox(),
+  (ref) => TourSandbox(lookupAppLocalizations(Locale(effectiveLanguageCode(
+    ref.read(localeProvider),
+    WidgetsBinding.instance.platformDispatcher.locales,
+  )))),
 );

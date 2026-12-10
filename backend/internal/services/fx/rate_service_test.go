@@ -34,7 +34,7 @@ func TestGetRate_HappyPath(t *testing.T) {
 	svc := NewRateService(NewFrankfurterProvider(stub.URL, ""), true)
 
 	// First call — hits the stub.
-	rate, available, err := svc.GetRate(context.Background(), from, to)
+	rate, available, err := svc.GetRate(context.Background(), from, to, time.Now())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -67,13 +67,13 @@ func TestGetRate_CacheHit(t *testing.T) {
 	ctx := context.Background()
 
 	// First call — populates cache via the stub.
-	_, _, _ = svc.GetRate(ctx, from, to)
+	_, _, _ = svc.GetRate(ctx, from, to, time.Now())
 
 	// Tear down the stub so any second outbound call would fail.
 	stub.Close()
 
 	// Second call — must come from cache.
-	rate, available, err := svc.GetRate(ctx, from, to)
+	rate, available, err := svc.GetRate(ctx, from, to, time.Now())
 	if err != nil {
 		t.Fatalf("unexpected error on cached call: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestGetRate_ProviderReturns500(t *testing.T) {
 
 	svc := NewRateService(NewFrankfurterProvider(stub.URL, ""), true)
 
-	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR")
+	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR", time.Now())
 	if err != nil {
 		t.Fatalf("expected nil error on provider 500, got: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestGetRate_ProviderHangs(t *testing.T) {
 	}
 	svc := NewRateService(p, true)
 
-	rate, available, err := svc.GetRate(context.Background(), "USD", "CHF")
+	rate, available, err := svc.GetRate(context.Background(), "USD", "CHF", time.Now())
 	if err != nil {
 		t.Fatalf("expected nil error on timeout, got: %v", err)
 	}
@@ -153,7 +153,7 @@ func TestGetRate_ProviderGarbage(t *testing.T) {
 
 	svc := NewRateService(NewFrankfurterProvider(stub.URL, ""), true)
 
-	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR")
+	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR", time.Now())
 	if err != nil {
 		t.Fatalf("expected nil error on garbage body, got: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestGetRate_Disabled(t *testing.T) {
 	// enabled=false — provider is nil (as it would be in production when URL is unset)
 	svc := NewRateService(nil, false)
 
-	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR")
+	rate, available, err := svc.GetRate(context.Background(), "USD", "EUR", time.Now())
 	if err != nil {
 		t.Fatalf("unexpected error when disabled: %v", err)
 	}
@@ -214,7 +214,7 @@ func TestGetRate_InvalidCurrencyCode(t *testing.T) {
 		{"USD", ""},     // empty
 	}
 	for _, c := range cases {
-		rate, available, err := svc.GetRate(context.Background(), c.from, c.to)
+		rate, available, err := svc.GetRate(context.Background(), c.from, c.to, time.Now())
 		if err != nil {
 			t.Errorf("(%s→%s): unexpected error: %v", c.from, c.to, err)
 		}
@@ -235,7 +235,7 @@ func TestGetRate_SameCurrency(t *testing.T) {
 	// Provider should never be called for same-currency pairs.
 	svc := NewRateService(nil, true)
 
-	rate, available, err := svc.GetRate(context.Background(), "EUR", "EUR")
+	rate, available, err := svc.GetRate(context.Background(), "EUR", "EUR", time.Now())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestFrankfurterProvider_MissingRateKey(t *testing.T) {
 	defer stub.Close()
 
 	p := NewFrankfurterProvider(stub.URL, "")
-	rate, available, err := p.FetchRate(context.Background(), "USD", "EUR")
+	rate, available, err := p.FetchRate(context.Background(), "USD", "EUR", "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -268,5 +268,34 @@ func TestFrankfurterProvider_MissingRateKey(t *testing.T) {
 	}
 	if rate != 0 {
 		t.Fatalf("expected rate=0, got %v", rate)
+	}
+}
+
+// Every expense day asked for is a cache key of its own. A server running for
+// months must not keep every one it was ever asked.
+func TestGetRate_CacheStaysBounded(t *testing.T) {
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, frankfurterJSON("USD", 1.1))
+	}))
+	defer stub.Close()
+	svc := NewRateService(NewFrankfurterProvider(stub.URL, ""), true)
+
+	day := time.Now().AddDate(0, 0, -1)
+	for i := 0; i < maxCachedRates+500; i++ {
+		if _, ok, _ := svc.GetRate(context.Background(), "EUR", "USD", day.AddDate(0, 0, -i)); !ok {
+			t.Fatalf("day %d: no rate", i)
+		}
+	}
+	svc.mu.RLock()
+	size := len(svc.cache)
+	svc.mu.RUnlock()
+	if size > maxCachedRates {
+		t.Fatalf("cache holds %d rates, more than %d", size, maxCachedRates)
+	}
+	// The latest answer is still cached.
+	stub.Close()
+	if _, ok, _ := svc.GetRate(context.Background(), "EUR", "USD", day.AddDate(0, 0, -(maxCachedRates+499))); !ok {
+		t.Fatal("the newest rate was evicted")
 	}
 }

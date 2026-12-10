@@ -18,6 +18,9 @@ class FakeExternalCalendarService implements ExternalCalendarService {
   /// What the server keeps, keyed by "calendarId|uid".
   final serverOverrides = <String, EventOverride>{};
 
+  /// How long [setShares] takes to answer, like a server that far away.
+  Duration shareLatency = Duration.zero;
+
   /// Thrown by the next call of that name, then cleared.
   final failures = <String, Object>{};
 
@@ -120,6 +123,7 @@ class FakeExternalCalendarService implements ExternalCalendarService {
   Future<ExternalCalendar> setShares(
       String calendarId, List<CalendarShare> shares) async {
     calls.add('shares $calendarId');
+    if (shareLatency > Duration.zero) await Future<void>.delayed(shareLatency);
     _maybeFail('shares');
     shareCalls.add((calendarId, shares));
     for (var i = 0; i < connections.length; i++) {

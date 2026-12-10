@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../models/meal_plan_models.dart';
@@ -6,6 +8,7 @@ import '../providers/recipe_provider.dart';
 import '../repositories/meal_plan_repository.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
+import '../utils/calendar_days.dart';
 import 'list_provider.dart' show appDatabaseProvider, syncSchedulerProvider;
 
 final mealPlanServiceProviderAsync =
@@ -15,9 +18,14 @@ final mealPlanServiceProviderAsync =
 
 typedef TodayMeal = ({MealPlan plan, Recipe? recipe});
 
-typedef WeekMealPlanSummary = ({String day, String slot, String title});
-
-const _weekDayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/// The Monday and Sunday of [now]'s week, as calendar days: on a week whose
+/// clocks change, counting back in 24-hour steps lands on the wrong day.
+({String from, String to}) mealPlanWeekRange(DateTime now) {
+  final monday =
+      addDays(DateTime(now.year, now.month, now.day), 1 - now.weekday);
+  final format = DateFormat('yyyy-MM-dd');
+  return (from: format.format(monday), to: format.format(addDays(monday, 6)));
+}
 
 final mealPlanRepositoryProvider =
     FutureProvider<MealPlanRepository>((ref) async {
@@ -35,9 +43,26 @@ final todayMealPlansProvider =
   ref.keepAlive();
   final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
   final repo = await ref.read(mealPlanRepositoryProvider.future);
-  final plans = await repo.getFreshCached(groupId, from: today, to: today) ??
-      await repo.load(groupId, from: today, to: today);
+  final fresh = await repo.getFreshCached(groupId, from: today, to: today);
+  if (fresh != null) return _withRecipes(ref, fresh);
+  final cached = await repo.getCached(groupId, from: today, to: today);
+  if (cached == null) {
+    return _withRecipes(ref, await repo.load(groupId, from: today, to: today));
+  }
+  // Paint the meals saved on the device; the server's copy replaces them
+  // when it lands (offline, the saved ones stay).
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  unawaited(repo
+      .load(groupId, from: today, to: today)
+      .then((plans) => _withRecipes(ref, plans))
+      .then((meals) {
+    if (!disposed) ref.state = AsyncData(meals);
+  }).catchError((Object _) {}));
+  return _withRecipes(ref, cached);
+});
 
+Future<List<TodayMeal>> _withRecipes(Ref ref, List<MealPlan> plans) async {
   // Recipe lookups stay best-effort and per-plan: a null recipe already
   // degrades gracefully, so an offline miss shows the plan without its title
   // rather than failing the whole card.
@@ -63,28 +88,13 @@ final todayMealPlansProvider =
     results.add((plan: plans[i], recipe: recipes[i]));
   }
   return results;
-});
+}
 
-/// This-week meal plan rows for the Kitchen tab summary card.
+/// This week's meal plans, for the Kitchen tab's meal plan count.
 final weekMealPlansSummaryProvider =
-    FutureProvider.family<List<WeekMealPlanSummary>, String>(
-        (ref, groupId) async {
+    FutureProvider.family<List<MealPlan>, String>((ref, groupId) async {
   ref.keepAlive();
-  final now = DateTime.now();
-  final weekStart = now.subtract(Duration(days: now.weekday - 1));
-  final weekEnd = weekStart.add(const Duration(days: 6));
+  final week = mealPlanWeekRange(DateTime.now());
   final repo = await ref.read(mealPlanRepositoryProvider.future);
-  final plans = await repo.load(
-    groupId,
-    from: DateFormat('yyyy-MM-dd').format(weekStart),
-    to: DateFormat('yyyy-MM-dd').format(weekEnd),
-  );
-  return plans.map((plan) {
-    final dayIndex = plan.date.weekday - 1;
-    return (
-      day: _weekDayLabels[dayIndex.clamp(0, 6)],
-      slot: plan.slot,
-      title: 'Meal',
-    );
-  }).toList();
+  return repo.load(groupId, from: week.from, to: week.to);
 });

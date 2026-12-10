@@ -1161,6 +1161,12 @@ class $ExpensesTableTable extends ExpensesTable
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
       'updated_at', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _splitsJsonMeta =
+      const VerificationMeta('splitsJson');
+  @override
+  late final GeneratedColumn<String> splitsJson = GeneratedColumn<String>(
+      'splits_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1175,7 +1181,8 @@ class $ExpensesTableTable extends ExpensesTable
         notes,
         date,
         createdAt,
-        updatedAt
+        updatedAt,
+        splitsJson
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1262,6 +1269,12 @@ class $ExpensesTableTable extends ExpensesTable
       context.handle(_updatedAtMeta,
           updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
+    if (data.containsKey('splits_json')) {
+      context.handle(
+          _splitsJsonMeta,
+          splitsJson.isAcceptableOrUnknown(
+              data['splits_json']!, _splitsJsonMeta));
+    }
     return context;
   }
 
@@ -1297,6 +1310,8 @@ class $ExpensesTableTable extends ExpensesTable
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
+      splitsJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}splits_json']),
     );
   }
 
@@ -1325,6 +1340,10 @@ class ExpensesTableData extends DataClass
   /// offline edits. Nullable: rows created locally have no server version yet,
   /// and rows cached before this column existed have none either.
   final DateTime? updatedAt;
+
+  /// The expense's splits as the list sends them (JSON), so a row can say
+  /// "you owe" offline. Null until a list read has brought them (schema v20).
+  final String? splitsJson;
   const ExpensesTableData(
       {required this.id,
       required this.groupId,
@@ -1338,7 +1357,8 @@ class ExpensesTableData extends DataClass
       required this.notes,
       required this.date,
       required this.createdAt,
-      this.updatedAt});
+      this.updatedAt,
+      this.splitsJson});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1356,6 +1376,9 @@ class ExpensesTableData extends DataClass
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || updatedAt != null) {
       map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    if (!nullToAbsent || splitsJson != null) {
+      map['splits_json'] = Variable<String>(splitsJson);
     }
     return map;
   }
@@ -1377,6 +1400,9 @@ class ExpensesTableData extends DataClass
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAt),
+      splitsJson: splitsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(splitsJson),
     );
   }
 
@@ -1397,6 +1423,7 @@ class ExpensesTableData extends DataClass
       date: serializer.fromJson<DateTime>(json['date']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+      splitsJson: serializer.fromJson<String?>(json['splitsJson']),
     );
   }
   @override
@@ -1416,6 +1443,7 @@ class ExpensesTableData extends DataClass
       'date': serializer.toJson<DateTime>(date),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+      'splitsJson': serializer.toJson<String?>(splitsJson),
     };
   }
 
@@ -1432,7 +1460,8 @@ class ExpensesTableData extends DataClass
           String? notes,
           DateTime? date,
           DateTime? createdAt,
-          Value<DateTime?> updatedAt = const Value.absent()}) =>
+          Value<DateTime?> updatedAt = const Value.absent(),
+          Value<String?> splitsJson = const Value.absent()}) =>
       ExpensesTableData(
         id: id ?? this.id,
         groupId: groupId ?? this.groupId,
@@ -1447,6 +1476,7 @@ class ExpensesTableData extends DataClass
         date: date ?? this.date,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+        splitsJson: splitsJson.present ? splitsJson.value : this.splitsJson,
       );
   ExpensesTableData copyWithCompanion(ExpensesTableCompanion data) {
     return ExpensesTableData(
@@ -1465,6 +1495,8 @@ class ExpensesTableData extends DataClass
       date: data.date.present ? data.date.value : this.date,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      splitsJson:
+          data.splitsJson.present ? data.splitsJson.value : this.splitsJson,
     );
   }
 
@@ -1483,7 +1515,8 @@ class ExpensesTableData extends DataClass
           ..write('notes: $notes, ')
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('splitsJson: $splitsJson')
           ..write(')'))
         .toString();
   }
@@ -1502,7 +1535,8 @@ class ExpensesTableData extends DataClass
       notes,
       date,
       createdAt,
-      updatedAt);
+      updatedAt,
+      splitsJson);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1519,7 +1553,8 @@ class ExpensesTableData extends DataClass
           other.notes == this.notes &&
           other.date == this.date &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.splitsJson == this.splitsJson);
 }
 
 class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
@@ -1536,6 +1571,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
   final Value<DateTime> date;
   final Value<DateTime> createdAt;
   final Value<DateTime?> updatedAt;
+  final Value<String?> splitsJson;
   final Value<int> rowid;
   const ExpensesTableCompanion({
     this.id = const Value.absent(),
@@ -1551,6 +1587,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     this.date = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.splitsJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ExpensesTableCompanion.insert({
@@ -1567,6 +1604,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     required DateTime date,
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
+    this.splitsJson = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         groupId = Value(groupId),
@@ -1592,6 +1630,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     Expression<DateTime>? date,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? splitsJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1608,6 +1647,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
       if (date != null) 'date': date,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (splitsJson != null) 'splits_json': splitsJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1626,6 +1666,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
       Value<DateTime>? date,
       Value<DateTime>? createdAt,
       Value<DateTime?>? updatedAt,
+      Value<String?>? splitsJson,
       Value<int>? rowid}) {
     return ExpensesTableCompanion(
       id: id ?? this.id,
@@ -1641,6 +1682,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      splitsJson: splitsJson ?? this.splitsJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1687,6 +1729,9 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (splitsJson.present) {
+      map['splits_json'] = Variable<String>(splitsJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1709,6 +1754,7 @@ class ExpensesTableCompanion extends UpdateCompanion<ExpensesTableData> {
           ..write('date: $date, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('splitsJson: $splitsJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10729,6 +10775,7 @@ typedef $$ExpensesTableTableCreateCompanionBuilder = ExpensesTableCompanion
   required DateTime date,
   required DateTime createdAt,
   Value<DateTime?> updatedAt,
+  Value<String?> splitsJson,
   Value<int> rowid,
 });
 typedef $$ExpensesTableTableUpdateCompanionBuilder = ExpensesTableCompanion
@@ -10746,6 +10793,7 @@ typedef $$ExpensesTableTableUpdateCompanionBuilder = ExpensesTableCompanion
   Value<DateTime> date,
   Value<DateTime> createdAt,
   Value<DateTime?> updatedAt,
+  Value<String?> splitsJson,
   Value<int> rowid,
 });
 
@@ -10796,6 +10844,9 @@ class $$ExpensesTableTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get splitsJson => $composableBuilder(
+      column: $table.splitsJson, builder: (column) => ColumnFilters(column));
 }
 
 class $$ExpensesTableTableOrderingComposer
@@ -10845,6 +10896,9 @@ class $$ExpensesTableTableOrderingComposer
 
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get splitsJson => $composableBuilder(
+      column: $table.splitsJson, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ExpensesTableTableAnnotationComposer
@@ -10894,6 +10948,9 @@ class $$ExpensesTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get splitsJson => $composableBuilder(
+      column: $table.splitsJson, builder: (column) => column);
 }
 
 class $$ExpensesTableTableTableManager extends RootTableManager<
@@ -10935,6 +10992,7 @@ class $$ExpensesTableTableTableManager extends RootTableManager<
             Value<DateTime> date = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime?> updatedAt = const Value.absent(),
+            Value<String?> splitsJson = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ExpensesTableCompanion(
@@ -10951,6 +11009,7 @@ class $$ExpensesTableTableTableManager extends RootTableManager<
             date: date,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            splitsJson: splitsJson,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -10967,6 +11026,7 @@ class $$ExpensesTableTableTableManager extends RootTableManager<
             required DateTime date,
             required DateTime createdAt,
             Value<DateTime?> updatedAt = const Value.absent(),
+            Value<String?> splitsJson = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ExpensesTableCompanion.insert(
@@ -10983,6 +11043,7 @@ class $$ExpensesTableTableTableManager extends RootTableManager<
             date: date,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            splitsJson: splitsJson,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

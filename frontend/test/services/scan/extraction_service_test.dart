@@ -67,6 +67,22 @@ void main() {
     });
   });
 
+  group('misread digits', () {
+    for (final (input, name) in [
+      ('T0mate', 'Tomate'),
+      ('P4st4', 'Pasta'),
+      ('W3ißbrot', 'Weißbrot'),
+      ('h0nig mlone', 'honig mlone'),
+      ('Omega3 Kapseln', 'Omega3 Kapseln'),
+      ('Vitamin B12', 'Vitamin B12'),
+      ('Q10 Creme', 'Q10 Creme'),
+    ]) {
+      test('"$input" reads as "$name"', () {
+        expect(parse(input).itemName, name);
+      });
+    }
+  });
+
   group('prices', () {
     test('a price is lifted out of the name', () {
       final item = parse('Butter 2,49€');

@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 // Weekly summary category keys. These are stable API values: the Flutter client
 // maps them to icons and localized labels, so renaming one is a breaking change.
@@ -34,6 +38,20 @@ type WeeklyCategoryCount struct {
 
 // Delta is the week-over-week change for this category.
 func (c WeeklyCategoryCount) Delta() int { return c.Count - c.Previous }
+
+// WeeklyEventBucket counts household events of one category, in one week, on
+// one day, by one actor: the shape the weekly summary is computed from.
+type WeeklyEventBucket struct {
+	Category string
+	// Current is true for the reported week, false for the one before it.
+	Current bool
+	// Day is the client's calendar day of the events, set for the current
+	// week only.
+	Day time.Time
+	// UserID is who the events are attributed to; nil for an unassigned meal.
+	UserID *uuid.UUID
+	Count  int
+}
 
 // WeeklyDayCount is one day's total, used for the sparkline. Always exactly
 // seven entries, oldest first, including days with no activity.

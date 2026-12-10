@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
+import '../providers/oauth_provider.dart';
 import '../theme/spacing.dart';
 import '../utils/friendly_error.dart';
 import 'app_button.dart';
@@ -47,13 +48,14 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
     setState(() => _loading = true);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.createGuest();
+      await authService.createGuest(inviteCode: widget.inviteCode);
       final invite = widget.inviteCode;
       if (invite != null && invite.isNotEmpty) {
         ref.read(pendingAuthNavigationProvider.notifier).state =
             '/join/${Uri.encodeComponent(invite)}';
       } else {
         ref.read(pendingAuthNavigationProvider.notifier).state = '/onboarding';
+        ref.read(newAccountProvider.notifier).state = true;
       }
       ref.read(authStateProvider.notifier).state = true;
       ref.read(isGuestProvider.notifier).state = true;
@@ -68,6 +70,16 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // A server that takes no new accounts (or only invited ones, and there is
+    // no invite) would refuse the guest too.
+    final signup = ref.watch(oauthProvidersProvider).valueOrNull?.signup ??
+        SignupMode.open;
+    final invite = widget.inviteCode;
+    if (signupRefusal(signup,
+            hasInvite: invite != null && invite.trim().isNotEmpty) !=
+        null) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

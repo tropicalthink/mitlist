@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 
 import '../models/weekly_summary_models.dart';
 import 'api_client.dart';
+import 'device_time_zone.dart';
 
 class WeeklySummaryService {
   final Dio _dio;
@@ -19,15 +20,16 @@ class WeeklySummaryService {
   /// Fetches the household's last seven days of activity with the preceding
   /// week for comparison.
   ///
-  /// The device's UTC offset is sent so the server buckets the daily sparkline
-  /// against the user's own calendar. An offset is used rather than an IANA
-  /// zone name because Dart exposes no tz database without a new dependency —
-  /// `timeZoneName` is an ambiguous abbreviation ("CEST"), not a zone id.
+  /// The device's IANA zone is sent so the server buckets the daily
+  /// sparkline in the reader's own calendar, right across a daylight-saving
+  /// change. `tz_offset` is for servers older than household time zones.
   Future<WeeklySummary> getWeeklySummary(String groupId) async {
     try {
+      final timeZone = await deviceTimeZone();
       final r = await _dio.get(
         '/groups/$groupId/weekly-summary',
         queryParameters: {
+          if (timeZone != null) 'tz': timeZone,
           'tz_offset': DateTime.now().timeZoneOffset.inMinutes,
         },
       );

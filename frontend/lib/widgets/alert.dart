@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 
@@ -60,13 +59,13 @@ class _AppAlertState extends State<AppAlert>
       case AppAlertType.info:
         return (
           bg: colorScheme.primaryContainer,
-          text: colorScheme.primary,
+          text: colorScheme.onPrimaryContainer,
           iconColor: colorScheme.primary,
         );
       case AppAlertType.success:
         return (
           bg: colorScheme.tertiaryContainer,
-          text: colorScheme.tertiary,
+          text: colorScheme.onTertiaryContainer,
           iconColor: colorScheme.tertiary,
         );
       case AppAlertType.warning:
@@ -78,7 +77,7 @@ class _AppAlertState extends State<AppAlert>
       case AppAlertType.error:
         return (
           bg: colorScheme.errorContainer,
-          text: colorScheme.error,
+          text: colorScheme.onErrorContainer,
           iconColor: colorScheme.error,
         );
     }
@@ -108,12 +107,11 @@ class _AppAlertState extends State<AppAlert>
       decoration: BoxDecoration(
         color: colors.bg,
         border: Border.fromBorderSide(
-          BorderSide(color: colorScheme.outline, width: 2),
+          BorderSide(color: colorScheme.outlineVariant),
         ),
         borderRadius: const BorderRadius.all(
           Radius.circular(MitlistTheme.radiusMd),
         ),
-        boxShadow: MitlistShadows.shadowSoft,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

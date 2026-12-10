@@ -227,7 +227,7 @@ class _QualityPanel extends StatelessWidget {
           ),
           Text(
             '${(quality.score * 100).round()}',
-            style: MitlistTypography.monoBody(color: color),
+            style: MitlistTypography.figure(color: color),
           ),
         ],
       ),

@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:mitlist/utils/calendar_days.dart';
+
+// A day is not always 24 hours where clocks change. These dates straddle the
+// European changes of 2026 (29 March, 25 October) and the US ones (8 March,
+// 1 November): run under such a zone (TZ=Europe/Amsterdam or
+// TZ=America/New_York) to cover the gap. In UTC every day is 24 hours.
+void main() {
+  test('stepping weeks lands on the same weekday at midnight', () {
+    for (var day = DateTime(2026, 1, 4);
+        day.year == 2026;
+        day = addDays(day, 7)) {
+      expect(day.weekday, DateTime.sunday, reason: '$day');
+      expect(day.hour, 0, reason: '$day');
+      final back = addDays(day, -7);
+      expect(back.weekday, DateTime.sunday, reason: '$day minus a week');
+      expect(back.hour, 0, reason: '$day minus a week');
+    }
+  });
+
+  test("a week's days are its seven calendar days", () {
+    final days = [
+      for (var i = 0; i < 7; i++) addDays(DateTime(2026, 3, 29), i)
+    ];
+    expect([for (final d in days) d.day], [29, 30, 31, 1, 2, 3, 4]);
+    final fall = [
+      for (var i = 0; i < 7; i++) addDays(DateTime(2026, 10, 25), i)
+    ];
+    expect([for (final d in fall) d.day], [25, 26, 27, 28, 29, 30, 31]);
+  });
+
+  test('the week of a day starts on the Sunday on or before it', () {
+    for (var day = DateTime(2026, 1, 1);
+        day.year == 2026;
+        day = DateTime(day.year, day.month, day.day + 1)) {
+      final start = startOfSundayWeek(day);
+      expect(start.weekday, DateTime.sunday, reason: '$day');
+      expect(start.hour, 0, reason: '$day');
+      expect(day.difference(start).inHours, lessThan(7 * 24 + 1),
+          reason: '$day');
+    }
+  });
+}

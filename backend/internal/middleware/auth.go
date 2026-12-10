@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -152,6 +153,9 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 					return
 				}
 				ctx := WithIntegrationCredential(r.Context(), identity)
+				// The credential's households are the only ones its user
+				// counts as a member of for this request.
+				ctx = repositories.WithGroupScope(ctx, identity.GroupIDs)
 				ctx = WithUserID(ctx, userID.String())
 				ctx = api.WithUser(ctx, user)
 				next.ServeHTTP(w, r.WithContext(ctx))
@@ -173,21 +177,29 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 				api.WriteError(w, fmt.Errorf("invalid session: %w", api.ErrUnauthorized))
 				return
 			}
-			issuedAt, err := claims.GetIssuedAt()
-			if err != nil || issuedAt == nil {
+			issuedAt, err := claims.RevocationTime()
+			if err != nil {
 				api.WriteError(w, fmt.Errorf("invalid session: %w", api.ErrUnauthorized))
 				return
 			}
 
-			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt.Time)
+			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt)
 			if err != nil {
 				if errors.Is(err, services.ErrAccessRevoked) {
 					api.WriteError(w, fmt.Errorf("session revoked: %w", api.ErrUnauthorized))
 					return
 				}
-				// Preserve the original message (e.g., "account is not active")
-				// while still returning an unauthorized code.
-				api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
+				var refused *api.ValidationError
+				if errors.As(err, &refused) {
+					// Preserve the original message (e.g., "account is not
+					// active") while still returning an unauthorized code.
+					api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
+					return
+				}
+				// The session store could not answer (a database error or
+				// timeout): the server failed, the session did not. A 401
+				// would send the app to sign the person out.
+				api.WriteError(w, fmt.Errorf("check session: %w", err))
 				return
 			}
 
@@ -247,7 +259,7 @@ func integrationDomain(path string) string {
 				return "groceries"
 			}
 			return part
-		case "shopping", "shopping-locations", "products", "templates":
+		case "shopping", "shopping-locations", "products":
 			return "lists"
 		case "chore-templates":
 			return "chores"
@@ -340,12 +352,12 @@ func OptionalAuth(jwt *jwtservice.Service, userSvc *services.UserService) func(n
 				next.ServeHTTP(w, r)
 				return
 			}
-			issuedAt, err := claims.GetIssuedAt()
-			if err != nil || issuedAt == nil {
+			issuedAt, err := claims.RevocationTime()
+			if err != nil {
 				next.ServeHTTP(w, r)
 				return
 			}
-			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt.Time)
+			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt)
 			if err != nil {
 				next.ServeHTTP(w, r)
 				return

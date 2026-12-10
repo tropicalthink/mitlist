@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../exceptions.dart';
 import 'list_provider.dart' show appDatabaseProvider;
 import '../services/widgets/widget_bridge.dart';
+import 'home_widgets_provider.dart' show widgetBridgeProvider;
 
 /// Provider for the AuthService instance.
 final authServiceProvider = Provider<AuthService>((ref) {
@@ -17,18 +18,19 @@ final authServiceProviderAsync = FutureProvider<AuthService>((ref) async {
   final db = ref.read(appDatabaseProvider);
   return await AuthService.createWithWipe(
       ref: ref,
-      // Logout is also called by non-UI entry points. Never erase a database
-      // that still contains queued writes; the account screen additionally
-      // blocks logout and asks the user to sync first.
-      wipeLocalData: () async {
+      // A session that ends with writes still queued keeps the database for
+      // the same account to send them after signing back in (the account
+      // screen also blocks logout until they sync); another account's
+      // sign-in wipes it whole first.
+      wipeLocalData: ({required bool keepQueuedWrites}) async {
         // Widgets on this device must not keep showing the household once
         // signed out. Their queue goes too: the app imports it on every
         // resume, so anything left is from a session that is over.
-        await WidgetBridge.instance.clearAll();
+        await ref.read(widgetBridgeProvider).clearAll();
         // The UI language is queued per account; the next sign-in reports
         // it again.
         await AccountRepository.discardQueued(db);
-        if (await db.outboxCount() != 0) return;
+        if (keepQueuedWrites && await db.outboxCount() != 0) return;
         await db.clearAllUserData();
       });
 });
@@ -38,9 +40,27 @@ final authStateProvider = StateProvider<bool>((ref) {
   return false;
 });
 
+/// Shows the app signed in to the session [auth] just saved. [ownerBefore]
+/// is [AuthService.localDataOwner] read before saving it. An emailed link can
+/// sign another account in over a live session: the app then passes through
+/// signed out first, so nothing it built for the previous account (the
+/// household list, the active household, sync, push) carries over.
+void enterSavedSession(WidgetRef ref, AuthService auth, String? ownerBefore) {
+  final signedIn = ref.read(authStateProvider.notifier);
+  if (signedIn.state && auth.localDataOwner != ownerBefore) {
+    signedIn.state = false;
+  }
+  signedIn.state = true;
+}
+
 /// One-shot post-auth route (e.g. `/onboarding`) consumed by [routerProvider]
 /// redirect on the next navigation refresh.
 final pendingAuthNavigationProvider = StateProvider<String?>((ref) => null);
+
+/// Set by sign-up and guest creation as they sign a brand-new account in:
+/// it belongs to no household yet, so onboarding shows its choices without
+/// first asking the server. Onboarding clears it.
+final newAccountProvider = StateProvider<bool>((ref) => false);
 
 /// Whether the current session is a guest account.
 final isGuestProvider = StateProvider<bool>((ref) => false);

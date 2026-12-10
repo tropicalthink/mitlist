@@ -13,6 +13,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
+import 'outbox_error_classifier.dart';
 
 class FinanceRepository {
   final AppDatabase _db;
@@ -105,6 +106,16 @@ class FinanceRepository {
 
   Future<int> refreshGroup(String groupId,
       {int limit = 50, int offset = 0}) async {
+    // Rows that reach this device while the GET is in flight (a queued create
+    // that syncs meanwhile) are newer than the server's answer, so only rows
+    // already here when it was sent can be dropped for being absent from it.
+    final before = offset == 0
+        ? {for (final row in await _db.getExpensesByGroupOnce(groupId)) row.id}
+        : const <String>{};
+    // Likewise an edit or delete that syncs while the GET is in flight: the
+    // answer may predate it, and with the op gone nothing would lay it back
+    // over that answer, so the row stays as this device has it.
+    final queuedBefore = await _queuedEditOrDeleteIds();
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final expenses = await ResponseCacheInterceptor.liveOnly(
@@ -119,20 +130,34 @@ class FinanceRepository {
       // and the replace.
       await _db.transaction(() async {
         final previous = await _db.getExpensesByGroupOnce(groupId);
-        final merged = await _mergePending(
-          groupId,
-          server: expenses,
-          previous: previous.map(_toExpense).toList(growable: false),
+        final merged = await _keepSyncedDuring(
+          queuedBefore,
+          await _mergePending(
+            groupId,
+            server: expenses,
+            previous: previous.map(_toExpense).toList(growable: false),
+          ),
+          previous,
         );
+        final mergedIds = {for (final expense in merged) expense.id};
+        final arrivedSince = previous.where(
+            (row) => !before.contains(row.id) && !mergedIds.contains(row.id));
         await _db.clearExpensesForGroup(groupId);
-        await _db.upsertExpensesRows(merged.map(_toExpensesRow));
+        await _db.upsertExpensesRows([
+          ...merged.map(_toExpensesRow),
+          ...arrivedSince.map((row) => row.toCompanion(false)),
+        ]);
       });
     } else {
       final previous = await _db.getExpensesByGroupOnce(groupId);
-      final merged = await _mergePending(
-        groupId,
-        server: expenses,
-        previous: previous.map(_toExpense).toList(growable: false),
+      final merged = await _keepSyncedDuring(
+        queuedBefore,
+        await _mergePending(
+          groupId,
+          server: expenses,
+          previous: previous.map(_toExpense).toList(growable: false),
+        ),
+        previous,
       );
       await _db.upsertExpensesRows(merged.map(_toExpensesRow));
     }
@@ -141,6 +166,46 @@ class FinanceRepository {
           groupId: groupId, summaryJson: summary.toJson());
     }
     return expenses.length;
+  }
+
+  /// Ids of expenses with a queued edit or delete.
+  Future<Set<String>> _queuedEditOrDeleteIds() async => {
+        for (final type in const ['updateExpense', 'deleteExpense'])
+          for (final op in await _db.getOutboxOpsByType(type))
+            if (_decode(op.payloadJson)?['expenseId'] case final String id) id,
+      };
+
+  /// [merged] with each expense whose edit or delete was queued before the
+  /// GET ([queuedBefore]) and has synced since kept as this device has it:
+  /// the synced row from [previous], or gone when it was deleted.
+  Future<List<api.Expense>> _keepSyncedDuring(
+    Set<String> queuedBefore,
+    List<api.Expense> merged,
+    List<ExpensesTableData> previous,
+  ) async {
+    if (queuedBefore.isEmpty) return merged;
+    final stillQueued = await _queuedEditOrDeleteIds();
+    final synced = queuedBefore.difference(stillQueued);
+    if (synced.isEmpty) return merged;
+    final local = {for (final row in previous) row.id: _toExpense(row)};
+    return [
+      for (final expense in merged)
+        if (!synced.contains(expense.id)) expense,
+      for (final id in synced)
+        if (local[id] case final api.Expense row) row,
+    ];
+  }
+
+  /// How many of [groupId]'s cached expenses came from the server, which is
+  /// where the next page starts. An expense whose create is still queued
+  /// exists only on this device and holds no place in the server's list.
+  Future<int> serverExpenseCount(String groupId) async {
+    final queued = {
+      for (final op in await _db.getOutboxOpsByType('createExpense'))
+        if (op.entityId != null) op.entityId!,
+    };
+    final rows = await _db.getExpensesByGroupOnce(groupId);
+    return rows.where((row) => !queued.contains(row.id)).length;
   }
 
   /// Server rows with the still-queued local writes laid back over them:
@@ -228,16 +293,21 @@ class FinanceRepository {
       notes: request['notes'] as String? ?? '',
       date: DateTime.parse(request['date'] as String),
       createdAt: createdAt,
+      splits: _knownSplits(localExpenseSplits(
+          expenseId: id, request: request, createdAt: createdAt)),
     );
   }
 
   api.Expense _applyExpensePatch(api.Expense old, Map<String, dynamic> patch) {
-    return api.Expense(
+    final patched = api.Expense(
       id: old.id,
       groupId: old.groupId,
       payerId: patch['payer_id'] as String? ?? old.payerId,
       amount: (patch['amount'] as num?)?.toInt() ?? old.amount,
-      baseAmount: (patch['base_amount'] as num?)?.toInt() ?? old.baseAmount,
+      baseAmount: _editedBaseAmount(old,
+          amount: (patch['amount'] as num?)?.toInt(),
+          baseAmount: (patch['base_amount'] as num?)?.toInt(),
+          fxRate: (patch['fx_rate'] as num?)?.toDouble()),
       fxRate: (patch['fx_rate'] as num?)?.toDouble() ?? old.fxRate,
       description: patch['description'] as String? ?? old.description,
       category: patch['category'] as String? ?? old.category,
@@ -249,6 +319,7 @@ class FinanceRepository {
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
     );
+    return _withSplits(patched, splitsAfterEdit(old, patched));
   }
 
   // ---------------------------------------------------------------------------
@@ -295,10 +366,10 @@ class FinanceRepository {
     return id == expenseId ? null : id;
   }
 
-  /// Mirrors the server's `buildSplits`: participants sorted by id, equal
-  /// splits hand the remainder to the first ones, weighted splits give the
-  /// last participant whatever rounding left over, and the payer's own share
-  /// is born settled.
+  /// Mirrors the server's `buildSplits` (both check contracts/splits):
+  /// participants sorted by id, equal, share and percentage splits divided by
+  /// [_apportion], and the payer's own share born settled. A split the server
+  /// would refuse has no splits.
   static List<api.Split> localExpenseSplits({
     required String expenseId,
     required Map<String, dynamic> request,
@@ -325,37 +396,20 @@ class FinanceRepository {
 
     int weightOf(Map<String, dynamic> input, String key) =>
         (input[key] as num?)?.toInt() ?? 0;
-    final amounts = List<int>.filled(inputs.length, 0);
-    void byWeight(String key) {
-      final sum = inputs.fold<int>(0, (acc, i) => acc + weightOf(i, key));
-      var assigned = 0;
-      for (var i = 0; i < inputs.length; i++) {
-        if (i == inputs.length - 1 || sum == 0) {
-          amounts[i] = total - assigned;
-          break;
-        }
-        amounts[i] = total * weightOf(inputs[i], key) ~/ sum;
-        assigned += amounts[i];
-      }
-    }
-
+    final List<int> amounts;
     switch (mode) {
       case 'amount':
       case 'exact':
-        for (var i = 0; i < inputs.length; i++) {
-          amounts[i] = weightOf(inputs[i], 'amount');
-        }
+        amounts = [for (final i in inputs) weightOf(i, 'amount')];
       case 'shares':
-        byWeight('shares');
       case 'percentage':
-        byWeight('percentage');
+        final weights = [for (final i in inputs) weightOf(i, mode)];
+        if (weights.any((w) => w <= 0)) return const [];
+        amounts = apportion(total, weights);
       default:
-        final base = total ~/ inputs.length;
-        final rem = total % inputs.length;
-        for (var i = 0; i < inputs.length; i++) {
-          amounts[i] = base + (i < rem ? 1 : 0);
-        }
+        amounts = apportion(total, List.filled(inputs.length, 1));
     }
+    if (amounts.any((a) => a <= 0)) return const [];
 
     return [
       for (var i = 0; i < inputs.length; i++)
@@ -370,13 +424,123 @@ class FinanceRepository {
     ];
   }
 
+  /// The server's `apportion`: [total] divided in proportion to positive
+  /// [weights] by largest remainder, each part its exact share rounded down
+  /// and the cents left over going to the parts rounding cut the most, the
+  /// earlier part first on a tie.
+  /// The products and the sum of weights can pass 64 bits, so they are
+  /// [BigInt]s.
+  static List<int> apportion(int total, List<int> weights) {
+    final sum = weights.fold(BigInt.zero, (acc, w) => acc + BigInt.from(w));
+    final products = [
+      for (final w in weights) BigInt.from(total) * BigInt.from(w)
+    ];
+    final parts = [for (final p in products) (p ~/ sum).toInt()];
+    final rems = [for (final p in products) p % sum];
+    final left = total - parts.fold<int>(0, (acc, p) => acc + p);
+    final order = List.generate(weights.length, (i) => i)
+      ..sort((a, b) {
+        final byRem = rems[b].compareTo(rems[a]);
+        return byRem != 0 ? byRem : a - b;
+      });
+    for (final i in order.take(left)) {
+      parts[i]++;
+    }
+    return parts;
+  }
+
+  /// The server's `rescaleSplits` (both check contracts/splits): an amount
+  /// edit divides the new total over the same people in proportion to what
+  /// they owed, equally when their shares differ by a cent at most. Null
+  /// where the server refuses the edit (a share would come to nothing).
+  static List<api.Split>? rescaleSplits(List<api.Split> splits, int total) {
+    final out = splits.where((s) => s.amount > 0).toList()
+      ..sort((a, b) => a.userId.compareTo(b.userId));
+    if (out.isEmpty) return out;
+    var lo = out.first.amount, hi = out.first.amount;
+    for (final s in out) {
+      if (s.amount < lo) lo = s.amount;
+      if (s.amount > hi) hi = s.amount;
+    }
+    final parts =
+        apportion(total, [for (final s in out) hi - lo <= 1 ? 1 : s.amount]);
+    if (parts.any((p) => p <= 0)) return null;
+    return [
+      for (var i = 0; i < out.length; i++) _splitWith(out[i], amount: parts[i]),
+    ];
+  }
+
+  /// What the server does to [before]'s splits when it becomes [after]: a
+  /// new household-currency amount rescales them, and a new payer takes over
+  /// the settled share. Null when [before]'s splits are not known.
+  static List<api.Split>? splitsAfterEdit(
+      api.Expense before, api.Expense after) {
+    var splits = before.splits;
+    if (splits == null) return null;
+    if (after.baseAmount != before.baseAmount) {
+      splits = rescaleSplits(splits, after.baseAmount);
+      if (splits == null) return null;
+    }
+    if (after.payerId != before.payerId) {
+      splits = [
+        for (final s in splits)
+          s.userId == before.payerId
+              ? _splitWith(s, isSettled: false)
+              : s.userId == after.payerId
+                  ? _splitWith(s, isSettled: true)
+                  : s,
+      ];
+    }
+    return splits;
+  }
+
+  static api.Split _splitWith(api.Split s, {int? amount, bool? isSettled}) =>
+      api.Split(
+        id: s.id,
+        expenseId: s.expenseId,
+        userId: s.userId,
+        amount: amount ?? s.amount,
+        isSettled: isSettled ?? s.isSettled,
+        createdAt: s.createdAt,
+      );
+
+  /// The household-currency amount the server stores for an edit that
+  /// changes the amount without saying it: the new amount at the rate.
+  static int _editedBaseAmount(api.Expense old,
+      {int? amount, int? baseAmount, double? fxRate}) {
+    if (baseAmount != null) return baseAmount;
+    if (amount == null || amount == old.amount) return old.baseAmount;
+    return (amount * (fxRate ?? old.fxRate)).round();
+  }
+
+  /// Splits a row can show: none known when the rule produced none.
+  static List<api.Split>? _knownSplits(List<api.Split> splits) =>
+      splits.isEmpty ? null : splits;
+
+  static api.Expense _withSplits(api.Expense e, List<api.Split>? splits) =>
+      api.Expense(
+        id: e.id,
+        groupId: e.groupId,
+        payerId: e.payerId,
+        amount: e.amount,
+        baseAmount: e.baseAmount,
+        fxRate: e.fxRate,
+        description: e.description,
+        category: e.category,
+        currency: e.currency,
+        notes: e.notes,
+        date: e.date,
+        createdAt: e.createdAt,
+        updatedAt: e.updatedAt,
+        splits: splits,
+      );
+
   // ---------------------------------------------------------------------------
   // Settlements
   //
-  // Split deliberately by semantics. *Recording* a settlement is a claim about
-  // something that already happened in the real world, so it queues like any
-  // other write. *Approving* one is not — see `respondToSettlement` on the
-  // service, which stays online-only on purpose.
+  // Recording, cancelling and answering a settlement all queue like any
+  // other write and show at once. The server stays the authority on an
+  // answer: a refused one puts the row back (see _syncRespondSettlement).
   //
   // A recorded settlement is `pending` until the counterparty confirms, and
   // pending settlements do not move any balance. The optimistic row therefore
@@ -392,6 +556,65 @@ class FinanceRepository {
   Future<List<api.Settlement>> getSettlementsOnce(String groupId) async {
     final row = await _db.getSettlementsOnce(groupId);
     return _decodeSettlements(row?.settlementsJson);
+  }
+
+  /// Confirms or declines [settlementId] at once: the cached row takes the
+  /// answer and a `respondSettlement` op queues for the sync session. The
+  /// server still decides: if it refuses (someone cancelled the payment, or
+  /// answered it first), the row is put back as it was and the op shows as
+  /// failed, with a retry, in the sync status.
+  Future<api.Settlement> respondToSettlementOfflineFirst(
+    String groupId,
+    String settlementId, {
+    required bool approve,
+  }) async {
+    final current = await getSettlementsOnce(groupId);
+    final before = current.firstWhere((s) => s.id == settlementId);
+    final answered = _answered(before, approve: approve);
+    await _db.transaction(() async {
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'respondSettlement',
+        payload: {
+          'groupId': groupId,
+          'settlementId': settlementId,
+          'approve': approve,
+          'before': before.toJson(),
+        },
+        idempotencyKey: 'respondSettlement:$settlementId',
+        entityType: 'settlement',
+        entityId: settlementId,
+      );
+      await _putSettlement(groupId, answered);
+    });
+    _afterLocalWrite();
+    return answered;
+  }
+
+  static api.Settlement _answered(api.Settlement s, {required bool approve}) =>
+      api.Settlement(
+        id: s.id,
+        groupId: s.groupId,
+        fromUserId: s.fromUserId,
+        toUserId: s.toUserId,
+        amount: s.amount,
+        status: approve
+            ? api.SettlementStatus.confirmed
+            : api.SettlementStatus.declined,
+        createdBy: s.createdBy,
+        respondedAt: DateTime.now(),
+        createdAt: s.createdAt,
+      );
+
+  /// Replaces the cached row of [settlement] with it.
+  Future<void> _putSettlement(String groupId, api.Settlement settlement) async {
+    final current = await getSettlementsOnce(groupId);
+    await _db.upsertSettlements(
+      groupId: groupId,
+      settlementsJson: jsonEncode([
+        for (final s in current) s.id == settlement.id ? settlement : s,
+      ].map((s) => s.toJson()).toList()),
+    );
   }
 
   /// Fetches settlements and persists them, re-splicing any still-queued local
@@ -426,12 +649,22 @@ class FinanceRepository {
       for (final op in await _db.getOutboxOpsByType('cancelSettlement'))
         if (op.entityId != null) op.entityId!,
     };
-    if (ops.isEmpty && cancelled.isEmpty) return server;
+    // Answers still on their way; a refused one (dead-lettered) is not.
+    final answers = <String, bool>{
+      for (final op in await _db.getOutboxOpsByType('respondSettlement'))
+        if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
+          op.entityId!: _decode(op.payloadJson)?['approve'] == true,
+    };
+    if (ops.isEmpty && cancelled.isEmpty && answers.isEmpty) return server;
 
-    // A cancel still queued must not be undone by the server snapshot.
+    // A cancel or an answer still queued must not be undone by the server
+    // snapshot.
     final merged = [
       for (final s in server)
-        if (!cancelled.contains(s.id)) s,
+        if (!cancelled.contains(s.id))
+          answers.containsKey(s.id) && s.status == api.SettlementStatus.pending
+              ? _answered(s, approve: answers[s.id]!)
+              : s,
     ];
     for (final op in ops) {
       try {
@@ -574,6 +807,9 @@ class FinanceRepository {
       notes: req.notes,
       date: req.date,
       createdAt: now,
+      // Who owes what shows at once, by the rule the server will apply.
+      splits: _knownSplits(localExpenseSplits(
+          expenseId: tempId, request: req.toJson(), createdAt: now)),
     );
 
     await _db.transaction(() async {
@@ -612,12 +848,13 @@ class FinanceRepository {
 
     if (existingRows.isNotEmpty) {
       final e = _toExpense(existingRows.first);
-      final patched = api.Expense(
+      final edited = api.Expense(
         id: e.id,
         groupId: e.groupId,
         payerId: req.payerId ?? e.payerId,
         amount: req.amount ?? e.amount,
-        baseAmount: req.baseAmount ?? e.baseAmount,
+        baseAmount: _editedBaseAmount(e,
+            amount: req.amount, baseAmount: req.baseAmount, fxRate: req.fxRate),
         fxRate: req.fxRate ?? e.fxRate,
         description: req.description ?? e.description,
         category: req.category ?? e.category,
@@ -626,6 +863,9 @@ class FinanceRepository {
         date: req.date ?? e.date,
         createdAt: e.createdAt,
       );
+      // The server rescales the splits as it applies the edit; the row
+      // shows its answer now.
+      final patched = _withSplits(edited, splitsAfterEdit(e, edited));
       await _db.transaction(() async {
         await _db.upsertExpensesRows([_toExpensesRow(patched)]);
         await _db.enqueueOutbox(
@@ -988,6 +1228,7 @@ class FinanceRepository {
         'deleteExpense',
         'createSettlement',
         'cancelSettlement',
+        'respondSettlement',
         ..._recurringOpTypes,
       ],
       handlers: {
@@ -1001,6 +1242,8 @@ class FinanceRepository {
             _syncCreateSettlement(op.id, payload, op.idempotencyKey),
         'cancelSettlement': (op, payload) =>
             _syncCancelSettlement(op.id, payload, op.idempotencyKey),
+        'respondSettlement': (op, payload) =>
+            _syncRespondSettlement(op.id, payload, op.idempotencyKey),
         'createRecurringExpense': (op, payload) =>
             _syncCreateRecurring(op.id, payload, op.idempotencyKey),
         'updateRecurringExpense': (op, payload) =>
@@ -1084,6 +1327,41 @@ class FinanceRepository {
     await _db.deleteOutboxOp(opId);
   }
 
+  /// Sends a queued confirm or decline. The server's answer replaces the
+  /// row and the balances refresh after the pass. A refusal puts the row
+  /// back as it was before the tap, then fails the op so the sync status
+  /// shows it with a retry.
+  Future<void> _syncRespondSettlement(
+      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    final groupId = payload['groupId'] as String?;
+    final settlementId = payload['settlementId'] as String?;
+    final before = payload['before'];
+    if (groupId == null || settlementId == null || before is! Map) {
+      await _db.deleteOutboxOp(opId);
+      return;
+    }
+    final approve = payload['approve'] == true;
+    final api.Settlement answered;
+    try {
+      answered = approve
+          ? await _remote.confirmSettlement(settlementId,
+              idempotencyKey: idempotencyKey)
+          : await _remote.declineSettlement(settlementId,
+              idempotencyKey: idempotencyKey);
+    } catch (e) {
+      if (classifyOutboxError(e) == OutboxErrorDisposition.permanent) {
+        await _putSettlement(
+            groupId, api.Settlement.fromJson(before.cast<String, dynamic>()));
+      }
+      rethrow;
+    }
+    _summaryDirty.add(groupId);
+    await _db.transaction(() async {
+      await _putSettlement(groupId, answered);
+      await _db.deleteOutboxOp(opId);
+    });
+  }
+
   Future<void> _syncCancelSettlement(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final settlementId = payload['settlementId'] as String?;
@@ -1139,8 +1417,18 @@ class FinanceRepository {
           .toList(),
     );
 
-    final created =
+    final answered =
         await _remote.createExpense(req, idempotencyKey: idempotencyKey);
+    // A server that predates splits in its answer: the app's own copy of
+    // its split rule says the same.
+    final created = answered.splits != null
+        ? answered
+        : _withSplits(
+            answered,
+            _knownSplits(localExpenseSplits(
+                expenseId: answered.id,
+                request: requestRaw.cast<String, dynamic>(),
+                createdAt: answered.createdAt)));
     _syncedIds[tempId] = created.id;
     _summaryDirty.add(created.groupId);
 
@@ -1203,13 +1491,23 @@ class FinanceRepository {
     final updated = await _remote.updateExpense(expenseId, req,
         idempotencyKey: idempotencyKey);
     _summaryDirty.add(updated.groupId);
+    // A server that predates splits in its answer: the row's own stand. The
+    // edits made here already rescaled them, the queued ones included.
+    final cached = updated.splits != null
+        ? null
+        : await (_db.select(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .getSingleOrNull();
     await _db.deleteOutboxOp(opId);
     // Deleted locally since: don't bring the row back.
     if (await _db.pendingOpCountForEntity('deleteExpense', expenseId) > 0) {
       return;
     }
-    await _db
-        .upsertExpensesRows([_toExpensesRow(await _withQueuedEdits(updated))]);
+    final next = await _withQueuedEdits(updated);
+    await _db.upsertExpensesRows([
+      _toExpensesRow(
+          cached == null ? next : _withSplits(next, _toExpense(cached).splits)),
+    ]);
   }
 
   Future<void> _syncCreateRecurring(
@@ -1377,6 +1675,9 @@ class FinanceRepository {
           id: _uuid.v4(),
           type: 'updateExpense',
           payload: local,
+          // A key of its own: the server answered the conflicting edit's key
+          // with the 409 and replays that answer to it.
+          idempotencyKey: 'keepMine:${conflict.id}',
           entityType: 'expense',
           entityId: local['expenseId'] as String?,
         );
@@ -1421,6 +1722,9 @@ class FinanceRepository {
       date: Value(e.date),
       createdAt: Value(e.createdAt),
       updatedAt: Value(e.updatedAt),
+      splitsJson: Value(e.splits == null
+          ? null
+          : jsonEncode([for (final s in e.splits!) s.toJson()])),
     );
   }
 
@@ -1439,6 +1743,19 @@ class FinanceRepository {
       date: row.date,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      splits: _splitsFrom(row.splitsJson),
     );
+  }
+
+  static List<api.Split>? _splitsFrom(String? json) {
+    if (json == null) return null;
+    try {
+      return [
+        for (final s in jsonDecode(json) as List)
+          api.Split.fromJson(s as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return null;
+    }
   }
 }

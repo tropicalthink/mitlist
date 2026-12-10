@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'auth_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,9 +9,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
+import '../../theme/animations.dart';
 import '../../services/api_error_mapper.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -17,7 +19,7 @@ import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/board/cork_board.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/password_strength_bar.dart';
 import '../../utils/oauth_flow.dart';
@@ -45,6 +47,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   bool _isLoading = false;
   bool _isSuccess = false;
   bool _awaitingVerification = false;
+
+  /// The claim [register] made, sent back with the code and any resend.
+  String? _claim;
   bool _redirectedToLogin = false;
 
   /// Whether the name + email + password form is unfolded. It starts
@@ -136,9 +141,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     // second field.
     if (!PasswordPolicy.isSatisfied(password)) {
       setState(() {
-        _passwordError = PasswordPolicy.hasMinLength(password)
-            ? l10n.authSignupPasswordRequirementsNotMet
-            : l10n.authSignupPasswordMinLength;
+        _passwordError = l10n.authSignupPasswordMinLength;
       });
       _passwordFocus.requestFocus();
       return;
@@ -162,6 +165,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         password: password,
         firstName: firstName,
         lastName: lastName,
+        inviteCode: inviteCode,
       );
       final result = await authService.register(request);
       if (!mounted) return;
@@ -175,6 +179,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       setState(() {
         _isLoading = false;
         _awaitingVerification = true;
+        _claim = result.claim;
         _errorMessage = null;
       });
       _verificationFocus.requestFocus();
@@ -205,7 +210,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     });
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.verifyEmail(code);
+      await authService.verifyEmail(code, claim: _claim);
       _trackSignupCompleted();
       if (!mounted) return;
       await _completeSignup();
@@ -233,13 +238,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       _isLoading = false;
       _isSuccess = true;
     });
-    await Future.delayed(const Duration(milliseconds: 650));
+    await Future.delayed(MitlistAnimations.authSuccessHold);
     if (!mounted) return;
     final invite = inviteCode;
+    final joining = invite != null && invite.isNotEmpty;
     ref.read(pendingAuthNavigationProvider.notifier).state =
-        (invite != null && invite.isNotEmpty)
-            ? '/join/${Uri.encodeComponent(invite)}'
-            : '/onboarding';
+        joining ? '/join/${Uri.encodeComponent(invite)}' : '/onboarding';
+    if (!joining) ref.read(newAccountProvider.notifier).state = true;
     ref.read(authStateProvider.notifier).state = true;
   }
 
@@ -247,7 +252,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     setState(() => _errorMessage = null);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.resendEmailVerification(_emailController.text.trim());
+      await authService.resendEmailVerification(
+        _emailController.text.trim(),
+        claim: _claim,
+      );
       if (mounted) {
         setState(() => _errorMessage = l10n.authVerifySent);
       }
@@ -310,52 +318,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
           if (mounted) _goToLogin();
         });
       }
-      return const Scaffold(body: CorkBoardBackground());
+      return const Scaffold(body: SizedBox.shrink());
     }
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CorkBoardBackground(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'mitlist',
-                        style: MitlistTypography.logo(
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.space8),
-                      TapedPanel(
-                        padding: const EdgeInsets.all(MitlistSpacing.space6),
-                        child: providers == null
-                            ? const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: MitlistSpacing.xl,
-                                ),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              )
-                            : _buildSignUpMethods(l10n, providers),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AuthPage(
+      title: l10n.authSignupHeading,
+      child: providers == null
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : _buildSignUpMethods(l10n, providers),
     );
   }
 
@@ -366,6 +340,29 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     AppLocalizations l10n,
     OAuthProviderAvailability providers,
   ) {
+    // A server that takes no new accounts, or only invited ones, says so
+    // here instead of failing after the form is filled in.
+    final invite = inviteCode;
+    final refusal = signupRefusal(
+      providers.signup,
+      hasInvite: invite != null && invite.trim().isNotEmpty,
+    );
+    if (refusal != null) {
+      return AppEmptyState(
+        paddingPreset: AppEmptyStatePadding.sm,
+        title: refusal == SignupMode.closed
+            ? l10n.authSignupClosedTitle
+            : l10n.authSignupInviteTitle,
+        description: refusal == SignupMode.closed
+            ? l10n.authSignupClosedBody
+            : l10n.authSignupInviteBody,
+        action: AppButton(
+          text: l10n.authSignupSignInLink,
+          variant: AppButtonVariant.outline,
+          onPressed: _goToLogin,
+        ),
+      );
+    }
     final busy = _isLoading || _isSuccess;
     final hasOAuth = providers.google || providers.apple;
     final showForm = !hasOAuth || _showEmailForm;
@@ -525,59 +522,90 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
           ],
         ),
         const SizedBox(height: MitlistSpacing.space2),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              l10n.authSignupTermsPrefix,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.neutral,
-              text: l10n.accountTermsTitle,
-              onPressed: () => _showLegalSheet(
-                title: l10n.accountTermsTitle,
-                paragraphs: [
-                  l10n.authSignupTermsP1,
-                  l10n.authSignupTermsP2,
-                  l10n.authSignupTermsP3,
-                ],
-                fullTextUrl: IapConfig.termsUrl,
-              ),
-            ),
-            Text(
-              l10n.authSignupAnd,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.neutral,
-              text: l10n.authSignupPrivacyPolicy,
-              onPressed: () => _showLegalSheet(
-                title: l10n.authSignupPrivacyPolicy,
-                paragraphs: [
-                  l10n.authSignupPrivacyP1,
-                  l10n.authSignupPrivacyP2,
-                  l10n.authSignupPrivacyP3,
-                ],
-                fullTextUrl: IapConfig.privacyUrl,
-              ),
-            ),
-            Text(
-              l10n.authSignupPeriod,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-          ],
+        _TermsLine(
+          onTerms: () => _showLegalSheet(
+            title: l10n.accountTermsTitle,
+            paragraphs: [
+              l10n.authSignupTermsP1,
+              l10n.authSignupTermsP2,
+              l10n.authSignupTermsP3,
+            ],
+            fullTextUrl: IapConfig.termsUrl,
+          ),
+          onPrivacy: () => _showLegalSheet(
+            title: l10n.authSignupPrivacyPolicy,
+            paragraphs: [
+              l10n.authSignupPrivacyP1,
+              l10n.authSignupPrivacyP2,
+              l10n.authSignupPrivacyP3,
+            ],
+            fullTextUrl: IapConfig.privacyUrl,
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// "By creating an account, you agree to our Terms of Service and Privacy
+/// Policy." as one sentence that wraps like prose, with the two names as
+/// links.
+class _TermsLine extends StatefulWidget {
+  const _TermsLine({required this.onTerms, required this.onPrivacy});
+
+  final VoidCallback onTerms;
+  final VoidCallback onPrivacy;
+
+  @override
+  State<_TermsLine> createState() => _TermsLineState();
+}
+
+class _TermsLineState extends State<_TermsLine> {
+  late final _terms = TapGestureRecognizer()..onTap = () => widget.onTerms();
+  late final _privacy = TapGestureRecognizer()
+    ..onTap = () => widget.onPrivacy();
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final base = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+          height: 1.5,
+        );
+    final link = base?.copyWith(
+      color: scheme.onSurface,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+      decorationColor: scheme.onSurfaceVariant,
+    );
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          TextSpan(text: l10n.authSignupTermsPrefix),
+          TextSpan(
+            text: l10n.accountTermsTitle,
+            style: link,
+            recognizer: _terms,
+          ),
+          TextSpan(text: l10n.authSignupAnd),
+          TextSpan(
+            text: l10n.authSignupPrivacyPolicy,
+            style: link,
+            recognizer: _privacy,
+          ),
+          TextSpan(text: l10n.authSignupPeriod),
+        ],
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }

@@ -19,14 +19,13 @@ import (
 type memoryIdempotencyDB struct {
 	mu      sync.Mutex
 	records map[string]idempotencyRecord
+	execs   int
 }
 
 func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if strings.Contains(sql, "WHERE expires_at < NOW()") {
-		return pgconn.NewCommandTag("DELETE 0"), nil
-	}
+	d.execs++
 	key := args[0].(uuid.UUID).String() + ":" + args[1].(string)
 	switch {
 	case strings.Contains(sql, "INSERT INTO request_idempotency"):
@@ -141,4 +140,22 @@ func TestIdempotency_FinalisesAfterClientDisconnect(t *testing.T) {
 	assert.Equal(t, http.StatusOK, response.Code)
 	assert.Equal(t, "true", response.Header().Get("Idempotency-Replayed"))
 	assert.JSONEq(t, `{"ok":true}`, response.Body.String())
+}
+
+// A mutation writes its key twice, to claim it and to store the answer.
+// Expired keys are left to the daily prune, not swept on every request (a
+// 100-op list batch swept the table 100 times).
+func TestIdempotency_ClaimsAndFinalisesInTwoWrites(t *testing.T) {
+	db := &memoryIdempotencyDB{records: make(map[string]idempotencyRecord)}
+	handler := Idempotency(db)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/lists/x/items", strings.NewReader(`{"name":"Milk"}`))
+	req = req.WithContext(WithUserID(req.Context(), uuid.New().String()))
+	req.Header.Set("Idempotency-Key", "create-item:two-writes")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, req)
+
+	require.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, 2, db.execs)
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 
@@ -23,6 +22,7 @@ class AppCard extends StatefulWidget {
     this.backgroundColor,
     this.child,
     this.semanticLabel,
+    this.highlight = false,
   });
 
   final AppCardVariant variant;
@@ -38,6 +38,10 @@ class AppCard extends StatefulWidget {
   final Color? backgroundColor;
   final Widget? child;
   final String? semanticLabel;
+
+  /// The one card a screen leads with: a heavy 2px ink border instead of the
+  /// soft hairline. At most one per screen.
+  final bool highlight;
 
   @override
   State<AppCard> createState() => _AppCardState();
@@ -115,28 +119,6 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
     }
   }
 
-  List<BoxShadow> get _defaultShadow {
-    switch (widget.variant) {
-      case AppCardVariant.elevated:
-      case AppCardVariant.soft:
-        return MitlistShadows.shadowSoft;
-      case AppCardVariant.outlined:
-      case AppCardVariant.filled:
-        return MitlistShadows.shadowNone;
-    }
-  }
-
-  List<BoxShadow> get _hoverShadow {
-    switch (widget.variant) {
-      case AppCardVariant.elevated:
-      case AppCardVariant.soft:
-        return MitlistShadows.shadowMedium;
-      case AppCardVariant.outlined:
-      case AppCardVariant.filled:
-        return MitlistShadows.shadowSoft;
-    }
-  }
-
   EdgeInsetsGeometry get _padding {
     switch (widget.padding) {
       case AppCardPadding.none:
@@ -157,30 +139,24 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     final colorScheme = Theme.of(context).colorScheme;
 
-    final pressOffset = MitlistShadows.shadowSoft[0].offset;
-    final hoverOffset = Offset(-pressOffset.dx, -pressOffset.dy);
-
-    final translation =
-        _pressed ? pressOffset : (_hovered ? hoverOffset : Offset.zero);
-
-    final currentShadow = _pressed
-        ? MitlistShadows.shadowNone
-        : (_hovered ? _hoverShadow : _defaultShadow);
+    final fill = widget.backgroundColor ?? _backgroundColor(colorScheme);
+    // Hover and press lay a faint ink wash over the fill; nothing moves.
+    final wash = _pressed ? 0.08 : (_hovered ? 0.04 : 0.0);
 
     Widget card = AnimatedContainer(
-      duration: disableAnimations ? Duration.zero : MitlistAnimations.medium,
+      duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
       curve: MitlistTheme.easeMicro,
-      transform: Matrix4.translationValues(translation.dx, translation.dy, 0),
       decoration: BoxDecoration(
-        color: widget.backgroundColor ?? _backgroundColor(colorScheme),
-        border: Border.all(
-          color: colorScheme.outline,
-          width: pressOffset.dx,
-        ),
+        color: wash == 0
+            ? fill
+            : Color.alphaBlend(
+                colorScheme.onSurface.withValues(alpha: wash), fill),
+        border: widget.highlight
+            ? Border.all(color: colorScheme.onSurface, width: 2)
+            : Border.all(color: colorScheme.outlineVariant),
         borderRadius: BorderRadius.all(
           Radius.circular(MitlistTheme.radiusNone),
         ),
-        boxShadow: currentShadow,
       ),
       child: Padding(
         padding: _padding,

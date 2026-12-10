@@ -14,11 +14,6 @@ type MockAuthRepo struct {
 	mock.Mock
 }
 
-func (m *MockAuthRepo) CreateUnverifiedUser(ctx context.Context, user *models.User, tokenHash string, expiresAt time.Time) error {
-	args := m.Called(ctx, user, tokenHash, expiresAt)
-	return args.Error(0)
-}
-
 func (m *MockAuthRepo) CreateUnprovenUser(ctx context.Context, user *models.User) error {
 	args := m.Called(ctx, user)
 	return args.Error(0)
@@ -29,13 +24,24 @@ func (m *MockAuthRepo) IsEmailUnproven(ctx context.Context, userID uuid.UUID) (b
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockAuthRepo) CreateEmailVerification(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error {
-	args := m.Called(ctx, userID, tokenHash, expiresAt)
+func (m *MockAuthRepo) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
+	args := m.Called(ctx, claim, tokenHash, expiresAt)
 	return args.Error(0)
 }
 
-func (m *MockAuthRepo) ConsumeEmailVerification(ctx context.Context, tokenHash string) (uuid.UUID, error) {
-	args := m.Called(ctx, tokenHash)
+func (m *MockAuthRepo) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
+	args := m.Called(ctx, claimID, email, tokenHash, expiresAt)
+	return args.Bool(0), args.Error(1)
+}
+
+func (m *MockAuthRepo) PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error) {
+	args := m.Called(ctx, email)
+	claims, _ := args.Get(0).([]models.EmailClaim)
+	return claims, args.Error(1)
+}
+
+func (m *MockAuthRepo) ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error) {
+	args := m.Called(ctx, tokenHash, claimID)
 	return args.Get(0).(uuid.UUID), args.Error(1)
 }
 
@@ -126,8 +132,8 @@ func (m *MockAuthRepo) DeletePushSubscription(ctx context.Context, id uuid.UUID)
 	return args.Error(0)
 }
 
-func (m *MockAuthRepo) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string) (*models.DeviceToken, error) {
-	args := m.Called(ctx, userID, platform, token)
+func (m *MockAuthRepo) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
+	args := m.Called(ctx, userID, platform, token, relayKey)
 	if dt := args.Get(0); dt != nil {
 		return dt.(*models.DeviceToken), args.Error(1)
 	}

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -20,6 +21,7 @@ type Option func(*options)
 
 type options struct {
 	sentryBridge bool
+	level        string
 }
 
 // WithSentryBridge forwards Error-and-above log events to Sentry/GlitchTip as
@@ -29,11 +31,19 @@ func WithSentryBridge() Option {
 	return func(o *options) { o.sentryBridge = true }
 }
 
+// WithLevel sets the lowest level written, as LOG_LEVEL names it: debug,
+// info, warn (or warning), error or fatal, in any case. Empty keeps the
+// environment's level.
+func WithLevel(name string) Option {
+	return func(o *options) { o.level = name }
+}
+
 // New creates a new Logger configured for the given environment.
 //   - "dev" or "development": pretty console output, Debug level.
 //   - anything else (e.g. "prod", "production"): JSON output, Info level.
 //
-// Pass WithSentryBridge() to additionally forward errors to Sentry/GlitchTip.
+// WithLevel overrides the level. Pass WithSentryBridge() to additionally
+// forward errors to Sentry/GlitchTip.
 func New(env string, opts ...Option) *Logger {
 	var cfg options
 	for _, o := range opts {
@@ -41,18 +51,23 @@ func New(env string, opts ...Option) *Logger {
 	}
 
 	var out io.Writer
+	level := zerolog.InfoLevel
 	switch env {
 	case "dev", "development":
-		zerolog.SetGlobalLevel(zerolog.DebugLevel)
+		level = zerolog.DebugLevel
 		out = zerolog.ConsoleWriter{
 			Out:        os.Stdout,
 			TimeFormat: time.RFC3339,
 			NoColor:    false,
 		}
 	default:
-		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 		out = os.Stdout
 	}
+	named, known := parseLevel(cfg.level)
+	if known {
+		level = named
+	}
+	zerolog.SetGlobalLevel(level)
 
 	if cfg.sentryBridge {
 		// The bridge writer receives the same serialized JSON as the primary
@@ -61,7 +76,22 @@ func New(env string, opts ...Option) *Logger {
 	}
 
 	zlog := zerolog.New(out).With().Timestamp().Logger()
+	if !known && strings.TrimSpace(cfg.level) != "" {
+		zlog.Warn().Str("log_level", cfg.level).Str("using", level.String()).Msg("unknown LOG_LEVEL")
+	}
 	return &Logger{Logger: zlog}
+}
+
+func parseLevel(name string) (zerolog.Level, bool) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "warning" {
+		name = "warn"
+	}
+	if name == "" {
+		return zerolog.NoLevel, false
+	}
+	level, err := zerolog.ParseLevel(name)
+	return level, err == nil
 }
 
 // WithError returns a new Logger with the error field attached.

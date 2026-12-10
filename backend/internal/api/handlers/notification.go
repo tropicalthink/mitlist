@@ -259,10 +259,21 @@ func (h *NotificationHandler) MarkAllAsRead(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// "before" is when the person tapped read-all; the app may deliver the
+	// request long after. Older apps send no body and read everything.
+	var req struct {
+		Before *time.Time `json:"before"`
+	}
+	if r.ContentLength != 0 {
+		if err := decodeJSON(r, &req); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
 	if identity, integration := middleware.IntegrationCredentialFromContext(r.Context()); integration {
-		err = h.service.MarkAllAsReadForGroups(r.Context(), userID, identity.GroupIDs)
+		err = h.service.MarkAllAsReadForGroups(r.Context(), userID, identity.GroupIDs, req.Before)
 	} else {
-		err = h.service.MarkAllAsRead(r.Context(), userID)
+		err = h.service.MarkAllAsRead(r.Context(), userID, req.Before)
 	}
 	if err != nil {
 		api.RespondError(w, err)

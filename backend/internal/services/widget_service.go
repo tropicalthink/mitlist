@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -97,6 +98,9 @@ type WidgetChore struct {
 	IsMine           bool       `json:"is_mine"`
 	AssigneeName     string     `json:"assignee_name,omitempty"`
 	NextAssigneeName string     `json:"next_assignee_name,omitempty"`
+	// AssignmentID is the turn the widget shows. A completion sends it, so a
+	// tap replayed after the turn moved on does not complete the next one.
+	AssignmentID *uuid.UUID `json:"assignment_id,omitempty"`
 }
 
 type widgetGroupReader interface {
@@ -105,8 +109,8 @@ type widgetGroupReader interface {
 }
 
 type widgetListReader interface {
-	ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	ListItems(ctx context.Context, user *models.User, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
+	ListListsWithoutPreviews(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
+	OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 }
 
 type widgetChoreReader interface {
@@ -117,14 +121,16 @@ type widgetMealReader interface {
 	ListMealPlans(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time) ([]models.MealPlan, error)
 }
 
-// widgetRecipeTitles resolves the titles of recipes the household planned;
-// the meal plans were already read through a membership check.
+// widgetRecipeTitles resolves the titles of recipes the household planned,
+// only those the caller may open: a plan is the household's, but a private
+// recipe's title is its owner's. The meal plans were already read through a
+// membership check.
 type widgetRecipeTitles interface {
-	GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+	GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
 }
 
 type widgetFinanceReader interface {
-	GetFinanceSummary(ctx context.Context, userID, groupID uuid.UUID) (*models.FinanceSummary, error)
+	GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error)
 }
 
 // WidgetService builds the widget snapshot from the feature services, so
@@ -155,6 +161,8 @@ func (s *WidgetService) WithHouseholdToday(meals widgetMealReader, recipes widge
 // limits it to those households (a credential's scope); nil means every
 // household the user belongs to.
 func (s *WidgetService) GetSnapshot(ctx context.Context, user *models.User, allowedGroups []uuid.UUID) (*WidgetSnapshot, error) {
+	// Each section checks membership; a household's is looked up once.
+	ctx = WithMembershipMemo(ctx)
 	groups, err := s.groups.ListGroups(ctx, user.ID, widgetMaxHouseholds, 0)
 	if err != nil {
 		return nil, err
@@ -202,7 +210,7 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		names[p.UserID] = p.DisplayName
 	}
 
-	lists, err := s.lists.ListLists(ctx, user, group.ID, widgetMaxLists, 0)
+	lists, err := s.lists.ListListsWithoutPreviews(ctx, user, group.ID, widgetMaxLists, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -211,12 +219,16 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		Lists:  make([]WidgetList, 0, len(lists)),
 		Chores: []WidgetChore{},
 	}
+	listIDs := make([]uuid.UUID, len(lists))
+	for i, list := range lists {
+		listIDs[i] = list.ID
+	}
+	items, err := s.lists.OpenItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit, widgetMaxItemsPerList)
+	if err != nil {
+		return nil, err
+	}
 	for _, list := range lists {
-		items, err := s.lists.ListItems(ctx, user, list.ID, widgetItemFetchLimit, 0)
-		if err != nil {
-			return nil, err
-		}
-		household.Lists = append(household.Lists, widgetList(list, items, names))
+		household.Lists = append(household.Lists, widgetList(list, items[list.ID], names))
 	}
 
 	current, err := s.chores.ListCurrentChores(ctx, user, group.ID, widgetChoreFetchLimit, 0, 1)
@@ -226,14 +238,14 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 	household.Chores = widgetChores(current, names)
 
 	if s.meals != nil {
-		meal, err := s.tonightMeal(ctx, user, group.ID)
+		meal, err := s.tonightMeal(ctx, user, group)
 		if err != nil {
 			return nil, err
 		}
 		household.TonightMeal = meal
 	}
 	if s.finance != nil {
-		summary, err := s.finance.GetFinanceSummary(ctx, user.ID, group.ID)
+		summary, err := s.finance.GetFinanceSummaryWithRoster(ctx, user.ID, group.ID, profiles)
 		if err != nil {
 			return nil, err
 		}
@@ -242,8 +254,10 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 	return household, nil
 }
 
-func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, groupID uuid.UUID) (*WidgetMeal, error) {
-	now := s.now().UTC()
+// tonightMeal is the household's meal for today, its own calendar day.
+func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, group models.Group) (*WidgetMeal, error) {
+	groupID := group.ID
+	now := s.now().In(householdtime.Location(group.TimeZone))
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	plans, err := s.meals.ListMealPlans(ctx, user, groupID, today, today)
 	if err != nil || len(plans) == 0 {
@@ -258,7 +272,7 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 	}
 	meal := &WidgetMeal{Slot: chosen.Slot, RecipeID: chosen.RecipeID}
 	if s.recipes != nil {
-		recipes, err := s.recipes.GetRecipesByIDs(ctx, []uuid.UUID{chosen.RecipeID})
+		recipes, err := s.recipes.GetReadableRecipesByIDs(ctx, []uuid.UUID{chosen.RecipeID}, user.ID, groupID)
 		if err != nil {
 			return nil, err
 		}
@@ -267,7 +281,8 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 		}
 	}
 	if meal.Title == "" {
-		// A plan whose recipe is gone has nothing worth showing.
+		// A plan whose recipe is gone, or one the caller may not open, has
+		// nothing worth showing.
 		return nil, nil
 	}
 	return meal, nil
@@ -308,18 +323,11 @@ func widgetBalance(summary *models.FinanceSummary, userID uuid.UUID, currency st
 	return balance
 }
 
-// widgetList keeps the open items in list order. OpenCount counts every open
-// item fetched, not only the ones that fit in the widget.
-func widgetList(list models.List, items []models.ListItem, names map[uuid.UUID]string) WidgetList {
-	out := WidgetList{ID: list.ID, Name: list.Name, Type: list.Type, Items: []WidgetListItem{}}
-	for _, item := range items {
-		if item.Checked {
-			continue
-		}
-		out.OpenCount++
-		if len(out.Items) >= widgetMaxItemsPerList {
-			continue
-		}
+// widgetList is a list's open items in list order. OpenCount counts the
+// list's open items, not only the ones that fit in the widget.
+func widgetList(list models.List, open models.OpenListItems, names map[uuid.UUID]string) WidgetList {
+	out := WidgetList{ID: list.ID, Name: list.Name, Type: list.Type, OpenCount: open.OpenCount, Items: make([]WidgetListItem, 0, len(open.Items))}
+	for _, item := range open.Items {
 		entry := WidgetListItem{ID: item.ID, Name: item.Name, Quantity: item.Quantity, Unit: item.Unit}
 		if item.AddedBy != nil {
 			entry.AddedByName = names[*item.AddedBy]
@@ -341,6 +349,8 @@ func widgetChores(current []models.CurrentChore, names map[uuid.UUID]string) []W
 		}
 		chore := WidgetChore{ID: c.Chore.ID, Title: c.Chore.Name, DueStatus: c.DueStatus, IsMine: c.AssignedToMe}
 		if c.PendingAssignment != nil {
+			turn := c.PendingAssignment.ID
+			chore.AssignmentID = &turn
 			if c.PendingAssignment.DueDate != nil {
 				due := widgetTime(*c.PendingAssignment.DueDate)
 				chore.DueAt = &due

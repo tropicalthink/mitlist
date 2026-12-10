@@ -39,6 +39,13 @@ class PendingOpsQueueTest {
     }
 
     @Test
+    fun aCompletionNamesTheTurnItShowed() {
+        val op = PendingOp.completeChore("h", "c1", now, assignmentId = "t1")
+        assertEquals("t1", JSONObject(op.body).getString("assignment_id"))
+        assertEquals("{}", PendingOp.completeChore("h", "c1", now).body)
+    }
+
+    @Test
     fun readsTheFixtureFileAsIs() {
         File(dir, PendingOpsQueue.FILE_NAME).writeText(Fixtures.text("pending_ops_v1.jsonl"))
         assertEquals(5, queue.readAll().size)

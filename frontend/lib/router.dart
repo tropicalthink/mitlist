@@ -14,6 +14,7 @@ import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
 import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
+import 'services/error_reporter.dart';
 import 'theme/animations.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
@@ -45,6 +46,7 @@ import 'screens/auth/oauth_callback_screen.dart';
 import 'screens/auth/session_bootstrap_screen.dart';
 import 'screens/auth/join_landing_screen.dart';
 import 'screens/home/household_hub_screen.dart';
+import 'screens/pinwall/pinwall_board_screen.dart';
 import 'screens/lists/list_detail_screen.dart';
 import 'screens/share_target_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
@@ -199,6 +201,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final authBootstrap = ref.read(authBootstrapProvider);
+      // The backend returns the app state next to an OAuth handoff: in the
+      // query for deep links, in the fragment for web.
+      final callbackAppState = state.uri.queryParameters['app_state'] ??
+          Uri.splitQueryString(state.uri.fragment)['app_state'];
+      final pendingOAuth =
+          ref.read(authServiceProviderAsync).valueOrNull?.pendingOAuth;
       final result = resolveAppRedirect(
         AppRedirectInput(
           location: state.uri.path,
@@ -208,10 +216,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           pendingAuthNavigation: ref.read(pendingAuthNavigationProvider),
           requestedPathWithQuery:
               '${state.uri.path}${state.uri.hasQuery ? '?${state.uri.query}' : ''}',
-          // The backend puts the upgrade marker next to the handoff: in the
-          // query for deep links, in the fragment for web.
-          isOAuthLinkCallback: state.uri.queryParameters['link'] == '1' ||
-              Uri.splitQueryString(state.uri.fragment)['link'] == '1',
+          isOwnOAuthCallback:
+              pendingOAuth?.isFinishedBy(callbackAppState) ?? false,
         ),
       );
       if (result.clearPendingAuth) {
@@ -348,6 +354,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     name: 'groupsList',
                     builder: (context, state) => const GroupsListScreen(),
                   ),
+                  // The whole pinwall; a note's reminder opens it on that
+                  // note (?note=<id>).
+                  GoRoute(
+                    path: 'pinwall',
+                    name: 'pinwallBoard',
+                    pageBuilder: (context, state) => PinwallBoardScreen.page(
+                      key: state.pageKey,
+                      focusPostId: state.uri.queryParameters['note'],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -427,6 +443,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => RecipeDetailScreen(
                       recipeId: state.pathParameters['recipeId']!,
+                      initial:
+                          state.extra is Recipe ? state.extra as Recipe : null,
+                      plannedServings: int.tryParse(
+                          state.uri.queryParameters['servings'] ?? ''),
                     ),
                     routes: [
                       GoRoute(
@@ -441,6 +461,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                             ingredients: extra?['ingredients']
                                 as List<RecipeIngredient>?,
                             steps: extra?['steps'] as List<RecipeStep>?,
+                            servings: extra?['servings'] as int?,
                           );
                         },
                       ),
@@ -619,6 +640,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   router.routerDelegate.addListener(() {
     final location = router.routerDelegate.currentConfiguration.uri.toString();
     RouteHistory.record(location);
+    ErrorReporter()
+        .noteRoute(router.routerDelegate.currentConfiguration.fullPath);
     // Leaving a screen ends its sync session. Read lazily so building the
     // router never waits on (or depends on) the outbox coordinator; it only
     // flushes when the location really changed and writes are queued.
@@ -772,7 +795,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
         label: l10n.navChores,
         badgeCount: badgeData.choreCount,
       ),
-      MitlistNavItem(iconName: 'queueList', label: l10n.navKitchen),
+      MitlistNavItem(iconName: 'restaurant', label: l10n.navKitchen),
       MitlistNavItem(
         iconName: 'banknotes',
         label: l10n.navMoney,

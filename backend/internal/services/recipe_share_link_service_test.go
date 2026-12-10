@@ -134,9 +134,9 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(sharedRecipe(), nil)
 		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{{Name: "flour"}}, nil)
 		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{{Description: "mix"}}, nil)
-		recipeRepo.On("CreateRecipe", ctx, mock.AnythingOfType("*models.Recipe")).Return(nil)
-		recipeRepo.On("CreateIngredient", ctx, mock.AnythingOfType("*models.RecipeIngredient")).Return(nil)
-		recipeRepo.On("CreateStep", ctx, mock.AnythingOfType("*models.RecipeStep")).Return(nil)
+		// The copy and its content are written together, in one transaction.
+		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"),
+			[]models.RecipeIngredient{{Name: "flour"}}, []models.RecipeStep{{Description: "mix"}}).Return(nil)
 
 		copied, err := svc.SaveSharedRecipe(ctx, userID, token, "", nil)
 		require.NoError(t, err)
@@ -159,7 +159,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 		_, err := svc.SaveSharedRecipe(ctx, userID, token, models.RecipeVisibilityHousehold, &groupID)
 		require.Error(t, err)
 		assert.ErrorIs(t, err, api.ErrPermissionDenied)
-		recipeRepo.AssertNotCalled(t, "CreateRecipe", mock.Anything, mock.Anything)
+		recipeRepo.AssertNotCalled(t, "CreateRecipeWithContent", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
 
 	t.Run("saving to a household the caller belongs to succeeds", func(t *testing.T) {
@@ -169,7 +169,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{}, nil)
 		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{}, nil)
 		memberOf(groupRepo, groupID, userID)
-		recipeRepo.On("CreateRecipe", ctx, mock.AnythingOfType("*models.Recipe")).Return(nil)
+		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"), mock.Anything, mock.Anything).Return(nil)
 
 		copied, err := svc.SaveSharedRecipe(ctx, userID, token, models.RecipeVisibilityHousehold, &groupID)
 		require.NoError(t, err)
@@ -185,7 +185,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(src, nil)
 		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{}, nil)
 		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{}, nil)
-		recipeRepo.On("CreateRecipe", ctx, mock.AnythingOfType("*models.Recipe")).Return(nil)
+		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"), mock.Anything, mock.Anything).Return(nil)
 
 		copied, err := svc.SaveSharedRecipe(ctx, userID, token, "", nil)
 		require.NoError(t, err)

@@ -1,0 +1,281 @@
+package push
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/oauth2/google"
+
+	"github.com/mitlist-app/mitlist/internal/models"
+)
+
+// MobileSender delivers to one Android or iOS device. An error that
+// errors.Is ErrDeviceUnregistered means the provider no longer knows the
+// token, so it is forgotten. A sender retries a passing failure itself.
+type MobileSender interface {
+	SendNotification(ctx context.Context, device models.DeviceToken, payload string) error
+	SendWidgetRefresh(ctx context.Context, device models.DeviceToken, groupID uuid.UUID) error
+}
+
+// ErrDeviceUnregistered means the device token is gone for good.
+var ErrDeviceUnregistered = errors.New("push: device token is no longer registered")
+
+// ErrProviderUnavailable means FCM (or APNs) failed in a way worth one more
+// try: a 429 or a 5xx.
+var ErrProviderUnavailable = errors.New("push: provider temporarily unavailable")
+
+// FCMClient sends prepared messages through the FCM v1 API with a service
+// account. The API server uses it with its own Firebase project; the push
+// relay uses it with the official one.
+type FCMClient struct {
+	serviceAccount string
+	endpoint       string
+	client         *http.Client
+
+	once  sync.Once
+	creds *google.Credentials
+	err   error
+}
+
+// NewFCMClient returns nil when either value is empty.
+func NewFCMClient(projectID, serviceAccountJSON string) *FCMClient {
+	if projectID == "" || serviceAccountJSON == "" {
+		return nil
+	}
+	return &FCMClient{
+		serviceAccount: serviceAccountJSON,
+		endpoint:       fmt.Sprintf("https://fcm.googleapis.com/v1/projects/%s/messages:send", projectID),
+		client:         &http.Client{Timeout: 10 * time.Second},
+	}
+}
+
+// NewDirectFCM is the MobileSender for a server with its own Firebase
+// credentials. It returns nil when they are not configured.
+func NewDirectFCM(projectID, serviceAccountJSON string) MobileSender {
+	client := NewFCMClient(projectID, serviceAccountJSON)
+	if client == nil {
+		return nil
+	}
+	return directFCM{fcm: client}
+}
+
+type directFCM struct{ fcm *FCMClient }
+
+func (d directFCM) SendNotification(ctx context.Context, device models.DeviceToken, payload string) error {
+	return d.fcm.SendRetrying(ctx, notificationMessage(device.Token, payload))
+}
+
+func (d directFCM) SendWidgetRefresh(ctx context.Context, device models.DeviceToken, groupID uuid.UUID) error {
+	return d.fcm.SendRetrying(ctx, widgetRefreshMessage(device.Token, groupID))
+}
+
+// FCMMessage is the body of an FCM v1 messages:send request.
+type FCMMessage struct {
+	Message struct {
+		Token        string            `json:"token"`
+		Notification *FCMNotification  `json:"notification,omitempty"`
+		Data         map[string]string `json:"data,omitempty"`
+		Android      *FCMAndroidConfig `json:"android,omitempty"`
+		APNS         *FCMAPNSConfig    `json:"apns,omitempty"`
+	} `json:"message"`
+}
+
+type FCMNotification struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type FCMAndroidConfig struct {
+	CollapseKey string `json:"collapse_key,omitempty"`
+	Priority    string `json:"priority,omitempty"`
+}
+
+type FCMAPNSConfig struct {
+	Headers map[string]string `json:"headers"`
+	Payload map[string]any    `json:"payload,omitempty"`
+}
+
+// CollapseKey is the key that makes a newer notification about the same
+// thing replace the older one on the device, or "" when nothing should
+// collapse. payload is the notification JSON the server sends.
+func CollapseKey(payload string) string {
+	var parsed struct {
+		Data map[string]any `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(payload), &parsed)
+	data := make(map[string]string, 2)
+	for _, key := range []string{"entity_type", "id"} {
+		if value, ok := parsed.Data[key].(string); ok {
+			data[key] = value
+		}
+	}
+	return notificationCollapseKey(data)
+}
+
+func notificationCollapseKey(data map[string]string) string {
+	entityType := data["entity_type"]
+	entityID := data["id"]
+	if entityType == "" || entityID == "" {
+		return ""
+	}
+	key := entityType + ":" + entityID
+	if len(key) > 64 {
+		return key[:64]
+	}
+	return key
+}
+
+// notificationMessage turns the server's notification JSON (title, body,
+// data) into an FCM message: an alert with the data flattened to strings
+// and the whole payload under "payload" for the app.
+func notificationMessage(deviceToken, rawPayload string) FCMMessage {
+	var parsed struct {
+		Title string          `json:"title"`
+		Body  string          `json:"body"`
+		Data  json.RawMessage `json:"data"`
+	}
+	_ = json.Unmarshal([]byte(rawPayload), &parsed)
+
+	var msg FCMMessage
+	msg.Message.Token = deviceToken
+	if parsed.Title != "" || parsed.Body != "" {
+		msg.Message.Notification = &FCMNotification{
+			Title: parsed.Title,
+			Body:  parsed.Body,
+		}
+	}
+	if len(parsed.Data) > 0 {
+		var rawData map[string]any
+		if err := json.Unmarshal(parsed.Data, &rawData); err == nil {
+			msg.Message.Data = make(map[string]string, len(rawData))
+			for key, value := range rawData {
+				switch typed := value.(type) {
+				case string:
+					msg.Message.Data[key] = typed
+				default:
+					encoded, marshalErr := json.Marshal(typed)
+					if marshalErr == nil {
+						msg.Message.Data[key] = string(encoded)
+					}
+				}
+			}
+		}
+	}
+	// Always include the raw payload so the app can handle it.
+	if msg.Message.Data == nil {
+		msg.Message.Data = map[string]string{}
+	}
+	if collapseKey := notificationCollapseKey(msg.Message.Data); collapseKey != "" {
+		msg.Message.Android = &FCMAndroidConfig{CollapseKey: collapseKey}
+		msg.Message.APNS = &FCMAPNSConfig{Headers: map[string]string{
+			"apns-collapse-id": collapseKey,
+		}}
+	}
+	msg.Message.Data["payload"] = rawPayload
+	return msg
+}
+
+type permanentFCMError struct {
+	status int
+}
+
+func (e *permanentFCMError) Error() string {
+	return fmt.Sprintf("FCM HTTP %d (device token is no longer registered)", e.status)
+}
+
+func (e *permanentFCMError) Is(target error) bool { return target == ErrDeviceUnregistered }
+
+type transientFCMError struct {
+	status int
+}
+
+func (e *transientFCMError) Error() string {
+	return fmt.Sprintf("FCM HTTP %d (transient provider failure)", e.status)
+}
+
+func (e *transientFCMError) Is(target error) bool { return target == ErrProviderUnavailable }
+
+// SendRetrying sends msg and tries once more after a transient failure.
+func (c *FCMClient) SendRetrying(ctx context.Context, msg FCMMessage) error {
+	err := c.Send(ctx, msg)
+	if errors.Is(err, ErrProviderUnavailable) {
+		return c.Send(ctx, msg)
+	}
+	return err
+}
+
+// credentials lazily initialises the Google credential from the service
+// account JSON.
+func (c *FCMClient) credentials(ctx context.Context) (*google.Credentials, error) {
+	c.once.Do(func() {
+		c.creds, c.err = google.CredentialsFromJSON(
+			ctx,
+			[]byte(c.serviceAccount),
+			"https://www.googleapis.com/auth/firebase.messaging",
+		)
+	})
+	return c.creds, c.err
+}
+
+// Send sends one prepared message and classifies failures: an unregistered
+// token is ErrDeviceUnregistered, a 429 or 5xx ErrProviderUnavailable.
+func (c *FCMClient) Send(ctx context.Context, msg FCMMessage) error {
+	creds, err := c.credentials(ctx)
+	if err != nil {
+		return fmt.Errorf("FCM credentials: %w", err)
+	}
+
+	tok, err := creds.TokenSource.Token()
+	if err != nil {
+		return fmt.Errorf("FCM token: %w", err)
+	}
+
+	body, err := json.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("FCM marshal: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		responseBody, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+		var providerError struct {
+			Error struct {
+				Status  string `json:"status"`
+				Details []struct {
+					ErrorCode string `json:"errorCode"`
+				} `json:"details"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(responseBody, &providerError)
+		for _, detail := range providerError.Error.Details {
+			if detail.ErrorCode == "UNREGISTERED" {
+				return &permanentFCMError{status: resp.StatusCode}
+			}
+		}
+		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+			return &transientFCMError{status: resp.StatusCode}
+		}
+		return fmt.Errorf("FCM HTTP %d", resp.StatusCode)
+	}
+	return nil
+}

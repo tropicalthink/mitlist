@@ -157,13 +157,9 @@ class _FeatureBoardDetailScreenState
       ),
       body: _loadFailed && item == null
           ? AppEmptyState(
-              icon: const AppIcon(name: 'alertCircleOutline'),
               title: l10n.featureBoardDetailLoadFailed,
               description: l10n.featureBoardTryAgain,
-              isError: true,
-              actions: [
-                AppButton(text: l10n.commonRetry, onPressed: _load),
-              ],
+              action: AppButton(text: l10n.commonRetry, onPressed: _load),
             )
           : RefreshIndicator(
               color: Theme.of(context).colorScheme.primary,
@@ -192,14 +188,11 @@ class _FeatureBoardDetailScreenState
                     )
                   else if (_loadFailed)
                     AppEmptyState(
-                      icon: const AppIcon(name: 'alertCircleOutline'),
                       title: l10n.featureBoardDetailLoadFailed,
                       description: l10n.featureBoardTryAgain,
-                      isError: true,
                       paddingPreset: AppEmptyStatePadding.sm,
-                      actions: [
-                        AppButton(text: l10n.commonRetry, onPressed: _load),
-                      ],
+                      action:
+                          AppButton(text: l10n.commonRetry, onPressed: _load),
                     )
                   else if (_detail?.comments.isEmpty ?? true)
                     Padding(

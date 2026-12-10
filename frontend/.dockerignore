@@ -26,3 +26,9 @@ assets/models/ocr/
 
 .env
 .env.*
+
+# Compiled in the image before the sources arrive; a host copy must not
+# replace it.
+web/drift_worker.dart.js
+web/drift_worker.dart.js.deps
+web/drift_worker.dart.js.map

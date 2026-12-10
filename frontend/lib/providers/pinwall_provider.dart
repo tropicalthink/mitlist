@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/group_models.dart';
 import '../models/pinwall_media_models.dart';
 import '../models/pinwall_models.dart';
 import '../providers/list_provider.dart';
+import '../providers/presence_provider.dart' show boardMembersProvider;
 import '../repositories/pinwall_repository.dart';
 import '../services/pinwall_service.dart';
+import '../services/response_cache_interceptor.dart';
 
 final pinwallServiceProviderAsync = FutureProvider<PinwallService>((ref) async {
   return PinwallService.create(ref);
@@ -30,7 +33,23 @@ final pinwallMediaByPostProvider = FutureProvider.family<List<PinwallMediaItem>,
     // the server about its temp id would only earn an error per card.
     if (args.postId.startsWith('local-')) return const [];
     final svc = await ref.read(pinwallServiceProviderAsync.future);
-    return svc.listPostAttachments(groupId: args.groupId, postId: args.postId);
+    Future<List<PinwallMediaItem>> fetch() =>
+        svc.listPostAttachments(groupId: args.groupId, postId: args.postId);
+    // Most notes have no photos. When the last answer said so, show that at
+    // once instead of a loading thumbnail on every note, and let the live
+    // answer replace it. A cached list with photos is not reused: its image
+    // links may have expired.
+    List<PinwallMediaItem>? cached;
+    try {
+      cached = await ResponseCacheInterceptor.savedOnly(fetch);
+    } catch (_) {}
+    if (cached == null || cached.isNotEmpty) return fetch();
+    var disposed = false;
+    ref.onDispose(() => disposed = true);
+    unawaited(fetch().then((fresh) {
+      if (!disposed && fresh.isNotEmpty) ref.state = AsyncData(fresh);
+    }).catchError((Object _) {}));
+    return const [];
   },
 );
 
@@ -65,3 +84,37 @@ final pinwallPostsByGroupProvider =
   }
   yield* repo.watchPosts(groupId);
 });
+
+/// Note authors by user id, as the household calls them: first names, with a
+/// last initial where two members share one. Read from the household roster
+/// (former members included), which the response cache serves offline. A
+/// member the roster cannot name is left out, so the note says "Member"
+/// rather than an id.
+final pinwallAuthorNamesProvider =
+    Provider.family<Map<String, String>, String>((ref, groupId) {
+  final members = ref.watch(boardMembersProvider(groupId)).valueOrNull;
+  return householdFirstNames(members ?? const []);
+});
+
+/// First names for [members], keyed by user id. Two members with the same
+/// first name get their last initial ("Sam B.", "Sam O.").
+Map<String, String> householdFirstNames(List<GroupMemberProfile> members) {
+  final words = <String, List<String>>{};
+  for (final m in members) {
+    final name = m.displayName.trim();
+    // GroupMemberProfile.fromJson falls back to the id when the row has no
+    // name; that is not a name to show.
+    if (name.isEmpty || name == m.userId) continue;
+    words[m.userId] = name.split(RegExp(r'\s+'));
+  }
+  final firstCounts = <String, int>{};
+  for (final w in words.values) {
+    firstCounts[w.first] = (firstCounts[w.first] ?? 0) + 1;
+  }
+  return {
+    for (final e in words.entries)
+      e.key: firstCounts[e.value.first]! > 1 && e.value.length > 1
+          ? '${e.value.first} ${e.value.last[0]}.'
+          : e.value.first,
+  };
+}

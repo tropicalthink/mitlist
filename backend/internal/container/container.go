@@ -1,11 +1,13 @@
 package container
 
 import (
+	"context"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appstoresvc "github.com/mitlist-app/mitlist/internal/services/appstore"
@@ -39,6 +41,9 @@ type Container struct {
 
 	pushOnce    sync.Once
 	pushService *pushservice.Service
+
+	pushRelayOnce sync.Once
+	pushRelay     *pushrelay.Client
 
 	storageOnce    sync.Once
 	storageService *storagesvc.Service
@@ -121,6 +126,8 @@ type Container struct {
 	listServiceOnce sync.Once
 	listService     *services.ListService
 
+	signupPolicyOnce    sync.Once
+	signupPolicy        *services.SignupPolicy
 	templateServiceOnce sync.Once
 	templateService     *services.TemplateService
 
@@ -263,9 +270,42 @@ func (c *Container) Mail() *mailservice.Service {
 // Push returns the singleton push notification service.
 func (c *Container) Push() *pushservice.Service {
 	c.pushOnce.Do(func() {
-		c.pushService = pushservice.New(c.cfg, c.logger, c.AuthRepo(), c.GroupRepo(), c.NotificationRepo())
+		c.pushService = pushservice.New(c.cfg, c.logger, c.AuthRepo(), c.GroupRepo(), c.NotificationRepo(), c.mobilePush())
 	})
 	return c.pushService
+}
+
+// PushRelay returns the push relay client, or nil when PUSH_RELAY_URL is
+// not set (or is unusable, which is logged).
+func (c *Container) PushRelay() *pushrelay.Client {
+	c.pushRelayOnce.Do(func() {
+		if c.cfg.PushRelayURL == "" {
+			return
+		}
+		client, err := pushrelay.NewClient(c.cfg.PushRelayURL, c.cfg.SecretKey)
+		if err != nil {
+			c.logger.Error().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			return
+		}
+		if c.cfg.FirebaseServiceAccount != "" || c.cfg.APNSKeyP8 != "" {
+			c.logger.Warn().Msg("PUSH_RELAY_URL is set: phones and widgets get pushes through the relay, not FIREBASE_* or APNS_*")
+		}
+		c.logger.Info().Str("instance", client.InstanceID()).Msg("mobile push goes through the push relay")
+		c.pushRelay = client
+	})
+	return c.pushRelay
+}
+
+// mobilePush is how pushes reach phones: the relay when PUSH_RELAY_URL is
+// set, else FCM with this server's own Firebase project, else nothing.
+func (c *Container) mobilePush() pushservice.MobileSender {
+	if c.cfg.PushRelayURL != "" {
+		if relay := c.PushRelay(); relay != nil {
+			return relay
+		}
+		return nil
+	}
+	return pushservice.NewDirectFCM(c.cfg.FirebaseProjectID, c.cfg.FirebaseServiceAccount)
 }
 
 // Storage returns the singleton S3-compatible storage service.
@@ -423,8 +463,19 @@ func (c *Container) UserService() *services.UserService {
 		c.userService = services.NewUserService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.Password(), c.Mail())
 		c.userService.SetFrontendURL(c.cfg.FrontendURL)
 		c.userService.SetEmailConfigured(c.cfg.EmailConfigured())
+		c.userService.SetBillingStopper(c.BillingService())
+		c.userService.SetHub(c.SSEHub())
+		c.userService.SetSignupPolicy(c.SignupPolicy())
 	})
 	return c.userService
+}
+
+// SignupPolicy returns who may create a new account (SIGNUP_MODE).
+func (c *Container) SignupPolicy() *services.SignupPolicy {
+	c.signupPolicyOnce.Do(func() {
+		c.signupPolicy = services.NewSignupPolicy(c.cfg.SignupMode, c.UserRepo(), c.GroupRepo())
+	})
+	return c.signupPolicy
 }
 
 // GroupService returns the singleton group service.
@@ -432,6 +483,7 @@ func (c *Container) GroupService() *services.GroupService {
 	c.groupServiceOnce.Do(func() {
 		c.groupService = services.NewGroupService(c.GroupRepo(), c.UserRepo())
 		c.groupService.SetHub(c.SSEHub())
+		c.groupService.SetFiles(c.AttachmentService())
 		// Chore rotations follow membership, so a chore created before
 		// someone joined still reaches them (plans/048 stage 1).
 		c.groupService.SetMemberOrderSyncer(c.ChoreService())
@@ -551,6 +603,7 @@ func (c *Container) GuestService() *services.GuestService {
 func (c *Container) OAuthService() *services.OAuthService {
 	c.oauthServiceOnce.Do(func() {
 		c.oauthService = services.NewOAuthService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.GoogleClient(), c.AppleClient())
+		c.oauthService.SetSignupPolicy(c.SignupPolicy())
 	})
 	return c.oauthService
 }
@@ -569,6 +622,7 @@ func (c *Container) ListService() *services.ListService {
 		c.listService.SetHub(c.SSEHub())
 		c.listService.SetPush(c.Push())
 		c.listService.SetDispatcher(c.NotificationService())
+		c.listService.SetAttachments(c.AttachmentService())
 	})
 	return c.listService
 }
@@ -576,8 +630,7 @@ func (c *Container) ListService() *services.ListService {
 // TemplateService returns the singleton template service.
 func (c *Container) TemplateService() *services.TemplateService {
 	c.templateServiceOnce.Do(func() {
-		c.templateService = services.NewTemplateService(c.TemplateRepo(), c.GroupRepo(), c.ListRepo())
-		c.templateService.SetHub(c.SSEHub())
+		c.templateService = services.NewTemplateService(c.TemplateRepo(), c.GroupRepo())
 	})
 	return c.templateService
 }
@@ -587,8 +640,6 @@ func (c *Container) ChoreService() *services.ChoreService {
 	c.choreServiceOnce.Do(func() {
 		c.choreService = services.NewChoreService(c.ChoreRepo(), c.GroupRepo(), c.ListRepo())
 		c.choreService.SetHub(c.SSEHub())
-		c.choreService.SetPush(c.Push())
-		c.choreService.SetDispatcher(c.NotificationService())
 		c.choreService.SetCanonicalNameResolver(c.GroceryService().ResolveIngredientName)
 	})
 	return c.choreService
@@ -600,6 +651,8 @@ func (c *Container) FinanceService() *services.FinanceService {
 		c.financeService = services.NewFinanceService(c.FinanceRepo(), c.GroupRepo())
 		c.financeService.SetDispatcher(c.NotificationService())
 		c.financeService.SetHub(c.SSEHub())
+		c.financeService.SetAttachments(c.AttachmentService())
+		c.financeService.SetUsers(c.UserRepo())
 	})
 	return c.financeService
 }
@@ -716,21 +769,26 @@ func (c *Container) WidgetDeviceRepo() *repositories.WidgetDeviceRepository {
 }
 
 // WidgetRefreshNotifier returns the singleton widget refresh notifier. It
-// sends WidgetKit pushes too when APNs token auth is configured.
+// sends WidgetKit pushes too, through the push relay when PUSH_RELAY_URL is
+// set, else when APNs token auth is configured.
 func (c *Container) WidgetRefreshNotifier() *services.WidgetRefreshNotifier {
 	c.widgetRefreshOnce.Do(func() {
-		var widgetKit *pushservice.APNSClient
-		client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
-		if err != nil {
-			c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
-		} else {
-			widgetKit = client
+		var widgetKit interface {
+			SendWidgetPush(ctx context.Context, deviceToken string) error
 		}
-		if widgetKit == nil {
-			c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), nil, c.logger)
+		if c.cfg.PushRelayURL != "" {
+			if relay := c.PushRelay(); relay != nil {
+				widgetKit = relay
+			}
 		} else {
-			c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), widgetKit, c.logger)
+			client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
+			if err != nil {
+				c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
+			} else if client != nil {
+				widgetKit = client
+			}
 		}
+		c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), widgetKit, c.logger)
 	})
 	return c.widgetRefresh
 }
@@ -748,6 +806,8 @@ func (c *Container) PinwallService() *services.PinwallService {
 	c.pinwallServiceOnce.Do(func() {
 		c.pinwallService = services.NewPinwallService(c.PinwallRepo(), c.GroupRepo())
 		c.pinwallService.SetHub(c.SSEHub())
+		c.pinwallService.SetMedia(c.PinwallMediaService())
+		c.pinwallService.SetAttachments(c.AttachmentService())
 	})
 	return c.pinwallService
 }
@@ -842,7 +902,8 @@ func (c *Container) GroceryService() *services.GroceryService {
 
 // FxService returns the singleton FX-rate advisory service.
 // The feature is opt-in: when FX_RATE_API_URL is empty the service is created
-// in "disabled" mode and no outbound calls are ever made.
+// in "disabled" mode and no outbound calls are ever made. When it is set, the
+// feed is checked once at startup and a URL that serves no rates is logged.
 func (c *Container) FxService() *fxsvc.RateService {
 	c.fxServiceOnce.Do(func() {
 		enabled := c.cfg.FxRateAPIURL != ""
@@ -851,6 +912,14 @@ func (c *Container) FxService() *fxsvc.RateService {
 			provider = fxsvc.NewFrankfurterProvider(c.cfg.FxRateAPIURL, c.cfg.FxRateAPIKey)
 		}
 		c.fxService = fxsvc.NewRateService(provider, enabled)
+		if enabled {
+			go func() {
+				if err := c.fxService.CheckProvider(context.Background()); err != nil {
+					c.logger.Error().Err(err).Str("fx_rate_api_url", c.cfg.FxRateAPIURL).
+						Msg("FX_RATE_API_URL serves no exchange rates, so every live rate reads as unavailable (for Frankfurter use https://api.frankfurter.dev/v1)")
+				}
+			}()
+		}
 	})
 	return c.fxService
 }

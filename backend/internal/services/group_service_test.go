@@ -140,7 +140,7 @@ func TestGroupService_DeleteGroup(t *testing.T) {
 		svc := NewGroupService(groupRepo, nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("DeleteGroup", ctx, groupID).Return(nil)
+		groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
 
 		err := svc.DeleteGroup(ctx, userID, groupID)
 		require.NoError(t, err)
@@ -415,6 +415,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
@@ -430,6 +432,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("one code admits several people until it expires", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "SHARED", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "SHARED").Return(invite, nil)
@@ -450,6 +454,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("normalizes lowercase and padded code", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
@@ -465,6 +471,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("invite expired", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{GroupID: groupID, Code: "EXPIRED", ExpiresAt: time.Now().UTC().Add(-time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "EXPIRED").Return(invite, nil)
@@ -477,6 +485,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("already a member", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE").Return(invite, nil)
@@ -573,12 +583,13 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
 		require.NoError(t, err)
 	})
 
-	t.Run("plain member may remove another member", func(t *testing.T) {
+	t.Run("plain member cannot remove another member", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
@@ -586,11 +597,11 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.NoError(t, err)
-		groupRepo.AssertCalled(t, "EndMembership", ctx, mock.AnythingOfType("uuid.UUID"))
+		require.Error(t, err)
+		assert.IsType(t, &api.PermissionDeniedError{}, err)
+		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 
 	t.Run("non-member is denied", func(t *testing.T) {
@@ -607,7 +618,7 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 
-	t.Run("last admin cannot be removed", func(t *testing.T) {
+	t.Run("plain member cannot remove the admin", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
@@ -615,14 +626,10 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), UserID: targetID, Role: "admin"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-			{UserID: targetID, Role: "admin"},
-			{UserID: userID, Role: "member"},
-		}, nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
 		require.Error(t, err)
-		assert.IsType(t, &api.ValidationError{}, err)
+		assert.IsType(t, &api.PermissionDeniedError{}, err)
 		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 }
@@ -655,6 +662,8 @@ func TestGroupService_ApproveClaim(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: &claimedBy}, nil)
@@ -669,6 +678,8 @@ func TestGroupService_ApproveClaim(t *testing.T) {
 	t.Run("claim not claimed", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: nil}, nil)
@@ -744,6 +755,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("join adds the new member to an existing chore", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
 			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
 
@@ -761,6 +774,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("approved claim adds the claimant to an existing chore", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
 			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
 		claimID := uuid.New()
@@ -803,6 +818,7 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, founder, groupID, flatmate)
 		require.NoError(t, err)
@@ -812,6 +828,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("a failed rebuild does not fail the join", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		syncer := &stubMemberOrderSyncer{err: assert.AnError}
 		svc.SetMemberOrderSyncer(syncer)
 
@@ -830,6 +848,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("a failed join does not rebuild", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		syncer := &stubMemberOrderSyncer{}
 		svc.SetMemberOrderSyncer(syncer)
 
@@ -923,6 +943,7 @@ func TestGroupService_EndingAMembershipRefreshesSharedCalendars(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{ID: uuid.New(), Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		require.NoError(t, svc.RemoveMember(ctx, adminID, groupID, userID))
 		calendarEvent(t, *seen, userID)

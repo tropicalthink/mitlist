@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -64,7 +65,7 @@ func (r *ChoreReminder) Run() {
 }
 
 func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssignment) error {
-	groupID, err := r.repo.GetChoreGroupID(ctx, a.ChoreID)
+	groupID, zone, err := r.repo.GetChoreHousehold(ctx, a.ChoreID)
 	if err != nil {
 		return fmt.Errorf("get chore group: %w", err)
 	}
@@ -80,9 +81,7 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 	bodySuffix := " is due soon"
 	enabled := pref.ChoreDue
 	if a.DueDate != nil {
-		now := time.Now().UTC()
-		tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
-		if a.DueDate.Before(tomorrow) {
+		if dueBeforeTomorrow(*a.DueDate, time.Now().In(householdtime.Location(zone))) {
 			nType = models.NotificationTypeChoreDueDayOf
 			title = "Chore due today"
 			bodySuffix = " is due today"
@@ -228,10 +227,18 @@ func (r *choreReminderRepoImpl) GetChoreName(ctx context.Context, choreID uuid.U
 	return name, nil
 }
 
-func (r *choreReminderRepoImpl) GetChoreGroupID(ctx context.Context, choreID uuid.UUID) (uuid.UUID, error) {
+func (r *choreReminderRepoImpl) GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error) {
 	var groupID uuid.UUID
-	err := r.db.QueryRow(ctx, `SELECT group_id FROM chores WHERE id = $1`, choreID).Scan(&groupID)
-	return groupID, err
+	var zone string
+	err := r.db.QueryRow(ctx, `SELECT group_id, household_time_zone(group_id) FROM chores WHERE id = $1`, choreID).Scan(&groupID, &zone)
+	return groupID, zone, err
+}
+
+// dueBeforeTomorrow reports whether due falls before the next midnight of
+// now's calendar (the household's), i.e. the turn is due today.
+func dueBeforeTomorrow(due, now time.Time) bool {
+	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
+	return due.Before(tomorrow)
 }
 
 func (r *choreReminderRepoImpl) GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error) {

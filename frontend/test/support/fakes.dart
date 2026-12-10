@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:mitlist/models/finance_models.dart' as finance;
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/repositories/list_repository.dart'
+    show sendListOpsOneByOne;
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -49,6 +51,17 @@ class FakeConnectivityService implements ConnectivityService {
   @override
   void reset() {}
 
+  /// No-op for the same reason.
+  @override
+  void reportRequestOutcome({required bool reachable}) {}
+
+  /// Set directly by a test standing in for a server's `Retry-After`.
+  @override
+  Duration? serverAskedToWait;
+
+  @override
+  void reportRetryAfter(Duration wait) => serverAskedToWait = wait;
+
   @override
   void dispose() {
     _controller.close();
@@ -71,6 +84,46 @@ class FakeFinanceService implements FinanceService {
 
   /// Server id handed back by [createGroupSettlement].
   String serverSettlementId = 'server-settlement-1';
+
+  /// Confirms and declines the server received, as `confirm:<id>` and
+  /// `decline:<id>`. [respondError], when set, is what it answers instead;
+  /// [respondGate], when set, holds every answer until it completes.
+  final List<String> respondCalls = [];
+  Exception? respondError;
+  Future<void>? respondGate;
+
+  @override
+  Future<finance.Settlement> confirmSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respond(settlementId, approve: true);
+
+  @override
+  Future<finance.Settlement> declineSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respond(settlementId, approve: false);
+
+  Future<finance.Settlement> _respond(String id,
+      {required bool approve}) async {
+    if (respondGate != null) await respondGate;
+    respondCalls.add('${approve ? 'confirm' : 'decline'}:$id');
+    final error = respondError;
+    if (error != null) throw error;
+    final s = settlements!.firstWhere((s) => s.id == id);
+    return finance.Settlement(
+      id: s.id,
+      groupId: s.groupId,
+      fromUserId: s.fromUserId,
+      toUserId: s.toUserId,
+      amount: s.amount,
+      status: approve
+          ? finance.SettlementStatus.confirmed
+          : finance.SettlementStatus.declined,
+      createdBy: s.createdBy,
+      respondedAt: DateTime.utc(2026, 1, 2),
+      createdAt: s.createdAt,
+    );
+  }
+
   final List<finance.CreateSettlementRequest> settlementCreateCalls = [];
 
   @override
@@ -110,6 +163,10 @@ class FakeFinanceService implements FinanceService {
   /// Server ID returned by [createExpense] (default: a fixed UUID).
   String serverExpenseId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
+  /// Splits [createExpense] and [updateExpense] answer with. Null: an older
+  /// server, whose answer has none.
+  List<finance.Split>? answerSplits;
+
   @override
   Future<finance.Expense> createExpense(finance.CreateExpenseRequest req,
       {String? idempotencyKey}) async {
@@ -132,6 +189,7 @@ class FakeFinanceService implements FinanceService {
       notes: req.notes,
       date: req.date,
       createdAt: DateTime.utc(2026, 1, 1),
+      splits: answerSplits,
     );
   }
 
@@ -158,6 +216,7 @@ class FakeFinanceService implements FinanceService {
       notes: req.notes ?? '',
       date: req.date ?? DateTime.utc(2026, 1, 1),
       createdAt: DateTime.utc(2026, 1, 1),
+      splits: answerSplits,
     );
   }
 
@@ -215,6 +274,17 @@ class FakeListService implements ListService {
   /// When set, [updateItem] parks until the completer resolves. Lets a test
   /// hold a sync in flight while it queues more work behind it.
   Completer<void>? updateItemGate;
+
+  /// Number of [sendListOps] requests.
+  int listOpsRequests = 0;
+
+  /// Runs each op through this fake's own single-op methods, as the server
+  /// runs a batch.
+  @override
+  Future<List<ListOpOutcome>> sendListOps(List<ListOp> ops) {
+    listOpsRequests++;
+    return sendListOpsOneByOne(this, ops);
+  }
 
   @override
   Future<ListItem> createItem(String listId, CreateListItemRequest req,
@@ -356,7 +426,7 @@ class FakeListService implements ListService {
   Future<List<ListItem>> listItems(String listId,
       {int limit = 50, int offset = 0}) async {
     listItemsCalls++;
-    return itemsToReturn;
+    return itemsToReturn.skip(offset).take(limit).toList();
   }
 
   @override

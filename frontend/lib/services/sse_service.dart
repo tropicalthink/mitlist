@@ -1,15 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
-
-class _SseUnauthorizedException implements Exception {}
 
 /// A single SSE event parsed from the server stream.
 class SseEvent {
@@ -30,6 +28,47 @@ class SseEvent {
       payload: (json['payload'] as Map<String, dynamic>?) ?? {},
     );
   }
+
+  /// Sent by [SseService] itself when the stream for [groupId] opened again
+  /// but could not replay what it missed: the server's replay window had
+  /// passed, or there was no cursor to replay from. Whatever keeps a live
+  /// copy of the household refetches it once.
+  static const resyncType = 'sse:resync';
+
+  bool get isResync => type == resyncType;
+}
+
+/// How one connect attempt ended.
+sealed class _Attempt {
+  const _Attempt();
+}
+
+/// The stream opened and delivered at least one frame, then ended (the
+/// server, the network, or the read-idle watchdog closed it).
+final class _Streamed extends _Attempt {
+  const _Streamed();
+}
+
+/// No stream: a connect error, a timeout, a status other than 200, or a
+/// page that is not an event stream (a captive portal's login page).
+final class _Failed extends _Attempt {
+  const _Failed([this.retryAfter]);
+
+  /// What the server asked for with `Retry-After` (429, 503).
+  final Duration? retryAfter;
+}
+
+/// The server refused the replay cursor; it has been dropped.
+final class _CursorRefused extends _Attempt {
+  const _CursorRefused();
+}
+
+final class _Unauthorized extends _Attempt {
+  const _Unauthorized();
+}
+
+final class _SignedOut extends _Attempt {
+  const _SignedOut();
 }
 
 /// Connects to the backend SSE endpoint and exposes a broadcast stream of
@@ -40,11 +79,24 @@ class SseEvent {
 ///   await svc.connect(groupId);
 ///   svc.events.listen((e) { ... });
 ///
+/// Built for a bad network. Every durable event carries an `id:`; the
+/// service keeps the last one per household and sends it back as
+/// `Last-Event-ID` when it reconnects, so the server replays what the gap
+/// missed through the normal listeners. When it cannot (the cursor expired,
+/// or there was none), it emits one [SseEvent.resyncType] event instead. A
+/// connection that has been silent for [_readIdleTimeout] (the server sends
+/// a keep-alive every 25 s) is dead, typically half-open after the phone
+/// moved between wifi and mobile, and is replaced. Retries back off with
+/// jitter, follow `Retry-After`, and stop entirely while the device is
+/// known to be offline: [wake] restarts them.
+///
 /// Call [dispose] when the stream is no longer needed (e.g. screen removed).
 class SseService {
   final Logger _log = Logger();
   final TokenStore _tokenStore;
   final TokenRefreshCoordinator _refreshCoordinator;
+  final bool Function() _isKnownOffline;
+  final Random _random;
   final StreamController<SseEvent> _controller =
       StreamController<SseEvent>.broadcast();
 
@@ -52,26 +104,63 @@ class SseService {
   bool _disposed = false;
   String? _currentGroupId;
   int _generation = 0;
+  bool _loopRunning = false;
 
   /// Set by [wake]: the retry loop skips what is left of its backoff and
   /// starts again from the shortest one.
   bool _wakeRequested = false;
+
+  /// Set by [suspend] (the app went to the background): no stream is open
+  /// and none is attempted until [reconnect].
+  bool _suspended = false;
+
+  /// Completes the wait the retry loop is in (a backoff, or parked while
+  /// offline or signed out).
+  Completer<void>? _nap;
+
+  /// The last event id seen per household: where a reconnect picks up.
+  final Map<String, String> _cursors = {};
+
+  /// Households this service has had an open stream to. Opening one of these
+  /// again without a cursor means a gap nothing can replay.
+  final Set<String> _streamedGroups = {};
 
   /// Bounds the TCP connect on a dead uplink. Without it a captive or
   /// silently dropped network held each attempt for the OS default (over a
   /// minute) before the backoff even started.
   static const _connectTimeout = Duration(seconds: 10);
 
+  /// A server that took the connection but never answers (a blackholed
+  /// uplink, a stuck proxy) is given up after this.
+  static const _responseTimeout = Duration(seconds: 20);
+
+  /// About 2.5 keep-alive intervals (the server sends one every 25 s): no
+  /// byte for this long and the connection is dead, whatever the socket says.
+  static const _readIdleTimeout = Duration(seconds: 65);
+
+  static const _initialBackoff = Duration(seconds: 2);
+  static const _maxBackoff = Duration(seconds: 60);
+  static const _maxRetryAfter = Duration(minutes: 10);
+
   // Most recent event per `type|groupId`, so a listener that subscribes after
   // an event was emitted (e.g. a presence snapshot delivered at connect time)
   // can seed itself instead of waiting for the next change.
   final Map<String, SseEvent> _lastEventByKey = {};
 
-  SseService(
-      [TokenStore? tokenStore, TokenRefreshCoordinator? refreshCoordinator])
-      : _tokenStore = tokenStore ?? SecureTokenStore.shared,
+  /// [isKnownOffline] is the connectivity verdict; while it holds, the
+  /// service makes no attempts until [wake] or [reconnect].
+  SseService([
+    TokenStore? tokenStore,
+    TokenRefreshCoordinator? refreshCoordinator,
+    bool Function()? isKnownOffline,
+    Random? random,
+  ])  : _tokenStore = tokenStore ?? SecureTokenStore.shared,
         _refreshCoordinator =
-            refreshCoordinator ?? TokenRefreshCoordinator.shared;
+            refreshCoordinator ?? TokenRefreshCoordinator.shared,
+        _isKnownOffline = isKnownOffline ?? _never,
+        _random = random ?? Random();
+
+  static bool _never() => false;
 
   Stream<SseEvent> get events => _controller.stream;
 
@@ -81,93 +170,184 @@ class SseService {
       _lastEventByKey['$type|$groupId'];
 
   /// Connect (or reconnect) to the SSE stream for [groupId].
+  ///
+  /// Already on [groupId], this only ends a wait the retry loop is in, so a
+  /// screen opening after a sign-in or on a recovered network gets its
+  /// stream without waiting out the backoff.
   Future<void> connect(String groupId) async {
-    if (_currentGroupId == groupId) return;
+    if (_disposed) return;
+    if (_currentGroupId == groupId && _loopRunning) {
+      _endNap();
+      return;
+    }
     _currentGroupId = groupId;
     _httpClient?.close(force: true);
     _httpClient = null;
     final gen = ++_generation;
-    unawaited(_startLoop(groupId, gen));
+    _endNap();
+    if (_suspended) return;
+    unawaited(_run(groupId, gen));
   }
 
-  Future<void> _startLoop(String groupId, int gen) async {
-    const initialBackoff = Duration(seconds: 2);
-    var backoff = initialBackoff;
+  bool _isCurrent(int gen) => !_disposed && _generation == gen;
 
-    while (!_disposed && _generation == gen) {
-      if (_wakeRequested) {
-        _wakeRequested = false;
-        backoff = initialBackoff;
-      }
-      try {
-        final connected = await _connectOnce(groupId, gen);
-        if (_disposed || _generation != gen) break;
-        if (connected) {
-          backoff = initialBackoff;
-        }
-        _log.i('SSE stream closed, reconnecting in ${backoff.inSeconds}s');
-        await _delayUnlessCancelled(backoff, gen);
-        backoff = Duration(seconds: (backoff.inSeconds * 2).clamp(2, 60));
-      } on _SseUnauthorizedException {
-        if (_disposed || _generation != gen) break;
-        _log.i('SSE got 401 — attempting token refresh');
-        final refreshOutcome = await _tryRefreshToken();
-        if (refreshOutcome.type == TokenRefreshOutcomeType.authRejected) {
-          _log.w('Token refresh failed; stopping SSE loop');
-          break;
-        }
-        if (refreshOutcome.type == TokenRefreshOutcomeType.transportError) {
-          _log.w(
-            'Token refresh transportError; retrying SSE in ${backoff.inSeconds}s',
-          );
-          await _delayUnlessCancelled(backoff, gen);
-          backoff = Duration(seconds: (backoff.inSeconds * 2).clamp(2, 60));
+  Future<void> _run(String groupId, int gen) async {
+    _loopRunning = true;
+    var failures = 0;
+    try {
+      while (_isCurrent(gen)) {
+        if (_isKnownOffline()) {
+          // Nothing to try until the network is back: the app wakes this on
+          // the connectivity flip, on resume and when a screen connects.
+          if (await _wait(null, gen)) failures = 0;
           continue;
         }
-        // New token saved — retry immediately and reset the failure backoff.
-        backoff = initialBackoff;
-      } catch (e) {
-        if (_disposed || _generation != gen) break;
-        _log.w('SSE disconnected, retrying in ${backoff.inSeconds}s: $e');
-        await _delayUnlessCancelled(backoff, gen);
-        backoff = Duration(seconds: (backoff.inSeconds * 2).clamp(2, 60));
+        final attempt = await _attempt(groupId, gen);
+        if (!_isCurrent(gen)) break;
+        Duration? delay;
+        switch (attempt) {
+          case _Streamed():
+            failures = 0;
+            delay = _backoff(0);
+          case _CursorRefused():
+            delay = Duration.zero;
+          case _Failed(:final retryAfter):
+            failures++;
+            delay = retryAfter != null
+                ? retryAfter * (1 + 0.2 * _random.nextDouble())
+                : _backoff(failures);
+          case _SignedOut():
+            delay = null; // until a signed-in screen connects
+          case _Unauthorized():
+            failures++;
+            _log.i('SSE got 401 — attempting token refresh');
+            final outcome = await _refreshCoordinator.refreshDetailed();
+            delay = switch (outcome.type) {
+              TokenRefreshOutcomeType.authRejected => null,
+              // A fresh token is tried at once, but a server that keeps
+              // refusing it is not asked again in a tight loop.
+              TokenRefreshOutcomeType.success =>
+                failures <= 1 ? Duration.zero : _backoff(failures),
+              TokenRefreshOutcomeType.transportError => _backoff(failures),
+            };
+        }
+        if (!_isCurrent(gen)) break;
+        if (delay == Duration.zero) continue;
+        _log.i('SSE stream down, next attempt in ${delay?.inSeconds ?? '–'}s');
+        if (await _wait(delay, gen)) failures = 0;
       }
+    } finally {
+      if (_generation == gen) _loopRunning = false;
     }
   }
 
-  Future<void> _delayUnlessCancelled(Duration delay, int gen) async {
-    var remaining = delay;
-    const tick = Duration(milliseconds: 250);
-    while (remaining > Duration.zero &&
-        !_disposed &&
-        _generation == gen &&
-        !_wakeRequested) {
-      final slice = remaining < tick ? remaining : tick;
-      await Future.delayed(slice);
-      remaining -= slice;
+  /// The wait before attempt [failures] + 1: doubling from 2 s to a minute,
+  /// each spread uniformly over half to one and a half times that, so a
+  /// server restart does not bring every phone back in the same second while
+  /// the average pace stays that of the plain doubling.
+  Duration _backoff(int failures) {
+    final step = _initialBackoff * pow(2, (failures - 1).clamp(0, 6)).toInt();
+    final ceiling = step > _maxBackoff ? _maxBackoff : step;
+    return ceiling * (0.5 + _random.nextDouble());
+  }
+
+  /// Waits [delay] (null: until woken). Returns true when [wake] or
+  /// [reconnect] ended it, which also resets the backoff.
+  Future<bool> _wait(Duration? delay, int gen) async {
+    if (!_isCurrent(gen)) return false;
+    if (!_wakeRequested) {
+      final nap = _nap = Completer<void>();
+      final timer = delay == null ? null : Timer(delay, _endNap);
+      await nap.future;
+      timer?.cancel();
+      if (!_isCurrent(gen)) return false;
     }
+    final woken = _wakeRequested;
+    _wakeRequested = false;
+    return woken;
   }
 
-  Future<TokenRefreshOutcome> _tryRefreshToken() async {
-    // Delegate to the shared single-flight coordinator so an SSE refresh and a
-    // concurrent Dio refresh collapse onto one request against one rotated
-    // token, rather than racing and invalidating each other.
-    return _refreshCoordinator.refreshDetailed();
+  void _endNap() {
+    final nap = _nap;
+    _nap = null;
+    if (nap != null && !nap.isCompleted) nap.complete();
   }
 
-  Future<bool> _connectOnce(String groupId, int gen) async {
+  Future<_Attempt> _attempt(String groupId, int gen) async {
     final token = await _tokenStore.getAccessToken();
-    if (token == null) return false;
+    if (token == null) return const _SignedOut();
+    if (!_isCurrent(gen)) return const _Streamed();
 
-    final baseUrl = kIsWeb ? ApiConfig.baseUrl : ApiConfig.baseUrl;
     final uri = Uri.parse(
-      '$baseUrl${ApiConfig.apiPrefix}/events?group_id=$groupId',
+      '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}/events?group_id=$groupId',
     );
-
+    final cursor = _cursors[groupId];
     final client = HttpClient()..connectionTimeout = _connectTimeout;
     _httpClient = client;
+    var frames = 0;
     try {
-      return await _streamFrom(client, uri, token, groupId, gen);
+      final request = await client.getUrl(uri);
+      request.headers.set('Authorization', 'Bearer $token');
+      request.headers.set('Accept', 'text/event-stream');
+      request.headers.set('Cache-Control', 'no-cache');
+      if (cursor != null) request.headers.set('Last-Event-ID', cursor);
+
+      final response = await request.close().timeout(_responseTimeout);
+      final status = response.statusCode;
+      if (status == HttpStatus.unauthorized) return const _Unauthorized();
+      if (cursor != null &&
+          (status == HttpStatus.conflict || status == HttpStatus.badRequest)) {
+        // cursor_expired (or a cursor this server cannot read): start over
+        // from now, and resync once the new stream is open.
+        _cursors.remove(groupId);
+        return const _CursorRefused();
+      }
+      if (status != HttpStatus.ok) {
+        return _Failed(
+          status == HttpStatus.tooManyRequests ||
+                  status == HttpStatus.serviceUnavailable
+              ? _retryAfter(response.headers)
+              : null,
+        );
+      }
+      final mime = response.headers.contentType?.mimeType;
+      if (mime != null && mime != 'text/event-stream') {
+        // A captive portal or a proxy answered in the server's place.
+        return const _Failed();
+      }
+
+      _log.i('SSE connected for group $groupId');
+      if (cursor == null && !_streamedGroups.add(groupId)) {
+        _emit(SseEvent(
+            type: SseEvent.resyncType, groupId: groupId, payload: const {}));
+      }
+
+      // The watchdog: closing the client ends the stream below with an error.
+      void silenceEndsIt() => client.close(force: true);
+      var idle = Timer(_readIdleTimeout, silenceEndsIt);
+      try {
+        final decoder = _FrameDecoder();
+        await for (final chunk in response.transform(utf8.decoder)) {
+          idle.cancel();
+          idle = Timer(_readIdleTimeout, silenceEndsIt);
+          if (!_isCurrent(gen)) break;
+          for (final frame in decoder.add(chunk)) {
+            frames++;
+            final id = frame.id;
+            if (id != null) _cursors[groupId] = id;
+            final data = frame.data;
+            if (data != null) _emitData(data);
+          }
+        }
+      } finally {
+        idle.cancel();
+      }
+      return frames > 0 ? const _Streamed() : const _Failed();
+    } catch (e) {
+      // A connect error, a timeout (connect, first answer, read-idle), or
+      // the connection closed under the stream.
+      _log.w('SSE disconnected: $e');
+      return frames > 0 ? const _Streamed() : const _Failed();
     } finally {
       // Every attempt gets a fresh client; close this one whether the stream
       // ended or the connect failed, so a long offline stretch does not pile
@@ -177,76 +357,68 @@ class SseService {
     }
   }
 
-  Future<bool> _streamFrom(
-    HttpClient client,
-    Uri uri,
-    String token,
-    String groupId,
-    int gen,
-  ) async {
-    final request = await client.getUrl(uri);
-    request.headers.set('Authorization', 'Bearer $token');
-    request.headers.set('Accept', 'text/event-stream');
-    request.headers.set('Cache-Control', 'no-cache');
-
-    final response = await request.close();
-    if (response.statusCode == 401) {
-      throw _SseUnauthorizedException();
-    }
-    if (response.statusCode != 200) {
-      throw HttpException('SSE returned ${response.statusCode}');
-    }
-
-    _log.i('SSE connected for group $groupId');
-
-    final buffer = StringBuffer();
-    await for (final chunk in response.transform(utf8.decoder)) {
-      if (_disposed || _generation != gen) return true;
-      buffer.write(chunk);
-
-      // SSE events are separated by double newlines.
-      final raw = buffer.toString();
-      final parts = raw.split('\n\n');
-      for (var i = 0; i < parts.length - 1; i++) {
-        _parseAndEmit(parts[i].trim());
+  Duration? _retryAfter(HttpHeaders headers) {
+    final raw = headers.value('retry-after')?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final seconds = int.tryParse(raw);
+    Duration wait;
+    if (seconds != null) {
+      wait = Duration(seconds: seconds);
+    } else {
+      try {
+        wait = HttpDate.parse(raw).difference(DateTime.now());
+      } catch (_) {
+        return null;
       }
-      buffer.clear();
-      buffer.write(parts.last);
     }
-    return true;
+    if (wait < const Duration(seconds: 1)) return const Duration(seconds: 1);
+    return wait > _maxRetryAfter ? _maxRetryAfter : wait;
   }
 
-  void _parseAndEmit(String raw) {
-    if (raw.isEmpty || raw.startsWith(':')) return; // comment / keep-alive
-    for (final line in raw.split('\n')) {
-      if (line.startsWith('data:')) {
-        final json = line.substring(5).trim();
-        try {
-          final map = jsonDecode(json) as Map<String, dynamic>;
-          final event = SseEvent.fromJson(map);
-          _lastEventByKey['${event.type}|${event.groupId}'] = event;
-          if (!_controller.isClosed) {
-            _controller.add(event);
-          }
-        } catch (e) {
-          _log.w('SSE: dropping malformed event: $e');
-        }
-        return;
-      }
+  void _emitData(String data) {
+    try {
+      final map = jsonDecode(data) as Map<String, dynamic>;
+      _emit(SseEvent.fromJson(map));
+    } catch (e) {
+      _log.w('SSE: dropping malformed event: $e');
     }
   }
 
-  /// Force-close the current SSE connection so the retry loop re-establishes it.
-  ///
-  /// Call on app resume to recover from connections silently dropped by the OS
-  /// while the app was backgrounded.
+  void _emit(SseEvent event) {
+    _lastEventByKey['${event.type}|${event.groupId}'] = event;
+    if (!_controller.isClosed) _controller.add(event);
+  }
+
+  /// Call on app resume. After [suspend] this opens the stream again, and
+  /// its cursor replays what happened while it was closed. Otherwise it
+  /// force-closes the current connection so the retry loop re-establishes
+  /// it, recovering one the OS dropped silently.
   void reconnect() {
-    if (_currentGroupId == null || _disposed) return;
+    final groupId = _currentGroupId;
+    if (groupId == null || _disposed) return;
+    if (_suspended) {
+      _suspended = false;
+      unawaited(_run(groupId, ++_generation));
+      return;
+    }
     _httpClient?.close(force: true);
     _httpClient = null;
     // A loop sitting out a long backoff (the app was offline for a while)
     // would otherwise stay disconnected for up to a minute after resume.
-    _wakeRequested = true;
+    wake();
+  }
+
+  /// The app went to the background: close the stream, so the phone is not
+  /// woken by every keep-alive and housemates stop seeing this person as
+  /// present. [reconnect] opens it again and replays what was missed.
+  void suspend() {
+    if (_suspended || _disposed) return;
+    _suspended = true;
+    _generation++;
+    _loopRunning = false;
+    _httpClient?.close(force: true);
+    _httpClient = null;
+    _endNap();
   }
 
   /// The network is back: retry now instead of finishing the current backoff.
@@ -254,6 +426,7 @@ class SseService {
   void wake() {
     if (_currentGroupId == null || _disposed) return;
     _wakeRequested = true;
+    _endNap();
   }
 
   /// Stop the SSE connection and free resources.
@@ -261,6 +434,45 @@ class SseService {
     _disposed = true;
     _httpClient?.close(force: true);
     _httpClient = null;
+    _endNap();
     _controller.close();
+  }
+}
+
+/// One SSE frame: its `id:` and its `data:` lines joined, either absent.
+typedef _Frame = ({String? id, String? data});
+
+/// Splits the response text into frames (blank-line separated). A frame of
+/// comments only (`: ping`, `: keep-alive`) still counts: it proves the
+/// stream is alive.
+class _FrameDecoder {
+  String _pending = '';
+
+  List<_Frame> add(String chunk) {
+    final parts = (_pending + chunk.replaceAll('\r', '')).split('\n\n');
+    _pending = parts.removeLast();
+    return [
+      for (final raw in parts)
+        if (raw.isNotEmpty) _parse(raw),
+    ];
+  }
+
+  static _Frame _parse(String raw) {
+    String? id;
+    List<String>? data;
+    for (final line in raw.split('\n')) {
+      if (line.isEmpty || line.startsWith(':')) continue;
+      final colon = line.indexOf(':');
+      final field = colon < 0 ? line : line.substring(0, colon);
+      var value = colon < 0 ? '' : line.substring(colon + 1);
+      if (value.startsWith(' ')) value = value.substring(1);
+      switch (field) {
+        case 'id':
+          id = value;
+        case 'data':
+          (data ??= []).add(value);
+      }
+    }
+    return (id: id, data: data?.join('\n'));
   }
 }

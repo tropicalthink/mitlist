@@ -619,3 +619,80 @@ func TestList_ReorderItems(t *testing.T) {
 	rec := execRequest(t, router, "POST", "/api/v1/lists/"+list.ID.String()+"/reorder", body, token)
 	requireStatus(t, rec, http.StatusNoContent)
 }
+
+// A list item the app edits twice must not conflict with itself: the app keeps
+// the item from the first edit's answer and sends its updated_at as the base
+// of the next one, so that answer has to carry the row's new updated_at.
+func TestList_UpdateItem_AnswerCarriesTheNewBaseForTheNextEdit(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "rebase@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	list, item := seedListItemEditedAnHourAgo(t, user.ID)
+	url := "/api/v1/lists/" + list.ID.String() + "/items/" + item.ID.String()
+
+	first := execRequest(t, router, "PATCH", url, map[string]any{
+		"name": "Sourdough", "expected_updated_at": item.UpdatedAt,
+	}, token)
+	requireStatus(t, first, http.StatusOK)
+	var edited models.ListItem
+	parseJSONResponse(t, first, &edited)
+
+	second := execRequest(t, router, "PATCH", url, map[string]any{
+		"quantity": 2, "expected_updated_at": edited.UpdatedAt,
+	}, token)
+	requireStatus(t, second, http.StatusOK)
+}
+
+// Reordering is not an edit of an item: an edit queued behind a reorder (the
+// app sends a visit's reorder and edits together when the person leaves the
+// list) must not be refused as "changed by someone else".
+func TestList_ReorderItems_DoesNotConflictWithAnEditBasedBeforeIt(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "reorderbase@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	list, item := seedListItemEditedAnHourAgo(t, user.ID)
+	other := &models.ListItem{ID: uuid.New(), ListID: list.ID, Name: "Milk", Quantity: 1}
+	require.NoError(t, newTestListRepo().CreateItem(context.Background(), other))
+
+	rec := execRequest(t, router, "POST", "/api/v1/lists/"+list.ID.String()+"/reorder", map[string]any{
+		"item_ids": []string{other.ID.String(), item.ID.String()},
+	}, token)
+	requireStatus(t, rec, http.StatusNoContent)
+
+	rec = execRequest(t, router, "PATCH", "/api/v1/lists/"+list.ID.String()+"/items/"+item.ID.String(), map[string]any{
+		"quantity": 3, "expected_updated_at": item.UpdatedAt,
+	}, token)
+	requireStatus(t, rec, http.StatusOK)
+
+	items, err := newTestListRepo().ListItemsByList(context.Background(), list.ID, 10, 0)
+	require.NoError(t, err)
+	positions := map[uuid.UUID]int{}
+	for _, it := range items {
+		positions[it.ID] = it.Position
+	}
+	assert.Equal(t, 0, positions[other.ID])
+	assert.Equal(t, 1, positions[item.ID])
+}
+
+// seedListItemEditedAnHourAgo makes a household of one, a list and an item
+// whose last change was an hour ago, and returns the list and the item as
+// the app holds it.
+func seedListItemEditedAnHourAgo(t *testing.T, userID uuid.UUID) (*models.List, *models.ListItem) {
+	t.Helper()
+	ctx := context.Background()
+	group := &models.Group{ID: uuid.New(), Name: "G", CreatedBy: userID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(ctx, group))
+	addTestMembership(t, group.ID, userID, "admin")
+	listRepo := newTestListRepo()
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "L", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, listRepo.CreateList(ctx, list))
+	item := &models.ListItem{ID: uuid.New(), ListID: list.ID, Name: "Bread", Quantity: 1}
+	require.NoError(t, listRepo.CreateItem(ctx, item))
+	_, err := testDB.Exec(ctx, `UPDATE list_items SET updated_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, item.ID)
+	require.NoError(t, err)
+	item, err = listRepo.GetItemByID(ctx, item.ID)
+	require.NoError(t, err)
+	return list, item
+}

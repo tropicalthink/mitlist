@@ -184,7 +184,7 @@ func TestBuildSplitsAdvancedModes(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.Len(t, splits, 3)
-		assert.Equal(t, []int64{33, 33, 34}, []int64{splits[0].Amount, splits[1].Amount, splits[2].Amount})
+		assert.Equal(t, []int64{34, 33, 33}, []int64{splits[0].Amount, splits[1].Amount, splits[2].Amount}, "the cent goes to the first id, as in an equal split")
 		assert.Equal(t, payerID, splits[0].UserID)
 		assert.True(t, splits[0].IsSettled)
 	})
@@ -242,7 +242,7 @@ func TestFinanceService_DeleteExpense(t *testing.T) {
 
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		financeRepo.On("DeleteExpense", ctx, expenseID).Return(nil)
+		financeRepo.On("DeleteExpense", ctx, expenseID).Return(nil, nil)
 
 		err := svc.DeleteExpense(ctx, userID, expenseID)
 		require.NoError(t, err)
@@ -264,7 +264,6 @@ func TestFinanceService_DeleteExpense(t *testing.T) {
 
 func TestFinanceService_CreateSplit(t *testing.T) {
 	ctx := context.Background()
-	userID := uuid.New()
 	expenseID := uuid.New()
 	groupID := uuid.New()
 	payerID := uuid.New()
@@ -274,12 +273,13 @@ func TestFinanceService_CreateSplit(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(financeRepo, groupRepo)
 
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID, PayerID: payerID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID, PayerID: payerID, BaseAmount: 50}, nil)
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateSplit", ctx, mock.AnythingOfType("*models.Split")).Return(nil)
 
 		split := &models.Split{ExpenseID: expenseID, UserID: payerID, Amount: 50}
-		err := svc.CreateSplit(ctx, userID, split)
+		err := svc.CreateSplit(ctx, payerID, split)
 		require.NoError(t, err)
 		assert.True(t, split.IsSettled)
 	})
@@ -389,6 +389,7 @@ func TestFinanceService_RespondToSettlement(t *testing.T) {
 
 		financeRepo.On("GetSettlementByID", ctx, settlementID).Return(pending(), nil)
 		groupRepo.On("GetMembership", ctx, groupID, creatorID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, counterpartyID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		_, err := svc.RespondToSettlement(ctx, creatorID, settlementID, true)
 		require.Error(t, err)
@@ -427,12 +428,12 @@ func TestFinanceService_DeleteSettlement_CreatorCancelsPending(t *testing.T) {
 		Status:    models.SettlementStatusPending,
 		CreatedBy: creatorID,
 	}, nil)
-	financeRepo.On("DeleteSettlement", ctx, settlementID).Return(nil)
+	financeRepo.On("DeleteSettlement", ctx, settlementID, models.SettlementStatusPending).Return(nil)
+	// A plain member, not an admin, may cancel their own pending settlement.
+	groupRepo.On("GetMembership", ctx, groupID, creatorID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 	err := svc.DeleteSettlement(ctx, creatorID, settlementID)
 	require.NoError(t, err)
-	// No admin check needed for own pending settlement.
-	groupRepo.AssertNotCalled(t, "GetMembership", mock.Anything, mock.Anything, mock.Anything)
 }
 
 func TestFinanceService_GetFinanceSummary(t *testing.T) {
@@ -522,23 +523,12 @@ func TestBuildSplitsEqualMode(t *testing.T) {
 		assert.Equal(t, int64(100), total)
 	})
 
-	t.Run("1/2 — one participant gets 0 cent (finding: zero split produced)", func(t *testing.T) {
-		splits, err := buildSplits(1, payerID, "equal", []ExpenseSplitInput{
+	t.Run("1/2 is refused: nobody owes a zero split", func(t *testing.T) {
+		_, err := buildSplits(1, payerID, "equal", []ExpenseSplitInput{
 			{UserID: payerID},
 			{UserID: secondID},
 		})
-		require.NoError(t, err)
-		require.Len(t, splits, 2)
-		var total int64
-		for _, s := range splits {
-			total += s.Amount
-		}
-		assert.Equal(t, int64(1), total, "amounts must sum to 1")
-		// One split will be 0. Record this as a known behavior (not necessarily a bug,
-		// but callers should filter zero-amount splits before display).
-		amounts := []int64{splits[0].Amount, splits[1].Amount}
-		assert.Contains(t, amounts, int64(0), "a zero-amount split is produced for 1/2")
-		assert.Contains(t, amounts, int64(1))
+		require.Error(t, err)
 	})
 
 	t.Run("single participant gets 100%", func(t *testing.T) {
@@ -880,8 +870,9 @@ func TestFinanceService_CreateRecurringExpense(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
-		re := &models.RecurringExpense{GroupID: groupID, Amount: 100}
+		re := &models.RecurringExpense{GroupID: groupID, PayerID: userID, Amount: 100}
 		err := svc.CreateRecurringExpense(ctx, userID, re)
 		require.NoError(t, err)
 	})
@@ -927,7 +918,7 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{
 			{ID: uuid.New(), ExpenseID: expenseID, UserID: userID, Amount: 100},
 		}, nil)
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).Return(nil)
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).Return(nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: userID, Amount: 200, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -958,7 +949,8 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		// requireMember call for new payer (otherUserID)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
-		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense")).Return(nil)
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{}, nil)
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).Return(nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -996,92 +988,53 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 
 func TestFinanceService_UpdateSplit(t *testing.T) {
 	ctx := context.Background()
-	userID := uuid.New()
+	payerID := uuid.New()
 	otherUserID := uuid.New()
 	splitID := uuid.New()
 	expenseID := uuid.New()
 	groupID := uuid.New()
 
 	existingSplit := &models.Split{ID: splitID, ExpenseID: expenseID, UserID: otherUserID, Amount: 50}
-	existingExpense := &models.Expense{ID: expenseID, GroupID: groupID, PayerID: userID}
+	existingExpense := &models.Expense{ID: expenseID, GroupID: groupID, PayerID: payerID, BaseAmount: 50}
 
-	t.Run("member updating amount to positive value succeeds", func(t *testing.T) {
+	setup := func(actorID uuid.UUID, role string) (*FinanceService, *mocks.MockFinanceRepo, *mocks.MockGroupRepo) {
 		financeRepo := new(mocks.MockFinanceRepo)
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
 		financeRepo.On("GetSplitByID", ctx, splitID).Return(existingSplit, nil)
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		financeRepo.On("UpdateSplit", ctx, mock.AnythingOfType("*models.Split")).Return(nil)
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{*existingSplit}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, actorID).Return(&models.GroupMembership{Role: role}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
+		return NewFinanceService(financeRepo, groupRepo), financeRepo, groupRepo
+	}
 
-		split := &models.Split{ID: splitID, UserID: otherUserID, Amount: 75}
-		err := svc.UpdateSplit(ctx, userID, split)
-		require.NoError(t, err)
-	})
+	for _, amount := range []int64{75, 0, -5} {
+		t.Run(fmt.Sprintf("payer changing one split's amount to %d is refused", amount), func(t *testing.T) {
+			svc, _, _ := setup(payerID, "member")
+			split := &models.Split{ID: splitID, UserID: otherUserID, Amount: amount}
+			err := svc.UpdateSplit(ctx, payerID, split)
+			var valErr *api.ValidationError
+			assert.ErrorAs(t, err, &valErr)
+		})
+	}
 
-	t.Run("amount zero returns validation error", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
-		financeRepo.On("GetSplitByID", ctx, splitID).Return(existingSplit, nil)
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-
-		split := &models.Split{ID: splitID, UserID: otherUserID, Amount: 0}
-		err := svc.UpdateSplit(ctx, userID, split)
-		require.Error(t, err)
-		var valErr *api.ValidationError
-		assert.ErrorAs(t, err, &valErr)
-	})
-
-	t.Run("negative amount returns validation error", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
-		financeRepo.On("GetSplitByID", ctx, splitID).Return(existingSplit, nil)
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-
-		split := &models.Split{ID: splitID, UserID: otherUserID, Amount: -5}
-		err := svc.UpdateSplit(ctx, userID, split)
-		require.Error(t, err)
-		var valErr *api.ValidationError
-		assert.ErrorAs(t, err, &valErr)
-	})
-
-	t.Run("member reassigning split user is denied", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
-		newUserID := uuid.New()
-		financeRepo.On("GetSplitByID", ctx, splitID).Return(existingSplit, nil)
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-
-		split := &models.Split{ID: splitID, UserID: newUserID, Amount: 50}
-		err := svc.UpdateSplit(ctx, userID, split)
-		require.Error(t, err)
+	t.Run("member who did not pay reassigning split user is denied", func(t *testing.T) {
+		memberID := uuid.New()
+		svc, _, _ := setup(memberID, "member")
+		split := &models.Split{ID: splitID, UserID: memberID, Amount: 50}
+		err := svc.UpdateSplit(ctx, memberID, split)
 		assert.ErrorIs(t, err, api.ErrPermissionDenied)
 	})
 
-	t.Run("admin reassigning split user succeeds", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
+	t.Run("admin reassigning split to a member succeeds", func(t *testing.T) {
+		adminID := uuid.New()
 		newUserID := uuid.New()
-		financeRepo.On("GetSplitByID", ctx, splitID).Return(existingSplit, nil)
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		svc, financeRepo, groupRepo := setup(adminID, "admin")
+		groupRepo.On("GetMembership", ctx, groupID, newUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateSplit", ctx, mock.AnythingOfType("*models.Split")).Return(nil)
 
 		split := &models.Split{ID: splitID, UserID: newUserID, Amount: 50}
-		err := svc.UpdateSplit(ctx, userID, split)
-		require.NoError(t, err)
+		require.NoError(t, svc.UpdateSplit(ctx, adminID, split))
 	})
 }
 
@@ -1102,6 +1055,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: userID, Amount: 200}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1156,7 +1110,9 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1179,6 +1135,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{GroupID: groupID, PayerID: userID, Amount: 100}
 		err := svc.CreateRecurringExpense(ctx, userID, re)
@@ -1194,6 +1151,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, member1).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, member2).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		re := &models.RecurringExpense{
 			GroupID:   groupID,
@@ -1282,7 +1240,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		}, nil)
 
 		var captured []models.Split
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).
 			Run(func(args mock.Arguments) {
 				captured = args.Get(2).([]models.Split)
 			}).Return(nil)
@@ -1298,7 +1256,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 			assert.Equal(t, int64(100), s.Amount)
 		}
 		assert.Equal(t, int64(200), sum, "split sum must equal new base_amount")
-		financeRepo.AssertCalled(t, "UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything)
+		financeRepo.AssertCalled(t, "UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything, mock.Anything)
 	})
 
 	t.Run("odd remainder lands on one split", func(t *testing.T) {
@@ -1317,7 +1275,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		}, nil)
 
 		var captured []models.Split
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).
 			Run(func(args mock.Arguments) {
 				captured = args.Get(2).([]models.Split)
 			}).Return(nil)
@@ -1344,34 +1302,23 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existing, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
-		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense")).Return(nil)
+		splits := []models.Split{{ID: uuid.New(), ExpenseID: expenseID, UserID: userID, Amount: 100}}
+		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return(splits, nil)
+		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense"), mock.Anything).Return(nil)
 
 		updated := &models.Expense{ID: expenseID, PayerID: userID, Amount: 100, Description: "new desc", Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, updated)
 		require.NoError(t, err)
-		financeRepo.AssertCalled(t, "UpdateExpense", ctx, mock.Anything)
-		financeRepo.AssertNotCalled(t, "UpdateExpenseWithSplits", mock.Anything, mock.Anything, mock.Anything)
+		assert.Equal(t, splits, updated.Splits, "the expense answers with its splits")
+		financeRepo.AssertCalled(t, "UpdateExpense", ctx, mock.Anything, mock.Anything)
+		financeRepo.AssertNotCalled(t, "UpdateExpenseWithSplits", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
 }
 
 func TestRescaleSplits(t *testing.T) {
-	t.Run("oldTotal zero distributes newTotal evenly with exact sum", func(t *testing.T) {
-		splits := []models.Split{
-			{UserID: uuid.New(), Amount: 0},
-			{UserID: uuid.New(), Amount: 0},
-			{UserID: uuid.New(), Amount: 0},
-		}
-		out := rescaleSplits(splits, 0, 100)
-		require.Len(t, out, 3)
-		var sum int64
-		for _, s := range out {
-			sum += s.Amount
-		}
-		assert.Equal(t, int64(100), sum)
-	})
-
 	t.Run("empty splits returns empty", func(t *testing.T) {
-		out := rescaleSplits(nil, 100, 200)
+		out, err := rescaleSplits(nil, 200)
+		require.NoError(t, err)
 		assert.Empty(t, out)
 	})
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,9 +17,9 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -67,6 +69,9 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     return null;
   }
 
+  /// Loads the cookbooks: last visit's copy (with this device's queued
+  /// changes) at once, then the server's. Also how a change made here shows:
+  /// the queued op is already in the saved copy's overlay.
   Future<void> _load() async {
     final request = _loadGuard.begin();
     final hadContent = _items.isNotEmpty;
@@ -74,6 +79,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       _isLoading = !hadContent;
       _error = null;
     });
+    var liveLanded = false;
     try {
       final household = await _resolveHousehold();
       // The repository lays cookbook changes made offline over the server's
@@ -82,10 +88,24 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       // Without the household the list would only ever show cookbooks the
       // user created, and the kitchen tab would count more than this screen
       // could show.
+      unawaited(repo
+          .loadSavedCollections(limit: 100, groupId: household?.id)
+          .then((saved) {
+        if (saved == null || liveLanded) return;
+        if (!mounted || !_loadGuard.isCurrent(request)) return;
+        setState(() {
+          _household = household;
+          _items
+            ..clear()
+            ..addAll(saved);
+          _isLoading = false;
+        });
+      }));
       final items = await repo.loadCollections(
         limit: 100,
         groupId: household?.id,
       );
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _household = household;
@@ -95,9 +115,10 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
-      if (hadContent) {
+      if (hadContent || _items.isNotEmpty) {
         setState(() => _isLoading = false);
         AppToast.error(context, message);
         return;
@@ -169,17 +190,13 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            isError: true,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -188,16 +205,13 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'squares2x2', size: 56),
             title: l10n.cookbooksEmptyTitle,
             description: l10n.cookbooksEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.cookbooksAdd,
-                icon: const AppIcon(name: 'plus'),
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.cookbooksAdd,
+              icon: const AppIcon(name: 'plus'),
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );
@@ -208,17 +222,16 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.xxl + MitlistSpacing.xl,
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.sm),
+      separatorBuilder: (_, __) => const SizedBox.shrink(),
       itemBuilder: (context, index) {
         final c = _items[index];
         return ListEntrance(
           index: index,
           child: _CookbookCard(
             collection: c,
-            householdName: _household?.name,
             isSubmitting: _submittingId == c.id,
             onOpen: () => _openDetail(c),
             onEdit: () => _openEditSheet(c),
@@ -236,7 +249,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       extra: c,
     );
     // Recipes may have been filed or removed; keep the counts honest.
-    if (mounted) await _load();
+    if (mounted) unawaited(_load());
   }
 
   Future<void> _openCreateSheet() async {
@@ -254,7 +267,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         name: result.name,
         groupId: result.shareWithHousehold ? _household?.id : null,
       ));
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -284,7 +297,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
           makePrivate: !result.shareWithHousehold && c.isSharedWithHousehold,
         ),
       );
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -321,7 +334,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     try {
       final repo = await ref.read(recipeRepositoryProvider.future);
       await repo.deleteCollectionOfflineFirst(c.id);
-      await _load();
+      unawaited(_load());
     } catch (_) {
       if (!mounted) return;
       AppToast.error(context, l10n.cookbooksCouldNotDelete);
@@ -335,7 +348,6 @@ enum _CookbookMenuAction { edit, delete }
 
 class _CookbookCard extends StatelessWidget {
   final RecipeCollection collection;
-  final String? householdName;
   final bool isSubmitting;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
@@ -343,7 +355,6 @@ class _CookbookCard extends StatelessWidget {
 
   const _CookbookCard({
     required this.collection,
-    required this.householdName,
     required this.isSubmitting,
     required this.onOpen,
     required this.onEdit,
@@ -356,36 +367,20 @@ class _CookbookCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final shared = collection.isSharedWithHousehold;
-    final scopeLabel = shared && householdName != null
-        ? l10n.cookbookDetailSharedWith(householdName!)
-        : (shared ? l10n.recipeDetailSharedLabel : l10n.cookbookDetailPersonal);
+    // "Shared" is enough in a household's kitchen; the household's name was
+    // cut to "Shared with Lindenstraße..." on a phone.
+    final scopeLabel =
+        shared ? l10n.recipeDetailSharedLabel : l10n.cookbookDetailPersonal;
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: !isSubmitting,
-      animated: true,
+    return PlainRow(
       onTap: isSubmitting ? null : onOpen,
       semanticLabel: l10n.cookbooksOpen(collection.name),
       child: Row(
         children: [
-          Container(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            decoration: BoxDecoration(
-              color: shared
-                  ? colorScheme.primaryContainer
-                  : colorScheme.surfaceContainerHighest,
-              border: Border.all(color: colorScheme.outline, width: 2),
-            ),
-            alignment: Alignment.center,
-            child: AppIcon(
-              name: shared ? 'userGroup' : 'squares2x2',
-              size: 22,
-              color: shared
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
-            ),
+          AppIcon(
+            name: shared ? 'userGroup' : 'squares2x2',
+            size: 22,
+            color: colorScheme.onSurfaceVariant,
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
@@ -395,7 +390,8 @@ class _CookbookCard extends StatelessWidget {
               children: [
                 Text(
                   collection.name,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

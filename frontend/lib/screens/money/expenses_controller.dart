@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -13,10 +14,15 @@ import '../../models/group_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/coalesced_refresh.dart';
+import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -32,10 +38,19 @@ class ExpenseDisplay {
   final double fxRate;
   final String baseCurrency;
   final String payer;
+
+  /// The payer's user id, for their colour and initials.
+  final String payerId;
+  final bool payerIsMe;
   final String currency;
   final String category;
   final DateTime date;
   final DateTime createdAt;
+
+  /// What this expense means for the reader, in the household currency's
+  /// minor units: positive they lent it, negative they owe it, 0 or null
+  /// (splits not known yet) says nothing. Same math as the balance.
+  final int? myNetMinor;
 
   const ExpenseDisplay({
     required this.id,
@@ -45,10 +60,13 @@ class ExpenseDisplay {
     required this.fxRate,
     required this.baseCurrency,
     required this.payer,
+    this.payerId = '',
+    this.payerIsMe = false,
     required this.currency,
     required this.category,
     required this.date,
     required this.createdAt,
+    this.myNetMinor,
   });
 
   /// True when this expense was recorded in a currency other than the
@@ -86,6 +104,8 @@ class SettlementDisplay {
   final String id;
   final String fromLabel;
   final String toLabel;
+  final bool fromIsMe;
+  final bool toIsMe;
   final double amount;
   final SettlementStatus status;
 
@@ -107,6 +127,8 @@ class SettlementDisplay {
     required this.id,
     required this.fromLabel,
     required this.toLabel,
+    this.fromIsMe = false,
+    this.toIsMe = false,
     required this.amount,
     required this.status,
     required this.needsMyResponse,
@@ -175,6 +197,7 @@ class ExpensesController extends ChangeNotifier {
   String _groupCurrency = 'USD';
   Map<String, String> _userLabels = {};
   Map<String, String> _memberNames = {};
+  Map<String, String> _memberFullNames = {};
   final List<ExpenseDisplay> _timelineExpenses = [];
   List<ExpenseGroupDisplay> _timelineGroups = [];
   List<SettlementSuggestionDisplay> _suggestions = [];
@@ -187,6 +210,11 @@ class ExpensesController extends ChangeNotifier {
   /// can never repaint the screen with another household's money.
   String? _listeningGroupId;
   final List<ProviderSubscription<Object?>> _subscriptions = [];
+  StreamSubscription<SseEvent>? _liveSub;
+
+  /// What a housemate's change needs refetched. A burst of their events
+  /// costs one fetch of each.
+  late final CoalescedRefresh<_LiveFeed> _live = CoalescedRefresh(_refreshLive);
   String? _currentUserId;
   AppLocalizations? _l10n;
 
@@ -212,6 +240,15 @@ class ExpensesController extends ChangeNotifier {
       _balances.isNotEmpty || _timelineGroups.isNotEmpty;
   String get groupCurrency => _groupCurrency;
   Map<String, String> get userLabels => _userLabels;
+
+  /// Initials per user id, from the full name ("AD" for Aylin Demir).
+  Map<String, String> get initialsByMember => {
+        for (final e in _memberFullNames.entries)
+          e.key: avatarInitials(e.value),
+      };
+
+  /// Member ids, the stable order [MemberColors] numbers colours by.
+  Iterable<String> get roster => _memberFullNames.keys;
   List<ExpenseGroupDisplay> get timelineGroups => _timelineGroups;
   List<BalanceDisplayEntry> get balances => _balances;
   bool get isRespondingToSettlement => _isRespondingToSettlement;
@@ -251,20 +288,23 @@ class ExpensesController extends ChangeNotifier {
   List<SettlementDisplay> _settlementDisplays() {
     final me = _currentUserId;
     return _settlements
-        .map((s) => SettlementDisplay(
-              id: s.id,
-              fromLabel: _userLabels[s.fromUserId] ?? s.fromUserId,
-              toLabel: _userLabels[s.toUserId] ?? s.toUserId,
-              amount: s.amount / 100.0,
-              status: s.status,
-              // An unsynced settlement can never need my response: I recorded
-              // it, and the counterparty cannot see it until it syncs.
-              needsMyResponse:
-                  !s.isLocal && me != null && s.counterpartyId == me,
-              isMine: me != null && s.createdBy == me,
-              createdAt: s.createdAt,
-              isPendingSync: s.isLocal,
-            ))
+        .map(
+          (s) => SettlementDisplay(
+            id: s.id,
+            fromLabel: _userLabels[s.fromUserId] ?? s.fromUserId,
+            toLabel: _userLabels[s.toUserId] ?? s.toUserId,
+            fromIsMe: me != null && s.fromUserId == me,
+            toIsMe: me != null && s.toUserId == me,
+            amount: s.amount / 100.0,
+            status: s.status,
+            // An unsynced settlement can never need my response: I recorded
+            // it, and the counterparty cannot see it until it syncs.
+            needsMyResponse: !s.isLocal && me != null && s.counterpartyId == me,
+            isMine: me != null && s.createdBy == me,
+            createdAt: s.createdAt,
+            isPendingSync: s.isLocal,
+          ),
+        )
         .toList();
   }
 
@@ -280,7 +320,46 @@ class ExpensesController extends ChangeNotifier {
       sub.close();
     }
     _subscriptions.clear();
+    unawaited(_liveSub?.cancel());
+    _liveSub = null;
+    _live.cancel();
     _listeningGroupId = null;
+  }
+
+  /// Housemates' expenses and settlements reach the open screen as SSE
+  /// events that carry only ids, so each one means a refetch.
+  void _listenLive(String groupId) {
+    final sse = ref.read(sseServiceProvider);
+    unawaited(sse.connect(groupId));
+    _liveSub = sse.events.listen((event) {
+      if (event.groupId != groupId) return;
+      final type = event.type;
+      if (type.startsWith('expense:')) {
+        _live.schedule(_LiveFeed.expenses);
+      } else if (type.startsWith('settlement:') || event.isResync) {
+        // A confirmed settlement moves the balances, which come with the
+        // expenses page.
+        _live.schedule(_LiveFeed.settlements);
+        _live.schedule(_LiveFeed.expenses);
+      }
+    });
+  }
+
+  Future<void> _refreshLive(_LiveFeed feed) async {
+    final groupId = _groupId;
+    if (_disposed || groupId == null) return;
+    final repo = await ref.read(financeRepositoryProvider.future);
+    if (_disposed || _groupId != groupId) return;
+    switch (feed) {
+      case _LiveFeed.expenses:
+        // Refetch every page already shown: a first-page refresh would drop
+        // the older pages from under someone scrolled down to them.
+        final shown = await repo.serverExpenseCount(groupId);
+        await _refreshExpensesPage(repo, groupId,
+            limit: math.min(math.max(shown, pageLimit), 500));
+      case _LiveFeed.settlements:
+        await _refreshSettlements(repo, groupId);
+    }
   }
 
   void _notify() {
@@ -290,9 +369,13 @@ class ExpensesController extends ChangeNotifier {
 
   // ---- Load & live data -----------------------------------------------------
 
+  /// Loads the household's money from the device, then refreshes it from the
+  /// server. Expenses already on screen stay there while it runs (after an
+  /// expense is added or a settlement answered, say); the skeleton is only
+  /// for a screen with nothing to show yet.
   Future<void> load(AppLocalizations l10n) async {
     _l10n = l10n;
-    _isLoading = true;
+    _isLoading = _groupId == null || _timelineExpenses.isEmpty;
     _isRefreshing = false;
     _errorMessage = null;
     _hasPageError = false;
@@ -328,9 +411,8 @@ class ExpensesController extends ChangeNotifier {
       final expenses = validGroupId == null
           ? <Expense>[]
           : await repo.getExpensesByGroupOnce(validGroupId);
-      final summary = validGroupId == null
-          ? null
-          : await repo.watchSummaryByGroup(validGroupId).first;
+      final summary =
+          validGroupId == null ? null : await repo.getSummaryOnce(validGroupId);
 
       // Cache first (queued local settlements included); the network
       // refresh runs below with the other background work, so an offline
@@ -365,6 +447,7 @@ class ExpensesController extends ChangeNotifier {
         if (_listeningGroupId != validGroupId) {
           _closeSubscriptions();
           _listeningGroupId = validGroupId;
+          _listenLive(validGroupId);
           _subscriptions.add(ref.listenManual<AsyncValue<List<Expense>>>(
               cachedExpensesByGroupProvider(validGroupId), (prev, next) {
             next.whenData((data) {
@@ -438,17 +521,19 @@ class ExpensesController extends ChangeNotifier {
     if (resolvedMe != null) _currentUserId = resolvedMe.id;
     final fetched = members;
     if (fetched != null) {
+      _memberFullNames = {for (final m in fetched) m.userId: m.displayName};
+      final short = shortMemberNames(_memberFullNames);
       _memberNames = {
         for (final m in fetched)
           m.userId:
-              m.userId == _currentUserId ? l10n.activityYou : m.displayName,
+              m.userId == _currentUserId ? l10n.activityYou : short[m.userId]!,
       };
     }
     if (resolvedMe == null && fetched == null) return;
 
     // Re-label what is already painted from the local cache.
     final expenses = await repo.getExpensesByGroupOnce(groupId);
-    final summary = await repo.watchSummaryByGroup(groupId).first;
+    final summary = await repo.getSummaryOnce(groupId);
     if (_disposed || _groupId != groupId) return;
     _applyFinanceSummary(summary, _currentUserId, l10n);
     // refreshGroup clears local rows before upserting; skip the transient
@@ -462,18 +547,18 @@ class ExpensesController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _refreshExpensesPage(
-      FinanceRepository repo, String groupId) async {
+  Future<void> _refreshExpensesPage(FinanceRepository repo, String groupId,
+      {int limit = pageLimit}) async {
     try {
       final fetchedCount = await repo.refreshGroup(
         groupId,
-        limit: pageLimit,
+        limit: limit,
         offset: 0,
       );
       if (_disposed) return;
       _isRefreshing = false;
       _isLoading = false;
-      _hasMore = fetchedCount == pageLimit;
+      _hasMore = fetchedCount == limit;
       _notify();
     } catch (e) {
       _logger.w('Background expenses refresh failed', error: e);
@@ -532,6 +617,15 @@ class ExpensesController extends ChangeNotifier {
       return;
     }
 
+    // Housemates by first name; the summary may know people the member list
+    // no longer has (someone who left), so both feed one set of short names.
+    final shortNames = shortMemberNames({
+      for (final b in summary.balances) b.userId: b.displayName,
+      ..._memberFullNames,
+    });
+    String short(String userId, String displayName) =>
+        shortNames[userId] ?? displayName;
+
     final currentUserBalance = summary.balances
         .where((balance) => balance.userId == currentUserId)
         .toList();
@@ -540,33 +634,39 @@ class ExpensesController extends ChangeNotifier {
     _openBalanceCount =
         summary.balances.where((balance) => balance.total != 0).length;
     _suggestions = summary.reimbursements
-        .map((suggestion) => SettlementSuggestionDisplay(
-              from: suggestion.fromUserId,
-              to: suggestion.toUserId,
-              fromLabel: suggestion.fromUserId == currentUserId
-                  ? l10n.activityYou
-                  : suggestion.fromDisplayName,
-              toLabel: suggestion.toUserId == currentUserId
-                  ? l10n.activityYou
-                  : suggestion.toDisplayName,
-              amount: suggestion.amount / 100.0,
-            ))
+        .map(
+          (suggestion) => SettlementSuggestionDisplay(
+            from: suggestion.fromUserId,
+            to: suggestion.toUserId,
+            fromLabel: suggestion.fromUserId == currentUserId
+                ? l10n.activityYou
+                : short(suggestion.fromUserId, suggestion.fromDisplayName),
+            toLabel: suggestion.toUserId == currentUserId
+                ? l10n.activityYou
+                : short(suggestion.toUserId, suggestion.toDisplayName),
+            amount: suggestion.amount / 100.0,
+          ),
+        )
         .toList();
     _balances = summary.balances
-        .map((balance) => BalanceDisplayEntry(
-              userId: balance.userId,
-              name: balance.userId == currentUserId
-                  ? l10n.activityYou
-                  : balance.displayName,
-              amount: balance.total / 100.0,
-            ))
+        .map(
+          (balance) => BalanceDisplayEntry(
+            userId: balance.userId,
+            name: balance.userId == currentUserId
+                ? l10n.activityYou
+                : short(balance.userId, balance.displayName),
+            amount: balance.total / 100.0,
+          ),
+        )
         .toList();
 
     _userLabels = {
       // Member names are the base layer; summary display names take precedence.
       ..._memberNames,
       for (final b in summary.balances)
-        b.userId: b.userId == currentUserId ? l10n.activityYou : b.displayName,
+        b.userId: b.userId == currentUserId
+            ? l10n.activityYou
+            : short(b.userId, b.displayName),
     };
   }
 
@@ -585,7 +685,7 @@ class ExpensesController extends ChangeNotifier {
       final fetchedCount = await repo.refreshGroup(
         groupId,
         limit: pageLimit,
-        offset: _timelineExpenses.length,
+        offset: await repo.serverExpenseCount(groupId),
       );
 
       if (_disposed) return;
@@ -617,10 +717,13 @@ class ExpensesController extends ChangeNotifier {
       fxRate: exp.fxRate,
       baseCurrency: _groupCurrency,
       payer: _userLabels[exp.payerId] ?? exp.payerId,
+      payerId: exp.payerId,
+      payerIsMe: exp.payerId == _currentUserId,
       currency: exp.currency,
       category: exp.category,
       date: exp.date,
       createdAt: exp.createdAt,
+      myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
     );
   }
 
@@ -659,7 +762,10 @@ class ExpensesController extends ChangeNotifier {
     if (d == today.subtract(const Duration(days: 1))) {
       return l10n.expenseYesterday;
     }
-    return DateFormat('MMMM d').format(date);
+    // The skeleton, not a pattern: German writes "8. Dezember".
+    return date.year == now.year
+        ? DateFormat.MMMMd().format(date)
+        : DateFormat.yMMMMd().format(date);
   }
 
   // ---- Mutations (throw on failure) -----------------------------------------
@@ -708,28 +814,23 @@ class ExpensesController extends ChangeNotifier {
   }
 
   /// Confirms or declines a settlement awaiting the current user's response.
-  Future<void> respondToSettlement(
-    String settlementId,
-    bool approve,
-    AppLocalizations l10n,
-  ) async {
+  Future<void> respondToSettlement(String settlementId, bool approve) async {
     if (_isRespondingToSettlement) return;
-    // Approval stays online. Confirming a counterparty's money transfer is an
-    // assertion about the world right now, not a record of something already
-    // done — queuing it could land against a settlement that was cancelled or
-    // already declined in the meantime. And a `local-` id does not exist on the
-    // server at all, so there is nothing to respond to yet.
+    // A `local-` id does not exist on the server yet, so there is nothing
+    // to respond to.
     if (isLocalSettlement(settlementId)) return;
     _isRespondingToSettlement = true;
     _notify();
     try {
-      final service = await ref.read(financeServiceProviderAsync.future);
-      if (approve) {
-        await service.confirmSettlement(settlementId);
-      } else {
-        await service.declineSettlement(settlementId);
-      }
-      await load(l10n);
+      final groupId = _groupId;
+      if (groupId == null) return;
+      // The answer shows at once and queues; the server can still refuse
+      // it (see FinanceRepository.respondToSettlementOfflineFirst), and the
+      // balances refresh once it has it.
+      final repo = await ref.read(financeRepositoryProvider.future);
+      await repo.respondToSettlementOfflineFirst(groupId, settlementId,
+          approve: approve);
+      await _reloadSettlementsFromCache(repo, groupId);
     } finally {
       if (!_disposed) {
         _isRespondingToSettlement = false;
@@ -760,3 +861,6 @@ class ExpensesController extends ChangeNotifier {
   static bool isLocalSettlement(String settlementId) =>
       settlementId.startsWith('local-');
 }
+
+/// What a live event asks the open Money screen to refetch.
+enum _LiveFeed { expenses, settlements }

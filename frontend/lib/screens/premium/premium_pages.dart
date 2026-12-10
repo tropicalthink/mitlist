@@ -116,7 +116,7 @@ class _SeatStrip extends StatelessWidget {
             child: Center(
               child: Text(
                 '+$overflow',
-                style: MitlistTypography.monoBody(color: scheme.onSurface),
+                style: MitlistTypography.figure(color: scheme.onSurface),
               ),
             ),
           ),
@@ -416,9 +416,8 @@ class PremiumMoneyPage extends ConsumerWidget {
                 const SizedBox(width: MitlistSpacing.sm),
                 Text(
                   _money(state.expenseCents),
-                  style:
-                      MitlistTypography.monoBody(color: colorScheme.onSurface)
-                          .copyWith(fontSize: 18),
+                  style: MitlistTypography.money(color: colorScheme.onSurface)
+                      .copyWith(fontSize: 18),
                 ),
               ],
             ),

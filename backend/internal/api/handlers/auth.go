@@ -1,8 +1,11 @@
 package handlers
 
 import (
+	"encoding/base64"
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -12,6 +15,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
@@ -28,7 +32,18 @@ type AuthHandler struct {
 	appCheck          *appcheckservice.Verifier
 	turnstile         *turnstileservice.Verifier
 	credentialService *services.IntegrationCredentialService
+	// signup decides whether a new guest may be made (SIGNUP_MODE); nil is
+	// open.
+	signup *services.SignupPolicy
+	// dataExport serves GET /auth/me/export; nil leaves the route out.
+	dataExport *repositories.DataExportRepository
 }
+
+// SetSignupPolicy sets who may create a guest account.
+func (h *AuthHandler) SetSignupPolicy(p *services.SignupPolicy) { h.signup = p }
+
+// SetDataExport enables the signed-in person's data export.
+func (h *AuthHandler) SetDataExport(e *repositories.DataExportRepository) { h.dataExport = e }
 
 // NewAuthHandler creates an AuthHandler with explicit dependencies.
 func NewAuthHandler(
@@ -134,10 +149,14 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 			r.Get("/me", h.GetMe)
 			r.Patch("/me", h.UpdateMe)
 			r.Delete("/me", h.DeleteMe)
+			if h.dataExport != nil {
+				r.Get("/me/export", h.ExportMe)
+			}
 			r.With(h.requirePasswordAuth).Post("/change-password", h.ChangePassword)
 			r.With(h.requirePasswordAuth).Post("/guest/convert", h.ConvertGuest)
 			r.With(h.requirePasswordAuth).Post("/claim-account", h.ClaimAccount)
 			r.Post("/oauth-link", h.CreateOAuthLink)
+			r.Post("/oauth-link/complete", h.CompleteOAuthLink)
 
 			// Push subscriptions (web push)
 			r.Post("/push-subscriptions", h.CreatePushSubscription)
@@ -165,11 +184,21 @@ type registerReq struct {
 	Password  string `json:"password"`
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
+	// RememberMe: see loginReq. Used when the server signs the account in at
+	// once (no email provider).
+	RememberMe bool `json:"remember_me"`
+	// InviteCode is the household invite the person came with; an
+	// invite-only server (SIGNUP_MODE=invite) needs one that still works.
+	InviteCode string `json:"invite_code"`
 }
 
 type loginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	// RememberMe keeps a web session's refresh cookie across browser
+	// restarts. Apps that do not send it get a cookie that ends with the
+	// browser, as before.
+	RememberMe bool `json:"remember_me"`
 }
 
 type refreshReq struct {
@@ -180,12 +209,20 @@ type passwordResetReq struct {
 	Email string `json:"email"`
 }
 
+// Claim, on verify and resend, is the reference the sign-up or the sign-in to
+// a pending sign-up answered with. An app sends it so
+// its resend and its code apply to that claim alone; a code from an email
+// link comes without one.
 type verifyEmailReq struct {
 	Token string `json:"token"`
+	Claim string `json:"claim"`
+	// RememberMe: see loginReq.
+	RememberMe bool `json:"remember_me"`
 }
 
 type resendVerificationReq struct {
 	Email string `json:"email"`
+	Claim string `json:"claim"`
 }
 
 type passwordResetConfirmReq struct {
@@ -201,6 +238,9 @@ type updateMeReq struct {
 	// Language is the app's UI language ("" clears it); see
 	// validation.SupportedLanguages.
 	Language *string `json:"language,omitempty"`
+	// TimeZone is the device's IANA zone; a household nobody gave a zone
+	// takes the one most of its members report.
+	TimeZone *string `json:"time_zone,omitempty"`
 }
 
 type changePasswordReq struct {
@@ -231,7 +271,9 @@ const refreshCookieName = "mitlist_refresh"
 
 func isWebClient(r *http.Request) bool { return r.Header.Get("X-Mitlist-Client") == "web" }
 
-func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh string) {
+// setBrowserRefreshCookie sets the web refresh cookie. A zero until makes it
+// a session cookie that ends with the browser; otherwise it lasts until then.
+func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh string, until time.Time) {
 	if !isWebClient(r) {
 		return
 	}
@@ -240,10 +282,25 @@ func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh str
 	if secure {
 		sameSite = http.SameSiteNoneMode
 	}
-	http.SetCookie(w, &http.Cookie{
+	cookie := &http.Cookie{
 		Name: refreshCookieName, Value: refresh, Path: "/", HttpOnly: true,
 		Secure: secure, SameSite: sameSite,
-	})
+	}
+	if !until.IsZero() {
+		cookie.Expires = until
+		cookie.MaxAge = int(time.Until(until).Seconds())
+	}
+	http.SetCookie(w, cookie)
+}
+
+// rememberedUntil is when the web cookie for a refresh token expires: the
+// token's own expiry if it carries Remember me, else zero (a session cookie).
+func (h *AuthHandler) rememberedUntil(refresh string) time.Time {
+	claims, err := h.jwtService.ParseRefreshToken(refresh)
+	if err != nil || !claims.Remember || claims.ExpiresAt == nil {
+		return time.Time{}
+	}
+	return claims.ExpiresAt.Time
 }
 
 func clearBrowserRefreshCookie(w http.ResponseWriter, r *http.Request) {
@@ -275,8 +332,34 @@ func refreshCredential(r *http.Request, bodyToken string) string {
 	return ""
 }
 
+// respondSession answers with a new session as tokenResponse does; when the
+// web client asked to be remembered, its refresh cookie outlives the browser
+// as a remembered login's does. Every way of signing in honours the choice,
+// not only the password form.
+func respondSession(w http.ResponseWriter, r *http.Request, sessions *jwtservice.Service, status int, user *models.User, access, refresh string, remember bool) {
+	var until time.Time
+	if remember && sessions != nil {
+		kept, err := sessions.RememberRefreshToken(refresh)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		refresh = kept
+		if claims, err := sessions.ParseRefreshToken(kept); err == nil && claims.ExpiresAt != nil {
+			until = claims.ExpiresAt.Time
+		}
+	}
+	tokenResponseUntil(w, r, status, user, access, refresh, until)
+}
+
 func tokenResponse(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string) {
-	setBrowserRefreshCookie(w, r, refresh)
+	tokenResponseUntil(w, r, status, user, access, refresh, time.Time{})
+}
+
+// tokenResponseUntil is tokenResponse with a web refresh cookie that lasts
+// until the given time (see setBrowserRefreshCookie).
+func tokenResponseUntil(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string, until time.Time) {
+	setBrowserRefreshCookie(w, r, refresh, until)
 	if isWebClient(r) {
 		refresh = ""
 	}
@@ -311,40 +394,23 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, err := h.userService.Register(r.Context(), services.RegisterInput{
-		Email:     req.Email,
-		Password:  req.Password,
-		FirstName: req.FirstName,
-		LastName:  req.LastName,
+	user, claim, err := h.userService.Register(r.Context(), services.RegisterInput{
+		Email:      req.Email,
+		Password:   req.Password,
+		FirstName:  req.FirstName,
+		LastName:   req.LastName,
+		ClientIP:   middleware.ExtractIP(r),
+		InviteCode: req.InviteCode,
 	})
 	if err != nil {
-		// Do not turn registration into an account-enumeration oracle. The
-		// address may already belong to an active account, a pending account,
-		// or a deleted tombstone; callers receive the same acknowledgement.
-		//
-		// That only works where a code goes out by email. With no email
-		// provider the acknowledgement would strand the person on a code
-		// that never arrives, so the conflict is reported as one (409) and
-		// they can sign in instead. Such a server already lets anyone create
-		// an account for any address, so the existence signal adds little.
-		if errors.Is(err, api.ErrConflict) && h.userService.EmailConfigured() {
-			// A previous provider failure may have left a legitimate pending
-			// registration without its code. Retry delivery without exposing
-			// whether the address exists or is already verified.
-			if resendErr := h.userService.ResendEmailVerification(r.Context(), req.Email); resendErr != nil {
-				api.RespondError(w, resendErr)
-				return
-			}
-			api.RespondJSON(w, http.StatusAccepted, map[string]any{
-				"verification_required": true,
-				"message":               "if the address can be registered, a verification code has been sent",
-			})
-			return
-		}
+		// With no email provider a taken address is a 409, so the person can
+		// sign in instead of waiting on a code that never arrives. Such a
+		// server already lets anyone create an account for any address, so
+		// the existence signal adds little.
 		api.RespondError(w, err)
 		return
 	}
-	if user.IsVerified {
+	if user != nil {
 		// No email provider: the account was created verified, so sign it in
 		// exactly as Login would (201, same body, same web refresh cookie).
 		access, refresh, err := h.jwtService.GenerateTokenPair(user.ID.String(), nil)
@@ -352,12 +418,13 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 			api.RespondError(w, err)
 			return
 		}
-		tokenResponse(w, r, http.StatusCreated, user, access, refresh)
+		respondSession(w, r, h.jwtService, http.StatusCreated, user, access, refresh, req.RememberMe)
 		return
 	}
 	api.RespondJSON(w, http.StatusAccepted, map[string]any{
 		"verification_required": true,
 		"message":               "if the address can be registered, a verification code has been sent",
+		"claim":                 claim,
 	})
 }
 
@@ -367,7 +434,7 @@ func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, err := h.userService.VerifyEmail(r.Context(), req.Token)
+	user, err := h.userService.VerifyEmail(r.Context(), req.Token, req.Claim)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -377,7 +444,7 @@ func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Request) {
@@ -387,7 +454,7 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 		return
 	}
 	// Deliberately return the same response for every address.
-	if err := h.userService.ResendEmailVerification(r.Context(), req.Email); err != nil {
+	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r)); err != nil {
 		log.Error().Err(err).Msg("email verification resend failed")
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]string{"message": "if the account is pending verification, a new code has been sent"})
@@ -400,13 +467,19 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password)
+	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password, middleware.ExtractIP(r))
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
+	if req.RememberMe {
+		if refresh, err = h.jwtService.RememberRefreshToken(refresh); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
 
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	tokenResponseUntil(w, r, http.StatusOK, user, access, refresh, h.rememberedUntil(refresh))
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
@@ -415,26 +488,29 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	credential := refreshCredential(r, req.RefreshToken)
-	claims, err := h.jwtService.ValidateRefreshToken(credential)
+	// The rotation alone decides whether the token refreshes: under the
+	// session's row lock it tells a retry from a replay and revokes the family
+	// on a replay, which a check in front of it would answer 401 first.
+	access, refresh, err := h.jwtService.RotateRefreshToken(refreshCredential(r, req.RefreshToken))
+	if err != nil {
+		respondRefreshError(w, err)
+		return
+	}
+	claims, err := h.jwtService.ParseRefreshToken(refresh)
 	if err != nil {
 		respondRefreshError(w, err)
 		return
 	}
 	// A locked guest may return only by presenting a still-valid refresh
-	// session. Normal inactive accounts are not reactivated here.
+	// session, which the rotation just proved. Normal inactive accounts are
+	// not reactivated here.
 	if userID, parseErr := uuid.Parse(claims.Subject); parseErr == nil {
 		if err := h.userService.ReactivateGuestForRefresh(r.Context(), userID); err != nil {
 			respondRefreshError(w, err)
 			return
 		}
 	}
-	access, refresh, err := h.jwtService.RotateRefreshToken(credential)
-	if err != nil {
-		respondRefreshError(w, err)
-		return
-	}
-	tokenResponse(w, r, http.StatusOK, nil, access, refresh)
+	tokenResponseUntil(w, r, http.StatusOK, nil, access, refresh, h.rememberedUntil(refresh))
 }
 
 // respondRefreshError answers 401 only when the session itself is over: the
@@ -484,7 +560,7 @@ func (h *AuthHandler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	if err := h.userService.RequestPasswordReset(r.Context(), req.Email); err != nil {
+	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r)); err != nil {
 		if errors.Is(err, api.ErrEmailUnavailable) {
 			// Every address gets this on a server without email, so it
 			// reveals nothing; it beats claiming a code was sent.
@@ -544,6 +620,7 @@ func (h *AuthHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		AvatarURL:         req.AvatarURL,
 		TipsEmailsEnabled: req.TipsEmailsEnabled,
 		Language:          req.Language,
+		TimeZone:          req.TimeZone,
 	})
 	if err != nil {
 		api.RespondError(w, err)
@@ -563,6 +640,37 @@ func (h *AuthHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// A person may export three times at once and once an hour after that.
+const (
+	exportBurst  = 3
+	exportRefill = 1.0 / 3600 // per second
+)
+
+// ExportMe answers with everything the person may take with them, as one
+// JSON file (see repositories.DataExportRepository). Session only: the
+// route sits behind the session middleware, never a widget or integration
+// credential.
+func (h *AuthHandler) ExportMe(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	if !middleware.CheckLimit("ratelimit:export:"+userID.String(), exportBurst, exportRefill) {
+		w.Header().Set("Retry-After", strconv.Itoa(int(1/exportRefill)))
+		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+		return
+	}
+	data, err := h.dataExport.Export(r.Context(), userID, time.Now())
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="mitlist-export.json"`)
+	w.Header().Set("Cache-Control", "no-store")
+	api.RespondJSON(w, http.StatusOK, data)
 }
 
 func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
@@ -598,6 +706,12 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	// that matters: if App Check is enforced and the caller sends no proof at
 	// all, that is a rejection, not an unattested guest — otherwise omitting a
 	// header would be a bypass.
+	// A guest is a new account too: an invite-only server lets one in with
+	// a working household invite (?invite_code=), a closed one does not.
+	if err := h.signup.Allow(r.Context(), r.URL.Query().Get("invite_code")); err != nil {
+		api.RespondError(w, err)
+		return
+	}
 	installIdentity := ""
 	appCheckToken := r.Header.Get("X-Firebase-AppCheck")
 	appCheckOn := h.appCheck != nil && h.appCheck.Enabled()
@@ -652,12 +766,22 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, access, refresh, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName)
+	conv, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	// The claim goes back with the code, so the guest's verify step proves
+	// this conversion and no other sign-up on the address.
+	setBrowserRefreshCookie(w, r, conv.RefreshToken, time.Time{})
+	refresh := conv.RefreshToken
+	if isWebClient(r) {
+		refresh = ""
+	}
+	api.RespondJSON(w, http.StatusOK, struct {
+		tokenPairResp
+		Claim string `json:"claim"`
+	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, conv.Claim.String()})
 }
 
 // CreateOAuthLink mints the one-time token a guest hands to GET /oauth/{provider}
@@ -684,6 +808,31 @@ func (h *AuthHandler) CreateOAuthLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusCreated, map[string]any{"link_token": token, "expires_in": 600})
+}
+
+// CompleteOAuthLink upgrades the signed-in guest with the provider account
+// the link's round-trip verified. Only the guest the link was minted for can
+// complete it, so a link URL opened in someone else's browser attaches
+// nothing.
+func (h *AuthHandler) CompleteOAuthLink(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	var req struct {
+		Code string `json:"code"`
+	}
+	if err := decodeJSON(r, &req); err != nil || req.Code == "" {
+		api.RespondError(w, &api.ValidationError{Field: "code", Message: "link handoff code is required"})
+		return
+	}
+	user, access, refresh, err := h.oauthService.CompleteGuestLink(r.Context(), userID, req.Code)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	tokenResponse(w, r, http.StatusOK, user, access, refresh)
 }
 
 func (h *AuthHandler) ClaimAccount(w http.ResponseWriter, r *http.Request) {
@@ -787,12 +936,22 @@ func (h *AuthHandler) CreateDeviceToken(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		Platform string `json:"platform"`
 		Token    string `json:"token"`
+		// RelayKey is the install's push relay key, base64 (plans/056 2c).
+		RelayKey *string `json:"relay_key"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	dt, err := h.userService.SaveDeviceToken(r.Context(), userID, req.Platform, req.Token)
+	var relayKey []byte
+	if req.RelayKey != nil {
+		relayKey, err = base64.StdEncoding.DecodeString(*req.RelayKey)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "relay_key", Message: "relay_key must be base64"})
+			return
+		}
+	}
+	dt, err := h.userService.SaveDeviceToken(r.Context(), userID, req.Platform, req.Token, relayKey)
 	if err != nil {
 		api.RespondError(w, err)
 		return

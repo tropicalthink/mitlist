@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 )
@@ -65,27 +67,107 @@ func (s *CalendarService) requireMembership(ctx context.Context, userID, groupID
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
 
-// GetCalendarWithOptions is GetCalendar plus the optional parts. External
-// events overlap [from, to+1 day): to is the last day shown.
-func (s *CalendarService) GetCalendarWithOptions(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time, opts CalendarOptions) ([]models.CalendarEvent, error) {
-	events, err := s.GetCalendar(ctx, user, groupID, from, to)
-	if err != nil || !opts.IncludeExternal || s.external == nil {
-		return events, err
+// CalendarRange is the stretch of time a calendar read covers: the reader's
+// days, so an event near midnight lands in the week its reader sees it in.
+type CalendarRange struct {
+	// Start and End bound the timestamped events, half-open.
+	Start, End time.Time
+	// FirstDay and LastDay (UTC midnights) bound the dated ones, meal plans,
+	// both included.
+	FirstDay, LastDay time.Time
+}
+
+// MaxCalendarSpan is the longest stretch one calendar read may cover.
+const MaxCalendarSpan = 366 * 24 * time.Hour
+
+// InstantRange is [start, end): the reader's local midnights, sent with their
+// UTC offset. The days are the reader's calendar days at those offsets.
+func InstantRange(start, end time.Time) CalendarRange {
+	last := end.Add(-time.Nanosecond)
+	return CalendarRange{
+		Start: start, End: end,
+		FirstDay: time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC),
+		LastDay:  time.Date(last.Year(), last.Month(), last.Day(), 0, 0, 0, 0, time.UTC),
 	}
-	external, err := s.external.HouseholdEvents(ctx, groupID, from, to.AddDate(0, 0, 1))
+}
+
+// DayRange is firstDay through lastDay (both included) of the household's
+// calendar, for clients that send bare dates.
+func (s *CalendarService) DayRange(ctx context.Context, groupID uuid.UUID, firstDay, lastDay time.Time) (CalendarRange, error) {
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+	if err != nil {
+		return CalendarRange{}, err
+	}
+	loc := householdtime.Location(zone)
+	return CalendarRange{
+		Start:    time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, loc),
+		End:      time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day()+1, 0, 0, 0, 0, loc),
+		FirstDay: time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, time.UTC),
+		LastDay:  time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day(), 0, 0, 0, 0, time.UTC),
+	}, nil
+}
+
+func (rng CalendarRange) validate() error {
+	if !rng.End.After(rng.Start) {
+		return &api.ValidationError{Field: "to", Message: "to must be after from"}
+	}
+	if rng.End.Sub(rng.Start) > MaxCalendarSpan {
+		return &api.ValidationError{Field: "to", Message: "the range can cover at most 366 days"}
+	}
+	return nil
+}
+
+// GetCalendarWithOptions is GetCalendar plus the optional parts.
+func (s *CalendarService) GetCalendarWithOptions(ctx context.Context, user *models.User, groupID uuid.UUID, rng CalendarRange, opts CalendarOptions) ([]models.CalendarEvent, error) {
+	if !opts.IncludeExternal || s.external == nil {
+		return s.GetCalendar(ctx, user, groupID, rng)
+	}
+	if err := rng.validate(); err != nil {
+		return nil, err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	// Members' calendars are read beside the household's own events rather
+	// than after them.
+	var (
+		external    []models.CalendarEvent
+		externalErr error
+		done        = make(chan struct{})
+	)
+	go func() {
+		defer close(done)
+		external, externalErr = s.external.HouseholdEvents(ctx, groupID, rng.Start, rng.End)
+	}()
+	events, err := s.householdEvents(ctx, user, groupID, rng)
+	<-done
 	if err != nil {
 		return nil, err
+	}
+	if externalErr != nil {
+		return nil, externalErr
 	}
 	return append(events, external...), nil
 }
 
-// GetCalendar returns calendar events for a group in a date range. It never
+// GetCalendar returns calendar events for a group in a range. It never
 // includes members' synced calendars (the iCal export uses it).
-func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time) ([]models.CalendarEvent, error) {
+func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, groupID uuid.UUID, rng CalendarRange) ([]models.CalendarEvent, error) {
+	if err := rng.validate(); err != nil {
+		return nil, err
+	}
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
+	return s.householdEvents(ctx, user, groupID, rng)
+}
 
+// householdEvents is GetCalendar once membership is checked. Meal plans are
+// dated (FirstDay..LastDay); the timestamped sources read the half-open
+// [Start, End), and chores, whose query includes its bound, stop just before
+// End.
+func (s *CalendarService) householdEvents(ctx context.Context, user *models.User, groupID uuid.UUID, rng CalendarRange) ([]models.CalendarEvent, error) {
+	from, end := rng.Start, rng.End
 	queryCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var (
@@ -116,7 +198,7 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 	// Meal plans and their recipe titles form one dependent query branch.
 	run(func() error {
 		var err error
-		plans, err = s.mealPlanRepo.ListMealPlansByGroup(queryCtx, groupID, from, to)
+		plans, err = s.mealPlanRepo.ListMealPlansByGroup(queryCtx, groupID, rng.FirstDay, rng.LastDay)
 		if err != nil {
 			return err
 		}
@@ -128,32 +210,34 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 				recipeIDs = append(recipeIDs, p.RecipeID)
 			}
 		}
-		recipeTitles, err = s.recipeRepo.GetRecipesByIDs(queryCtx, recipeIDs)
+		// A plan is the household's; its recipe title shows only to a
+		// reader who may open the recipe.
+		recipeTitles, err = s.recipeRepo.GetReadableRecipesByIDs(queryCtx, recipeIDs, user.ID, groupID)
 		return err
 	})
 	run(func() error {
 		var err error
-		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(queryCtx, groupID, from, to)
+		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(queryCtx, groupID, from, end.Add(-time.Microsecond))
 		return err
 	})
 	run(func() error {
 		var err error
-		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(queryCtx, groupID, from, to)
+		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(queryCtx, groupID, from, to)
+		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		expenses, err = s.financeRepo.ListExpensesByDateRange(queryCtx, groupID, from, to)
+		expenses, err = s.financeRepo.ListExpensesByDateRange(queryCtx, groupID, from, end)
 		return err
 	})
 	run(func() error {
 		var err error
-		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(queryCtx, groupID, from, to)
+		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
 		return err
 	})
 	wg.Wait()

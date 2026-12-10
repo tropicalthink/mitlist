@@ -58,16 +58,24 @@ class GroceryReferenceInstaller {
       data.offsetInBytes,
       data.lengthInBytes,
     );
-    final bytes = gzip.decode(compressed);
-    final tmp = File('${target.path}.tmp');
-    await tmp.writeAsBytes(bytes, flush: true);
+    final tmpPath = '${target.path}.tmp';
+    // Inflating 11 MB into 48 MB takes ~170 ms of CPU; on the UI isolate that
+    // froze the first launch.
+    final written = await compute(_inflateTo, (compressed, tmpPath));
     if (target.existsSync()) {
       await target.delete();
     }
-    await tmp.rename(target.path);
+    await File(tmpPath).rename(target.path);
     if (kDebugMode) {
-      debugPrint(
-          'grocery_ref installed: ${bytes.length} bytes -> ${target.path}');
+      debugPrint('grocery_ref installed: $written bytes -> ${target.path}');
     }
   }
+}
+
+/// Inflates the gzip bytes into a new file at the path; returns its size.
+int _inflateTo((Uint8List, String) job) {
+  final (compressed, path) = job;
+  final bytes = gzip.decode(compressed);
+  File(path).writeAsBytesSync(bytes, flush: true);
+  return bytes.length;
 }

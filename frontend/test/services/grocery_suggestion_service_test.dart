@@ -174,6 +174,16 @@ void main() {
         reason: 'potato chips should not match "corn fl"');
   });
 
+  test('word-prefix: punctuation inside a typed word still suggests', () async {
+    item('orange_juice', 'Orangensaft', 'Orange Juice',
+        ['o-saft', "jus d'orange"]);
+    expect(await ids('o-saft'), contains('orange_juice'));
+    expect(await ids("jus d'or"), contains('orange_juice'));
+    expect(await ids('h-mi'), isEmpty);
+    expect(await ids('saft:'), contains('orange_juice'));
+    expect(await ids('- -'), isEmpty);
+  });
+
   test('whole-string prefix hits still lead word-prefix hits', () async {
     // "banana" aliases both 'banana' and 'banana chips' style item.
     // Typing "ban" — banana has a whole-string alias starting with "ban",

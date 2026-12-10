@@ -10,6 +10,7 @@ import 'providers/list_provider.dart'
 import 'providers/outbox_provider.dart';
 import 'services/api_client.dart' show dioProvider;
 import 'services/canonical_display.dart' show setGroceryDisplayLang;
+import 'services/device_time_zone.dart';
 import 'services/server_language_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/account_provider.dart';
@@ -18,7 +19,6 @@ import 'providers/text_settings_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notification_provider.dart';
-import 'services/error_reporter.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/fcm_service.dart';
 import 'services/push_permission.dart';
@@ -27,10 +27,12 @@ import 'widgets/push_permission_sheet.dart';
 import 'providers/billing_provider.dart' show iapServiceProvider;
 import 'providers/initial_sync_provider.dart';
 import 'providers/external_calendar_provider.dart'
-    show deviceCalendarSyncProvider;
+    show currentUserIdProvider, deviceCalendarSyncProvider;
 import 'providers/home_widgets_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/product_events.dart';
+import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
 
 import 'widgets/app_toast.dart';
@@ -58,12 +60,6 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-
-    ErrorReporter().init(
-      dsn: const String.fromEnvironment('GLITCHTIP_DSN', defaultValue: ''),
-      environment: const String.fromEnvironment('ENVIRONMENT',
-          defaultValue: 'development'),
-    );
     // The live-update stream backs off up to a minute while the network is
     // gone; reconnect as soon as it is back rather than at the next tick.
     _connectivitySub =
@@ -108,6 +104,11 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _startPushPromptGate();
     _queueLanguageReport();
     _startHomeWidgets();
+    // Product events follow the signed-in person's own choice (You).
+    unawaited(ref
+        .read(currentUserIdProvider.future)
+        .then(ProductEvents.instance.usePerson)
+        .catchError((Object _) {}));
     // Shared household calendars: upload this phone's shared calendars if
     // this install has a device connection (at most every 15 minutes).
     // Fire-and-forget; it never blocks startup and touches no database.
@@ -145,16 +146,18 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       );
       final authService = await ref.read(authServiceProviderAsync.future);
       final prefs = await SharedPreferences.getInstance();
+      final timeZone = await deviceTimeZone();
       final marker = languageToQueueMarker(
         language: language,
         me: authService.cachedMe,
         lastQueued: prefs.getString(kQueuedServerLanguageKey),
+        timeZone: timeZone,
       );
       if (marker == null) return;
       // Queued, not sent: the outbox delivers it with the next sync, so a
       // change made offline still reaches the server.
       final accounts = await ref.read(accountRepositoryProvider.future);
-      await accounts.queueLanguage(language);
+      await accounts.queueLanguage(language, timeZone: timeZone);
       await prefs.setString(kQueuedServerLanguageKey, marker);
     } catch (_) {
       // Signed out mid-flight or storage unavailable: the next launch or
@@ -316,6 +319,12 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      // Nothing in the background reads live updates (widgets get pushes),
+      // and an open stream wakes the phone for every keep-alive. Resume
+      // reopens it and replays what was missed.
+      ref.read(sseServiceProvider).suspend();
+    }
     if (state == AppLifecycleState.paused && ref.read(authStateProvider)) {
       // Leaving the app ends whatever editing session was open (a list, the
       // meal plan, expenses): release the batched notifications now so the
@@ -354,8 +363,8 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       } else {
         coordinator?.drain();
       }
-      // Force-reconnect SSE — the OS may have silently killed the connection
-      // while the app was backgrounded.
+      // Reopen SSE, closed on pause; a resume without a pause (inactive only)
+      // force-reconnects in case the OS silently dropped the connection.
       ref.read(sseServiceProvider).reconnect();
       if (IapService.isSupported && ref.read(authStateProvider)) {
         unawaited(
@@ -391,6 +400,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         ref.invalidate(homeWidgetsControllerProvider);
         // Stops any calendar upload in flight; a new sign-in gets a new one.
         ref.invalidate(deviceCalendarSyncProvider);
+        unawaited(ProductEvents.instance.usePerson(null));
       } else if (previous == false) {
         _ensureDeferredInit();
       }
@@ -429,6 +439,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
         final showBanner = ref.watch(outboxStateProvider).maybeWhen(
               data: (state) => state.status != OutboxStatus.online,
@@ -459,11 +470,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           content = MediaQuery(data: data, child: content);
         }
 
-        return Column(
-          children: [
-            const OfflineBanner(),
-            Expanded(child: content),
-          ],
+        return IntlLocaleScope(
+          child: Column(
+            children: [
+              const OfflineBanner(),
+              Expanded(child: content),
+            ],
+          ),
         );
       },
     );

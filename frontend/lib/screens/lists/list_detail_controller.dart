@@ -16,8 +16,10 @@ import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
-import '../../repositories/outbox_error_classifier.dart';
+import '../../services/background_uploads.dart';
+import '../../services/group_service.dart';
 import '../../services/list_service.dart';
+import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
 import '../../services/scan/correction_memory_service.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
@@ -27,6 +29,7 @@ import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
+import '../../utils/connection_trouble.dart';
 
 /// What an [ListDetailController.addItem] call actually did, so the screen can
 /// tell the user when the add landed on a row that was already there instead of
@@ -170,6 +173,16 @@ class ListDetailController extends ChangeNotifier {
   Future<List<Product>>? _productCatalogFuture;
   Timer? _suggestDebounce;
   final Map<String, List<ListItemPhoto>> _photosByItemId = {};
+
+  /// Photos picked on this screen and still on their way to the server
+  /// (app-wide, so an upload outlives the screen); null until one is added
+  /// or the list loads.
+  BackgroundUploads? _uploads;
+
+  /// The bytes of photos this visit attached, by attachment id: their lines
+  /// paint from these, so a photo never waits on a download or on the
+  /// server listing it.
+  final Map<String, Uint8List> _sentPhotoBytes = {};
   final Set<String> _photoLoadAttempted = {};
   bool _batchPhotosSupported = true;
   bool _canonicalBackfillStarted = false;
@@ -192,6 +205,10 @@ class ListDetailController extends ChangeNotifier {
   /// say who added them. Former members stay in the server roster, so an item
   /// from someone who since left still carries their name.
   Map<String, String> _memberNames = const {};
+
+  /// Members who have not left; former ones stay in [_memberNames] so their
+  /// items keep a name.
+  int _activeMemberCount = 0;
   int _suggestGeneration = 0;
 
   /// Bumped instead of [notifyListeners] when only the composer suggestions
@@ -219,7 +236,6 @@ class ListDetailController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get hasError => _hasError;
-  bool get refreshFailed => _refreshFailed;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
   String get searchQuery => _searchQuery;
@@ -244,9 +260,29 @@ class ListDetailController extends ChangeNotifier {
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
-  String? categoryFor(ListItem item) {
-    final canonicalId = item.canonicalItemId;
-    return canonicalId == null ? null : _categoryByCanonicalId[canonicalId];
+
+  /// A photo picked for [itemId] that is still on its way to the server
+  /// (failed, when it needs a retry), shown from the device meanwhile.
+  PendingPhoto? pendingPhotoFor(String itemId) =>
+      _uploads?.of(currentItemId(itemId)).lastOrNull;
+
+  /// The bytes [itemId]'s photo paints from: the one on its way, else the
+  /// one this visit attached; null for a photo to show from the server.
+  Uint8List? photoBytesFor(String itemId) {
+    final pending = pendingPhotoFor(itemId);
+    if (pending != null) return pending.bytes;
+    final shown = _photosByItemId[itemId]?.firstOrNull;
+    return shown == null ? null : _sentPhotoBytes[shown.attachmentId];
+  }
+
+  void retryPhoto(PendingPhoto photo) => _uploads?.retry(photo);
+
+  BackgroundUploads _watchUploads() {
+    final existing = _uploads;
+    if (existing != null) return existing;
+    final uploads = ref.read(backgroundUploadsProvider)..addListener(_notify);
+    _uploads = uploads;
+    return uploads;
   }
 
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
@@ -267,6 +303,7 @@ class ListDetailController extends ChangeNotifier {
     }
     unawaited(_listIdSub?.cancel());
     unawaited(_itemIdSub?.cancel());
+    _uploads?.removeListener(_notify);
     undoStack.dispose();
     for (final timer in _settleTimers.values) {
       timer.cancel();
@@ -303,6 +340,8 @@ class ListDetailController extends ChangeNotifier {
   }
 
   Future<void> _performLoad() async {
+    // Photos still on their way from an earlier visit show on their lines.
+    _watchUploads();
     // A refresh must never blank a usable local snapshot. The refresh
     // indicator already communicates activity when content is on screen.
     _isLoading = !_hasLocalSnapshot && _items.isEmpty;
@@ -327,26 +366,32 @@ class ListDetailController extends ChangeNotifier {
       _followItemIds(repo);
       await _watchItems(repo);
 
-      final cached = await repo.getItemsByListOnce(listId);
+      // The cached list and its rows in one read, beside the reminder still
+      // queued here: the rows show a frame into the push.
+      final (cached, queuedReminder) = await (
+        repo.getListWithItemsOnce(listId),
+        _queuedReminder(repo),
+      ).wait;
       if (_disposed) return;
-      final cachedGroupId = await repo.getGroupId(listId);
-      if (_disposed) return;
-      final cachedListType = await repo.getListType(listId);
-      if (_disposed) return;
-      _hasLocalSnapshot = _hasLocalSnapshot || cachedGroupId != null;
+      final cachedList = cached.list;
+      _hasLocalSnapshot = _hasLocalSnapshot || cachedList != null;
       _sectionsDirty = true;
       _items
         ..clear()
-        ..addAll(cached);
-      _isLoading = cached.isEmpty && !_hasLocalSnapshot;
-      if (cachedGroupId != null) _groupId = cachedGroupId;
-      _listType = cachedListType;
-      await _applyCachedListState(repo);
-      if (_disposed) return;
+        ..addAll(cached.items);
+      _isLoading = cached.items.isEmpty && !_hasLocalSnapshot;
+      _listType = cachedList?.type;
+      if (cachedList != null) {
+        if (cachedList.name.isNotEmpty) _listName = cachedList.name;
+        _groupId = cachedList.groupId;
+      }
+      _applyQueuedReminder(queuedReminder);
       _notify();
       if (_listType == 'shopping') {
         unawaited(_ensureGroceryCategories());
       }
+      // An add made before the refresh answers still records its author.
+      unawaited(_adoptSavedUser());
 
       if (ListRepository.isLocalListId(listId)) {
         // Created on this device and not on the server yet: the cache is the
@@ -367,9 +412,10 @@ class ListDetailController extends ChangeNotifier {
       } catch (e) {
         // Offline with the list cached: keep showing the cache, quietly.
         // Anything else (or offline with nothing to show) is a real failure.
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline || !(_hasLocalSnapshot || _items.isNotEmpty)) rethrow;
+        if (!isConnectionTrouble(e) ||
+            !(_hasLocalSnapshot || _items.isNotEmpty)) {
+          rethrow;
+        }
       }
 
       if (_disposed) return;
@@ -431,6 +477,9 @@ class ListDetailController extends ChangeNotifier {
         _adoptedItemIds[change.from] = change.to;
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
+        // Created just now: the server has no photos for it that this
+        // screen did not attach itself.
+        _photoLoadAttempted.add(change.to);
         // Before the watch stream drops the old row: the screen moves an
         // open edit over to the new id instead of closing it.
         onItemIdAdopted?.call(change.from, change.to);
@@ -448,17 +497,21 @@ class ListDetailController extends ChangeNotifier {
         ..addAll(items);
       // A pending UI row stays visible until Drift publishes its local row.
       // Match on content + creation time because the repository owns the
-      // durable temp id.
+      // durable temp id. Drift keeps whole seconds, so the stored row can
+      // read as up to a second older than the pending one it replaces.
       for (final pending in _pendingCreates.values) {
+        final since = pending.createdAt.subtract(Duration(
+            microseconds: pending.createdAt.microsecondsSinceEpoch %
+                Duration.microsecondsPerSecond));
         final landed = items.any((item) =>
-            !item.createdAt.isBefore(pending.createdAt) &&
+            !item.createdAt.isBefore(since) &&
             item.name == pending.name &&
             item.quantity == pending.quantity &&
             item.unit == pending.unit);
         if (!landed) _items.add(pending);
       }
       _notify();
-      unawaited(_loadPhotosForItems(items));
+      unawaited(_loadPhotosForItems(repo, items));
       unawaited(_ensureGroceryCategories());
     });
   }
@@ -474,13 +527,24 @@ class ListDetailController extends ChangeNotifier {
         _listType = cachedList.type;
         _groupId ??= cachedList.groupId;
       }
-      final queued = await repo.queuedListReminder(listId);
-      if (queued != null) {
-        _reminderQueued = true;
-        _remindAt = queued.remindAt;
-        _reminderSentAt = null;
-      }
+      _applyQueuedReminder(await repo.queuedListReminder(listId));
     } catch (_) {}
+  }
+
+  /// The reminder change still queued here; best-effort.
+  Future<({DateTime? remindAt})?> _queuedReminder(ListRepository repo) async {
+    try {
+      return await repo.queuedListReminder(listId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _applyQueuedReminder(({DateTime? remindAt})? queued) {
+    if (queued == null) return;
+    _reminderQueued = true;
+    _remindAt = queued.remindAt;
+    _reminderSentAt = null;
   }
 
   /// Live updates and household context for the open list: SSE, the signed-in
@@ -495,13 +559,59 @@ class ListDetailController extends ChangeNotifier {
     repo.attachSse(sseService, groupId);
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
+    Future<void> attachGrocerySse() async {
+      try {
+        await _ensureGroceryCategories();
+        final groceryRepo = _groceryRepo;
+        if (!_disposed) {
+          groceryRepo?.attachSse(sseService, groupId);
+        }
+      } catch (_) {}
+    }
+
+    await Future.wait([attachGrocerySse(), _loadPeople(groupId)]);
+    unawaited(_loadPhotosForItems(repo, _items));
+  }
+
+  Future<void>? _peopleLoad;
+  String? _peopleGroupId;
+
+  /// The signed-in user, the household's currency and its roster, side by
+  /// side and once per household. Currency and roster paint the response
+  /// cache's last answers, then the live ones.
+  Future<void> _loadPeople(String groupId) {
+    if (_peopleGroupId == groupId) return _peopleLoad!;
+    _peopleGroupId = groupId;
+    return _peopleLoad = Future.wait([
+      _loadMe(),
+      _savedThenLive(
+        (service) => service.getGroup(groupId),
+        (group) => _groupCurrency = group.currency,
+      ),
+      _savedThenLive(
+        (service) => service.listMembers(groupId),
+        (members) {
+          _memberNames = {for (final m in members) m.userId: m.displayName};
+          _activeMemberCount = members.where((m) => m.isActive).length;
+        },
+      ),
+    ]);
+  }
+
+  /// Names the signed-in user from the profile saved on this device.
+  Future<void> _adoptSavedUser() async {
     try {
-      await _ensureGroceryCategories();
-      final groceryRepo = _groceryRepo;
-      if (!_disposed) {
-        groceryRepo?.attachSse(sseService, groupId);
+      final authService = await ref.read(authServiceProviderAsync.future);
+      final saved = authService.cachedMe;
+      if (saved != null && _userId == null && !_disposed) {
+        _userId = saved.id;
+        _notify();
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadMe() async {
+    await _adoptSavedUser();
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
       final me = await authService.getMe();
@@ -510,23 +620,35 @@ class ListDetailController extends ChangeNotifier {
         _notify();
       }
     } catch (_) {}
+  }
+
+  Future<void> _savedThenLive<T>(
+    Future<T> Function(GroupService service) load,
+    void Function(T value) apply,
+  ) async {
     try {
-      final groupService = await ref.read(groupServiceProviderAsync.future);
-      final group = await groupService.getGroup(groupId);
-      if (!_disposed) {
-        _groupCurrency = group.currency;
-        _notify();
+      final service = await ref.read(groupServiceProviderAsync.future);
+      var live = false;
+      final saved =
+          ResponseCacheInterceptor.savedOnly(() => load(service)).then(
+        (saved) {
+          if (live || _disposed) return;
+          apply(saved);
+          _notify();
+        },
+        onError: (Object _) {},
+      );
+      try {
+        final value = await load(service);
+        live = true;
+        if (!_disposed) {
+          apply(value);
+          _notify();
+        }
+      } finally {
+        await saved;
       }
     } catch (_) {}
-    try {
-      final groupService = await ref.read(groupServiceProviderAsync.future);
-      final members = await groupService.listMembers(groupId);
-      if (!_disposed) {
-        _memberNames = {for (final m in members) m.userId: m.displayName};
-        _notify();
-      }
-    } catch (_) {}
-    unawaited(_loadPhotosForItems(_items));
   }
 
   Future<void> _ensureGroceryCategories() async {
@@ -581,15 +703,20 @@ class ListDetailController extends ChangeNotifier {
     return failed;
   }
 
-  Future<void> _loadPhotosForItems(List<ListItem> items) async {
+  Future<void> _loadPhotosForItems(
+      ListRepository repo, List<ListItem> items) async {
     final groupId = _groupId;
     final service = _service;
     if (groupId == null || service == null) return;
     // Photos live on the server only; a list it does not have yet has none.
     if (ListRepository.isLocalListId(listId)) return;
 
-    final toLoad =
-        items.where((item) => !_photoLoadAttempted.contains(item.id)).toList();
+    // An item added in this run that has not synced has nothing there yet.
+    final toLoad = items
+        .where((item) =>
+            !_photoLoadAttempted.contains(item.id) &&
+            !repo.isUnsentItem(item.id))
+        .toList();
     if (toLoad.isEmpty) return;
     for (final item in toLoad) {
       _photoLoadAttempted.add(item.id);
@@ -613,7 +740,7 @@ class ListDetailController extends ChangeNotifier {
         return;
       } catch (e) {
         if (_disposed) return;
-        if (classifyOutboxError(e) == OutboxErrorDisposition.unreachable) {
+        if (isConnectionTrouble(e)) {
           // Offline: no per-item fan-out of doomed requests, and these items
           // are tried again on the next load.
           for (final item in toLoad) {
@@ -767,6 +894,9 @@ class ListDetailController extends ChangeNotifier {
     } else {
       _cancelSettle(item.id);
     }
+    // The box ticks on this frame; the write and its re-emit follow.
+    final undoShown =
+        _showPatched(item.id, UpdateListItemRequest(checked: value));
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
@@ -786,8 +916,30 @@ class ListDetailController extends ChangeNotifier {
     } catch (e) {
       if (_disposed) return;
       _cancelSettle(item.id);
+      undoShown?.call();
       rethrow;
     }
+  }
+
+  /// Shows [edit] on the row of [itemId] now, before the write that stores
+  /// it: the stream re-emits the stored row a few frames later. Returns what
+  /// puts the row back after a failed write (unless the stream has replaced
+  /// it since), or null when the row is not shown.
+  void Function()? _showPatched(String itemId, UpdateListItemRequest edit) {
+    final index = _items.indexWhere((i) => i.id == itemId);
+    if (index < 0) return null;
+    final before = _items[index];
+    final after = edit.applyTo(before, at: before.updatedAt);
+    _items[index] = after;
+    _sectionsDirty = true;
+    _notify();
+    return () {
+      final now = _items.indexWhere((i) => identical(i, after));
+      if (now < 0 || _disposed) return;
+      _items[now] = before;
+      _sectionsDirty = true;
+      _notify();
+    };
   }
 
   /// Ticks the joiner checklist's step on Home (plans/048 stage 7).
@@ -1132,17 +1284,23 @@ class ListDetailController extends ChangeNotifier {
     final before = ListItemFields.of(
       _items.firstWhere((i) => i.id == item.id, orElse: () => item),
     );
-    var after = await repo.updateItemOfflineFirst(
-      listId,
-      item.id,
-      UpdateListItemRequest(
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        note: note,
-        priceCents: priceCents,
-      ),
+    final edit = UpdateListItemRequest(
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      note: note,
+      priceCents: priceCents,
     );
+    // The closed line shows the new words on the frame it closes on, not the
+    // old ones until the write's re-emit.
+    final undoShown = _showPatched(item.id, edit);
+    ListItem after;
+    try {
+      after = await repo.updateItemOfflineFirst(listId, item.id, edit);
+    } catch (_) {
+      undoShown?.call();
+      rethrow;
+    }
     if (name != null &&
         name.trim().toLowerCase() != item.name.trim().toLowerCase()) {
       try {
@@ -1301,24 +1459,27 @@ class ListDetailController extends ChangeNotifier {
   Future<Map<String, dynamic>> getCostSummary() async {
     final service = _service;
     if (service == null) throw StateError('list not loaded');
-    if (ListRepository.isLocalListId(listId)) return _localCostSummary();
+    // The items on screen carry this visit's price edits, which the outbox
+    // still holds back from the server: once the roster is known, the sums
+    // from them are both current and instant.
+    if (ListRepository.isLocalListId(listId) || _activeMemberCount > 0) {
+      return _localCostSummary();
+    }
     try {
       return await service.getCostSummary(listId);
     } catch (e) {
-      if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
-        rethrow;
-      }
+      if (!isConnectionTrouble(e)) rethrow;
       return _localCostSummary();
     }
   }
 
   /// Mirrors the backend: the total of every priced item, split evenly over
-  /// the household (rounded up). The roster may be unknown offline, in which
-  /// case the share is the whole total.
+  /// the household's current members (rounded up). The roster may be unknown
+  /// offline, in which case the share is the whole total.
   Map<String, dynamic> _localCostSummary() {
     final total =
         _items.fold<int>(0, (sum, item) => sum + (item.priceCents ?? 0));
-    final members = _memberNames.isEmpty ? 1 : _memberNames.length;
+    final members = _activeMemberCount == 0 ? 1 : _activeMemberCount;
     return {
       'total_cents': total,
       'equal_share_cents': (total + members - 1) ~/ members,
@@ -1354,8 +1515,6 @@ class ListDetailController extends ChangeNotifier {
   // ---- Photos ---------------------------------------------------------------
 
   Future<void> addItemPhoto(ListItem item) async {
-    final groupId = _groupId;
-    if (groupId == null) return;
     // Photos attach to the server's copy of the item.
     if (ListRepository.isLocalListId(listId)) {
       throw const ListNotSyncedException();
@@ -1363,41 +1522,103 @@ class ListDetailController extends ChangeNotifier {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
-
-    // An item added this visit may still be queued (the list holds the
-    // outbox while open). Send just its create, now, so the photo has a
-    // server row to hang off; the rest of the visit's changes stay queued.
-    // Undoing that add later deletes the server row instead of withdrawing
-    // the create.
-    final repo = await ref.read(listRepositoryProvider.future);
-    var itemId = item.id;
-    if (await repo.hasQueuedCreate(itemId)) {
-      itemId = await repo.sendItemCreateNow(itemId);
-      if (await repo.hasQueuedCreate(itemId)) {
-        throw const ListNotSyncedException();
-      }
-    }
-
     final bytes = await file.readAsBytes();
-    final attachmentRepo = await ref.read(attachmentRepositoryProvider.future);
-    final attachment = await attachmentRepo.uploadAttachment(
-      groupId: groupId,
-      purpose: 'list_item_photo',
-      filename: file.name,
-      contentType: file.mimeType ?? '',
-      bytes: Uint8List.fromList(bytes),
-    );
-    final svc = await ref.read(listServiceProviderAsync.future);
-    await svc.attachItemPhoto(
-      groupId: groupId,
-      itemId: itemId,
-      attachmentId: attachment.id,
-    );
-
-    final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
     if (_disposed) return;
-    _photosByItemId[itemId] = photos;
-    _notify();
+    await addItemPhotoBytes(item, bytes,
+        filename: file.name, contentType: file.mimeType ?? '');
+  }
+
+  /// Puts [bytes] on [item]'s line at once and sends them in the background
+  /// (see [BackgroundUploads]): the photo uploads, then attaches once the
+  /// item has a server row (an item added this visit has its create sent
+  /// first, now; undoing that add later deletes the server row instead of
+  /// withdrawing the create). A failure leaves the photo on the line with a
+  /// retry. Once attached it keeps painting from these bytes, whether or not
+  /// the server's photo list has caught up.
+  Future<void> addItemPhotoBytes(
+    ListItem item,
+    Uint8List bytes, {
+    required String filename,
+    required String contentType,
+  }) async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    if (ListRepository.isLocalListId(listId)) {
+      throw const ListNotSyncedException();
+    }
+    // Read before the upload starts: it may outlive this screen.
+    final (repo, attachmentRepo, svc) = await (
+      ref.read(listRepositoryProvider.future),
+      ref.read(attachmentRepositoryProvider.future),
+      ref.read(listServiceProviderAsync.future),
+    ).wait;
+    if (_disposed) return;
+    String? sentContentType;
+    _watchUploads().add(
+      ownerId: currentItemId(item.id),
+      bytes: bytes,
+      resolveOwnerId: repo.resolveItemId,
+      upload: () async {
+        final attachment = await attachmentRepo.uploadAttachment(
+          groupId: groupId,
+          purpose: 'list_item_photo',
+          filename: filename,
+          contentType: contentType,
+          bytes: bytes,
+        );
+        sentContentType = attachment.contentType;
+        return attachment.id;
+      },
+      attach: (attachmentId) async {
+        var itemId = repo.resolveItemId(item.id);
+        if (await repo.hasQueuedCreate(itemId)) {
+          itemId = await repo.sendItemCreateNow(itemId);
+          if (await repo.hasQueuedCreate(itemId)) {
+            throw const ListNotSyncedException();
+          }
+        }
+        await svc.attachItemPhoto(
+          groupId: groupId,
+          itemId: itemId,
+          attachmentId: attachmentId,
+        );
+        if (_disposed) return;
+        _sentPhotoBytes[attachmentId] = bytes;
+        _photosByItemId[itemId] = [
+          ListItemPhoto(
+            attachmentId: attachmentId,
+            contentType: sentContentType ?? contentType,
+            byteSize: bytes.length,
+            createdAt: DateTime.now(),
+            // Painted from [_sentPhotoBytes]; the server's list brings the
+            // URL for the viewer.
+            url: '',
+          ),
+          ...?_photosByItemId[itemId]
+              ?.where((p) => p.attachmentId != attachmentId),
+        ];
+        unawaited(_relistPhotos(svc, groupId, itemId, attachmentId));
+      },
+    );
+  }
+
+  /// Takes the server's photos for [itemId] (with their URLs) once they
+  /// include [attachmentId]; until then, and if the read fails, the line
+  /// keeps the photo it has.
+  Future<void> _relistPhotos(
+    ListService svc,
+    String groupId,
+    String itemId,
+    String attachmentId,
+  ) async {
+    try {
+      final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
+      if (_disposed || !photos.any((p) => p.attachmentId == attachmentId)) {
+        return;
+      }
+      _photosByItemId[itemId] = photos;
+      _notify();
+    } catch (_) {}
   }
 
   Future<void> removeItemPhoto(ListItem item) async {
@@ -1407,26 +1628,35 @@ class ListDetailController extends ChangeNotifier {
     if (photos == null || photos.isEmpty) return;
     final attachmentId = photos.first.attachmentId;
 
-    final svc = await ref.read(listServiceProviderAsync.future);
-    await svc.detachItemPhoto(
-      groupId: groupId,
-      itemId: item.id,
-      attachmentId: attachmentId,
-    );
-
-    // Best-effort cleanup: avoid orphaned attachments.
+    // The photo leaves the line at once; if the server refuses, it comes
+    // back and the error is the caller's to show.
+    _photosByItemId[item.id] = photos.sublist(1);
+    _notify();
     try {
-      final attachSvc = await ref.read(attachmentServiceProviderAsync.future);
-      await attachSvc.deleteAttachment(
+      final svc = await ref.read(listServiceProviderAsync.future);
+      await svc.detachItemPhoto(
         groupId: groupId,
+        itemId: item.id,
         attachmentId: attachmentId,
       );
-    } catch (_) {}
+    } catch (_) {
+      if (!_disposed) {
+        _photosByItemId[item.id] = photos;
+        _notify();
+      }
+      rethrow;
+    }
 
-    final updated = await svc.listItemPhotos(groupId: groupId, itemId: item.id);
-    if (_disposed) return;
-    _photosByItemId[item.id] = updated;
-    _notify();
+    // Best-effort cleanup, behind the change: avoid orphaned attachments.
+    unawaited(() async {
+      try {
+        final attachSvc = await ref.read(attachmentServiceProviderAsync.future);
+        await attachSvc.deleteAttachment(
+          groupId: groupId,
+          attachmentId: attachmentId,
+        );
+      } catch (_) {}
+    }());
   }
 
   // ---- Reorder --------------------------------------------------------------
@@ -1850,6 +2080,11 @@ class ListDetailController extends ChangeNotifier {
     if (_userId != null) return _userId;
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final saved = authService.cachedMe;
+      if (saved != null) {
+        _userId = saved.id;
+        return saved.id;
+      }
       final me = await authService.getMe();
       if (!_disposed) {
         _userId = me.id;
@@ -1868,7 +2103,9 @@ class ListDetailController extends ChangeNotifier {
     // Invalidate already-running work immediately. Waiting until the debounce
     // fires leaves a window where results for the previous text can repaint.
     final generation = ++_suggestGeneration;
-    _suggestDebounce = Timer(const Duration(milliseconds: 180),
+    // Suggestions query the database; wait out a quick burst of keys, no
+    // longer than a person notices.
+    _suggestDebounce = Timer(const Duration(milliseconds: 100),
         () => _refreshSuggestions(query, generation));
   }
 
@@ -1934,9 +2171,11 @@ class ListDetailController extends ChangeNotifier {
   ) async {
     // Query the currently available aliases first so autocomplete can appear
     // while the one-time seed is still loading, then query once more after the
-    // seed completes for the full result set.
+    // seed completes for the full result set. Once the seed is done (every
+    // keystroke after the first launch) the first query is the full result.
+    final seedDone = !ref.read(grocerySeedProvider).isLoading;
     await _queryGrocerySuggestions(query, groupId, generation);
-    if (_disposed || _suggestGeneration != generation) return;
+    if (seedDone || _disposed || _suggestGeneration != generation) return;
     try {
       await ref.read(grocerySeedProvider.future);
     } catch (_) {}

@@ -24,6 +24,7 @@ import '../../screens/money/expense_format.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_summary.dart';
@@ -63,6 +64,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   final Set<String> _busy = {};
 
   String get _groupId => widget.groupId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettlements();
+  }
+
+  @override
+  void didUpdateWidget(covariant NeedsYouSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupId != widget.groupId) _loadSettlements();
+  }
+
+  /// Settlements are cached only when someone fetches them, and until now
+  /// only the Money tab did: a payment waiting for the caller's confirmation
+  /// never reached Home. Best-effort; the cache keeps the last answer offline.
+  void _loadSettlements() {
+    final groupId = _groupId;
+    unawaited(() async {
+      try {
+        final repo = await ref.read(financeRepositoryProvider.future);
+        await repo.loadSettlements(groupId);
+      } catch (_) {}
+    }());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +177,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
+    // A housemate says they paid the caller: confirming it here settles the
+    // balance without a trip to the Money tab, where Decline also lives.
+    final paidMe = settlements.where((s) =>
+        s.status == SettlementStatus.pending &&
+        s.toUserId == userId &&
+        s.createdBy != userId &&
+        !s.id.startsWith('local-'));
+    for (final s in paidMe.take(2)) {
+      final name = finance.value!.balances
+              .firstWhereOrNull((b) => b.userId == s.fromUserId)
+              ?.displayName ??
+          l10n.calendarExternalSomeone;
+      final amount = formatExpenseCurrency(s.amount / 100, currency: currency);
+      rows.add(_RowData(
+        id: 'confirm:${s.id}',
+        kind: l10n.needsYouKindMoney,
+        accent: scheme.secondary,
+        title: l10n.needsYouPaidYou(name, amount),
+        detail: l10n.needsYouPaidYouDetail,
+        action: l10n.expenseSettlementConfirmAction,
+        onAction: () => _confirmPayment(s, name, amount),
+        onTap: () => context.goNamed('money'),
+      ));
+    }
+
     final reminder = remindersLaterToday(posts, now).firstOrNull;
     if (reminder != null) {
       void openBoard() {
@@ -199,9 +250,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
           if (!c.assignedToMe &&
               c.pendingAssignment?.status != 'completed' &&
               c.pendingAssignment?.dueDate != null &&
-              c.pendingAssignment!.dueDate!.isBefore(
-                today.add(const Duration(days: 1)),
-              ))
+              c.pendingAssignment!.dueDate!.isBefore(addDays(today, 1)))
             c,
       ]..sort((a, b) => a.pendingAssignment!.dueDate!
           .compareTo(b.pendingAssignment!.dueDate!));
@@ -383,7 +432,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       );
     } catch (_) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
       AppToast.error(context, l10n.choreFailedComplete);
     } finally {
       if (mounted) setState(() => _busy.remove(id));
@@ -421,10 +469,34 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       );
       _trackAction('money_settle');
       if (!mounted) return;
-      unawaited(Haptics.success());
       AppToast.success(context, l10n.expenseSettlementRecorded);
     } catch (_) {
       if (mounted) AppToast.error(context, l10n.expenseSettlementFailed);
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
+  /// Confirms a payment a housemate recorded to the caller. The row leaves
+  /// this card at once and the answer queues; the balances follow once the
+  /// server has it, and a refusal brings the row back with the failure in
+  /// the sync status.
+  Future<void> _confirmPayment(Settlement s, String name, String amount) async {
+    final id = 'confirm:${s.id}';
+    if (_busy.contains(id)) return;
+    final l10n = AppLocalizations.of(context)!;
+    unawaited(Haptics.light());
+    setState(() => _busy.add(id));
+    try {
+      final repo = await ref.read(financeRepositoryProvider.future);
+      await repo.respondToSettlementOfflineFirst(_groupId, s.id, approve: true);
+      _trackAction('money_confirm');
+      if (!mounted) return;
+      AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));
+    } catch (_) {
+      if (mounted) {
+        AppToast.error(context, l10n.expenseSettlementResponseFailed);
+      }
     } finally {
       if (mounted) setState(() => _busy.remove(id));
     }
@@ -463,8 +535,10 @@ class _NeedsYouCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Home leads with what needs you: its one highlight card.
     return AppCard(
       variant: AppCardVariant.outlined,
+      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -508,7 +582,7 @@ class _NeedsYouRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    data.kind.toUpperCase(),
+                    data.kind,
                     style: textTheme.labelSmall?.copyWith(
                       color: data.accent,
                       fontWeight: FontWeight.w700,

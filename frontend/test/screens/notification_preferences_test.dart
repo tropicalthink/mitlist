@@ -120,8 +120,9 @@ void main() {
     expect(find.text('Second house'), findsOneWidget);
     expect(find.byType(Switch), findsNWidgets(18));
 
-    // Each card has nine toggles; index nine is the first toggle in house two.
-    await tester.tap(find.byType(Switch).at(9));
+    // Each card has nine toggles, push and email first; index eleven is the
+    // first event toggle (chores due) in house two.
+    await tester.tap(find.byType(Switch).at(11));
     await tester.pumpAndSettle();
     // The queued write drains on real (Drift) futures.
     await tester.runAsync(() => Future<void>.delayed(

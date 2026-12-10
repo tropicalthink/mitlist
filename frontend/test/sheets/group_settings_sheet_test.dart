@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,11 +7,16 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
+import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
+import 'package:mitlist/widgets/app_currency_dropdown.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
 
@@ -27,6 +33,7 @@ class _FakeGroupService implements GroupService {
   ];
   final List<(String, String)> removeCalls = [];
   int listGroupsCalls = 0;
+  Exception? updateError;
 
   Group _group(String groupId) => Group(
         id: groupId,
@@ -42,12 +49,22 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
     listGroupsCalls++;
+    // Someone who left a household no longer sees it.
+    final me = members.where((m) => m.userId == _adminId);
+    if (me.isNotEmpty && !me.single.isActive) return [];
     return [_group(_groupId)];
   }
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
       List.of(members);
+
+  @override
+  Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
+    final error = updateError;
+    if (error != null) throw error;
+    return _group(groupId);
+  }
 
   @override
   Future<void> removeMember(String groupId, String userId) async {
@@ -76,8 +93,132 @@ class _FakeAttachmentService implements AttachmentService {
       '${invocation.memberName} not implemented on _FakeAttachmentService');
 }
 
+/// Opens the household settings sheet as [me] ([_adminId] unless given),
+/// from a plain screen.
+Future<ProviderContainer> _openSheetAsAdmin(
+    WidgetTester tester, _FakeGroupService groups,
+    {String me = _adminId}) async {
+  await tester.binding.setSurfaceSize(const Size(800, 1800));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
+  final db = memoryDb();
+  addTearDown(db.close);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groups),
+        groupRepositoryProvider.overrideWith(
+            (ref) async => GroupRepository(db: db, groups: groups)),
+        attachmentServiceProviderAsync
+            .overrideWith((ref) async => _FakeAttachmentService()),
+        currentUserIdProvider.overrideWith((ref) async => me),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(builder: (context) {
+            return TextButton(
+              onPressed: () =>
+                  GroupSettingsSheet.show(context, groupId: _groupId),
+              child: const Text('open'),
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+  final container =
+      ProviderScope.containerOf(tester.element(find.text('open')));
+  await container.read(currentGroupIdProvider.notifier).ensureLoaded();
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  return container;
+}
+
+/// The server's answer to a currency change once money is recorded.
+Exception _currencyRefusal() {
+  final options = RequestOptions(path: '/groups/$_groupId');
+  return apiException(DioException(
+    requestOptions: options,
+    type: DioExceptionType.badResponse,
+    response: Response(requestOptions: options, statusCode: 400, data: {
+      'error': 'validation_error',
+      'message':
+          'validation error on currency: the household currency can only change before any expense, settlement or recurring expense is recorded',
+      'field': 'currency',
+    }),
+  ));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'a refused currency change says the currency is fixed once money is recorded',
+      (tester) async {
+    final groups = _FakeGroupService()..updateError = _currencyRefusal();
+    await _openSheetAsAdmin(tester, groups);
+
+    await tester.tap(find.byType(AppCurrencyDropdown));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('EUR - Euro').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+        find.text(
+            "The currency can't change once the household has recorded an expense, a payment or a recurring expense."),
+        findsOneWidget);
+    expect(find.textContaining('alidation error'), findsNothing);
+    // The refused currency is not left selected as if it could be saved.
+    expect(find.text('Save'), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the last admin can leave a household that has other members',
+      (tester) async {
+    final groups = _FakeGroupService();
+    final container = await _openSheetAsAdmin(tester, groups);
+
+    // Leaving is its own action; your own row offers no "remove".
+    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
+    await tester.ensureVisible(find.text('Leave household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(groups.removeCalls, [(_groupId, _adminId)]);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // The household is gone from this person's app.
+    expect(container.read(currentGroupIdProvider), isNull);
+  });
+
+  testWidgets('only an admin is offered to remove a member; anyone can leave',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, me: _memberId);
+
+    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
+    expect(find.byTooltip('Remove Bob Member'), findsNothing);
+    await tester.ensureVisible(find.text('Leave household'));
+    expect(find.text('Leave household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a sole member is not offered to leave', (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId);
+    await _openSheetAsAdmin(tester, groups);
+
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Leave household'), findsNothing);
+    expect(find.text('Delete household'), findsOneWidget);
+  });
 
   testWidgets(
       'remove member from the settings sheet inside a shell branch calls the API',
@@ -120,6 +261,7 @@ void main() {
               (ref) async => GroupRepository(db: db, groups: groups)),
           attachmentServiceProviderAsync
               .overrideWith((ref) async => _FakeAttachmentService()),
+          currentUserIdProvider.overrideWith((ref) async => _adminId),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -138,9 +280,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove Bob Member'));
     await tester.pumpAndSettle();
-    expect(find.text('REMOVE MEMBER'), findsOneWidget);
+    expect(find.text('Remove member'), findsOneWidget);
 
-    await tester.tap(find.text('REMOVE'));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

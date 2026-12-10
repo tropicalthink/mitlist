@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 
 import '../config/app_check_config.dart';
 import 'api_error_mapper.dart';
+import 'fcm_service.dart';
 
 /// Supplies an App Check token for requests that need abuse protection.
 abstract interface class AppCheckTokenProvider {
@@ -57,7 +58,8 @@ class FirebaseAppCheckService implements AppCheckTokenProvider {
       // Native config only: google-services.json / GoogleService-Info.plist.
       // Web never reaches here — AppCheckConfig.enabled is false there — so no
       // providerWeb is registered and no Firebase web options are needed.
-      if (Firebase.apps.isEmpty) {
+      // The same initialisation main starts after the first frame.
+      if (!await FcmService.ensureFirebaseCore() && Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
       }
 

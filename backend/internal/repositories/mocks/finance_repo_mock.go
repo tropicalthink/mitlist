@@ -43,14 +43,15 @@ func (m *MockFinanceRepo) ListAllExpensesByGroup(ctx context.Context, groupID uu
 	return nil, args.Error(1)
 }
 
-func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) error {
-	args := m.Called(ctx, e)
+func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
+	args := m.Called(ctx, e, edit)
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) error {
+func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id)
-	return args.Error(0)
+	receipts, _ := args.Get(0).([]uuid.UUID)
+	return receipts, args.Error(1)
 }
 
 func (m *MockFinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
@@ -66,8 +67,8 @@ func (m *MockFinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uui
 	return nil, args.Error(1)
 }
 
-func (m *MockFinanceRepo) ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error) {
-	args := m.Called(ctx, groupID)
+func (m *MockFinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error) {
+	args := m.Called(ctx, expenseIDs)
 	if s := args.Get(0); s != nil {
 		return s.([]models.Split), args.Error(1)
 	}
@@ -97,21 +98,13 @@ func (m *MockFinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uu
 	return nil, args.Error(1)
 }
 
-func (m *MockFinanceRepo) ListAllSettlementsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Settlement, error) {
-	args := m.Called(ctx, groupID)
-	if s := args.Get(0); s != nil {
-		return s.([]models.Settlement), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
 func (m *MockFinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UUID, status models.SettlementStatus, respondedAt time.Time) error {
 	args := m.Called(ctx, id, status, respondedAt)
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockFinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error {
+	args := m.Called(ctx, id, status)
 	return args.Error(0)
 }
 
@@ -175,8 +168,8 @@ func (m *MockFinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {
-	args := m.Called(ctx, e, splits)
+func (m *MockFinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
+	args := m.Called(ctx, e, splits, edit)
 	return args.Error(0)
 }
 

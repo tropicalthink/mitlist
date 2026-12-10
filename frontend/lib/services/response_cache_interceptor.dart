@@ -4,6 +4,7 @@ import 'dart:io' show IOException;
 
 import 'package:dio/dio.dart';
 
+import '../config/api_config.dart';
 import '../storage/app_database.dart';
 
 /// Where [ResponseCacheInterceptor] keeps bodies. Abstract so the interceptor
@@ -70,6 +71,11 @@ class DriftResponseCacheStore implements ResponseCacheStore {
 ///    does not wait out the connect timeout to learn what it could have known
 ///    up front. With a cache miss the request still goes out and fails on its
 ///    own; nothing is invented.
+///  * A request with a saved copy gets a short response budget
+///    ([ApiConfig.savedCopyReceiveTimeout]) instead of the full one: on a
+///    stalled link the screen shows what it had after a few seconds rather
+///    than half a minute. Without a copy, and for [liveOnly] refreshes, the
+///    full budget stands, so a slow link still gets its answer.
 ///
 /// A served body is marked with `response.extra['fromCache'] == true` and an
 /// `x-mitlist-cache: stale` header for callers that want to show it as such.
@@ -108,7 +114,23 @@ class ResponseCacheInterceptor extends Interceptor {
   })  : _store = store,
         _isKnownOffline = isKnownOffline ?? (() => false);
 
+  /// Request extra: answer from the cache alone, never the network. A miss
+  /// fails with a [DioExceptionType.cancel] error. Set implicitly inside
+  /// [savedOnly].
+  static const String savedOnlyExtra = 'savedOnly';
+
   static const Symbol _liveOnlyZoneKey = #mitlistResponseCacheLiveOnly;
+  static const Symbol _savedOnlyZoneKey = #mitlistResponseCacheSavedOnly;
+
+  /// Runs [body] with every request it makes answered from the cache only,
+  /// for a screen that paints what it showed last time while its real
+  /// request is still out. Never use it for anything that persists.
+  static Future<T> savedOnly<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_savedOnlyZoneKey: true});
+
+  /// Whether the caller runs inside [savedOnly]. For fakes standing in for a
+  /// service, which must not answer a request the cache alone may answer.
+  static bool get inSavedOnly => Zone.current[_savedOnlyZoneKey] == true;
 
   /// Runs [body] with every request it makes marked [liveOnlyExtra], however
   /// deep in a service the request is built. For refreshes that write the
@@ -139,6 +161,8 @@ class ResponseCacheInterceptor extends Interceptor {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      // A captive portal breaking TLS: our server was never reached.
+      case DioExceptionType.badCertificate:
         return true;
       case DioExceptionType.unknown:
         // A raw SocketException, a connection closed before the response
@@ -147,7 +171,6 @@ class ResponseCacheInterceptor extends Interceptor {
         return err.error is IOException;
       case DioExceptionType.badResponse:
       case DioExceptionType.cancel:
-      case DioExceptionType.badCertificate:
         return false;
     }
   }
@@ -161,7 +184,24 @@ class ResponseCacheInterceptor extends Interceptor {
     if (Zone.current[_liveOnlyZoneKey] == true) {
       options.extra[liveOnlyExtra] = true;
     }
-    if (!_mayServe(options) || !_isKnownOffline()) {
+    if (Zone.current[_savedOnlyZoneKey] == true) {
+      options.extra[savedOnlyExtra] = true;
+    }
+    if (options.extra[savedOnlyExtra] == true) {
+      final hit =
+          _cacheable(options) ? await _readSafely(cacheKey(options)) : null;
+      if (hit != null) {
+        handler.resolve(_toResponse(options, hit));
+      } else {
+        handler.reject(DioException(
+          requestOptions: options,
+          type: DioExceptionType.cancel,
+          message: 'Nothing saved for this request',
+        ));
+      }
+      return;
+    }
+    if (!_mayServe(options)) {
       handler.next(options);
       return;
     }
@@ -170,7 +210,19 @@ class ResponseCacheInterceptor extends Interceptor {
       handler.next(options);
       return;
     }
-    handler.resolve(_toResponse(options, hit), true);
+    if (_isKnownOffline()) {
+      handler.resolve(_toResponse(options, hit), true);
+      return;
+    }
+    // A saved copy can stand in, so a stalled link must not hold the screen
+    // for the whole response budget before it is shown.
+    final budget = options.receiveTimeout;
+    if (budget == null ||
+        budget <= Duration.zero ||
+        budget > ApiConfig.savedCopyReceiveTimeout) {
+      options.receiveTimeout = ApiConfig.savedCopyReceiveTimeout;
+    }
+    handler.next(options);
   }
 
   @override

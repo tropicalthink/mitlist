@@ -11,11 +11,13 @@ import (
 
 	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/container"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -26,6 +28,10 @@ type Server struct {
 	log    *logger.Logger
 	http   *http.Server
 	runner *jobs.Runner
+	hub    *sse.Hub
+	// drains wait for work that outlives its request (a code being mailed),
+	// bounded by the shutdown deadline.
+	drains []func(context.Context) bool
 }
 
 // New creates a configured Server with all global middleware applied.
@@ -37,11 +43,12 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	}
 	r.Use(middleware.RealIPFromTrusted)
 
+	// The request id first, so the request logger below carries it.
+	r.Use(middleware.RequestID)
 	// Inject logger into context — must be early so downstream middleware/handlers can use it
 	r.Use(logger.Middleware(cnt.Logger()))
 
 	// Custom middleware stack
-	r.Use(middleware.RequestID)
 	r.Use(middleware.Recovery)
 	r.Use(middleware.MetricsMiddleware(cnt.DB()))
 	r.Use(middleware.SecurityHeaders)
@@ -49,6 +56,11 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	r.Use(middleware.RateLimit(cfg.APIPrefix))
 	r.Use(middleware.LoggingMiddleware())
 	r.Use(sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle)
+	r.Use(middleware.ErrorReportingScope)
+	// Compress JSON for clients that accept it (self-hosts have no proxy doing
+	// it). Event streams are not JSON, so they pass through unbuffered, and a
+	// response that already carries a Content-Encoding is left alone.
+	r.Use(chimw.Compress(5, "application/json"))
 
 	port := cfg.Port
 	srv := &http.Server{
@@ -61,12 +73,19 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 		MaxHeaderBytes:    1 << 20, // 1MB
 	}
 
+	// Shutdown waits for in-flight requests, and an event stream never ends
+	// on its own: end them as soon as the listeners close.
+	hub := cnt.SSEHub()
+	srv.RegisterOnShutdown(hub.Close)
+
 	return &Server{
 		cfg:    cfg,
 		router: r,
 		log:    cnt.Logger(),
 		http:   srv,
 		runner: runner,
+		hub:    hub,
+		drains: []func(context.Context) bool{cnt.UserService().DrainContext},
 	}
 }
 
@@ -89,12 +108,25 @@ func (s *Server) Run() error {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	s.log.Info().Msg("shutting down http server")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	return s.Shutdown(ctx)
+}
 
+// Shutdown stops the job runner and the HTTP server, waiting for in-flight
+// requests until ctx ends. It returns once the event hub has released its
+// database connection, so the caller can close the pool.
+func (s *Server) Shutdown(ctx context.Context) error {
+	s.log.Info().Msg("shutting down http server")
 	if s.runner != nil {
 		s.runner.Stop(ctx)
 	}
-	return s.http.Shutdown(ctx)
+	err := s.http.Shutdown(ctx)
+	s.hub.Close()
+	for _, drain := range s.drains {
+		if !drain(ctx) {
+			s.log.Warn().Msg("shutdown deadline passed before background work finished")
+		}
+	}
+	return err
 }

@@ -58,14 +58,18 @@ List<double> buildResolutionFeatures(
 ) {
   final id = c.canonicalItemId;
 
-  // Similarity of the query to the candidate's OWN canonical name (DE or EN,
-  // whichever is closer). This is what tells "spaghetti" apart from
-  // egg_spaghetti when the word collides as an alias of both.
+  // Similarity of the query to the candidate's OWN canonical name in any of
+  // the catalog's languages, whichever is closest. This is what tells
+  // "spaghetti" apart from egg_spaghetti, or "leche" (milk) apart from the
+  // fourteen milk variants that list it as an alias.
   final nameSim = [
-    if (c.item.nameDe.isNotEmpty)
-      stringSimilarity(query, normaliseText(c.item.nameDe)),
-    if (c.item.nameEn.isNotEmpty)
-      stringSimilarity(query, normaliseText(c.item.nameEn)),
+    for (final name in [
+      c.item.nameDe,
+      c.item.nameEn,
+      c.item.nameFr,
+      c.item.nameEs,
+    ])
+      if (name.isNotEmpty) stringSimilarity(query, normaliseText(name)),
   ].fold<double>(0.0, (a, b) => a > b ? a : b);
 
   final freq = ctx.maxPurchaseCount > 0

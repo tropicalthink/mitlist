@@ -442,7 +442,8 @@ func TestExternalCalendars_AccountDeletionRemovesThem(t *testing.T) {
 	user, tok := uniqueUser(t, "leaver")
 	rec := env.do(t, "POST", "/calendar/external/connections", map[string]any{"kind": "device", "name": "Phone", "device_id": "d"}, tok)
 	requireStatus(t, rec, http.StatusCreated)
-	require.NoError(t, newTestUserRepo().SoftDelete(context.Background(), user.ID))
+	_, err := newTestUserRepo().SoftDelete(context.Background(), user.ID)
+	require.NoError(t, err)
 	var count int
 	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT count(*) FROM calendar_connections WHERE user_id = $1`, user.ID).Scan(&count))
 	assert.Equal(t, 0, count)

@@ -170,6 +170,7 @@ object WidgetActionKeys {
     val list = ActionParameters.Key<String>("list_id")
     val item = ActionParameters.Key<String>("item_id")
     val chore = ActionParameters.Key<String>("chore_id")
+    val assignment = ActionParameters.Key<String>("assignment_id")
 }
 
 /** Ticks a list item off. */
@@ -187,7 +188,11 @@ class CompleteChoreAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val household = parameters[WidgetActionKeys.household] ?: return
         val chore = parameters[WidgetActionKeys.chore] ?: return
-        enqueue(context, PendingOp.completeChore(household, chore, System.currentTimeMillis()))
+        val turn = parameters[WidgetActionKeys.assignment]
+        enqueue(
+            context,
+            PendingOp.completeChore(household, chore, System.currentTimeMillis(), assignmentId = turn),
+        )
     }
 }
 

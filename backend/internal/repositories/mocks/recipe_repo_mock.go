@@ -19,6 +19,11 @@ func (m *MockRecipeRepo) CreateRecipe(ctx context.Context, rec *models.Recipe) e
 	return args.Error(0)
 }
 
+func (m *MockRecipeRepo) CreateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error {
+	args := m.Called(ctx, rec, ingredients, steps)
+	return args.Error(0)
+}
+
 func (m *MockRecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.Recipe, error) {
 	args := m.Called(ctx, id)
 	if r := args.Get(0); r != nil {

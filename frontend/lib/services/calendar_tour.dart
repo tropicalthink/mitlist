@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - never on a Home visit that already showed another promo (one thing
 ///   per visit; the tour waits for a later one), and never while a sheet,
 ///   dialog or another page is on top of Home;
+/// - never before someone else lives in the household and it has been in
+///   use for [settleIn]: "see when everyone's around" means nothing to one
+///   person in a new household (unknown counts as not yet);
 /// - never once the person has any calendar connection;
 /// - the first time: shown, even when the connection state is unknown;
 /// - after that: again every [repeatAfter] while the person has connected
@@ -18,6 +21,9 @@ class CalendarTourDecision {
   /// Six weeks between showings, like the widget promo.
   static const Duration repeatAfter = Duration(days: 42);
 
+  /// How long a household is in use before the tour is offered.
+  static const Duration settleIn = Duration(days: 3);
+
   static bool shouldShow({
     required DateTime now,
     required DateTime? lastShownAt,
@@ -27,8 +33,14 @@ class CalendarTourDecision {
     required bool onboardingDone,
     required bool otherPromoThisVisit,
     required bool somethingOnTop,
+    required int? memberCount,
+    required DateTime? householdSince,
   }) {
     if (!signedIn || !hasHousehold || !onboardingDone) return false;
+    if (memberCount == null || memberCount < 2) return false;
+    if (householdSince == null || now.isBefore(householdSince.add(settleIn))) {
+      return false;
+    }
     if (otherPromoThisVisit || somethingOnTop) return false;
     if (hasConnection == true) return false;
     if (lastShownAt == null) return true;

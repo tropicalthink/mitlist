@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
 import '../providers/attachment_provider.dart';
+import '../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../providers/group_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
@@ -20,8 +22,13 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
+import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
+import '../router.dart' show currentGroupIdProvider;
+import '../services/api_error_mapper.dart' show ApiException;
+import '../services/device_time_zone.dart';
+import '../services/response_cache_interceptor.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
@@ -48,7 +55,9 @@ class GroupSettingsSheet extends ConsumerStatefulWidget {
 class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   bool _isLoading = true;
   bool _isDeleting = false;
+  bool _isLeaving = false;
   String? _error;
+  String? _meId;
 
   Group? _group;
   List<GroupMemberProfile> _members = [];
@@ -62,12 +71,18 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   String _groupCurrency = 'USD';
   bool _currencyChanged = false;
 
+  /// This device's IANA zone, offered when the household's differs.
+  String? _deviceZone;
+
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
     _descriptionController = TextEditingController();
     _loadData();
+    deviceTimeZone().then((zone) {
+      if (mounted) setState(() => _deviceZone = zone);
+    });
   }
 
   @override
@@ -77,16 +92,62 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     super.dispose();
   }
 
+  /// Shows [group] and the rest, keeping whatever the person is editing.
+  void _show(
+    Group group,
+    List<GroupMemberProfile> members,
+    String? meId,
+    StorageUsage? storageUsage,
+  ) {
+    if (!_nameChanged) _nameController.text = group.name;
+    if (!_descChanged) {
+      _descriptionController.text = group.description ?? '';
+    }
+    setState(() {
+      _group = group;
+      if (!_currencyChanged) _groupCurrency = group.currency;
+      _members = members;
+      _meId = meId;
+      _storageUsage = storageUsage;
+      _isLoading = false;
+    });
+  }
+
   Future<void> _loadData() async {
     setState(() {
-      _isLoading = true;
+      _isLoading = _group == null;
       _error = null;
     });
+    var liveLanded = false;
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       final repo = await ref.read(groupRepositoryProvider.future);
       final attachmentSvc =
           await ref.read(attachmentServiceProviderAsync.future);
+      Future<String?> meId() => ref
+          .read(currentUserIdProvider.future)
+          .then<String?>((id) => id)
+          .catchError((_) => null);
+
+      // The household as this device saved it, with last visit's members
+      // and storage, paints at once; the server's answers replace it.
+      Future<T?> saved<T>(Future<T> Function() load) =>
+          ResponseCacheInterceptor.savedOnly(load)
+              .then<T?>((value) => value)
+              .catchError((Object _) => null);
+      unawaited(() async {
+        final (cached, members, me, storage) = await (
+          repo.getCachedGroup(widget.groupId),
+          saved(() => svc.listMembers(widget.groupId)),
+          meId(),
+          saved(() => attachmentSvc.getStorageUsage(groupId: widget.groupId)),
+        ).wait;
+        if (cached == null || liveLanded || !mounted) return;
+        final group = await repo.applyPendingEdits(cached);
+        if (liveLanded || !mounted) return;
+        _show(group, members ?? const [], me, storage);
+      }()
+          .catchError((Object _) {}));
       // Offline the household's details come from the device's cache, so
       // the sheet still opens (and a rename can be queued); only the parts
       // the server alone knows (members, storage) may be missing.
@@ -112,31 +173,32 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final results = await Future.wait<Object?>([
         loadGroup(),
         loadMembers(),
+        meId(),
         attachmentSvc
             .getStorageUsage(groupId: widget.groupId)
             .then<StorageUsage?>((value) => value)
             .catchError((_) => null),
       ]);
+      liveLanded = true;
       if (!mounted) return;
       // A rename still queued offline is newer than any server answer.
       final group = await repo.applyPendingEdits(results[0] as Group);
       if (!mounted) return;
-      final members = results[1] as List<GroupMemberProfile>;
-      final storageUsage = results[2] as StorageUsage?;
-      _nameController.text = group.name;
-      _descriptionController.text = group.description ?? '';
-      setState(() {
-        _group = group;
-        _groupCurrency = group.currency;
-        _members = members;
-        _storageUsage = storageUsage;
-        _isLoading = false;
-        _nameChanged = false;
-        _descChanged = false;
-        _currencyChanged = false;
-      });
+      _show(
+        group,
+        results[1] as List<GroupMemberProfile>,
+        results[2] as String?,
+        results[3] as StorageUsage?,
+      );
     } catch (e) {
+      liveLanded = true;
       if (!mounted) return;
+      if (_group != null) {
+        setState(() => _isLoading = false);
+        AppToast.error(
+            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        return;
+      }
       setState(() {
         _error = friendlyErrorMessage(e, AppLocalizations.of(context)!);
         _isLoading = false;
@@ -183,16 +245,65 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         // on a network that is not there.
         ref.invalidate(cachedGroupsProvider);
       } else {
-        await refreshCachedGroups(ref);
+        // The server has the change; the household list catches up behind
+        // the confirmation.
+        unawaited(refreshCachedGroups(ref).catchError((Object _) {}));
       }
+      AppToast.success(context, l10n.sheetGroupSettingsSaved);
+    } catch (e) {
+      if (!mounted) return;
+      final currencyLocked = _isCurrencyRefusal(e);
+      setState(() {
+        _isSaving = false;
+        // A recorded expense fixes the currency for good, so the refused
+        // choice is put back rather than left ready to save again.
+        if (currencyLocked) {
+          _groupCurrency = _group?.currency ?? _groupCurrency;
+          _currencyChanged = false;
+        }
+      });
+      AppToast.error(
+          context,
+          currencyLocked
+              ? l10n.sheetGroupSettingsCurrencyLocked
+              : friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// Moves the household to [zone]: its chores fall due, and its recurring
+  /// expenses land, on that zone's days from now on.
+  Future<void> _saveTimeZone(String zone) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final repo = await ref.read(groupRepositoryProvider.future);
+      final result = await repo.updateGroupOfflineFirst(
+        widget.groupId,
+        UpdateGroupRequest(timeZone: zone),
+      );
+      if (!mounted) return;
+      setState(() {
+        _group = result.group ?? _group;
+        _isSaving = false;
+      });
       if (!mounted) return;
       AppToast.success(context, l10n.sheetGroupSettingsSaved);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
     }
+  }
+
+  /// Whether [error] is the server refusing the currency field: it does once
+  /// the household has recorded money.
+  static bool _isCurrencyRefusal(Object error) {
+    final response = error is ApiException ? error.cause?.response : null;
+    final data = response?.data;
+    return response?.statusCode == 400 &&
+        data is Map &&
+        data['field'] == 'currency';
   }
 
   Future<void> _confirmRemoveMember(GroupMemberProfile member) async {
@@ -239,6 +350,61 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           context, l10n.sheetGroupSettingsMemberRemoved(member.displayName));
     } catch (e) {
       if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// Leaving needs someone to stay: a household with nobody else in it is
+  /// deleted instead. A last admin may leave; the server hands the household
+  /// to its longest-standing remaining member.
+  bool get _canLeave =>
+      _meId != null &&
+      _members.any((m) => m.isActive && m.userId == _meId) &&
+      _members.any((m) => m.isActive && m.userId != _meId);
+
+  Future<void> _confirmLeaveGroup() async {
+    final l10n = AppLocalizations.of(context)!;
+    final meId = _meId;
+    if (meId == null) return;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      title: l10n.sheetGroupSettingsLeave,
+      body: Text(l10n.sheetGroupSettingsLeaveConfirm),
+      actions: [
+        AppButton(
+          text: l10n.commonCancel,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        AppButton(
+          text: l10n.sheetGroupSettingsLeaveAction,
+          color: AppButtonColor.error,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isLeaving = true);
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.removeMember(widget.groupId, meId);
+      // The household is no longer this person's: move the app to another
+      // one, or to none.
+      await refreshCachedGroups(ref);
+      final groups = await ref.read(cachedGroupsProvider.future);
+      await ref
+          .read(currentGroupIdProvider.notifier)
+          .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppToast.success(
+          context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLeaving = false);
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
@@ -431,6 +597,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               }
             },
           ),
+          if (_group?.timeZone != null) ...[
+            const SizedBox(height: MitlistSpacing.md),
+            _buildTimeZone(l10n, _group!.timeZone!),
+          ],
           if (hasChanges) ...[
             const SizedBox(height: MitlistSpacing.md),
             SizedBox(
@@ -444,6 +614,41 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ],
         ],
       ),
+    );
+  }
+
+  /// The household's time zone, and this phone's when it differs: the one
+  /// change people need after moving or after a household made elsewhere.
+  Widget _buildTimeZone(AppLocalizations l10n, String zone) {
+    final textTheme = Theme.of(context).textTheme;
+    final device = _deviceZone;
+    String readable(String z) => z.replaceAll('_', ' ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.sheetGroupSettingsTimeZone, style: textTheme.titleSmall),
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          readable(zone),
+          style: textTheme.bodyMedium,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          l10n.sheetGroupSettingsTimeZoneDesc,
+          style: textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (device != null && device != zone) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          AppButton(
+            text: l10n.sheetGroupSettingsUseDeviceTimeZone(readable(device)),
+            variant: AppButtonVariant.outline,
+            onPressed: _isSaving ? null : () => _saveTimeZone(device),
+          ),
+        ],
+      ],
     );
   }
 
@@ -543,6 +748,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
   }
 
+  /// Only an admin may remove someone (the server enforces it too).
+  bool get _iAmAdmin =>
+      _members.any((m) => m.userId == _meId && m.isActive && m.role == 'admin');
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
@@ -584,7 +793,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: member.isActive
+      trailing: _iAmAdmin && member.isActive && member.userId != _meId
           ? IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
@@ -597,16 +806,30 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   Widget _buildDangerZone() {
     final l10n = AppLocalizations.of(context)!;
-    return SizedBox(
-      width: double.infinity,
-      child: AppButton(
-        text: _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
-        variant: AppButtonVariant.soft,
-        color: AppButtonColor.error,
-        size: AppButtonSize.lg,
-        isLoading: _isDeleting,
-        onPressed: _isDeleting ? null : _confirmDeleteGroup,
-      ),
+    final busy = _isDeleting || _isLeaving;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_canLeave) ...[
+          AppButton(
+            text: l10n.sheetGroupSettingsLeave,
+            variant: AppButtonVariant.soft,
+            size: AppButtonSize.lg,
+            isLoading: _isLeaving,
+            onPressed: busy ? null : _confirmLeaveGroup,
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
+        AppButton(
+          text:
+              _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
+          variant: AppButtonVariant.soft,
+          color: AppButtonColor.error,
+          size: AppButtonSize.lg,
+          isLoading: _isDeleting,
+          onPressed: busy ? null : _confirmDeleteGroup,
+        ),
+      ],
     );
   }
 }

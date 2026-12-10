@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/animations.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 
@@ -31,8 +29,7 @@ class AppDropdown<T> extends StatefulWidget {
 class _AppDropdownState<T> extends State<AppDropdown<T>> {
   final FocusNode _focusNode = FocusNode();
   bool _focused = false;
-  static const double _borderWidth = 2.0;
-  static const Cubic _easeMicro = Cubic(0.4, 0.0, 0.2, 1.0);
+  static const double _borderWidth = 1.0;
 
   bool get _hasError =>
       widget.errorText != null && widget.errorText!.isNotEmpty;
@@ -79,9 +76,6 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
       borderColor = colorScheme.outline;
     }
 
-    final boxShadow =
-        _focused ? MitlistShadows.shadowNone : MitlistShadows.shadowSoft;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -89,74 +83,64 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
         if (widget.label != null) ...[
           ExcludeSemantics(
             child: Text(
-              widget.label!.toUpperCase(),
+              widget.label!,
               style: labelStyle,
             ),
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
-        AnimatedContainer(
-          duration: MitlistAnimations.medium,
-          curve: _easeMicro,
-          transform: _focused
-              ? Matrix4.translationValues(2, 2, 0)
-              : Matrix4.identity(),
-          decoration: BoxDecoration(
-            boxShadow: boxShadow,
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: MitlistSpacing.space11,
           ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: MitlistSpacing.space11,
-            ),
-            child: DropdownButtonFormField<T>(
-              focusNode: _focusNode,
-              initialValue: widget.value,
-              items: widget.items,
-              onChanged: widget.onChanged,
-              hint: widget.hint != null ? Text(widget.hint!) : null,
-              isExpanded: true,
-              isDense: true,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: backgroundColor,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.space4,
-                  vertical: MitlistSpacing.space3,
+          child: DropdownButtonFormField<T>(
+            focusNode: _focusNode,
+            initialValue: widget.value,
+            items: widget.items,
+            onChanged: widget.onChanged,
+            hint: widget.hint != null ? Text(widget.hint!) : null,
+            isExpanded: true,
+            isDense: true,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: backgroundColor,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: MitlistSpacing.space4,
+                vertical: MitlistSpacing.space3,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
+                borderSide: BorderSide(
+                  color: borderColor,
+                  width: _borderWidth,
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-                  borderSide: BorderSide(
-                    color: borderColor,
-                    width: _borderWidth,
-                  ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
+                borderSide: BorderSide(
+                  color: borderColor,
+                  width: _borderWidth,
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-                  borderSide: BorderSide(
-                    color: borderColor,
-                    width: _borderWidth,
-                  ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
+                borderSide: BorderSide(
+                  color: _hasError ? colorScheme.error : colorScheme.primary,
+                  width: 2,
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-                  borderSide: BorderSide(
-                    color: _hasError ? colorScheme.error : colorScheme.primary,
-                    width: _borderWidth,
-                  ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
+                borderSide: BorderSide(
+                  color: colorScheme.error,
+                  width: _borderWidth,
                 ),
-                errorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-                  borderSide: BorderSide(
-                    color: colorScheme.error,
-                    width: _borderWidth,
-                  ),
-                ),
-                focusedErrorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
-                  borderSide: BorderSide(
-                    color: colorScheme.error,
-                    width: _borderWidth,
-                  ),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
+                borderSide: BorderSide(
+                  color: colorScheme.error,
+                  width: _borderWidth,
                 ),
               ),
             ),

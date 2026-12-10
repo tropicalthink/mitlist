@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/mitlist-app/mitlist/internal/api"
 )
 
 const maxIdempotencyBodyBytes = 2 << 20
@@ -69,7 +71,9 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			}
 
 			recorder := newBufferedResponse()
-			next.ServeHTTP(recorder, r)
+			// The handler writes into the buffer; keep the request's error
+			// reporting scope on it so a 5xx still names its request.
+			next.ServeHTTP(api.ReportErrorsTo(recorder, api.ReportingHub(w)), r)
 			status := recorder.status
 			if status == 0 {
 				status = http.StatusOK
@@ -99,9 +103,8 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 }
 
 func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (bool, error) {
-	// Keep the replay table bounded without another scheduler dependency. The
-	// expiry index makes the common no-op cleanup cheap.
-	_, _ = db.Exec(ctx, `DELETE FROM request_idempotency WHERE expires_at < NOW()`)
+	// An expired row is claimed afresh here; the daily dead-row-prune job
+	// deletes the rest.
 	tag, err := db.Exec(ctx, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash)
 		VALUES ($1, $2, $3)

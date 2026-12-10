@@ -13,11 +13,3 @@ class NotFoundException extends MitlistException {
 class UnauthorizedException extends MitlistException {
   const UnauthorizedException(super.message);
 }
-
-class ValidationException extends MitlistException {
-  const ValidationException(super.message);
-}
-
-class NetworkException extends MitlistException {
-  const NetworkException(super.message);
-}

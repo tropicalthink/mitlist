@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/list_models.dart';
 import '../models/recipe_models.dart';
@@ -29,11 +32,16 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeTitle;
   final int defaultServings;
 
+  /// The ingredients the opener already shows (the recipe screen); fetched
+  /// when null or empty.
+  final List<RecipeIngredient>? ingredients;
+
   const RecipeAddToListSheet({
     super.key,
     required this.recipeId,
     required this.recipeTitle,
     required this.defaultServings,
+    this.ingredients,
   });
 
   static Future<void> show(
@@ -41,6 +49,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required String recipeId,
     required String recipeTitle,
     required int defaultServings,
+    List<RecipeIngredient>? ingredients,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     return showAppBottomSheet(
@@ -50,6 +59,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
         recipeId: recipeId,
         recipeTitle: recipeTitle,
         defaultServings: defaultServings,
+        ingredients: ingredients,
       ),
     );
   }
@@ -59,6 +69,22 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
       _RecipeAddToListSheetState();
 }
 
+/// Which list a recipe's ingredients go to unless the person picks another:
+/// the one they used last time while it still exists, else the shopping list
+/// with the most on it (the household's groceries, rather than whichever
+/// list comes first by name), else the first list.
+@visibleForTesting
+String? recipeTargetListId(List<ItemList> lists, {String? lastUsed}) {
+  if (lists.isEmpty) return null;
+  if (lastUsed != null && lists.any((l) => l.id == lastUsed)) return lastUsed;
+  final shopping = lists.where((l) => l.type == 'shopping').toList();
+  if (shopping.isEmpty) return lists.first.id;
+  shopping.sort((a, b) => (b.itemCount ?? 0).compareTo(a.itemCount ?? 0));
+  return shopping.first.id;
+}
+
+String _lastListPref(String groupId) => 'recipe_add_to_list_last:$groupId';
+
 class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   bool _isLoading = true;
   String? _error;
@@ -67,6 +93,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   int _servings = 2;
   final List<ItemList> _lists = [];
   String? _selectedListId;
+  String? _groupId;
   bool _isSubmitting = false;
   bool _isSubmittingMissing = false;
 
@@ -86,9 +113,26 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // the local list cache, which the lists screen keeps current.
       final recipeRepo = await ref.read(recipeRepositoryProvider.future);
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final ingredients = await recipeRepo.loadIngredients(widget.recipeId);
+      var ingredients = widget.ingredients ?? const <RecipeIngredient>[];
+      Future<List<RecipeIngredient>>? live;
+      if (ingredients.isEmpty) {
+        // Last visit's copy paints at once; the live answer replaces it.
+        live = recipeRepo.loadIngredients(widget.recipeId)..ignore();
+        ingredients =
+            (await recipeRepo.loadSavedDetail(widget.recipeId)).ingredients;
+        if (ingredients.isEmpty) {
+          ingredients = await live;
+          live = null;
+        }
+      }
 
       final groupId = await _resolveGroupId();
+      _groupId = groupId;
+      String? lastUsed;
+      if (groupId != null) {
+        final prefs = await SharedPreferences.getInstance();
+        lastUsed = prefs.getString(_lastListPref(groupId));
+      }
       List<ItemList> lists = [];
       if (groupId != null) {
         lists = await listRepo.getListsByGroupOnce(groupId);
@@ -111,9 +155,10 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _ingredients.addAll(ingredients);
         _selectedIngredientIds.addAll(ingredients.map((i) => i.id));
         _lists.addAll(lists);
-        if (lists.isNotEmpty) _selectedListId = lists.first.id;
+        _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
       });
+      if (live != null) unawaited(_takeLive(live));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -121,6 +166,30 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _isLoading = false;
       });
     }
+  }
+
+  /// Swaps the saved ingredients for the server's, keeping the person's
+  /// unticks. Ingredients new since the last visit start ticked.
+  Future<void> _takeLive(Future<List<RecipeIngredient>> live) async {
+    final List<RecipeIngredient> fresh;
+    try {
+      fresh = await live;
+    } catch (_) {
+      return;
+    }
+    if (!mounted || _isBusy || fresh.isEmpty) return;
+    final unticked = _ingredients
+        .map((i) => i.id)
+        .where((id) => !_selectedIngredientIds.contains(id))
+        .toSet();
+    setState(() {
+      _ingredients
+        ..clear()
+        ..addAll(fresh);
+      _selectedIngredientIds
+        ..clear()
+        ..addAll(fresh.map((i) => i.id).where((id) => !unticked.contains(id)));
+    });
   }
 
   Future<String?> _resolveGroupId() async {
@@ -147,6 +216,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         if (!_selectedIngredientIds.contains(ing.id)) continue;
         await _addIngredient(listRepo, ing, scale);
       }
+      _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
@@ -184,6 +254,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         await _addIngredient(listRepo, ing, 1.0);
         added++;
       }
+      _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
@@ -197,6 +268,14 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     } finally {
       if (mounted) setState(() => _isSubmittingMissing = false);
     }
+  }
+
+  void _rememberList() {
+    final groupId = _groupId;
+    final listId = _selectedListId;
+    if (groupId == null || listId == null) return;
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(_lastListPref(groupId), listId));
   }
 
   static String _normalize(String name) => name.trim().toLowerCase();
@@ -239,16 +318,13 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     if (_error != null) {
       return AppEmptyState(
-        icon: const AppIcon(name: 'alertCircleOutline'),
         title: l10n.commonFailedToLoad,
         description: _error,
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
-        ],
+        action: AppButton(
+          variant: AppButtonVariant.outline,
+          text: l10n.commonRetry,
+          onPressed: _load,
+        ),
       );
     }
 
@@ -284,7 +360,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.monoBody(
+                  style: MitlistTypography.figure(
                       color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),
@@ -300,7 +376,6 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         const SizedBox(height: MitlistSpacing.md),
         if (_lists.isEmpty)
           AppEmptyState(
-            icon: const AppIcon(name: 'listAltOutline'),
             title: l10n.recipeAddToListNoLists,
             description: l10n.recipeAddToListCreateListFirst,
           )
@@ -322,7 +397,6 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         const SizedBox(height: MitlistSpacing.sm),
         if (_ingredients.isEmpty)
           AppEmptyState(
-            icon: AppIcon(name: 'restaurantOutline'),
             title: l10n.recipeAddToListNoIngredients,
             description: l10n.recipeAddToListNoIngredientsDesc,
           )

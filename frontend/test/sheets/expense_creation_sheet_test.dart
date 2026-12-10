@@ -24,9 +24,12 @@ import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/widgets/app_switch.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/widgets/chip.dart';
+
+import '../support/frame_clock.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -78,6 +81,9 @@ void main() {
     List<Override> extraOverrides = const [],
     GroupService? groupService,
     AuthService? authService,
+    RecurringExpense? initialRecurring,
+    bool recurringOnly = false,
+    Locale? locale,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -99,11 +105,14 @@ void main() {
           ...extraOverrides,
         ],
         child: MaterialApp(
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: SingleChildScrollView(
               child: ExpenseCreationSheet(
+                initialRecurring: initialRecurring,
+                recurringOnly: recurringOnly,
                 initialDescription: initialDescription,
                 initialDate: initialDate,
                 initialNotes: initialNotes,
@@ -135,6 +144,32 @@ void main() {
     expect(find.text('Shares'), findsNothing);
     // The per-member "Paid by" picker is also folded away.
     expect(find.text('Sam'), findsNothing);
+  });
+
+  testWidgets('fills from the cached household before the server answers',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(
+      tester,
+      groupService: _SlowGroupService(members),
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ],
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '12.00');
+    await tester.enterText(fields.at(1), 'Bread');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add expense'));
+    await tester.pump();
+    await tester.tap(find.text('Add expense'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastCreate, isNotNull,
+        reason: 'Save works with the cached household');
   });
 
   testWidgets('a scanned receipt fills in its date and lines', (tester) async {
@@ -251,6 +286,36 @@ void main() {
     expect(find.text('Category · Groceries'), findsOneWidget);
   });
 
+  testWidgets('a typed description is categorised within 100 ms',
+      (tester) async {
+    await pumpSheet(
+      tester,
+      initialDescription: 'm',
+      extraOverrides: [
+        grocerySeedProvider.overrideWith((ref) async {}),
+        groceryExpenseCategoryServiceProvider.overrideWithValue(
+          GroceryExpenseCategoryService.withResolver(
+            (text, groupId) async => text == 'milk' ? 'canonical-milk' : null,
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Category · Groceries'), findsNothing);
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+          (w) => w is TextField && w.controller?.text == 'm'),
+      'milk',
+    );
+    final ms = await pumpUntil(
+      tester,
+      () => find.text('Category · Groceries').evaluate().isNotEmpty,
+    );
+    // ignore: avoid_print
+    print('B5 expense description to category suggestion: $ms ms');
+    expect(ms, lessThanOrEqualTo(116));
+  });
+
   testWidgets('never replaces a category explicitly chosen by the user',
       (tester) async {
     final pendingSuggestion = Completer<String?>();
@@ -327,9 +392,9 @@ void main() {
     await tester.enterText(percentFields.at(3), '66.66');
     await tester.pump();
 
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -341,6 +406,292 @@ void main() {
     expect(points.reduce((a, b) => a + b), 10000);
     // The stray basis point lands on the larger share, and nobody drops to zero.
     expect(points..sort(), [3333, 6667]);
+  });
+
+  /// Types an amount and a description, opens the split editor in [modeChip]
+  /// mode and gives the two members [mine] and [theirs].
+  Future<void> enterCustomSplit(
+    WidgetTester tester, {
+    required String modeChip,
+    required String mine,
+    required String theirs,
+  }) async {
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30.00');
+    await tester.enterText(fields.at(1), 'Dinner');
+    await tester.pump();
+    await tester.tap(find.text('Paid by you · split equally'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.text(modeChip));
+    await tester.tap(find.text(modeChip));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(2), mine);
+    await tester.enterText(find.byType(TextField).at(3), theirs);
+    await tester.pump();
+  }
+
+  Future<void> tapSubmit(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.pump();
+    await tester.tap(find.text(label));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // The server refuses a split weight of 0, so a member left at 0 must never
+  // be sent: 0 reads as "pays nothing", which is the same as not taking part.
+  for (final (modeChip, mine, theirs) in [
+    ('Exact', '30.00', '0'),
+    ('Shares', '1', '0'),
+    ('Percent', '100', '0'),
+  ]) {
+    testWidgets('$modeChip split: a member left at 0 is not sent as a 0 weight',
+        (tester) async {
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      await enterCustomSplit(tester,
+          modeChip: modeChip, mine: mine, theirs: theirs);
+      await tapSubmit(tester, 'Add expense');
+
+      final request = finance.lastCreate;
+      expect(request, isNotNull, reason: 'a balanced split saves');
+      expect(request!.splits.map((s) => s.userId), [userId]);
+      for (final split in request.splits) {
+        expect(
+            (split.amount ?? 0) + (split.shares ?? 0) + (split.percentage ?? 0),
+            greaterThan(0));
+      }
+    });
+  }
+
+  testWidgets('recurring Exact split: a member left at 0 is not sent',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, recurringOnly: true, extraOverrides: [
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    await enterCustomSplit(tester,
+        modeChip: 'Exact', mine: '30.00', theirs: '0');
+    await tapSubmit(tester, 'Save');
+
+    final request = finance.lastRecurringCreate;
+    expect(request, isNotNull, reason: 'a balanced split saves');
+    expect(request!.splitInputs.map((s) => s.userId), [userId]);
+  });
+
+  // A grouping separator is never read as a decimal point, and a number that
+  // reads both ways is questioned rather than guessed.
+  for (final (device, typed, cents) in [
+    (const Locale('en', 'US'), '1,200', 120000),
+    (const Locale('en', 'US'), '12,50', 1250),
+    (const Locale('de', 'DE'), '1.200,50', 120050),
+    (const Locale('de', 'DE'), '1.200', 120000),
+    (const Locale('de', 'DE'), '12,5', 1250),
+  ]) {
+    testWidgets('"$typed" typed on a $device device saves $cents cents',
+        (tester) async {
+      tester.platformDispatcher.localeTestValue = device;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, locale: const Locale('en'), extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), typed);
+      await tester.enterText(fields.at(1), 'Rent');
+      await tester.pump();
+      await tapSubmit(tester, 'Add expense');
+
+      expect(finance.lastCreate?.amount, cents);
+    });
+  }
+
+  for (final (device, typed) in [
+    (const Locale('en', 'US'), '1.200'),
+    (const Locale('de', 'DE'), '1,200'),
+  ]) {
+    testWidgets('"$typed" on a $device device is questioned, not guessed',
+        (tester) async {
+      tester.platformDispatcher.localeTestValue = device;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final finance = FakeFinanceRepository();
+      await pumpSheet(tester, locale: const Locale('en'), extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ]);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), typed);
+      await tester.enterText(fields.at(1), 'Rent');
+      await tester.pump();
+      await tapSubmit(tester, 'Add expense');
+
+      expect(finance.lastCreate, isNull);
+      expect(find.text('Did you mean 1200? Leave out the thousands separator.'),
+          findsOneWidget);
+    });
+  }
+
+  /// Picks [code] in the currency dropdown next to the amount.
+  Future<void> pickCurrency(WidgetTester tester, String code) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final label = switch (code) {
+      'EUR' => l10n.currencyEur,
+      'GBP' => l10n.currencyGbp,
+      _ => l10n.currencyUsd,
+    };
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// The conversion-rate field's text (the field under the amount row).
+  String rateText(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text;
+
+  // A slow rate lookup lands after the user moved on: it may only fill the
+  // rate for the currency it was asked about, and never over a typed rate.
+  testWidgets('a late rate lookup for a currency left behind is ignored',
+      (tester) async {
+    final fx = _FxService();
+    await pumpSheet(tester, extraOverrides: [
+      financeServiceProviderAsync.overrideWith((ref) async => fx),
+    ]);
+    await pickCurrency(tester, 'EUR');
+    await pickCurrency(tester, 'GBP');
+    fx.answer('GBP', 0.8);
+    await tester.pump();
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    expect(rateText(tester), '0.8');
+  });
+
+  testWidgets('a late rate lookup never replaces a rate the user typed',
+      (tester) async {
+    final fx = _FxService();
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, extraOverrides: [
+      financeServiceProviderAsync.overrideWith((ref) async => fx),
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    await pickCurrency(tester, 'EUR');
+    await tester.enterText(find.byType(TextField).at(1), '1.5');
+    await tester.pump();
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    expect(rateText(tester), '1.5');
+    await tester.enterText(find.byType(TextField).at(0), '10.00');
+    await tester.enterText(find.byType(TextField).at(2), 'Museum');
+    await tester.pump();
+    await tapSubmit(tester, 'Add expense');
+    expect(finance.lastCreate?.fxRate, 1.5);
+  });
+
+  // The server moves next_due when an occurrence posts; an edit that resends
+  // the date the sheet opened with would undo that move.
+  RecurringExpense rule(DateTime nextDue) => RecurringExpense(
+        id: 'rule-1',
+        groupId: groupId,
+        payerId: userId,
+        amount: 5000,
+        description: 'Internet',
+        category: 'utilities',
+        currency: 'USD',
+        frequency: 'monthly',
+        nextDue: nextDue,
+        isActive: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        splitMode: 'equal',
+      );
+
+  testWidgets('editing a rule without touching its date sends no next_due',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        initialRecurring: rule(DateTime.now().add(const Duration(days: 40))),
+        recurringOnly: true,
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await tester.enterText(find.byType(TextField).at(1), 'Fibre');
+    await tester.pump();
+    await tapSubmit(tester, 'Save');
+
+    final update = finance.lastRecurringUpdate;
+    expect(update, isNotNull);
+    expect(update!.description, 'Fibre');
+    expect(update.toJson().containsKey('next_due'), isFalse);
+  });
+
+  testWidgets('a start date the user picks is sent', (tester) async {
+    final finance = FakeFinanceRepository();
+    final opened = DateTime.now().add(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialRecurring: rule(opened),
+        recurringOnly: true,
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    final startsOn = find.textContaining('Starts');
+    await tester.ensureVisible(startsOn);
+    await tester.tap(startsOn);
+    await tester.pumpAndSettle();
+    final day = opened.day == 1 ? 2 : 1;
+    await tester.tap(find.text('$day').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tapSubmit(tester, 'Save');
+
+    expect(finance.lastRecurringUpdate?.nextDue,
+        DateTime(opened.year, opened.month, day));
+  });
+
+  // A backdated expense converts at that day's rate.
+  testWidgets('the rate lookup asks for the expense date', (tester) async {
+    final fx = _FxService();
+    final day = DateTime.now().subtract(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialDate: DateTime(day.year, day.month, day.day),
+        extraOverrides: [
+          financeServiceProviderAsync.overrideWith((ref) async => fx),
+        ]);
+    await pickCurrency(tester, 'EUR');
+
+    expect(fx.dates, [DateTime(day.year, day.month, day.day)]);
+  });
+
+  testWidgets('moving the date asks again for the new day\'s rate',
+      (tester) async {
+    final fx = _FxService();
+    final day = DateTime.now().subtract(const Duration(days: 40));
+    await pumpSheet(tester,
+        initialDate: DateTime(day.year, day.month, day.day),
+        extraOverrides: [
+          financeServiceProviderAsync.overrideWith((ref) async => fx),
+        ]);
+    await pickCurrency(tester, 'EUR');
+    fx.answer('EUR', 1.1);
+    await tester.pump();
+
+    final dateLine = find.textContaining('Date ·');
+    await tester.ensureVisible(dateLine);
+    await tester.tap(dateLine);
+    await tester.pumpAndSettle();
+    final other = day.day == 1 ? 2 : 1;
+    await tester.tap(find.text('$other').last);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(fx.dates.last, DateTime(day.year, day.month, other));
+    fx.answer('EUR', 1.2);
+    await tester.pump();
+
+    expect(rateText(tester), '1.2');
   });
 
   testWidgets(
@@ -381,9 +732,9 @@ void main() {
     await tester.enterText(fields.at(1), 'Pizza');
     await tester.pump();
 
-    await tester.ensureVisible(find.text('ADD EXPENSE'));
+    await tester.ensureVisible(find.text('Add expense'));
     await tester.pump();
-    await tester.tap(find.text('ADD EXPENSE'));
+    await tester.tap(find.text('Add expense'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -394,6 +745,8 @@ void main() {
     expect(request.currency, 'USD', reason: 'currency from the cached group');
     expect(request.splitUserIds.toSet(), {userId, otherId});
   });
+
+  _splitTooSmallTests();
 }
 
 DioException _connectionError(String path) => DioException(
@@ -420,6 +773,27 @@ class FakeGroupService implements GroupService {
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async => members;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// The device has the member list from an earlier visit (the first call,
+/// made for the cache, answers) while the network never answers.
+class _SlowGroupService implements GroupService {
+  _SlowGroupService(this.members);
+
+  final List<GroupMemberProfile> members;
+  int _memberCalls = 0;
+
+  @override
+  Future<Group> getGroup(String groupId) => Completer<Group>().future;
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async {
+    if (_memberCalls++ == 0) return members;
+    return Completer<List<GroupMemberProfile>>().future;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -457,12 +831,59 @@ class FakeAuthService implements AuthService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// Answers each live-rate lookup only when the test says so, so a lookup can
+/// be held in flight while the user keeps editing.
+class _FxService implements FinanceService {
+  final Map<String, Completer<double?>> _pending = {};
+  final List<DateTime?> dates = [];
+
+  @override
+  Future<double?> fetchAdvisoryFxRate(String from, String to,
+      {DateTime? date}) {
+    dates.add(date);
+    return (_pending[from] = Completer<double?>()).future;
+  }
+
+  void answer(String from, double rate) =>
+      _pending.remove(from)!.complete(rate);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 /// Stands in for the offline-first repository: the sheet only queues.
 class FakeFinanceRepository implements FinanceRepository {
   FakeFinanceRepository({this.summary});
 
   final FinanceSummary? summary;
   CreateExpenseRequest? lastCreate;
+  CreateRecurringExpenseRequest? lastRecurringCreate;
+  UpdateRecurringExpenseRequest? lastRecurringUpdate;
+
+  @override
+  Future<RecurringExpense> createRecurringExpenseOfflineFirst(
+      CreateRecurringExpenseRequest req) async {
+    lastRecurringCreate = req;
+    return RecurringExpense(
+      id: 'local-recurring',
+      groupId: req.groupId,
+      payerId: req.payerId,
+      amount: req.amount,
+      description: req.description,
+      category: req.category,
+      currency: req.currency ?? 'USD',
+      frequency: req.frequency,
+      nextDue: req.nextDue,
+      isActive: req.isActive,
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  Future<void> updateRecurringExpenseOfflineFirst(String groupId,
+      String recurringId, UpdateRecurringExpenseRequest req) async {
+    lastRecurringUpdate = req;
+  }
 
   @override
   Future<FinanceSummary?> getSummaryOnce(String groupId) async => summary;
@@ -487,4 +908,42 @@ class FakeFinanceRepository implements FinanceRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Lives outside [main], whose local `group` hides the test function.
+void _splitTooSmallTests() {
+  group('a split too small to give everyone a share is refused', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    SplitSummary summary(String mode, int cents, Map<String, String> typed) =>
+        computeSplitSummary(
+          l10n: l10n,
+          mode: mode,
+          selectedIds: typed.keys.toSet(),
+          controllers: {
+            for (final e in typed.entries)
+              e.key: TextEditingController(text: e.value)
+          },
+          totalCents: cents,
+          currency: 'EUR',
+        );
+
+    test('equal: 2 cents between three people', () {
+      final s = summary('equal', 2, {'a': '', 'b': '', 'c': ''});
+      expect(s.isValid, isFalse);
+      expect(s.text, l10n.expenseCreationSplitTooSmall);
+      expect(summary('equal', 3, {'a': '', 'b': '', 'c': ''}).isValid, isTrue);
+    });
+
+    test('shares: 1 cent over shares 1 and 1', () {
+      expect(summary('shares', 1, {'a': '1', 'b': '1'}).text,
+          l10n.expenseCreationSplitTooSmall);
+      expect(summary('shares', 2, {'a': '1', 'b': '1'}).isValid, isTrue);
+    });
+
+    test('percentage: 99% and 1% of 50 cents', () {
+      expect(summary('percentage', 50, {'a': '99', 'b': '1'}).text,
+          l10n.expenseCreationSplitTooSmall);
+      expect(summary('percentage', 100, {'a': '99', 'b': '1'}).isValid, isTrue);
+    });
+  });
 }

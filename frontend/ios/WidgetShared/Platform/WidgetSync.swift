@@ -264,13 +264,16 @@ public enum WidgetActions {
 
   public static func completeChore(householdID: String, choreID: String, source: String) async {
     guard let storage = WidgetStorage.shared else { return }
+    var turn: String?
     if let chores = storage.renderedSnapshot()?.household(householdID)?.chores,
       let index = chores.firstIndex(where: { $0.id == choreID })
     {
+      turn = chores[index].assignmentID
       storage.recordTick(.chore(chores[index], householdID: householdID, index: index, at: Date()))
     }
     await enqueueAndDeliver(
-      PendingOp.completeChore(householdID: householdID, choreID: choreID, source: source), storage: storage,
+      PendingOp.completeChore(householdID: householdID, choreID: choreID, assignmentID: turn, source: source),
+      storage: storage,
       fetch: source == WidgetOpSource.widget)
   }
 

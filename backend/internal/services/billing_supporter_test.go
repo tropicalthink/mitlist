@@ -20,6 +20,8 @@ import (
 type fakeBillingRepo struct {
 	purchases map[string]*models.SupporterPurchase // keyed provider:order id
 	events    map[string]bool
+	// live is the subscription GetLiveSubscriptionForUser reports.
+	live *models.BillingSubscription
 }
 
 func newFakeBillingRepo() *fakeBillingRepo {
@@ -53,16 +55,6 @@ func (f *fakeBillingRepo) GetPaidSupporterPurchaseForUser(_ context.Context, use
 	return nil, nil
 }
 
-func (f *fakeBillingRepo) ListSupporterUserIDs(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
-	out := map[uuid.UUID]bool{}
-	for _, id := range ids {
-		if p, _ := f.GetPaidSupporterPurchaseForUser(context.Background(), id); p != nil {
-			out[id] = true
-		}
-	}
-	return out, nil
-}
-
 func (f *fakeBillingRepo) MarkWebhookEventProcessed(_ context.Context, id, _, _ string) (bool, error) {
 	if f.events[id] {
 		return false, nil
@@ -82,11 +74,14 @@ func (f *fakeBillingRepo) SupersedeSubscription(context.Context, string, string,
 func (f *fakeBillingRepo) GetSubscriptionByProviderID(context.Context, string, string) (*models.BillingSubscription, error) {
 	return nil, errNotImplemented
 }
-func (f *fakeBillingRepo) ListSubscriptionsByUser(context.Context, uuid.UUID) ([]models.BillingSubscription, error) {
-	return nil, errNotImplemented
+func (f *fakeBillingRepo) ListRenewingPolarSubscriptionsOfDeletedOwners(context.Context) ([]string, error) {
+	panic("not used by supporter tests")
+}
+func (f *fakeBillingRepo) MarkCancelAtPeriodEnd(context.Context, string, string) error {
+	panic("not used by supporter tests")
 }
 func (f *fakeBillingRepo) GetLiveSubscriptionForUser(context.Context, uuid.UUID) (*models.BillingSubscription, error) {
-	return nil, errNotImplemented
+	return f.live, nil
 }
 func (f *fakeBillingRepo) SetPrimaryGroupForUser(context.Context, uuid.UUID, uuid.UUID) (*models.BillingSubscription, error) {
 	return nil, errNotImplemented

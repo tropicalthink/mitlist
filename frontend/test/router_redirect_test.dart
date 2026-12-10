@@ -7,13 +7,18 @@ void main() {
         () {
       const input = AppRedirectInput(
         location: '/auth/callback',
-        queryParameters: {'provider': 'google', 'handoff': 'h', 'link': '1'},
+        queryParameters: {
+          'provider': 'google',
+          'handoff': 'h',
+          'link': '1',
+          'app_state': 'this-device',
+        },
         authBootstrapLoading: false,
         authState: true,
-        isOAuthLinkCallback: true,
+        isOwnOAuthCallback: true,
       );
-      // Without the marker an authenticated callback is bounced home; with
-      // it the callback screen must be allowed to run.
+      // An authenticated callback this device is not waiting on is bounced
+      // home; its own upgrade must reach the callback screen.
       expect(resolveAppRedirect(input).redirect, isNull);
       expect(
         resolveAppRedirect(const AppRedirectInput(
@@ -24,6 +29,46 @@ void main() {
         )).redirect,
         '/home',
       );
+    });
+
+    test('a forged upgrade callback while signed in goes home', () {
+      // Someone else's handoff, marked as a guest upgrade so it would slip
+      // past the replay guard. This device started no upgrade, so it must
+      // not reach the callback screen and replace the session.
+      final result = resolveAppRedirect(
+        const AppRedirectInput(
+          location: '/auth/callback',
+          queryParameters: {
+            'provider': 'google',
+            'handoff': 'someone-elses-code',
+            'link': '1',
+          },
+          authBootstrapLoading: false,
+          authState: true,
+        ),
+      );
+
+      expect(result.redirect, '/home');
+    });
+
+    test('a replayed upgrade callback while signed in goes home', () {
+      // Android re-delivers the last OAuth deep link on every cold start.
+      // After a guest upgrade that link carries link=1; the upgrade is long
+      // done, and the spent handoff would only show an error.
+      final result = resolveAppRedirect(
+        const AppRedirectInput(
+          location: '/auth/callback',
+          queryParameters: {
+            'provider': 'google',
+            'handoff': 'spent-code',
+            'link': '1',
+          },
+          authBootstrapLoading: false,
+          authState: true,
+        ),
+      );
+
+      expect(result.redirect, '/home');
     });
 
     test('a replayed callback while signed in goes home, not to onboarding',

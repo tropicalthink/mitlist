@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
 var (
@@ -52,6 +54,9 @@ func NewShareService(listRepo repositories.ListRepo, recipeRepo repositories.Rec
 func (s *ShareService) ParseSharedText(text string) (*ParsedShare, error) {
 	if strings.TrimSpace(text) == "" {
 		return nil, &api.ValidationError{Field: "text", Message: "shared text cannot be empty"}
+	}
+	if utf8.RuneCountInString(text) > validation.MaxContentLength {
+		return nil, &api.ValidationError{Field: "text", Message: fmt.Sprintf("shared text cannot be longer than %d characters", validation.MaxContentLength)}
 	}
 
 	result := &ParsedShare{
@@ -106,13 +111,23 @@ func (s *ShareService) CreateListFromShare(ctx context.Context, userID uuid.UUID
 		return nil, nil, err
 	}
 
+	// The same limits as adding items by hand. The title is made up from
+	// the text, so it is shortened rather than refused.
+	if len(parsed.Lines) > maxSharedListItems {
+		return nil, nil, &api.ValidationError{Field: "text", Message: fmt.Sprintf("a shared list can have at most %d items", maxSharedListItems)}
+	}
+	for _, line := range parsed.Lines {
+		if err := validation.MaxLength(line, validation.MaxItemNameLength, "text"); err != nil {
+			return nil, nil, &api.ValidationError{Field: "text", Message: fmt.Sprintf("an item cannot be longer than %d characters", validation.MaxItemNameLength)}
+		}
+	}
 	if err := requireGroupMember(ctx, s.groupRepo, groupID, userID); err != nil {
 		return nil, nil, err
 	}
 
 	list := &models.List{
 		GroupID: groupID,
-		Name:    parsed.Title,
+		Name:    truncateRunes(parsed.Title, validation.MaxListNameLength),
 		Type:    "shopping",
 	}
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
@@ -139,6 +154,17 @@ func (s *ShareService) CreateListFromShare(ctx context.Context, userID uuid.UUID
 	return list, items, nil
 }
 
+// maxSharedListItems is the most items one shared text may add to a list.
+const maxSharedListItems = 200
+
+// truncateRunes shortens s to at most n characters.
+func truncateRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return strings.TrimSpace(string([]rune(s)[:n]))
+}
+
 // CreateRecipeFromShare creates a recipe from shared text.
 func (s *ShareService) CreateRecipeFromShare(ctx context.Context, userID uuid.UUID, text string) (*models.Recipe, error) {
 	parsed, err := s.ParseSharedText(text)
@@ -148,7 +174,7 @@ func (s *ShareService) CreateRecipeFromShare(ctx context.Context, userID uuid.UU
 
 	recipe := &models.Recipe{
 		UserID: userID,
-		Title:  parsed.Title,
+		Title:  truncateRunes(parsed.Title, validation.MaxTitleLength),
 	}
 	if parsed.URL != "" {
 		recipe.Description = fmt.Sprintf("%s\n\nSource: %s", text, parsed.URL)

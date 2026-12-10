@@ -22,4 +22,12 @@ class PinwallMediaItem {
         createdAt: DateTime.parse(json['created_at'] as String),
         url: json['url'] as String,
       );
+
+  Map<String, dynamic> toJson() => {
+        'attachment_id': attachmentId,
+        'content_type': contentType,
+        'byte_size': byteSize,
+        'created_at': createdAt.toIso8601String(),
+        'url': url,
+      };
 }

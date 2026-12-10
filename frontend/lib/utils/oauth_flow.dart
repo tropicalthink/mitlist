@@ -46,6 +46,7 @@ Future<OAuthLaunch> launchOAuthProvider(
   required String provider,
   required bool rememberMe,
   String? linkToken,
+  String? inviteCode,
 }) async {
   if (!supportsBrowserRedirect && !supportsNativeOAuthLaunch) {
     return const OAuthLaunch(OAuthLaunchOutcome.unsupported);
@@ -62,7 +63,10 @@ Future<OAuthLaunch> launchOAuthProvider(
       : ApiConfig.nativeOAuthCallbackUri;
 
   final authService = await ref.read(authServiceProviderAsync.future);
-  await authService.setPendingOAuthRememberMe(rememberMe);
+  final appState = await authService.startPendingOAuth(
+    link: linkToken != null && linkToken.isNotEmpty,
+    rememberMe: rememberMe,
+  );
   // The screen parked its destination (an invite accept page, say) in
   // memory; on web the redirect below is a full page load, so it has to be
   // written down for the callback screen to find.
@@ -77,7 +81,12 @@ Future<OAuthLaunch> launchOAuthProvider(
     path: '${ApiConfig.apiPrefix}/oauth/$provider',
     queryParameters: {
       'redirect_uri': redirectUri,
+      'app_state': appState,
       if (linkToken != null && linkToken.isNotEmpty) 'link': linkToken,
+      // A first sign-in on an invite-only server makes an account only with
+      // a working household invite; the server keeps it through the trip.
+      if (inviteCode != null && inviteCode.trim().isNotEmpty)
+        'invite_code': inviteCode.trim(),
     },
   ).toString();
 
@@ -176,6 +185,7 @@ mixin OAuthLaunchHandler<T extends ConsumerStatefulWidget>
         ref,
         provider: provider,
         rememberMe: oauthRememberMe,
+        inviteCode: invite,
       );
       if (!mounted) return;
 

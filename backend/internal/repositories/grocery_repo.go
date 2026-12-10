@@ -110,13 +110,29 @@ func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sin
 		}
 	}
 
-	// Canonical items (include global seed rows for all households).
+	// Canonical items (include global seed rows for all households). Each
+	// half is read in version order from its own index (the household's
+	// (group_id, version), the globals' partial index): one OR over both made
+	// the planner scan the whole table on every page.
 	{
 		q := `
 			SELECT id, group_id, name_de, name_en, category, default_unit,
 			       product_id, is_global, version, created_at, updated_at, deleted_at
-			FROM canonical_items
-			WHERE (group_id = $1 OR is_global = true) AND version > $2
+			FROM (
+				(SELECT id, group_id, name_de, name_en, category, default_unit,
+				        product_id, is_global, version, created_at, updated_at, deleted_at
+				FROM canonical_items
+				WHERE group_id = $1 AND NOT is_global AND version > $2
+				ORDER BY version
+				LIMIT $3)
+				UNION ALL
+				(SELECT id, group_id, name_de, name_en, category, default_unit,
+				        product_id, is_global, version, created_at, updated_at, deleted_at
+				FROM canonical_items
+				WHERE is_global AND version > $2
+				ORDER BY version
+				LIMIT $3)
+			) page
 			ORDER BY version
 			LIMIT $3`
 		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
@@ -355,8 +371,9 @@ func keepUpTo[T any](rows []T, cursor int64, version func(T) int64) []T {
 // Corrections — append-only write + alias materialisation
 // ---------------------------------------------------------------------------
 
-// UpsertCanonicalItem inserts a household canonical item if the server does not
-// already know the deterministic client bridge id.
+// UpsertCanonicalItem gives the household its own row for a canonical id. Catalog
+// ids are the same in every household, so the row is keyed by household and id.
+// A row created bare by aisle feedback takes the names the first stub brings.
 func (r *GroceryRepository) UpsertCanonicalItem(
 	ctx context.Context,
 	id uuid.UUID,
@@ -372,7 +389,15 @@ func (r *GroceryRepository) UpsertCanonicalItem(
 		INSERT INTO canonical_items
 			(id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, false, $7, $8, $8)
-		ON CONFLICT (id) DO NOTHING`
+		ON CONFLICT (group_id, id) DO UPDATE
+			SET name_de      = EXCLUDED.name_de,
+			    name_en      = EXCLUDED.name_en,
+			    category     = EXCLUDED.category,
+			    default_unit = EXCLUDED.default_unit,
+			    version      = EXCLUDED.version,
+			    updated_at   = EXCLUDED.updated_at
+			WHERE canonical_items.name_de = '' AND canonical_items.name_en = ''
+			  AND (EXCLUDED.name_de <> '' OR EXCLUDED.name_en <> '')`
 	_, err := r.pool.Exec(ctx, query, id, groupID, nameDe, nameEn, category, defaultUnit, version, now)
 	return err
 }
@@ -464,6 +489,7 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 	if len(items) == 0 {
 		return nil
 	}
+	items = lastPerStoreItem(items)
 	now := time.Now().UTC()
 	ids := make([]uuid.UUID, len(items))
 	storeIDs := make([]*uuid.UUID, len(items))
@@ -481,6 +507,14 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 		aisles[i] = item.Aisle
 		sortOrders[i] = int32(item.SortOrder)
 	}
+	// Feedback carries only the canonical id; the household still needs its own
+	// row for it, which a later correction or purchase names.
+	if _, err := r.pool.Exec(ctx, `
+		INSERT INTO canonical_items (id, group_id, version, created_at, updated_at)
+		SELECT DISTINCT id, $1::uuid, $2::bigint, $3::timestamptz, $3::timestamptz FROM unnest($4::uuid[]) AS t(id)
+		ON CONFLICT (group_id, id) DO NOTHING`, groupID, version, now, canonicalIDs); err != nil {
+		return err
+	}
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO store_aisles
 			(id, group_id, store_id, store_key, canonical_item_id, aisle, sort_order, confidence, version, created_at, updated_at)
@@ -494,6 +528,37 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 			    updated_at = EXCLUDED.updated_at
 	`, groupID, version, now, ids, storeIDs, storeKeys, canonicalIDs, aisles, sortOrders)
 	return err
+}
+
+// lastPerStoreItem keeps one entry per store and item, the last one given: a
+// batch can name an item twice (two scanned lines of the same thing), and one
+// statement cannot update a row twice. The store is the one the unique index
+// keys on: the store id, else the store key, else none.
+func lastPerStoreItem(items []AisleFeedbackItem) []AisleFeedbackItem {
+	type storeItem struct {
+		store string
+		item  uuid.UUID
+	}
+	keyOf := func(it AisleFeedbackItem) storeItem {
+		switch {
+		case it.StoreID != nil:
+			return storeItem{it.StoreID.String(), it.CanonicalItemID}
+		case it.StoreKey != nil:
+			return storeItem{*it.StoreKey, it.CanonicalItemID}
+		}
+		return storeItem{"", it.CanonicalItemID}
+	}
+	last := make(map[storeItem]int, len(items))
+	for i, it := range items {
+		last[keyOf(it)] = i
+	}
+	kept := make([]AisleFeedbackItem, 0, len(last))
+	for i, it := range items {
+		if last[keyOf(it)] == i {
+			kept = append(kept, it)
+		}
+	}
+	return kept
 }
 
 // ResolveAlias looks up a canonical_item_id for an alias string.

@@ -43,6 +43,39 @@ func (r *PinwallAttachmentRepository) Remove(ctx context.Context, postID, attach
 	return nil
 }
 
+// ListReadyAttachmentsByPosts is ListReadyAttachmentsByPost for many posts
+// in one query, keyed by post id. A post with no ready attachment is absent.
+func (r *PinwallAttachmentRepository) ListReadyAttachmentsByPosts(ctx context.Context, postIDs []uuid.UUID) (map[uuid.UUID][]models.Attachment, error) {
+	const q = `
+		SELECT pa.pinwall_post_id, a.id, a.group_id, a.user_id, a.purpose, a.object_key, a.content_type,
+		       a.byte_size, a.status, a.created_at, a.reservation_expires_at
+		FROM pinwall_post_attachments pa
+		JOIN attachments a ON a.id = pa.attachment_id
+		WHERE pa.pinwall_post_id = ANY($1) AND a.status = 'ready'
+		ORDER BY pa.pinwall_post_id, pa.created_at DESC
+	`
+	rows, err := r.db.Query(ctx, q, postIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list pinwall attachments for posts: %w", err)
+	}
+	defer rows.Close()
+
+	out := make(map[uuid.UUID][]models.Attachment)
+	for rows.Next() {
+		var postID uuid.UUID
+		var a models.Attachment
+		if err := rows.Scan(&postID, &a.ID, &a.GroupID, &a.UserID, &a.Purpose, &a.ObjectKey, &a.ContentType,
+			&a.ByteSize, &a.Status, &a.CreatedAt, &a.ReservationExpiresAt); err != nil {
+			return nil, fmt.Errorf("scan pinwall attachment: %w", err)
+		}
+		out[postID] = append(out[postID], a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list pinwall attachments for posts: %w", err)
+	}
+	return out, nil
+}
+
 func (r *PinwallAttachmentRepository) ListReadyAttachmentsByPost(ctx context.Context, postID uuid.UUID) ([]models.Attachment, error) {
 	const q = `
 		SELECT a.id, a.group_id, a.user_id, a.purpose, a.object_key, a.content_type, a.byte_size, a.status, a.created_at,

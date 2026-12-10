@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,8 +11,8 @@ import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -70,6 +72,8 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     super.dispose();
   }
 
+  /// Loads the cookbook: last visit's copy (with this device's queued
+  /// changes) at once, then the server's.
   Future<void> _load() async {
     final request = _loadGuard.begin();
     final hadContent = _recipes.isNotEmpty;
@@ -77,14 +81,28 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       _isLoading = !hadContent;
       _error = null;
     });
+    var liveLanded = false;
     try {
       // Through the repository so filings and renames made offline show,
       // and a cookbook created offline opens at all.
       final repo = await ref.read(recipeRepositoryProvider.future);
+      unawaited(repo.loadSavedCollection(widget.collectionId).then((saved) {
+        final recipes = saved.recipes;
+        if (recipes == null || liveLanded) return;
+        if (!mounted || !_loadGuard.isCurrent(request)) return;
+        setState(() {
+          _recipes
+            ..clear()
+            ..addAll(recipes);
+          _collection = saved.collection ?? _collection;
+          _isLoading = false;
+        });
+      }));
       final results = await Future.wait([
         repo.loadCollectionRecipes(widget.collectionId),
         repo.loadCollection(widget.collectionId),
       ]);
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _recipes
@@ -94,9 +112,10 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      liveLanded = true;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       final message = friendlyErrorMessage(e, AppLocalizations.of(context)!);
-      if (hadContent) {
+      if (hadContent || _recipes.isNotEmpty) {
         setState(() => _isLoading = false);
         AppToast.error(context, message);
         return;
@@ -218,17 +237,13 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            isError: true,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -237,16 +252,13 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'restaurantMenu', size: 56),
             title: l10n.cookbookDetailEmptyTitle,
             description: l10n.cookbookDetailEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.cookbookDetailAddRecipes,
-                icon: const AppIcon(name: 'plus'),
-                onPressed: _openAddRecipes,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.cookbookDetailAddRecipes,
+              icon: const AppIcon(name: 'plus'),
+              onPressed: _openAddRecipes,
+            ),
           ),
         ),
       );
@@ -257,12 +269,11 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         0,
         0,
         0,
-        MitlistSpacing.xxl + MitlistSpacing.xl,
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _recipes.length + 1,
-      separatorBuilder: (_, index) => index == 0
-          ? const SizedBox.shrink()
-          : const SizedBox(height: MitlistSpacing.sm),
+      separatorBuilder: (_, index) =>
+          index == 0 ? const SizedBox.shrink() : const SizedBox.shrink(),
       itemBuilder: (context, index) {
         if (index == 0) return _buildHeader();
         final r = _recipes[index - 1];
@@ -286,10 +297,11 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     final changed = await context.pushNamed<bool>(
       'recipeDetail',
       pathParameters: {'recipeId': r.id},
+      extra: r,
     );
     if (changed == true && mounted) {
       _changed = true;
-      await _load();
+      unawaited(_load());
     }
   }
 
@@ -301,7 +313,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       await repo.removeRecipeFromCollectionOfflineFirst(
           widget.collectionId, r.id);
       _changed = true;
-      await _load();
+      unawaited(_load());
       if (!mounted) return;
       AppToast.success(context, l10n.cookbookRecipeRemoved);
     } catch (e) {
@@ -320,7 +332,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     );
     if (added == true && mounted) {
       _changed = true;
-      await _load();
+      unawaited(_load());
     }
   }
 }
@@ -343,9 +355,7 @@ class _RecipeRow extends StatelessWidget {
     final minutes = recipe.prepTime + recipe.cookTime;
     if (minutes > 0) parts.add(l10n.recipeMinLabel(minutes));
     if (recipe.servings > 0) parts.add(l10n.recipeServesLabel(recipe.servings));
-    parts.add(recipe.isSharedWithHousehold
-        ? l10n.recipeDetailSharedLabel
-        : l10n.recipeDetailPrivateLabel);
+    if (!recipe.isSharedWithHousehold) parts.add(l10n.recipeDetailPrivateLabel);
     return parts.join(' · ');
   }
 
@@ -355,17 +365,20 @@ class _RecipeRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: !isSubmitting,
-      animated: true,
+    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
+    return PlainRow(
       onTap: isSubmitting ? null : onOpen,
       semanticLabel: l10n.recipeOpenRecipe(recipe.title),
       child: Row(
         children: [
-          RecipeThumbnail(imageUrl: recipe.imageUrl, title: recipe.title),
-          const SizedBox(width: MitlistSpacing.sm),
+          if (hasImage) ...[
+            RecipeThumbnail(
+              imageUrl: recipe.imageUrl,
+              title: recipe.title,
+              size: MitlistSpacing.space14,
+            ),
+            const SizedBox(width: MitlistSpacing.md),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +386,8 @@ class _RecipeRow extends StatelessWidget {
               children: [
                 Text(
                   recipe.title,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w500),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -400,7 +414,11 @@ class _RecipeRow extends StatelessWidget {
             )
           else
             IconButton(
-              icon: const AppIcon(name: 'minusCircleOutline'),
+              icon: AppIcon(
+                name: 'minusCircleOutline',
+                size: 20,
+                color: colorScheme.onSurfaceVariant,
+              ),
               tooltip: l10n.cookbookRemoveRecipe,
               onPressed: onRemove,
             ),

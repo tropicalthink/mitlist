@@ -20,7 +20,6 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/board/board_page_sheet.dart';
-import '../../widgets/board/cork_board.dart';
 import 'premium_pages.dart';
 
 /// The premium flow for [groupId]: a paged screen on the cork board that makes
@@ -210,6 +209,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         break;
       case IapStatus.canceled:
         setState(() => _busy = false);
+      case IapStatus.nothingToRestore:
+        setState(() => _busy = false);
+        AppToast.info(context, l10n.iapNothingToRestore);
       case IapStatus.error:
         setState(() {
           _busy = false;
@@ -308,7 +310,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const CorkBoardBackground(),
           SafeArea(
             child: entitlementAsync.when(
               loading: () => _SinglePanel(
@@ -357,6 +358,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           error: _error,
           busy: _busy,
           onMove: _movePremiumHere,
+        ),
+      );
+    }
+    final status = ref.watch(billingStatusProvider).valueOrNull;
+    if (status != null && !billingCheckoutEnabled(status)) {
+      // Nothing to buy with on this device: say where premium comes from
+      // rather than selling a plan the store here cannot take.
+      return _SinglePanel(
+        onClose: _close,
+        child: AppAlert(
+          type: AppAlertType.info,
+          message: AppLocalizations.of(context)!.premiumCannotBuyHere,
         ),
       );
     }
