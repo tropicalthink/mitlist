@@ -3481,6 +3481,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo actualizar — toca para reintentar';
 
   @override
+  String syncLastUpdated(String when) {
+    return 'Última actualización: $when';
+  }
+
+  @override
+  String initialSyncSavedCopy(String when) {
+    return 'Copia guardada · última actualización: $when';
+  }
+
+  @override
   String get offlineBannerSyncing => 'Sincronizando cambios…';
 
   @override

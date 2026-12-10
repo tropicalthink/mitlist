@@ -4605,6 +4605,24 @@
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
   },
+  "syncLastUpdated": "Last updated: {when}",
+  "@syncLastUpdated": {
+    "description": "Sync-status sheet: when the app last got data from the server. {when} is a relative time such as \"5 min ago\" or \"Just now\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "initialSyncSavedCopy": "Saved copy · last updated: {when}",
+  "@initialSyncSavedCopy": {
+    "description": "Quiet bar when the cold-start refresh did not land: the screen shows its saved copy, and {when} (a relative time such as \"5 min ago\") says how old it is. Tapping retries.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "offlineBannerSyncing": "Syncing changes…",
   "@offlineBannerSyncing": {
     "description": "Banner text when syncing (no count)"

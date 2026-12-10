@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/initial_sync_provider.dart';
+import '../providers/last_sync_provider.dart';
 import '../providers/outbox_provider.dart';
 import '../router.dart';
 import '../sheets/conflict_resolution_sheet.dart';
@@ -140,6 +141,7 @@ class _Banner extends ConsumerWidget {
                 state.pendingCount, colorScheme),
             _detailRow(context, Icons.sync_problem,
                 l10n.offlineBannerStatusFailed, state.failedCount, colorScheme),
+            const _LastUpdatedLine(),
             const SizedBox(height: MitlistSpacing.md),
             const _PendingOpsSection(),
             const SizedBox(height: MitlistSpacing.md),
@@ -476,52 +478,122 @@ class _PendingOpRow extends ConsumerWidget {
   }
 }
 
-/// The cold-start refresh bar: a quiet "refreshing" while the initial pull is
-/// in flight, and a tappable retry when it failed and the cache may be stale.
-class _InitialSyncBanner extends ConsumerWidget {
+/// When the app last heard from the server, in the sync-status sheet. Says
+/// nothing before the first time.
+class _LastUpdatedLine extends ConsumerWidget {
+  const _LastUpdatedLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final when = ref.watch(lastServerContactProvider).valueOrNull;
+    if (when == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+      child: Text(
+        l10n.syncLastUpdated(featureBoardRelativeTime(l10n, when)),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// The cold-start refresh bar. Quiet on purpose: every screen already shows
+/// its saved copy, so a refresh still out, or one that did not land, is a
+/// normal moment on a weak signal, not an alarm. Nothing shows for the
+/// first [_quietFor] of a refresh; after that a neutral "Refreshing…". A
+/// failed one says how old the saved copy is and retries on a tap.
+class _InitialSyncBanner extends ConsumerStatefulWidget {
   const _InitialSyncBanner({required this.failed});
 
   final bool failed;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_InitialSyncBanner> createState() => _InitialSyncBannerState();
+}
+
+class _InitialSyncBannerState extends ConsumerState<_InitialSyncBanner> {
+  static const _quietFor = Duration(seconds: 5);
+
+  Timer? _quiet;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.failed) {
+      _quiet = Timer(_quietFor, () {
+        if (mounted) setState(() => _slow = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _quiet?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final failed = widget.failed;
+    if (!failed && !_slow) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final topInset = MediaQuery.paddingOf(context).top;
+    final savedState = ref.watch(lastServerContactProvider);
+    // Not before the saved copy's age is known: one wording, no flicker.
+    if (failed && !savedState.hasValue && !savedState.hasError) {
+      return const SizedBox.shrink();
+    }
+    final saved = savedState.valueOrNull;
+    final message = !failed
+        ? l10n.initialSyncRefreshing
+        : saved == null
+            ? l10n.initialSyncFailed
+            : l10n.initialSyncSavedCopy(featureBoardRelativeTime(l10n, saved));
+    final ink = colorScheme.onSurfaceVariant;
 
     return Material(
-      color: failed ? colorScheme.error : colorScheme.primary,
+      color: colorScheme.surfaceContainerHighest,
       child: InkWell(
         onTap: failed
             ? () => ref.read(initialSyncProvider.notifier).retry()
             : null,
-        child: Padding(
-          padding: EdgeInsets.only(top: topInset),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Icon(failed ? Icons.sync_problem : Icons.sync,
-                    size: 16, color: MitlistColors.textOnPrimary),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    failed
-                        ? l10n.initialSyncFailed
-                        : l10n.initialSyncRefreshing,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: MitlistColors.textOnPrimary,
-                        ),
+        child: Semantics(
+          button: failed,
+          hint: failed ? l10n.offlineBannerRetry : null,
+          child: Padding(
+            padding: EdgeInsets.only(top: topInset),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: MitlistSpacing.md,
+                vertical: MitlistSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(failed ? Icons.history : Icons.sync,
+                      size: 16, color: ink),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      message,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: ink),
+                    ),
                   ),
-                ),
-                if (failed)
-                  const Icon(Icons.refresh,
-                      size: 14, color: MitlistColors.textOnPrimary),
-              ],
+                  if (failed) Icon(Icons.refresh, size: 14, color: ink),
+                ],
+              ),
             ),
           ),
         ),

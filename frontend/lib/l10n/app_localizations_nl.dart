@@ -3495,6 +3495,16 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vernieuwen mislukt — tik om opnieuw te proberen';
 
   @override
+  String syncLastUpdated(String when) {
+    return 'Laatst bijgewerkt: $when';
+  }
+
+  @override
+  String initialSyncSavedCopy(String when) {
+    return 'Opgeslagen kopie · laatst bijgewerkt: $when';
+  }
+
+  @override
   String get offlineBannerSyncing => 'Wijzigingen synchroniseren…';
 
   @override

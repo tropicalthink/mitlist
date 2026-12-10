@@ -3521,6 +3521,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aktualisierung fehlgeschlagen — zum Wiederholen tippen';
 
   @override
+  String syncLastUpdated(String when) {
+    return 'Zuletzt aktualisiert: $when';
+  }
+
+  @override
+  String initialSyncSavedCopy(String when) {
+    return 'Gespeicherter Stand · zuletzt aktualisiert: $when';
+  }
+
+  @override
   String get offlineBannerSyncing => 'Synchronisiere Änderungen…';
 
   @override

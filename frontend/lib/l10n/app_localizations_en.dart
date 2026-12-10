@@ -3460,6 +3460,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get initialSyncFailed => 'Couldn\'t refresh — tap to retry';
 
   @override
+  String syncLastUpdated(String when) {
+    return 'Last updated: $when';
+  }
+
+  @override
+  String initialSyncSavedCopy(String when) {
+    return 'Saved copy · last updated: $when';
+  }
+
+  @override
   String get offlineBannerSyncing => 'Syncing changes…';
 
   @override

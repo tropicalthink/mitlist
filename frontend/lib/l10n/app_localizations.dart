@@ -6075,6 +6075,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t refresh — tap to retry'**
   String get initialSyncFailed;
 
+  /// Sync-status sheet: when the app last got data from the server. {when} is a relative time such as "5 min ago" or "Just now".
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: {when}'**
+  String syncLastUpdated(String when);
+
+  /// Quiet bar when the cold-start refresh did not land: the screen shows its saved copy, and {when} (a relative time such as "5 min ago") says how old it is. Tapping retries.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved copy · last updated: {when}'**
+  String initialSyncSavedCopy(String when);
+
   /// Banner text when syncing (no count)
   ///
   /// In en, this message translates to:

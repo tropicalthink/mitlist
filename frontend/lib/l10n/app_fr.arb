@@ -3612,6 +3612,8 @@
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
   },
+  "syncLastUpdated": "Dernière mise à jour : {when}",
+  "initialSyncSavedCopy": "Copie enregistrée · dernière mise à jour : {when}",
   "offlineBannerSyncing": "Synchronisation des modifications…",
   "offlineBannerFailedCount": "Impossible de synchroniser {count} modifications",
   "offlineBannerFailedOne": "Impossible de synchroniser une modification",

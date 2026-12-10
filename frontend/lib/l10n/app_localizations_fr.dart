@@ -3502,6 +3502,16 @@ class AppLocalizationsFr extends AppLocalizations {
       'Échec de l\'actualisation — touche pour réessayer';
 
   @override
+  String syncLastUpdated(String when) {
+    return 'Dernière mise à jour : $when';
+  }
+
+  @override
+  String initialSyncSavedCopy(String when) {
+    return 'Copie enregistrée · dernière mise à jour : $when';
+  }
+
+  @override
   String get offlineBannerSyncing => 'Synchronisation des modifications…';
 
   @override
