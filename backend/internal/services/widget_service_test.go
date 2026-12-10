@@ -315,7 +315,7 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 
 	snap, err := svc.GetSnapshot(context.Background(), me, nil)
 	require.NoError(t, err)
-	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "today is the server's UTC date")
+	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "a household with no zone counts UTC days")
 
 	got := snap.Households[0]
 	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: dinner}, got.TonightMeal)
@@ -324,6 +324,21 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	// No plans and no money activity: both fields are left out.
 	require.Nil(t, snap.Households[1].TonightMeal)
 	require.Nil(t, snap.Households[1].Balance)
+}
+
+// Tonight's meal is the household's today: at 04:30 in Tokyo it is already
+// the 3rd there while UTC is still on the 2nd.
+func TestWidgetSnapshotTonightIsTheHouseholdsDay(t *testing.T) {
+	me := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
+	tokyo := models.Group{ID: uuid.New(), Name: "Tokyo flat", Currency: "JPY", TimeZone: "Asia/Tokyo"}
+	meals := &widgetMealsFake{}
+	svc := NewWidgetService(&widgetGroupsFake{groups: []models.Group{tokyo}}, &widgetListsFake{}, &widgetChoresFake{}).
+		WithHouseholdToday(meals, widgetRecipesFake{}, widgetFinanceFake{})
+	svc.now = func() time.Time { return time.Date(2026, 10, 2, 19, 30, 0, 0, time.UTC) }
+
+	_, err := svc.GetSnapshot(context.Background(), me, nil)
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC), meals.from)
 }
 
 func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {

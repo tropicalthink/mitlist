@@ -719,6 +719,9 @@ func requireMembership(ctx context.Context, repo repositories.GroupRepo, userID,
 	if !isGroupMember(m) {
 		return nil, &api.PermissionDeniedError{Message: "not a member of this group"}
 	}
+	// A request that memoises memberships need not look this one up again.
+	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
+	memo.add(groupID, userID)
 	return m, nil
 }
 

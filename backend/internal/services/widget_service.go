@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -157,6 +158,8 @@ func (s *WidgetService) WithHouseholdToday(meals widgetMealReader, recipes widge
 // limits it to those households (a credential's scope); nil means every
 // household the user belongs to.
 func (s *WidgetService) GetSnapshot(ctx context.Context, user *models.User, allowedGroups []uuid.UUID) (*WidgetSnapshot, error) {
+	// Each section checks membership; a household's is looked up once.
+	ctx = WithMembershipMemo(ctx)
 	groups, err := s.groups.ListGroups(ctx, user.ID, widgetMaxHouseholds, 0)
 	if err != nil {
 		return nil, err
@@ -232,7 +235,7 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 	household.Chores = widgetChores(current, names)
 
 	if s.meals != nil {
-		meal, err := s.tonightMeal(ctx, user, group.ID)
+		meal, err := s.tonightMeal(ctx, user, group)
 		if err != nil {
 			return nil, err
 		}
@@ -248,8 +251,10 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 	return household, nil
 }
 
-func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, groupID uuid.UUID) (*WidgetMeal, error) {
-	now := s.now().UTC()
+// tonightMeal is the household's meal for today, its own calendar day.
+func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, group models.Group) (*WidgetMeal, error) {
+	groupID := group.ID
+	now := s.now().In(householdtime.Location(group.TimeZone))
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	plans, err := s.meals.ListMealPlans(ctx, user, groupID, today, today)
 	if err != nil || len(plans) == 0 {
