@@ -27,9 +27,22 @@ type OAuthHandler struct {
 	passwordAuth bool
 	guestAuth    bool
 	emailOn      bool
+	signupMode   string
 	// sessions keeps a web session that asked to be remembered (see
 	// respondSession); nil leaves every OAuth session ending with the browser.
 	sessions *jwtservice.Service
+}
+
+// WithSignupInvite puts the invite code a sign-in started with (its cookie)
+// on the request, where a first sign-in that creates an account reads it.
+// Mount it on the provider callbacks.
+func (h *OAuthHandler) WithSignupInvite(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if cookie, err := r.Cookie(oauthInviteCookieName); err == nil && cookie.Value != "" {
+			r = r.WithContext(services.WithSignupInvite(r.Context(), cookie.Value))
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // SetSessionKeeper lets OAuth sign-ins honour the web's Remember me.
@@ -46,6 +59,10 @@ const (
 	// round-trip and back to it, so the app can tell its callback from one
 	// someone else sent it.
 	oauthAppStateCookieName = "oauth_app_state"
+	// oauthInviteCookieName carries the household invite code a person
+	// started a sign-in with, for an invite-only server (SIGNUP_MODE=invite)
+	// to let a first sign-in create their account.
+	oauthInviteCookieName = "oauth_invite"
 )
 
 // NewOAuthHandler creates a new OAuthHandler.
@@ -58,6 +75,7 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 		passwordAuth: cfg.PasswordAuthEnabled,
 		guestAuth:    cfg.GuestAuthEnabled,
 		emailOn:      cfg.EmailConfigured(),
+		signupMode:   services.NewSignupPolicy(cfg.SignupMode, nil, nil).Mode(),
 	}
 }
 
@@ -71,12 +89,16 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
-	api.RespondJSON(w, http.StatusOK, map[string]bool{
+	api.RespondJSON(w, http.StatusOK, map[string]any{
 		"google":         h.googleClient.Configured(),
 		"apple":          h.appleClient.Configured(),
 		"password":       h.passwordAuth,
 		"password_reset": h.passwordAuth && h.emailOn,
 		"guest":          h.guestAuth,
+		// Who may create a new account: "open", "invite" (bring a household
+		// invite code: invite_code on register, on POST /auth/guest and on
+		// the OAuth start) or "closed". A missing key means open.
+		"signup": h.signupMode,
 	})
 }
 
@@ -199,6 +221,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 	h.clearOAuthCookie(w, oauthStateCookieName, r)
 	verifier, err := h.pkceVerifier(r)
 	h.clearOAuthCookie(w, oauthPKCECookieName, r)
+	h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -218,7 +241,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 // (`app_state`). One absent from this start clears what a round-trip
 // abandoned in this browser left, so a plain sign-in stays a sign-in.
 func (h *OAuthHandler) stashRoundTrip(w http.ResponseWriter, r *http.Request) {
-	for param, cookie := range map[string]string{"link": oauthLinkCookieName, "app_state": oauthAppStateCookieName} {
+	for param, cookie := range map[string]string{"link": oauthLinkCookieName, "app_state": oauthAppStateCookieName, "invite_code": oauthInviteCookieName} {
 		if value := r.URL.Query().Get(param); value != "" {
 			h.setOAuthCookie(w, cookie, value, 600, r)
 		} else {
@@ -317,6 +340,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 	h.clearOAuthCookie(w, oauthStateCookieName, r)
 	verifier, err := h.pkceVerifier(r)
 	h.clearOAuthCookie(w, oauthPKCECookieName, r)
+	h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -392,6 +416,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 		h.clearOAuthCookie(w, oauthPKCECookieName, r)
 		h.clearOAuthCookie(w, oauthLinkCookieName, r)
 		h.clearOAuthCookie(w, oauthAppStateCookieName, r)
+		h.clearOAuthCookie(w, oauthInviteCookieName, r)
 	}
 
 	finalRedirectURI, err := h.finalRedirectURI(r)

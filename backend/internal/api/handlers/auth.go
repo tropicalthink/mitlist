@@ -29,7 +29,13 @@ type AuthHandler struct {
 	appCheck          *appcheckservice.Verifier
 	turnstile         *turnstileservice.Verifier
 	credentialService *services.IntegrationCredentialService
+	// signup decides whether a new guest may be made (SIGNUP_MODE); nil is
+	// open.
+	signup *services.SignupPolicy
 }
+
+// SetSignupPolicy sets who may create a guest account.
+func (h *AuthHandler) SetSignupPolicy(p *services.SignupPolicy) { h.signup = p }
 
 // NewAuthHandler creates an AuthHandler with explicit dependencies.
 func NewAuthHandler(
@@ -170,6 +176,9 @@ type registerReq struct {
 	// RememberMe: see loginReq. Used when the server signs the account in at
 	// once (no email provider).
 	RememberMe bool `json:"remember_me"`
+	// InviteCode is the household invite the person came with; an
+	// invite-only server (SIGNUP_MODE=invite) needs one that still works.
+	InviteCode string `json:"invite_code"`
 }
 
 type loginReq struct {
@@ -375,11 +384,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, claim, err := h.userService.Register(r.Context(), services.RegisterInput{
-		Email:     req.Email,
-		Password:  req.Password,
-		FirstName: req.FirstName,
-		LastName:  req.LastName,
-		ClientIP:  middleware.ExtractIP(r),
+		Email:      req.Email,
+		Password:   req.Password,
+		FirstName:  req.FirstName,
+		LastName:   req.LastName,
+		ClientIP:   middleware.ExtractIP(r),
+		InviteCode: req.InviteCode,
 	})
 	if err != nil {
 		// With no email provider a taken address is a 409, so the person can
@@ -654,6 +664,12 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	// that matters: if App Check is enforced and the caller sends no proof at
 	// all, that is a rejection, not an unattested guest — otherwise omitting a
 	// header would be a bypass.
+	// A guest is a new account too: an invite-only server lets one in with
+	// a working household invite (?invite_code=), a closed one does not.
+	if err := h.signup.Allow(r.Context(), r.URL.Query().Get("invite_code")); err != nil {
+		api.RespondError(w, err)
+		return
+	}
 	installIdentity := ""
 	appCheckToken := r.Header.Get("X-Firebase-AppCheck")
 	appCheckOn := h.appCheck != nil && h.appCheck.Enabled()

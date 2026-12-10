@@ -122,6 +122,8 @@ type Container struct {
 	listServiceOnce sync.Once
 	listService     *services.ListService
 
+	signupPolicyOnce    sync.Once
+	signupPolicy        *services.SignupPolicy
 	templateServiceOnce sync.Once
 	templateService     *services.TemplateService
 
@@ -426,8 +428,17 @@ func (c *Container) UserService() *services.UserService {
 		c.userService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.userService.SetBillingStopper(c.BillingService())
 		c.userService.SetHub(c.SSEHub())
+		c.userService.SetSignupPolicy(c.SignupPolicy())
 	})
 	return c.userService
+}
+
+// SignupPolicy returns who may create a new account (SIGNUP_MODE).
+func (c *Container) SignupPolicy() *services.SignupPolicy {
+	c.signupPolicyOnce.Do(func() {
+		c.signupPolicy = services.NewSignupPolicy(c.cfg.SignupMode, c.UserRepo(), c.GroupRepo())
+	})
+	return c.signupPolicy
 }
 
 // GroupService returns the singleton group service.
@@ -555,6 +566,7 @@ func (c *Container) GuestService() *services.GuestService {
 func (c *Container) OAuthService() *services.OAuthService {
 	c.oauthServiceOnce.Do(func() {
 		c.oauthService = services.NewOAuthService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.GoogleClient(), c.AppleClient())
+		c.oauthService.SetSignupPolicy(c.SignupPolicy())
 	})
 	return c.oauthService
 }

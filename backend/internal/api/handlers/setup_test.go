@@ -364,6 +364,12 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 	oauthSvc := services.NewOAuthService(userRepo, authRepo, jwtSvc, nil, nil)
 
 	h := NewAuthHandler(cfg, userSvc, guestSvc, oauthSvc, jwtSvc)
+	if cfg.SignupMode != "" {
+		policy := services.NewSignupPolicy(cfg.SignupMode, userRepo, newTestGroupRepo())
+		userSvc.SetSignupPolicy(policy)
+		oauthSvc.SetSignupPolicy(policy)
+		h.SetSignupPolicy(policy)
+	}
 
 	// The handler's own routes, gates and real auth middleware, as the
 	// server mounts them: the password surface sits behind

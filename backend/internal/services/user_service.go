@@ -38,6 +38,9 @@ type UserService struct {
 	// cannot deliver a verification code, so it skips verification, and
 	// password reset is refused instead of pretending a code was sent.
 	emailDisabled bool
+	// signup decides whether a new account may be made (SIGNUP_MODE); nil
+	// is open.
+	signup *SignupPolicy
 	// billing stops a deleted account's web subscription; nil on a server
 	// without billing.
 	billing billingStopper
@@ -73,6 +76,9 @@ var errPasswordResetUnavailable = &api.EmailUnavailableError{
 
 // SetHub lets account deletion tell the households the account leaves.
 func (s *UserService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetSignupPolicy sets who may register a new account.
+func (s *UserService) SetSignupPolicy(p *SignupPolicy) { s.signup = p }
 
 // SetFrontendURL adds a clickable signup/recovery link to email messages while
 // retaining the short code for clients that cannot open app links.
@@ -114,6 +120,9 @@ type RegisterInput struct {
 	// ClientIP is the caller's address, which scopes the code-send budget
 	// the sign-up spends.
 	ClientIP string
+	// InviteCode is the household invite the person came with, if any; an
+	// invite-only server (SIGNUP_MODE=invite) needs one that still works.
+	InviteCode string
 }
 
 // Register mails a one-time code to the address and returns no account: the
@@ -150,6 +159,9 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		if err := validation.Name(input.LastName, "last_name"); err != nil {
 			return nil, uuid.Nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
 		}
+	}
+	if err := s.signup.Allow(ctx, input.InviteCode); err != nil {
+		return nil, uuid.Nil, err
 	}
 
 	existing, err := s.userRepo.GetByEmail(ctx, input.Email)

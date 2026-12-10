@@ -21,6 +21,14 @@ func NewUserRepository(db DBTX) *UserRepository {
 	return &UserRepository{db: db}
 }
 
+// HasActiveAccount reports whether any active account that is not a guest
+// exists, which SIGNUP_MODE uses to let a fresh server's first account in.
+func (r *UserRepository) HasActiveAccount(ctx context.Context) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE NOT is_guest AND is_active)`).Scan(&exists)
+	return exists, err
+}
+
 // Create inserts a new user and populates generated fields.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
 	if user.ID == uuid.Nil {

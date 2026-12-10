@@ -1,0 +1,120 @@
+package services
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
+)
+
+// Sign-up modes, set by SIGNUP_MODE.
+const (
+	// SignupOpen lets anyone who reaches the server create an account.
+	SignupOpen = "open"
+	// SignupInvite lets the first account in, then only people who bring a
+	// household invite code that still works.
+	SignupInvite = "invite"
+	// SignupClosed lets the first account in, then nobody new.
+	SignupClosed = "closed"
+)
+
+// ValidSignupMode reports whether mode is one SIGNUP_MODE accepts.
+func ValidSignupMode(mode string) bool {
+	switch mode {
+	case SignupOpen, SignupInvite, SignupClosed:
+		return true
+	}
+	return false
+}
+
+var (
+	// ErrSignupClosed answers a new account on a server that takes no more.
+	ErrSignupClosed = &api.PermissionDeniedError{Message: "new accounts are closed on this server"}
+	// ErrSignupNeedsInvite answers a new account without a working invite
+	// code on an invite-only server.
+	ErrSignupNeedsInvite = &api.PermissionDeniedError{Message: "new accounts on this server need an invite code"}
+)
+
+type signupAccounts interface {
+	HasActiveAccount(ctx context.Context) (bool, error)
+}
+
+type signupInvites interface {
+	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
+}
+
+// SignupPolicy decides whether a new account may be created: by password
+// sign-up, by a first Google or Apple sign-in, or as a guest. Existing
+// accounts are never affected: sign-in, a guest's upgrade and account
+// recovery go on as before. In every mode but open the first account is
+// always let in, so a fresh self-host can be set up.
+type SignupPolicy struct {
+	mode     string
+	accounts signupAccounts
+	invites  signupInvites
+}
+
+// NewSignupPolicy returns the policy for mode (empty means open).
+func NewSignupPolicy(mode string, accounts signupAccounts, invites signupInvites) *SignupPolicy {
+	return &SignupPolicy{mode: mode, accounts: accounts, invites: invites}
+}
+
+// Mode is the policy's mode; a nil policy is open.
+func (p *SignupPolicy) Mode() string {
+	if p == nil || p.mode == "" {
+		return SignupOpen
+	}
+	return p.mode
+}
+
+// Allow returns nil when a new account may be created now, given the invite
+// code the person brought (empty when none).
+func (p *SignupPolicy) Allow(ctx context.Context, inviteCode string) error {
+	mode := p.Mode()
+	if mode == SignupOpen {
+		return nil
+	}
+	exists, err := p.accounts.HasActiveAccount(ctx)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return nil
+	}
+	if mode != SignupInvite {
+		return ErrSignupClosed
+	}
+	code := strings.ToUpper(strings.TrimSpace(inviteCode))
+	if code == "" {
+		return ErrSignupNeedsInvite
+	}
+	invite, err := p.invites.GetInviteByCode(ctx, code)
+	if err != nil {
+		if isNotFound(err) {
+			return ErrSignupNeedsInvite
+		}
+		return err
+	}
+	if !invite.ExpiresAt.After(time.Now()) {
+		return ErrSignupNeedsInvite
+	}
+	return nil
+}
+
+type signupInviteKey struct{}
+
+// WithSignupInvite carries the invite code a person brought to a sign-in
+// that may create their account (a Google or Apple round-trip).
+func WithSignupInvite(ctx context.Context, code string) context.Context {
+	if code == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, signupInviteKey{}, code)
+}
+
+func signupInviteFrom(ctx context.Context) string {
+	code, _ := ctx.Value(signupInviteKey{}).(string)
+	return code
+}

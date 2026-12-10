@@ -27,7 +27,13 @@ type OAuthService struct {
 	jwtService   JWTService
 	googleClient *oauthclient.GoogleClient
 	appleClient  *oauthclient.AppleClient
+	// signup decides whether a first sign-in may create an account; nil is
+	// open.
+	signup *SignupPolicy
 }
+
+// SetSignupPolicy sets who may create an account by a first sign-in.
+func (s *OAuthService) SetSignupPolicy(p *SignupPolicy) { s.signup = p }
 
 // NewOAuthService creates a new OAuthService.
 func NewOAuthService(
@@ -384,6 +390,9 @@ func (s *OAuthService) processOAuthUser(
 	}
 
 	if user == nil {
+		if err := s.signup.Allow(ctx, signupInviteFrom(ctx)); err != nil {
+			return nil, err
+		}
 		user = &models.User{
 			ID:         uuid.New(),
 			Email:      email,

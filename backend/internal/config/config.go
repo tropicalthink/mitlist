@@ -63,6 +63,10 @@ type Config struct {
 	// only the creation of new ones is gated. Clients read the flag from
 	// GET /oauth/providers and hide the door when it is off.
 	GuestAuthEnabled bool `env:"GUEST_AUTH_ENABLED" default:"false"`
+	// SignupMode is who may create a new account: "open" (anyone, the
+	// default), "invite" (the first account, then only with a household
+	// invite code that still works) or "closed" (the first account only).
+	SignupMode string `env:"SIGNUP_MODE" default:"open"`
 
 	// Web Push
 	VapidPrivateKey string `env:"VAPID_PRIVATE_KEY" secret:"true"`
@@ -449,6 +453,11 @@ func (c *Config) Validate() error {
 		if _, err := strconv.Atoi(c.Port); err != nil {
 			return fmt.Errorf("invalid PORT: %w", err)
 		}
+	}
+	switch c.SignupMode {
+	case "", "open", "invite", "closed":
+	default:
+		return fmt.Errorf("invalid SIGNUP_MODE: must be open, invite, or closed")
 	}
 	validEnvs := map[string]bool{"development": true, "staging": true, "production": true}
 	if !validEnvs[c.Environment] {

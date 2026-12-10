@@ -216,6 +216,7 @@ func main() {
 	// testing signups.
 	turnstileVerifier := turnstileservice.New(cfg)
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
+	authHandler.SetSignupPolicy(cnt.SignupPolicy())
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
 		authHandler.RegisterRoutes(r)
 		// Unsubscribe from the tips series: the token in the link is the
@@ -250,11 +251,11 @@ func main() {
 		oauthHandler.SetSessionKeeper(cnt.JWT())
 		r.Get("/oauth/providers", oauthHandler.GetProviders)
 		r.Get("/oauth/google", oauthHandler.GetGoogle)
-		r.Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)
-		r.Post("/oauth/google/callback", oauthHandler.PostGoogleCallback)
+		r.With(oauthHandler.WithSignupInvite).Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)
+		r.With(oauthHandler.WithSignupInvite).Post("/oauth/google/callback", oauthHandler.PostGoogleCallback)
 		r.Get("/oauth/apple", oauthHandler.GetApple)
-		r.Get("/oauth/apple/callback", oauthHandler.GetAppleCallback)
-		r.Post("/oauth/apple/callback", oauthHandler.PostAppleCallback)
+		r.With(oauthHandler.WithSignupInvite).Get("/oauth/apple/callback", oauthHandler.GetAppleCallback)
+		r.With(oauthHandler.WithSignupInvite).Post("/oauth/apple/callback", oauthHandler.PostAppleCallback)
 		r.Post("/oauth/handoff/exchange", oauthHandler.ExchangeHandoff)
 
 		// First-party product events (plans/048 stage 8). Public: pre-signup
