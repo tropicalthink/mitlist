@@ -13,7 +13,6 @@ import '../../providers/list_provider.dart'
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/meal_plan_repository.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
