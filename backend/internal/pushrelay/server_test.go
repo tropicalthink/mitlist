@@ -401,3 +401,56 @@ func TestRelayNeverLogsTokensOrCiphertext(t *testing.T) {
 	require.NotContains(t, logs, token)
 	require.NotContains(t, logs, ciphertext)
 }
+
+func TestInstance_ForgottenAfter90DaysWithoutAPush(t *testing.T) {
+	dir := t.TempDir()
+	r := newRelay(t, func(c *Config) { c.DataDir = dir })
+	_, activePriv, _ := ed25519.GenerateKey(rand.Reader)
+	active := r.register(activePriv.Public().(ed25519.PublicKey))
+	silentPub, _, _ := ed25519.GenerateKey(rand.Reader)
+	r.register(silentPub)
+	pushAs := func(priv ed25519.PrivateKey, instance string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(PushRequest{ID: newID(), Kind: KindAlert, Platform: "android", Token: "device-" + instance[:8]})
+		return r.do(signed(priv, instance, r.clock.now(), body))
+	}
+
+	require.Equal(t, http.StatusNoContent, pushAs(r.priv, r.instance).Code)
+	require.Equal(t, http.StatusNoContent, pushAs(activePriv, active).Code)
+	r.clock.add(60 * 24 * time.Hour)
+	require.Equal(t, http.StatusNoContent, pushAs(activePriv, active).Code)
+	r.clock.add(31 * 24 * time.Hour)
+
+	idle := pushAs(r.priv, r.instance)
+	require.Equal(t, http.StatusUnauthorized, idle.Code, "no push for 91 days")
+	require.Equal(t, CodeUnknownInstance, errorCode(t, idle))
+	require.Equal(t, http.StatusNoContent, pushAs(activePriv, active).Code, "pushed 31 days ago")
+
+	restarted, err := NewServer(Config{DataDir: dir, Provider: r.provider, Limits: DefaultLimits(), Now: r.clock.now})
+	require.NoError(t, err)
+	require.Equal(t, 1, restarted.Instances(), "the idle and the never-used instance are gone from the store")
+
+	require.Equal(t, r.instance, r.register(r.priv.Public().(ed25519.PublicKey)), "a forgotten instance registers again")
+	require.Equal(t, http.StatusNoContent, pushAs(r.priv, r.instance).Code)
+}
+
+func TestPush_ARateLimitedRequestCanBeSentAgain(t *testing.T) {
+	r := newRelay(t, func(c *Config) {
+		c.Limits.TokenBurst = 1
+		c.Limits.TokenPerMinute = 60
+	})
+	require.Equal(t, http.StatusNoContent, r.push(alert("device-a")).Code)
+	body, _ := json.Marshal(PushRequest{ID: newID(), Kind: KindAlert, Platform: "android", Token: "device-a"})
+	require.Equal(t, http.StatusTooManyRequests, r.do(signed(r.priv, r.instance, r.clock.now(), body)).Code)
+	r.clock.add(2 * time.Second)
+	rec := r.do(signed(r.priv, r.instance, r.clock.now(), body))
+	require.Equal(t, http.StatusNoContent, rec.Code, "the refused request was never delivered: "+rec.Body.String())
+	require.Equal(t, 2, r.provider.sent())
+}
+
+func TestInstance_NeverUsedIsForgottenAfterADay(t *testing.T) {
+	r := newRelay(t, nil)
+	r.clock.add(25 * time.Hour)
+	rec := r.push(alert("device-a"))
+	require.Equal(t, http.StatusUnauthorized, rec.Code, "registered a day ago and never delivered a push")
+	require.Equal(t, CodeUnknownInstance, errorCode(t, rec))
+}
