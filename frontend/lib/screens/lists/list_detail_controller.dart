@@ -2012,9 +2012,11 @@ class ListDetailController extends ChangeNotifier {
   ) async {
     // Query the currently available aliases first so autocomplete can appear
     // while the one-time seed is still loading, then query once more after the
-    // seed completes for the full result set.
+    // seed completes for the full result set. Once the seed is done (every
+    // keystroke after the first launch) the first query is the full result.
+    final seedDone = !ref.read(grocerySeedProvider).isLoading;
     await _queryGrocerySuggestions(query, groupId, generation);
-    if (_disposed || _suggestGeneration != generation) return;
+    if (seedDone || _disposed || _suggestGeneration != generation) return;
     try {
       await ref.read(grocerySeedProvider.future);
     } catch (_) {}
