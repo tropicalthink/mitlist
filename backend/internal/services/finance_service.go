@@ -637,8 +637,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 
 	if s.dispatcher != nil && !counterpartyLeft {
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
-		householdName := s.householdName(ctx, settlement.GroupID)
-		currency := s.groupCurrency(ctx, settlement.GroupID)
+		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.Counterparty()))
 		var body string
 		var template string
@@ -710,8 +709,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 
 	if s.dispatcher != nil && settlement.CreatedBy != userID {
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
-		householdName := s.householdName(ctx, settlement.GroupID)
-		currency := s.groupCurrency(ctx, settlement.GroupID)
+		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
 		nType, title, verb := models.NotificationTypeSettlementConfirmed, "Settlement confirmed", "confirmed"
 		if !approve {
@@ -819,19 +817,23 @@ func (s *FinanceService) memberDisplayName(ctx context.Context, groupID, userID 
 }
 
 func (s *FinanceService) householdName(ctx context.Context, groupID uuid.UUID) string {
-	group, err := s.groupRepo.GetGroupByID(ctx, groupID)
-	if err == nil && strings.TrimSpace(group.Name) != "" {
-		return group.Name
-	}
-	return "your household"
+	name, _ := s.householdNameAndCurrency(ctx, groupID)
+	return name
 }
 
-// groupCurrency is the household's currency code, empty when unknown.
-func (s *FinanceService) groupCurrency(ctx context.Context, groupID uuid.UUID) string {
-	if group, err := s.groupRepo.GetGroupByID(ctx, groupID); err == nil {
-		return group.Currency
+// householdNameAndCurrency reads the household once for a notification:
+// its name ("your household" when unknown) and its currency code (empty
+// when unknown).
+func (s *FinanceService) householdNameAndCurrency(ctx context.Context, groupID uuid.UUID) (name, currency string) {
+	group, err := s.groupRepo.GetGroupByID(ctx, groupID)
+	if err != nil {
+		return "your household", ""
 	}
-	return ""
+	name = group.Name
+	if strings.TrimSpace(name) == "" {
+		name = "your household"
+	}
+	return name, group.Currency
 }
 
 // userLanguage is the app language a member last reported, empty when unknown
