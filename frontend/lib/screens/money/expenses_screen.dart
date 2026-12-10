@@ -15,7 +15,6 @@ import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
 import '../../providers/onboarding_provider.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
@@ -281,22 +280,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (_controller.isRespondingToSettlement) return;
     unawaited(Haptics.light());
     try {
-      await _controller.respondToSettlement(
-          settlement.id, approve, AppLocalizations.of(context)!);
+      await _controller.respondToSettlement(settlement.id, approve);
       if (!mounted) return;
       if (approve) unawaited(Haptics.success());
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      // Confirming or declining stays online on purpose (see the controller),
-      // so offline it says why instead of a generic failure.
-      final offline =
-          classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-      AppToast.error(
-          context,
-          offline
-              ? l10n.commonCheckConnection
-              : l10n.expenseSettlementResponseFailed);
+      AppToast.error(context,
+          AppLocalizations.of(context)!.expenseSettlementResponseFailed);
     }
   }
 

@@ -8477,6 +8477,14 @@
   "@outboxOpCancelSettlement": {
     "description": "Outbox op label: cancel a settlement"
   },
+  "outboxOpConfirmSettlement": "Confirm payment",
+  "@outboxOpConfirmSettlement": {
+    "description": "Outbox op label: confirm that a housemate's payment arrived"
+  },
+  "outboxOpDeclineSettlement": "Decline payment",
+  "@outboxOpDeclineSettlement": {
+    "description": "Outbox op label: say that a housemate's payment did not arrive"
+  },
   "outboxOpAddMeal": "Plan meal",
   "@outboxOpAddMeal": {
     "description": "Outbox op label: plan a meal"

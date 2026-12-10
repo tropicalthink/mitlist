@@ -477,8 +477,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     }
   }
 
-  /// Confirms a payment a housemate recorded to the caller. Online only, like
-  /// the Money tab: it asserts the money arrived, so it must not queue.
+  /// Confirms a payment a housemate recorded to the caller. The row leaves
+  /// this card at once and the answer queues; the balances follow once the
+  /// server has it, and a refusal brings the row back with the failure in
+  /// the sync status.
   Future<void> _confirmPayment(Settlement s, String name, String amount) async {
     final id = 'confirm:${s.id}';
     if (_busy.contains(id)) return;
@@ -486,13 +488,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     unawaited(Haptics.light());
     setState(() => _busy.add(id));
     try {
-      // The server decides; its answer leaves the cache (and this card) at
-      // once, and the balances catch up behind the confirmation.
       final repo = await ref.read(financeRepositoryProvider.future);
-      await repo.respondToSettlement(_groupId, s.id, approve: true);
-      unawaited(repo
-          .refreshGroup(_groupId)
-          .then<void>((_) {}, onError: (Object _) {}));
+      await repo.respondToSettlementOfflineFirst(_groupId, s.id, approve: true);
       _trackAction('money_confirm');
       if (!mounted) return;
       AppToast.success(context, l10n.needsYouPaidYouConfirmed(name, amount));

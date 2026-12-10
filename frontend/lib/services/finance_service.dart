@@ -220,16 +220,19 @@ class FinanceService {
     }
   }
 
-  Future<Settlement> confirmSettlement(String settlementId) =>
-      _respondToSettlement(settlementId, 'confirm');
+  Future<Settlement> confirmSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respondToSettlement(settlementId, 'confirm', idempotencyKey);
 
-  Future<Settlement> declineSettlement(String settlementId) =>
-      _respondToSettlement(settlementId, 'decline');
+  Future<Settlement> declineSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respondToSettlement(settlementId, 'decline', idempotencyKey);
 
   Future<Settlement> _respondToSettlement(
-      String settlementId, String action) async {
+      String settlementId, String action, String? idempotencyKey) async {
     try {
-      final r = await _dio.post('/finance/settlements/$settlementId/$action');
+      final r = await _dio.post('/finance/settlements/$settlementId/$action',
+          options: outboxOptions(idempotencyKey));
       final data = r.data;
       if (data is! Map) throw ApiException('Unexpected response format');
       return Settlement.fromJson(data.cast<String, dynamic>());

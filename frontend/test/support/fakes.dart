@@ -77,6 +77,46 @@ class FakeFinanceService implements FinanceService {
 
   /// Server id handed back by [createGroupSettlement].
   String serverSettlementId = 'server-settlement-1';
+
+  /// Confirms and declines the server received, as `confirm:<id>` and
+  /// `decline:<id>`. [respondError], when set, is what it answers instead;
+  /// [respondGate], when set, holds every answer until it completes.
+  final List<String> respondCalls = [];
+  Object? respondError;
+  Future<void>? respondGate;
+
+  @override
+  Future<finance.Settlement> confirmSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respond(settlementId, approve: true);
+
+  @override
+  Future<finance.Settlement> declineSettlement(String settlementId,
+          {String? idempotencyKey}) =>
+      _respond(settlementId, approve: false);
+
+  Future<finance.Settlement> _respond(String id,
+      {required bool approve}) async {
+    if (respondGate != null) await respondGate;
+    respondCalls.add('${approve ? 'confirm' : 'decline'}:$id');
+    final error = respondError;
+    if (error != null) throw error;
+    final s = settlements!.firstWhere((s) => s.id == id);
+    return finance.Settlement(
+      id: s.id,
+      groupId: s.groupId,
+      fromUserId: s.fromUserId,
+      toUserId: s.toUserId,
+      amount: s.amount,
+      status: approve
+          ? finance.SettlementStatus.confirmed
+          : finance.SettlementStatus.declined,
+      createdBy: s.createdBy,
+      respondedAt: DateTime.utc(2026, 1, 2),
+      createdAt: s.createdAt,
+    );
+  }
+
   final List<finance.CreateSettlementRequest> settlementCreateCalls = [];
 
   @override

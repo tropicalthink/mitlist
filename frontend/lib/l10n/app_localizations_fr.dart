@@ -6419,6 +6419,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get outboxOpCancelSettlement => 'Annuler le remboursement';
 
   @override
+  String get outboxOpConfirmSettlement => 'Confirmer le paiement';
+
+  @override
+  String get outboxOpDeclineSettlement => 'Refuser le paiement';
+
+  @override
   String get outboxOpAddMeal => 'Planifier un repas';
 
   @override

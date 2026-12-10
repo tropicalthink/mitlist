@@ -5521,6 +5521,8 @@
   "outboxOpUpdateRecurringExpense": "Terugkerende uitgave bijwerken",
   "outboxOpDeleteRecurringExpense": "Terugkerende uitgave verwijderen",
   "outboxOpCancelSettlement": "Verrekening annuleren",
+  "outboxOpConfirmSettlement": "Betaling bevestigen",
+  "outboxOpDeclineSettlement": "Betaling weigeren",
   "outboxOpAddMeal": "Maaltijd plannen",
   "outboxOpUpdateMeal": "Maaltijd bijwerken",
   "outboxOpRemoveMeal": "Maaltijd verwijderen",

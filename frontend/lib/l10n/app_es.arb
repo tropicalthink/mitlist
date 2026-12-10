@@ -5521,6 +5521,8 @@
   "outboxOpUpdateRecurringExpense": "Actualizar gasto recurrente",
   "outboxOpDeleteRecurringExpense": "Eliminar gasto recurrente",
   "outboxOpCancelSettlement": "Cancelar liquidación",
+  "outboxOpConfirmSettlement": "Confirmar pago",
+  "outboxOpDeclineSettlement": "Rechazar pago",
   "outboxOpAddMeal": "Planificar comida",
   "outboxOpUpdateMeal": "Actualizar comida",
   "outboxOpRemoveMeal": "Quitar comida",

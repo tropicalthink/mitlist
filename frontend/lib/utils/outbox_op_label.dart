@@ -29,6 +29,7 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'deleteExpense':
     case 'createSettlement':
     case 'cancelSettlement':
+    case 'respondSettlement':
     case 'createRecurringExpense':
     case 'updateRecurringExpense':
     case 'deleteRecurringExpense':
@@ -131,6 +132,9 @@ String outboxOpLabel(
     'deleteExpense' => l10n.sheetFailedChangesOpDeleteExpense,
     'createSettlement' => l10n.outboxOpCreateSettlement,
     'cancelSettlement' => l10n.outboxOpCancelSettlement,
+    'respondSettlement' => payload?['approve'] == true
+        ? l10n.outboxOpConfirmSettlement
+        : l10n.outboxOpDeclineSettlement,
     'createRecurringExpense' => l10n.outboxOpCreateRecurringExpense,
     'updateRecurringExpense' => l10n.outboxOpUpdateRecurringExpense,
     'deleteRecurringExpense' => l10n.outboxOpDeleteRecurringExpense,

@@ -2,6 +2,8 @@
 // zero states, and the inline actions going through the offline-first
 // repositories; plus what a member who just joined sees (stage 7).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -167,13 +169,18 @@ class _FakeFinanceRepository implements FinanceRepository {
     return 0;
   }
 
+  /// The real one writes the answer to the device and queues it; the server
+  /// ([service]) hears of it on the next drain, which this fake starts
+  /// without waiting for it.
   @override
-  Future<Settlement> respondToSettlement(
+  Future<Settlement> respondToSettlementOfflineFirst(
     String groupId,
     String settlementId, {
     required bool approve,
-  }) =>
-      service!.confirmSettlement(settlementId);
+  }) async {
+    unawaited(service!.confirmSettlement(settlementId));
+    return _samPaidMe;
+  }
 
   final loadedSettlements = <String>[];
 
@@ -192,7 +199,8 @@ class _FakeFinanceService implements FinanceService {
   final confirmed = <String>[];
 
   @override
-  Future<Settlement> confirmSettlement(String settlementId) async {
+  Future<Settlement> confirmSettlement(String settlementId,
+      {String? idempotencyKey}) async {
     await _roundTrip();
     confirmed.add(settlementId);
     return _samPaidMe;
@@ -445,13 +453,12 @@ void main() {
     await _settle(tester);
 
     expect(service.confirmed, ['s-2']);
-    expect(repo.refreshed, [_groupId]);
     expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
   });
 
   testWidgets(
-      'confirming a payment says so once the server, one second away, has '
-      'decided', (tester) async {
+      'confirming a payment says so at once, with the server a second away',
+      (tester) async {
     final service = _FakeFinanceService();
     final repo = _FakeFinanceRepository(service: service);
     await _pump(
@@ -461,7 +468,7 @@ void main() {
       financeService: service,
       financeRepo: repo,
     );
-    _latency = const Duration(seconds: 1);
+    _latency = const Duration(milliseconds: 1008);
     addTearDown(() => _latency = Duration.zero);
 
     await tester.tap(find.text('Confirm'));
@@ -472,8 +479,8 @@ void main() {
     // ignore: avoid_print
     print('P1 confirm payment: confirmation $toastMs ms');
 
-    expect(service.confirmed, ['s-2']);
-    expect(toastMs, lessThanOrEqualTo(1000 + 16));
+    expect(service.confirmed, isEmpty);
+    expect(toastMs, lessThanOrEqualTo(16));
     await tester.pump(const Duration(seconds: 2));
   });
 

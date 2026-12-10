@@ -13,6 +13,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
+import 'outbox_error_classifier.dart';
 
 class FinanceRepository {
   final AppDatabase _db;
@@ -465,8 +466,7 @@ class FinanceRepository {
         apportion(total, [for (final s in out) hi - lo <= 1 ? 1 : s.amount]);
     if (parts.any((p) => p <= 0)) return null;
     return [
-      for (var i = 0; i < out.length; i++)
-        _splitWith(out[i], amount: parts[i]),
+      for (var i = 0; i < out.length; i++) _splitWith(out[i], amount: parts[i]),
     ];
   }
 
@@ -538,10 +538,9 @@ class FinanceRepository {
   // ---------------------------------------------------------------------------
   // Settlements
   //
-  // Split deliberately by semantics. *Recording* a settlement is a claim about
-  // something that already happened in the real world, so it queues like any
-  // other write. *Approving* one is not — see `respondToSettlement` on the
-  // service, which stays online-only on purpose.
+  // Recording, cancelling and answering a settlement all queue like any
+  // other write and show at once. The server stays the authority on an
+  // answer: a refused one puts the row back (see _syncRespondSettlement).
   //
   // A recorded settlement is `pending` until the counterparty confirms, and
   // pending settlements do not move any balance. The optimistic row therefore
@@ -559,27 +558,63 @@ class FinanceRepository {
     return _decodeSettlements(row?.settlementsJson);
   }
 
-  /// Confirms or declines [settlementId]. Online only, unlike recording one:
-  /// it asserts the money arrived (or did not) right now, so the server must
-  /// decide; a failure throws and changes nothing here. The server's answer
-  /// replaces the cached row, so screens reading the cache change as soon as
-  /// it has decided, before any refresh.
-  Future<api.Settlement> respondToSettlement(
+  /// Confirms or declines [settlementId] at once: the cached row takes the
+  /// answer and a `respondSettlement` op queues for the sync session. The
+  /// server still decides: if it refuses (someone cancelled the payment, or
+  /// answered it first), the row is put back as it was and the op shows as
+  /// failed, with a retry, in the sync status.
+  Future<api.Settlement> respondToSettlementOfflineFirst(
     String groupId,
     String settlementId, {
     required bool approve,
   }) async {
-    final answered = approve
-        ? await _remote.confirmSettlement(settlementId)
-        : await _remote.declineSettlement(settlementId);
+    final current = await getSettlementsOnce(groupId);
+    final before = current.firstWhere((s) => s.id == settlementId);
+    final answered = _answered(before, approve: approve);
+    await _db.transaction(() async {
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'respondSettlement',
+        payload: {
+          'groupId': groupId,
+          'settlementId': settlementId,
+          'approve': approve,
+          'before': before.toJson(),
+        },
+        idempotencyKey: 'respondSettlement:$settlementId',
+        entityType: 'settlement',
+        entityId: settlementId,
+      );
+      await _putSettlement(groupId, answered);
+    });
+    _afterLocalWrite();
+    return answered;
+  }
+
+  static api.Settlement _answered(api.Settlement s, {required bool approve}) =>
+      api.Settlement(
+        id: s.id,
+        groupId: s.groupId,
+        fromUserId: s.fromUserId,
+        toUserId: s.toUserId,
+        amount: s.amount,
+        status: approve
+            ? api.SettlementStatus.confirmed
+            : api.SettlementStatus.declined,
+        createdBy: s.createdBy,
+        respondedAt: DateTime.now(),
+        createdAt: s.createdAt,
+      );
+
+  /// Replaces the cached row of [settlement] with it.
+  Future<void> _putSettlement(String groupId, api.Settlement settlement) async {
     final current = await getSettlementsOnce(groupId);
     await _db.upsertSettlements(
       groupId: groupId,
       settlementsJson: jsonEncode([
-        for (final s in current) s.id == answered.id ? answered : s,
+        for (final s in current) s.id == settlement.id ? settlement : s,
       ].map((s) => s.toJson()).toList()),
     );
-    return answered;
   }
 
   /// Fetches settlements and persists them, re-splicing any still-queued local
@@ -614,12 +649,22 @@ class FinanceRepository {
       for (final op in await _db.getOutboxOpsByType('cancelSettlement'))
         if (op.entityId != null) op.entityId!,
     };
-    if (ops.isEmpty && cancelled.isEmpty) return server;
+    // Answers still on their way; a refused one (dead-lettered) is not.
+    final answers = <String, bool>{
+      for (final op in await _db.getOutboxOpsByType('respondSettlement'))
+        if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
+          op.entityId!: _decode(op.payloadJson)?['approve'] == true,
+    };
+    if (ops.isEmpty && cancelled.isEmpty && answers.isEmpty) return server;
 
-    // A cancel still queued must not be undone by the server snapshot.
+    // A cancel or an answer still queued must not be undone by the server
+    // snapshot.
     final merged = [
       for (final s in server)
-        if (!cancelled.contains(s.id)) s,
+        if (!cancelled.contains(s.id))
+          answers.containsKey(s.id) && s.status == api.SettlementStatus.pending
+              ? _answered(s, approve: answers[s.id]!)
+              : s,
     ];
     for (final op in ops) {
       try {
@@ -809,9 +854,7 @@ class FinanceRepository {
         payerId: req.payerId ?? e.payerId,
         amount: req.amount ?? e.amount,
         baseAmount: _editedBaseAmount(e,
-            amount: req.amount,
-            baseAmount: req.baseAmount,
-            fxRate: req.fxRate),
+            amount: req.amount, baseAmount: req.baseAmount, fxRate: req.fxRate),
         fxRate: req.fxRate ?? e.fxRate,
         description: req.description ?? e.description,
         category: req.category ?? e.category,
@@ -1185,6 +1228,7 @@ class FinanceRepository {
         'deleteExpense',
         'createSettlement',
         'cancelSettlement',
+        'respondSettlement',
         ..._recurringOpTypes,
       ],
       handlers: {
@@ -1198,6 +1242,8 @@ class FinanceRepository {
             _syncCreateSettlement(op.id, payload, op.idempotencyKey),
         'cancelSettlement': (op, payload) =>
             _syncCancelSettlement(op.id, payload, op.idempotencyKey),
+        'respondSettlement': (op, payload) =>
+            _syncRespondSettlement(op.id, payload, op.idempotencyKey),
         'createRecurringExpense': (op, payload) =>
             _syncCreateRecurring(op.id, payload, op.idempotencyKey),
         'updateRecurringExpense': (op, payload) =>
@@ -1279,6 +1325,41 @@ class FinanceRepository {
       settlementsJson: jsonEncode(updated.map((s) => s.toJson()).toList()),
     );
     await _db.deleteOutboxOp(opId);
+  }
+
+  /// Sends a queued confirm or decline. The server's answer replaces the
+  /// row and the balances refresh after the pass. A refusal puts the row
+  /// back as it was before the tap, then fails the op so the sync status
+  /// shows it with a retry.
+  Future<void> _syncRespondSettlement(
+      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    final groupId = payload['groupId'] as String?;
+    final settlementId = payload['settlementId'] as String?;
+    final before = payload['before'];
+    if (groupId == null || settlementId == null || before is! Map) {
+      await _db.deleteOutboxOp(opId);
+      return;
+    }
+    final approve = payload['approve'] == true;
+    final api.Settlement answered;
+    try {
+      answered = approve
+          ? await _remote.confirmSettlement(settlementId,
+              idempotencyKey: idempotencyKey)
+          : await _remote.declineSettlement(settlementId,
+              idempotencyKey: idempotencyKey);
+    } catch (e) {
+      if (classifyOutboxError(e) == OutboxErrorDisposition.permanent) {
+        await _putSettlement(
+            groupId, api.Settlement.fromJson(before.cast<String, dynamic>()));
+      }
+      rethrow;
+    }
+    _summaryDirty.add(groupId);
+    await _db.transaction(() async {
+      await _putSettlement(groupId, answered);
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   Future<void> _syncCancelSettlement(
@@ -1424,9 +1505,8 @@ class FinanceRepository {
     }
     final next = await _withQueuedEdits(updated);
     await _db.upsertExpensesRows([
-      _toExpensesRow(cached == null
-          ? next
-          : _withSplits(next, _toExpense(cached).splits)),
+      _toExpensesRow(
+          cached == null ? next : _withSplits(next, _toExpense(cached).splits)),
     ]);
   }
 

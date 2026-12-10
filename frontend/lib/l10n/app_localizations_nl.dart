@@ -6406,6 +6406,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get outboxOpCancelSettlement => 'Verrekening annuleren';
 
   @override
+  String get outboxOpConfirmSettlement => 'Betaling bevestigen';
+
+  @override
+  String get outboxOpDeclineSettlement => 'Betaling weigeren';
+
+  @override
   String get outboxOpAddMeal => 'Maaltijd plannen';
 
   @override

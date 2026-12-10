@@ -6438,6 +6438,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get outboxOpCancelSettlement => 'Ausgleich stornieren';
 
   @override
+  String get outboxOpConfirmSettlement => 'Zahlung bestätigen';
+
+  @override
+  String get outboxOpDeclineSettlement => 'Zahlung ablehnen';
+
+  @override
   String get outboxOpAddMeal => 'Mahlzeit planen';
 
   @override

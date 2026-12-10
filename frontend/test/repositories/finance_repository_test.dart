@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/repositories/outbox_error_classifier.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 
 import '../support/fakes.dart';
@@ -1057,6 +1058,70 @@ void _offlineGroups() {
       await repo.drainOutboxOnce();
       expect(remote.cancelledSettlements, ['s1']);
       expect(await db.outboxCount(), 0);
+    });
+
+    Future<SettlementStatus> cachedStatus() async =>
+        (await repo.getSettlementsOnce(groupId)).single.status;
+
+    test(
+        'confirming shows before the server hears of it, and a refresh '
+        'does not undo it', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      expect(remote.respondCalls, isEmpty);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+
+      // The server still says pending until the answer is sent.
+      await repo.loadSettlements(groupId);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+
+      await repo.drainOutboxOnce();
+      expect(remote.respondCalls, ['confirm:s1']);
+      expect(await db.outboxCount(), 0);
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test('an answer made offline waits and goes out on the next drain',
+        () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      remote.respondError = DioException(
+        requestOptions: RequestOptions(path: '/offline'),
+        type: DioExceptionType.connectionError,
+      );
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: false);
+      await repo.drainOutboxOnce();
+      expect(await cachedStatus(), SettlementStatus.declined);
+      expect(await db.outboxCount(), 1);
+
+      remote.respondError = null;
+      await clearBackoff();
+      await repo.drainOutboxOnce();
+      expect(remote.respondCalls, ['decline:s1', 'decline:s1']);
+      expect(await db.outboxCount(), 0);
+    });
+
+    test(
+        'a refused answer puts the payment back and stays as a failed '
+        'change to retry', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      // Someone cancelled the payment meanwhile.
+      remote.respondError = fakeDioException(statusCode: 409);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      await repo.drainOutboxOnce();
+
+      expect(await cachedStatus(), SettlementStatus.pending);
+      final op = (await db.getOutboxOpsByType('respondSettlement')).single;
+      expect(op.attemptCount, greaterThanOrEqualTo(kOutboxMaxAttempts));
+      expect(op.lastError, isNotNull);
+      // A refresh does not lay the refused answer over the server's row.
+      await repo.loadSettlements(groupId);
+      expect(await cachedStatus(), SettlementStatus.pending);
     });
   });
 }

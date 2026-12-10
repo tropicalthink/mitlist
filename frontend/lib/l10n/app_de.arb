@@ -2140,6 +2140,8 @@
   "outboxOpUpdateRecurringExpense": "Wiederkehrende Ausgabe ändern",
   "outboxOpDeleteRecurringExpense": "Wiederkehrende Ausgabe löschen",
   "outboxOpCancelSettlement": "Ausgleich stornieren",
+  "outboxOpConfirmSettlement": "Zahlung bestätigen",
+  "outboxOpDeclineSettlement": "Zahlung ablehnen",
   "outboxOpAddMeal": "Mahlzeit planen",
   "outboxOpUpdateMeal": "Mahlzeit ändern",
   "outboxOpRemoveMeal": "Mahlzeit entfernen",

@@ -815,29 +815,23 @@ class ExpensesController extends ChangeNotifier {
   }
 
   /// Confirms or declines a settlement awaiting the current user's response.
-  Future<void> respondToSettlement(
-    String settlementId,
-    bool approve,
-    AppLocalizations l10n,
-  ) async {
+  Future<void> respondToSettlement(String settlementId, bool approve) async {
     if (_isRespondingToSettlement) return;
-    // Approval stays online. Confirming a counterparty's money transfer is an
-    // assertion about the world right now, not a record of something already
-    // done — queuing it could land against a settlement that was cancelled or
-    // already declined in the meantime. And a `local-` id does not exist on the
-    // server at all, so there is nothing to respond to yet.
+    // A `local-` id does not exist on the server yet, so there is nothing
+    // to respond to.
     if (isLocalSettlement(settlementId)) return;
     _isRespondingToSettlement = true;
     _notify();
     try {
       final groupId = _groupId;
       if (groupId == null) return;
-      // The server's answer replaces the cached row at once; balances and
-      // the rest refresh behind it.
+      // The answer shows at once and queues; the server can still refuse
+      // it (see FinanceRepository.respondToSettlementOfflineFirst), and the
+      // balances refresh once it has it.
       final repo = await ref.read(financeRepositoryProvider.future);
-      await repo.respondToSettlement(groupId, settlementId, approve: approve);
+      await repo.respondToSettlementOfflineFirst(groupId, settlementId,
+          approve: approve);
       await _reloadSettlementsFromCache(repo, groupId);
-      unawaited(load(l10n));
     } finally {
       if (!_disposed) {
         _isRespondingToSettlement = false;

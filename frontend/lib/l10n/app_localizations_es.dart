@@ -6389,6 +6389,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboxOpCancelSettlement => 'Cancelar liquidación';
 
   @override
+  String get outboxOpConfirmSettlement => 'Confirmar pago';
+
+  @override
+  String get outboxOpDeclineSettlement => 'Rechazar pago';
+
+  @override
   String get outboxOpAddMeal => 'Planificar comida';
 
   @override

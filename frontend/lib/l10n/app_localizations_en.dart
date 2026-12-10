@@ -6343,6 +6343,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outboxOpCancelSettlement => 'Cancel settlement';
 
   @override
+  String get outboxOpConfirmSettlement => 'Confirm payment';
+
+  @override
+  String get outboxOpDeclineSettlement => 'Decline payment';
+
+  @override
   String get outboxOpAddMeal => 'Plan meal';
 
   @override

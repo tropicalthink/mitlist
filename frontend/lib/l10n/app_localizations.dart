@@ -10810,6 +10810,18 @@ abstract class AppLocalizations {
   /// **'Cancel settlement'**
   String get outboxOpCancelSettlement;
 
+  /// Outbox op label: confirm that a housemate's payment arrived
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payment'**
+  String get outboxOpConfirmSettlement;
+
+  /// Outbox op label: say that a housemate's payment did not arrive
+  ///
+  /// In en, this message translates to:
+  /// **'Decline payment'**
+  String get outboxOpDeclineSettlement;
+
   /// Outbox op label: plan a meal
   ///
   /// In en, this message translates to:
