@@ -266,7 +266,6 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
   void _moveFailed() {
     if (!mounted) return;
-    unawaited(Haptics.failure());
     AppToast.error(
         context, AppLocalizations.of(context)!.pinwallCouldNotMoveNote);
   }
