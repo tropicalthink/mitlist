@@ -62,7 +62,14 @@ final _item = ListItem(
   updatedAt: DateTime.utc(2026),
 );
 
-Widget _line(ListItemPhoto photo) => ProviderScope(
+Widget _line(
+  ListItemPhoto? photo, {
+  Uint8List? bytes,
+  bool sending = false,
+  bool failed = false,
+  VoidCallback? onPhotoTap,
+}) =>
+    ProviderScope(
       overrides: [failedEntityIdsProvider.overrideWithValue(const {})],
       child: MaterialApp(
         localizationsDelegates: const [
@@ -78,6 +85,10 @@ Widget _line(ListItemPhoto photo) => ProviderScope(
             onToggle: (_) {},
             onEdit: () {},
             photo: photo,
+            photoBytes: bytes,
+            photoSending: sending,
+            photoFailed: failed,
+            onPhotoTap: onPhotoTap,
           ),
         ),
       ),
@@ -116,5 +127,21 @@ void main() {
     debugNetworkImageHttpClientProvider = null;
     AttachmentImageCache.instance = previous;
     expect(downloads, ['https://photos.test/attachment-1.png?sig=1']);
+  });
+
+  testWidgets(
+      'a photo on its way shows with a ring; one that failed says so and '
+      'retries on a tap', (tester) async {
+    await tester.pumpWidget(_line(null, bytes: _png, sending: true));
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.bySemanticsLabel('View photo for tomatoes'), findsOneWidget);
+
+    var retries = 0;
+    await tester.pumpWidget(
+        _line(null, bytes: _png, failed: true, onPhotoTap: () => retries++));
+    expect(find.bySemanticsLabel('Photo for tomatoes not sent. Try again'),
+        findsOneWidget);
+    await tester.tap(find.byType(Image));
+    expect(retries, 1);
   });
 }

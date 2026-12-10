@@ -3606,6 +3606,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String listItemRetryPhotoFor(String name) {
+    return 'Foto für $name nicht gesendet. Erneut versuchen';
+  }
+
+  @override
   String get listItemFailedSave =>
       'Speichern fehlgeschlagen – tippe auf die Sync-Leiste zum Wiederholen';
 

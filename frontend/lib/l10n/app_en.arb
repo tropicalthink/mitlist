@@ -4728,6 +4728,15 @@
       }
     }
   },
+  "listItemRetryPhotoFor": "Photo for {name} not sent. Try again",
+  "@listItemRetryPhotoFor": {
+    "description": "Semantics: a photo for an item could not be uploaded; tapping retries",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "listItemFailedSave": "Failed to save — tap the sync bar to retry",
   "@listItemFailedSave": {
     "description": "Error shown when item save fails locally"

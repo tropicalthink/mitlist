@@ -6195,6 +6195,12 @@ abstract class AppLocalizations {
   /// **'View photo for {name}'**
   String listItemViewPhotoFor(String name);
 
+  /// Semantics: a photo for an item could not be uploaded; tapping retries
+  ///
+  /// In en, this message translates to:
+  /// **'Photo for {name} not sent. Try again'**
+  String listItemRetryPhotoFor(String name);
+
   /// Error shown when item save fails locally
   ///
   /// In en, this message translates to:

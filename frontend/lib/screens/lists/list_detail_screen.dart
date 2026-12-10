@@ -125,6 +125,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool collapsing,
           ListItemPhoto? photo,
           Uint8List? photoBytes,
+          bool photoSending,
+          bool photoFailed,
           String currency,
         }) inputs,
         Widget line,
@@ -1602,13 +1604,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
     }
     final photos = _controller.photosFor(item.id);
+    final pending = _controller.pendingPhotoFor(item.id);
     final inputs = (
       item: item,
       index: reorderIndex,
       canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
       collapsing: _controller.isCollapsing(item.id),
       photo: (photos != null && photos.isNotEmpty) ? photos.first : null,
-      photoBytes: _controller.pendingPhotoFor(item.id),
+      photoBytes: _controller.photoBytesFor(item.id),
+      photoSending: pending != null && !pending.failed,
+      photoFailed: pending?.failed ?? false,
       currency: _controller.groupCurrency,
     );
     final cached = _lineCache[item.id];
@@ -1673,6 +1678,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildItemRow(ListItem item, {int? reorderIndex, int openCount = 0}) {
     final photos = _controller.photosFor(item.id);
     final photo = (photos != null && photos.isNotEmpty) ? photos.first : null;
+    final pending = _controller.pendingPhotoFor(item.id);
     final editing = _editingItemId == item.id;
     final index = reorderIndex;
 
@@ -1691,8 +1697,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onSubmitEdit: () => _commitEdit(thenAddNext: true),
       onSubmitNote: _commitEdit,
       photo: photo,
-      photoBytes: _controller.pendingPhotoFor(item.id),
-      onPhotoTap: photo != null ? () => _viewEditPhoto(item) : null,
+      photoBytes: _controller.photoBytesFor(item.id),
+      photoSending: pending != null && !pending.failed,
+      photoFailed: pending?.failed ?? false,
+      onPhotoTap: pending != null && pending.failed
+          ? () => _controller.retryPhoto(pending)
+          : photo != null
+              ? () => _viewEditPhoto(item)
+              : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
       reorderIndex: index,

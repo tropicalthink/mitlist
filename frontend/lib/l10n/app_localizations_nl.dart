@@ -3578,6 +3578,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String listItemRetryPhotoFor(String name) {
+    return 'Foto voor $name niet verstuurd. Opnieuw proberen';
+  }
+
+  @override
   String get listItemFailedSave =>
       'Opslaan mislukt — tik op de sync-balk om opnieuw te proberen';
 

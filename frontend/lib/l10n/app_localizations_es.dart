@@ -3564,6 +3564,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String listItemRetryPhotoFor(String name) {
+    return 'No se envió la foto de $name. Reintentar';
+  }
+
+  @override
   String get listItemFailedSave =>
       'Error al guardar — toca la barra de sincronización para reintentar';
 

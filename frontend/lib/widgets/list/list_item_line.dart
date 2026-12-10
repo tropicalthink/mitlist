@@ -47,6 +47,8 @@ class ListItemLine extends ConsumerWidget {
     this.editTapRegionGroupId,
     this.photo,
     this.photoBytes,
+    this.photoSending = false,
+    this.photoFailed = false,
     this.onPhotoTap,
     this.currencySymbol = '\$',
     this.claimed = false,
@@ -88,9 +90,16 @@ class ListItemLine extends ConsumerWidget {
   /// been seen, whatever URL the server signed this time.
   final ListItemPhoto? photo;
 
-  /// A photo just picked for this item, shown from the device with a ring
-  /// until its upload lands, instead of nothing.
+  /// The photo's bytes on this device (one just picked, or just sent),
+  /// painted instead of [photo].
   final Uint8List? photoBytes;
+
+  /// [photoBytes] are still on their way to the server: a ring over them.
+  final bool photoSending;
+
+  /// [photoBytes] could not be sent: a warning over them, and [onPhotoTap]
+  /// retries.
+  final bool photoFailed;
   final VoidCallback? onPhotoTap;
   final String currencySymbol;
   final bool claimed;
@@ -339,9 +348,11 @@ class ListItemLine extends ConsumerWidget {
           if (photo != null || photoBytes != null)
             Semantics(
               button: true,
-              label: l10n.listItemViewPhotoFor(item.name),
+              label: photoFailed
+                  ? l10n.listItemRetryPhotoFor(item.name)
+                  : l10n.listItemViewPhotoFor(item.name),
               child: GestureDetector(
-                onTap: photo == null ? null : onPhotoTap,
+                onTap: onPhotoTap,
                 child: SizedBox(
                   width: 44,
                   height: 44,
@@ -354,7 +365,15 @@ class ListItemLine extends ConsumerWidget {
                           fit: StackFit.expand,
                           children: [
                             _thumbnail(context),
-                            if (photoBytes != null)
+                            if (photoFailed)
+                              Center(
+                                child: AppIcon(
+                                  name: 'exclamationTriangle',
+                                  size: 18,
+                                  color: scheme.error,
+                                ),
+                              )
+                            else if (photoSending)
                               const Center(
                                 child: AppSpinner(size: AppSpinnerSize.sm),
                               ),

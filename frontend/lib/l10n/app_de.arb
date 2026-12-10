@@ -985,6 +985,7 @@
   "listItemMarkUnchecked": "{name} als unerledigt markieren",
   "listItemMarkChecked": "{name} als erledigt markieren",
   "listItemViewPhotoFor": "Foto für {name} ansehen",
+  "listItemRetryPhotoFor": "Foto für {name} nicht gesendet. Erneut versuchen",
   "listItemFailedSave": "Speichern fehlgeschlagen – tippe auf die Sync-Leiste zum Wiederholen",
   "listItemUnit": "Einheit",
   "listItemMoveUp": "Nach oben",

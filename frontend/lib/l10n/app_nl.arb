@@ -3632,6 +3632,7 @@
   "listItemMarkUnchecked": "{name} als niet-afgevinkt markeren",
   "listItemMarkChecked": "{name} als afgevinkt markeren",
   "listItemViewPhotoFor": "Foto voor {name} bekijken",
+  "listItemRetryPhotoFor": "Foto voor {name} niet verstuurd. Opnieuw proberen",
   "listItemFailedSave": "Opslaan mislukt — tik op de sync-balk om opnieuw te proberen",
   "listItemUnit": "Eenheid",
   "listItemMoveUp": "Omhoog",

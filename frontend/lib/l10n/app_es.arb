@@ -3632,6 +3632,7 @@
   "listItemMarkUnchecked": "Marcar {name} como no completado",
   "listItemMarkChecked": "Marcar {name} como completado",
   "listItemViewPhotoFor": "Ver foto de {name}",
+  "listItemRetryPhotoFor": "No se envió la foto de {name}. Reintentar",
   "listItemFailedSave": "Error al guardar — toca la barra de sincronización para reintentar",
   "listItemUnit": "Unidad",
   "listItemMoveUp": "Subir",

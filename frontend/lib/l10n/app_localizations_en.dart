@@ -3543,6 +3543,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String listItemRetryPhotoFor(String name) {
+    return 'Photo for $name not sent. Try again';
+  }
+
+  @override
   String get listItemFailedSave => 'Failed to save — tap the sync bar to retry';
 
   @override

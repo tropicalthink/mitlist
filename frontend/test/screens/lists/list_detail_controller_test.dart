@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/list_item_photo_models.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/group_models.dart';
@@ -27,6 +29,7 @@ import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/widgets/attachment_image.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 
@@ -1731,7 +1734,7 @@ void main() {
           updatedAt: drift.Value(DateTime.utc(2026)),
         ),
       ]);
-      final seeded = [_item('a', 0)];
+      final seeded = [_item('a', 0), _item('b', 1)];
       await db.upsertListItemsRows([
         for (final item in seeded)
           ListItemsTableCompanion(
@@ -1792,7 +1795,8 @@ void main() {
       final (:controller, :server, :close) = await open(tester);
       await tester.runAsync(() async {
         final clock = Stopwatch()..start();
-        final removal = controller.removeItemPhoto(controller.items.single);
+        final removal = controller
+            .removeItemPhoto(controller.items.firstWhere((i) => i.id == 'a'));
         while ((controller.photosFor('a') ?? const []).isNotEmpty) {
           await Future<void>.delayed(const Duration(milliseconds: 1));
         }
@@ -1814,12 +1818,82 @@ void main() {
       server.failDetach = true;
       await tester.runAsync(() async {
         await expectLater(
-          controller.removeItemPhoto(controller.items.single),
+          controller
+              .removeItemPhoto(controller.items.firstWhere((i) => i.id == 'a')),
           throwsA(isA<DioException>()),
         );
       });
       expect(controller.photosFor('a')?.single.attachmentId, 'att-1');
       expect(server.attachments.deleted, isEmpty);
+      await close();
+    });
+
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    late AttachmentImageCache previousCache;
+    setUp(() {
+      previousCache = AttachmentImageCache.instance;
+      AttachmentImageCache.instance = AttachmentImageCache(
+        fetch: (url) async => throw StateError('no download: $url'),
+        disk: _MemoryDisk(),
+      );
+    });
+    tearDown(() => AttachmentImageCache.instance = previousCache);
+
+    Future<void> settle(bool Function() done) async {
+      while (!done()) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+    }
+
+    testWidgets(
+        'a new photo shows at once and stays once sent, though the '
+        "server's photo list has not caught up", (tester) async {
+      final (:controller, :server, :close) = await open(tester);
+      final b = controller.items.firstWhere((i) => i.id == 'b');
+      await tester.runAsync(() async {
+        final clock = Stopwatch()..start();
+        await controller.addItemPhotoBytes(b, bytes,
+            filename: 'b.jpg', contentType: 'image/jpeg');
+        final shownMs = clock.elapsedMilliseconds;
+        expect(controller.photoBytesFor('b'), bytes);
+        expect(controller.pendingPhotoFor('b')?.failed, isFalse);
+
+        await settle(() => controller.pendingPhotoFor('b') == null);
+        final sentMs = clock.elapsedMilliseconds;
+        await Future<void>.delayed(const Duration(milliseconds: 1100));
+        // ignore: avoid_print
+        print('057 photo add: shown $shownMs ms, sent $sentMs ms, '
+            '${server.requestsAfterOpen} requests');
+        expect(shownMs, lessThan(100));
+        expect(server.attached, ['b:att-new']);
+        // The server's list (stale here) does not take it off the line.
+        expect(controller.photosFor('b')?.single.attachmentId, 'att-new');
+        expect(controller.photoBytesFor('b'), bytes);
+      });
+      await close();
+    });
+
+    testWidgets('a photo that could not be sent stays on its line to retry',
+        (tester) async {
+      final (:controller, :server, :close) = await open(tester);
+      final b = controller.items.firstWhere((i) => i.id == 'b');
+      server.failAttach = true;
+      await tester.runAsync(() async {
+        await controller.addItemPhotoBytes(b, bytes,
+            filename: 'b.jpg', contentType: 'image/jpeg');
+        await settle(() => controller.pendingPhotoFor('b')?.failed ?? true);
+        expect(controller.pendingPhotoFor('b')?.failed, isTrue);
+        expect(controller.photoBytesFor('b'), bytes);
+        expect(controller.photosFor('b'), isNull);
+
+        server.failAttach = false;
+        controller.retryPhoto(controller.pendingPhotoFor('b')!);
+        await settle(() => controller.pendingPhotoFor('b') == null);
+      });
+      expect(server.attached, ['b:att-new']);
+      // The retry attached what was already uploaded.
+      expect(server.attachments.uploads, 1);
+      expect(controller.photosFor('b')?.single.attachmentId, 'att-new');
       await close();
     });
   });
@@ -1829,6 +1903,27 @@ void main() {
 class _PhotoServer extends _PhotoCountingService {
   Duration latency = Duration.zero;
   bool failDetach = false;
+  bool failAttach = false;
+  final attached = <String>[];
+
+  @override
+  Future<void> attachItemPhoto({
+    required String groupId,
+    required String itemId,
+    required String attachmentId,
+  }) async {
+    await roundTrip();
+    if (failAttach) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/photos'),
+        response: Response(
+            requestOptions: RequestOptions(path: '/photos'), statusCode: 503),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    attached.add('$itemId:$attachmentId');
+  }
+
   int requestsAfterOpen = 0;
   final detached = <String>[];
   late final attachments = _SlowAttachments(this);
@@ -1884,11 +1979,68 @@ class _PhotoServer extends _PhotoCountingService {
   }
 }
 
+class _MemoryDisk implements AttachmentImageDisk {
+  final files = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> read(String key) async => files[key];
+
+  @override
+  Future<void> write(String key, Uint8List bytes) async => files[key] = bytes;
+}
+
 class _SlowAttachments implements AttachmentService {
   _SlowAttachments(this.server);
 
   final _PhotoServer server;
   final deleted = <String>[];
+  int uploads = 0;
+
+  Attachment get _new => Attachment(
+        id: 'att-new',
+        groupId: 'group-1',
+        userId: 'me',
+        purpose: 'list_item_photo',
+        objectKey: 'k',
+        contentType: 'image/jpeg',
+        byteSize: 3,
+        status: 'ready',
+        createdAt: DateTime.utc(2026),
+      );
+
+  @override
+  Future<UploadIntent> createUploadIntent({
+    required String groupId,
+    required String purpose,
+    required String filename,
+    required String contentType,
+    required int byteSize,
+  }) async {
+    await server.roundTrip();
+    uploads++;
+    return UploadIntent(
+        attachment: _new,
+        objectKey: 'k',
+        uploadUrl: 'https://files.test/put',
+        expiresIn: 60);
+  }
+
+  @override
+  Future<void> uploadToPresignedUrl({
+    required String uploadUrl,
+    required Uint8List bytes,
+    required String contentType,
+  }) =>
+      server.roundTrip();
+
+  @override
+  Future<Attachment> finalizeUpload({
+    required String groupId,
+    required String attachmentId,
+  }) async {
+    await server.roundTrip();
+    return _new;
+  }
 
   @override
   Future<void> deleteAttachment({

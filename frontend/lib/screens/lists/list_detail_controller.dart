@@ -17,6 +17,7 @@ import '../../providers/onboarding_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
 import '../../repositories/outbox_error_classifier.dart';
+import '../../services/background_uploads.dart';
 import '../../services/group_service.dart';
 import '../../services/list_service.dart';
 import '../../services/response_cache_interceptor.dart';
@@ -174,8 +175,15 @@ class ListDetailController extends ChangeNotifier {
   Timer? _suggestDebounce;
   final Map<String, List<ListItemPhoto>> _photosByItemId = {};
 
-  /// Photos picked on this screen whose upload has not landed yet.
-  final Map<String, Uint8List> _pendingPhotos = {};
+  /// Photos picked on this screen and still on their way to the server
+  /// (app-wide, so an upload outlives the screen); null until one is added
+  /// or the list loads.
+  BackgroundUploads? _uploads;
+
+  /// The bytes of photos this visit attached, by attachment id: their lines
+  /// paint from these, so a photo never waits on a download or on the
+  /// server listing it.
+  final Map<String, Uint8List> _sentPhotoBytes = {};
   final Set<String> _photoLoadAttempted = {};
   bool _batchPhotosSupported = true;
   bool _canonicalBackfillStarted = false;
@@ -254,9 +262,30 @@ class ListDetailController extends ChangeNotifier {
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
-  /// A photo picked for [itemId] that is still uploading, shown from the
-  /// device until the server's copy lands.
-  Uint8List? pendingPhotoFor(String itemId) => _pendingPhotos[itemId];
+  /// A photo picked for [itemId] that is still on its way to the server
+  /// (failed, when it needs a retry), shown from the device meanwhile.
+  PendingPhoto? pendingPhotoFor(String itemId) =>
+      _uploads?.of(currentItemId(itemId)).lastOrNull;
+
+  /// The bytes [itemId]'s photo paints from: the one on its way, else the
+  /// one this visit attached; null for a photo to show from the server.
+  Uint8List? photoBytesFor(String itemId) {
+    final pending = pendingPhotoFor(itemId);
+    if (pending != null) return pending.bytes;
+    final shown = _photosByItemId[itemId]?.firstOrNull;
+    return shown == null ? null : _sentPhotoBytes[shown.attachmentId];
+  }
+
+  void retryPhoto(PendingPhoto photo) => _uploads?.retry(photo);
+
+  BackgroundUploads _watchUploads() {
+    final existing = _uploads;
+    if (existing != null) return existing;
+    final uploads = ref.read(backgroundUploadsProvider)..addListener(_notify);
+    _uploads = uploads;
+    return uploads;
+  }
+
 
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
 
@@ -276,6 +305,7 @@ class ListDetailController extends ChangeNotifier {
     }
     unawaited(_listIdSub?.cancel());
     unawaited(_itemIdSub?.cancel());
+    _uploads?.removeListener(_notify);
     undoStack.dispose();
     for (final timer in _settleTimers.values) {
       timer.cancel();
@@ -312,6 +342,8 @@ class ListDetailController extends ChangeNotifier {
   }
 
   Future<void> _performLoad() async {
+    // Photos still on their way from an earlier visit show on their lines.
+    _watchUploads();
     // A refresh must never blank a usable local snapshot. The refresh
     // indicator already communicates activity when content is on screen.
     _isLoading = !_hasLocalSnapshot && _items.isEmpty;
@@ -446,8 +478,6 @@ class ListDetailController extends ChangeNotifier {
         _adoptedItemIds[change.from] = change.to;
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
-        final pending = _pendingPhotos.remove(change.from);
-        if (pending != null) _pendingPhotos[change.to] = pending;
         // Created just now: the server has no photos for it that this
         // screen did not attach itself.
         _photoLoadAttempted.add(change.to);
@@ -1484,8 +1514,6 @@ class ListDetailController extends ChangeNotifier {
   // ---- Photos ---------------------------------------------------------------
 
   Future<void> addItemPhoto(ListItem item) async {
-    final groupId = _groupId;
-    if (groupId == null) return;
     // Photos attach to the server's copy of the item.
     if (ListRepository.isLocalListId(listId)) {
       throw const ListNotSyncedException();
@@ -1493,56 +1521,103 @@ class ListDetailController extends ChangeNotifier {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file == null) return;
-
-    // The photo shows on its line at once, from the device, with a ring
-    // until the server's copy replaces it.
     final bytes = await file.readAsBytes();
     if (_disposed) return;
-    _pendingPhotos[item.id] = bytes;
-    _notify();
-    var itemId = item.id;
-    try {
-      // An item added this visit may still be queued (the list holds the
-      // outbox while open). Send just its create, now, so the photo has a
-      // server row to hang off; the rest of the visit's changes stay queued.
-      // Undoing that add later deletes the server row instead of withdrawing
-      // the create.
-      final repo = await ref.read(listRepositoryProvider.future);
-      if (await repo.hasQueuedCreate(itemId)) {
-        itemId = await repo.sendItemCreateNow(itemId);
-        if (await repo.hasQueuedCreate(itemId)) {
-          throw const ListNotSyncedException();
-        }
-      }
-      final attachmentRepo =
-          await ref.read(attachmentRepositoryProvider.future);
-      final attachment = await attachmentRepo.uploadAttachment(
-        groupId: groupId,
-        purpose: 'list_item_photo',
-        filename: file.name,
-        contentType: file.mimeType ?? '',
-        bytes: bytes,
-      );
-      // The server's copy then paints from these bytes, not a download.
-      unawaited(AttachmentImageCache.instance.remember(attachment.id, bytes));
-      final svc = await ref.read(listServiceProviderAsync.future);
-      await svc.attachItemPhoto(
-        groupId: groupId,
-        itemId: itemId,
-        attachmentId: attachment.id,
-      );
+    await addItemPhotoBytes(item, bytes,
+        filename: file.name, contentType: file.mimeType ?? '');
+  }
 
-      final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
-      if (_disposed) return;
-      _photosByItemId[itemId] = photos;
-    } finally {
-      // The pending photo moved with the item if its create synced meanwhile.
-      _pendingPhotos
-        ..remove(item.id)
-        ..remove(itemId)
-        ..remove(_adoptedItemIds[item.id]);
-      _notify();
+  /// Puts [bytes] on [item]'s line at once and sends them in the background
+  /// (see [BackgroundUploads]): the photo uploads, then attaches once the
+  /// item has a server row (an item added this visit has its create sent
+  /// first, now; undoing that add later deletes the server row instead of
+  /// withdrawing the create). A failure leaves the photo on the line with a
+  /// retry. Once attached it keeps painting from these bytes, whether or not
+  /// the server's photo list has caught up.
+  Future<void> addItemPhotoBytes(
+    ListItem item,
+    Uint8List bytes, {
+    required String filename,
+    required String contentType,
+  }) async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    if (ListRepository.isLocalListId(listId)) {
+      throw const ListNotSyncedException();
     }
+    // Read before the upload starts: it may outlive this screen.
+    final (repo, attachmentRepo, svc) = await (
+      ref.read(listRepositoryProvider.future),
+      ref.read(attachmentRepositoryProvider.future),
+      ref.read(listServiceProviderAsync.future),
+    ).wait;
+    if (_disposed) return;
+    String? sentContentType;
+    _watchUploads().add(
+      ownerId: currentItemId(item.id),
+      bytes: bytes,
+      resolveOwnerId: repo.resolveItemId,
+      upload: () async {
+        final attachment = await attachmentRepo.uploadAttachment(
+          groupId: groupId,
+          purpose: 'list_item_photo',
+          filename: filename,
+          contentType: contentType,
+          bytes: bytes,
+        );
+        sentContentType = attachment.contentType;
+        return attachment.id;
+      },
+      attach: (attachmentId) async {
+        var itemId = repo.resolveItemId(item.id);
+        if (await repo.hasQueuedCreate(itemId)) {
+          itemId = await repo.sendItemCreateNow(itemId);
+          if (await repo.hasQueuedCreate(itemId)) {
+            throw const ListNotSyncedException();
+          }
+        }
+        await svc.attachItemPhoto(
+          groupId: groupId,
+          itemId: itemId,
+          attachmentId: attachmentId,
+        );
+        if (_disposed) return;
+        _sentPhotoBytes[attachmentId] = bytes;
+        _photosByItemId[itemId] = [
+          ListItemPhoto(
+            attachmentId: attachmentId,
+            contentType: sentContentType ?? contentType,
+            byteSize: bytes.length,
+            createdAt: DateTime.now(),
+            // Painted from [_sentPhotoBytes]; the server's list brings the
+            // URL for the viewer.
+            url: '',
+          ),
+          ...?_photosByItemId[itemId]
+              ?.where((p) => p.attachmentId != attachmentId),
+        ];
+        unawaited(_relistPhotos(svc, groupId, itemId, attachmentId));
+      },
+    );
+  }
+
+  /// Takes the server's photos for [itemId] (with their URLs) once they
+  /// include [attachmentId]; until then, and if the read fails, the line
+  /// keeps the photo it has.
+  Future<void> _relistPhotos(
+    ListService svc,
+    String groupId,
+    String itemId,
+    String attachmentId,
+  ) async {
+    try {
+      final photos = await svc.listItemPhotos(groupId: groupId, itemId: itemId);
+      if (_disposed || !photos.any((p) => p.attachmentId == attachmentId)) {
+        return;
+      }
+      _photosByItemId[itemId] = photos;
+      _notify();
+    } catch (_) {}
   }
 
   Future<void> removeItemPhoto(ListItem item) async {
