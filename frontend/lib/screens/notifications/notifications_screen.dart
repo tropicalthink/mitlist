@@ -12,7 +12,6 @@ import '../../models/notification_models.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../widgets/app_toast.dart';
 import '../../services/group_id_validator.dart';
@@ -36,6 +35,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/connection_trouble.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -177,7 +177,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         setState(() => _isLoading = false);
         // Offline, the inbox on screen is all there is; a refresh that could
         // not reach the server is not news.
-        if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
+        if (!isConnectionTrouble(e)) {
           AppToast.error(context, l10n.notificationsFailedLoad);
         }
       } else {

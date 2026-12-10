@@ -5,7 +5,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../theme/spacing.dart';
@@ -21,6 +20,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../utils/connection_trouble.dart';
 
 class ShoppingLocationsScreen extends ConsumerStatefulWidget {
   const ShoppingLocationsScreen({super.key});
@@ -81,9 +81,7 @@ class _ShoppingLocationsScreenState
         final service = await ref.read(listServiceProviderAsync.future);
         items = await service.listShoppingLocations(groupId);
       } catch (e) {
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline || queued.isEmpty) rethrow;
+        if (!isConnectionTrouble(e) || queued.isEmpty) rethrow;
       }
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {

@@ -17,7 +17,6 @@ import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../models/list_models.dart'
     show CreateListItemRequest, ListItem, UpdateListItemRequest;
-import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
@@ -53,6 +52,7 @@ import '../../widgets/odometer.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../utils/connection_trouble.dart';
 
 enum _ChoreMenuAction { manageZones }
 
@@ -362,9 +362,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     await _refreshQuietly();
   }
 
-  /// True for failures that mean the server was never reached.
-  static bool _isOffline(Object e) =>
-      classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
+  /// True for failures that only say the connection is bad.
+  static bool _isOffline(Object e) => isConnectionTrouble(e);
 
   Future<void> _addChore({String? initialTitle}) async {
     unawaited(Haptics.light());

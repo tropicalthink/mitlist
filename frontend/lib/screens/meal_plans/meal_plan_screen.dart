@@ -37,6 +37,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../exceptions.dart';
+import '../../utils/connection_trouble.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -204,8 +205,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       // A week never opened online has no cache. Offline, still show its
       // empty days, with the connection note, so meals can be planned for it
       // now and synced later, rather than a dead-end error page.
-      final offline =
-          classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
+      final offline = isConnectionTrouble(e);
       if (hadContent || offline) {
         setState(() {
           if (offline && !hadContent) _plans.clear();

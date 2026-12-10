@@ -15,7 +15,6 @@ import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../repositories/list_repository.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../storage/app_database.dart'
     show StoreAislesTableData, kGlobalGroupId;
 import '../../router.dart' show currentGroupIdProvider;
@@ -37,6 +36,7 @@ import '../../widgets/odometer.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/store_picker_sheet.dart';
 import '../../widgets/list/list_item_line.dart';
+import '../../utils/connection_trouble.dart';
 
 /// An item's aisle for the selected store: a display name plus its shopping-path
 /// sort order (lower = earlier in the store).
@@ -206,9 +206,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         // Offline the cached trip stands, empty or not (a list can still be
         // made from the empty state). Other failures only matter when there
         // is nothing on screen.
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline && !hadCache && !hadContent) rethrow;
+        if (!isConnectionTrouble(e) && !hadCache && !hadContent) rethrow;
       }
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       await _showCachedTrip(repo, groupId, request);
