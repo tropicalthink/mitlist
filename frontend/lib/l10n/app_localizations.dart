@@ -881,7 +881,7 @@ abstract class AppLocalizations {
   /// Snackbar: chore done, comes back on date
   ///
   /// In en, this message translates to:
-  /// **'{choreTitle} done — back {date}'**
+  /// **'{choreTitle} done, back {date}'**
   String choreDoneBackSnackbar(String choreTitle, String date);
 
   /// Toast: chore done, the turn passed to name, back on date
@@ -1091,7 +1091,7 @@ abstract class AppLocalizations {
   /// Hero text when user has no active chores
   ///
   /// In en, this message translates to:
-  /// **'You\'re clear'**
+  /// **'Nothing due right now'**
   String get choreYoureClear;
 
   /// Hero description for 1 chore due
@@ -1247,7 +1247,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'Carrying {my} of {total} open chores'**
+  /// **'{my} of {total} open chores are yours'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores
@@ -1559,7 +1559,7 @@ abstract class AppLocalizations {
   /// Placeholder for chore notes field
   ///
   /// In en, this message translates to:
-  /// **'Notes (optional) — steps, reminders, anything useful'**
+  /// **'Notes (optional): steps, reminders, anything useful'**
   String get choreCreationNotesHint;
 
   /// Button to save chore as reusable routine
@@ -1805,7 +1805,7 @@ abstract class AppLocalizations {
   /// Button to undo most recent completion
   ///
   /// In en, this message translates to:
-  /// **'Undo last execution'**
+  /// **'Undo the last turn'**
   String get choreDetailUndoLast;
 
   /// Dialog title for skipping a chore
@@ -6330,7 +6330,7 @@ abstract class AppLocalizations {
   /// Empty state for pinwall board
   ///
   /// In en, this message translates to:
-  /// **'The wall is clear.\nPin a note from the hub to get started.'**
+  /// **'Nothing pinned yet.\nAdd a note for the house: the WiFi code, a reminder, a thank-you.'**
   String get pinwallEmptyBoard;
 
   /// Semantics label for a pinwall note
@@ -13971,17 +13971,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Add 1 item to {list}} other{Add {count} items to {list}}}'**
   String scanReviewAddItemsTo(int count, String list);
 
-  /// Scan review: what the scanner read on the paper, under the matched item
-  ///
-  /// In en, this message translates to:
-  /// **'Read as \"{text}\"'**
-  String scanReviewReadAs(String text);
-
-  /// Screen reader label for the ingredient list on a recipe
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 ingredient} other{{count} ingredients}}'**
-  String recipeDetailIngredientCount(int count);
   /// Polish round 2 (expenseRowYouPaid)
   ///
   /// In en, this message translates to:
@@ -14017,6 +14006,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{payer} pays {payee}'**
   String expenseSuggestPays(String payer, String payee);
+
+  /// Scan review: what the scanner read on the paper, under the matched item
+  ///
+  /// In en, this message translates to:
+  /// **'Read as \"{text}\"'**
+  String scanReviewReadAs(String text);
+
+  /// Screen reader label for the ingredient list on a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ingredient} other{{count} ingredients}}'**
+  String recipeDetailIngredientCount(int count);
 
   /// Polish round 2 (expenseRecordShort)
   ///

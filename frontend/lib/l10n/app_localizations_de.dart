@@ -446,7 +446,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String choreDoneBackSnackbar(String choreTitle, String date) {
-    return '$choreTitle erledigt — wieder am $date';
+    return '$choreTitle erledigt, wieder am $date';
   }
 
   @override
@@ -587,7 +587,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get choreYoureClear => 'Alles erledigt';
+  String get choreYoureClear => 'Gerade nichts fällig';
 
   @override
   String choreHeroDescSingular(num count) {
@@ -696,7 +696,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my von $total offenen Aufgaben';
+    return '$my von $total offenen Aufgaben sind deine';
   }
 
   @override
@@ -870,7 +870,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreCreationNotesHint =>
-      'Notizen (optional) — Schritte, Erinnerungen, alles Nützliche';
+      'Notizen (optional): Schritte, Erinnerungen, alles Nützliche';
 
   @override
   String get choreCreationSaveAsRoutine => 'Als Routine speichern';
@@ -1001,7 +1001,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreDetailMoveToTomorrow => 'Auf morgen verschieben';
 
   @override
-  String get choreDetailUndoLast => 'Letzte Ausführung rückgängig';
+  String get choreDetailUndoLast => 'Letzten Durchgang rückgängig machen';
 
   @override
   String get choreDetailSkipTitle => 'Aufgabe überspringen';
@@ -3691,7 +3691,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pinwallEmptyBoard =>
-      'Die Wand ist leer.\nPinne eine Notiz vom Hub an, um zu starten.';
+      'Noch nichts angepinnt.\nHinterlass eine Notiz fürs Haus: den WLAN-Code, eine Erinnerung, ein Danke.';
 
   @override
   String pinwallNoteSemantics(String user, String content) {
@@ -8386,20 +8386,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String scanReviewReadAs(String text) {
-    return 'Gelesen als „$text“';
-  }
-
-  @override
-  String recipeDetailIngredientCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Zutaten',
-      one: '1 Zutat',
-    );
-    return '$_temp0';
-  }
   String get expenseRowYouPaid => 'Du hast bezahlt';
 
   @override
@@ -8425,6 +8411,22 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String expenseSuggestPays(String payer, String payee) {
     return '$payer zahlt $payee';
+  }
+
+  @override
+  String scanReviewReadAs(String text) {
+    return 'Gelesen als „$text“';
+  }
+
+  @override
+  String recipeDetailIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zutaten',
+      one: '1 Zutat',
+    );
+    return '$_temp0';
   }
 
   @override

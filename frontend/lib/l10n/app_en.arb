@@ -10591,7 +10591,11 @@
       "count": {
         "type": "int"
       },
-      "list": {,
+      "list": {
+        "type": "String"
+      }
+    }
+  },
   "expenseRowYouPaid": "You paid",
   "@expenseRowYouPaid": {
     "description": "Polish round 2 (expenseRowYouPaid)"
@@ -10660,7 +10664,8 @@
       "count": {
         "type": "int"
       }
-    },
+    }
+  },
   "expenseRecordShort": "Record",
   "@expenseRecordShort": {
     "description": "Polish round 2 (expenseRecordShort)"
