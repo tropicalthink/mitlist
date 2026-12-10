@@ -47,7 +47,7 @@ VERSION_SIDECAR = ASSETS / "grocery_ref.version.json"
 # Must equal GroceryReferenceDatabase.schemaVersion in the Flutter app.
 DRIFT_SCHEMA_VERSION = 1
 # Bump when any input asset changes so the installer re-copies on-device.
-REF_VERSION = 4
+REF_VERSION = 5
 GLOBAL_GROUP_ID = "__global__"
 
 # Fixed epoch for created_at/updated_at — never displayed, only filtered on
@@ -183,7 +183,7 @@ def build(db: sqlite3.Connection) -> dict:
                 lang, "seed", 1, 0, FIXED_TS, FIXED_TS, None,
             ))
 
-        for lang in ("de", "en", "fr", "es"):
+        for lang in ("de", "en", "fr", "es", "nl"):
             for a in item.get(f"aliases_{lang}", []) or []:
                 add_alias(a, lang)
             name = item.get(f"name_{lang}")

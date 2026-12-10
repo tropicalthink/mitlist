@@ -189,3 +189,287 @@
 {"canonical_id": "trash_bags", "alias": "biomüllbeutel", "lang": "de", "source": "curated"}
 {"canonical_id": "trash_bags", "alias": "biomüll beutel", "lang": "de", "source": "curated"}
 {"canonical_id": "trash_bags", "alias": "biomülltüten", "lang": "de", "source": "curated"}
+{"canonical_id":"milk","alias":"melk","lang":"nl","source":"curated"}
+{"canonical_id":"milk","alias":"halfvolle melk","lang":"nl","source":"curated"}
+{"canonical_id":"whole_milk","alias":"volle melk","lang":"nl","source":"curated"}
+{"canonical_id":"skimmed_milk","alias":"magere melk","lang":"nl","source":"curated"}
+{"canonical_id":"bread","alias":"brood","lang":"nl","source":"curated"}
+{"canonical_id":"bread","alias":"brood wit","lang":"nl","source":"curated"}
+{"canonical_id":"bread","alias":"bruin brood","lang":"nl","source":"curated"}
+{"canonical_id":"whole_grain_bread","alias":"volkorenbrood","lang":"nl","source":"curated"}
+{"canonical_id":"whole_grain_bread","alias":"volkoren brood","lang":"nl","source":"curated"}
+{"canonical_id":"white_bread","alias":"wit brood","lang":"nl","source":"curated"}
+{"canonical_id":"white_bread","alias":"witbrood","lang":"nl","source":"curated"}
+{"canonical_id":"bread_roll","alias":"broodjes","lang":"nl","source":"curated"}
+{"canonical_id":"bread_roll","alias":"bolletjes","lang":"nl","source":"curated"}
+{"canonical_id":"bread_roll","alias":"pistolets","lang":"nl","source":"curated"}
+{"canonical_id":"butter","alias":"boter","lang":"nl","source":"curated"}
+{"canonical_id":"butter","alias":"roomboter","lang":"nl","source":"curated"}
+{"canonical_id":"margarine","alias":"margarine","lang":"nl","source":"curated"}
+{"canonical_id":"margarine","alias":"halvarine","lang":"nl","source":"curated"}
+{"canonical_id":"cheese","alias":"kaas","lang":"nl","source":"curated"}
+{"canonical_id":"cheese","alias":"jonge kaas","lang":"nl","source":"curated"}
+{"canonical_id":"cheese","alias":"belegen kaas","lang":"nl","source":"curated"}
+{"canonical_id":"cheese","alias":"oude kaas","lang":"nl","source":"curated"}
+{"canonical_id":"cheese","alias":"plakken kaas","lang":"nl","source":"curated"}
+{"canonical_id":"gouda","alias":"goudse kaas","lang":"nl","source":"curated"}
+{"canonical_id":"eggs","alias":"eieren","lang":"nl","source":"curated"}
+{"canonical_id":"eggs","alias":"scharreleieren","lang":"nl","source":"curated"}
+{"canonical_id":"yogurt","alias":"yoghurt","lang":"nl","source":"curated"}
+{"canonical_id":"yogurt","alias":"magere yoghurt","lang":"nl","source":"curated"}
+{"canonical_id":"yogurt","alias":"volle yoghurt","lang":"nl","source":"curated"}
+{"canonical_id":"quark","alias":"kwark","lang":"nl","source":"curated"}
+{"canonical_id":"cream","alias":"room","lang":"nl","source":"curated"}
+{"canonical_id":"cream","alias":"slagroom","lang":"nl","source":"curated"}
+{"canonical_id":"sour_cream","alias":"zure room","lang":"nl","source":"curated"}
+{"canonical_id":"cream_cheese","alias":"roomkaas","lang":"nl","source":"curated"}
+{"canonical_id":"cream_cheese","alias":"smeerkaas","lang":"nl","source":"curated"}
+{"canonical_id":"apple","alias":"appel","lang":"nl","source":"curated"}
+{"canonical_id":"apple","alias":"appels","lang":"nl","source":"curated"}
+{"canonical_id":"banana","alias":"banaan","lang":"nl","source":"curated"}
+{"canonical_id":"banana","alias":"bananen","lang":"nl","source":"curated"}
+{"canonical_id":"orange","alias":"sinaasappel","lang":"nl","source":"curated"}
+{"canonical_id":"orange","alias":"sinaasappels","lang":"nl","source":"curated"}
+{"canonical_id":"orange","alias":"sinasappels","lang":"nl","source":"curated"}
+{"canonical_id":"lemon","alias":"citroen","lang":"nl","source":"curated"}
+{"canonical_id":"lemon","alias":"citroenen","lang":"nl","source":"curated"}
+{"canonical_id":"lime","alias":"limoen","lang":"nl","source":"curated"}
+{"canonical_id":"lime","alias":"limoenen","lang":"nl","source":"curated"}
+{"canonical_id":"grape","alias":"druiven","lang":"nl","source":"curated"}
+{"canonical_id":"grape","alias":"druif","lang":"nl","source":"curated"}
+{"canonical_id":"strawberry","alias":"aardbei","lang":"nl","source":"curated"}
+{"canonical_id":"strawberry","alias":"aardbeien","lang":"nl","source":"curated"}
+{"canonical_id":"blueberry","alias":"blauwe bessen","lang":"nl","source":"curated"}
+{"canonical_id":"blueberry","alias":"bosbessen","lang":"nl","source":"curated"}
+{"canonical_id":"raspberry","alias":"frambozen","lang":"nl","source":"curated"}
+{"canonical_id":"raspberry","alias":"framboos","lang":"nl","source":"curated"}
+{"canonical_id":"pear","alias":"peer","lang":"nl","source":"curated"}
+{"canonical_id":"pear","alias":"peren","lang":"nl","source":"curated"}
+{"canonical_id":"tomato","alias":"tomaat","lang":"nl","source":"curated"}
+{"canonical_id":"tomato","alias":"tomaten","lang":"nl","source":"curated"}
+{"canonical_id":"potato","alias":"aardappel","lang":"nl","source":"curated"}
+{"canonical_id":"potato","alias":"aardappelen","lang":"nl","source":"curated"}
+{"canonical_id":"potato","alias":"aardappels","lang":"nl","source":"curated"}
+{"canonical_id":"potato","alias":"pieper","lang":"nl","source":"curated"}
+{"canonical_id":"potato","alias":"piepers","lang":"nl","source":"curated"}
+{"canonical_id":"onion","alias":"ui","lang":"nl","source":"curated"}
+{"canonical_id":"onion","alias":"uien","lang":"nl","source":"curated"}
+{"canonical_id":"onion","alias":"uitjes","lang":"nl","source":"curated"}
+{"canonical_id":"red_onions","alias":"rode ui","lang":"nl","source":"curated"}
+{"canonical_id":"red_onions","alias":"rode uien","lang":"nl","source":"curated"}
+{"canonical_id":"garlic","alias":"knoflook","lang":"nl","source":"curated"}
+{"canonical_id":"garlic","alias":"teentjes knoflook","lang":"nl","source":"curated"}
+{"canonical_id":"carrot","alias":"wortel","lang":"nl","source":"curated"}
+{"canonical_id":"carrot","alias":"wortels","lang":"nl","source":"curated"}
+{"canonical_id":"carrot","alias":"winterpeen","lang":"nl","source":"curated"}
+{"canonical_id":"carrot","alias":"peen","lang":"nl","source":"curated"}
+{"canonical_id":"carrot","alias":"worteltjes","lang":"nl","source":"curated"}
+{"canonical_id":"cucumber","alias":"komkommer","lang":"nl","source":"curated"}
+{"canonical_id":"cucumber","alias":"komkommers","lang":"nl","source":"curated"}
+{"canonical_id":"head_lettuce","alias":"sla","lang":"nl","source":"curated"}
+{"canonical_id":"head_lettuce","alias":"kropsla","lang":"nl","source":"curated"}
+{"canonical_id":"head_lettuce","alias":"krop sla","lang":"nl","source":"curated"}
+{"canonical_id":"spinach","alias":"spinazie","lang":"nl","source":"curated"}
+{"canonical_id":"broccoli","alias":"broccoli","lang":"nl","source":"curated"}
+{"canonical_id":"cauliflower","alias":"bloemkool","lang":"nl","source":"curated"}
+{"canonical_id":"bell_pepper","alias":"paprika","lang":"nl","source":"curated"}
+{"canonical_id":"bell_pepper","alias":"paprikas","lang":"nl","source":"curated"}
+{"canonical_id":"bell_pepper","alias":"paprika's","lang":"nl","source":"curated"}
+{"canonical_id":"mushrooms","alias":"champignons","lang":"nl","source":"curated"}
+{"canonical_id":"mushrooms","alias":"paddenstoelen","lang":"nl","source":"curated"}
+{"canonical_id":"zucchini","alias":"courgette","lang":"nl","source":"curated"}
+{"canonical_id":"zucchini","alias":"courgettes","lang":"nl","source":"curated"}
+{"canonical_id":"leek","alias":"prei","lang":"nl","source":"curated"}
+{"canonical_id":"avocado","alias":"avocado","lang":"nl","source":"curated"}
+{"canonical_id":"avocado","alias":"avocados","lang":"nl","source":"curated"}
+{"canonical_id":"avocado","alias":"avocado's","lang":"nl","source":"curated"}
+{"canonical_id":"ginger","alias":"gember","lang":"nl","source":"curated"}
+{"canonical_id":"peas","alias":"erwten","lang":"nl","source":"curated"}
+{"canonical_id":"peas","alias":"doperwten","lang":"nl","source":"curated"}
+{"canonical_id":"green_beans","alias":"sperziebonen","lang":"nl","source":"curated"}
+{"canonical_id":"green_beans","alias":"boontjes","lang":"nl","source":"curated"}
+{"canonical_id":"eggplant","alias":"aubergine","lang":"nl","source":"curated"}
+{"canonical_id":"eggplant","alias":"aubergines","lang":"nl","source":"curated"}
+{"canonical_id":"corn","alias":"mais","lang":"nl","source":"curated"}
+{"canonical_id":"chicken","alias":"kip","lang":"nl","source":"curated"}
+{"canonical_id":"chicken","alias":"kippenvlees","lang":"nl","source":"curated"}
+{"canonical_id":"chicken_breast","alias":"kipfilet","lang":"nl","source":"curated"}
+{"canonical_id":"chicken_breast","alias":"kipfilets","lang":"nl","source":"curated"}
+{"canonical_id":"chicken_breast","alias":"kippenborst","lang":"nl","source":"curated"}
+{"canonical_id":"chicken_thighs","alias":"kippendijen","lang":"nl","source":"curated"}
+{"canonical_id":"chicken_thighs","alias":"kippendijfilet","lang":"nl","source":"curated"}
+{"canonical_id":"ground_beef","alias":"rundergehakt","lang":"nl","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"gehakt","lang":"nl","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"half om half gehakt","lang":"nl","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"half-om-half","lang":"nl","source":"curated"}
+{"canonical_id":"pork_bacon","alias":"spek","lang":"nl","source":"curated"}
+{"canonical_id":"pork_bacon","alias":"spekjes","lang":"nl","source":"curated"}
+{"canonical_id":"pork_bacon","alias":"ontbijtspek","lang":"nl","source":"curated"}
+{"canonical_id":"ham","alias":"ham","lang":"nl","source":"curated"}
+{"canonical_id":"ham","alias":"hamlappen","lang":"nl","source":"curated"}
+{"canonical_id":"ham","alias":"beenham","lang":"nl","source":"curated"}
+{"canonical_id":"salami","alias":"salami","lang":"nl","source":"curated"}
+{"canonical_id":"sausages","alias":"worstjes","lang":"nl","source":"curated"}
+{"canonical_id":"sausages","alias":"worst","lang":"nl","source":"curated"}
+{"canonical_id":"sausages","alias":"braadworst","lang":"nl","source":"curated"}
+{"canonical_id":"salmon","alias":"zalm","lang":"nl","source":"curated"}
+{"canonical_id":"salmon","alias":"zalmfilet","lang":"nl","source":"curated"}
+{"canonical_id":"tuna","alias":"tonijn","lang":"nl","source":"curated"}
+{"canonical_id":"shrimp","alias":"garnalen","lang":"nl","source":"curated"}
+{"canonical_id":"rice","alias":"rijst","lang":"nl","source":"curated"}
+{"canonical_id":"rice","alias":"zilvervliesrijst","lang":"nl","source":"curated"}
+{"canonical_id":"pasta","alias":"pasta","lang":"nl","source":"curated"}
+{"canonical_id":"pasta","alias":"macaroni","lang":"nl","source":"curated"}
+{"canonical_id":"spaghetti","alias":"spaghetti","lang":"nl","source":"curated"}
+{"canonical_id":"flour","alias":"bloem","lang":"nl","source":"curated"}
+{"canonical_id":"flour","alias":"meel","lang":"nl","source":"curated"}
+{"canonical_id":"flour","alias":"tarwebloem","lang":"nl","source":"curated"}
+{"canonical_id":"sugar","alias":"suiker","lang":"nl","source":"curated"}
+{"canonical_id":"sugar","alias":"kristalsuiker","lang":"nl","source":"curated"}
+{"canonical_id":"salt","alias":"zout","lang":"nl","source":"curated"}
+{"canonical_id":"olive_oil","alias":"olijfolie","lang":"nl","source":"curated"}
+{"canonical_id":"sunflower_oil","alias":"zonnebloemolie","lang":"nl","source":"curated"}
+{"canonical_id":"vinegar","alias":"azijn","lang":"nl","source":"curated"}
+{"canonical_id":"coffee","alias":"koffie","lang":"nl","source":"curated"}
+{"canonical_id":"coffee","alias":"koffiebonen","lang":"nl","source":"curated"}
+{"canonical_id":"tea","alias":"thee","lang":"nl","source":"curated"}
+{"canonical_id":"tea","alias":"theezakjes","lang":"nl","source":"curated"}
+{"canonical_id":"orange_juice","alias":"sinaasappelsap","lang":"nl","source":"curated"}
+{"canonical_id":"orange_juice","alias":"jus d'orange","lang":"nl","source":"curated"}
+{"canonical_id":"apple_juice","alias":"appelsap","lang":"nl","source":"curated"}
+{"canonical_id":"water","alias":"water","lang":"nl","source":"curated"}
+{"canonical_id":"water","alias":"kraanwater","lang":"nl","source":"curated"}
+{"canonical_id":"mineral_water","alias":"mineraalwater","lang":"nl","source":"curated"}
+{"canonical_id":"mineral_water","alias":"spa rood","lang":"nl","source":"curated"}
+{"canonical_id":"mineral_water","alias":"spa blauw","lang":"nl","source":"curated"}
+{"canonical_id":"mineral_water","alias":"bronwater","lang":"nl","source":"curated"}
+{"canonical_id":"beer","alias":"bier","lang":"nl","source":"curated"}
+{"canonical_id":"beer","alias":"pils","lang":"nl","source":"curated"}
+{"canonical_id":"beer","alias":"biertjes","lang":"nl","source":"curated"}
+{"canonical_id":"wine","alias":"wijn","lang":"nl","source":"curated"}
+{"canonical_id":"red_wine","alias":"rode wijn","lang":"nl","source":"curated"}
+{"canonical_id":"white_wine","alias":"witte wijn","lang":"nl","source":"curated"}
+{"canonical_id":"cola","alias":"cola","lang":"nl","source":"curated"}
+{"canonical_id":"chocolate","alias":"chocola","lang":"nl","source":"curated"}
+{"canonical_id":"chocolate","alias":"chocolade","lang":"nl","source":"curated"}
+{"canonical_id":"chocolate","alias":"reep chocolade","lang":"nl","source":"curated"}
+{"canonical_id":"chocolate_hazelnut_spread","alias":"hazelnootpasta","lang":"nl","source":"curated"}
+{"canonical_id":"honey","alias":"honing","lang":"nl","source":"curated"}
+{"canonical_id":"jam","alias":"jam","lang":"nl","source":"curated"}
+{"canonical_id":"peanut_butter","alias":"pindakaas","lang":"nl","source":"curated"}
+{"canonical_id":"ketchup","alias":"ketchup","lang":"nl","source":"curated"}
+{"canonical_id":"mustard","alias":"mosterd","lang":"nl","source":"curated"}
+{"canonical_id":"mayonnaise","alias":"mayonaise","lang":"nl","source":"curated"}
+{"canonical_id":"mayonnaise","alias":"mayo","lang":"nl","source":"curated"}
+{"canonical_id":"breakfast_cereal","alias":"ontbijtgranen","lang":"nl","source":"curated"}
+{"canonical_id":"rolled_oats","alias":"havermout","lang":"nl","source":"curated"}
+{"canonical_id":"muesli","alias":"muesli","lang":"nl","source":"curated"}
+{"canonical_id":"cookies","alias":"koekjes","lang":"nl","source":"curated"}
+{"canonical_id":"cookies","alias":"koek","lang":"nl","source":"curated"}
+{"canonical_id":"potato_chips","alias":"chips","lang":"nl","source":"curated"}
+{"canonical_id":"ice_cream","alias":"ijs","lang":"nl","source":"curated"}
+{"canonical_id":"ice_cream","alias":"roomijs","lang":"nl","source":"curated"}
+{"canonical_id":"frozen_pizza","alias":"diepvriespizza","lang":"nl","source":"curated"}
+{"canonical_id":"frozen_french_fries","alias":"patat","lang":"nl","source":"curated"}
+{"canonical_id":"frozen_french_fries","alias":"friet","lang":"nl","source":"curated"}
+{"canonical_id":"frozen_french_fries","alias":"frietjes","lang":"nl","source":"curated"}
+{"canonical_id":"tofu","alias":"tofu","lang":"nl","source":"curated"}
+{"canonical_id":"hummus","alias":"hummus","lang":"nl","source":"curated"}
+{"canonical_id":"lentils","alias":"linzen","lang":"nl","source":"curated"}
+{"canonical_id":"chickpeas","alias":"kikkererwten","lang":"nl","source":"curated"}
+{"canonical_id":"canned_tomatoes","alias":"tomaten uit blik","lang":"nl","source":"curated"}
+{"canonical_id":"canned_tomatoes","alias":"gepelde tomaten","lang":"nl","source":"curated"}
+{"canonical_id":"tomato_paste","alias":"tomatenpuree","lang":"nl","source":"curated"}
+{"canonical_id":"yeast","alias":"gist","lang":"nl","source":"curated"}
+{"canonical_id":"baking_powder","alias":"bakpoeder","lang":"nl","source":"curated"}
+{"canonical_id":"oat_milk","alias":"havermelk","lang":"nl","source":"curated"}
+{"canonical_id":"oat_milk","alias":"haverdrank","lang":"nl","source":"curated"}
+{"canonical_id":"almond_milk","alias":"amandelmelk","lang":"nl","source":"curated"}
+{"canonical_id":"soy_milk","alias":"sojamelk","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"wc papier","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"wc-papier","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"wcpapier","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"toiletpapier","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"closetpapier","lang":"nl","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"wc rollen","lang":"nl","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"keukenrol","lang":"nl","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"keukenpapier","lang":"nl","source":"curated"}
+{"canonical_id":"dish_soap","alias":"afwasmiddel","lang":"nl","source":"curated"}
+{"canonical_id":"dish_soap","alias":"afwasmiddel dreft","lang":"nl","source":"curated"}
+{"canonical_id":"laundry_detergent","alias":"wasmiddel","lang":"nl","source":"curated"}
+{"canonical_id":"laundry_detergent","alias":"waspoeder","lang":"nl","source":"curated"}
+{"canonical_id":"fabric_softener","alias":"wasverzachter","lang":"nl","source":"curated"}
+{"canonical_id":"dishwasher_tablets","alias":"vaatwastabletten","lang":"nl","source":"curated"}
+{"canonical_id":"dishwasher_tablets","alias":"vaatwasblokjes","lang":"nl","source":"curated"}
+{"canonical_id":"shampoo","alias":"shampoo","lang":"nl","source":"curated"}
+{"canonical_id":"shower_gel","alias":"douchegel","lang":"nl","source":"curated"}
+{"canonical_id":"shower_gel","alias":"douchezeep","lang":"nl","source":"curated"}
+{"canonical_id":"toothpaste","alias":"tandpasta","lang":"nl","source":"curated"}
+{"canonical_id":"toothbrush","alias":"tandenborstel","lang":"nl","source":"curated"}
+{"canonical_id":"deodorant","alias":"deodorant","lang":"nl","source":"curated"}
+{"canonical_id":"deodorant","alias":"deo","lang":"nl","source":"curated"}
+{"canonical_id":"trash_bags","alias":"vuilniszakken","lang":"nl","source":"curated"}
+{"canonical_id":"trash_bags","alias":"afvalzakken","lang":"nl","source":"curated"}
+{"canonical_id":"trash_bags","alias":"vuilniszak","lang":"nl","source":"curated"}
+{"canonical_id":"trash_bags","alias":"pedaalemmerzakken","lang":"nl","source":"curated"}
+{"canonical_id":"aluminum_foil","alias":"aluminiumfolie","lang":"nl","source":"curated"}
+{"canonical_id":"aluminum_foil","alias":"alufolie","lang":"nl","source":"curated"}
+{"canonical_id":"baking_paper","alias":"bakpapier","lang":"nl","source":"curated"}
+{"canonical_id":"batteries","alias":"batterijen","lang":"nl","source":"curated"}
+{"canonical_id":"diapers","alias":"luiers","lang":"nl","source":"curated"}
+{"canonical_id":"hand_soap","alias":"handzeep","lang":"nl","source":"curated"}
+{"canonical_id":"hand_soap","alias":"zeep","lang":"nl","source":"curated"}
+{"canonical_id":"facial_tissue","alias":"tissues","lang":"nl","source":"curated"}
+{"canonical_id":"facial_tissue","alias":"zakdoekjes","lang":"nl","source":"curated"}
+{"canonical_id":"cat_food","alias":"kattenvoer","lang":"nl","source":"curated"}
+{"canonical_id":"dog_food","alias":"hondenvoer","lang":"nl","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"zewa","lang":"de","source":"curated"}
+{"canonical_id":"chocolate","alias":"schoki","lang":"de","source":"curated"}
+{"canonical_id":"chocolate","alias":"schokolade tafel","lang":"de","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"hack","lang":"de","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"gemischtes hack","lang":"de","source":"curated"}
+{"canonical_id":"mixed_minced_meat","alias":"hack gemischt","lang":"de","source":"curated"}
+{"canonical_id":"ground_beef","alias":"rinderhack","lang":"de","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"klorollen","lang":"de","source":"curated"}
+{"canonical_id":"frozen_peas","alias":"tk erbsen","lang":"de","source":"curated"}
+{"canonical_id":"frozen_peas","alias":"tiefkühlerbsen","lang":"de","source":"curated"}
+{"canonical_id":"uht_milk","alias":"h-milch","lang":"de","source":"curated"}
+{"canonical_id":"uht_milk","alias":"h milch","lang":"de","source":"curated"}
+{"canonical_id":"orange_juice","alias":"o-saft","lang":"de","source":"curated"}
+{"canonical_id":"orange_juice","alias":"o saft","lang":"de","source":"curated"}
+{"canonical_id":"canned_olives","alias":"oliven","lang":"de","source":"curated"}
+{"canonical_id":"potato","alias":"pdt","lang":"fr","source":"curated"}
+{"canonical_id":"potato","alias":"patates","lang":"fr","source":"curated"}
+{"canonical_id":"potato","alias":"patate","lang":"fr","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"sopalin","lang":"fr","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"essuie-tout","lang":"fr","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"essuie tout","lang":"fr","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"pq","lang":"fr","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"papier wc","lang":"fr","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"papier hygiénique","lang":"fr","source":"curated"}
+{"canonical_id":"pasta","alias":"pates","lang":"fr","source":"curated"}
+{"canonical_id":"ground_beef","alias":"viande hachée","lang":"fr","source":"curated"}
+{"canonical_id":"ground_beef","alias":"boeuf haché","lang":"fr","source":"curated"}
+{"canonical_id":"orange_juice","alias":"jus d'orange","lang":"fr","source":"curated"}
+{"canonical_id":"orange_juice","alias":"jus orange","lang":"fr","source":"curated"}
+{"canonical_id":"dish_soap","alias":"liquide vaisselle","lang":"fr","source":"curated"}
+{"canonical_id":"dish_soap","alias":"produit vaisselle","lang":"fr","source":"curated"}
+{"canonical_id":"cheese","alias":"fromage râpé","lang":"fr","source":"curated"}
+{"canonical_id":"mineral_water","alias":"eau gazeuse","lang":"fr","source":"curated"}
+{"canonical_id":"mineral_water","alias":"eau pétillante","lang":"fr","source":"curated"}
+{"canonical_id":"canned_olives","alias":"olives","lang":"fr","source":"curated"}
+{"canonical_id":"potato","alias":"patatas","lang":"es","source":"curated"}
+{"canonical_id":"potato","alias":"papas","lang":"es","source":"curated"}
+{"canonical_id":"potato","alias":"patata","lang":"es","source":"curated"}
+{"canonical_id":"potato","alias":"papa","lang":"es","source":"curated"}
+{"canonical_id":"ground_beef","alias":"carne picada","lang":"es","source":"curated"}
+{"canonical_id":"ground_beef","alias":"carne molida","lang":"es","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"papel de cocina","lang":"es","source":"curated"}
+{"canonical_id":"kitchen_roll","alias":"rollo de cocina","lang":"es","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"papel higiénico","lang":"es","source":"curated"}
+{"canonical_id":"toilet_paper","alias":"papel higienico","lang":"es","source":"curated"}
+{"canonical_id":"orange_juice","alias":"zumo de naranja","lang":"es","source":"curated"}
+{"canonical_id":"orange_juice","alias":"jugo de naranja","lang":"es","source":"curated"}
+{"canonical_id":"dish_soap","alias":"lavavajillas","lang":"es","source":"curated"}
+{"canonical_id":"dish_soap","alias":"jabón de platos","lang":"es","source":"curated"}
+{"canonical_id":"canned_olives","alias":"aceitunas","lang":"es","source":"curated"}

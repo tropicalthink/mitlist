@@ -43,9 +43,10 @@ CURATED_ALIASES = HERE / "data" / "curated_aliases.jsonl"
 CURATED_MINED = HERE / "data" / "curated_aliases_mined.jsonl"
 ALIAS_BLOCKLIST = HERE / "data" / "alias_blocklist.jsonl"
 ADDED_ITEMS = HERE / "data" / "added_items.jsonl"
-ASSET_VERSION = 8
+ASSET_VERSION = 9
 
-LANGS = ("de", "en", "fr", "es")
+# Dutch has no item names, only curated aliases (data/curated_aliases.jsonl).
+LANGS = ("de", "en", "fr", "es", "nl")
 PRIMARY_LANGS = ("de", "en")
 
 
@@ -236,6 +237,7 @@ def merge_aliases_for_item(item: dict, curated: list[dict], blocklist: set[tuple
     item["aliases_en"] = lang_aliases["en"]
     item["aliases_fr"] = lang_aliases["fr"]
     item["aliases_es"] = lang_aliases["es"]
+    item["aliases_nl"] = lang_aliases.get("nl", [])
     return item
 
 
