@@ -43,7 +43,7 @@ type widgetListsFake struct {
 	err   error
 }
 
-func (f *widgetListsFake) ListLists(_ context.Context, _ *models.User, groupID uuid.UUID, limit, _ int) ([]models.List, error) {
+func (f *widgetListsFake) ListListsWithoutPreviews(_ context.Context, _ *models.User, groupID uuid.UUID, limit, _ int) ([]models.List, error) {
 	if f.err != nil {
 		return nil, f.err
 	}

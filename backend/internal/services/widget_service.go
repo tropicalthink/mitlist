@@ -109,7 +109,7 @@ type widgetGroupReader interface {
 }
 
 type widgetListReader interface {
-	ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
+	ListListsWithoutPreviews(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
 	OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 }
 
@@ -210,7 +210,7 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		names[p.UserID] = p.DisplayName
 	}
 
-	lists, err := s.lists.ListLists(ctx, user, group.ID, widgetMaxLists, 0)
+	lists, err := s.lists.ListListsWithoutPreviews(ctx, user, group.ID, widgetMaxLists, 0)
 	if err != nil {
 		return nil, err
 	}

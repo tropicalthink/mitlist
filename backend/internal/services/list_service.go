@@ -174,20 +174,12 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 
 const listHubPreviewLines = 4
 
-// ListLists returns all lists for a group the user belongs to.
+// ListLists returns all lists for a group the user belongs to, each with
+// the first lines of its items.
 func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error) {
-	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return nil, err
-	}
-	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
-		return nil, err
-	}
-	lists, err := s.listRepo.ListListsByGroup(ctx, groupID, limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	if len(lists) == 0 {
-		return lists, nil
+	lists, err := s.ListListsWithoutPreviews(ctx, user, groupID, limit, offset)
+	if err != nil || len(lists) == 0 {
+		return lists, err
 	}
 	ids := make([]uuid.UUID, len(lists))
 	for i := range lists {
@@ -203,6 +195,18 @@ func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID 
 		}
 	}
 	return lists, nil
+}
+
+// ListListsWithoutPreviews is ListLists for a caller that reads the items
+// itself (the widget snapshot): the lists without their preview lines.
+func (s *ListService) ListListsWithoutPreviews(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error) {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return nil, err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	return s.listRepo.ListListsByGroup(ctx, groupID, limit, offset)
 }
 
 // UpdateList updates a list's name and type.

@@ -70,7 +70,7 @@ func TestWidgetSnapshot_QueryBudget(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, snapshot.Households, 1)
 	t.Logf("widget snapshot statements: %d", db.n.Load())
-	require.LessOrEqual(t, db.n.Load(), int64(9))
+	require.LessOrEqual(t, db.n.Load(), int64(8))
 }
 
 // The snapshot shows a list's first open items in list order, skipping ticked
