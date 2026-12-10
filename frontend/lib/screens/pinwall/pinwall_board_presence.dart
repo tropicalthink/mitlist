@@ -10,7 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../utils/hub_helpers.dart';
 
 /// A live cluster of avatars for the household members currently viewing the
-/// board, led by a pulsing dot to signal it updates in real time.
+/// board, led by a dot that pulses when someone arrives or leaves.
 class BoardPresenceBar extends ConsumerWidget {
   const BoardPresenceBar({
     super.key,
@@ -44,6 +44,7 @@ class BoardPresenceBar extends ConsumerWidget {
     final names = present
         .map((m) => m.displayName.isEmpty ? '?' : m.displayName)
         .join(', ');
+    final who = Object.hashAll(present.map((m) => m.userId));
 
     return Semantics(
       label: AppLocalizations.of(context)!.pinwallPresenceHere(names),
@@ -56,7 +57,7 @@ class BoardPresenceBar extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const _LiveDot(),
+            _LiveDot(pulseKey: who),
             const SizedBox(width: 7),
             SizedBox(
               width: stackW,
@@ -180,9 +181,14 @@ class _MoreAvatar extends StatelessWidget {
   }
 }
 
-/// Small green dot with a soft pulsing halo — the board's "live" signal.
+/// Small green dot, the board's "live" signal. Its halo pulses a few times
+/// when the board opens and when who is here changes, then rests, so an open
+/// board draws no frames of its own.
 class _LiveDot extends StatefulWidget {
-  const _LiveDot();
+  const _LiveDot({required this.pulseKey});
+
+  /// Changes whenever who is here changes.
+  final Object pulseKey;
 
   @override
   State<_LiveDot> createState() => _LiveDotState();
@@ -190,15 +196,37 @@ class _LiveDot extends StatefulWidget {
 
 class _LiveDotState extends State<_LiveDot>
     with SingleTickerProviderStateMixin {
+  static const _pulses = 3;
+
   late final AnimationController _c;
+  bool _pulsedOnOpen = false;
 
   @override
   void initState() {
     super.initState();
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700),
-    )..repeat();
+      duration: const Duration(milliseconds: 1700 * _pulses),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_pulsedOnOpen) return;
+    _pulsedOnOpen = true;
+    _pulse();
+  }
+
+  @override
+  void didUpdateWidget(_LiveDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pulseKey != widget.pulseKey) _pulse();
+  }
+
+  void _pulse() {
+    if (MediaQuery.of(context).disableAnimations) return;
+    _c.forward(from: 0);
   }
 
   @override
@@ -219,31 +247,34 @@ class _LiveDotState extends State<_LiveDot>
 
     if (MediaQuery.of(context).disableAnimations) return dot;
 
-    return SizedBox(
-      width: core + 10,
-      height: core + 10,
-      child: Center(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, child) {
-            final t = Curves.easeOut.transform(_c.value);
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: (1 - t) * 0.55,
-                  child: Container(
-                    width: core + 10 * t,
-                    height: core + 10 * t,
-                    decoration: const BoxDecoration(
-                        color: green, shape: BoxShape.circle),
+    return RepaintBoundary(
+      child: SizedBox(
+        width: core + 10,
+        height: core + 10,
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) {
+              if (!_c.isAnimating) return child!;
+              final t = Curves.easeOut.transform((_c.value * _pulses) % 1);
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Opacity(
+                    opacity: (1 - t) * 0.55,
+                    child: Container(
+                      width: core + 10 * t,
+                      height: core + 10 * t,
+                      decoration: const BoxDecoration(
+                          color: green, shape: BoxShape.circle),
+                    ),
                   ),
-                ),
-                child!,
-              ],
-            );
-          },
-          child: dot,
+                  child!,
+                ],
+              );
+            },
+            child: dot,
+          ),
         ),
       ),
     );
