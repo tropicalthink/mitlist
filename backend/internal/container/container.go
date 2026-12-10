@@ -581,8 +581,7 @@ func (c *Container) ListService() *services.ListService {
 // TemplateService returns the singleton template service.
 func (c *Container) TemplateService() *services.TemplateService {
 	c.templateServiceOnce.Do(func() {
-		c.templateService = services.NewTemplateService(c.TemplateRepo(), c.GroupRepo(), c.ListRepo())
-		c.templateService.SetHub(c.SSEHub())
+		c.templateService = services.NewTemplateService(c.TemplateRepo(), c.GroupRepo())
 	})
 	return c.templateService
 }

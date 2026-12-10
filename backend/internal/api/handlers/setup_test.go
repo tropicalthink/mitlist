@@ -144,7 +144,7 @@ func clearTables(t *testing.T) {
 		"settlement_methods", "payment_methods",
 		"splits", "settlements", "recurring_expenses", "expenses", "expense_categories",
 		"chore_completions", "chore_assignments", "chore_rotation_states", "chores",
-		"chore_template_items", "chore_templates", "template_items", "templates",
+		"chore_template_items", "chore_templates",
 		"list_items", "lists",
 		"item_aliases", "store_aisles", "purchase_history",
 		"item_cooccurrence", "corrections", "canonical_items", "grocery_versions",
@@ -409,8 +409,7 @@ func newListRouter(t *testing.T) (chi.Router, *ListHandler) {
 func newTemplateRouter(t *testing.T) (chi.Router, *TemplateHandler) {
 	templateRepo := newTestTemplateRepo()
 	groupRepo := newTestGroupRepo()
-	listRepo := newTestListRepo()
-	svc := services.NewTemplateService(templateRepo, groupRepo, listRepo)
+	svc := services.NewTemplateService(templateRepo, groupRepo)
 	h := NewTemplateHandler(svc)
 
 	r := chi.NewRouter()

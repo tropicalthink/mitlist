@@ -302,7 +302,7 @@ func integrationMayReceiveEvent(r *http.Request, eventType string) bool {
 func eventScopeDomain(eventType string) string {
 	prefix, _, _ := strings.Cut(eventType, ":")
 	switch prefix {
-	case "list", "shopping", "product", "store", "template":
+	case "list", "shopping", "product", "store":
 		return "lists"
 	case "chore", "subtask", "chore_template":
 		return "chores"

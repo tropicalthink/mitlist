@@ -187,15 +187,6 @@ type MealPlanRepoIface interface {
 
 // TemplateRepo is the interface for template repository operations.
 type TemplateRepo interface {
-	CreateTemplate(ctx context.Context, template *models.Template) error
-	GetTemplateByID(ctx context.Context, id uuid.UUID) (*models.Template, error)
-	ListTemplates(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Template, error)
-	UpdateTemplate(ctx context.Context, template *models.Template) error
-	DeleteTemplate(ctx context.Context, id uuid.UUID) error
-	CreateTemplateItem(ctx context.Context, item *models.TemplateItem) error
-	ListTemplateItems(ctx context.Context, templateID uuid.UUID) ([]models.TemplateItem, error)
-	UpdateTemplateItem(ctx context.Context, item *models.TemplateItem) error
-	DeleteTemplateItem(ctx context.Context, id uuid.UUID) error
 	CreateChoreTemplate(ctx context.Context, ct *models.ChoreTemplate) error
 	GetChoreTemplateByID(ctx context.Context, id uuid.UUID) (*models.ChoreTemplate, error)
 	ListChoreTemplates(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.ChoreTemplate, error)

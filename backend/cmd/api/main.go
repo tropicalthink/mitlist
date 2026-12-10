@@ -322,7 +322,7 @@ func main() {
 			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)
 
-			// Templates
+			// Chore templates
 			templateHandler := handlers.NewTemplateHandler(cnt.TemplateService())
 			templateHandler.RegisterRoutes(r)
 

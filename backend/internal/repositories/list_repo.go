@@ -263,7 +263,7 @@ func (r *ListRepository) CreateItem(ctx context.Context, item *models.ListItem) 
 	// A negative position is the "append" sentinel: the item lands one past the
 	// current max for the list (or 0 when empty), computed atomically in-statement
 	// so concurrent appends don't all collapse onto the same position. A
-	// non-negative position is honoured as-is (templates/shares place explicitly).
+	// non-negative position is honoured as-is (shares place explicitly).
 	query := `INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
 			CASE WHEN $13 < 0

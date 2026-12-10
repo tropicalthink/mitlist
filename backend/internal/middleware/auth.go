@@ -259,7 +259,7 @@ func integrationDomain(path string) string {
 				return "groceries"
 			}
 			return part
-		case "shopping", "shopping-locations", "products", "templates":
+		case "shopping", "shopping-locations", "products":
 			return "lists"
 		case "chore-templates":
 			return "chores"

@@ -13,60 +13,6 @@ type MockTemplateRepo struct {
 	mock.Mock
 }
 
-func (m *MockTemplateRepo) CreateTemplate(ctx context.Context, template *models.Template) error {
-	args := m.Called(ctx, template)
-	return args.Error(0)
-}
-
-func (m *MockTemplateRepo) GetTemplateByID(ctx context.Context, id uuid.UUID) (*models.Template, error) {
-	args := m.Called(ctx, id)
-	if t := args.Get(0); t != nil {
-		return t.(*models.Template), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockTemplateRepo) ListTemplates(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Template, error) {
-	args := m.Called(ctx, groupID, limit, offset)
-	if t := args.Get(0); t != nil {
-		return t.([]models.Template), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockTemplateRepo) UpdateTemplate(ctx context.Context, template *models.Template) error {
-	args := m.Called(ctx, template)
-	return args.Error(0)
-}
-
-func (m *MockTemplateRepo) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
-func (m *MockTemplateRepo) CreateTemplateItem(ctx context.Context, item *models.TemplateItem) error {
-	args := m.Called(ctx, item)
-	return args.Error(0)
-}
-
-func (m *MockTemplateRepo) ListTemplateItems(ctx context.Context, templateID uuid.UUID) ([]models.TemplateItem, error) {
-	args := m.Called(ctx, templateID)
-	if i := args.Get(0); i != nil {
-		return i.([]models.TemplateItem), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockTemplateRepo) UpdateTemplateItem(ctx context.Context, item *models.TemplateItem) error {
-	args := m.Called(ctx, item)
-	return args.Error(0)
-}
-
-func (m *MockTemplateRepo) DeleteTemplateItem(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
 func (m *MockTemplateRepo) CreateChoreTemplate(ctx context.Context, ct *models.ChoreTemplate) error {
 	args := m.Called(ctx, ct)
 	return args.Error(0)
