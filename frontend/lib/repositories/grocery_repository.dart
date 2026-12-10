@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
@@ -10,6 +11,7 @@ import 'package:uuid/uuid.dart';
 
 import '../utils/uuid_validation.dart';
 import '../services/api_client.dart';
+import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
 
@@ -28,6 +30,11 @@ class GroceryRepository {
   SseService? _sseService;
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
+
+  /// The pull running per household, and the version owed by calls that came
+  /// in while it ran (null: unknown, pull again whatever the cursor says).
+  final Map<String, Future<void>> _pulls = {};
+  final Map<String, int?> _owed = {};
 
   GroceryRepository({required AppDatabase db, required Dio dio})
       : _db = db,
@@ -59,10 +66,16 @@ class GroceryRepository {
   }
 
   Future<void> _handleSseEvent(SseEvent event) async {
-    if (_sseGroupId == null || event.groupId != _sseGroupId) return;
-    if (event.type == 'grocery:graph_updated') {
-      await pullDelta(_sseGroupId!);
+    final groupId = _sseGroupId;
+    if (groupId == null || event.groupId != groupId) return;
+    if (event.type != 'grocery:graph_updated') return;
+    // Every drained purchase announces a version; one a pull already fetched
+    // needs no request.
+    final version = (event.payload['version'] as num?)?.toInt();
+    if (version != null && version <= await _db.getGroceryVersion(groupId)) {
+      return;
     }
+    await pullDelta(groupId, upTo: version);
   }
 
   // ---------------------------------------------------------------------------
@@ -70,7 +83,40 @@ class GroceryRepository {
   // ---------------------------------------------------------------------------
 
   /// Pull and apply all graph rows newer than the stored cursor.
-  Future<void> pullDelta(String groupId) async {
+  ///
+  /// One pull runs per household: a call while one runs joins it, and the
+  /// pull goes round once more afterwards unless the cursor already reached
+  /// [upTo], the version the caller knows exists.
+  Future<void> pullDelta(String groupId, {int? upTo}) {
+    final running = _pulls[groupId];
+    if (running != null) {
+      final owed = _owed[groupId];
+      _owed[groupId] = !_owed.containsKey(groupId)
+          ? upTo
+          : (owed == null || upTo == null ? null : max(owed, upTo));
+      return running;
+    }
+    return _pulls[groupId] = _pullWhileOwed(groupId);
+  }
+
+  Future<void> _pullWhileOwed(String groupId) async {
+    try {
+      while (true) {
+        await _pullPages(groupId);
+        final cursor = await _db.getGroceryVersion(groupId);
+        if (!_owed.containsKey(groupId)) return;
+        final owed = _owed.remove(groupId);
+        if (owed != null && owed <= cursor) return;
+      }
+    } catch (e) {
+      _log.w('Grocery graph pull error: $e');
+    } finally {
+      _owed.remove(groupId);
+      _pulls.remove(groupId);
+    }
+  }
+
+  Future<void> _pullPages(String groupId) async {
     try {
       const maxPages = 20;
       for (var page = 0; page < maxPages; page++) {
@@ -78,6 +124,7 @@ class GroceryRepository {
         final r = await _dio.get(
           '/groups/$groupId/grocery/graph',
           queryParameters: {'since_version': sinceVersion},
+          options: _uncached(),
         );
         final data = r.data as Map<String, dynamic>;
         await _applyDelta(groupId, data);
@@ -397,6 +444,10 @@ class GroceryRepository {
   /// A correction adds weight to an alias each time it lands, so a resent
   /// request (the session refresh resends it) must count once: the server
   /// answers a repeated key with the first answer.
+  /// A delta is applied once, so a stored copy would never be read back.
+  static Options _uncached() =>
+      Options(extra: {ResponseCacheInterceptor.noCacheExtra: true});
+
   static Options _onceOnly() =>
       Options(headers: {'Idempotency-Key': 'correction:${_uuid.v4()}'});
 
