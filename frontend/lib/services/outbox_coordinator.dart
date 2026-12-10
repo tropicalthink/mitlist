@@ -88,6 +88,10 @@ class OutboxCoordinator {
 
   Timer? _retryTimer;
 
+  /// Set by [dispose]: a drain still running then must not arm a retry
+  /// that would read the torn-down providers.
+  bool _disposed = false;
+
   /// Spaces the automatic retries. A link that keeps failing (one bar, a
   /// proxy whose backend is down) was retried every five seconds forever;
   /// now each pass that gets nothing through waits longer, with jitter, and
@@ -388,12 +392,14 @@ class OutboxCoordinator {
 
   /// Arms the automatic retry, no sooner than our server asked for.
   void _scheduleRetry(Duration delay) {
+    if (_disposed) return;
     final asked = _connectivity.serverAskedToWait;
     _retryTimer?.cancel();
     _retryTimer = Timer(asked != null && asked > delay ? asked : delay, drain);
   }
 
   void dispose() {
+    _disposed = true;
     _scheduler.removeHoldListener(_onHoldChanged);
     _connectivitySub?.cancel();
     _connectivitySub = null;
