@@ -18,7 +18,6 @@ import 'package:mitlist/services/scan/resolution/eval_harness.dart';
 import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/services/scan/static_embedding_service.dart';
-import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/storage/grocery_reference_database.dart';
 
 import '../support/grocery_seed_test_helper.dart';

@@ -28,7 +28,6 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
-import '../../widgets/attachment_image.dart' show AttachmentImageCache;
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
 
