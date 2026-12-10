@@ -686,6 +686,42 @@ void _offlineGroups() {
       expect(ids, isNot(contains(local.id)));
     });
 
+    test(
+        'an edit and a delete that sync while the GET is in flight are not '
+        'undone by its older answer', () async {
+      await db.upsertExpensesRows([
+        for (final e in [serverExpense('edited'), serverExpense('deleted')])
+          ExpensesTableCompanion.insert(
+            id: e.id,
+            groupId: e.groupId,
+            payerId: e.payerId,
+            amount: e.amount,
+            description: e.description,
+            category: e.category,
+            currency: e.currency,
+            notes: e.notes,
+            date: e.date,
+            createdAt: e.createdAt,
+          ),
+      ]);
+      await repo.updateExpenseOfflineFirst(
+          'edited', const UpdateExpenseRequest(description: 'Mine'));
+      await repo.deleteExpenseOfflineFirst('deleted');
+      // The server is read before either op lands; both sync before its
+      // answer arrives.
+      remote.expenses = [serverExpense('edited'), serverExpense('deleted')];
+      remote.onList = () => repo.drainOutboxOnce();
+
+      await repo.refreshGroup(groupId);
+
+      final byId = {
+        for (final e in await repo.getExpensesByGroupOnce(groupId)) e.id: e
+      };
+      expect(remote.deleteCalls, ['deleted']);
+      expect(byId.keys, ['edited']);
+      expect(byId['edited']!.description, 'Mine');
+    });
+
     test('a refresh that cannot reach the server leaves the cache alone',
         () async {
       final local = await repo.createExpenseOfflineFirst(_req());

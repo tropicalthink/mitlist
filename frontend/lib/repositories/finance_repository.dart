@@ -111,6 +111,10 @@ class FinanceRepository {
     final before = offset == 0
         ? {for (final row in await _db.getExpensesByGroupOnce(groupId)) row.id}
         : const <String>{};
+    // Likewise an edit or delete that syncs while the GET is in flight: the
+    // answer may predate it, and with the op gone nothing would lay it back
+    // over that answer, so the row stays as this device has it.
+    final queuedBefore = await _queuedEditOrDeleteIds();
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final expenses = await ResponseCacheInterceptor.liveOnly(
@@ -125,10 +129,14 @@ class FinanceRepository {
       // and the replace.
       await _db.transaction(() async {
         final previous = await _db.getExpensesByGroupOnce(groupId);
-        final merged = await _mergePending(
-          groupId,
-          server: expenses,
-          previous: previous.map(_toExpense).toList(growable: false),
+        final merged = await _keepSyncedDuring(
+          queuedBefore,
+          await _mergePending(
+            groupId,
+            server: expenses,
+            previous: previous.map(_toExpense).toList(growable: false),
+          ),
+          previous,
         );
         final mergedIds = {for (final expense in merged) expense.id};
         final arrivedSince = previous.where(
@@ -141,10 +149,14 @@ class FinanceRepository {
       });
     } else {
       final previous = await _db.getExpensesByGroupOnce(groupId);
-      final merged = await _mergePending(
-        groupId,
-        server: expenses,
-        previous: previous.map(_toExpense).toList(growable: false),
+      final merged = await _keepSyncedDuring(
+        queuedBefore,
+        await _mergePending(
+          groupId,
+          server: expenses,
+          previous: previous.map(_toExpense).toList(growable: false),
+        ),
+        previous,
       );
       await _db.upsertExpensesRows(merged.map(_toExpensesRow));
     }
@@ -153,6 +165,34 @@ class FinanceRepository {
           groupId: groupId, summaryJson: summary.toJson());
     }
     return expenses.length;
+  }
+
+  /// Ids of expenses with a queued edit or delete.
+  Future<Set<String>> _queuedEditOrDeleteIds() async => {
+        for (final type in const ['updateExpense', 'deleteExpense'])
+          for (final op in await _db.getOutboxOpsByType(type))
+            if (_decode(op.payloadJson)?['expenseId'] case final String id) id,
+      };
+
+  /// [merged] with each expense whose edit or delete was queued before the
+  /// GET ([queuedBefore]) and has synced since kept as this device has it:
+  /// the synced row from [previous], or gone when it was deleted.
+  Future<List<api.Expense>> _keepSyncedDuring(
+    Set<String> queuedBefore,
+    List<api.Expense> merged,
+    List<ExpensesTableData> previous,
+  ) async {
+    if (queuedBefore.isEmpty) return merged;
+    final stillQueued = await _queuedEditOrDeleteIds();
+    final synced = queuedBefore.difference(stillQueued);
+    if (synced.isEmpty) return merged;
+    final local = {for (final row in previous) row.id: _toExpense(row)};
+    return [
+      for (final expense in merged)
+        if (!synced.contains(expense.id)) expense,
+      for (final id in synced)
+        if (local[id] case final api.Expense row) row,
+    ];
   }
 
   /// How many of [groupId]'s cached expenses came from the server, which is
