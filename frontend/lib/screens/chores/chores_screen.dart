@@ -1852,50 +1852,50 @@ class _FairnessStrip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
         child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                  name: 'chartBar',
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: MitlistSpacing.space2),
-                Expanded(
-                  child: Text(
-                    total == 0
-                        ? l10n.choreHowItSplits
-                        : '${l10n.choreHowItSplits} · ${l10n.choreDoneLast30Days(total)}',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AppIcon(
+                    name: 'chartBar',
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                ),
-                AppIcon(
-                  name: 'chevronRight',
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
+                  const SizedBox(width: MitlistSpacing.space2),
+                  Expanded(
+                    child: Text(
+                      total == 0
+                          ? l10n.choreHowItSplits
+                          : '${l10n.choreHowItSplits} · ${l10n.choreDoneLast30Days(total)}',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  AppIcon(
+                    name: 'chevronRight',
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              if (shareLine.isNotEmpty) ...[
+                const SizedBox(height: MitlistSpacing.space1),
+                Text(
+                  shareLine,
+                  style: textTheme.bodyMedium,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
-            ),
-            if (shareLine.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.space1),
-              Text(
-                shareLine,
-                style: textTheme.bodyMedium,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }

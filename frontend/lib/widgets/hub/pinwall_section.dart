@@ -110,23 +110,23 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
               ),
               Flexible(
                 child: AppButton(
-                text: l10n.pinwallAllNotes,
-                semanticLabel: l10n.pinwallOpenBoard,
-                variant: AppButtonVariant.ghost,
-                size: AppButtonSize.sm,
-                onPressed: () {
-                  Haptics.light();
-                  PinwallBoardScreen.show(
-                    context,
-                    groupId: widget.groupId,
-                    me: widget.me,
-                    // Still loading (or failed): open on an empty board; it
-                    // follows the same provider and fills in when the posts
-                    // arrive.
-                    posts: posts.valueOrNull ?? const [],
-                  );
-                },
-              ),
+                  text: l10n.pinwallAllNotes,
+                  semanticLabel: l10n.pinwallOpenBoard,
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.sm,
+                  onPressed: () {
+                    Haptics.light();
+                    PinwallBoardScreen.show(
+                      context,
+                      groupId: widget.groupId,
+                      me: widget.me,
+                      // Still loading (or failed): open on an empty board; it
+                      // follows the same provider and fills in when the posts
+                      // arrive.
+                      posts: posts.valueOrNull ?? const [],
+                    );
+                  },
+                ),
               ),
             ],
           ),

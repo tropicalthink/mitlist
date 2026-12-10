@@ -2486,8 +2486,8 @@ void main() {
         tester,
         child: HouseholdHubScreen(groupId: groupId),
         overrides: [
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
           activityServiceProviderAsync
               .overrideWith((ref) async => FakeActivityService()),
           homeServiceProviderAsync
@@ -2515,8 +2515,8 @@ void main() {
         tester,
         child: const ListsScreen(),
         overrides: [
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
           listServiceProviderAsync.overrideWith((ref) async => listService),
           listRepositoryProvider
               .overrideWith((ref) async => FakeListRepository(listService)),
@@ -2544,8 +2544,8 @@ void main() {
         child: const ExpensesScreen(),
         overrides: [
           sseServiceProvider.overrideWithValue(_FakeSse()),
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
           authServiceProviderAsync
               .overrideWith((ref) async => FakeAuthService(currentUser: user)),
           financeServiceProviderAsync
@@ -2563,8 +2563,8 @@ void main() {
         tester,
         child: const ChoresScreen(),
         overrides: [
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
           choreServiceProviderAsync.overrideWith((ref) async => choreService),
           choreRepositoryProvider
               .overrideWith((ref) async => FakeChoreRepository(choreService)),
@@ -2578,8 +2578,8 @@ void main() {
         tester,
         child: const RecipesScreen(),
         overrides: [
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
           recipeServiceProviderAsync.overrideWith(
               (ref) async => FakeRecipeService(recipes: [recipe])),
         ],
@@ -2596,8 +2596,8 @@ void main() {
               .overrideWith((ref) async => FakeAuthService(currentUser: user)),
           notificationServiceProviderAsync
               .overrideWith((ref) async => FakeNotificationService()),
-          groupServiceProviderAsync.overrideWith(
-              (ref) async => FakeGroupService(groups: [group], groupDetail: group)),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
         ],
       );
     });
