@@ -1,0 +1,69 @@
+# 056: Release prep
+
+## Branch `feat/056-server` (server)
+
+### 1. Grocery brain hit rate
+
+Measured through the production path (`EnsembleResolver`, the real reference DB and the real embedder). Each cell is correct / confident-wrong / unlinked.
+
+| Set | Before | After |
+|---|---|---|
+| gold (212) | 206 / 0 / 6 | 207 / 0 / 5 |
+| intl, new (194: de, nl, fr, es) | 101 / 14 / 79 | 186 / 0 / 8 |
+| intl tune half | 49 / 9 / 39 | 92 / 0 / 5 |
+| intl holdout half | 52 / 5 / 40 | 94 / 0 / 3 |
+| 65-row scan eval | 43 / 3 / 19 | 41 / 2 / 22 |
+
+- The holdout before any catalog data was added (cross-language name similarity and the short-word guard only) went 52 / 5 to 73 / 2. The Dutch aliases were written by the same hand as the holdout, so their share of the holdout gain is coverage, not generalisation.
+- Changes: name similarity reads every catalog language (`resolution_features.dart`); a query under four letters links only on an exact name or a household alias (`EnsembleResolver`); an item's French or Spanish name is that item's word in the catalog build; Dutch is a catalog language (`aliases_nl`, about 130 staples) plus everyday shorthand in de/fr/es (zewa, schoki, h-milch, o-saft, pq, sopalin, carne picada…); ASSET_VERSION 10, REF_VERSION 6.
+- Bug: a typed word with a hyphen or colon ("h-milch", "saft:") threw an FTS5 syntax error and suggestions went blank. Fixed in `searchAliasWordPrefix`, with a test.
+- Floors raised and the intl set gated: gold link 0.96 / top suggestion 0.97, intl 0.93 / 0.93 (`resolution_gold_test.dart`). Top suggestion now: gold 99 %, intl 96 %.
+- The scan eval trade: "rce" and "Ri" went unlinked; "Mil" and "prn" are no longer linked wrongly.
+- Tried and dropped: folding diacritics in name similarity (no gain).
+- Still unlinked: hagelslag, lechuga, kip, sla, pdt (short words), typos such as vollmilh and melck.
+
+### 2. Self-hosting
+
+**a. Closed sign-up.** `SIGNUP_MODE` = `open` (default, unchanged) / `invite` / `closed` (`services/signup_policy.go`). In both closed modes the first account always gets in. It gates every way an account is created: password sign-up (`invite_code` in the body), a first Google or Apple sign-in (`invite_code` on the OAuth start, kept in a cookie through the round-trip) and a new guest (`POST /auth/guest?invite_code=`). Sign-in, guest upgrade and password reset are untouched. `/oauth/providers` reports `signup`. The setup script asks (default 1 = open); the guide has "Who can sign up". Tests: `signup_policy_test.go` (8 cases), `signup_mode_test.go` (invite and closed end to end on the DB). App work left: send `invite_code` from a pending invite on register, OAuth start and guest, and read `signup` to explain a closed server.
+
+**b. Prebuilt images.** `.forgejo/workflows/release-images.yml`: on a `vX.Y.Z` tag (or by hand), builds the API and web images for linux/amd64 and linux/arm64 with buildx and pushes `<image>-backend|-frontend:X.Y.Z` and `:X.Y` to the registry in the `SELFHOST_IMAGE` repository variable with the `SELFHOST_REGISTRY_USER/TOKEN` secrets. Unset, it logs and does nothing. No account is named and it has not been run. Both Dockerfiles now run their heavy stage on the build platform (Go cross-compiles; the Flutter web output is the same on every arch), so only the final stages run under QEMU; a plain `docker build` is unchanged. Not built here (no docker outside mb-run). The setup script takes `MITLIST_IMAGE` + `MITLIST_TAG`; the guide has "Use prebuilt images".
+
+**c. Push relay (design only, not built).**
+
+Problem: the store apps register FCM/APNs tokens of the project's Firebase project and bundle id. A self-host has no credentials for them, so a phone connected to a self-host gets no push (web push works, VAPID keys are per server).
+
+Design: a small relay the project runs (`push.mitlist.me`), which holds the FCM and APNs credentials and forwards pushes that self-hosts send it.
+
+1. Registration: the operator sets `PUSH_RELAY_URL` (off by default). On start the server registers an instance key pair with the relay and gets an instance id; requests are signed with it.
+2. Device keys: the app generates a random 256-bit key per install and sends it with its push token to its own server only (as today's `device_tokens`, plus the key). The relay never receives it.
+3. Send: the server encrypts the notification (title, body, route, widget refresh flag) with AES-GCM under the device key and posts `{token, platform, ciphertext}` to the relay. The relay sends an alert push with a neutral placeholder ("New activity in mitlist") and the ciphertext; the app decrypts it (an iOS Notification Service Extension, the Android FCM handler) and shows the real text. If decryption fails the placeholder stays.
+4. Abuse: per-instance and per-token rate limits; a token only works for the official app anyway; the relay can revoke an instance id.
+
+Privacy model: the relay sees the instance id, the device push token, the time and the ciphertext size; never the text, the account, the household or the server's address beyond the request source. It stores instance ids, public keys and daily counts; no tokens or payloads are logged or kept. Apple and Google see what they see for any push (token, timing, size). The operator opts in, and the self-host privacy note says so.
+
+Size: a new deployable (relay), server changes (key storage, encryption, a relay sender next to FCM/APNs), app changes (key generation and registration, decryption in a new iOS extension and the Android handler). Not small, so not built: see Needs your call.
+
+### 3. Server error reporting
+
+Reporting already existed (`SENTRY_DSN`, off when empty); this closes what it leaked and missed.
+
+- Leak: sentry-go buffers up to 10 KB of every request body and attaches it to a panic report, a sign-in password included. Reports now drop bodies, query strings, cookies and env, keep only an allowlist of headers (accept, content type and length, host, X-Mitlist-Client, X-Request-ID) and only the user id, and mask email addresses anywhere in the text and invite codes or share tokens in paths (`observability.scrubEvent`).
+- Missed: a handled 5xx was captured on the global hub, with no request. `api.WriteError` now reports through the request's hub (carried on the response writer, through the idempotency buffer too), tagged `request_id` (`middleware.ErrorReportingScope`).
+- Bug: a request id the server made never reached the logs (the request logger read the header before `RequestID` ran; the request line read an unset header). `RequestID` now runs first and sets the header.
+- `GLITCHTIP_DSN` is read when `SENTRY_DSN` is empty, the same name the app builds use (`docs/build-configuration.md` on the app branch).
+- Tests: `observability_test.go` (body, query, cookies, headers, user, emails, tokens), `error_reporting_test.go` (5xx tagged with the request id, through the idempotency buffer, off without a client, the log line carries the id).
+
+### Coordinator items
+
+- **A. Only an admin removes another member (D-21).** `GroupService.RemoveMember` requires the admin role; leaving stays open. The handler test failed before (a plain member removed the admin, 204) and passes after (403, roster unchanged).
+- **B. Expense edits in the feed (D-22).** Migration 000100 `expense_edits`; `UpdateExpense`/`UpdateExpenseWithSplits` write a row in the same transaction when a field changed; `GET /activity` returns `expense_edited` with a `change` object (`changed`, `amount_before`, `amount_after`, `currency`, `currency_before`). Who may edit is unchanged. The app's feed has no case for the kind yet (it shows the raw type).
+- **C. Password rule (D-23).** At least 10 characters, counted as characters (still at most 72 bytes for bcrypt), no composition rules, on sign-up, change, reset and guest upgrade. Sign-in never checked it, so older 8-character passwords keep working (handler test).
+- **D. List templates removed (D-24).** Routes, handlers, service and repository methods, models, mocks and tests; the app's unused service, provider and models. Nothing else read them. Migration 000101 drops `templates` and `template_items`. Chore templates stay.
+- **E. Privacy policy (D-25).** privacy, datenschutz and PRIVACY.md describe the opt-in usage statistics (the switch, what an event holds, no IP, user agent or free text, consent, deletion with the account) and the server's error reports.
+
+### Needs your call
+
+1. **Push relay.** Build it (about a week across relay, server and app) or keep "no push to the store apps from a self-host" for the release. Recommendation: release without it, say so in the guide, build it as its own plan.
+2. **Where self-host images are published.** The workflow needs a registry and an account (`SELFHOST_IMAGE`). Recommendation: the project's Forgejo registry under a public package, mirrored to GHCR if pulls from git.tropicalthink.com are slow.
+3. **How long usage statistics are kept.** Today until the account is deleted. Recommendation: delete events older than 13 months with a nightly job, and say so in the policy.
+4. **The first account on an invite or closed server** is whoever signs up first: two people signing up in the same second could both get in. Recommendation: accept it (the operator signs up right after setup).

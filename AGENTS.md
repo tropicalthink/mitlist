@@ -42,7 +42,7 @@ docker compose up -d        # Start postgres
 ```
 
 ### Self-hosting
-`./scripts/selfhost-setup.sh && docker compose up -d --build` (guide: `docs/SELF_HOSTING.md`). One public URL (`MITLIST_URL`) serves the web app and the API: a web build without `API_BASE_URL` calls its own origin and the web image's nginx (`frontend/nginx/default.conf.template`) proxies `/api` to the backend. Attachments use local disk (`STORAGE_LOCAL_PATH`) without S3; without an email provider, sign-up skips verification. Keep new required config optional for a self-host, or add it to the setup script and the guide.
+`./scripts/selfhost-setup.sh && docker compose up -d --build` (guide: `docs/SELF_HOSTING.md`). One public URL (`MITLIST_URL`) serves the web app and the API: a web build without `API_BASE_URL` calls its own origin and the web image's nginx (`frontend/nginx/default.conf.template`) proxies `/api` to the backend. Attachments use local disk (`STORAGE_LOCAL_PATH`) without S3; without an email provider, sign-up skips verification. `SIGNUP_MODE` (`open` default / `invite` / `closed`, `services/signup_policy.go`) gates every new account (password sign-up, a first Google/Apple sign-in, a new guest); the first account always gets in, and `invite` takes `invite_code` (register body, OAuth start query, `POST /auth/guest?invite_code=`); `/oauth/providers` reports it as `signup`. Prebuilt multi-arch images: `.forgejo/workflows/release-images.yml` (on `vX.Y.Z` tags, registry from the `SELFHOST_IMAGE` variable; nothing without it), run with `MITLIST_IMAGE` + `MITLIST_TAG`. Server error reports: `SENTRY_DSN` or `GLITCHTIP_DSN`, off when empty; `observability.scrubEvent` strips bodies, query strings, cookies, all but a few headers and email addresses, and `middleware.ErrorReportingScope` tags each report with the request id. Keep new required config optional for a self-host, or add it to the setup script and the guide.
 
 ## Architecture
 
@@ -133,9 +133,15 @@ The mobile scanner uses bundled **PP-OCRv6 ONNX models** and an on-device grocer
 - Screen: `frontend/lib/screens/scanner/scanner_screen.dart`
 - One engine for every photo: `ocrServiceProvider` (`providers/ocr_provider.dart`). Lists read with `OcrPageKind.list` (household vocabulary + catalog); receipts and recipes read with `OcrPageKind.document` (text as printed, up to 240 boxes) through `screens/scanner/document_photo_reader.dart`.
 - Receipts: the Money screen's camera button → `screens/money/receipt_scan.dart` → `services/scan/receipt_parser.dart` (store, date, total, priced lines; checks the lines add up to the total) → the expense sheet, prefilled with the photo attached and the lines in the notes. Eval: `samples/receipts/` + `test/fixtures/receipts/`. A switch in that sheet (remembered in prefs, default on) records the receipt's purchases on save: `ReceiptPurchaseMatcher` only accepts lines the household-aware resolver links confidently to an item the household already tracks (`getHouseholdCanonicalIds`): receipt shorthand links confidently to wrong catalog items, so a receipt confirms purchases but never introduces items. `ListRepository.recordReceiptPurchases` writes them like check-offs (one `recordPurchase` op, bought-together pairs once) and skips anything already recorded within 12 h. A second switch (pref `receipt_tick_list_items`, default on) ticks off the open shopping-list items those purchases cover (`ReceiptPurchaseMatcher.openListItems`): same canonical id only (never name similarity), one item per receipt line, preferring the list the receipt covers most, skipping items added after the receipt day. Ticked items go through `completeItemsOfflineFirst` and so record their own purchase; the receipt then records only the rest.
+- Grocery resolution gold sets: `test/fixtures/resolution_gold.jsonl` (212 rows) and `resolution_gold_intl.jsonl` (194 groceries + 8 non-groceries in de/nl/fr/es, each row `lang` and `split` tune/holdout), run through the production ensemble with the real reference DB by `test/services/resolution_gold_test.dart`; its floors (link rate and top suggestion per set) only go up. Dutch is a catalog language: `intelligence/ml/data/curated_aliases.jsonl` rows with `lang: nl` become `aliases_nl` in `assets/grocery/seed.json` and alias rows in `grocery_ref.sqlite.gz` (`build_app_seed.py` `LANGS`, `build_grocery_db.py`); bump `ASSET_VERSION`/`REF_VERSION` with any catalog change. A query under four letters links only on an exact name or household alias (`EnsembleResolver`).
 - Recipes: "Read a photo" on recipe creation → `services/scan/recipe_text_parser.dart` (title, two-column ingredients, method split into sentences, ½ fractions repaired). Eval: `samples/recipes/` + `test/fixtures/recipes/`.
 
 ## Cross-Feature Integration
+
+### Households and the activity feed
+- Removing another member needs the admin role (D-21, `GroupService.RemoveMember`); anyone can leave.
+- Any member may edit an expense, and every edit shows in the feed (D-22): `UpdateExpense`/`UpdateExpenseWithSplits` write an `expense_edits` row in the same transaction when something changed, and `GET /activity` returns it as type `expense_edited` with a `change` object (`changed`: amount, description, payer, date, category, notes; `amount_before`/`amount_after` in cents, `currency`, `currency_before` when it changed).
+- List templates were removed (D-24); chore templates (`/chore-templates`) stay.
 
 ### Calendar Aggregate Types
 `GET /calendar` takes `from`/`to` as the reader's local midnights in RFC 3339 with their offset (`[from, to)`, what the app sends), or as bare dates read as the household's days (`to` inclusive); a range is at most 366 days. An older server answers 400 to RFC 3339 bounds, so deploy the server before an app release that sends them.
@@ -302,8 +308,10 @@ showAppDialog<bool>(
 
 | 000096 | `household_time_zone(group_id)` rewritten in PL/pgSQL (same answer; the SQL version was re-planned inside every query that called it) |
 | 000097 | `splits.group_id` (backfilled, set from the expense by a trigger) and `idx_splits_group_user`, so balances sum a household's splits from one index |
+| 000100 | `expense_edits`: who changed which expense, which fields and the amount before and after, for the activity feed's `expense_edited` (D-22) |
+| 000101 | Drops the list template tables `templates` and `template_items` (D-24) |
 
-Latest migration: `000097_splits_group_id`.
+Latest migration: `000101_drop_list_templates`.
 
 ## Key API Endpoints Added
 
