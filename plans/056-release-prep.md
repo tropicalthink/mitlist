@@ -116,3 +116,7 @@ Already complete at the branch base: no raw SnackBar left outside `AppToast`. Th
 ### 3b. Calm empty and error states (D-20)
 
 `AppEmptyState` is now a title, one sentence and one `action`: no outlined box, no error fill, no icon or Lottie illustration. A quiet ghost `secondaryAction` only where two ways in are equally real (create or join a household; write or import a recipe), and a `footer` for the starter chips on empty Lists and Chores. 59 call sites moved over; the feature board's second button went (Add stays in its app bar). The three hand-built states (recipes and households load errors, list search with no match) now use `LoadErrorState` / `AppEmptyState`. Removed the now-unused `BobbingIcon`, the unused `utils/error_boundary.dart` and 9 unused Lottie files (Checkmark stays for joining a household). Test: `test/widgets/empty_state_test.dart`.
+
+### 3c. Fairness strip and "Add a note"
+
+The chores "How it splits" strip (the one that read as a progress bar, full when one person did everything; it is on Chores, not the expense sheet) is now a line of words: "Aylin 6 · You 3 · Theo 2" (`utils/chore_share_line.dart`, tested). The board's "Add a note" pill no longer floats over the notes in the bottom corner: it sits with Close in the top controls, as a plus on a phone (named for screen readers and on long press). Test: `pinwall_board_sync_test.dart`.

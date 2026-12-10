@@ -246,6 +246,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
+    // Calm: it sits with Close in the board's top controls, not over the
+    // notes in a corner.
+    expect(tester.getCenter(find.text('Add a note')).dy, lessThan(150));
+
     await tester.tap(find.text('Add a note'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

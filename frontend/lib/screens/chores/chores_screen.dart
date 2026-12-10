@@ -29,6 +29,7 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
@@ -1836,14 +1837,12 @@ class _FairnessStrip extends StatelessWidget {
 
     final total = entries.fold<int>(0, (sum, e) => sum + e.completedCount);
 
-    // Same ordering as the breakdown sheet, so the strip and the sheet agree.
-    final shares = entries.where((e) => e.completedCount > 0).toList()
-      ..sort((a, b) {
-        final byCount = b.completedCount.compareTo(a.completedCount);
-        return byCount != 0
-            ? byCount
-            : _nameFor(a.userId).compareTo(_nameFor(b.userId));
-      });
+    final shareLine = choreShareLine(
+      entries,
+      nameFor: _nameFor,
+      myUserId: myUserId,
+      youLabel: l10n.choreLedgerYou,
+    );
 
     // Inline (not a card): one less border under the hero card. Stays tappable
     // for the per-member breakdown.
@@ -1881,28 +1880,13 @@ class _FairnessStrip extends StatelessWidget {
                 ),
               ],
             ),
-            if (shares.isNotEmpty) ...[
+            if (shareLine.isNotEmpty) ...[
               const SizedBox(height: MitlistSpacing.space1),
-              ExcludeSemantics(
-                // The text row above already carries the summary; per-segment
-                // detail lives in the tap-through sheet.
-                child: Row(
-                  children: [
-                    for (var i = 0; i < shares.length; i++) ...[
-                      if (i > 0) const SizedBox(width: MitlistSpacing.space0_5),
-                      Expanded(
-                        flex: shares[i].completedCount,
-                        child: Container(
-                          height: 6,
-                          color: shares[i].userId == myUserId
-                              ? colorScheme.primary
-                              : colorScheme.secondary
-                                  .withValues(alpha: i.isEven ? 0.6 : 0.4),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              Text(
+                shareLine,
+                style: textTheme.bodyMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ],

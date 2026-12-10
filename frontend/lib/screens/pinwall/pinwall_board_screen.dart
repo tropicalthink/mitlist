@@ -909,22 +909,19 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                       ),
                     ),
                     const SizedBox(width: MitlistSpacing.sm),
+                    // With the board's other controls, not floating over the
+                    // notes in a corner.
+                    _BoardAddNoteButton(
+                      dark: dark,
+                      compact: phone,
+                      onTap: _composeNote,
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
                     _BoardCloseButton(
                       dark: dark,
                       onClose: () => Navigator.of(context).pop(),
                     ),
                   ],
-                ),
-              ),
-            ),
-
-            // Compose a new note without leaving the board.
-            SafeArea(
-              child: Align(
-                alignment: Alignment.bottomRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: _BoardAddNoteButton(dark: dark, onTap: _composeNote),
                 ),
               ),
             ),
@@ -1987,8 +1984,16 @@ class _BoardChip extends StatelessWidget {
 // ─── Add-note button + composer sheet ────────────────────────────────────────
 
 class _BoardAddNoteButton extends StatelessWidget {
-  const _BoardAddNoteButton({required this.dark, required this.onTap});
+  const _BoardAddNoteButton({
+    required this.dark,
+    required this.compact,
+    required this.onTap,
+  });
   final bool dark;
+
+  /// On a phone the top row has no room for the words: a plus, named for
+  /// screen readers and on long press.
+  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -2002,33 +2007,52 @@ class _BoardAddNoteButton extends StatelessWidget {
       label: l10n.pinwallAddNote,
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.push_pin_outlined,
-                  size: 16, color: MitlistColors.surfaceSoft),
-              const SizedBox(width: MitlistSpacing.xs),
-              Flexible(
-                child: Text(
-                  l10n.pinwallAddNote,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: MitlistColors.surfaceSoft,
+        child: compact
+            ? Tooltip(
+                message: l10n.pinwallAddNote,
+                excludeFromSemantics: true,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius:
+                        BorderRadius.circular(MitlistTheme.radiusFull),
+                  ),
+                  child: const Icon(Icons.add,
+                      size: 20, color: MitlistColors.surfaceSoft),
+                ),
+              )
+            : Container(
+                height: 44,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.push_pin_outlined,
+                        size: 16, color: MitlistColors.surfaceSoft),
+                    const SizedBox(width: MitlistSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        l10n.pinwallAddNote,
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: MitlistColors.surfaceSoft,
+                                ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
       ),
     );
   }
