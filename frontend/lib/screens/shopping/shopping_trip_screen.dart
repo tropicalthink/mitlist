@@ -667,58 +667,44 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (!_hasHousehold) {
       return Center(
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/House.lottie',
-          icon: const AppIcon(name: 'homeOutline'),
           title: l10n.commonNoHousehold,
           description: l10n.commonCreateJoinHousehold,
-          actions: [
-            AppButton(
-              text: l10n.commonGoToHouseholds,
-              onPressed: () => context.goNamed('groupsList'),
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonGoToHouseholds,
+            onPressed: () => context.goNamed('groupsList'),
+          ),
         ),
       );
     }
     if (_error != null) {
       return Center(
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/404.lottie',
-          icon: const AppIcon(name: 'alertCircleOutline'),
           title: l10n.commonSomethingWentWrong,
           description: _error,
-          actions: [
-            AppButton(
-              variant: AppButtonVariant.outline,
-              text: l10n.commonRetry,
-              onPressed: _load,
-            ),
-          ],
+          action: AppButton(
+            variant: AppButtonVariant.outline,
+            text: l10n.commonRetry,
+            onPressed: _load,
+          ),
         ),
       );
     }
     if (_lists.isEmpty) {
       return Center(
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/checklist.lottie',
-          icon: const AppIcon(name: 'shoppingBagOutline'),
           title: l10n.shoppingTripNoLists,
           description: l10n.shoppingTripNoListsDesc,
-          actions: [
-            AppButton(
-              text: l10n.shoppingTripCreateList,
-              icon: const AppIcon(name: 'plus'),
-              onPressed: _createList,
-            ),
-          ],
+          action: AppButton(
+            text: l10n.shoppingTripCreateList,
+            icon: const AppIcon(name: 'plus'),
+            onPressed: _createList,
+          ),
         ),
       );
     }
     if (_totalItems == 0) {
       return Center(
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/Checkmark.lottie',
-          icon: const AppIcon(name: 'checkCircleOutline'),
           title: l10n.shoppingTripAllCaughtUp,
           description: l10n.shoppingTripAllCaughtUpDesc,
         ),

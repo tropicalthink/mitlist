@@ -10,7 +10,6 @@ import '../../../theme/spacing.dart';
 import '../../../utils/expense_categories.dart';
 import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
-import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/list_entrance.dart';
 import '../../../widgets/member_badge.dart';
@@ -366,16 +365,12 @@ class ExpenseNoExpensesBody extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
                 child: AppEmptyState(
-                  lottieAsset: 'assets/animations/lottie/wallet.lottie',
-                  icon: AppIcon(name: 'receiptPercent', size: 56),
                   title: l10n.expenseNoExpensesTitle,
                   description: l10n.expenseNoExpensesDesc,
-                  actions: [
-                    AppButton(
-                      text: l10n.expenseAddFirstExpense,
-                      onPressed: onAddExpense,
-                    ),
-                  ],
+                  action: AppButton(
+                    text: l10n.expenseAddFirstExpense,
+                    onPressed: onAddExpense,
+                  ),
                 ),
               ),
             ),

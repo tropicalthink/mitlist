@@ -27,22 +27,15 @@ class LoadErrorState extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: AppEmptyState(
-        icon: AppIcon(
-          name: 'alertCircleOutline',
-          size: 48,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
         title: title,
         description: message ?? l10n.commonCheckConnection,
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            color: AppButtonColor.neutral,
-            text: l10n.commonRetry,
-            icon: const AppIcon(name: 'arrowPath'),
-            onPressed: onRetry,
-          ),
-        ],
+        action: AppButton(
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          text: l10n.commonRetry,
+          icon: const AppIcon(name: 'arrowPath'),
+          onPressed: onRetry,
+        ),
       ),
     );
   }

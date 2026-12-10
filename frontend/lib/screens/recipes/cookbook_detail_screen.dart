@@ -237,17 +237,13 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            isError: true,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -256,16 +252,13 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'restaurantMenu', size: 56),
             title: l10n.cookbookDetailEmptyTitle,
             description: l10n.cookbookDetailEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.cookbookDetailAddRecipes,
-                icon: const AppIcon(name: 'plus'),
-                onPressed: _openAddRecipes,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.cookbookDetailAddRecipes,
+              icon: const AppIcon(name: 'plus'),
+              onPressed: _openAddRecipes,
+            ),
           ),
         ),
       );

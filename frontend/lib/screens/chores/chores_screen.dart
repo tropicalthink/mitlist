@@ -1240,20 +1240,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(MitlistSpacing.md),
                     child: AppEmptyState(
-                      lottieAsset: 'assets/animations/lottie/House.lottie',
-                      icon: AppIcon(
-                        name: 'userGroup',
-                        size: 56,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
                       title: l10n.choreNoHouseholdTitle,
                       description: l10n.choreNoHouseholdDesc,
-                      actions: [
-                        AppButton(
-                          text: l10n.choreGoToHouseholds,
-                          onPressed: () => context.goNamed('groupsList'),
-                        ),
-                      ],
+                      action: AppButton(
+                        text: l10n.choreGoToHouseholds,
+                        onPressed: () => context.goNamed('groupsList'),
+                      ),
                     ),
                   ),
                 ),
@@ -1265,44 +1257,36 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(MitlistSpacing.md),
                     child: AppEmptyState(
-                      lottieAsset: 'assets/animations/lottie/Chores.lottie',
-                      icon: AppIcon(
-                        name: 'clipboardDocumentList',
-                        size: 56,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
                       title: l10n.choreNoChoresTitle,
                       description: l10n.choreNoChoresDesc,
-                      actions: [
-                        AppButton(
-                          text: l10n.choreAddAChore,
-                          icon: AppIcon(
-                            name: 'plus',
-                            size: 16,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                          ),
-                          onPressed: _addChore,
+                      action: AppButton(
+                        text: l10n.choreAddAChore,
+                        icon: AppIcon(
+                          name: 'plus',
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
-                        SizedBox(
-                          width: double.infinity,
-                          child: EmptyStateSuggestions(
-                            suggestions: [
-                              for (final title in [
-                                l10n.choreSuggestionBins,
-                                l10n.choreSuggestionBathroom,
-                                l10n.choreSuggestionVacuum,
-                                l10n.choreSuggestionKitchen,
-                                l10n.choreSuggestionPlants,
-                                l10n.choreSuggestionDishwasher,
-                              ])
-                                (
-                                  label: title,
-                                  onTap: () => _addChore(initialTitle: title),
-                                ),
-                            ],
-                          ),
+                        onPressed: _addChore,
+                      ),
+                      footer: SizedBox(
+                        width: double.infinity,
+                        child: EmptyStateSuggestions(
+                          suggestions: [
+                            for (final title in [
+                              l10n.choreSuggestionBins,
+                              l10n.choreSuggestionBathroom,
+                              l10n.choreSuggestionVacuum,
+                              l10n.choreSuggestionKitchen,
+                              l10n.choreSuggestionPlants,
+                              l10n.choreSuggestionDishwasher,
+                            ])
+                              (
+                                label: title,
+                                onTap: () => _addChore(initialTitle: title),
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -1412,20 +1396,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                       MitlistSpacing.md,
                     ),
                     child: AppEmptyState(
-                      icon: AppIcon(
-                        name: 'tagOutline',
-                        size: 48,
-                        color: Theme.of(context).colorScheme.tertiary,
-                      ),
                       title: l10n.choreZoneEmpty(_zoneFilter!),
                       description: l10n.choreZoneEmptyDesc,
-                      actions: [
-                        AppButton(
-                          text: l10n.choreZoneShowAll,
-                          variant: AppButtonVariant.outline,
-                          onPressed: () => _setZoneFilter(null),
-                        ),
-                      ],
+                      action: AppButton(
+                        text: l10n.choreZoneShowAll,
+                        variant: AppButtonVariant.outline,
+                        onPressed: () => _setZoneFilter(null),
+                      ),
                     ),
                   ),
                 )

@@ -132,8 +132,6 @@ class ExpenseSettlementsBody extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   AppEmptyState(
-                    lottieAsset: 'assets/animations/lottie/Checkmark.lottie',
-                    icon: const AppIcon(name: 'checkCircle', size: 56),
                     title: l10n.expenseAllSettled,
                     description: l10n.expenseNoOneOwesRight,
                   ),

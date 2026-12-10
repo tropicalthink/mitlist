@@ -150,7 +150,6 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
         );
       case _Phase.notFound:
         return AppEmptyState(
-          icon: const AppIcon(name: 'link', size: 40),
           title: l10n.sharedRecipeNotFoundTitle,
           description: l10n.sharedRecipeNotFoundBody,
         );

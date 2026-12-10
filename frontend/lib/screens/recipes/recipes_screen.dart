@@ -27,6 +27,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
@@ -593,16 +594,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     if (!_hasHousehold) {
       return Center(
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/House.lottie',
-          icon: AppIcon(name: 'home', size: 56),
           title: l10n.commonNoHousehold,
           description: l10n.commonCreateJoinHousehold,
-          actions: [
-            AppButton(
-              text: l10n.commonGoToHouseholds,
-              onPressed: () => context.goNamed('groupsList'),
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonGoToHouseholds,
+            onPressed: () => context.goNamed('groupsList'),
+          ),
         ),
       );
     }
@@ -897,21 +894,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          children: <Widget>[
-            AppAlert(
-              type: AppAlertType.error,
-              message: _errorMessage ?? l10n.commonSomethingWentWrong,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.commonRetry,
-              onPressed: _loadKitchen,
-            ),
-          ],
-        ),
+      child: LoadErrorState(
+        title: l10n.commonSomethingWentWrong,
+        message: _errorMessage,
+        onRetry: _loadKitchen,
       ),
     );
   }
@@ -936,17 +922,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     // to hold, so before the first one they only lead to
                     // another empty screen.
                     AppEmptyState(
-                      lottieAsset: 'assets/animations/lottie/Recipes.lottie',
-                      icon: const AppIcon(name: 'restaurantMenu', size: 56),
                       title: l10n.recipeBuildKitchen,
                       description: l10n.recipeBuildKitchenDesc,
-                      actions: <Widget>[
-                        AppButton(
-                          text: l10n.recipeAddRecipe,
-                          icon: const AppIcon(name: 'plus'),
-                          onPressed: _onAddRecipe,
-                        ),
-                      ],
+                      action: AppButton(
+                        text: l10n.recipeAddRecipe,
+                        icon: const AppIcon(name: 'plus'),
+                        onPressed: _onAddRecipe,
+                      ),
                     ),
                   ],
                 ),
@@ -965,16 +947,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         padding: const EdgeInsets.all(MitlistSpacing.md),
         child: AppEmptyState(
           paddingPreset: AppEmptyStatePadding.md,
-          icon: const AppIcon(name: 'magnifyingGlass', size: 56),
           title: l10n.recipeNoMatchTitle,
           description: l10n.recipeNoMatchDesc,
-          actions: <Widget>[
-            AppButton(
-              text: l10n.recipeShowAllRecipes,
-              variant: AppButtonVariant.outline,
-              onPressed: _resetFilters,
-            ),
-          ],
+          action: AppButton(
+            text: l10n.recipeShowAllRecipes,
+            variant: AppButtonVariant.outline,
+            onPressed: _resetFilters,
+          ),
         ),
       ),
     );

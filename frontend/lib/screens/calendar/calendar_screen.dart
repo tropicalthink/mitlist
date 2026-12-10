@@ -716,18 +716,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget _noHouseholdState(AppLocalizations l10n) {
     return Center(
       child: AppEmptyState(
-        lottieAsset: 'assets/animations/lottie/House.lottie',
-        icon: const AppIcon(name: 'homeOutline'),
         title: l10n.commonNoHousehold,
         description: l10n.calendarNoHouseholdDesc,
-        actions: [
-          AppButton(
-            text: l10n.calendarCreateHousehold,
-            onPressed: () async {
-              await CreateHouseholdSheet.show(context);
-            },
-          ),
-        ],
+        action: AppButton(
+          text: l10n.calendarCreateHousehold,
+          onPressed: () async {
+            await CreateHouseholdSheet.show(context);
+          },
+        ),
       ),
     );
   }
@@ -1159,18 +1155,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           const SizedBox(height: MitlistSpacing.xl),
           Center(
             child: AppEmptyState(
-              lottieAsset: 'assets/animations/lottie/Calendar.lottie',
-              icon: AppIcon(name: 'eventNote', size: 56),
               title: l10n.calendarNothingAhead,
               description: '${l10n.calendarNothingAheadDesc}\n'
                   '${l10n.calendarLongPressHint}',
-              actions: [
-                AppButton(
-                  text: l10n.calendarAddChore,
-                  icon: const AppIcon(name: 'plus'),
-                  onPressed: _addChore,
-                ),
-              ],
+              action: AppButton(
+                text: l10n.calendarAddChore,
+                icon: const AppIcon(name: 'plus'),
+                onPressed: _addChore,
+              ),
             ),
           ),
         ],
@@ -1449,17 +1441,13 @@ class _EmptyRange extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: AppEmptyState(
-        lottieAsset: 'assets/animations/lottie/Calendar.lottie',
-        icon: AppIcon(name: 'eventNote', size: 56),
         title: title,
         description: '$description\n${l10n.calendarLongPressHint}',
-        actions: [
-          AppButton(
-            text: l10n.calendarAddChore,
-            icon: const AppIcon(name: 'plus'),
-            onPressed: onAddChore,
-          ),
-        ],
+        action: AppButton(
+          text: l10n.calendarAddChore,
+          icon: const AppIcon(name: 'plus'),
+          onPressed: onAddChore,
+        ),
       ),
     );
   }

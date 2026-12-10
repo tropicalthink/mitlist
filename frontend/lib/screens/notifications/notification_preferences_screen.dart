@@ -436,16 +436,12 @@ class _NotificationPreferencesScreenState
                       padding: const EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl),
                       child: AppEmptyState(
-                        lottieAsset: 'assets/animations/lottie/House.lottie',
-                        icon: const AppIcon(name: 'homeOutline', size: 56),
                         title: l10n.commonNoHousehold,
                         description: l10n.notifPrefNoHouseholdDesc,
-                        actions: [
-                          AppButton(
-                            text: l10n.commonGoToHouseholds,
-                            onPressed: () => context.goNamed('groupsList'),
-                          ),
-                        ],
+                        action: AppButton(
+                          text: l10n.commonGoToHouseholds,
+                          onPressed: () => context.goNamed('groupsList'),
+                        ),
                       ),
                     )
                   else if (_preferences.isNotEmpty) ...[
@@ -453,9 +449,6 @@ class _NotificationPreferencesScreenState
                     ..._preferences.map(_buildPreferenceCard),
                   ] else
                     AppEmptyState(
-                      lottieAsset:
-                          'assets/animations/lottie/Notifications.lottie',
-                      icon: AppIcon(name: 'tune', size: 56),
                       title: l10n.notifPrefNoPreferences,
                       description: l10n.notifPrefNoPreferencesDesc,
                     ),

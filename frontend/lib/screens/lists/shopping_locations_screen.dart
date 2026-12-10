@@ -164,17 +164,13 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/404.lottie',
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -183,8 +179,6 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/House.lottie',
-            icon: const AppIcon(name: 'homeOutline'),
             title: l10n.commonNoHousehold,
             description: l10n.shoppingLocationsNoHouseholdDesc,
           ),
@@ -195,17 +189,14 @@ class _ShoppingLocationsScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'storeOutline'),
             title: l10n.shoppingLocationsEmptyTitle,
             description: l10n.shoppingLocationsEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.shoppingLocationsAdd,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.shoppingLocationsAdd,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );

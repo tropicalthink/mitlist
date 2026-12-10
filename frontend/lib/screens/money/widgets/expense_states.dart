@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
 import '../../../widgets/app_button.dart';
-import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/load_error_state.dart';
 import '../../../widgets/skeleton.dart';
@@ -81,16 +80,12 @@ class ExpenseNoHouseholdBody extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/House.lottie',
-          icon: AppIcon(name: 'home', size: 56),
           title: l10n.commonNoHousehold,
           description: l10n.commonCreateJoinHousehold,
-          actions: [
-            AppButton(
-              text: l10n.commonGoToHouseholds,
-              onPressed: onOpenHouseholds,
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonGoToHouseholds,
+            onPressed: onOpenHouseholds,
+          ),
         ),
       ),
     );

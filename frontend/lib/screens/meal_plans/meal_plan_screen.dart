@@ -673,17 +673,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             Expanded(
               child: Center(
                 child: AppEmptyState(
-                  lottieAsset: 'assets/animations/lottie/404.lottie',
-                  icon: const AppIcon(name: 'alertCircleOutline'),
                   title: l10n.commonSomethingWentWrong,
                   description: _error,
-                  actions: [
-                    AppButton(
-                      variant: AppButtonVariant.outline,
-                      text: l10n.commonRetry,
-                      onPressed: _load,
-                    ),
-                  ],
+                  action: AppButton(
+                    variant: AppButtonVariant.outline,
+                    text: l10n.commonRetry,
+                    onPressed: _load,
+                  ),
                 ),
               ),
             )
@@ -1139,37 +1135,29 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     }
     if (_error != null) {
       return AppEmptyState(
-        lottieAsset: 'assets/animations/lottie/404.lottie',
-        icon: const AppIcon(name: 'alertCircleOutline'),
         title: l10n.mealPlanCouldNotLoadRecipes,
         description: _error,
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
-        ],
+        action: AppButton(
+          variant: AppButtonVariant.outline,
+          text: l10n.commonRetry,
+          onPressed: _load,
+        ),
       );
     }
     if (_recipes.isEmpty) {
       return AppEmptyState(
-        lottieAsset: 'assets/animations/lottie/Recipes.lottie',
-        icon: const AppIcon(name: 'restaurantOutline'),
         title: l10n.mealPlanNoRecipes,
         description: l10n.mealPlanAddRecipesDesc,
-        actions: [
-          AppButton(
-            text: l10n.mealPlanAddRecipe,
-            icon: const AppIcon(name: 'plus'),
-            onPressed: () => _createRecipe(manual: true),
-          ),
-          AppButton(
-            text: l10n.mealPlanImportRecipe,
-            variant: AppButtonVariant.outline,
-            onPressed: () => _createRecipe(manual: false),
-          ),
-        ],
+        action: AppButton(
+          text: l10n.mealPlanAddRecipe,
+          icon: const AppIcon(name: 'plus'),
+          onPressed: () => _createRecipe(manual: true),
+        ),
+        secondaryAction: AppButton(
+          text: l10n.mealPlanImportRecipe,
+          variant: AppButtonVariant.ghost,
+          onPressed: () => _createRecipe(manual: false),
+        ),
       );
     }
     final slots = widget.slots;

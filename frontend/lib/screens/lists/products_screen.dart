@@ -174,16 +174,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -192,7 +189,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'tagOutline'),
             title: l10n.commonNoHousehold,
             description: l10n.productsNoHouseholdDesc,
           ),
@@ -203,16 +199,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'tagOutline'),
             title: l10n.productsNoResults,
-            actions: [
-              AppButton(
-                text: l10n.productsAdd,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.productsAdd,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );
@@ -242,7 +235,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   Center(
                     child: AppEmptyState(
                       paddingPreset: AppEmptyStatePadding.md,
-                      icon: const AppIcon(name: 'tagOutline'),
                       title: l10n.productsNoResults,
                     ),
                   ),

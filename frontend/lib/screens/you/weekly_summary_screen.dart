@@ -56,17 +56,13 @@ class WeeklySummaryScreen extends ConsumerWidget {
             children: [
               const SizedBox(height: MitlistSpacing.xl),
               AppEmptyState(
-                icon: const AppIcon(name: 'alertCircleOutline'),
                 title: l10n.weeklySummaryLoadFailed,
                 description: l10n.weeklySummaryTryAgain,
-                isError: true,
-                actions: [
-                  AppButton(
-                    text: l10n.commonRetry,
-                    onPressed: () =>
-                        ref.invalidate(weeklySummaryProvider(groupId)),
-                  ),
-                ],
+                action: AppButton(
+                  text: l10n.commonRetry,
+                  onPressed: () =>
+                      ref.invalidate(weeklySummaryProvider(groupId)),
+                ),
               ),
             ],
           ),
@@ -93,19 +89,16 @@ class _WeeklySummaryBody extends StatelessWidget {
         children: [
           const SizedBox(height: MitlistSpacing.xl),
           AppEmptyState(
-            icon: const AppIcon(name: 'chartBar'),
             title: l10n.weeklySummaryEmptyTitle,
             description: l10n.weeklySummaryEmptyBody,
-            actions: [
-              AppButton(
-                text: l10n.weeklySummaryOpenHousehold,
-                icon: const AppIcon(name: 'arrowRight'),
-                // goNamed, not pushNamed: 'home' lives inside the stateful
-                // shell and pushing it from this root-level route duplicates
-                // the branch navigator keys.
-                onPressed: () => context.goNamed('home'),
-              ),
-            ],
+            action: AppButton(
+              text: l10n.weeklySummaryOpenHousehold,
+              icon: const AppIcon(name: 'arrowRight'),
+              // goNamed, not pushNamed: 'home' lives inside the stateful
+              // shell and pushing it from this root-level route duplicates
+              // the branch navigator keys.
+              onPressed: () => context.goNamed('home'),
+            ),
           ),
         ],
       );

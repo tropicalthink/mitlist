@@ -230,24 +230,19 @@ class _CookbookAddRecipesScreenState
     if (_error != null) {
       return Center(
         child: AppEmptyState(
-          icon: const AppIcon(name: 'alertCircleOutline'),
           title: l10n.commonSomethingWentWrong,
           description: _error,
-          isError: true,
-          actions: [
-            AppButton(
-              variant: AppButtonVariant.outline,
-              text: l10n.commonRetry,
-              onPressed: _load,
-            ),
-          ],
+          action: AppButton(
+            variant: AppButtonVariant.outline,
+            text: l10n.commonRetry,
+            onPressed: _load,
+          ),
         ),
       );
     }
     if (_recipes.isEmpty) {
       return Center(
         child: AppEmptyState(
-          icon: const AppIcon(name: 'restaurantMenu', size: 56),
           title: l10n.recipeBuildKitchen,
           description: l10n.recipeBuildKitchenDesc,
         ),
@@ -278,7 +273,6 @@ class _CookbookAddRecipesScreenState
               ? Center(
                   child: AppEmptyState(
                     paddingPreset: AppEmptyStatePadding.md,
-                    icon: const AppIcon(name: 'magnifyingGlass', size: 48),
                     title: l10n.cookbookAddRecipesNoMatch,
                     description: l10n.recipeNoMatchDesc,
                   ),

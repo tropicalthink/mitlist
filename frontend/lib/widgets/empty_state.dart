@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
+
 import '../theme/spacing.dart';
-import 'bobbing_icon.dart';
 
 enum AppEmptyStatePadding {
   sm,
@@ -9,138 +8,89 @@ enum AppEmptyStatePadding {
   lg,
 }
 
+/// The one design for "nothing here yet" and, through `LoadErrorState`, for
+/// "this could not load" (D-20, calm): no box, no illustration, a title, one
+/// sentence and one action. The household's own content is the loudest
+/// thing on a screen, so an empty screen stays quiet.
 class AppEmptyState extends StatelessWidget {
-  final Widget? icon;
-  final String? lottieAsset;
-  final Color? iconColor;
-  final String title;
-  final String? description;
-  final List<Widget>? actions;
-  final bool isError;
-  final AppEmptyStatePadding paddingPreset;
-  final bool animatedIcon;
-
   const AppEmptyState({
     super.key,
-    this.icon,
-    this.lottieAsset,
-    this.iconColor,
     required this.title,
     this.description,
-    this.actions,
-    this.isError = false,
+    this.action,
+    this.secondaryAction,
+    this.footer,
     this.paddingPreset = AppEmptyStatePadding.lg,
-    this.animatedIcon = false,
   });
 
-  EdgeInsetsGeometry get _padding {
-    switch (paddingPreset) {
-      case AppEmptyStatePadding.sm:
-        return const EdgeInsets.symmetric(
-          vertical: MitlistSpacing.space8,
-          horizontal: MitlistSpacing.md,
-        );
-      case AppEmptyStatePadding.md:
-        return const EdgeInsets.symmetric(
-          vertical: MitlistSpacing.space12,
-          horizontal: MitlistSpacing.md,
-        );
-      case AppEmptyStatePadding.lg:
-        return const EdgeInsets.symmetric(
-          vertical: MitlistSpacing.space16,
-          horizontal: MitlistSpacing.md,
-        );
-    }
-  }
+  final String title;
+  final String? description;
+
+  /// The one thing to do next.
+  final Widget? action;
+
+  /// A quiet second way in (a ghost button), only where two are equally real:
+  /// create or join a household, write a recipe or import one.
+  final Widget? secondaryAction;
+
+  /// Starting points under the action (suggestion chips), not more buttons.
+  final Widget? footer;
+  final AppEmptyStatePadding paddingPreset;
+
+  EdgeInsetsGeometry get _padding => switch (paddingPreset) {
+        AppEmptyStatePadding.sm => const EdgeInsets.symmetric(
+            vertical: MitlistSpacing.space8,
+            horizontal: MitlistSpacing.md,
+          ),
+        AppEmptyStatePadding.md => const EdgeInsets.symmetric(
+            vertical: MitlistSpacing.space12,
+            horizontal: MitlistSpacing.md,
+          ),
+        AppEmptyStatePadding.lg => const EdgeInsets.symmetric(
+            vertical: MitlistSpacing.space16,
+            horizontal: MitlistSpacing.md,
+          ),
+      };
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    Future<LottieComposition?> dotLottieDecoder(List<int> bytes) {
-      return LottieComposition.decodeZip(
-        bytes,
-        filePicker: (files) {
-          for (final f in files) {
-            if (f.name.startsWith('animations/') && f.name.endsWith('.json')) {
-              return f;
-            }
-          }
-          return null;
-        },
-      );
-    }
-
-    return Container(
+    final theme = Theme.of(context);
+    return Padding(
       padding: _padding,
-      decoration: BoxDecoration(
-        color: isError ? colorScheme.errorContainer : colorScheme.surface,
-        border: Border.fromBorderSide(
-          BorderSide(color: colorScheme.outlineVariant),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (lottieAsset != null)
-            Lottie.asset(
-              lottieAsset!,
-              decoder: lottieAsset!.toLowerCase().endsWith('.lottie')
-                  ? dotLottieDecoder
-                  : null,
-              width: 56,
-              height: 56,
-              fit: BoxFit.contain,
-              repeat: false,
-            )
-          else if (icon != null && animatedIcon)
-            BobbingIcon(
-              child: IconTheme(
-                data: IconThemeData(
-                  size: 56,
-                  color: iconColor ?? colorScheme.onSurfaceVariant,
-                ),
-                child: icon!,
-              ),
-            )
-          else if (icon != null)
-            IconTheme(
-              data: IconThemeData(
-                size: 56,
-                color: iconColor ?? colorScheme.onSurfaceVariant,
-              ),
-              child: icon!,
-            ),
-          if ((lottieAsset != null || icon != null) &&
-              (title.isNotEmpty || description != null))
-            const SizedBox(height: MitlistSpacing.md),
-          if (title.isNotEmpty)
-            Text(
-              title,
-              style: Theme.of(context).textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-          if (description != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Text(
-                description!,
-                style: Theme.of(context).textTheme.bodySmall,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title.isNotEmpty)
+              Text(
+                title,
+                style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-            ),
+            if (description != null) ...[
+              const SizedBox(height: MitlistSpacing.sm),
+              Text(
+                description!,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              action!,
+            ],
+            if (secondaryAction != null) ...[
+              const SizedBox(height: MitlistSpacing.xs),
+              secondaryAction!,
+            ],
+            if (footer != null) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              footer!,
+            ],
           ],
-          if (actions != null && actions!.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            Wrap(
-              spacing: MitlistSpacing.space3,
-              runSpacing: MitlistSpacing.sm,
-              alignment: WrapAlignment.center,
-              children: actions!,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../models/group_models.dart';
@@ -212,19 +213,10 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
           children: [
             SizedBox(
               height: contentHeight.clamp(100.0, double.infinity),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AppAlert(
-                    type: AppAlertType.error,
-                    message: _errorMessage!,
-                  ),
-                  const SizedBox(height: MitlistSpacing.md),
-                  AppButton(
-                    text: l10n.commonRetry,
-                    onPressed: onRetry,
-                  ),
-                ],
+              child: LoadErrorState(
+                title: l10n.commonSomethingWentWrong,
+                message: _errorMessage,
+                onRetry: onRetry,
               ),
             ),
           ],
@@ -246,26 +238,18 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
               height: constraints.maxHeight,
               child: Center(
                 child: AppEmptyState(
-                  lottieAsset: 'assets/animations/lottie/House.lottie',
-                  icon: AppIcon(
-                    name: 'userGroup',
-                    size: 56,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
                   title: l10n.groupsEmptyTitle,
                   description: l10n.groupsEmptyDesc,
-                  actions: [
-                    AppButton(
-                      text: l10n.groupsCreateHousehold,
-                      onPressed: _openCreateSheet,
-                    ),
-                    AppButton(
-                      text: l10n.groupsJoinWithCode,
-                      variant: AppButtonVariant.outline,
-                      color: AppButtonColor.neutral,
-                      onPressed: _openJoinSheet,
-                    ),
-                  ],
+                  action: AppButton(
+                    text: l10n.groupsCreateHousehold,
+                    onPressed: _openCreateSheet,
+                  ),
+                  secondaryAction: AppButton(
+                    text: l10n.groupsJoinWithCode,
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.neutral,
+                    onPressed: _openJoinSheet,
+                  ),
                 ),
               ),
             ),

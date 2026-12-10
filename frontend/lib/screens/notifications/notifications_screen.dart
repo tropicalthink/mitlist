@@ -495,23 +495,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       padding: const EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl),
                       child: AppEmptyState(
-                        lottieAsset: 'assets/animations/lottie/House.lottie',
-                        icon: const AppIcon(name: 'homeOutline', size: 56),
                         title: l10n.commonNoHousehold,
                         description: l10n.notificationsNoHouseholdDesc,
-                        actions: [
-                          AppButton(
-                            text: l10n.commonGoToHouseholds,
-                            onPressed: () => context.goNamed('groupsList'),
-                          ),
-                        ],
+                        action: AppButton(
+                          text: l10n.commonGoToHouseholds,
+                          onPressed: () => context.goNamed('groupsList'),
+                        ),
                       ),
                     )
                   else if (_items.isEmpty && _error == null && !_isLoading)
                     AppEmptyState(
-                      lottieAsset:
-                          'assets/animations/lottie/Notifications.lottie',
-                      icon: AppIcon(name: 'bellOutline', size: 56),
                       title: l10n.notificationsNoNotifications,
                       description: l10n.notificationsNoNotificationsDesc,
                     ),

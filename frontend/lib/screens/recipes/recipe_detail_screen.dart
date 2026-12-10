@@ -400,17 +400,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (_hasError || _recipe == null) {
       return Center(
         child: AppEmptyState(
-          icon: const AppIcon(name: 'restaurant', size: 48),
           title: l10n.recipeDetailCouldNotLoad,
           description: l10n.commonCheckConnection,
-          isError: true,
-          actions: [
-            AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              onPressed: _load,
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonRetry,
+            variant: AppButtonVariant.outline,
+            onPressed: _load,
+          ),
         ),
       );
     }

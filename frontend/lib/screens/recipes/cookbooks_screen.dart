@@ -190,17 +190,13 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'alertCircleOutline'),
             title: l10n.commonSomethingWentWrong,
             description: _error,
-            isError: true,
-            actions: [
-              AppButton(
-                variant: AppButtonVariant.outline,
-                text: l10n.commonRetry,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              variant: AppButtonVariant.outline,
+              text: l10n.commonRetry,
+              onPressed: _load,
+            ),
           ),
         ),
       );
@@ -209,16 +205,13 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            icon: const AppIcon(name: 'squares2x2', size: 56),
             title: l10n.cookbooksEmptyTitle,
             description: l10n.cookbooksEmptyDesc,
-            actions: [
-              AppButton(
-                text: l10n.cookbooksAdd,
-                icon: const AppIcon(name: 'plus'),
-                onPressed: _openCreateSheet,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.cookbooksAdd,
+              icon: const AppIcon(name: 'plus'),
+              onPressed: _openCreateSheet,
+            ),
           ),
         ),
       );

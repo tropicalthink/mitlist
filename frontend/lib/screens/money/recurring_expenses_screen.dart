@@ -270,8 +270,6 @@ class _RecurringExpensesScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/House.lottie',
-            icon: const AppIcon(name: 'homeOutline'),
             title: l10n.commonNoHousehold,
             description: l10n.recurringNoHouseholdDesc,
           ),
@@ -282,17 +280,13 @@ class _RecurringExpensesScreenState
       return _wrapForRefresh(
         Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/wallet.lottie',
-            icon: const AppIcon(name: 'repeat'),
             title: l10n.recurringNoRecurringTitle,
             description: l10n.recurringNoRecurringDesc,
-            actions: [
-              AppButton(
-                text: l10n.recurringAddRecurring,
-                icon: const AppIcon(name: 'plus'),
-                onPressed: () => _openSheet(),
-              ),
-            ],
+            action: AppButton(
+              text: l10n.recurringAddRecurring,
+              icon: const AppIcon(name: 'plus'),
+              onPressed: () => _openSheet(),
+            ),
           ),
         ),
       );

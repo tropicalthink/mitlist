@@ -461,17 +461,13 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       return Scaffold(
         body: Center(
           child: AppEmptyState(
-            lottieAsset: 'assets/animations/lottie/404.lottie',
-            icon: const AppIcon(name: 'restaurant'),
             title: l10n.cookModeCouldNotLoad,
             description: l10n.commonCheckConnection,
-            actions: [
-              AppButton(
-                text: l10n.commonRetry,
-                variant: AppButtonVariant.outline,
-                onPressed: _load,
-              ),
-            ],
+            action: AppButton(
+              text: l10n.commonRetry,
+              variant: AppButtonVariant.outline,
+              onPressed: _load,
+            ),
           ),
         ),
       );

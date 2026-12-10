@@ -318,16 +318,13 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     if (_error != null) {
       return AppEmptyState(
-        icon: const AppIcon(name: 'alertCircleOutline'),
         title: l10n.commonFailedToLoad,
         description: _error,
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
-        ],
+        action: AppButton(
+          variant: AppButtonVariant.outline,
+          text: l10n.commonRetry,
+          onPressed: _load,
+        ),
       );
     }
 
@@ -379,7 +376,6 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         const SizedBox(height: MitlistSpacing.md),
         if (_lists.isEmpty)
           AppEmptyState(
-            icon: const AppIcon(name: 'listAltOutline'),
             title: l10n.recipeAddToListNoLists,
             description: l10n.recipeAddToListCreateListFirst,
           )
@@ -401,7 +397,6 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         const SizedBox(height: MitlistSpacing.sm),
         if (_ingredients.isEmpty)
           AppEmptyState(
-            icon: AppIcon(name: 'restaurantOutline'),
             title: l10n.recipeAddToListNoIngredients,
             description: l10n.recipeAddToListNoIngredientsDesc,
           )

@@ -108,3 +108,11 @@ At least 10 characters, nothing else (`PasswordPolicy`, counted in code points l
 ### B. seed.json out of the phone builds
 
 `pubspec.yaml` lists `assets/grocery/` per file with `platforms:` (Flutter 3.44 supports it; CI pins 3.44.0): `seed.json` web only, `grocery_ref.sqlite.gz` native only. Measured with `flutter build bundle --target-platform linux-x64` (the ada image has no Android SDK, so no APK/IPA): native asset bundle 168,417,341 -> 163,737,302 bytes (-4.68 MB raw; about -0.83 MB compressed inside an APK/IPA, gzip -9 of seed.json). `flutter build web`: seed.json still there, grocery_ref.sqlite.gz (11.3 MB) no longer in the web assets (24.2 MB). Tests still load seed.json (flutter test bundles every asset). Guard: `test/assets_manifest_test.dart`.
+
+### 3a. AppToast migration
+
+Already complete at the branch base: no raw SnackBar left outside `AppToast`. The one screen still reaching for the messenger (meal plan "Track costs") did so because a toast action left the toast up; every toast action now closes its toast. Test: `app_toast_test.dart`.
+
+### 3b. Calm empty and error states (D-20)
+
+`AppEmptyState` is now a title, one sentence and one `action`: no outlined box, no error fill, no icon or Lottie illustration. A quiet ghost `secondaryAction` only where two ways in are equally real (create or join a household; write or import a recipe), and a `footer` for the starter chips on empty Lists and Chores. 59 call sites moved over; the feature board's second button went (Add stays in its app bar). The three hand-built states (recipes and households load errors, list search with no match) now use `LoadErrorState` / `AppEmptyState`. Removed the now-unused `BobbingIcon`, the unused `utils/error_boundary.dart` and 9 unused Lottie files (Checkmark stays for joining a household). Test: `test/widgets/empty_state_test.dart`.

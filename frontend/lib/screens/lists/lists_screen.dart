@@ -901,43 +901,39 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 child: _searchQuery.isNotEmpty
                     ? _buildSearchEmptyState()
                     : AppEmptyState(
-                        lottieAsset:
-                            'assets/animations/lottie/checklist.lottie',
-                        icon: const AppIcon(name: 'queueList'),
                         title: emptyTitle,
                         description: emptyDesc,
-                        actions: [
-                          AppButton(
-                            text: actionLabel,
-                            icon: const AppIcon(name: 'plus'),
-                            onPressed: _showCreateSheet,
-                          ),
-                          if (_lists.isEmpty)
-                            SizedBox(
-                              width: double.infinity,
-                              child: EmptyStateSuggestions(
-                                suggestions: [
-                                  (
-                                    label: l10n.listSuggestionGroceries,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionGroceries,
-                                        'shopping'),
-                                  ),
-                                  (
-                                    label: l10n.listSuggestionSupplies,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionSupplies,
-                                        'shopping'),
-                                  ),
-                                  (
-                                    label: l10n.listSuggestionTodo,
-                                    onTap: () => _createSuggestedList(
-                                        l10n.listSuggestionTodo, 'todo'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
+                        action: AppButton(
+                          text: actionLabel,
+                          icon: const AppIcon(name: 'plus'),
+                          onPressed: _showCreateSheet,
+                        ),
+                        footer: _lists.isEmpty
+                            ? SizedBox(
+                                width: double.infinity,
+                                child: EmptyStateSuggestions(
+                                  suggestions: [
+                                    (
+                                      label: l10n.listSuggestionGroceries,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionGroceries,
+                                          'shopping'),
+                                    ),
+                                    (
+                                      label: l10n.listSuggestionSupplies,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionSupplies,
+                                          'shopping'),
+                                    ),
+                                    (
+                                      label: l10n.listSuggestionTodo,
+                                      onTap: () => _createSuggestedList(
+                                          l10n.listSuggestionTodo, 'todo'),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : null,
                       ),
               ),
             ),
@@ -949,41 +945,15 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   Widget _buildSearchEmptyState() {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIcon(
-          name: 'magnifyingGlass',
-          size: 40,
-          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
-        Text(
-          l10n.listNoMatch(_searchQuery),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          l10n.listSearchDesc,
-          textAlign: TextAlign.center,
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppButton(
-          text: l10n.commonClearSearch,
-          variant: AppButtonVariant.outline,
-          onPressed: _clearSearch,
-        ),
-      ],
+    return AppEmptyState(
+      paddingPreset: AppEmptyStatePadding.sm,
+      title: l10n.listNoMatch(_searchQuery),
+      description: l10n.listSearchDesc,
+      action: AppButton(
+        text: l10n.commonClearSearch,
+        variant: AppButtonVariant.outline,
+        onPressed: _clearSearch,
+      ),
     );
   }
 
@@ -993,16 +963,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         child: AppEmptyState(
-          lottieAsset: 'assets/animations/lottie/House.lottie',
-          icon: const AppIcon(name: 'userGroup'),
           title: l10n.commonNoHousehold,
           description: l10n.commonCreateJoinHousehold,
-          actions: [
-            AppButton(
-              text: l10n.commonGoToHouseholds,
-              onPressed: () => context.goNamed('groupsList'),
-            ),
-          ],
+          action: AppButton(
+            text: l10n.commonGoToHouseholds,
+            onPressed: () => context.goNamed('groupsList'),
+          ),
         ),
       ),
     );

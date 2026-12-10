@@ -161,17 +161,13 @@ class _RecipeAddToCookbookSheetState
     if (_error != null) {
       return AppEmptyState(
         paddingPreset: AppEmptyStatePadding.md,
-        icon: const AppIcon(name: 'alertCircleOutline'),
         title: l10n.commonSomethingWentWrong,
         description: _error,
-        isError: true,
-        actions: [
-          AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
-        ],
+        action: AppButton(
+          variant: AppButtonVariant.outline,
+          text: l10n.commonRetry,
+          onPressed: _load,
+        ),
       );
     }
 
@@ -182,7 +178,6 @@ class _RecipeAddToCookbookSheetState
         if (_cookbooks.isEmpty)
           AppEmptyState(
             paddingPreset: AppEmptyStatePadding.sm,
-            icon: const AppIcon(name: 'squares2x2', size: 40),
             title: l10n.recipeAddToCookbookEmptyTitle,
             description: l10n.recipeAddToCookbookEmptyDesc,
           )
