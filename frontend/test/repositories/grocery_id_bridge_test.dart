@@ -162,7 +162,8 @@ void main() {
     expect(cooccurrences.single.count, 3);
   });
 
-  test('a correction is sent with its own idempotency key, so a resend counts once',
+  test(
+      'a correction is sent with its own idempotency key, so a resend counts once',
       () async {
     final db = _db();
     addTearDown(db.close);
