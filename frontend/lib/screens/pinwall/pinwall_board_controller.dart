@@ -1,0 +1,261 @@
+import 'dart:async';
+
+import 'package:collection/collection.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../models/pinwall_models.dart';
+import '../../utils/haptics.dart';
+import 'pinwall_board_layout.dart';
+
+/// Writes a note's new place on the board (offline first); throws when it
+/// could not be kept.
+typedef PersistNotePosition = Future<void> Function(
+    String postId, double x, double y);
+
+/// The board's notes and where each sits: seeding from the snapshot the board
+/// opened with, laying out notes that arrive live, dragging and dropping, and
+/// saving a moved note (put back where it was when the save fails). The
+/// screen keeps the camera and the animations; this is the state they draw.
+class PinwallBoardController extends ChangeNotifier {
+  PinwallBoardController({
+    required List<PinwallPost> posts,
+    required this.persistPosition,
+  }) : _posts = List.of(posts);
+
+  /// The pinned summary cards are draggable too, under these ids; their
+  /// places are this viewer's own and never saved.
+  static const String statsId = '__stats__';
+  static const String tonightId = '__tonight__';
+
+  final PersistNotePosition persistPosition;
+
+  /// Told when a moved note could not be saved and went back.
+  VoidCallback? onMoveFailed;
+
+  List<PinwallPost> _posts;
+  List<PinwallPost> get posts => _posts;
+
+  final Map<String, Offset> positions = {};
+  final Map<String, Offset> _persistedPositions = {};
+  final Map<String, int> _positionGenerations = {};
+
+  Offset _statsPos = const Offset(BoardLayout.margin, BoardLayout.margin);
+  Offset get statsPos => _statsPos;
+  Offset _tonightPos = const Offset(
+      BoardLayout.margin + BoardLayout.summaryStatsW + BoardLayout.summaryGap,
+      BoardLayout.margin);
+  Offset get tonightPos => _tonightPos;
+
+  /// Notes that arrived live (after the first paint): they pin on one by one.
+  final Set<String> enteringIds = {};
+
+  /// The item being dragged, lifted and raised to the front so it cannot
+  /// slide under its neighbours.
+  String? _activeId;
+  String? get activeId => _activeId;
+
+  bool _seeded = false;
+  bool _disposed = false;
+
+  /// How much the note cards are enlarged so their text stays readable at the
+  /// viewer's text size. 1.0 is the size the board was designed at.
+  double _cardScale = BoardLayout.cardScaleMin;
+  double get cardScale => _cardScale;
+
+  /// A medium note's footprint at the current text size. Everything that lays
+  /// out, clamps or measures a card goes through these.
+  double get cardW => BoardLayout.cardW * _cardScale;
+  double get cardH => BoardLayout.cardH * _cardScale;
+
+  /// Seeds every note's place the first time (the footprint depends on the
+  /// text size, only known once the screen has a context), then follows text
+  /// size changes: bigger cards reach further, so a card at the cork's edge
+  /// comes back inside it. Placement itself is untouched. No notification:
+  /// the screen is rebuilding already.
+  void applyTextScale(double textScale) {
+    final scale =
+        textScale.clamp(BoardLayout.cardScaleMin, BoardLayout.cardScaleMax);
+    if (!_seeded) {
+      _seeded = true;
+      _cardScale = scale;
+      for (var i = 0; i < _posts.length; i++) {
+        positions[_posts[i].id] = positionFor(_posts[i], i);
+      }
+      _persistedPositions.addAll(positions);
+    } else if (scale != _cardScale) {
+      _cardScale = scale;
+      for (final id in positions.keys.toList()) {
+        positions[id] = clamp(positions[id]!, noteWidthById(id), cardH);
+      }
+      for (final id in _persistedPositions.keys.toList()) {
+        _persistedPositions[id] =
+            clamp(_persistedPositions[id]!, noteWidthById(id), cardH);
+      }
+    }
+  }
+
+  /// Reconcile the board with the live post list: keep existing card
+  /// positions, drop notes that were removed, and lay out newly-arrived ones
+  /// on the next free grid slot so they pin on in place.
+  void syncPosts(List<PinwallPost> incoming) {
+    if (_disposed) return;
+    final incomingIds = {for (final p in incoming) p.id};
+    final added = <String>[];
+    for (final p in incoming) {
+      if (!positions.containsKey(p.id)) {
+        positions[p.id] = positionFor(p, positions.length);
+        _persistedPositions[p.id] = positions[p.id]!;
+        added.add(p.id);
+      } else if (p.id != _activeId && p.posX != null && p.posY != null) {
+        // Adopt a placement made on another device (or the server's confirmed
+        // value), but never yank a card the user is actively dragging.
+        final confirmed = clamp(Offset(p.posX!, p.posY!), noteWidth(p), cardH);
+        positions[p.id] = confirmed;
+        _persistedPositions[p.id] = confirmed;
+      }
+    }
+    positions.removeWhere((id, _) => !incomingIds.contains(id));
+    _persistedPositions.removeWhere((id, _) => !incomingIds.contains(id));
+    _positionGenerations.removeWhere((id, _) => !incomingIds.contains(id));
+
+    // The stream only emits on real cache writes, so always adopt the new list.
+    _posts = incoming;
+    enteringIds.addAll(added);
+    notifyListeners();
+  }
+
+  /// A note's rendered width on the board, which follows its chosen size and
+  /// the viewer's text size. Used for the card itself, for clamping so a large
+  /// note can't hang off the cork's edge, and for the opening camera fit.
+  double noteWidth(PinwallPost post) {
+    final base = switch (post.size) {
+      'small' => 150.0,
+      'large' => 250.0,
+      _ => BoardLayout.cardW,
+    };
+    return base * _cardScale;
+  }
+
+  double noteWidthById(String id) {
+    final post = _posts.firstWhereOrNull((p) => p.id == id);
+    return post == null ? cardW : noteWidth(post);
+  }
+
+  /// A note's board position: its saved placement when the server has one,
+  /// otherwise a stable grid slot so never-placed notes still fan out.
+  Offset positionFor(PinwallPost post, int index) {
+    final px = post.posX;
+    final py = post.posY;
+    if (px != null && py != null) {
+      return clamp(Offset(px, py), noteWidth(post), cardH);
+    }
+    return _gridPosition(index, post.id.hashCode);
+  }
+
+  Offset _gridPosition(int index, int idHash) {
+    const cols = 4;
+    final col = index % cols;
+    final row = index ~/ cols;
+
+    final baseX = BoardLayout.margin + col * (cardW + 60.0);
+    final baseY =
+        BoardLayout.margin + BoardLayout.summaryBandH + row * (cardH + 50.0);
+
+    final h = idHash.abs();
+    final jx = ((h % 80) - 40).toDouble();
+    final jy = (((h >> 8) % 60) - 30).toDouble();
+
+    return clamp(Offset(baseX + jx, baseY + jy), cardW, cardH);
+  }
+
+  /// Keep a card's top-left inside the cork so a note can never be dragged
+  /// off the board and lost. The camera still roams free; the cards do not.
+  Offset clamp(Offset o, double w, double h) {
+    const inset = 16.0;
+    final maxX = BoardLayout.boardW - w - inset;
+    final maxY = BoardLayout.boardH - h - inset;
+    return Offset(
+      o.dx.clamp(inset, maxX < inset ? inset : maxX),
+      o.dy.clamp(inset, maxY < inset ? inset : maxY),
+    );
+  }
+
+  /// Where to point the camera when the cluster is too wide to frame at a
+  /// readable zoom: the centre of the most recently pinned note. Null on an
+  /// empty board.
+  Offset? newestNoteCentre() {
+    PinwallPost? newest;
+    for (final p in _posts) {
+      if (!positions.containsKey(p.id)) continue;
+      if (newest == null || p.createdAt.isAfter(newest.createdAt)) newest = p;
+    }
+    if (newest == null) return null;
+    final pos = positions[newest.id]!;
+    return Offset(pos.dx + noteWidth(newest) / 2, pos.dy + cardH / 2);
+  }
+
+  // Inside InteractiveViewer's transform, drag deltas are already reported in
+  // canvas-local space, so they are added directly (no scale division).
+  void onNoteDrag(String postId, DragUpdateDetails details) {
+    final cur = positions[postId] ?? Offset.zero;
+    positions[postId] =
+        clamp(cur + details.delta, noteWidthById(postId), cardH);
+    notifyListeners();
+  }
+
+  void onStatsDrag(DragUpdateDetails details) {
+    _statsPos = clamp(_statsPos + details.delta, BoardLayout.summaryStatsW,
+        BoardLayout.summaryBandH);
+    notifyListeners();
+  }
+
+  void onTonightDrag(DragUpdateDetails details) {
+    _tonightPos = clamp(_tonightPos + details.delta,
+        BoardLayout.summaryTonightW, BoardLayout.summaryBandH);
+    notifyListeners();
+  }
+
+  void lift(String id) {
+    unawaited(Haptics.light());
+    _activeId = id;
+    notifyListeners();
+  }
+
+  void drop() {
+    final id = _activeId;
+    if (id == null) return;
+    _activeId = null;
+    notifyListeners();
+    // The pinned summary cards are per-viewer scratch positions and stay
+    // local; only real notes persist and sync to the household.
+    if (id == statsId || id == tonightId) return;
+    final pos = positions[id];
+    if (pos != null) {
+      final previous = _persistedPositions[id] ?? pos;
+      unawaited(_persist(id, pos, previous));
+    }
+  }
+
+  Future<void> _persist(String postId, Offset pos, Offset previous) async {
+    final generation = (_positionGenerations[postId] ?? 0) + 1;
+    _positionGenerations[postId] = generation;
+    try {
+      await persistPosition(postId, pos.dx, pos.dy);
+      if (!_disposed && _positionGenerations[postId] == generation) {
+        _persistedPositions[postId] = pos;
+      }
+    } catch (_) {
+      if (_disposed || _positionGenerations[postId] != generation) return;
+      positions[postId] = previous;
+      _persistedPositions[postId] = previous;
+      notifyListeners();
+      onMoveFailed?.call();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
