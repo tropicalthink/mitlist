@@ -55,3 +55,27 @@ Measured and left:
 - InterVariable.ttf is 880 KB (462 KB gzipped). Subsetting to Latin would change how Cyrillic or Greek household content renders; left.
 - Android split APK: the build image has no Android SDK, so APK size was not measured. Assets: `seed.json` (4.7 MB, web only) ships in the APK and `grocery_ref.sqlite.gz` (11.3 MB, native only) in the web image (never fetched by a browser).
 - Felt-speed audit leftovers (each waits on the network today): meal plan "Generate shopping list" (server grocery matching), Needs you "confirm payment" (two refreshes before the toast), cookbook screens network-first, photo add/remove on existing items, household settings sheet, notification preferences, shared-calendar share choice.
+
+| 4 | Felt-speed audit: every tap path, waits before the screen responds | auditing 2026-12-09 |
+| 5 | 055 last pass: backend code added since area 3 | done 2026-12-10, see below |
+
+## 055 last pass (backend, 2026-12-10)
+
+Branch `perf/055-backend`. Harness: the area 3 harness (seed with 302 households, the heavy household H and a small one R, per-request query tracer), with allocs per request from `runtime.MemStats` over 30 requests, and EXPLAIN ANALYZE of prepared statements as the median of 9 interleaved runs. Counts and allocations do not depend on load; times are medians.
+
+| Change | Before -> after |
+|--------|-----------------|
+| uuid codec: `uuid.UUID` encodes and scans as 16 bytes, not through strings (`internal/db/uuid.go`, on every pool) | allocs per request, H: widget 38,773 -> 18,243; Home 3,370 -> 1,611; calendar with external events 32,739 -> 20,045; grocery delta 30,752 -> 14,040; chores/current 12,128 -> 6,024 |
+| migration 000096: `household_time_zone()` in PL/pgSQL (the SQL function was never inlined and re-planned its sublinks in every query that called it); same answer for 302/302 households | GetGroupByIDForUser 0.54 / 0.49 -> 0.20 / 0.11 ms (H / R), ListGroupsByUser 0.59 / 0.54 -> 0.21 / 0.13 ms, `SELECT household_time_zone` 0.44 / 0.39 -> 0.12 / 0.03 ms |
+| chores/current reads the zone in its one query; the widget's balances reuse the roster it already has | statements per request: chores/current 5 -> 4, widget 14 -> 12 |
+| widget reads only the open items it shows (first 30 per list) and their count, in SQL | H: rows 835 -> 318, allocs 18,298 -> 12,641, bytes allocated 1.96 -> 1.10 MB per snapshot; response unchanged |
+| widget skips the list preview lines it never shows | statements 12 -> 11 per request; one household 9 -> 8 (TestWidgetSnapshot_QueryBudget) |
+| a settlement notification reads its household once (name and currency) | statements: create 13 -> 12, confirm 10 -> 9 |
+| `householdtime.Location` keeps zones it loaded | BenchmarkLocation 20 us, 10,344 B, 32 allocs -> 15 ns, 0 B, 0 allocs per call |
+| migration 000097: `splits.group_id` (backfilled, set by a trigger from the expense) and index (group_id, user_id) INCLUDE (amount); balances sum from it | split sums 7.57 / 0.63 -> 1.53 / 0.10 ms, buffers 6,781 / 555 -> 97 / 7; balance query in /finance/summary 8.7 -> 3.0 ms, in the widget 9.4 -> 2.8 ms |
+
+Measured and left:
+- Attachment reaper (`ListCleanupCandidates`, every 15 min): 154 ms cold, 1,405 buffers for 37k attachments (888 orphans). Reading less needs a bound on how far back it looks, or a mark on attachments in use, which changes what it deletes; left for a decision.
+- Webhook prune (daily, uses the `processed_at` index), FX cache (bounded at 2,048 entries), pinwall paging (index on group and time, small offsets): fine as they are.
+- `GET /calendar?include=external` over 366 days: 11 statements, 1.2 MB for the heavy household; the external events query is 0.7 ms to run (its 7 ms in a cold trace is planning, which a pooled connection caches).
+- Home feed (8 ms) and weekly summary (12 ms) on the heavy household are the slowest reads left; both were tuned in area 3.

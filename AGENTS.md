@@ -300,7 +300,10 @@ showAppDialog<bool>(
 
 | 000095 | `stored_file_deletions`: object keys of a deleted household's uploads whose signed URL could still land a file; deleted once the URL has expired |
 
-Latest migration: `000095_stored_file_deletions`.
+| 000096 | `household_time_zone(group_id)` rewritten in PL/pgSQL (same answer; the SQL version was re-planned inside every query that called it) |
+| 000097 | `splits.group_id` (backfilled, set from the expense by a trigger) and `idx_splits_group_user`, so balances sum a household's splits from one index |
+
+Latest migration: `000097_splits_group_id`.
 
 ## Key API Endpoints Added
 
