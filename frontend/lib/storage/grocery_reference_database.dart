@@ -186,6 +186,8 @@ class GroceryReferenceDatabase {
     return rs.map(_alias).toList();
   }
 
+  static final RegExp _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
   /// FTS5 word-prefix search over the prebuilt `item_aliases_fts` index.
   List<ItemAliasesTableData> searchAliasWordPrefix({
     required String query,
@@ -195,17 +197,12 @@ class GroceryReferenceDatabase {
     final tokens =
         query.trim().split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
     if (tokens.isEmpty) return const [];
+    // Each typed word becomes a quoted FTS5 string with a prefix star, so
+    // "o-saft", "jus d'orange" or "saft:" are text, never query syntax (a bare
+    // "h-milch" made FTS5 read "milch" as a column and throw).
     final ftsMatch = tokens
-        .map((t) {
-          final safe = t
-              .replaceAll('"', '')
-              .replaceAll('(', '')
-              .replaceAll(')', '')
-              .trim();
-          if (safe.isEmpty) return null;
-          return '$safe*';
-        })
-        .whereType<String>()
+        .where((t) => t.contains(_wordChar))
+        .map((t) => '"${t.replaceAll('"', '""')}"*')
         .join(' ');
     if (ftsMatch.isEmpty) return const [];
     final rs = _db.select(
