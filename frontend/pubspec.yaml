@@ -154,9 +154,15 @@ flutter:
       platforms: [web]
     - path: assets/grocery/grocery_ref.sqlite.gz
       platforms: [android, ios, linux, macos, windows]
-    - assets/models/
-    - assets/models/ocr/ppocrv6_small_det/
-    - assets/models/ocr/ppocrv6_medium_rec/
+    # The grocery classifier (tflite) and the OCR graphs run only in native
+    # builds; web swaps in stubs (grocery_classifier_inference_stub.dart,
+    # ppocr_inference_stub.dart), so the web build leaves them out.
+    - path: assets/models/
+      platforms: [android, ios, linux, macos, windows]
+    - path: assets/models/ocr/ppocrv6_small_det/
+      platforms: [android, ios, linux, macos, windows]
+    - path: assets/models/ocr/ppocrv6_medium_rec/
+      platforms: [android, ios, linux, macos, windows]
 
   fonts:
     - family: Space Grotesk
