@@ -123,5 +123,5 @@ void main() {
 
 /// Measured; raise them when the resolver or catalog improves, never lower
 /// them to pass.
-const int kScanMinCorrect = 41; // measured 41 correct, 2 wrong, 22 missed
+const int kScanMinCorrect = 44; // measured 44 correct, 2 wrong, 19 missed
 const int kScanMaxWrong = 2;

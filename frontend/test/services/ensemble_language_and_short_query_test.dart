@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/scan/resolution/calibrated_scorer.dart';
 import 'package:mitlist/services/scan/resolution/ensemble_resolver.dart';
+import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -86,6 +87,24 @@ void main() {
 
     expect(result.canonicalItemId, 'plum');
     expect(result.score, lessThan(scorer.tauAuto));
+  });
+
+  test('a short word links to an item the household buys, not otherwise',
+      () async {
+    await canonical('rice', de: 'Reis', en: 'Rice', fr: 'Riz');
+    await alias('rice', 'reis');
+    await canonical('rice_milk', de: 'Reismilch', en: 'Rice Milk');
+    await alias('rice_milk', 'reismilch');
+    final resolver = EnsembleResolver(db, scorer: scorer);
+
+    final buysRice = await resolver.resolve('rei', groupId,
+        context: ResolutionContext(purchaseCounts: {'rice': 2}));
+    final newHousehold = await resolver.resolve('rei', groupId,
+        context: ResolutionContext());
+
+    expect(buysRice.canonicalItemId, 'rice');
+    expect(buysRice.score, greaterThanOrEqualTo(scorer.tauAuto));
+    expect(newHousehold.score, lessThan(scorer.tauAuto));
   });
 
   test('a short word that is an item name or a household alias still links',

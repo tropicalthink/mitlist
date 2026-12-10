@@ -99,10 +99,13 @@ class EnsembleResolver {
     }
     // Under four characters one edit is a third of the word, and the seed's
     // generated abbreviations of that length are arbitrary ("prn" is plum's),
-    // so a short query links only when it is the item's own name or this
-    // household's alias; anything else is offered, never linked silently.
+    // so a short query links only on the household's own evidence: the
+    // item's own name, this household's alias, or an item it buys ("Ri" in a
+    // household that buys rice). Anything else is offered, never linked
+    // silently.
     if (query.length < kMinUniqueAliasLength &&
         !best.isExact &&
+        !best.isHouseholdItem &&
         p >= scorer.tauAuto) {
       p = scorer.tauAuto - 0.01;
     }
@@ -210,4 +213,7 @@ class _Scored {
 
   /// The query is this item's own name or one of the household's aliases.
   bool get isExact => c.isHouseholdAlias || features[1] == 1.0;
+
+  /// This household has bought the item before (its purchase frequency).
+  bool get isHouseholdItem => features[6] > 0;
 }

@@ -38,6 +38,29 @@ class ExtractionService {
 
   static final _leadingPunctuation = RegExp(r'^[\s.,:;)\]\-–—]+');
 
+  // A digit printed between two letters ("T0mate", "P4st4", "h0nig") is a
+  // letter OCR misread, not part of the name: product numbers sit at a
+  // word's end ("Omega3", "Q10") or alone ("7up" keeps its 7).
+  static final _digitInsideWord = RegExp(r'\p{L}[01345]\p{L}', unicode: true);
+  static final _wordToken = RegExp(r'[\p{L}01345]+', unicode: true);
+  static const _misreadDigits = {
+    '0': 'o',
+    '1': 'i',
+    '3': 'e',
+    '4': 'a',
+    '5': 's',
+  };
+
+  /// Reads each word that has a misread digit inside it with the letters
+  /// OCR confuses those digits with.
+  static String _repairMisreadDigits(String text) =>
+      text.replaceAllMapped(_wordToken, (m) {
+        final word = m.group(0)!;
+        if (!_digitInsideWord.hasMatch(word)) return word;
+        return word.replaceAllMapped(
+            RegExp('[01345]'), (d) => _misreadDigits[d.group(0)]!);
+      });
+
   // Simple strikethrough heuristic: OCR sometimes renders struck-out text with
   // dashes or brackets around it, e.g. "-milk-", "[milk]", "~~milk~~".
   static final _crossedOutPattern = RegExp(
@@ -125,7 +148,8 @@ class ExtractionService {
       }
     }
 
-    text = text.replaceFirst(_leadingPunctuation, '').trim();
+    text = _repairMisreadDigits(
+        text.replaceFirst(_leadingPunctuation, '').trim());
     final itemName = text.isEmpty ? line.text.trim() : text;
 
     return ParsedItem(
