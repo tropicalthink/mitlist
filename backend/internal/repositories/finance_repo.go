@@ -120,11 +120,17 @@ func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Expense])
 }
 
-// UpdateExpense updates an existing expense.
-func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) error {
+// UpdateExpense updates an existing expense and, when edit is not nil,
+// records the edit for the household feed in the same transaction.
+func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
 	e.UpdatedAt = time.Now().UTC()
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 
-	cmd, err := r.pool.Exec(ctx, `
+	cmd, err := tx.Exec(ctx, `
 		UPDATE expenses
 		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
 		WHERE id = $11
@@ -135,12 +141,33 @@ func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) erro
 	if cmd.RowsAffected() == 0 {
 		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
-	return nil
+	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit, at time.Time) error {
+	if edit == nil {
+		return nil
+	}
+	currencyBefore := edit.CurrencyBefore
+	if currencyBefore == "" {
+		currencyBefore = edit.Currency
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO expense_edits (expense_id, group_id, edited_by, edited_at, changed,
+			amount_before, amount_after, currency_before, currency_after)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, edit.ExpenseID, edit.GroupID, edit.EditedBy, at, edit.Changed,
+		edit.AmountBefore, edit.AmountAfter, currencyBefore, edit.Currency)
+	return err
 }
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
-// in a single transaction, keeping base_amount and the split sum consistent.
-func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {
+// in a single transaction, keeping base_amount and the split sum consistent,
+// and records edit (when not nil) for the household feed.
+func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -178,6 +205,9 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt); err != nil {
 			return err
 		}
+	}
+	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }

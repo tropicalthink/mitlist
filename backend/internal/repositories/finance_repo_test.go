@@ -96,12 +96,20 @@ func TestFinanceRepo_UpdateExpense(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("INSERT INTO expense_edits").
+		WithArgs(id, fixedUUID(), fixedUUID(), pgxmock.AnyArg(), []string{"amount"}, int64(1500), int64(2000), "USD", "USD").
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectCommit()
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}
-	err := repo.UpdateExpense(context.Background(), e)
+	edit := &models.ExpenseEdit{ExpenseID: id, GroupID: fixedUUID(), EditedBy: fixedUUID(), ExpenseChange: models.ExpenseChange{
+		Changed: []string{"amount"}, AmountBefore: 1500, AmountAfter: 2000, Currency: "USD",
+	}}
+	err := repo.UpdateExpense(context.Background(), e, edit)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -111,12 +119,14 @@ func TestFinanceRepo_UpdateExpense_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectRollback()
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}
-	err := repo.UpdateExpense(context.Background(), e)
+	err := repo.UpdateExpense(context.Background(), e, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())

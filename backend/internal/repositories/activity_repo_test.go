@@ -26,10 +26,10 @@ func TestActivityRepository_ListRecentActivity_IncludesJoins(t *testing.T) {
 
 	rows := pgxmock.NewRows([]string{
 		"id", "type", "title", "created_at", "user_id", "group_id",
-		"entity_type", "entity_id", "context", "user_name",
+		"entity_type", "entity_id", "context", "change", "user_name",
 	}).AddRow(
 		membershipID.String(), "member_joined", "Sam", fixedTime(), &joiner, groupID,
-		"member", joiner.String(), (*string)(nil), &name,
+		"member", joiner.String(), (*string)(nil), (*string)(nil), &name,
 	)
 
 	mock.ExpectQuery(`(?s)'member_joined'.*FROM group_memberships jm.*`+

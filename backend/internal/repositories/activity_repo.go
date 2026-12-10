@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -21,7 +22,7 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 }
 
 // ListRecentActivity returns the most recent household events across lists,
-// expenses, chores, meal plans, recipes, and members joining. The creator's
+// expenses (made and edited), chores, meal plans, recipes, and members joining. The creator's
 // own membership from the moment the household was made is not a "joined".
 // An item deleted from its list is no longer news.
 // A recipe is a household event only once it is shared with the household,
@@ -37,10 +38,10 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 	}
 	query := `
 		SELECT events.id, events.type, events.title, events.created_at, events.user_id, events.group_id,
-		       events.entity_type, events.entity_id, events.context,
+		       events.entity_type, events.entity_id, events.context, events.change,
 		       NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), '') AS user_name
 		FROM (
-			(SELECT li.id::text, 'list_item_added' as type, li.name as title, li.created_at, li.added_by as user_id, l.group_id, 'list' as entity_type, l.id::text as entity_id, l.name as context
+			(SELECT li.id::text, 'list_item_added' as type, li.name as title, li.created_at, li.added_by as user_id, l.group_id, 'list' as entity_type, l.id::text as entity_id, l.name as context, NULL::text as change
 			FROM lists l
 			CROSS JOIN LATERAL (
 				SELECT id, name, created_at, added_by
@@ -53,13 +54,26 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			ORDER BY li.created_at DESC, li.id
 			LIMIT $2)
 			UNION ALL
-			(SELECT id::text, 'expense_created', description, created_at, payer_id, group_id, 'expense', id::text, NULL::text
+			(SELECT id::text, 'expense_created', description, created_at, payer_id, group_id, 'expense', id::text, NULL::text, NULL::text
 			FROM expenses
 			WHERE group_id = $1
 			ORDER BY created_at DESC, id
 			LIMIT $2)
 			UNION ALL
-			(SELECT c.id::text, 'chore_completed', ch.name, c.completed_at as created_at, c.completed_by as user_id, ch.group_id, 'chore', ch.id::text, NULL::text
+			(SELECT ee.id::text, 'expense_edited', e.description, ee.edited_at, ee.edited_by, ee.group_id, 'expense', e.id::text, NULL::text,
+			        json_build_object('changed', ee.changed, 'amount_before', ee.amount_before, 'amount_after', ee.amount_after,
+			                          'currency', ee.currency_after,
+			                          'currency_before', NULLIF(ee.currency_before, ee.currency_after))::text
+			FROM (
+				SELECT id, expense_id, group_id, edited_by, edited_at, changed, amount_before, amount_after, currency_before, currency_after
+				FROM expense_edits
+				WHERE group_id = $1
+				ORDER BY edited_at DESC, id
+				LIMIT $2
+			) ee
+			JOIN expenses e ON e.id = ee.expense_id)
+			UNION ALL
+			(SELECT c.id::text, 'chore_completed', ch.name, c.completed_at as created_at, c.completed_by as user_id, ch.group_id, 'chore', ch.id::text, NULL::text, NULL::text
 			FROM (
 				SELECT id, assignment_id, completed_at, completed_by
 				FROM chore_completions
@@ -70,7 +84,7 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			JOIN chore_assignments a ON a.id = c.assignment_id
 			JOIN chores ch ON ch.id = a.chore_id)
 			UNION ALL
-			(SELECT mp.id::text, 'meal_plan_created', CASE WHEN ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot
+			(SELECT mp.id::text, 'meal_plan_created', CASE WHEN ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text
 			FROM (
 				SELECT id, group_id, recipe_id, created_at, cook_user_id, slot
 				FROM meal_plans
@@ -80,13 +94,13 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			) mp
 			JOIN recipes r ON r.id = mp.recipe_id)
 			UNION ALL
-			(SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text
+			(SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text, NULL::text
 			FROM recipes rcp
 			WHERE ` + recipeSharedWithGroup("rcp", "$1") + `
 			ORDER BY rcp.created_at DESC, rcp.id
 			LIMIT $2)
 			UNION ALL
-			SELECT jm.id::text, 'member_joined', COALESCE(NULLIF(TRIM(ju.first_name), ''), ''), jm.joined_at, jm.user_id, jm.group_id, 'member', jm.user_id::text, NULL::text
+			SELECT jm.id::text, 'member_joined', COALESCE(NULLIF(TRIM(ju.first_name), ''), ''), jm.joined_at, jm.user_id, jm.group_id, 'member', jm.user_id::text, NULL::text, NULL::text
 			FROM group_memberships jm
 			JOIN groups jg ON jg.id = jm.group_id
 			JOIN users ju ON ju.id = jm.user_id
@@ -107,9 +121,15 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 	for rows.Next() {
 		var e models.ActivityEvent
 		var userID *uuid.UUID
-		var context, userName *string
-		if err := rows.Scan(&e.ID, &e.Type, &e.Title, &e.CreatedAt, &userID, &e.GroupID, &e.EntityType, &e.EntityId, &context, &userName); err != nil {
+		var context, change, userName *string
+		if err := rows.Scan(&e.ID, &e.Type, &e.Title, &e.CreatedAt, &userID, &e.GroupID, &e.EntityType, &e.EntityId, &context, &change, &userName); err != nil {
 			return nil, fmt.Errorf("scan activity event: %w", err)
+		}
+		if change != nil {
+			e.Change = &models.ExpenseChange{}
+			if err := json.Unmarshal([]byte(*change), e.Change); err != nil {
+				return nil, fmt.Errorf("decode activity change: %w", err)
+			}
 		}
 		e.UserID = userID
 		e.Context = context

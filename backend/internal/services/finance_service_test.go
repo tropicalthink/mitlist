@@ -918,7 +918,7 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{
 			{ID: uuid.New(), ExpenseID: expenseID, UserID: userID, Amount: 100},
 		}, nil)
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).Return(nil)
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).Return(nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: userID, Amount: 200, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -950,7 +950,7 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 		financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{}, nil)
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).Return(nil)
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).Return(nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -1240,7 +1240,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		}, nil)
 
 		var captured []models.Split
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).
 			Run(func(args mock.Arguments) {
 				captured = args.Get(2).([]models.Split)
 			}).Return(nil)
@@ -1256,7 +1256,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 			assert.Equal(t, int64(100), s.Amount)
 		}
 		assert.Equal(t, int64(200), sum, "split sum must equal new base_amount")
-		financeRepo.AssertCalled(t, "UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything)
+		financeRepo.AssertCalled(t, "UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything, mock.Anything)
 	})
 
 	t.Run("odd remainder lands on one split", func(t *testing.T) {
@@ -1275,7 +1275,7 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		}, nil)
 
 		var captured []models.Split
-		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).
+		financeRepo.On("UpdateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split"), mock.Anything).
 			Run(func(args mock.Arguments) {
 				captured = args.Get(2).([]models.Split)
 			}).Return(nil)
@@ -1302,13 +1302,13 @@ func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existing, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
-		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense")).Return(nil)
+		financeRepo.On("UpdateExpense", ctx, mock.AnythingOfType("*models.Expense"), mock.Anything).Return(nil)
 
 		updated := &models.Expense{ID: expenseID, PayerID: userID, Amount: 100, Description: "new desc", Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, updated)
 		require.NoError(t, err)
-		financeRepo.AssertCalled(t, "UpdateExpense", ctx, mock.Anything)
-		financeRepo.AssertNotCalled(t, "UpdateExpenseWithSplits", mock.Anything, mock.Anything, mock.Anything)
+		financeRepo.AssertCalled(t, "UpdateExpense", ctx, mock.Anything, mock.Anything)
+		financeRepo.AssertNotCalled(t, "UpdateExpenseWithSplits", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
 }
 

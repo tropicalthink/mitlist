@@ -242,7 +242,7 @@ type FinanceRepoIface interface {
 	GetExpenseByID(ctx context.Context, id uuid.UUID) (*models.Expense, error)
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error)
-	UpdateExpense(ctx context.Context, e *models.Expense) error
+	UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error
 	DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	CreateSplit(ctx context.Context, s *models.Split) error
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
@@ -264,7 +264,7 @@ type FinanceRepoIface interface {
 	GetSplitByID(ctx context.Context, id uuid.UUID) (*models.Split, error)
 	GetSettlementByID(ctx context.Context, id uuid.UUID) (*models.Settlement, error)
 	CreateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error
-	UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error
+	UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error
 	GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error)
 }
 

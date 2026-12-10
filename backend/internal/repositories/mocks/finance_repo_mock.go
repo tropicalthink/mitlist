@@ -43,8 +43,8 @@ func (m *MockFinanceRepo) ListAllExpensesByGroup(ctx context.Context, groupID uu
 	return nil, args.Error(1)
 }
 
-func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense) error {
-	args := m.Called(ctx, e)
+func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
+	args := m.Called(ctx, e, edit)
 	return args.Error(0)
 }
 
@@ -176,8 +176,8 @@ func (m *MockFinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {
-	args := m.Called(ctx, e, splits)
+func (m *MockFinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
+	args := m.Called(ctx, e, splits, edit)
 	return args.Error(0)
 }
 

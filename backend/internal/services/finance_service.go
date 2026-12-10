@@ -323,9 +323,11 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 		return err
 	}
 
+	edit := expenseEdit(existing, expense, userID)
+
 	// Same amount and payer → splits already consistent, plain update is enough.
 	if expense.BaseAmount == existing.BaseAmount && expense.PayerID == existing.PayerID {
-		if err := s.financeRepo.UpdateExpense(ctx, expense); err != nil {
+		if err := s.financeRepo.UpdateExpense(ctx, expense, edit); err != nil {
 			return err
 		}
 		s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
@@ -354,11 +356,48 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 			}
 		}
 	}
-	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, splits); err != nil {
+	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, splits, edit); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
 	return nil
+}
+
+// expenseEdit is what an update by editor changes, for the household feed
+// (D-22), or nil when it changes nothing a person would notice.
+func expenseEdit(before, after *models.Expense, editor uuid.UUID) *models.ExpenseEdit {
+	var changed []string
+	if before.Amount != after.Amount || before.Currency != after.Currency {
+		changed = append(changed, "amount")
+	}
+	if before.Description != after.Description {
+		changed = append(changed, "description")
+	}
+	if before.PayerID != after.PayerID {
+		changed = append(changed, "payer")
+	}
+	if before.Date.UTC().Format(time.DateOnly) != after.Date.UTC().Format(time.DateOnly) {
+		changed = append(changed, "date")
+	}
+	if before.Category != after.Category {
+		changed = append(changed, "category")
+	}
+	if before.Notes != after.Notes {
+		changed = append(changed, "notes")
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	change := models.ExpenseChange{
+		Changed:      changed,
+		AmountBefore: before.Amount,
+		AmountAfter:  after.Amount,
+		Currency:     after.Currency,
+	}
+	if before.Currency != after.Currency {
+		change.CurrencyBefore = before.Currency
+	}
+	return &models.ExpenseEdit{ExpenseID: after.ID, GroupID: before.GroupID, EditedBy: editor, ExpenseChange: change}
 }
 
 // rescaleSplits divides newTotal between the people the splits name, each in
