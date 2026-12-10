@@ -359,3 +359,21 @@ func TestDataExport_EverythingTheirsAndNoSecrets(t *testing.T) {
 	require.Len(t, h.PinwallNote, 1)
 	require.Equal(t, "Hello", h.PinwallNote[0].Content)
 }
+
+// Each export reads every household the person is in, whole. A few a day is
+// what a person needs; a loop of them is load on everyone's database.
+func TestDataExport_ALoopOfExportsIsRefused(t *testing.T) {
+	clearTables(t)
+	authRouter, _ := newAuthRouter(t)
+	me := createTestUser(t, "export-loop@example.com", "Password123!")
+	token := generateTestToken(me.ID)
+	for i := 0; i < 3; i++ {
+		requireStatus(t, execRequest(t, authRouter, "GET", "/api/v1/auth/me/export", nil, token), http.StatusOK)
+	}
+	rec := execRequest(t, authRouter, "GET", "/api/v1/auth/me/export", nil, token)
+	requireStatus(t, rec, http.StatusTooManyRequests)
+	require.NotEmpty(t, rec.Header().Get("Retry-After"))
+
+	other := createTestUser(t, "export-other@example.com", "Password123!")
+	requireStatus(t, execRequest(t, authRouter, "GET", "/api/v1/auth/me/export", nil, generateTestToken(other.ID)), http.StatusOK)
+}
