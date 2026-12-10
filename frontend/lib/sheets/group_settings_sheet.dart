@@ -748,6 +748,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
   }
 
+  /// Only an admin may remove someone (the server enforces it too).
+  bool get _iAmAdmin =>
+      _members.any((m) => m.userId == _meId && m.isActive && m.role == 'admin');
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
@@ -789,7 +793,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: member.isActive && member.userId != _meId
+      trailing: _iAmAdmin && member.isActive && member.userId != _meId
           ? IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),

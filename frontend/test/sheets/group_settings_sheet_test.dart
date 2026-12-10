@@ -93,9 +93,11 @@ class _FakeAttachmentService implements AttachmentService {
       '${invocation.memberName} not implemented on _FakeAttachmentService');
 }
 
-/// Opens the household settings sheet as [_adminId], from a plain screen.
+/// Opens the household settings sheet as [me] ([_adminId] unless given),
+/// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
-    WidgetTester tester, _FakeGroupService groups) async {
+    WidgetTester tester, _FakeGroupService groups,
+    {String me = _adminId}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
@@ -109,7 +111,7 @@ Future<ProviderContainer> _openSheetAsAdmin(
             (ref) async => GroupRepository(db: db, groups: groups)),
         attachmentServiceProviderAsync
             .overrideWith((ref) async => _FakeAttachmentService()),
-        currentUserIdProvider.overrideWith((ref) async => _adminId),
+        currentUserIdProvider.overrideWith((ref) async => me),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -196,6 +198,18 @@ void main() {
     expect(container.read(currentGroupIdProvider), isNull);
   });
 
+  testWidgets('only an admin is offered to remove a member; anyone can leave',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, me: _memberId);
+
+    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
+    expect(find.byTooltip('Remove Bob Member'), findsNothing);
+    await tester.ensureVisible(find.text('Leave household'));
+    expect(find.text('Leave household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('a sole member is not offered to leave', (tester) async {
     final groups = _FakeGroupService()
       ..members.removeWhere((m) => m.userId == _memberId);
@@ -247,6 +261,7 @@ void main() {
               (ref) async => GroupRepository(db: db, groups: groups)),
           attachmentServiceProviderAsync
               .overrideWith((ref) async => _FakeAttachmentService()),
+          currentUserIdProvider.overrideWith((ref) async => _adminId),
         ],
         child: MaterialApp.router(
           routerConfig: router,
