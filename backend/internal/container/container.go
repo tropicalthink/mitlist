@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appstoresvc "github.com/mitlist-app/mitlist/internal/services/appstore"
@@ -40,6 +41,9 @@ type Container struct {
 
 	pushOnce    sync.Once
 	pushService *pushservice.Service
+
+	pushRelayOnce sync.Once
+	pushRelay     *pushrelay.Client
 
 	storageOnce    sync.Once
 	storageService *storagesvc.Service
@@ -266,9 +270,42 @@ func (c *Container) Mail() *mailservice.Service {
 // Push returns the singleton push notification service.
 func (c *Container) Push() *pushservice.Service {
 	c.pushOnce.Do(func() {
-		c.pushService = pushservice.New(c.cfg, c.logger, c.AuthRepo(), c.GroupRepo(), c.NotificationRepo(), pushservice.NewDirectFCM(c.cfg.FirebaseProjectID, c.cfg.FirebaseServiceAccount))
+		c.pushService = pushservice.New(c.cfg, c.logger, c.AuthRepo(), c.GroupRepo(), c.NotificationRepo(), c.mobilePush())
 	})
 	return c.pushService
+}
+
+// PushRelay returns the push relay client, or nil when PUSH_RELAY_URL is
+// not set (or is unusable, which is logged).
+func (c *Container) PushRelay() *pushrelay.Client {
+	c.pushRelayOnce.Do(func() {
+		if c.cfg.PushRelayURL == "" {
+			return
+		}
+		client, err := pushrelay.NewClient(c.cfg.PushRelayURL, c.cfg.SecretKey)
+		if err != nil {
+			c.logger.Error().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			return
+		}
+		if c.cfg.FirebaseServiceAccount != "" || c.cfg.APNSKeyP8 != "" {
+			c.logger.Warn().Msg("PUSH_RELAY_URL is set: phones and widgets get pushes through the relay, not FIREBASE_* or APNS_*")
+		}
+		c.logger.Info().Str("instance", client.InstanceID()).Msg("mobile push goes through the push relay")
+		c.pushRelay = client
+	})
+	return c.pushRelay
+}
+
+// mobilePush is how pushes reach phones: the relay when PUSH_RELAY_URL is
+// set, else FCM with this server's own Firebase project, else nothing.
+func (c *Container) mobilePush() pushservice.MobileSender {
+	if c.cfg.PushRelayURL != "" {
+		if relay := c.PushRelay(); relay != nil {
+			return relay
+		}
+		return nil
+	}
+	return pushservice.NewDirectFCM(c.cfg.FirebaseProjectID, c.cfg.FirebaseServiceAccount)
 }
 
 // Storage returns the singleton S3-compatible storage service.
@@ -732,21 +769,26 @@ func (c *Container) WidgetDeviceRepo() *repositories.WidgetDeviceRepository {
 }
 
 // WidgetRefreshNotifier returns the singleton widget refresh notifier. It
-// sends WidgetKit pushes too when APNs token auth is configured.
+// sends WidgetKit pushes too, through the push relay when PUSH_RELAY_URL is
+// set, else when APNs token auth is configured.
 func (c *Container) WidgetRefreshNotifier() *services.WidgetRefreshNotifier {
 	c.widgetRefreshOnce.Do(func() {
-		var widgetKit *pushservice.APNSClient
-		client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
-		if err != nil {
-			c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
-		} else {
-			widgetKit = client
+		var widgetKit interface {
+			SendWidgetPush(ctx context.Context, deviceToken string) error
 		}
-		if widgetKit == nil {
-			c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), nil, c.logger)
+		if c.cfg.PushRelayURL != "" {
+			if relay := c.PushRelay(); relay != nil {
+				widgetKit = relay
+			}
 		} else {
-			c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), widgetKit, c.logger)
+			client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
+			if err != nil {
+				c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
+			} else if client != nil {
+				widgetKit = client
+			}
 		}
+		c.widgetRefresh = services.NewWidgetRefreshNotifier(c.GroupRepo(), c.WidgetDeviceRepo(), c.Push(), widgetKit, c.logger)
 	})
 	return c.widgetRefresh
 }

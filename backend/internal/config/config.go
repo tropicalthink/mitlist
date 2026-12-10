@@ -95,6 +95,12 @@ type Config struct {
 	APNSBundleID string `env:"APNS_BUNDLE_ID" default:"me.mitlist"`
 	APNSSandbox  bool   `env:"APNS_SANDBOX" default:"false"`
 
+	// PushRelayURL sends mobile pushes through the project's push relay
+	// (plans/057), so the store builds of the app get them from a self-host.
+	// Off when empty. Set, it is used instead of FIREBASE_* and APNS_* for
+	// phones and widgets; the instance key is derived from SECRET_KEY.
+	PushRelayURL string `env:"PUSH_RELAY_URL"`
+
 	// Cloudflare Turnstile guards guest creation from the web, where App
 	// Check's attestation providers (Play Integrity, App Attest) do not apply.
 	// Web builds no longer ship an App Check provider at all; mobile still does,
@@ -328,7 +334,8 @@ func (c *Config) LogMasked() {
 func (c *Config) LogIntegrationStatus() {
 	emailOn := c.EmailConfigured()
 	webPushOn := c.VapidPublicKey != "" && c.VapidPrivateKey != ""
-	mobilePushOn := c.FirebaseProjectID != "" && c.FirebaseServiceAccount != ""
+	pushRelayOn := c.PushRelayURL != ""
+	mobilePushOn := pushRelayOn || (c.FirebaseProjectID != "" && c.FirebaseServiceAccount != "")
 	appCheckOn := c.FirebaseAppCheckRequired
 	// Local disk storage issues URLs on the API's own origin, so it only
 	// works once PUBLIC_API_URL is known.
@@ -346,6 +353,7 @@ func (c *Config) LogIntegrationStatus() {
 		Bool("email", emailOn).
 		Bool("web_push", webPushOn).
 		Bool("mobile_push", mobilePushOn).
+		Bool("push_relay", pushRelayOn).
 		Bool("firebase_app_check", appCheckOn).
 		Bool("file_storage", storageOn).
 		Bool("oauth", oauthOn).
@@ -363,6 +371,9 @@ func (c *Config) LogIntegrationStatus() {
 	}
 	if !webPushOn {
 		disabled = append(disabled, "web_push (set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)")
+	}
+	if !mobilePushOn {
+		disabled = append(disabled, "mobile_push (on a self-host, set PUSH_RELAY_URL to reach the store apps through the push relay; for your own app build, FIREBASE_PROJECT_ID and FIREBASE_SERVICE_ACCOUNT_JSON)")
 	}
 	if !storageOn {
 		if c.StorageLocalPath != "" {
@@ -485,6 +496,12 @@ func (c *Config) Validate() error {
 	if c.FirebaseAppCheckRequired && strings.TrimSpace(c.FirebaseAppCheckAllowedAppIDs) == "" {
 		return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS is required when Firebase App Check is enabled")
 	}
+	if c.PushRelayURL != "" {
+		relayURL, err := url.Parse(c.PushRelayURL)
+		if err != nil || relayURL.Host == "" || (relayURL.Scheme != "https" && !(relayURL.Scheme == "http" && isLoopbackHost(relayURL.Hostname()))) {
+			return fmt.Errorf("PUSH_RELAY_URL must be an https URL")
+		}
+	}
 	if c.SecretKey != "" && c.SecretKey == c.SessionSecretKey {
 		return fmt.Errorf("SECRET_KEY and SESSION_SECRET_KEY must be different")
 	}
@@ -579,4 +596,13 @@ func mask(s string) string {
 		return ""
 	}
 	return "***"
+}
+
+// isLoopbackHost reports whether host is localhost or a loopback address.
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

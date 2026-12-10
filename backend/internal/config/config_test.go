@@ -390,3 +390,34 @@ func TestMaskSecretsHidesEveryCredential(t *testing.T) {
 		}
 	}
 }
+
+func TestValidatePushRelayURL(t *testing.T) {
+	for _, tc := range []struct {
+		url string
+		ok  bool
+	}{
+		{"", true},
+		{"https://push.mitlist.me", true},
+		{"http://localhost:8090", true},
+		{"http://127.0.0.1:8090", true},
+		{"http://push.example.org", false},
+		{"push.mitlist.me", false},
+		{"ftp://push.mitlist.me", false},
+	} {
+		cfg := &Config{Environment: "development", SecretKey: "a", SessionSecretKey: "b", PushRelayURL: tc.url}
+		if err := cfg.Validate(); (err == nil) != tc.ok {
+			t.Errorf("PUSH_RELAY_URL %q: got %v, want ok=%v", tc.url, err, tc.ok)
+		}
+	}
+}
+
+func TestLogIntegrationStatusPushRelay(t *testing.T) {
+	out := captureLog((&Config{PushRelayURL: "https://push.mitlist.me"}).LogIntegrationStatus)
+	if !strings.Contains(out, `"mobile_push":true`) || !strings.Contains(out, `"push_relay":true`) {
+		t.Errorf("expected mobile push on through the relay; got: %s", out)
+	}
+	out = captureLog((&Config{}).LogIntegrationStatus)
+	if !strings.Contains(out, `"push_relay":false`) || !strings.Contains(out, "PUSH_RELAY_URL") {
+		t.Errorf("expected the relay off and named in the hint; got: %s", out)
+	}
+}
