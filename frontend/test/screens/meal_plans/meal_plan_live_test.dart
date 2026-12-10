@@ -96,9 +96,12 @@ Map<String, dynamic> _plan(String id, String recipeId, String slot) => {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets(
-      "a housemate's planned meal shows up while the planner is open, "
-      'one fetch for a burst of their events', (tester) async {
+  for (final resync in [false, true]) {
+    testWidgets(
+        resync
+            ? 'a resync refetches the open week once'
+            : "a housemate's planned meal shows up while the planner is open, "
+                'one fetch for a burst of their events', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 4000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = AppDatabase(drift.DatabaseConnection(
@@ -135,13 +138,18 @@ void main() {
       _plan('plan-1', _soupId, 'lunch'),
       _plan('plan-2', _curryId, 'dinner'),
     ];
-    for (var i = 0; i < 10; i++) {
-      sse.emit(SseEvent(
-        type: i == 0 ? 'meal_plan:created' : 'meal_plan:updated',
-        groupId: _groupId,
-        payload: const {'meal_plan_id': 'plan-2'},
-      ));
-      await tester.pump(const Duration(milliseconds: 50));
+    if (resync) {
+      sse.emit(const SseEvent(
+          type: SseEvent.resyncType, groupId: _groupId, payload: {}));
+    } else {
+      for (var i = 0; i < 10; i++) {
+        sse.emit(SseEvent(
+          type: i == 0 ? 'meal_plan:created' : 'meal_plan:updated',
+          groupId: _groupId,
+          payload: const {'meal_plan_id': 'plan-2'},
+        ));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
     }
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -150,4 +158,5 @@ void main() {
     expect(find.text('Green curry'), findsOneWidget);
     expect(server.listCalls - before, 1);
   });
+  }
 }

@@ -29,7 +29,7 @@ final calendarRepositoryProvider =
   // A housemate's shared calendar changed: cached windows must stop showing
   // what they may no longer share, also while the calendar is not open.
   final sub = ref.read(sseServiceProvider).events.listen((event) {
-    if (event.type != 'calendar:external_changed') return;
+    if (event.type != 'calendar:external_changed' && !event.isResync) return;
     unawaited(repo.forgetExternal(event.groupId).catchError((Object _) {}));
   });
   ref.onDispose(sub.cancel);

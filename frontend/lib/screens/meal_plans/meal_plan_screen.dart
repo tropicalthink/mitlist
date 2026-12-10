@@ -117,7 +117,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final sse = ref.read(sseServiceProvider);
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
-      if (event.groupId != groupId || !event.type.startsWith('meal_plan:')) {
+      if (event.groupId != groupId ||
+          (!event.type.startsWith('meal_plan:') && !event.isResync)) {
         return;
       }
       _live.schedule(groupId);

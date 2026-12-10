@@ -77,6 +77,7 @@ class PinwallRepository {
       case 'pinwall:post_created':
       case 'pinwall:post_moved':
       case 'pinwall:post_updated':
+      case SseEvent.resyncType:
         // The event body is untrusted, so refetch the canonical list — this
         // also carries the new positions so open boards reconcile a move.
         _sseRefreshes.schedule(event.groupId);

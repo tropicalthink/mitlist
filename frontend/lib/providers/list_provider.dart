@@ -8,7 +8,6 @@ import '../services/sse_service.dart';
 import '../services/sync_scheduler.dart';
 import '../storage/app_database.dart';
 import 'grocery_provider.dart';
-import 'outbox_provider.dart' show connectivityServiceProvider;
 
 /// Singleton SSE service. Disposed when the Riverpod container tears down.
 /// Makes no connect attempts while the device is known offline; app.dart

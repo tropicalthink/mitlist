@@ -107,6 +107,22 @@ void main() {
     expect(shown.map((p) => p.content), containsAll(['Buy milk']));
   });
 
+  test('a resync refetches the board once', () async {
+    remote.posts = [_post('p1', 'Water plants'), _post('p2', 'Buy milk')];
+    final before = remote.listCalls;
+
+    sse.emit(const SseEvent(
+        type: SseEvent.resyncType, groupId: _groupId, payload: {}));
+    for (var i = 0; i < 100 && remote.listCalls == before; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(remote.listCalls - before, 1);
+    final shown = await repo.getPostsOnce(_groupId);
+    expect(shown.map((p) => p.content), contains('Buy milk'));
+  });
+
   test('events for another household fetch nothing', () async {
     final before = remote.listCalls;
     sse.emit(const SseEvent(

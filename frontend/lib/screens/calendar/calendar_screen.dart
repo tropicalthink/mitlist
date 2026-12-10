@@ -353,7 +353,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final sse = ref.read(sseServiceProvider);
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
-      if (event.type != 'calendar:external_changed' ||
+      if ((event.type != 'calendar:external_changed' && !event.isResync) ||
           event.groupId != groupId) {
         return;
       }

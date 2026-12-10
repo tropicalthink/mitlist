@@ -185,7 +185,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // added it.
       await _groupEventsSub?.cancel();
       _groupEventsSub = sseService.events.listen((event) {
-        if (event.type == 'group:updated' && event.groupId == gid) {
+        if ((event.type == 'group:updated' || event.isResync) &&
+            event.groupId == gid) {
           unawaited(refreshCachedGroups(ref));
         }
       });

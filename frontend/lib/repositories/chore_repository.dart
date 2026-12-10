@@ -1184,6 +1184,7 @@ class ChoreRepository {
       case 'chore:completed':
       case 'chore:skipped':
       case 'chore:rescheduled':
+      case SseEvent.resyncType:
         _sseRefreshes.schedule(event.groupId);
     }
   }

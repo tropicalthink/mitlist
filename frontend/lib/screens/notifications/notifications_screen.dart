@@ -112,7 +112,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final sse = ref.read(sseServiceProvider);
     sse.connect(gid!); // idempotent; no-op if already connected to this group
     _sseSub = sse.events.listen((event) {
-      if (event.type == 'notification:created') {
+      if (event.type == 'notification:created' || event.isResync) {
         _load(); // untrusted body: refetch our canonical feed
       }
     });

@@ -68,6 +68,10 @@ class GroceryRepository {
   Future<void> _handleSseEvent(SseEvent event) async {
     final groupId = _sseGroupId;
     if (groupId == null || event.groupId != groupId) return;
+    if (event.isResync) {
+      await pullDelta(groupId);
+      return;
+    }
     if (event.type != 'grocery:graph_updated') return;
     // Every drained purchase announces a version; one a pull already fetched
     // needs no request.

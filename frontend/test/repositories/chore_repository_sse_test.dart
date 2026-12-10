@@ -109,6 +109,23 @@ void main() {
     expect(remote.listCalls - before, 1);
   });
 
+  test('a resync refetches the chores the stream could not replay', () async {
+    final before = remote.listCalls;
+    remote.currentChores = [
+      _chore('c1', 'Wash dishes'),
+      _chore('c2', 'Take out bins'),
+    ];
+
+    sse.emit(const SseEvent(
+        type: SseEvent.resyncType, groupId: _groupId, payload: {}));
+    for (var i = 0; i < 100 && (await shownNames()).length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+
+    expect(await shownNames(), containsAll(['Wash dishes', 'Take out bins']));
+    expect(remote.listCalls - before, 1);
+  });
+
   test('a chore a housemate adds shows up without a pull', () async {
     remote.currentChores = [
       _chore('c1', 'Wash dishes'),

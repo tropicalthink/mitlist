@@ -2748,6 +2748,7 @@ class ListRepository {
   /// never trusts the body for content and refetches the list instead.
   Future<void> _handleSseEvent(SseEvent event) async {
     if (_sseGroupId == null || event.groupId != _sseGroupId) return;
+    if (event.isResync) return _resync(event.groupId);
     if (!event.type.startsWith('list:')) return;
     // The echo of a write this run made, which it already shows.
     if (event.payload['client_id'] == listSyncClientId) return;
@@ -2777,6 +2778,18 @@ class ListRepository {
           await _patchListPreviewFromLocalItems(listId);
         }
         _sseRefreshes.schedule(listId);
+    }
+  }
+
+  /// The live stream missed changes it cannot replay: refetch the household's
+  /// lists (names, counts, previews, lists deleted elsewhere) and the items
+  /// of every list of it this run has fetched.
+  Future<void> _resync(String groupId) async {
+    unawaited(refreshLists(groupId).then<void>((_) {}).catchError((_) {}));
+    for (final listId in [..._itemsFetched]) {
+      if (await _db.getListGroupId(listId) == groupId) {
+        _sseRefreshes.schedule(listId);
+      }
     }
   }
 

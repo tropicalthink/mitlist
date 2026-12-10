@@ -174,6 +174,28 @@ void main() {
       expect(remote.listItemsCalls, 1);
     });
 
+    test('a resync refetches the items of every list this run fetched',
+        () async {
+      remote.itemsToReturn = [_serverItem('item-a', 'Milk')];
+      await repo.refreshItems(_listId);
+      remote.itemsToReturn = [
+        _serverItem('item-a', 'Milk'),
+        _serverItem('item-b', 'Added while the stream was down', position: 1),
+      ];
+
+      events.add(const SseEvent(
+          type: SseEvent.resyncType, groupId: _groupId, payload: {}));
+      for (var i = 0; i < 100 && remote.listItemsCalls < 2; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await repo.flushPendingSseRefreshes();
+
+      final rows = await db.getItemsByListOnce(_listId);
+      expect(remote.listItemsCalls, 2);
+      expect(rows.map((r) => r.name),
+          unorderedEquals(['Milk', 'Added while the stream was down']));
+    });
+
     test('events for another group or non-list types are ignored', () async {
       remote.itemsToReturn = [_serverItem('item-a', 'A')];
 

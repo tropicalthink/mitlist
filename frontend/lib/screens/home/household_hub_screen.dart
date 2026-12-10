@@ -120,7 +120,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   void _onLiveEvent(SseEvent event) {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
-    if (!_kMembershipEvents.contains(event.type)) return;
+    if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
     unawaited(refreshCachedGroups(ref).catchError((_) {}));
     unawaited(
       _hubRepo?.refresh(groupId, activityLimit: 10).catchError((_) {}),

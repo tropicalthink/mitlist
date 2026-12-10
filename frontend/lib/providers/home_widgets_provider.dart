@@ -105,7 +105,8 @@ final homeWidgetsControllerProvider =
   // Live updates from the rest of the household.
   final sseSub = ref.watch(sseServiceProvider).events.listen((event) {
     final type = event.type;
-    if (type.startsWith('list:') ||
+    if (event.isResync ||
+        type.startsWith('list:') ||
         (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
         type.startsWith('member:') ||
         type.startsWith('meal_plan:') ||

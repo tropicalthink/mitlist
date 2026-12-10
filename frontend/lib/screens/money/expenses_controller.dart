@@ -336,7 +336,7 @@ class ExpensesController extends ChangeNotifier {
       final type = event.type;
       if (type.startsWith('expense:')) {
         _live.schedule(_LiveFeed.expenses);
-      } else if (type.startsWith('settlement:')) {
+      } else if (type.startsWith('settlement:') || event.isResync) {
         // A confirmed settlement moves the balances, which come with the
         // expenses page.
         _live.schedule(_LiveFeed.settlements);
