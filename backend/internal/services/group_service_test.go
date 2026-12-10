@@ -589,7 +589,7 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("plain member may remove another member", func(t *testing.T) {
+	t.Run("plain member cannot remove another member", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
@@ -597,12 +597,11 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
-		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.NoError(t, err)
-		groupRepo.AssertCalled(t, "EndMembership", ctx, mock.AnythingOfType("uuid.UUID"))
+		require.Error(t, err)
+		assert.IsType(t, &api.PermissionDeniedError{}, err)
+		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 
 	t.Run("non-member is denied", func(t *testing.T) {
@@ -619,7 +618,7 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 
-	t.Run("last admin cannot be removed", func(t *testing.T) {
+	t.Run("plain member cannot remove the admin", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
@@ -627,14 +626,10 @@ func TestGroupService_RemoveMember(t *testing.T) {
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), UserID: targetID, Role: "admin"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-			{UserID: targetID, Role: "admin"},
-			{UserID: userID, Role: "member"},
-		}, nil)
 
 		err := svc.RemoveMember(ctx, userID, groupID, targetID)
 		require.Error(t, err)
-		assert.IsType(t, &api.ValidationError{}, err)
+		assert.IsType(t, &api.PermissionDeniedError{}, err)
 		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
 	})
 }

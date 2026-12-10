@@ -600,7 +600,9 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err
 		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
+		// Only an admin removes someone else (D-21); leaving is LeaveGroup above.
+		// The remover stays an admin, so the target is never the last one.
+		if err := requireAdmin(ctx, repo, userID, groupID); err != nil {
 			return err
 		}
 		membership, err := repo.GetMembership(ctx, groupID, targetUserID)
@@ -609,15 +611,6 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 				return &api.NotFoundError{Resource: "membership"}
 			}
 			return err
-		}
-		if membership.Role == "admin" {
-			isLast, err := isLastAdmin(ctx, repo, groupID, targetUserID)
-			if err != nil {
-				return err
-			}
-			if isLast {
-				return &api.ValidationError{Message: "cannot remove the last admin"}
-			}
 		}
 		if err := repo.EndMembership(ctx, membership.ID); err != nil {
 			return err

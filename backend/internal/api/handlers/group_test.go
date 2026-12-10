@@ -373,13 +373,23 @@ func TestGroup_RemoveMember_ByPlainMember(t *testing.T) {
 	rec := execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+other.ID.String(), nil, outsiderToken)
 	requireStatus(t, rec, http.StatusForbidden)
 
-	// A plain member can remove another member without being an admin.
+	// Only an admin removes someone else (D-21): a plain member cannot remove
+	// another member or the admin.
 	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+other.ID.String(), nil, memberToken)
-	requireStatus(t, rec, http.StatusNoContent)
-
-	// The last admin is still protected.
+	requireStatus(t, rec, http.StatusForbidden)
 	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+owner.ID.String(), nil, memberToken)
-	requireStatus(t, rec, http.StatusBadRequest)
+	requireStatus(t, rec, http.StatusForbidden)
+
+	membersURL := "/api/v1/groups/" + group.ID.String() + "/members"
+	rec = execRequest(t, router, "GET", membersURL, nil, generateTestToken(owner.ID))
+	requireStatus(t, rec, http.StatusOK)
+	var roster []models.GroupMemberProfile
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &roster))
+	assert.Len(t, roster, 3, "nobody was removed")
+
+	// Anyone can still leave.
+	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+member.ID.String(), nil, memberToken)
+	requireStatus(t, rec, http.StatusNoContent)
 }
 
 func TestGroup_UpdateMemberRole(t *testing.T) {
