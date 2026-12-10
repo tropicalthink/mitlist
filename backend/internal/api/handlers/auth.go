@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -641,6 +642,12 @@ func (h *AuthHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// A person may export three times at once and once an hour after that.
+const (
+	exportBurst  = 3
+	exportRefill = 1.0 / 3600 // per second
+)
+
 // ExportMe answers with everything the person may take with them, as one
 // JSON file (see repositories.DataExportRepository). Session only: the
 // route sits behind the session middleware, never a widget or integration
@@ -649,6 +656,11 @@ func (h *AuthHandler) ExportMe(w http.ResponseWriter, r *http.Request) {
 	userID, err := currentUserID(r)
 	if err != nil {
 		api.RespondError(w, err)
+		return
+	}
+	if !middleware.CheckLimit("ratelimit:export:"+userID.String(), exportBurst, exportRefill) {
+		w.Header().Set("Retry-After", strconv.Itoa(int(1/exportRefill)))
+		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
 		return
 	}
 	data, err := h.dataExport.Export(r.Context(), userID, time.Now())
