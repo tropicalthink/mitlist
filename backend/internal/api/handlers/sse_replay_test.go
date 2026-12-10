@@ -128,7 +128,7 @@ func TestEventStream_HeadIDThenReplayFromIt(t *testing.T) {
 	require.Equal(t, ": ping", nextFrame(t, body))
 	require.Contains(t, nextFrame(t, body), "id: 2\ndata: ")
 	require.Contains(t, nextFrame(t, body), "id: 4\ndata: ")
-	require.Equal(t, "id: 4", nextFrame(t, body))
+	require.NotEqual(t, "id: 4", nextFrame(t, body), "no head frame after a replay that reached it")
 }
 
 // A gap longer than one replay is not sent in part: the client is told to

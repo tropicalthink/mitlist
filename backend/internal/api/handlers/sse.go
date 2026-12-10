@@ -126,6 +126,12 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// Subscribe before loading the replay. Events arriving while the query is
 	// running are buffered in ch; the sent-ID set below removes the overlap and
 	// guarantees that no mutation falls between the replay and live stream.
+	// Where the log stands, read before the replay: every event of this
+	// household at or below it is in the replay, and every later one is in
+	// the replay or buffered in ch. A cursor read after the replay could pass
+	// an event still waiting in ch, and a client dropping right after it
+	// would never get that event.
+	head, headErr := h.hub.Head(r.Context())
 	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, h.replayLimit+1)
 	if replayErr == nil && len(replay) > h.replayLimit {
 		// More than one replay holds: sending the first part would lose the
@@ -197,12 +203,11 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Where the log stands: an id-only frame, so the client has a replay
-	// cursor even before this household's first event and a reconnect
-	// replays the gap instead of refetching everything. Sent after the
-	// replay, so it is the newest id this client has seen. Old clients skip
-	// a frame without data.
-	if head, err := h.hub.Head(r.Context()); err == nil && head != "" {
+	// An id-only frame with the head, so the client has a replay cursor even
+	// before this household's first event and a reconnect replays the gap
+	// instead of refetching everything. Skipped when the replay already
+	// ended at or past it. Old clients skip a frame without data.
+	if headErr == nil && head != "" && headAhead(head, replay) {
 		if !write("id: " + head + "\n\n") {
 			return
 		}
@@ -361,4 +366,17 @@ func sseFrame(id string, data []byte) string {
 		return fmt.Sprintf("data: %s\n\n", data)
 	}
 	return fmt.Sprintf("id: %s\ndata: %s\n\n", id, data)
+}
+
+// headAhead reports whether head is past the last replayed event's id.
+func headAhead(head string, replay []sse.Event) bool {
+	if len(replay) == 0 {
+		return true
+	}
+	h, err := strconv.ParseInt(head, 10, 64)
+	if err != nil {
+		return false
+	}
+	last, err := strconv.ParseInt(replay[len(replay)-1].ID, 10, 64)
+	return err != nil || h > last
 }
