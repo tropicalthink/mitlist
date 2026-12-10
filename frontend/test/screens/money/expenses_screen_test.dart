@@ -963,6 +963,10 @@ class FakeFinanceRepository implements FinanceRepository {
         summary ?? const FinanceSummary(balances: [], reimbursements: []),
       ).asBroadcastStream();
 
+  @override
+  Future<FinanceSummary?> getSummaryOnce(String groupId) async =>
+      summary ?? const FinanceSummary(balances: [], reimbursements: []);
+
   // Settlements are cache-backed; this fake just proxies the service so the
   // screen tests keep exercising whatever the fake service returns.
   final List<Settlement> settlements = [];

@@ -3843,6 +3843,10 @@ class FakeFinanceRepository implements FinanceRepository {
         FinanceSummary(balances: const [], reimbursements: const []),
       ).asBroadcastStream();
 
+  @override
+  Future<FinanceSummary?> getSummaryOnce(String groupId) async =>
+      FinanceSummary(balances: const [], reimbursements: const []);
+
   // Settlements are cache-backed on the real repository; these flows don't
   // exercise them, so an in-memory list is enough to satisfy the interface.
   final List<Settlement> _settlements = [];
