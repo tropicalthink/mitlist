@@ -154,6 +154,9 @@ void main() {
       await pumpHome(tester, const []);
       await choose(tester, 'Add to a list');
       expect(find.byType(CreateListSheet), findsOneWidget);
+      // One household: nothing to choose, so the sheet does not ask.
+      expect(find.text('Household'), findsNothing);
+      expect(find.text('Flat 3B'), findsNothing);
     });
 
     testWidgets('with one list goes straight into it', (tester) async {

@@ -249,12 +249,17 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
-        const SizedBox(height: MitlistSpacing.md),
-        Text(
-          l10n.createListHouseholdLabel,
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
+        // Asked only when there is a choice: with one household the list
+        // goes there, and a picker with one chip was a question with one
+        // answer.
+        if (_isLoadingGroups || _groups.length != 1) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          Text(
+            l10n.createListHouseholdLabel,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
         if (_isLoadingGroups)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
@@ -265,7 +270,7 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
             l10n.createListNoHousehold,
             style: Theme.of(context).textTheme.bodySmall,
           )
-        else
+        else if (_groups.length > 1)
           Wrap(
             spacing: MitlistSpacing.sm,
             runSpacing: MitlistSpacing.sm,

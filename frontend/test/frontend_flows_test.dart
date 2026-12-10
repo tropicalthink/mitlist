@@ -466,6 +466,51 @@ void main() {
     );
   });
 
+  // plans/053: a filter chip that can only show nothing ("Custom" with no
+  // custom lists) is noise, and so is the whole bar when every list is the
+  // same kind.
+  testWidgets('list filters offer only the kinds the household has',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    ItemList list(String id, String name, String type) => ItemList(
+          id: id,
+          groupId: groupId,
+          name: name,
+          type: type,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+    final listService = FakeListService(lists: [
+      list('l1', 'Weekly groceries', 'shopping'),
+      list('l2', 'Party on Saturday', 'todo'),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('Shopping (1)'), findsOneWidget);
+    expect(find.text('To-do (1)'), findsOneWidget);
+    expect(find.text('Custom'), findsNothing);
+
+    listService.lists.removeWhere((l) => l.id == 'l2');
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    expect(find.text('All (1)'), findsNothing);
+    expect(find.text('Shopping (1)'), findsNothing);
+  });
+
   testWidgets('join household flow submits invite code and refreshes',
       (tester) async {
     await _setLargeSurface(tester);

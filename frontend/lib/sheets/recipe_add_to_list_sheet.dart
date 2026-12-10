@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/list_models.dart';
 import '../models/recipe_models.dart';
@@ -59,6 +60,22 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
       _RecipeAddToListSheetState();
 }
 
+/// Which list a recipe's ingredients go to unless the person picks another:
+/// the one they used last time while it still exists, else the shopping list
+/// with the most on it (the household's groceries, rather than whichever
+/// list comes first by name), else the first list.
+@visibleForTesting
+String? recipeTargetListId(List<ItemList> lists, {String? lastUsed}) {
+  if (lists.isEmpty) return null;
+  if (lastUsed != null && lists.any((l) => l.id == lastUsed)) return lastUsed;
+  final shopping = lists.where((l) => l.type == 'shopping').toList();
+  if (shopping.isEmpty) return lists.first.id;
+  shopping.sort((a, b) => (b.itemCount ?? 0).compareTo(a.itemCount ?? 0));
+  return shopping.first.id;
+}
+
+String _lastListPref(String groupId) => 'recipe_add_to_list_last:$groupId';
+
 class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   bool _isLoading = true;
   String? _error;
@@ -67,6 +84,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   int _servings = 2;
   final List<ItemList> _lists = [];
   String? _selectedListId;
+  String? _groupId;
   bool _isSubmitting = false;
   bool _isSubmittingMissing = false;
 
@@ -89,6 +107,12 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       final ingredients = await recipeRepo.loadIngredients(widget.recipeId);
 
       final groupId = await _resolveGroupId();
+      _groupId = groupId;
+      String? lastUsed;
+      if (groupId != null) {
+        final prefs = await SharedPreferences.getInstance();
+        lastUsed = prefs.getString(_lastListPref(groupId));
+      }
       List<ItemList> lists = [];
       if (groupId != null) {
         lists = await listRepo.getListsByGroupOnce(groupId);
@@ -111,7 +135,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _ingredients.addAll(ingredients);
         _selectedIngredientIds.addAll(ingredients.map((i) => i.id));
         _lists.addAll(lists);
-        if (lists.isNotEmpty) _selectedListId = lists.first.id;
+        _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
       });
     } catch (e) {
@@ -147,6 +171,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         if (!_selectedIngredientIds.contains(ing.id)) continue;
         await _addIngredient(listRepo, ing, scale);
       }
+      _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
@@ -184,6 +209,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         await _addIngredient(listRepo, ing, 1.0);
         added++;
       }
+      _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
@@ -197,6 +223,14 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     } finally {
       if (mounted) setState(() => _isSubmittingMissing = false);
     }
+  }
+
+  void _rememberList() {
+    final groupId = _groupId;
+    final listId = _selectedListId;
+    if (groupId == null || listId == null) return;
+    SharedPreferences.getInstance()
+        .then((p) => p.setString(_lastListPref(groupId), listId));
   }
 
   static String _normalize(String name) => name.trim().toLowerCase();

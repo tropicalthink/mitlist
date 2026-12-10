@@ -688,6 +688,27 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       _FilterOption.custom: l10n.listFilterCustom,
     };
 
+    // Offer only the kinds the household has: "Custom" with no custom lists
+    // could only ever show nothing. When every list is one kind the bar has
+    // nothing to choose between and goes. A filter already chosen stays, so
+    // the person can always get back to All.
+    if (!_isLoading) {
+      final active = _lists.where((l) => !l.isArchived);
+      final kinds = active.map((l) => l.type.toLowerCase()).toSet();
+      bool offered(_FilterOption option) =>
+          option == _filter ||
+          switch (option) {
+            _FilterOption.all => true,
+            _FilterOption.shopping => kinds.contains('shopping'),
+            _FilterOption.todo => kinds.contains('todo'),
+            _FilterOption.custom => kinds.contains('custom'),
+          };
+      labelMap.removeWhere((option, _) => !offered(option));
+      if (labelMap.length <= 2 && _filter == _FilterOption.all) {
+        return const SizedBox.shrink();
+      }
+    }
+
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(
