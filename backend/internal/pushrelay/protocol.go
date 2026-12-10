@@ -1,6 +1,6 @@
 // Package pushrelay is the push relay: a small service the project runs
 // with the official FCM and APNs credentials, so a self-hosted server can
-// reach the store builds of the app (plans/056 2c, plans/057). It holds the
+// reach the store builds of the app (plans/056 2c). It holds the
 // wire protocol, the relay server and the client a self-hosted API uses.
 //
 // What the relay learns about a push: the instance that sent it, the device

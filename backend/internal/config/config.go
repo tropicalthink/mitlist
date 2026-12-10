@@ -96,7 +96,7 @@ type Config struct {
 	APNSSandbox  bool   `env:"APNS_SANDBOX" default:"false"`
 
 	// PushRelayURL sends mobile pushes through the project's push relay
-	// (plans/057), so the store builds of the app get them from a self-host.
+	// (plans/056 2c), so the store builds of the app get them from a self-host.
 	// Off when empty. Set, it is used instead of FIREBASE_* and APNS_* for
 	// phones and widgets; the instance key is derived from SECRET_KEY.
 	PushRelayURL string `env:"PUSH_RELAY_URL"`

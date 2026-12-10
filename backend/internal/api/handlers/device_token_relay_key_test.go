@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// An install's push relay key (plans/057) is stored with its token, read
+// An install's push relay key (plans/056 2c) is stored with its token, read
 // back with the owner's language for the relay sender, never echoed by the
 // API, and cleared when the install registers again without one.
 func TestDeviceToken_RelayKey(t *testing.T) {

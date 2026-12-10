@@ -28,7 +28,7 @@ Measured through the production path (`EnsembleResolver`, the real reference DB 
 
 **b. Prebuilt images.** `.forgejo/workflows/release-images.yml`: on a `vX.Y.Z` tag (or by hand), builds the API and web images for linux/amd64 and linux/arm64 with buildx and pushes `<image>-backend|-frontend:X.Y.Z` and `:X.Y` to the registry in the `SELFHOST_IMAGE` repository variable with the `SELFHOST_REGISTRY_USER/TOKEN` secrets. Unset, it logs and does nothing. No account is named and it has not been run. Both Dockerfiles now run their heavy stage on the build platform (Go cross-compiles; the Flutter web output is the same on every arch), so only the final stages run under QEMU; a plain `docker build` is unchanged. Not built here (no docker outside mb-run). The setup script takes `MITLIST_IMAGE` + `MITLIST_TAG`; the guide has "Use prebuilt images".
 
-**c. Push relay (design only, not built).**
+**c. Push relay (built on `feat/057-push-relay`; the app's decryption is not).**
 
 Problem: the store apps register FCM/APNs tokens of the project's Firebase project and bundle id. A self-host has no credentials for them, so a phone connected to a self-host gets no push (web push works, VAPID keys are per server).
 
@@ -41,7 +41,29 @@ Design: a small relay the project runs (`push.mitlist.me`), which holds the FCM 
 
 Privacy model: the relay sees the instance id, the device push token, the time and the ciphertext size; never the text, the account, the household or the server's address beyond the request source. It stores instance ids, public keys and daily counts; no tokens or payloads are logged or kept. Apple and Google see what they see for any push (token, timing, size). The operator opts in, and the self-host privacy note says so.
 
-Size: a new deployable (relay), server changes (key storage, encryption, a relay sender next to FCM/APNs), app changes (key generation and registration, decryption in a new iOS extension and the Android handler). Not small, so not built: see Needs your call.
+Size: a new deployable (relay), server changes (key storage, encryption, a relay sender next to FCM/APNs), app changes (key generation and registration, decryption in a new iOS extension and the Android handler).
+
+Built (the user asked for it after D-27; it lands when ready):
+
+- Relay: `backend/cmd/push-relay` + `internal/pushrelay` (server, store, limits, messages). `POST /v1/instances` registers an Ed25519 public key; `POST /v1/push` takes one signed push (`alert`, `refresh` or `widgetkit`). Tests: `server_test.go`.
+- Server: `PUSH_RELAY_URL` (off when empty) routes notifications, widget refreshes and WidgetKit pushes through `pushrelay.Client`, a `push.MobileSender` like direct FCM. `POST /auth/device-tokens` takes `relay_key`; migration 000103 stores it. Tests: `client_test.go` (against a live relay), `push_relay_test.go` and `device_token_relay_key_test.go` (on the DB), `mobile_test.go`.
+- App: nothing needed for delivery. A store build pointed at a self-host already registers its FCM token (`FcmService` → `/auth/device-tokens` on the chosen server) and its WidgetKit token (`PUT /widget/push-token`). Device contract: `contracts/push-relay.md`.
+
+Where this deviates from the design, and why:
+
+- Instance key: derived from `SECRET_KEY` (HKDF), not generated and stored. Nothing to keep on the server, registration is idempotent (the id is a hash of the key), and the server registers again by itself when the relay has lost its store. Rotating `SECRET_KEY` makes a new instance.
+- Language: the relay also receives the owner's app language (`en de es fr nl`, else nothing), so its placeholder is not English for everyone. The relay holds the placeholder text, so an instance cannot put its own words on the official app's notifications.
+- Collapse keys reach the relay as an HMAC under a key from `SECRET_KEY`, so no entity ids. The widget refresh drops `group_id` (the app never read it).
+- Counts: rate limits are in memory (token buckets per instance, per device token and per address for registration); no daily counts are stored. A restart resets the buckets.
+- Not built: the app side of the encryption (key generation, sending `relay_key`, opening `c` in an iOS notification service extension and in the Android handler). It needs a new Xcode target and native Android work that cannot be built or tested on ada. Until then every relayed notification shows the placeholder and opens the app; widgets refresh normally.
+
+Deploy note (nothing deployed; not run on ada or prod):
+
+1. Build: `cd backend && CGO_ENABLED=0 go build -trimpath -o push-relay ./cmd/push-relay`. One static binary, no database.
+2. Environment: `RELAY_DATA_DIR` (a persistent volume, holds `instances.json`; back it up, though losing it only makes instances register again), `FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT_JSON` of the official project, and for WidgetKit `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` (`APNS_BUNDLE_ID` defaults to `me.mitlist`). Optional: `RELAY_ADDR` (`:8090`), `RELAY_TRUST_PROXY=true` behind a proxy that sets `X-Real-IP`, the `RELAY_*_PER_MINUTE`/`_BURST`/`RELAY_REGISTER_PER_HOUR`/`RELAY_MAX_INSTANCES` limits, `RELAY_REVOKED_INSTANCES` (comma-separated ids; restart to apply).
+3. Expose it as `https://push.mitlist.me` behind TLS (the server refuses a non-https `PUSH_RELAY_URL` except on loopback). Health: `GET /healthz` answers 204. Logs are JSON on stdout: registrations (instance id), provider failures (instance id, kind, error without URL); never tokens or ciphertexts. Do not add an access log that records request bodies.
+4. Smoke test from any self-host: set `PUSH_RELAY_URL`, restart, look for `mobile push goes through the push relay` with the instance id, then trigger a notification to a phone with a store build.
+5. The guide (docs/SELF_HOSTING.md, Phone notifications) already names `https://push.mitlist.me`: deploy before a release points self-hosters at it.
 
 ### 3. Server error reporting
 
@@ -63,7 +85,7 @@ Reporting already existed (`SENTRY_DSN`, off when empty); this closes what it le
 
 ### Needs your call
 
-1. **Push relay.** Build it (about a week across relay, server and app) or keep "no push to the store apps from a self-host" for the release. Recommendation: release without it, say so in the guide, build it as its own plan.
+1. **Push relay.** Built (server and relay, `feat/057-push-relay`); the app's decryption is open: until then relayed notifications show the placeholder. Recommendation: deploy the relay, ship as is, and build the decrypting app (iOS notification service extension, Android data handler) as its own item.
 2. **Where self-host images are published.** The workflow needs a registry and an account (`SELFHOST_IMAGE`). Recommendation: the project's Forgejo registry under a public package, mirrored to GHCR if pulls from git.tropicalthink.com are slow.
 3. **How long usage statistics are kept.** Today until the account is deleted. Recommendation: delete events older than 13 months with a nightly job, and say so in the policy.
 4. **The first account on an invite or closed server** is whoever signs up first: two people signing up in the same second could both get in. Recommendation: accept it (the operator signs up right after setup).

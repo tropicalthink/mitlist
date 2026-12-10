@@ -1,4 +1,4 @@
-// Command push-relay runs the push relay (plans/057): it holds the official
+// Command push-relay runs the push relay (plans/056 2c): it holds the official
 // FCM and APNs credentials and forwards pushes that registered self-hosted
 // servers send it. It is its own binary and deploys apart from the API.
 //

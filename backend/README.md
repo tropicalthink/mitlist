@@ -59,6 +59,7 @@ All config via environment variables (see `.env.example`):
 | `AWS_SES_REGION` | No | — | Opt into Amazon SES as the primary mail provider (ahead of SMTP); see `.env.example` |
 | `MAIL_FROM_EMAIL` / `MAIL_FROM_NAME` | No | `noreply@mitlist.me` / `mitlist` | Sender address (must be one your provider lets you send as) and display name |
 | `GUEST_AUTH_ENABLED` | No | `false` | Allow new guest accounts (`POST /auth/guest`). Off by default to stop drive-by account creation; existing guests can still refresh and upgrade. Deployments that never set it lose guest sign-up on upgrade, so set it explicitly if you rely on guests |
+| `PUSH_RELAY_URL` | No | — | Self-host: send phone and widget pushes to the store apps through the push relay (e.g. `https://push.mitlist.me`); https only. Replaces `FIREBASE_*`/`APNS_*` for phones when set. The relay itself is `cmd/push-relay` (plans/056 2c) |
 | `FIREBASE_APP_CHECK_REQUIRED` | No | `false` | Require a valid Firebase App Check token for guest creation; production must fail closed when enabled |
 | `FIREBASE_PROJECT_NUMBER` | When App Check is enabled | — | Numeric Firebase project number used for App Check issuer/audience checks |
 | `FIREBASE_APP_CHECK_ALLOWED_APP_IDS` | When App Check is enabled | — | Comma-separated Firebase App IDs permitted to create guests |

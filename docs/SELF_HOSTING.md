@@ -179,21 +179,56 @@ same once.
 
 What differs from the hosted service:
 
-- **Mobile push notifications need the official push credentials.** A store
-  build of the app can only receive pushes sent through the official Firebase
-  project, so a self-hosted server can't reach it. The in-app notification
-  inbox, live updates while the app is open, and email all still work. Browser
-  push (the web app) works fully, using the VAPID keys the setup script
-  generated. Home screen widgets don't get instant push refreshes either.
-  There is no push relay yet: in this release, the store apps get no mobile
-  push notifications from a self-hosted server at all.
+- **Phone notifications go through the push relay, if you turn it on.** A
+  store build of the app only receives pushes sent with the official
+  Firebase and Apple credentials, which a self-hosted server doesn't have. See
+  [Phone notifications](#phone-notifications). Without the relay, the in-app
+  notification inbox, live updates while the app is open, email and browser
+  push (the web app, with the VAPID keys the setup script generated) all still
+  work; phones get no notifications and home screen widgets no instant
+  refreshes.
 - **Sign in with Google/Apple** needs your own developer credentials (see the
   OAuth section of `backend/.env.example`). Email and password sign-in is on by
   default and needs nothing.
 
-To also receive mobile pushes, build the app yourself against your own
-Firebase project. See [build-configuration.md](build-configuration.md) and set
-`FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the server.
+### Phone notifications
+
+The mitlist project runs a push relay at `https://push.mitlist.me` that holds
+the official credentials. To send your server's phone notifications through
+it, add one line to `.env` and restart:
+
+```bash
+PUSH_RELAY_URL=https://push.mitlist.me
+```
+
+Nothing else to set up. On its first push the server registers itself with
+the relay under a key derived from `SECRET_KEY` (changing `SECRET_KEY` makes
+it a new instance, which registers by itself). The startup log says
+`mobile push goes through the push relay` with your instance id.
+
+What the relay sees, and what it doesn't:
+
+- It sees your instance id, each phone's push token, when a push is sent, the
+  phone's app language and the size of an encrypted blob. It keeps only
+  instance ids and their public keys, and logs no tokens or contents.
+- It never sees the notification text, who it is for, the household or your
+  server's address beyond the connection itself. The phone shows the relay's
+  own wording, "New activity in your household" in the phone's language, and
+  opens the app on tap. Each phone can register its own key, and the server
+  seals the real notification with it for the app to show. The current app
+  builds don't register one yet, so for now every relayed notification shows
+  that wording.
+- Apple and Google see what they see for any push: the token, the time and
+  the size.
+
+Limits per server: bursts of 300 pushes and 600 a minute after that; one
+phone gets at most 30 at once and 20 a minute. A server that abuses the relay
+can be cut off.
+
+Prefer no third party at all? Build the app yourself against your own
+Firebase project (see [build-configuration.md](build-configuration.md)), set
+`FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the server and
+leave `PUSH_RELAY_URL` empty. When `PUSH_RELAY_URL` is set it wins over both.
 
 ## Email
 

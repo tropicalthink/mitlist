@@ -895,7 +895,7 @@ func (h *AuthHandler) CreateDeviceToken(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		Platform string `json:"platform"`
 		Token    string `json:"token"`
-		// RelayKey is the install's push relay key, base64 (plans/057).
+		// RelayKey is the install's push relay key, base64 (plans/056 2c).
 		RelayKey *string `json:"relay_key"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
