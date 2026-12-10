@@ -19,6 +19,7 @@ import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/password_strength_bar.dart';
 import '../../utils/oauth_flow.dart';
@@ -164,6 +165,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         password: password,
         firstName: firstName,
         lastName: lastName,
+        inviteCode: inviteCode,
       );
       final result = await authService.register(request);
       if (!mounted) return;
@@ -338,6 +340,29 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     AppLocalizations l10n,
     OAuthProviderAvailability providers,
   ) {
+    // A server that takes no new accounts, or only invited ones, says so
+    // here instead of failing after the form is filled in.
+    final invite = inviteCode;
+    final refusal = signupRefusal(
+      providers.signup,
+      hasInvite: invite != null && invite.trim().isNotEmpty,
+    );
+    if (refusal != null) {
+      return AppEmptyState(
+        paddingPreset: AppEmptyStatePadding.sm,
+        title: refusal == SignupMode.closed
+            ? l10n.authSignupClosedTitle
+            : l10n.authSignupInviteTitle,
+        description: refusal == SignupMode.closed
+            ? l10n.authSignupClosedBody
+            : l10n.authSignupInviteBody,
+        action: AppButton(
+          text: l10n.authSignupSignInLink,
+          variant: AppButtonVariant.outline,
+          onPressed: _goToLogin,
+        ),
+      );
+    }
     final busy = _isLoading || _isSuccess;
     final hasOAuth = providers.google || providers.apple;
     final showForm = !hasOAuth || _showEmailForm;

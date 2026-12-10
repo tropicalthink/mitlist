@@ -22,7 +22,7 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   if (error is ApiException) {
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
-      return _sentenceCase(server);
+      return signupRefusalMessage(server, l10n) ?? _sentenceCase(server);
     }
     final cause = error.cause;
     if (cause != null) {
@@ -76,6 +76,16 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   }
 
   return l10n.errorGenericRetry;
+}
+
+/// The server's words for a refused new account (`SIGNUP_MODE`), in the
+/// reader's language; null for any other message. The OAuth callback gets
+/// them as its `error` parameter, sign-up and guest creation as a 403.
+String? signupRefusalMessage(String serverMessage, AppLocalizations l10n) {
+  final m = serverMessage.toLowerCase();
+  if (m.contains('new accounts are closed')) return l10n.authSignupClosedBody;
+  if (m.contains('need an invite code')) return l10n.authSignupInviteBody;
+  return null;
 }
 
 String _sentenceCase(String message) {

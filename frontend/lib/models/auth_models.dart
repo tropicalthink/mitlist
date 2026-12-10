@@ -172,11 +172,16 @@ class RegisterRequest {
   final String firstName;
   final String lastName;
 
+  /// The household invite the person came with: an invite-only server
+  /// (`SIGNUP_MODE=invite`) lets a new account in only with a working one.
+  final String? inviteCode;
+
   const RegisterRequest({
     required this.email,
     required this.password,
     required this.firstName,
     required this.lastName,
+    this.inviteCode,
   });
 
   factory RegisterRequest.fromJson(Map<String, dynamic> json) {
@@ -194,6 +199,8 @@ class RegisterRequest {
       'password': password,
       'first_name': firstName,
       'last_name': lastName,
+      if (inviteCode != null && inviteCode!.trim().isNotEmpty)
+        'invite_code': inviteCode!.trim(),
     };
   }
 }

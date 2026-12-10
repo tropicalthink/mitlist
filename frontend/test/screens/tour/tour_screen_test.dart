@@ -17,7 +17,10 @@ class _GuestAuthService implements AuthService {
   bool guestCreated = false;
 
   @override
-  Future<TokenPair> createGuest({bool rememberMe = true}) async {
+  Future<TokenPair> createGuest({
+    bool rememberMe = true,
+    String? inviteCode,
+  }) async {
     guestCreated = true;
     return TokenPair(
       accessToken: 'guest-access',
@@ -87,6 +90,7 @@ void main() {
               password: true,
               guest: guest,
               passwordReset: true,
+              signup: SignupMode.open,
             ),
           ),
         ],

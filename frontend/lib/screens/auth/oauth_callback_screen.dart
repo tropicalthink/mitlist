@@ -82,7 +82,8 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
       if (oauthError != null && oauthError.isNotEmpty) {
         if (_own) await authService.clearPendingOAuth();
         if (!mounted) return;
-        setState(() => _error = oauthError);
+        setState(() =>
+            _error = signupRefusalMessage(oauthError, l10n) ?? oauthError);
         return;
       }
       // A handoff signs in whoever cashes it in, so only this device's own is

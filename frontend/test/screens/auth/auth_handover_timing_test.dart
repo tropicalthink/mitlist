@@ -63,6 +63,7 @@ void main() {
             password: true,
             guest: false,
             passwordReset: true,
+            signup: SignupMode.open,
           ),
         ),
       ],

@@ -1661,6 +1661,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           password: true,
           guest: false,
           passwordReset: true,
+          signup: SignupMode.open,
         );
     final hasOAuth = providers.google || providers.apple;
     if (!hasOAuth && !providers.password) return const SizedBox.shrink();

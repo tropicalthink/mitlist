@@ -479,7 +479,10 @@ class AuthService {
   /// Creates a guest account.
   ///
   /// Returns a [TokenPair] with access and refresh tokens.
-  Future<TokenPair> createGuest({bool rememberMe = true}) async {
+  Future<TokenPair> createGuest({
+    bool rememberMe = true,
+    String? inviteCode,
+  }) async {
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -488,8 +491,14 @@ class AuthService {
       // Turnstile returns null everywhere else. The API accepts either.
       final appCheckToken = await _appCheck.getToken();
       final turnstileToken = await _turnstile.getToken();
+      final invite = inviteCode?.trim();
       final response = await _dio.post(
         '/auth/guest',
+        // An invite-only server lets a new guest in only with a working
+        // household invite.
+        queryParameters: {
+          if (invite != null && invite.isNotEmpty) 'invite_code': invite,
+        },
         options: Options(
           headers: {
             if (appCheckToken != null && appCheckToken.isNotEmpty)

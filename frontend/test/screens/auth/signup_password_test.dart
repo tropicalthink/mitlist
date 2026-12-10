@@ -21,12 +21,14 @@ import 'package:mitlist/services/auth_service.dart';
 Future<void> _pumpSignup(
   WidgetTester tester, {
   AuthService? authService,
+  SignupMode signup = SignupMode.open,
+  String initialLocation = '/signup',
 }) async {
   await tester.binding.setSurfaceSize(const Size(1200, 2000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
   final router = GoRouter(
-    initialLocation: '/signup',
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/signup',
@@ -59,6 +61,7 @@ Future<void> _pumpSignup(
             password: true,
             guest: false,
             passwordReset: true,
+            signup: signup,
           ),
         ),
       ],
@@ -273,5 +276,37 @@ void main() {
     });
     expect(pending.verificationRequired, isTrue);
     expect(pending.session, isNull);
+  });
+
+  group('sign-up modes (SIGNUP_MODE)', () {
+    testWidgets('a closed server says so instead of offering the form',
+        (tester) async {
+      await _pumpSignup(tester, signup: SignupMode.closed);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.authSignupClosedTitle), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('an invite-only server without an invite says how to get in',
+        (tester) async {
+      await _pumpSignup(tester, signup: SignupMode.invite);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.authSignupInviteTitle), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('with an invite the form is there and sends the code',
+        (tester) async {
+      final auth = _FakeAuthService();
+      await _pumpSignup(
+        tester,
+        authService: auth,
+        signup: SignupMode.invite,
+        initialLocation: '/signup?invite=ABCD2345',
+      );
+      await _fillForm(tester, password: 'Passw0rd!!');
+      await _submit(tester);
+      expect(auth.registered?.toJson()['invite_code'], 'ABCD2345');
+    });
   });
 }
