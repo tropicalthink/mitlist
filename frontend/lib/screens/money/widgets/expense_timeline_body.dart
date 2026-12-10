@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/outbox_provider.dart';
 import '../../../services/background_uploads.dart';
 import '../../../theme/spacing.dart';
 import '../../../utils/expense_categories.dart';
@@ -186,11 +187,18 @@ class _ExpenseRow extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final uploads = ref.watch(backgroundUploadsProvider);
     final receipt = uploads.of(expense.id).firstOrNull;
+    // A change the server refused stays here until it is retried or
+    // discarded; the row says so, as a list item does.
+    final failedToSave =
+        ref.watch(failedEntityIdsProvider).contains(expense.id);
     const amountFigures = [FontFeature.tabularFigures()];
     return Semantics(
       button: true,
-      label:
-          '${expense.description}, ${formatExpenseCurrency(expense.amount, currency: expense.currency)}',
+      label: [
+        expense.description,
+        formatExpenseCurrency(expense.amount, currency: expense.currency),
+        if (failedToSave) l10n.listItemFailedSave,
+      ].join(', '),
       excludeSemantics: receipt == null || !receipt.failed,
       child: InkWell(
         onTap: onTap,
@@ -219,17 +227,21 @@ class _ExpenseRow extends ConsumerWidget {
                       style: textTheme.titleSmall,
                     ),
                     Text(
-                      [
-                        expense.payerIsMe
-                            ? l10n.expenseRowYouPaid
-                            : l10n.expensePaidBy(expense.payer),
-                        if (isNamedExpenseCategory(expense.category))
-                          expenseCategoryLabel(l10n, expense.category),
-                      ].join(' · '),
+                      failedToSave
+                          ? l10n.listItemFailedSave
+                          : [
+                              expense.payerIsMe
+                                  ? l10n.expenseRowYouPaid
+                                  : l10n.expensePaidBy(expense.payer),
+                              if (isNamedExpenseCategory(expense.category))
+                                expenseCategoryLabel(l10n, expense.category),
+                            ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      style: textTheme.bodySmall?.copyWith(
+                          color: failedToSave
+                              ? scheme.error
+                              : scheme.onSurfaceVariant),
                     ),
                     if (receipt != null)
                       _ReceiptUploadLine(
