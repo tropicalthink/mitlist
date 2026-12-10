@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/list_provider.dart' show syncSchedulerProvider;
 import '../../repositories/outbox_error_classifier.dart';
@@ -109,6 +110,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// Words are on the add line and it has the keyboard: typed suggestions
   /// show, and the "you might also need" lines step aside for them.
   final ValueNotifier<bool> _typing = ValueNotifier(false);
+
+  /// Each line as last built and what it was built from. A line whose item
+  /// and surroundings are unchanged is handed back as the same widget, so a
+  /// tick, an add or an undo redraws the lines it changed, not every line on
+  /// screen.
+  final Map<
+      String,
+      ({
+        ({
+          ListItem item,
+          int? index,
+          bool canMoveDown,
+          bool collapsing,
+          ListItemPhoto? photo,
+          Uint8List? photoBytes,
+          String currency,
+        }) inputs,
+        Widget line,
+      })> _lineCache = {};
 
   bool get _typingAnItem =>
       _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
@@ -214,6 +234,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // A cached line holds this screen's theme colours (its swipe background).
+    _lineCache.clear();
     final router = GoRouter.maybeOf(context);
     if (!identical(router, _router)) {
       _router?.routerDelegate.removeListener(_syncOutboxHold);
@@ -1564,6 +1586,30 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     int? reorderIndex,
     int openCount = 0,
   }) {
+    // The line being edited holds live fields: always built fresh.
+    if (_editingItemId == item.id) {
+      _lineCache.remove(item.id);
+      return _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    }
+    final photos = _controller.photosFor(item.id);
+    final inputs = (
+      item: item,
+      index: reorderIndex,
+      canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
+      collapsing: _controller.isCollapsing(item.id),
+      photo: (photos != null && photos.isNotEmpty) ? photos.first : null,
+      photoBytes: _controller.pendingPhotoFor(item.id),
+      currency: _controller.groupCurrency,
+    );
+    final cached = _lineCache[item.id];
+    if (cached != null && cached.inputs == inputs) return cached.line;
+    final line =
+        _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    _lineCache[item.id] = (inputs: inputs, line: line);
+    return line;
+  }
+
+  Widget _buildLine(ListItem item, {int? reorderIndex, int openCount = 0}) {
     return SettleCollapse(
       key: ValueKey(item.id),
       collapsed: _controller.isCollapsing(item.id),

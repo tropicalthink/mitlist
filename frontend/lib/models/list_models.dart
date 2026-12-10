@@ -153,6 +153,31 @@ class ListItem {
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
+
+  /// Equal when every field is: the list screen reuses a line whose item
+  /// came back unchanged from the database instead of building it again.
+  @override
+  bool operator ==(Object other) =>
+      other is ListItem &&
+      other.id == id &&
+      other.listId == listId &&
+      other.name == name &&
+      other.quantity == quantity &&
+      other.unit == unit &&
+      other.note == note &&
+      other.priceCents == priceCents &&
+      other.canonicalItemId == canonicalItemId &&
+      other.checked == checked &&
+      other.position == position &&
+      other.claimedBy == claimedBy &&
+      other.addedBy == addedBy &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(id, listId, name, quantity, unit, note,
+      priceCents, canonicalItemId, checked, position, claimedBy, addedBy,
+      createdAt, updatedAt);
 }
 
 class CreateListRequest {
