@@ -4,6 +4,7 @@ import 'dart:io' show IOException;
 
 import 'package:dio/dio.dart';
 
+import '../config/api_config.dart';
 import '../storage/app_database.dart';
 
 /// Where [ResponseCacheInterceptor] keeps bodies. Abstract so the interceptor
@@ -70,6 +71,11 @@ class DriftResponseCacheStore implements ResponseCacheStore {
 ///    does not wait out the connect timeout to learn what it could have known
 ///    up front. With a cache miss the request still goes out and fails on its
 ///    own; nothing is invented.
+///  * A request with a saved copy gets a short response budget
+///    ([ApiConfig.savedCopyReceiveTimeout]) instead of the full one: on a
+///    stalled link the screen shows what it had after a few seconds rather
+///    than half a minute. Without a copy, and for [liveOnly] refreshes, the
+///    full budget stands, so a slow link still gets its answer.
 ///
 /// A served body is marked with `response.extra['fromCache'] == true` and an
 /// `x-mitlist-cache: stale` header for callers that want to show it as such.
@@ -195,7 +201,7 @@ class ResponseCacheInterceptor extends Interceptor {
       }
       return;
     }
-    if (!_mayServe(options) || !_isKnownOffline()) {
+    if (!_mayServe(options)) {
       handler.next(options);
       return;
     }
@@ -204,7 +210,19 @@ class ResponseCacheInterceptor extends Interceptor {
       handler.next(options);
       return;
     }
-    handler.resolve(_toResponse(options, hit), true);
+    if (_isKnownOffline()) {
+      handler.resolve(_toResponse(options, hit), true);
+      return;
+    }
+    // A saved copy can stand in, so a stalled link must not hold the screen
+    // for the whole response budget before it is shown.
+    final budget = options.receiveTimeout;
+    if (budget == null ||
+        budget <= Duration.zero ||
+        budget > ApiConfig.savedCopyReceiveTimeout) {
+      options.receiveTimeout = ApiConfig.savedCopyReceiveTimeout;
+    }
+    handler.next(options);
   }
 
   @override

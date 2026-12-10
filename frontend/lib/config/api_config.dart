@@ -80,6 +80,14 @@ class ApiConfig {
   static const Duration requestTimeout =
       Duration(seconds: requestTimeoutSeconds);
 
+  /// The response budget of a `GET` the response cache holds a saved copy
+  /// for (see ResponseCacheInterceptor). Past it the saved copy is shown: on
+  /// one bar in a supermarket a request can stall for the whole
+  /// [requestTimeout], and a screen with something to show should not wait
+  /// that long. Writes, uploads and reads with nothing saved keep their full
+  /// budgets.
+  static const Duration savedCopyReceiveTimeout = Duration(seconds: 8);
+
   /// How long to wait to establish a connection before declaring the server
   /// unreachable.
   ///

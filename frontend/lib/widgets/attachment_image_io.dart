@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,15 +11,24 @@ import 'attachment_image.dart';
 final HttpClient _client = HttpClient()
   ..connectionTimeout = const Duration(seconds: 15);
 
+/// How long the server may go silent: before the response starts, and
+/// between chunks of the image. Without it a stalled link held the request
+/// (and the spinner) forever.
+const _silenceTimeout = Duration(seconds: 20);
+
 Future<Uint8List> fetchImageBytes(String url) async {
   final request = await _client.getUrl(Uri.parse(url));
-  final response = await request.close();
+  final response = await request.close().timeout(_silenceTimeout);
   if (response.statusCode != HttpStatus.ok) {
-    await response.drain<void>();
+    await response.drain<void>().timeout(_silenceTimeout, onTimeout: () {});
     throw HttpException('Image request failed: ${response.statusCode}',
         uri: Uri.parse(url));
   }
-  return consolidateHttpClientResponseBytes(response);
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in response.timeout(_silenceTimeout)) {
+    bytes.add(chunk);
+  }
+  return bytes.takeBytes();
 }
 
 AttachmentImageDisk createImageDisk() => _FileDisk();
