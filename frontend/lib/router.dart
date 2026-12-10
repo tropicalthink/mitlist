@@ -14,6 +14,7 @@ import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
 import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
+import 'services/error_reporter.dart';
 import 'theme/animations.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
@@ -639,6 +640,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   router.routerDelegate.addListener(() {
     final location = router.routerDelegate.currentConfiguration.uri.toString();
     RouteHistory.record(location);
+    ErrorReporter()
+        .noteRoute(router.routerDelegate.currentConfiguration.fullPath);
     // Leaving a screen ends its sync session. Read lazily so building the
     // router never waits on (or depends on) the outbox coordinator; it only
     // flushes when the location really changed and writes are queued.

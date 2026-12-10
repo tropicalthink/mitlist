@@ -5,11 +5,11 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'config/api_config.dart';
 import 'services/app_check_service.dart';
+import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
 import 'utils/url_strategy.dart';
 
@@ -45,27 +45,11 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   ApiConfig.setRuntimeBaseUrl(prefs.getString(ApiConfig.serverUrlKey));
 
-  const dsn = String.fromEnvironment('GLITCHTIP_DSN', defaultValue: '');
-  const env =
-      String.fromEnvironment('ENVIRONMENT', defaultValue: 'development');
-
-  if (dsn.isEmpty) {
+  // Crash and error reports only when the build sets GLITCHTIP_DSN.
+  await ErrorReporter.start(() {
     runApp(const ProviderScope(child: MitlistApp()));
     _startFirebaseAfterFirstFrame();
-  } else {
-    await SentryFlutter.init(
-      (options) {
-        options.dsn = dsn;
-        options.environment = env;
-        // Keep defaults conservative for a household app; no PII, no perf tracing.
-        options.tracesSampleRate = 0.0;
-      },
-      appRunner: () {
-        runApp(const ProviderScope(child: MitlistApp()));
-        _startFirebaseAfterFirstFrame();
-      },
-    );
-  }
+  });
 }
 
 /// Firebase is not needed to draw the app, so it starts once the first frame

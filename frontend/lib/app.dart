@@ -19,7 +19,6 @@ import 'providers/text_settings_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notification_provider.dart';
-import 'services/error_reporter.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/fcm_service.dart';
 import 'services/push_permission.dart';
@@ -60,12 +59,6 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-
-    ErrorReporter().init(
-      dsn: const String.fromEnvironment('GLITCHTIP_DSN', defaultValue: ''),
-      environment: const String.fromEnvironment('ENVIRONMENT',
-          defaultValue: 'development'),
-    );
     // The live-update stream backs off up to a minute while the network is
     // gone; reconnect as soon as it is back rather than at the next tick.
     _connectivitySub =

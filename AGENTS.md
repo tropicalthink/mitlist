@@ -249,11 +249,7 @@ studio's request tracker (the `reqtrack` repo, Cloudflare Worker at
 
 ## Error Handling
 
-- `ErrorReporter` singleton in `lib/services/error_reporter.dart` — init with GlitchTip/Sentry DSN
-- In `app.dart`: `FlutterError.onError` + `PlatformDispatcher.instance.onError` capture all errors (release-mode only via `kReleaseMode`)
-- Error boundary widget at `lib/widgets/error_boundary.dart` (fallback UI, currently unused in widget tree)
-- Set `GLITCHTIP_DSN` environment variable for production; add `sentry_flutter` to pubspec.yaml
-- Error reporters are guarded by `kReleaseMode` to avoid interfering with Flutter test framework
+- Crash and error reports: `lib/services/error_reporter.dart` (`ErrorReporter.start` wraps `runApp` in `main.dart`). Off unless the build sets `--dart-define=GLITCHTIP_DSN=...` (`lib/config/error_reporting_config.dart`; no DSN = Sentry never starts, nothing sent; self-hosted builds have none). When on, `sentry_flutter` catches Flutter, zone/platform-dispatcher and native errors, tagged with the release (`<package>@<version>+<build>`, or `SENTRY_RELEASE`) and `ENVIRONMENT` (default `production` in release builds). `scrubEvent` drops user, request, device name and extras and scrubs emails, tokens, query strings and Drift SQL parameters from every message; the only breadcrumbs are route templates (`/lists/:listId`, from the router listener). Never set `FlutterError.onError` or `PlatformDispatcher.onError` yourself: it would replace Sentry's handlers. Report a caught error with `ErrorReporter().captureException`. Flags: `docs/build-configuration.md`.
 
 ## AppDialog Actions
 

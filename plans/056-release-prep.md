@@ -67,3 +67,9 @@ Reporting already existed (`SENTRY_DSN`, off when empty); this closes what it le
 2. **Where self-host images are published.** The workflow needs a registry and an account (`SELFHOST_IMAGE`). Recommendation: the project's Forgejo registry under a public package, mirrored to GHCR if pulls from git.tropicalthink.com are slow.
 3. **How long usage statistics are kept.** Today until the account is deleted. Recommendation: delete events older than 13 months with a nightly job, and say so in the policy.
 4. **The first account on an invite or closed server** is whoever signs up first: two people signing up in the same second could both get in. Recommendation: accept it (the operator signs up right after setup).
+
+## Branch `feat/056-app` (app)
+
+### 1. Error reporting
+
+Crash and error reports are real and off by default. `ErrorReporter.start` wraps `runApp`; with no `GLITCHTIP_DSN` it only runs the app (Sentry never starts). With a DSN: Flutter, zone/platform and native errors, release (`<package>@<version>+<build>`) and environment tags; no user, request, device name, screenshots, sessions or tracing; emails, tokens, query strings and Drift SQL parameters scrubbed from messages; breadcrumbs are route templates only. Removed the unused `widgets/error_boundary.dart` (it replaced Sentry's handlers if mounted). Test: `test/services/error_reporter_test.dart`. Flags: `docs/build-configuration.md`.
