@@ -123,6 +123,16 @@ function localizedNotification(data, payload) {
     const selected = byLocale[locale] || byLocale.en;
     const names = copy.params.item_names || copy.params.expense_names;
     template = [selected[0], selected[names ? 2 : 1]];
+  } else if (copy.template === 'recurring_expense_paused') {
+    const pausedCopy = {
+      en: ["Recurring expense paused", "{expense_name} was paused: it is not in the household's currency. An admin can fix it and resume it.", "{expense_name} was paused: someone it names has left the household. An admin can fix it and resume it."],
+      de: ["Wiederkehrende Ausgabe pausiert", "{expense_name} wurde pausiert: Sie ist nicht in der Währung des Haushalts. Ein Admin kann sie anpassen und fortsetzen.", "{expense_name} wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann sie anpassen und fortsetzen."],
+      es: ["Gasto recurrente en pausa", "{expense_name} se ha pausado: no está en la moneda del hogar. Un admin puede corregirlo y reanudarlo.", "{expense_name} se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo."],
+      fr: ["Dépense récurrente en pause", "{expense_name} a été mise en pause : elle n'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.", "{expense_name} a été mise en pause : une personne qu'elle concerne a quitté le foyer. Un admin peut la corriger et la reprendre."],
+      nl: ["Terugkerende uitgave gepauzeerd", "{expense_name} is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten.", "{expense_name} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten."],
+    };
+    const selected = pausedCopy[locale] || pausedCopy.en;
+    template = [selected[0], selected[copy.params.reason === 'currency' ? 1 : 2]];
   } else if (copy.template === 'list_reminder') {
     const selected = listReminderCopy[locale] || listReminderCopy.en;
     const left = Number(copy.params.item_count || 0);
