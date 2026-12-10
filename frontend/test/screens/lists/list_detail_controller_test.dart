@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_item_photo_models.dart';
+import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
@@ -13,6 +15,8 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_controller.dart';
+import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/restock_service.dart';
@@ -25,6 +29,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 
 import '../../support/fakes.dart';
+import '../../support/frame_clock.dart';
 import '../../support/grocery_seed_test_helper.dart';
 
 class _CapturingGrocerySuggestions extends GrocerySuggestionService {
@@ -294,6 +299,7 @@ Future<ListDetailController> _loadedController(
       listServiceProviderAsync
           .overrideWith((ref) async => _UnusedListService()),
       listRepositoryProvider.overrideWith((ref) async => repo),
+      authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
       if (bundled != null)
         bundledGrocerySuggestionServiceProvider.overrideWithValue(bundled),
     ],
@@ -379,7 +385,262 @@ class _SilentSse extends SseService {
   Future<void> connect(String groupId) async {}
 }
 
+const _latency = Duration(seconds: 1);
+
+final _me = User(
+  id: 'me',
+  email: 'me@example.com',
+  firstName: 'Mia',
+  lastName: 'Lind',
+  isActive: true,
+  isVerified: true,
+  isGuest: false,
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);
+
+/// A device with no saved profile, offline.
+class _NoSavedUser implements AuthService {
+  @override
+  User? get cachedMe => null;
+
+  @override
+  Future<User> getMe() async => throw StateError('offline');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+        '${invocation.memberName} not implemented on _NoSavedUser',
+      );
+}
+
+/// Signed in on this device before: the saved profile answers at once, the
+/// server a second later.
+class _SlowAuth implements AuthService {
+  @override
+  User? get cachedMe => _me;
+
+  @override
+  Future<User> getMe() => Future.delayed(_latency, () => _me);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+        '${invocation.memberName} not implemented on _SlowAuth',
+      );
+}
+
+/// The household, a second away: Mia and Ana live there, Olle moved out.
+class _SlowGroups implements GroupService {
+  @override
+  Future<Group> getGroup(String groupId) => Future.delayed(
+        _latency,
+        () => Group(
+          id: groupId,
+          name: 'Home',
+          currency: 'EUR',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) =>
+      Future.delayed(
+        _latency,
+        () => [
+          const GroupMemberProfile(
+              userId: 'me', displayName: 'Mia', role: 'admin'),
+          const GroupMemberProfile(
+              userId: 'ana', displayName: 'Ana', role: 'member'),
+          GroupMemberProfile(
+            userId: 'olle',
+            displayName: 'Olle',
+            role: 'member',
+            leftAt: DateTime.utc(2026),
+          ),
+        ],
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+        '${invocation.memberName} not implemented on _SlowGroups',
+      );
+}
+
+/// The list's server, whose answer to the list itself waits for [gate], and
+/// whose cost summary is a second away.
+class _HeldListService extends _PhotoCountingService {
+  _HeldListService([Future<void>? gate]) : _gate = gate ?? Future.value();
+
+  final Future<void> _gate;
+  int costSummaryCalls = 0;
+
+  @override
+  Future<ItemList> getList(String id) async {
+    await _gate;
+    return super.getList(id);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getCostSummary(String listId) {
+    costSummaryCalls++;
+    return Future.delayed(
+      _latency,
+      () => {'total_cents': 0, 'equal_share_cents': 0},
+    );
+  }
+}
+
+/// A list opened from this device's cache, its own refresh held by the
+/// service and the household a second away.
+Future<ListDetailController> _openedController(
+  WidgetTester tester,
+  _HeldListService service, {
+  Map<String, int?> items = const {'a': null},
+}) async {
+  final db = AppDatabase(drift.DatabaseConnection(
+    NativeDatabase.memory(),
+    closeStreamsSynchronously: true,
+  ));
+  addTearDown(db.close);
+  final now = DateTime.utc(2026);
+  await db.upsertListsRows([
+    ListsTableCompanion(
+      id: const drift.Value('list-1'),
+      groupId: const drift.Value('group-1'),
+      name: const drift.Value('Groceries'),
+      type: const drift.Value('shopping'),
+      createdAt: drift.Value(now),
+      updatedAt: drift.Value(now),
+    ),
+  ]);
+  var position = 0;
+  final rows = [
+    for (final MapEntry(key: id, value: cents) in items.entries)
+      ListItem(
+        id: id,
+        listId: 'list-1',
+        name: 'Item $id',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: position++,
+        priceCents: cents,
+        createdAt: now,
+        updatedAt: now,
+      ),
+  ];
+  // The server has the same rows, so its refresh changes nothing.
+  service.itemsToReturn = rows;
+  await db.upsertListItemsRows([
+    for (final item in rows)
+      ListItemsTableCompanion(
+        id: drift.Value(item.id),
+        listId: drift.Value(item.listId),
+        name: drift.Value(item.name),
+        quantity: drift.Value(item.quantity),
+        unit: drift.Value(item.unit),
+        checked: drift.Value(item.checked),
+        position: drift.Value(item.position),
+        priceCents: drift.Value(item.priceCents),
+        createdAt: drift.Value(item.createdAt),
+        updatedAt: drift.Value(item.updatedAt),
+      ),
+  ]);
+  final repo = ListRepository(db: db, remote: service, autoSync: false);
+  ListDetailController? controller;
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      grocerySeedProvider.overrideWith((ref) async {}),
+      listServiceProviderAsync.overrideWith((ref) async => service),
+      listRepositoryProvider.overrideWith((ref) async => repo),
+      sseServiceProvider.overrideWithValue(_SilentSse()),
+      authServiceProviderAsync.overrideWith((ref) async => _SlowAuth()),
+      groupServiceProviderAsync.overrideWith((ref) async => _SlowGroups()),
+      canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
+      bundledGrocerySuggestionServiceProvider
+          .overrideWithValue(_NoBundledSuggestions()),
+    ],
+    child: MaterialApp(
+      home: Consumer(builder: (context, ref, _) {
+        controller ??= ListDetailController(ref: ref, listId: 'list-1');
+        return const SizedBox.shrink();
+      }),
+    ),
+  ));
+  addTearDown(() => controller?.dispose());
+  unawaited(controller!.load());
+  return controller!;
+}
+
 void main() {
+  group('opening a list from the cache', () {
+    testWidgets('an item added before the refresh answers records its author',
+        (tester) async {
+      final gate = Completer<void>();
+      final controller = await _openedController(
+        tester,
+        _HeldListService(gate.future),
+      );
+      await pumpUntil(tester, () => controller.items.isNotEmpty);
+
+      var added = false;
+      unawaited(controller.addItem('Bread').then((_) => added = true));
+      await pumpUntil(tester, () => added);
+
+      expect(
+        controller.items.singleWhere((i) => i.name == 'Bread').addedBy,
+        'me',
+      );
+      gate.complete();
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets(
+        'the roster and currency arrive one round trip after the refresh',
+        (tester) async {
+      final controller = await _openedController(
+        tester,
+        _HeldListService(Future.delayed(_latency)),
+      );
+
+      final rosterMs = await pumpUntil(
+        tester,
+        () =>
+            controller.memberName('ana') != null &&
+            controller.groupCurrency == 'EUR',
+      );
+      // ignore: avoid_print
+      print('B7 list roster and currency: $rosterMs ms');
+
+      expect(rosterMs, lessThanOrEqualTo(2 * _latency.inMilliseconds + 16));
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets(
+        'the cost summary needs no request once the roster is known and '
+        'splits over current members only', (tester) async {
+      final service = _HeldListService();
+      final controller = await _openedController(
+        tester,
+        service,
+        items: const {'a': 450, 'b': 301},
+      );
+      await pumpUntil(tester, () => controller.memberName('ana') != null);
+
+      Map<String, dynamic>? summary;
+      unawaited(controller.getCostSummary().then((s) => summary = s));
+      final openMs = await pumpUntil(tester, () => summary != null);
+      // ignore: avoid_print
+      print('B8 cost summary: $openMs ms, '
+          '${service.costSummaryCalls} requests');
+
+      expect(service.costSummaryCalls, 0);
+      expect(summary, {'total_cents': 751, 'equal_share_cents': 376});
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
   testWidgets('bundled suggestions do not require resolved group metadata',
       (tester) async {
     ListDetailController? controller;
@@ -472,6 +733,7 @@ void main() {
           listServiceProviderAsync
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
+          authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -512,6 +774,7 @@ void main() {
           listServiceProviderAsync
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
+          authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -555,6 +818,7 @@ void main() {
           listServiceProviderAsync
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
+          authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -594,6 +858,7 @@ void main() {
           listServiceProviderAsync
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
+          authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -642,6 +907,7 @@ void main() {
         listServiceProviderAsync
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
+        authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         groceryRepositoryProvider.overrideWith(
           (ref) async => GroceryRepository(db: db, dio: Dio()),
         ),
@@ -690,6 +956,7 @@ void main() {
         listServiceProviderAsync
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
+        authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         grocerySuggestionServiceProvider.overrideWithValue(grocery),
         restockServiceProvider.overrideWithValue(restock),
         bundledGrocerySuggestionServiceProvider.overrideWithValue(
@@ -891,6 +1158,7 @@ void main() {
           listServiceProviderAsync
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
+          authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
           bundledGrocerySuggestionServiceProvider
               .overrideWithValue(_NoBundledSuggestions()),
           canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),

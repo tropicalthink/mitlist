@@ -17,7 +17,9 @@ import '../../providers/onboarding_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
 import '../../repositories/outbox_error_classifier.dart';
+import '../../services/group_service.dart';
 import '../../services/list_service.dart';
+import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
 import '../../services/scan/correction_memory_service.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
@@ -195,6 +197,10 @@ class ListDetailController extends ChangeNotifier {
   /// say who added them. Former members stay in the server roster, so an item
   /// from someone who since left still carries their name.
   Map<String, String> _memberNames = const {};
+
+  /// Members who have not left; former ones stay in [_memberNames] so their
+  /// items keep a name.
+  int _activeMemberCount = 0;
   int _suggestGeneration = 0;
 
   /// Bumped instead of [notifyListeners] when only the composer suggestions
@@ -358,6 +364,8 @@ class ListDetailController extends ChangeNotifier {
       if (_listType == 'shopping') {
         unawaited(_ensureGroceryCategories());
       }
+      // An add made before the refresh answers still records its author.
+      unawaited(_adoptSavedUser());
 
       if (ListRepository.isLocalListId(listId)) {
         // Created on this device and not on the server yet: the cache is the
@@ -522,13 +530,59 @@ class ListDetailController extends ChangeNotifier {
     repo.attachSse(sseService, groupId);
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
+    Future<void> attachGrocerySse() async {
+      try {
+        await _ensureGroceryCategories();
+        final groceryRepo = _groceryRepo;
+        if (!_disposed) {
+          groceryRepo?.attachSse(sseService, groupId);
+        }
+      } catch (_) {}
+    }
+
+    await Future.wait([attachGrocerySse(), _loadPeople(groupId)]);
+    unawaited(_loadPhotosForItems(repo, _items));
+  }
+
+  Future<void>? _peopleLoad;
+  String? _peopleGroupId;
+
+  /// The signed-in user, the household's currency and its roster, side by
+  /// side and once per household. Currency and roster paint the response
+  /// cache's last answers, then the live ones.
+  Future<void> _loadPeople(String groupId) {
+    if (_peopleGroupId == groupId) return _peopleLoad!;
+    _peopleGroupId = groupId;
+    return _peopleLoad = Future.wait([
+      _loadMe(),
+      _savedThenLive(
+        (service) => service.getGroup(groupId),
+        (group) => _groupCurrency = group.currency,
+      ),
+      _savedThenLive(
+        (service) => service.listMembers(groupId),
+        (members) {
+          _memberNames = {for (final m in members) m.userId: m.displayName};
+          _activeMemberCount = members.where((m) => m.isActive).length;
+        },
+      ),
+    ]);
+  }
+
+  /// Names the signed-in user from the profile saved on this device.
+  Future<void> _adoptSavedUser() async {
     try {
-      await _ensureGroceryCategories();
-      final groceryRepo = _groceryRepo;
-      if (!_disposed) {
-        groceryRepo?.attachSse(sseService, groupId);
+      final authService = await ref.read(authServiceProviderAsync.future);
+      final saved = authService.cachedMe;
+      if (saved != null && _userId == null && !_disposed) {
+        _userId = saved.id;
+        _notify();
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadMe() async {
+    await _adoptSavedUser();
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
       final me = await authService.getMe();
@@ -537,23 +591,35 @@ class ListDetailController extends ChangeNotifier {
         _notify();
       }
     } catch (_) {}
+  }
+
+  Future<void> _savedThenLive<T>(
+    Future<T> Function(GroupService service) load,
+    void Function(T value) apply,
+  ) async {
     try {
-      final groupService = await ref.read(groupServiceProviderAsync.future);
-      final group = await groupService.getGroup(groupId);
-      if (!_disposed) {
-        _groupCurrency = group.currency;
-        _notify();
+      final service = await ref.read(groupServiceProviderAsync.future);
+      var live = false;
+      final saved =
+          ResponseCacheInterceptor.savedOnly(() => load(service)).then(
+        (saved) {
+          if (live || _disposed) return;
+          apply(saved);
+          _notify();
+        },
+        onError: (Object _) {},
+      );
+      try {
+        final value = await load(service);
+        live = true;
+        if (!_disposed) {
+          apply(value);
+          _notify();
+        }
+      } finally {
+        await saved;
       }
     } catch (_) {}
-    try {
-      final groupService = await ref.read(groupServiceProviderAsync.future);
-      final members = await groupService.listMembers(groupId);
-      if (!_disposed) {
-        _memberNames = {for (final m in members) m.userId: m.displayName};
-        _notify();
-      }
-    } catch (_) {}
-    unawaited(_loadPhotosForItems(repo, _items));
   }
 
   Future<void> _ensureGroceryCategories() async {
@@ -1364,7 +1430,12 @@ class ListDetailController extends ChangeNotifier {
   Future<Map<String, dynamic>> getCostSummary() async {
     final service = _service;
     if (service == null) throw StateError('list not loaded');
-    if (ListRepository.isLocalListId(listId)) return _localCostSummary();
+    // The items on screen carry this visit's price edits, which the outbox
+    // still holds back from the server: once the roster is known, the sums
+    // from them are both current and instant.
+    if (ListRepository.isLocalListId(listId) || _activeMemberCount > 0) {
+      return _localCostSummary();
+    }
     try {
       return await service.getCostSummary(listId);
     } catch (e) {
@@ -1376,12 +1447,12 @@ class ListDetailController extends ChangeNotifier {
   }
 
   /// Mirrors the backend: the total of every priced item, split evenly over
-  /// the household (rounded up). The roster may be unknown offline, in which
-  /// case the share is the whole total.
+  /// the household's current members (rounded up). The roster may be unknown
+  /// offline, in which case the share is the whole total.
   Map<String, dynamic> _localCostSummary() {
     final total =
         _items.fold<int>(0, (sum, item) => sum + (item.priceCents ?? 0));
-    final members = _memberNames.isEmpty ? 1 : _memberNames.length;
+    final members = _activeMemberCount == 0 ? 1 : _activeMemberCount;
     return {
       'total_cents': total,
       'equal_share_cents': (total + members - 1) ~/ members,
@@ -1926,6 +1997,11 @@ class ListDetailController extends ChangeNotifier {
     if (_userId != null) return _userId;
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
+      final saved = authService.cachedMe;
+      if (saved != null) {
+        _userId = saved.id;
+        return saved.id;
+      }
       final me = await authService.getMe();
       if (!_disposed) {
         _userId = me.id;
