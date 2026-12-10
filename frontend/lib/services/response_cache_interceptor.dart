@@ -122,6 +122,10 @@ class ResponseCacheInterceptor extends Interceptor {
   static Future<T> savedOnly<T>(Future<T> Function() body) =>
       runZoned(body, zoneValues: {_savedOnlyZoneKey: true});
 
+  /// Whether the caller runs inside [savedOnly]. For fakes standing in for a
+  /// service, which must not answer a request the cache alone may answer.
+  static bool get inSavedOnly => Zone.current[_savedOnlyZoneKey] == true;
+
   /// Runs [body] with every request it makes marked [liveOnlyExtra], however
   /// deep in a service the request is built. For refreshes that write the
   /// answer into Drift; see the class doc for why they must not get a stale

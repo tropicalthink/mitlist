@@ -9,6 +9,7 @@ import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 import '../../support/frame_clock.dart';
@@ -33,6 +34,11 @@ class _SlowRecipeService implements RecipeService {
   int requests = 0;
 
   Future<T> _answer<T>(T value) async {
+    // Like the response cache with nothing saved: a saved-only read misses
+    // without reaching the server.
+    if (ResponseCacheInterceptor.inSavedOnly) {
+      throw StateError('nothing saved');
+    }
     requests++;
     await Future<void>.delayed(_latency);
     return value;
