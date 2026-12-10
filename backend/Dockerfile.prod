@@ -7,14 +7,17 @@ FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 RUN apk add --no-cache git ca-certificates
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 # VERSION is reported to Sentry/GlitchTip as the release. Pass at build time:
 #   docker build --build-arg VERSION="$(git describe --tags --always)" ...
 ARG VERSION=dev
 ARG TARGETOS=linux
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/mitlist-api ./cmd/api
+# The build cache survives between image builds (and across the two
+# architectures of a release), so a code change recompiles only its packages.
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/mitlist-api ./cmd/api
 
 FROM alpine:3.20
 # libwebp-tools ships cwebp, which the API shells out to for server-side

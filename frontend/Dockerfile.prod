@@ -13,6 +13,10 @@ COPY pubspec.yaml pubspec.lock ./
 # across ordinary code changes.
 COPY third_party/onnxruntime/pubspec.yaml ./third_party/onnxruntime/pubspec.yaml
 RUN flutter pub get
+# The Drift web worker depends only on package:drift, so it compiles here,
+# cached with the dependencies, instead of after every source change.
+COPY web/drift_worker.dart ./web/drift_worker.dart
+RUN dart compile js -O4 web/drift_worker.dart -o web/drift_worker.dart.js
 COPY . .
 ARG API_BASE_URL=
 ARG GLITCHTIP_DSN=
@@ -25,8 +29,6 @@ ARG REQTRACK_URL=
 # mobile-only, so no Firebase values reach this image.
 ARG TURNSTILE_SITE_KEY=
 
-# Flutter does not compile web/drift_worker.dart — compile it for Drift WASM.
-RUN dart compile js -O4 web/drift_worker.dart -o web/drift_worker.dart.js
 RUN flutter build web --release \
     --pwa-strategy none \
     --dart-define=API_BASE_URL=${API_BASE_URL} \
