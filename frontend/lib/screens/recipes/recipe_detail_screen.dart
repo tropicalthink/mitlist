@@ -63,6 +63,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   bool _isSharing = false;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
 
+  /// The load whose network answer is on screen; a saved copy arriving
+  /// after it must not cover it.
+  int? _liveRequest;
+
   @override
   void initState() {
     super.initState();
@@ -109,11 +113,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       final stepsLoad = repo
           .loadSteps(widget.recipeId)
           .catchError((Object _) => const <RecipeStep>[]);
-      if (!hadContent) unawaited(_paintSaved(repo, request));
+      unawaited(_paintSaved(repo, request));
       final recipe = await remote;
       final ingredients = await ingredientsLoad;
       final steps = await stepsLoad;
       if (!mounted || !_loadGuard.isCurrent(request)) return;
+      _liveRequest = request;
       setState(() {
         _recipe = recipe;
         _ingredients = ingredients;
@@ -135,15 +140,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
   }
 
-  /// Paints the copy saved on this device while the network answers, unless
-  /// the network got there first.
+  /// Paints what this device saved (the recipe, and the ingredients and
+  /// steps of the last visit) while the network answers, unless the network
+  /// got there first.
   Future<void> _paintSaved(RecipeRepository repo, int request) async {
-    final saved = await repo.loadRecipeLocal(widget.recipeId);
-    if (saved == null || _recipe != null) return;
+    final saved = await repo.loadSavedDetail(widget.recipeId);
     if (!mounted || !_loadGuard.isCurrent(request)) return;
+    if (_liveRequest == request) return;
     setState(() {
-      _recipe = saved;
-      _isLoading = false;
+      if (_recipe == null && saved.recipe != null) {
+        _recipe = saved.recipe;
+        _isLoading = false;
+      }
+      if (_ingredients.isEmpty) _ingredients = saved.ingredients;
+      if (_steps.isEmpty) _steps = saved.steps;
     });
   }
 

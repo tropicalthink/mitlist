@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
+import '../../repositories/recipe_repository.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
@@ -54,6 +55,8 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   List<RecipeStep> _steps = const [];
   bool _isLoading = true;
   bool _hasError = false;
+  bool _liveLanded = false;
+  bool _paintedSaved = false;
 
   // Phase A: mise en place
   int _selectedServings = 1;
@@ -115,31 +118,58 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       // Cooking happens in kitchens with bad signal: the repository answers
       // from the cache (or the queued create of a recipe made offline).
       final repo = await ref.read(recipeRepositoryProvider.future);
-      final recipe = await repo.loadRecipe(widget.recipeId);
-      List<RecipeIngredient> ingredients = const [];
-      List<RecipeStep> steps = const [];
-      try {
-        ingredients = await repo.loadIngredients(widget.recipeId);
-      } catch (_) {}
-      try {
-        steps = await repo.loadSteps(widget.recipeId);
-      } catch (_) {}
+      final recipeLoad = repo.loadRecipe(widget.recipeId);
+      final ingredientsLoad = repo
+          .loadIngredients(widget.recipeId)
+          .catchError((Object _) => const <RecipeIngredient>[]);
+      final stepsLoad = repo
+          .loadSteps(widget.recipeId)
+          .catchError((Object _) => const <RecipeStep>[]);
+      unawaited(_paintSaved(repo));
+      final recipe = await recipeLoad;
+      final ingredients = await ingredientsLoad;
+      final steps = await stepsLoad;
       if (!mounted) return;
+      _liveLanded = true;
       setState(() {
         _recipe = recipe;
+        _isLoading = false;
+        // Once cooking has begun, the steps and ticks on screen stay put.
+        if (_cookStarted && _steps.isNotEmpty) return;
         _ingredients = ingredients;
         _steps = steps;
-        _selectedServings = (widget.servings ?? recipe.servings).clamp(1, 9999);
-        _isLoading = false;
+        if (!_paintedSaved) {
+          _selectedServings =
+              (widget.servings ?? recipe.servings).clamp(1, 9999);
+        }
         _initStepKeys();
       });
     } catch (_) {
       if (!mounted) return;
+      if (_paintedSaved) return;
       setState(() {
         _isLoading = false;
         _hasError = true;
       });
     }
+  }
+
+  /// Paints the recipe as this device saved it while the network answers,
+  /// unless the network got there first.
+  Future<void> _paintSaved(RecipeRepository repo) async {
+    final saved = await repo.loadSavedDetail(widget.recipeId);
+    final recipe = saved.recipe;
+    if (!mounted || _liveLanded || recipe == null) return;
+    if (saved.ingredients.isEmpty && saved.steps.isEmpty) return;
+    _paintedSaved = true;
+    setState(() {
+      _recipe = recipe;
+      _ingredients = saved.ingredients;
+      _steps = saved.steps;
+      _selectedServings = (widget.servings ?? recipe.servings).clamp(1, 9999);
+      _isLoading = false;
+      _initStepKeys();
+    });
   }
 
   // ---------------------------------------------------------------------------

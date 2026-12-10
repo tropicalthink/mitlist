@@ -13,6 +13,13 @@ import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
 
+/// What [RecipeRepository.loadSavedDetail] found on the device.
+typedef SavedRecipeDetail = ({
+  api.Recipe? recipe,
+  List<api.RecipeIngredient> ingredients,
+  List<api.RecipeStep> steps,
+});
+
 /// One page of the kitchen as [RecipeRepository.loadRecipesPage] returns it.
 class RecipePage {
   final List<api.Recipe> recipes;
@@ -319,6 +326,22 @@ class RecipeRepository {
       return out;
     }
     return _remote.getRecipeIngredients(recipeId);
+  }
+
+  /// What this device kept of [recipeId] for a screen to paint while the
+  /// network answers: the saved recipe and the ingredients and steps the
+  /// response cache holds from the last visit. Never goes to the network;
+  /// anything missing comes back empty.
+  Future<SavedRecipeDetail> loadSavedDetail(String recipeId) async {
+    Future<List<T>> saved<T>(Future<List<T>> Function() load) =>
+        ResponseCacheInterceptor.savedOnly(load)
+            .catchError((Object _) => <T>[]);
+    final (recipe, ingredients, steps) = await (
+      loadRecipeLocal(recipeId),
+      saved(() => loadIngredients(recipeId)),
+      saved(() => loadSteps(recipeId)),
+    ).wait;
+    return (recipe: recipe, ingredients: ingredients, steps: steps);
   }
 
   /// Steps for [recipeId]; same sourcing as [loadIngredients].
