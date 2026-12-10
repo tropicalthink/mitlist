@@ -11,7 +11,9 @@ import (
 )
 
 // The prune deletes expired handoffs, revocations, reset links, login
-// windows and replay keys, and leaves every row that can still be used.
+// windows and replay keys, sessions 90 days after they ended and read
+// notifications a year after they were read, and leaves every row that can
+// still be used.
 func TestDeadRowPrune_DeletesOnlyDeadRows(t *testing.T) {
 	clearTables(t)
 	ctx := context.Background()
@@ -33,17 +35,38 @@ func TestDeadRowPrune_DeletesOnlyDeadRows(t *testing.T) {
 	// A guest install's window lasts 30 days, so a day-old one still counts.
 	exec(`INSERT INTO auth_login_limits (identifier, attempt_count, window_started_at) VALUES
 		('prune-live', 3, NOW() - INTERVAL '1 day'), ('prune-dead', 3, NOW() - INTERVAL '40 days')`)
+	// A guest's refresh token lives a year: a session revoked last week still
+	// answers a replay of its token by revoking the family, so it stays.
+	exec(`INSERT INTO auth_sessions (jti, family_id, user_id, expires_at, revoked_at) VALUES
+		('prune-live', uuid_generate_v4(), $1, NOW() + INTERVAL '7 days', NULL),
+		('prune-live-revoked', uuid_generate_v4(), $1, NOW() + INTERVAL '300 days', NOW() - INTERVAL '10 days'),
+		('prune-dead-revoked', uuid_generate_v4(), $1, NOW() + INTERVAL '200 days', NOW() - INTERVAL '91 days'),
+		('prune-dead-expired', uuid_generate_v4(), $1, NOW() - INTERVAL '91 days', NULL)`, user.ID)
+	// Unread notifications stay however old; a backlog larger than one
+	// delete batch is cleared in one run.
+	exec(`INSERT INTO notifications (user_id, type, title, body, is_read, read_at, created_at) VALUES
+		($1, 'test', 'prune-live', '', false, NULL, NOW() - INTERVAL '2 years'),
+		($1, 'test', 'prune-live-read', '', true, NOW() - INTERVAL '11 months', NOW() - INTERVAL '2 years'),
+		($1, 'test', 'prune-dead', '', true, NOW() - INTERVAL '13 months', NOW() - INTERVAL '2 years')`, user.ID)
+	exec(`INSERT INTO notifications (user_id, type, title, body, is_read, read_at, created_at)
+		SELECT $1, 'test', 'prune-dead-bulk', '', true, NOW() - INTERVAL '400 days', NOW() - INTERVAL '2 years'
+		FROM generate_series(1, 12001)`, user.ID)
 
 	jobs.NewDeadRowPrune(testDB, logger.New("test")).Run()
 
-	for table, key := range map[string]string{
-		"oauth_handoffs":          "code_hash",
-		"auth_access_revocations": "jti",
-		"password_reset_tokens":   "token_hash",
-		"request_idempotency":     "idempotency_key",
-		"auth_login_limits":       "identifier",
+	for _, table := range []struct {
+		name, key string
+		left      []string
+	}{
+		{"oauth_handoffs", "code_hash", []string{"prune-live"}},
+		{"auth_access_revocations", "jti", []string{"prune-live"}},
+		{"password_reset_tokens", "token_hash", []string{"prune-live"}},
+		{"request_idempotency", "idempotency_key", []string{"prune-live"}},
+		{"auth_login_limits", "identifier", []string{"prune-live"}},
+		{"auth_sessions", "jti", []string{"prune-live", "prune-live-revoked"}},
+		{"notifications", "title", []string{"prune-live", "prune-live-read"}},
 	} {
-		rows, err := testDB.Query(ctx, "SELECT "+key+" FROM "+table+" WHERE "+key+" LIKE 'prune-%' ORDER BY 1")
+		rows, err := testDB.Query(ctx, "SELECT "+table.key+" FROM "+table.name+" WHERE "+table.key+" LIKE 'prune-%' ORDER BY 1")
 		require.NoError(t, err)
 		var left []string
 		for rows.Next() {
@@ -53,6 +76,6 @@ func TestDeadRowPrune_DeletesOnlyDeadRows(t *testing.T) {
 		}
 		rows.Close()
 		require.NoError(t, rows.Err())
-		require.Equal(t, []string{"prune-live"}, left, table)
+		require.Equal(t, table.left, left, table.name)
 	}
 }
