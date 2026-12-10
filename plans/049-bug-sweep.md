@@ -85,8 +85,8 @@ Open follow-ups (not fixed):
 - Any member can remove any other member, including a non-last admin. Documented as intended; a product decision.
 - A credential with `groups:write` can join a household by invite code or create one (it still cannot read it).
 - `UpdateExpense` lets any member change any expense's amount; only payer reassignment needs an admin. Product decision.
-- Account deletion and guest retirement publish no `member:left` event, so other members' open apps see the roster change on refresh.
-- Paused recurring expenses send no notice.
+- Account deletion and guest retirement publish no `member:left` event, so other members' open apps see the roster change on refresh. Fixed 2026-12-10 (3ff5970b).
+- Paused recurring expenses send no notice. Fixed 2026-12-10 (0e8c5d0b): the household gets a `recurring_expense_paused` notice saying why (a member left, or the currency changed).
 
 ## Area 5 log: money (2026-12-08)
 
@@ -106,10 +106,10 @@ Fixed:
 Open follow-ups (not fixed):
 - The sheet does not refuse an amount too small to split (0.02 three ways); the server's 400 then dead-letters the expense. Expense rows have no per-row "failed to save" mark (list rows do).
 - A queued edit or delete that syncs while a refresh's GET is in flight is undone until the next refresh.
-- Recurring days match in UTC; east of UTC a rule on the 29th-31st can land on the 1st locally. Needs a household time zone.
+- Recurring days match in UTC; east of UTC a rule on the 29th-31st can land on the 1st locally. Needs a household time zone. Fixed 2026-12-10 (0e8c5d0b, migration 000090).
 - A currency change racing the household's first expense is not locked. The FX day cache grows until restart.
 - The API server does not exit on SIGTERM (area 19).
-- Handler tests sign in through a helper that times out under heavy load and then fail with 401; they pass alone.
+- Handler tests sign in through a helper that times out under heavy load and then fail with 401; they pass alone. Fixed 2026-12-10 (7ebd7b86): the tests use the production middleware, and a session store error is a 5xx in production too, not a 401 that signs people out.
 
 ## Areas 9, 12, 16 log: notifications, widgets, scanner (2026-12-09)
 
@@ -138,8 +138,8 @@ Fixed:
 Also: deleting an account or retiring a guest now cancels its Polar subscription at period end (after the response, retried every 15 minutes until Polar takes it); the delete dialog tells App Store and Google Play subscribers to cancel there first.
 
 Open follow-ups (not fixed):
-- The board and Home read the 50 newest notes; older notes vanish from the board (their reminders still fire). Paging or a higher cap touches the Home aggregate's size.
-- A reminder set inside a DST gap (02:30 on the spring-forward night) expands to a zero-length occurrence in an imported calendar.
+- The board and Home read the 50 newest notes; older notes vanish from the board (their reminders still fire). Paging or a higher cap touches the Home aggregate's size. Fixed 2026-12-10 (6d2604c5): the board's refresh reads every page; Home's newest 50 merge into the cache instead of replacing it. No board UI change.
+- A reminder set inside a DST gap (02:30 on the spring-forward night) expands to a zero-length occurrence in an imported calendar. Fixed 2026-12-10 (cb118ddb).
 
 ## Area 11 log: calendar and shared calendars (2026-12-09)
 
@@ -185,8 +185,22 @@ Open follow-ups (not fixed):
 
 ## Areas 13, 8, 10 log (2026-12-09)
 
-One agent, branch fix/049-a13-8-10 (8 fixes, each after a failing test; also the Money skeleton flash from plans/050). Open follow-ups: no household time zone for chores (UTC weekday and overdue cut-off, same gap as area 5); the scheduler ignores random and least-done assignment types; meal plan edits accept servings <= 0 and a cook outside the household; add-to-list accepts servings <= 0; recipe create/save-shared is not one transaction; weekMealPlansSummaryProvider titles every meal "Meal"; Home and chores "tomorrow" add 24 h; the activity feed still shows deleted list items.
+One agent, branch fix/049-a13-8-10 (8 fixes, each after a failing test; also the Money skeleton flash from plans/050). Open follow-ups: no household time zone for chores (UTC weekday and overdue cut-off, same gap as area 5); the scheduler ignores random and least-done assignment types; meal plan edits accept servings <= 0 and a cook outside the household; add-to-list accepts servings <= 0; recipe create/save-shared is not one transaction; weekMealPlansSummaryProvider titles every meal "Meal"; Home and chores "tomorrow" add 24 h; the activity feed still shows deleted list items. All fixed 2026-12-10 on fix/054-backlog-time: time zone 0e8c5d0b and 7ad1e1bf (with random and least-done assignment), validation 6d6dd03c, one transaction b5f59b7a, meal titles and deleted items 021875a3.
 
 ## Areas 7, 15 log (2026-12-09)
 
 One agent, branch fix/049-a7-15, 8 commits (tests first). Open follow-ups: uploads that finish but are never attached are never reaped (needs a grace period); finalize is not idempotent (a retry after a lost response reads as failed); grocery corrections are not idempotent (retry double-counts alias weight); local-disk files with no stored content type are served by extension; files still uploading when a household is deleted stay stored; delta apply merges global rows twice per apply (cost only).
+
+## Backlog 054 log: time, scheduling, data rules, server hygiene (2026-12-10)
+
+One agent, branch fix/054-backlog-time, each fix after a failing test (Postgres handler tests on ada, `flutter test`; DST tests under TZ=Europe/Amsterdam).
+
+Fixed:
+- Household time zone (migration 000090): set on create from the creator's device, editable in household settings, else the members' most common device zone, else UTC. Chores (due days, overdue cut-off, weekday maths, `GET /chores/current`), recurring expense days, the weekly summary's days and "tonight" on widgets count in it; Home and chores "tomorrow" is the next calendar day; `GET /calendar` takes the reader's local midnights and caps a range at 366 days (0e8c5d0b, 7ad1e1bf, fa41289d).
+- The chore scheduler assigns random and least-done chores by their rule (0e8c5d0b).
+- Meal plan servings and cook, add-to-list servings (6d6dd03c); recipe create and save-shared in one transaction (b5f59b7a); `member:left` on deletion and retirement (3ff5970b); paused recurring expense notice (0e8c5d0b); deleted list items in the feed and "Meal" titles (021875a3); DST gap (cb118ddb); pinwall paging (6d2604c5).
+- Server: widget snapshot 16 to 11 statements per household (fa41289d); share-target limits, `/debug/pprof/allocs`, `TRUSTED_PROXIES` default is loopback plus `own-networks` instead of every private range (c7a306a3); auth store errors and the flaky test sign-in (7ebd7b86).
+
+Checked, no change: list templates. `/templates` (CRUD and apply) is registered and tested on the server, and the app still has `TemplateService`, its provider and models, but no screen, sheet or provider reads them since the tools flow was removed; Home Assistant does not use them. Only a direct API call reaches list templates. Chore templates are used by the app.
+
+Deploy order: the server before an app build that sends RFC 3339 calendar bounds (an older server answers 400). Self-hosts that relied on the old `TRUSTED_PROXIES` default with a proxy on another LAN machine must list it.

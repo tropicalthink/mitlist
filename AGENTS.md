@@ -138,7 +138,9 @@ The mobile scanner uses bundled **PP-OCRv6 ONNX models** and an on-device grocer
 ## Cross-Feature Integration
 
 ### Calendar Aggregate Types
-The calendar (`GET /calendar`) aggregates these event types:
+`GET /calendar` takes `from`/`to` as the reader's local midnights in RFC 3339 with their offset (`[from, to)`, what the app sends), or as bare dates read as the household's days (`to` inclusive); a range is at most 366 days. An older server answers 400 to RFC 3339 bounds, so deploy the server before an app release that sends them.
+
+The calendar aggregates these event types:
 - `meal_plan` — Meal plans with recipe title
 - `chore` — Chore assignments with due dates
 - `recurring_expense` — Recurring expense due dates
@@ -294,8 +296,9 @@ showAppDialog<bool>(
 | 000087 | `recurring_expenses.anchor_day`: the day of the month a monthly rule is due on, so a rule on the 31st falls on a short month's last day and returns to the 31st (plans/049) |
 | 000088 | `chore_completions.group_id` (backfilled, written by the completion inserts) and household-by-time indexes on chore completions, list items, expenses and meal plans, plus a chore's latest finished turn, so the Home feed, the weekly summary and GET /chores/current read only the household's newest rows |
 | 000089 | Partial index on global canonical items' version, so a grocery delta page reads the household's and the global items from two index scans |
+| 000090 | Household time zone: `groups.time_zone` (set on create from the creator's device, editable in household settings) and `users.time_zone` (each app reports its device's IANA zone with its language); SQL `household_time_zone(group_id)` reads the household's, else its members' most common, else UTC. Chore due days and the overdue cut-off, recurring expense days, the weekly summary's days and widget "tonight" count in it |
 
-Latest migration: `000089_canonical_items_global_version`.
+Latest migration: `000090_household_time_zone`.
 
 ## Key API Endpoints Added
 
