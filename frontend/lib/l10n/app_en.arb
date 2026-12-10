@@ -10591,6 +10591,24 @@
     }
   },
   "expenseRowYouPaid": "You paid",
+  "expenseRowYouOwe": "You owe {amount}",
+  "@expenseRowYouOwe": {
+    "description": "Money row: the reader's share of an expense someone else paid (same math as the balance)",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseRowYouLent": "You lent {amount}",
+  "@expenseRowYouLent": {
+    "description": "Money row: what the reader paid for others on this expense",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "@expenseRowYouPaid": {
     "description": "Polish round 2 (expenseRowYouPaid)"
   },

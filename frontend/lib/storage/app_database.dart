@@ -111,6 +111,10 @@ class ExpensesTable extends Table {
   /// and rows cached before this column existed have none either.
   DateTimeColumn get updatedAt => dateTime().named('updated_at').nullable()();
 
+  /// The expense's splits as the list sends them (JSON), so a row can say
+  /// "you owe" offline. Null until a list read has brought them (schema v20).
+  TextColumn get splitsJson => text().named('splits_json').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -463,7 +467,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -862,6 +866,18 @@ FROM recipes_table;
             ).get();
             if (hasHistory.isNotEmpty) {
               await _createPurchaseHistoryListItemIndex();
+            }
+          }
+          if (from < 20) {
+            // Each expense's splits, for "you owe" on the Money rows. Rows
+            // cached before read null until the next list refresh. Guarded
+            // like v19: migration tests build partial databases.
+            final hasExpenses = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'expenses_table';",
+            ).get();
+            if (hasExpenses.isNotEmpty) {
+              await m.addColumn(expensesTable, expensesTable.splitsJson);
             }
           }
         },

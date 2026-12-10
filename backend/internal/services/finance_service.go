@@ -211,7 +211,26 @@ func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.
 	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		return nil, err
 	}
-	return s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+	expenses, err := s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+	if err != nil || len(expenses) == 0 {
+		return expenses, err
+	}
+	ids := make([]uuid.UUID, len(expenses))
+	for i := range expenses {
+		ids[i] = expenses[i].ID
+	}
+	splits, err := s.financeRepo.ListSplitsByExpenseIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byExpense := make(map[uuid.UUID][]models.Split, len(expenses))
+	for _, split := range splits {
+		byExpense[split.ExpenseID] = append(byExpense[split.ExpenseID], split)
+	}
+	for i := range expenses {
+		expenses[i].Splits = byExpense[expenses[i].ID]
+	}
+	return expenses, nil
 }
 
 // ListAllExpenses returns the full group expense ledger for exports.

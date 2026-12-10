@@ -8380,6 +8380,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get expenseRowYouPaid => 'Tu as payé';
 
   @override
+  String expenseRowYouOwe(String amount) {
+    return 'Tu dois $amount';
+  }
+
+  @override
+  String expenseRowYouLent(String amount) {
+    return 'Tu as avancé $amount';
+  }
+
+  @override
   String expenseSettlementPaidYou(String name) {
     return '$name t’a payé';
   }

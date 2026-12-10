@@ -13977,6 +13977,18 @@ abstract class AppLocalizations {
   /// **'You paid'**
   String get expenseRowYouPaid;
 
+  /// Money row: the reader's share of an expense someone else paid (same math as the balance)
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount}'**
+  String expenseRowYouOwe(String amount);
+
+  /// Money row: what the reader paid for others on this expense
+  ///
+  /// In en, this message translates to:
+  /// **'You lent {amount}'**
+  String expenseRowYouLent(String amount);
+
   /// Polish round 2 (expenseSettlementPaidYou)
   ///
   /// In en, this message translates to:

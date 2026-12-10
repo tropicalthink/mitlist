@@ -312,6 +312,9 @@ class FinanceRepository {
           : DateTime.parse(patch['date'] as String),
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
+      splits: patch['amount'] == null && patch['base_amount'] == null
+          ? old.splits
+          : null,
     );
   }
 
@@ -720,6 +723,12 @@ class FinanceRepository {
         notes: req.notes ?? e.notes,
         date: req.date ?? e.date,
         createdAt: e.createdAt,
+        // The server rescales the splits when the amount changes; until the
+        // next list read says how, the row says nothing.
+        splits: (req.amount ?? e.amount) == e.amount &&
+                (req.baseAmount ?? e.baseAmount) == e.baseAmount
+            ? e.splits
+            : null,
       );
       await _db.transaction(() async {
         await _db.upsertExpensesRows([_toExpensesRow(patched)]);
@@ -1519,6 +1528,9 @@ class FinanceRepository {
       date: Value(e.date),
       createdAt: Value(e.createdAt),
       updatedAt: Value(e.updatedAt),
+      splitsJson: Value(e.splits == null
+          ? null
+          : jsonEncode([for (final s in e.splits!) s.toJson()])),
     );
   }
 
@@ -1537,6 +1549,19 @@ class FinanceRepository {
       date: row.date,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      splits: _splitsFrom(row.splitsJson),
     );
+  }
+
+  static List<api.Split>? _splitsFrom(String? json) {
+    if (json == null) return null;
+    try {
+      return [
+        for (final s in jsonDecode(json) as List)
+          api.Split.fromJson(s as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return null;
+    }
   }
 }

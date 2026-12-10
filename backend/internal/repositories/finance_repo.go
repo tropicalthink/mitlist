@@ -284,6 +284,25 @@ func (r *FinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uuid.UU
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
 }
 
+// ListSplitsByExpenseIDs returns the splits of the given expenses.
+func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error) {
+	if len(expenseIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, expense_id, user_id, amount, is_settled, created_at
+		FROM splits
+		WHERE expense_id = ANY($1)
+		ORDER BY created_at ASC
+	`, expenseIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
+}
+
 // ListSplitsByGroup returns all splits for expenses in a group.
 func (r *FinanceRepo) ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error) {
 	rows, err := r.pool.Query(ctx, `

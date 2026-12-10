@@ -2860,6 +2860,8 @@
   "scanReviewReadAs": "Gelesen als „{text}“",
   "recipeDetailIngredientCount": "{count, plural, =1{1 Zutat} other{{count} Zutaten}}",
   "expenseRowYouPaid": "Du hast bezahlt",
+  "expenseRowYouOwe": "Du schuldest {amount}",
+  "expenseRowYouLent": "Du hast {amount} ausgelegt",
   "expenseSettlementPaidYou": "{name} hat dir gezahlt",
   "expenseSettlementYouPaid": "Du hast {name} gezahlt",
   "expenseSuggestYouPay": "Du zahlst {name}",

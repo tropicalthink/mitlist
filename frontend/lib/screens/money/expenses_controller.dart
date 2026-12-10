@@ -47,6 +47,11 @@ class ExpenseDisplay {
   final DateTime date;
   final DateTime createdAt;
 
+  /// What this expense means for the reader, in the household currency's
+  /// minor units: positive they lent it, negative they owe it, 0 or null
+  /// (splits not known yet) says nothing. Same math as the balance.
+  final int? myNetMinor;
+
   const ExpenseDisplay({
     required this.id,
     required this.description,
@@ -61,6 +66,7 @@ class ExpenseDisplay {
     required this.category,
     required this.date,
     required this.createdAt,
+    this.myNetMinor,
   });
 
   /// True when this expense was recorded in a currency other than the
@@ -718,6 +724,7 @@ class ExpensesController extends ChangeNotifier {
       category: exp.category,
       date: exp.date,
       createdAt: exp.createdAt,
+      myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
     );
   }
 

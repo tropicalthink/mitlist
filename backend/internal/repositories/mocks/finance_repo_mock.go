@@ -67,6 +67,14 @@ func (m *MockFinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uui
 	return nil, args.Error(1)
 }
 
+func (m *MockFinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error) {
+	args := m.Called(ctx, expenseIDs)
+	if s := args.Get(0); s != nil {
+		return s.([]models.Split), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockFinanceRepo) ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error) {
 	args := m.Called(ctx, groupID)
 	if s := args.Get(0); s != nil {

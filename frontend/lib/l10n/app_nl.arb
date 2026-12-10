@@ -6790,6 +6790,8 @@
   "scanReviewReadAs": "Gelezen als \"{text}\"",
   "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}",
   "expenseRowYouPaid": "Jij betaalde",
+  "expenseRowYouOwe": "Je bent {amount} schuldig",
+  "expenseRowYouLent": "Je hebt {amount} voorgeschoten",
   "expenseSettlementPaidYou": "{name} heeft je betaald",
   "expenseSettlementYouPaid": "Jij hebt {name} betaald",
   "expenseSuggestYouPay": "Jij betaalt {name}",

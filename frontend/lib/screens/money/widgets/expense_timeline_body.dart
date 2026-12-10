@@ -7,6 +7,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/outbox_provider.dart';
 import '../../../services/background_uploads.dart';
 import '../../../theme/spacing.dart';
+import '../../../theme/theme.dart' show MitlistTones;
+import '../../../theme/typography.dart';
 import '../../../utils/expense_categories.dart';
 import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
@@ -191,11 +193,13 @@ class _ExpenseRow extends ConsumerWidget {
     final failedToSave = ref.watch(
         failedEntityIdsProvider.select((ids) => ids.contains(expense.id)));
     const amountFigures = [FontFeature.tabularFigures()];
+    final share = _ShareLine.of(context, expense);
     return Semantics(
       button: true,
       label: [
         expense.description,
         formatExpenseCurrency(expense.amount, currency: expense.currency),
+        if (share != null) share.text,
         if (failedToSave) l10n.listItemFailedSave,
       ].join(', '),
       excludeSemantics: receipt == null || !receipt.failed,
@@ -272,12 +276,67 @@ class _ExpenseRow extends ConsumerWidget {
                         fontFeatures: amountFigures,
                       ),
                     ),
+                  if (share != null) share,
                 ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "You owe €12" / "You lent €30" under a row's amount: the reader's side of
+/// the expense, from the same split math as the balance. Nothing when they
+/// are not involved, come out even, or the splits are not known yet.
+class _ShareLine extends StatelessWidget {
+  const _ShareLine._(this.text, this.amount, this.owes);
+
+  final String text;
+  final String amount;
+  final bool owes;
+
+  static _ShareLine? of(BuildContext context, ExpenseDisplay expense) {
+    final net = expense.myNetMinor;
+    if (net == null || net == 0) return null;
+    final l10n = AppLocalizations.of(context)!;
+    final amount = formatExpenseCurrency(net.abs() / 100.0,
+        currency: expense.baseCurrency);
+    final owes = net < 0;
+    return _ShareLine._(
+      owes ? l10n.expenseRowYouOwe(amount) : l10n.expenseRowYouLent(amount),
+      amount,
+      owes,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = owes
+        ? MitlistTones.of(context).primaryText
+        : theme.colorScheme.tertiary;
+    final style = theme.textTheme.bodySmall?.copyWith(color: color);
+    final at = text.indexOf(amount);
+    return Text.rich(
+      key: const ValueKey('expense-row-share'),
+      at < 0
+          ? TextSpan(text: text)
+          : TextSpan(children: [
+              TextSpan(text: text.substring(0, at)),
+              TextSpan(
+                text: amount,
+                style: MitlistTypography.money(
+                  color: color,
+                  weight: FontWeight.w500,
+                ).copyWith(fontSize: style?.fontSize),
+              ),
+              TextSpan(text: text.substring(at + amount.length)),
+            ]),
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

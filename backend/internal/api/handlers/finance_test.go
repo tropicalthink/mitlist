@@ -266,8 +266,9 @@ func TestFinance_ListExpenses(t *testing.T) {
 	require.NoError(t, groupRepo.CreateGroup(context.Background(), group))
 	addTestMembership(t, group.ID, user.ID, "admin")
 	financeRepo := newTestFinanceRepo()
+	expenseID := uuid.New()
 	require.NoError(t, financeRepo.CreateExpense(context.Background(), &models.Expense{
-		ID:          uuid.New(),
+		ID:          expenseID,
 		GroupID:     group.ID,
 		PayerID:     user.ID,
 		Amount:      5000,
@@ -278,13 +279,22 @@ func TestFinance_ListExpenses(t *testing.T) {
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),
 	}))
+	require.NoError(t, financeRepo.CreateSplit(context.Background(), &models.Split{
+		ExpenseID: expenseID,
+		UserID:    user.ID,
+		Amount:    5000,
+	}))
 
 	rec := execRequest(t, router, "GET", "/api/v1/expenses?group_id="+group.ID.String(), nil, token)
 	requireStatus(t, rec, http.StatusOK)
 
-	var resp []map[string]any
+	var resp []models.Expense
 	parseJSONResponse(t, rec, &resp)
-	assert.Len(t, resp, 1)
+	require.Len(t, resp, 1)
+	// Each row carries its splits, so the app can say "you owe" per row.
+	require.Len(t, resp[0].Splits, 1)
+	assert.Equal(t, user.ID, resp[0].Splits[0].UserID)
+	assert.Equal(t, int64(5000), resp[0].Splits[0].Amount)
 }
 
 func TestFinance_GetExpense_NotFound(t *testing.T) {

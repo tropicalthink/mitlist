@@ -8358,6 +8358,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseRowYouPaid => 'Jij betaalde';
 
   @override
+  String expenseRowYouOwe(String amount) {
+    return 'Je bent $amount schuldig';
+  }
+
+  @override
+  String expenseRowYouLent(String amount) {
+    return 'Je hebt $amount voorgeschoten';
+  }
+
+  @override
   String expenseSettlementPaidYou(String name) {
     return '$name heeft je betaald';
   }

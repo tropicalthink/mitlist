@@ -120,3 +120,7 @@ Already complete at the branch base: no raw SnackBar left outside `AppToast`. Th
 ### 3c. Fairness strip and "Add a note"
 
 The chores "How it splits" strip (the one that read as a progress bar, full when one person did everything; it is on Chores, not the expense sheet) is now a line of words: "Aylin 6 · You 3 · Theo 2" (`utils/chore_share_line.dart`, tested). The board's "Add a note" pill no longer floats over the notes in the bottom corner: it sits with Close in the top controls, as a plus on a phone (named for screen readers and on long press). Test: `pinwall_board_sync_test.dart`.
+
+### A. "You owe" on each Money row
+
+`GET /expenses` now carries each expense's splits (one extra query per page, `ListSplitsByExpenseIDs`); the app caches them in Drift `expenses_table.splits_json` (schema v20, migration tested) and each row says "You owe €12" or "You lent €30" under the amount (money in `MitlistTypography.money`, owe in the accent text tone, lent in green), from `Expense.netFor`: the balance's own math. Nothing when the reader is not involved, comes out even, or the splits are not known yet (an older server; an amount edit until the next list read). Five languages. Tests: `finance_models_test.dart`, `expense_row_share_test.dart`, `expense_splits_migration_v20_test.dart`, Go `TestFinance_ListExpenses`. Deploy order: the app reads a missing field as unknown, so either order is safe.

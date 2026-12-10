@@ -237,6 +237,7 @@ type FinanceRepoIface interface {
 	DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	CreateSplit(ctx context.Context, s *models.Split) error
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
+	ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error)
 	UpdateSplit(ctx context.Context, s *models.Split) error
 	DeleteSplit(ctx context.Context, id uuid.UUID) error
 	CreateSettlement(ctx context.Context, s *models.Settlement) error
