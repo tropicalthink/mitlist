@@ -140,6 +140,11 @@ func (r *Runner) RegisterAll() {
 	// Weekly household activation number (plans/048 stage 8) — Monday 08:00.
 	ar := NewActivationReport(r.db, r.log)
 	r.register("activation-report", "0 8 * * 1", ar.Run, true)
+
+	// Product events retention (D-26) — daily at 04:10, after the other
+	// night-time sweeps.
+	pe := NewProductEventRetention(r.db, r.log)
+	r.register("product-events-prune", "10 4 * * *", pe.Run, true)
 }
 
 // RegisterOnboardingTips adds the post-sign-up email series, hourly at :20.

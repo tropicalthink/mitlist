@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
@@ -47,4 +48,22 @@ func (r *ProductEventRepository) InsertEvents(ctx context.Context, events []mode
 		return fmt.Errorf("insert product events: %w", err)
 	}
 	return nil
+}
+
+// DeleteOlderThan deletes the events that occurred before cutoff, at most
+// batch rows per statement so no statement holds its locks for long, and
+// returns how many it deleted.
+func (r *ProductEventRepository) DeleteOlderThan(ctx context.Context, cutoff time.Time, batch int) (int64, error) {
+	var total int64
+	for {
+		tag, err := r.db.Exec(ctx, `DELETE FROM product_events WHERE ctid = ANY(ARRAY(
+			SELECT ctid FROM product_events WHERE occurred_at < $1 LIMIT $2))`, cutoff, batch)
+		if err != nil {
+			return total, fmt.Errorf("delete old product events: %w", err)
+		}
+		total += tag.RowsAffected()
+		if tag.RowsAffected() < int64(batch) {
+			return total, nil
+		}
+	}
 }
