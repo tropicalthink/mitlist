@@ -544,6 +544,12 @@ func (e *event) endFor(start time.Time, naive time.Time) time.Time {
 		end = start.Add(e.naiveLen)
 	} else {
 		end = e.start.zone.toUTC(naive.Add(e.naiveLen))
+		// A start in the spring-forward gap moves on by the gap (RFC 5545
+		// reads it with the offset before the gap), which can pass its
+		// wall-clock end: the occurrence keeps its length instead.
+		if !end.After(start) && e.naiveLen > 0 {
+			end = start.Add(e.naiveLen)
+		}
 	}
 	if end.Before(start) {
 		return start
