@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
+	"errors"
 	"math/big"
 	"testing"
 	"time"
@@ -341,5 +342,48 @@ func TestVerifyTransaction_SupporterNonConsumable(t *testing.T) {
 	c.cfg.ProductIDSupporter = ""
 	if _, err := c.VerifyTransaction(token); err == nil {
 		t.Fatal("an unconfigured supporter product must be rejected")
+	}
+}
+
+// A genuine notification for another app or environment is not a malformed
+// one: the server acknowledges it, so Apple stops retrying.
+func TestVerifyNotification_AnotherAppIsNotOurs(t *testing.T) {
+	tc := newTestChain(t)
+	c := tc.client("dev.mohamad.mitlist", "Production")
+	c.cfg.AppAppleID = 123456789
+	var other NotificationEnvelope
+	other.NotificationType = "DID_RENEW"
+	other.Data.BundleID = "com.example.otherapp"
+	other.Data.Environment = "Production"
+	other.Data.AppAppleID = 123456789
+	if _, err := c.VerifyNotification(tc.sign(t, &other)); !errors.Is(err, ErrNotOurs) {
+		t.Fatalf("another app's notification: err = %v, want ErrNotOurs", err)
+	}
+
+	var sandbox NotificationEnvelope
+	sandbox.NotificationType = "DID_RENEW"
+	sandbox.Data.BundleID = "dev.mohamad.mitlist"
+	sandbox.Data.Environment = "Sandbox"
+	if _, err := c.VerifyNotification(tc.sign(t, &sandbox)); !errors.Is(err, ErrNotOurs) {
+		t.Fatalf("a sandbox notification on a production server: err = %v, want ErrNotOurs", err)
+	}
+
+	if _, err := c.VerifyNotification("not-a-jws"); err == nil || errors.Is(err, ErrNotOurs) {
+		t.Fatalf("a malformed payload: err = %v, want a plain error", err)
+	}
+}
+
+// A restore hands the app old renewals signed again today. Ordered by when
+// they happened, an old renewal stays older than the current one.
+func TestHappenedAtIgnoresARestoresNewSignature(t *testing.T) {
+	now := time.Now()
+	current := &TransactionInfo{PurchaseDate: now.Add(-24 * time.Hour).UnixMilli(), SignedDate: now.Add(-24 * time.Hour).UnixMilli()}
+	restoredOld := &TransactionInfo{PurchaseDate: now.Add(-60 * 24 * time.Hour).UnixMilli(), SignedDate: now.UnixMilli()}
+	if !restoredOld.HappenedAt().Before(current.HappenedAt()) {
+		t.Fatalf("restored renewal happened at %v, current at %v: the old one must order first", restoredOld.HappenedAt(), current.HappenedAt())
+	}
+	refunded := &TransactionInfo{PurchaseDate: now.Add(-24 * time.Hour).UnixMilli(), RevocationDate: now.UnixMilli()}
+	if !refunded.HappenedAt().After(current.HappenedAt()) {
+		t.Fatal("a refund happens after the purchase it refunds")
 	}
 }

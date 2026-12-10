@@ -244,18 +244,8 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		}
 		group.Description = input.Description
 	}
-	if input.Currency != nil && *input.Currency != group.Currency {
-		// Stored amounts carry no currency of their own: every expense,
-		// settlement and recurring expense counts in the household's. A new
-		// currency would relabel what everyone owes, so it is chosen before
-		// any money is recorded.
-		recorded, err := s.groupRepo.HasMoneyRecords(ctx, groupID)
-		if err != nil {
-			return nil, err
-		}
-		if recorded {
-			return nil, &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
-		}
+	changingCurrency := input.Currency != nil && *input.Currency != group.Currency
+	if changingCurrency {
 		group.Currency = *input.Currency
 	}
 	if input.ChoreZones != nil {
@@ -265,7 +255,29 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
 	}
 
-	if err := s.groupRepo.UpdateGroup(ctx, group); err != nil {
+	if changingCurrency {
+		err = s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+			// Stored amounts carry no currency of their own: every expense,
+			// settlement and recurring expense counts in the household's. A
+			// new currency would relabel what everyone owes, so it is chosen
+			// before any money is recorded. The lock makes a first expense
+			// being added right now either seen here or refused itself.
+			if err := repo.LockGroup(ctx, groupID); err != nil {
+				return err
+			}
+			recorded, err := repo.HasMoneyRecords(ctx, groupID)
+			if err != nil {
+				return err
+			}
+			if recorded {
+				return &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
+			}
+			return repo.UpdateGroup(ctx, group)
+		})
+	} else {
+		err = s.groupRepo.UpdateGroup(ctx, group)
+	}
+	if err != nil {
 		return nil, err
 	}
 	if input.TimeZone != nil {
@@ -484,21 +496,11 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		return nil, &api.ValidationError{Message: "invite expired"}
 	}
 
-	existing, _ := s.groupRepo.GetMembership(ctx, invite.GroupID, userID)
-	if existing != nil {
-		return nil, &api.ConflictError{Message: "already a member of this group"}
-	}
-
-	if err := s.ensureCanAddMember(ctx, invite.GroupID); err != nil {
-		return nil, err
-	}
-
-	membership := &models.GroupMembership{
-		GroupID: invite.GroupID,
-		UserID:  userID,
-		Role:    "member",
-	}
-	if err := s.groupRepo.CreateMembership(ctx, membership); err != nil {
+	if err := s.addMember(ctx, invite.GroupID, userID); err != nil {
+		var conflict *api.ConflictError
+		if errors.As(err, &conflict) {
+			return nil, &api.ConflictError{Message: "already a member of this group"}
+		}
 		return nil, err
 	}
 	s.syncMemberOrders(ctx, invite.GroupID)
@@ -660,27 +662,38 @@ func (s *GroupService) ApproveClaim(ctx context.Context, userID, groupID, claimI
 		return &api.ValidationError{Message: "claim has not been claimed yet"}
 	}
 
-	existing, _ := s.groupRepo.GetMembership(ctx, groupID, *claim.ClaimedBy)
-	if existing != nil {
-		return s.groupRepo.DeletePendingClaim(ctx, claimID)
-	}
-
-	if err := s.ensureCanAddMember(ctx, groupID); err != nil {
-		return err
-	}
-
-	membership := &models.GroupMembership{
-		GroupID: groupID,
-		UserID:  *claim.ClaimedBy,
-		Role:    "member",
-	}
-	if err := s.groupRepo.CreateMembership(ctx, membership); err != nil {
+	if err := s.addMember(ctx, groupID, *claim.ClaimedBy); err != nil {
+		var conflict *api.ConflictError
+		if errors.As(err, &conflict) {
+			return s.groupRepo.DeletePendingClaim(ctx, claimID)
+		}
 		return err
 	}
 	s.syncMemberOrders(ctx, groupID)
 	publishDomainEvent(s.hub, "member:joined", groupID, map[string]string{"user_id": claim.ClaimedBy.String()})
 
 	return s.groupRepo.DeletePendingClaim(ctx, claimID)
+}
+
+// addMember makes userID a member of groupID if the premium gate lets the
+// household grow. The household is locked from the gate's count to the
+// insert, so two people joining at once cannot both take its last free seat.
+// It returns a ConflictError when userID is already a member.
+func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	return s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+		if err := repo.LockGroup(ctx, groupID); err != nil {
+			return err
+		}
+		if existing, _ := repo.GetMembership(ctx, groupID, userID); existing != nil {
+			return &api.ConflictError{Message: "already a member"}
+		}
+		// The gate counts on its own connection; with the lock held, every
+		// earlier join it has to see is committed.
+		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
+			return err
+		}
+		return repo.CreateMembership(ctx, &models.GroupMembership{GroupID: groupID, UserID: userID, Role: "member"})
+	})
 }
 
 // RejectClaim deletes a pending claim.

@@ -190,6 +190,15 @@ func (r *Runner) RegisterBillingStop(fn func()) {
 	r.register("billing-stop-deleted", "*/15 * * * *", fn, true)
 }
 
+// RegisterBillingWebhookPrune adds the daily sweep of remembered webhook
+// delivery ids, at 03:50 UTC.
+func (r *Runner) RegisterBillingWebhookPrune(fn func()) {
+	if fn == nil {
+		return
+	}
+	r.register("billing-webhook-prune", "50 3 * * *", fn, true)
+}
+
 func (r *Runner) register(name, spec string, fn func(), enabled bool) {
 	meta := jobMeta{
 		Name:     name,

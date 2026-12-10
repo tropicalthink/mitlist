@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -279,7 +280,23 @@ func (s *BillingService) VerifyGoogleSupporter(ctx context.Context, userID uuid.
 	if err := ensureReceiptOwner(gp.AccountToken, userID); err != nil {
 		return nil, err
 	}
-	return s.repo.UpsertSupporterPurchase(ctx, s.supporterFromGoogle(gp, purchaseToken, userID))
+	stored, err := s.repo.UpsertSupporterPurchase(ctx, s.supporterFromGoogle(gp, purchaseToken, userID))
+	if err != nil {
+		return nil, err
+	}
+	s.acknowledgeGoogleProduct(ctx, gp, purchaseToken)
+	return stored, nil
+}
+
+// acknowledgeGoogleProduct acknowledges a recorded one-time purchase, for the
+// same reason as acknowledgeGoogleSubscription.
+func (s *BillingService) acknowledgeGoogleProduct(ctx context.Context, gp *playstore.ProductPurchase, token string) {
+	if gp.Acknowledged || gp.State != playstore.ProductPurchased {
+		return
+	}
+	if err := s.google.AcknowledgeProduct(ctx, gp.ProductID, token); err != nil {
+		log.Warn().Err(err).Msg("billing: could not acknowledge a Google Play product purchase")
+	}
 }
 
 // applyAppleSupporterNotification handles a notification whose transaction is
@@ -339,6 +356,7 @@ func (s *BillingService) applyGoogleOneTimeNotification(ctx context.Context, not
 	if _, err := s.repo.UpsertSupporterPurchase(ctx, s.supporterFromGoogle(gp, otp.PurchaseToken, userID)); err != nil {
 		return err
 	}
+	s.acknowledgeGoogleProduct(ctx, gp, otp.PurchaseToken)
 	return s.markStoreEventApplied(ctx, ProviderGoogle, messageID, "one_time."+strconv.Itoa(otp.NotificationType))
 }
 

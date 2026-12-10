@@ -28,6 +28,10 @@ import (
 type fakePlayAPI struct {
 	mu   sync.Mutex
 	subs map[string]map[string]any // purchase token -> SubscriptionPurchaseV2
+	// acks lists the purchase tokens acknowledged, in order.
+	acks []string
+	// onGet, when set, runs as each subscription fetch arrives.
+	onGet func()
 }
 
 func (f *fakePlayAPI) set(token string, sub map[string]any) {
@@ -41,10 +45,21 @@ func (f *fakePlayAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "fake", "token_type": "Bearer", "expires_in": 3600})
 		return
 	}
+	const ackPrefix = "/androidpublisher/v3/applications/me.mitlist/purchases/subscriptions/premium/tokens/"
+	if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, ackPrefix) && strings.HasSuffix(r.URL.Path, ":acknowledge") {
+		f.mu.Lock()
+		f.acks = append(f.acks, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, ackPrefix), ":acknowledge"))
+		f.mu.Unlock()
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 	const prefix = "/androidpublisher/v3/applications/me.mitlist/purchases/subscriptionsv2/tokens/"
 	if !strings.HasPrefix(r.URL.Path, prefix) {
 		http.NotFound(w, r)
 		return
+	}
+	if f.onGet != nil {
+		f.onGet()
 	}
 	f.mu.Lock()
 	sub, ok := f.subs[strings.TrimPrefix(r.URL.Path, prefix)]

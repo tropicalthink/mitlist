@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/oauth2/google"
@@ -171,6 +172,9 @@ type Subscription struct {
 	// LinkedPurchaseToken points at the previous token when an upgrade/downgrade
 	// replaced it; the old token should be treated as superseded.
 	LinkedPurchaseToken string
+	// Acknowledged is false until someone acknowledges the purchase. Google
+	// refunds a purchase nobody acknowledges within three days.
+	Acknowledged bool
 }
 
 // IsLive reports whether the subscription currently grants entitlement.
@@ -191,6 +195,7 @@ func (s *Subscription) IsLive() bool {
 // needs. https://developer.android.com/google/play/billing/subscriptions
 type subscriptionPurchaseV2 struct {
 	SubscriptionState          string `json:"subscriptionState"`
+	AcknowledgementState       string `json:"acknowledgementState"`
 	LatestOrderID              string `json:"latestOrderId"`
 	LinkedPurchaseToken        string `json:"linkedPurchaseToken"`
 	ExternalAccountIdentifiers struct {
@@ -244,6 +249,7 @@ func flatten(raw *subscriptionPurchaseV2) *Subscription {
 		State:               raw.SubscriptionState,
 		AccountToken:        raw.ExternalAccountIdentifiers.ObfuscatedExternalAccountID,
 		LinkedPurchaseToken: raw.LinkedPurchaseToken,
+		Acknowledged:        raw.AcknowledgementState == "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
 	}
 	if len(raw.LineItems) > 0 {
 		item := raw.LineItems[0]
@@ -257,6 +263,30 @@ func flatten(raw *subscriptionPurchaseV2) *Subscription {
 		}
 	}
 	return sub
+}
+
+// AcknowledgeSubscription acknowledges a subscription purchase, which Google
+// requires within three days or it refunds the purchase. Acknowledging an
+// already acknowledged purchase succeeds.
+func (c *Client) AcknowledgeSubscription(ctx context.Context, purchaseToken string) error {
+	if !c.Enabled() {
+		return ErrDisabled
+	}
+	return c.post(ctx, fmt.Sprintf(
+		"%s/androidpublisher/v3/applications/%s/purchases/subscriptions/%s/tokens/%s:acknowledge",
+		c.baseURL, url.PathEscape(c.packageName), url.PathEscape(c.subscriptionID), url.PathEscape(purchaseToken),
+	))
+}
+
+// AcknowledgeProduct acknowledges a one-time product purchase.
+func (c *Client) AcknowledgeProduct(ctx context.Context, productID, purchaseToken string) error {
+	if !c.Enabled() {
+		return ErrDisabled
+	}
+	return c.post(ctx, fmt.Sprintf(
+		"%s/androidpublisher/v3/applications/%s/purchases/products/%s/tokens/%s:acknowledge",
+		c.baseURL, url.PathEscape(c.packageName), url.PathEscape(productID), url.PathEscape(purchaseToken),
+	))
 }
 
 // APIError is a non-2xx response from the Play Developer API.
@@ -299,6 +329,31 @@ func (c *Client) get(ctx context.Context, fullURL string, out any) error {
 		return &APIError{StatusCode: resp.StatusCode, Body: string(payload)}
 	}
 	return json.Unmarshal(payload, out)
+}
+
+// post performs an authenticated POST with an empty JSON body and discards
+// the answer.
+func (c *Client) post(ctx context.Context, fullURL string) error {
+	token, err := c.jwtConfig.TokenSource(ctx).Token()
+	if err != nil {
+		return fmt.Errorf("playstore: cannot obtain access token: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, fullURL, strings.NewReader("{}"))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	token.SetAuthHeader(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	payload, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return &APIError{StatusCode: resp.StatusCode, Body: string(payload)}
+	}
+	return nil
 }
 
 // DeveloperNotification is the decoded inner payload of an RTDN Pub/Sub message.

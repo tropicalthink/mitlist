@@ -415,6 +415,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
@@ -430,6 +432,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("one code admits several people until it expires", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "SHARED", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "SHARED").Return(invite, nil)
@@ -450,6 +454,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("normalizes lowercase and padded code", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
@@ -465,6 +471,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("invite expired", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{GroupID: groupID, Code: "EXPIRED", ExpiresAt: time.Now().UTC().Add(-time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "EXPIRED").Return(invite, nil)
@@ -477,6 +485,8 @@ func TestGroupService_JoinGroup(t *testing.T) {
 	t.Run("already a member", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 		groupRepo.On("GetInviteByCode", ctx, "CODE").Return(invite, nil)
@@ -657,6 +667,8 @@ func TestGroupService_ApproveClaim(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: &claimedBy}, nil)
@@ -671,6 +683,8 @@ func TestGroupService_ApproveClaim(t *testing.T) {
 	t.Run("claim not claimed", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: nil}, nil)
@@ -746,6 +760,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("join adds the new member to an existing chore", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
 			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
 
@@ -763,6 +779,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("approved claim adds the claimant to an existing chore", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
 			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
 		claimID := uuid.New()
@@ -815,6 +833,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("a failed rebuild does not fail the join", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		syncer := &stubMemberOrderSyncer{err: assert.AnError}
 		svc.SetMemberOrderSyncer(syncer)
 
@@ -833,6 +853,8 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	t.Run("a failed join does not rebuild", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
 		syncer := &stubMemberOrderSyncer{}
 		svc.SetMemberOrderSyncer(syncer)
 

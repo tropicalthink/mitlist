@@ -335,6 +335,15 @@ func (s *BillingService) StartCheckout(ctx context.Context, userID uuid.UUID, in
 			return "", &api.PermissionDeniedError{Action: "buy premium for this household"}
 		}
 	}
+	// One subscription covers one household and can be moved; a second one
+	// would only charge the same person twice.
+	live, err := s.repo.GetLiveSubscriptionForUser(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	if live != nil {
+		return "", &api.ConflictError{Message: "you already have an active subscription; move it to this household instead"}
+	}
 
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -520,6 +529,17 @@ type polarSubscriber struct {
 	} `json:"product"`
 }
 
+// webhookEventRetention is how long a delivery id is remembered. Every
+// provider stops redelivering well within it (Pub/Sub after 7 days, Apple and
+// Polar sooner).
+const webhookEventRetention = 30 * 24 * time.Hour
+
+// PruneWebhookEvents forgets delivery ids older than webhookEventRetention,
+// which only ever served to spot a redelivery.
+func (s *BillingService) PruneWebhookEvents(ctx context.Context) (int64, error) {
+	return s.repo.DeleteWebhookEventsBefore(ctx, time.Now().Add(-webhookEventRetention))
+}
+
 // ErrEventIgnored reports an event that was understood but deliberately not
 // applied — a duplicate delivery, another app's event, or an event type this
 // service does not act on. The caller should acknowledge it, not retry.
@@ -627,17 +647,20 @@ func resolveGroup(data polarSubscriber) *uuid.UUID {
 	return &id
 }
 
-// resolveUser maps a Polar subscription back to a mitlist account. Checkout
-// stamps the user's UUID as the customer's external ID; metadata carries the
-// same value as a fallback for subscriptions created outside that flow.
+// resolveUser maps a Polar subscription back to a mitlist account. The
+// checkout's own user_id comes first: it names who bought this subscription.
+// The customer's external id is fixed when Polar first creates the customer,
+// so it can name an earlier account of the same address (one since deleted,
+// whose email a new account took). It is the fallback for subscriptions
+// created outside the checkout flow.
 func resolveUser(data polarSubscriber) (uuid.UUID, error) {
-	if data.Customer.ExternalID != nil {
-		if id, err := uuid.Parse(*data.Customer.ExternalID); err == nil {
+	if raw, ok := data.Metadata["user_id"].(string); ok {
+		if id, err := uuid.Parse(raw); err == nil {
 			return id, nil
 		}
 	}
-	if raw, ok := data.Metadata["user_id"].(string); ok {
-		if id, err := uuid.Parse(raw); err == nil {
+	if data.Customer.ExternalID != nil {
+		if id, err := uuid.Parse(*data.Customer.ExternalID); err == nil {
 			return id, nil
 		}
 	}

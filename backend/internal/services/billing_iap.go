@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -67,6 +68,12 @@ func (s *BillingService) VerifyAppleTransaction(ctx context.Context, userID, gro
 	}
 
 	sub := s.subscriptionFromApple(tx, nil, userID, groupID)
+	// The app sends whatever StoreKit hands it, and a restore re-signs old
+	// renewals: their signedDate is today while their period ended long ago.
+	// Order a transaction the app sent by when it happened, so a restored
+	// older renewal cannot overwrite the current period.
+	happened := tx.HappenedAt()
+	sub.ProviderModifiedAt = &happened
 	return s.repo.UpsertSubscription(ctx, sub)
 }
 
@@ -77,6 +84,9 @@ func (s *BillingService) VerifyGooglePurchase(ctx context.Context, userID, group
 		return nil, &api.ValidationError{Message: "Google Play purchases are not enabled on this server"}
 	}
 
+	// The state is as of the moment it is asked for, not when the answer
+	// arrives: a slower fetch of an older state must not outrank a newer one.
+	observedAt := time.Now().UTC()
 	gsub, err := s.google.GetSubscription(ctx, purchaseToken)
 	if err != nil {
 		return nil, &api.ValidationError{Message: "this Google Play purchase could not be verified"}
@@ -98,7 +108,7 @@ func (s *BillingService) VerifyGooglePurchase(ctx context.Context, userID, group
 		return nil, err
 	}
 
-	sub := s.subscriptionFromGoogle(gsub, purchaseToken, userID, groupID)
+	sub := s.subscriptionFromGoogle(gsub, purchaseToken, userID, groupID, observedAt)
 	stored, err := s.repo.UpsertSubscription(ctx, sub)
 	if err != nil {
 		return nil, err
@@ -106,6 +116,7 @@ func (s *BillingService) VerifyGooglePurchase(ctx context.Context, userID, group
 	if err := s.supersedeLinkedGooglePurchase(ctx, gsub, purchaseToken, sub.ProviderModifiedAt); err != nil {
 		return nil, err
 	}
+	s.acknowledgeGoogleSubscription(ctx, gsub, purchaseToken)
 	return stored, nil
 }
 
@@ -118,6 +129,11 @@ func (s *BillingService) ApplyAppleNotification(ctx context.Context, signedPaylo
 	}
 
 	notif, err := s.apple.VerifyNotification(signedPayload)
+	if errors.Is(err, appstore.ErrNotOurs) {
+		// Apple retries anything but a 2xx; another app's event never
+		// becomes ours.
+		return ErrEventIgnored
+	}
 	if err != nil {
 		return &api.ValidationError{Message: "malformed App Store notification"}
 	}
@@ -157,7 +173,9 @@ func (s *BillingService) ApplyGoogleNotification(ctx context.Context, body []byt
 		return &api.ValidationError{Message: "malformed Play notification"}
 	}
 	if notif.PackageName != s.google.PackageName() {
-		return &api.ValidationError{Message: "Play notification is for another app"}
+		// Another app's event on a shared topic: answered 2xx, or Pub/Sub
+		// redelivers it for a week.
+		return ErrEventIgnored
 	}
 	if notif.OneTimeProductNotification != nil {
 		return s.applyGoogleOneTimeNotification(ctx, notif, messageID)
@@ -167,10 +185,11 @@ func (s *BillingService) ApplyGoogleNotification(ctx context.Context, body []byt
 		return ErrEventIgnored
 	}
 	if notif.SubscriptionNotification.SubscriptionID != s.google.SubscriptionID() {
-		return &api.ValidationError{Message: "Play notification is for another app or subscription"}
+		return ErrEventIgnored
 	}
 
 	token := notif.SubscriptionNotification.PurchaseToken
+	observedAt := time.Now().UTC()
 	gsub, err := s.google.GetSubscription(ctx, token)
 	if err != nil {
 		return err
@@ -188,7 +207,7 @@ func (s *BillingService) ApplyGoogleNotification(ctx context.Context, body []byt
 		return err
 	}
 
-	sub := s.subscriptionFromGoogle(gsub, token, userID, groupID)
+	sub := s.subscriptionFromGoogle(gsub, token, userID, groupID, observedAt)
 	_, err = s.repo.UpsertSubscription(ctx, sub)
 	if err != nil {
 		return err
@@ -196,6 +215,7 @@ func (s *BillingService) ApplyGoogleNotification(ctx context.Context, body []byt
 	if err := s.supersedeLinkedGooglePurchase(ctx, gsub, token, sub.ProviderModifiedAt); err != nil {
 		return err
 	}
+	s.acknowledgeGoogleSubscription(ctx, gsub, token)
 	eventType := fmt.Sprintf("subscription.%d", notif.SubscriptionNotification.NotificationType)
 	return s.markStoreEventApplied(ctx, ProviderGoogle, messageID, eventType)
 }
@@ -374,10 +394,24 @@ func (s *BillingService) googleCoveredGroup(ctx context.Context, gsub *playstore
 	return *replaced.PrimaryGroupID, nil
 }
 
-// subscriptionFromGoogle turns an authoritative Play subscription into a
-// storable subscription, keyed on the purchase token.
-func (s *BillingService) subscriptionFromGoogle(gsub *playstore.Subscription, token string, userID, groupID uuid.UUID) *models.BillingSubscription {
-	now := time.Now().UTC()
+// acknowledgeGoogleSubscription acknowledges a verified purchase. The app
+// acknowledges too, but it may never get to: closed before the purchase
+// result arrived, or offline for three days, after which Google refunds an
+// unacknowledged purchase. A failure is logged and left to the next delivery
+// of the same token, since the purchase is already recorded.
+func (s *BillingService) acknowledgeGoogleSubscription(ctx context.Context, gsub *playstore.Subscription, token string) {
+	if gsub.Acknowledged || gsub.State == playstore.StatePending {
+		return
+	}
+	if err := s.google.AcknowledgeSubscription(ctx, token); err != nil {
+		log.Warn().Err(err).Msg("billing: could not acknowledge a Google Play subscription")
+	}
+}
+
+// subscriptionFromGoogle turns an authoritative Play subscription, as Google
+// reported it at observedAt, into a storable subscription keyed on the
+// purchase token.
+func (s *BillingService) subscriptionFromGoogle(gsub *playstore.Subscription, token string, userID, groupID uuid.UUID, observedAt time.Time) *models.BillingSubscription {
 	sub := &models.BillingSubscription{
 		UserID:                 userID,
 		PrimaryGroupID:         groupPtr(groupID),
@@ -390,7 +424,7 @@ func (s *BillingService) subscriptionFromGoogle(gsub *playstore.Subscription, to
 		AmountCents:            0,
 		Currency:               "eur",
 		CancelAtPeriodEnd:      !gsub.AutoRenewing,
-		ProviderModifiedAt:     &now,
+		ProviderModifiedAt:     &observedAt,
 	}
 	if !gsub.ExpiryTime.IsZero() {
 		sub.CurrentPeriodEnd = &gsub.ExpiryTime

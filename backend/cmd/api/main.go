@@ -124,6 +124,18 @@ func main() {
 			}
 		})
 	}
+	runner.RegisterBillingWebhookPrune(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		pruned, err := cnt.BillingService().PruneWebhookEvents(ctx)
+		if err != nil {
+			log.Error().Err(err).Msg("prune billing webhook events")
+			return
+		}
+		if pruned > 0 {
+			log.Info().Int64("pruned", pruned).Msg("billing webhook events pruned")
+		}
+	})
 	runner.Start()
 
 	srv := server.New(cfg, cnt, runner)

@@ -20,6 +20,8 @@ import (
 type fakeBillingRepo struct {
 	purchases map[string]*models.SupporterPurchase // keyed provider:order id
 	events    map[string]bool
+	// live is the subscription GetLiveSubscriptionForUser reports.
+	live *models.BillingSubscription
 }
 
 func newFakeBillingRepo() *fakeBillingRepo {
@@ -92,7 +94,7 @@ func (f *fakeBillingRepo) MarkCancelAtPeriodEnd(context.Context, string, string)
 	panic("not used by supporter tests")
 }
 func (f *fakeBillingRepo) GetLiveSubscriptionForUser(context.Context, uuid.UUID) (*models.BillingSubscription, error) {
-	return nil, errNotImplemented
+	return f.live, nil
 }
 func (f *fakeBillingRepo) SetPrimaryGroupForUser(context.Context, uuid.UUID, uuid.UUID) (*models.BillingSubscription, error) {
 	return nil, errNotImplemented

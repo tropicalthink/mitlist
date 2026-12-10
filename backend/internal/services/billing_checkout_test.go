@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services/polar"
@@ -55,6 +56,7 @@ func checkoutOK(w http.ResponseWriter) {
 
 func newCheckoutService(client *polar.Client, cfg BillingConfig) *BillingService {
 	return &BillingService{
+		repo:     newFakeBillingRepo(),
 		userRepo: &fakeUserRepo{user: &models.User{ID: uuid.New(), Email: "buyer@example.com"}},
 		client:   client,
 		cfg:      cfg,
@@ -224,5 +226,37 @@ func TestStartCheckoutRetriesWithoutRejectedEmail(t *testing.T) {
 	}
 	if stub.bodies[1]["external_customer_id"] == nil {
 		t.Fatal("the retry must keep the external customer id so the purchase still maps to the account")
+	}
+}
+
+// A buyer who already pays (on the web or in a store) is sent to move that
+// subscription, never to a checkout that would charge them twice.
+func TestStartCheckoutRefusesABuyerWhoAlreadyPays(t *testing.T) {
+	stub, client := newPolarStub(t, func(_ int, w http.ResponseWriter) { checkoutOK(w) })
+	svc := newCheckoutService(client, BillingConfig{ProductIDMonthly: uuid.NewString()})
+	svc.repo.(*fakeBillingRepo).live = &models.BillingSubscription{Provider: "polar", Status: models.SubscriptionStatusActive}
+
+	_, err := svc.StartCheckout(context.Background(), uuid.New(), CheckoutInput{Interval: PlanMonthly})
+	var conflict *api.ConflictError
+	if !errors.As(err, &conflict) {
+		t.Fatalf("checkout for a paying buyer = %v, want a conflict", err)
+	}
+	if len(stub.bodies) != 0 {
+		t.Fatalf("Polar was asked for %d checkouts, want none", len(stub.bodies))
+	}
+}
+
+// The checkout's user_id names who bought the subscription. The customer's
+// external id was fixed when Polar first saw the address and can name an
+// earlier, deleted account of the same email.
+func TestPolarSubscriptionBelongsToTheCheckoutsBuyer(t *testing.T) {
+	buyer, earlier := uuid.New(), uuid.New()
+	earlierID := earlier.String()
+	data := polarSubscriber{ID: "sub_1", Metadata: map[string]any{"user_id": buyer.String()}}
+	data.Customer.ExternalID = &earlierID
+
+	got, err := resolveUser(data)
+	if err != nil || got != buyer {
+		t.Fatalf("resolveUser = %v, %v; want the checkout's buyer %v", got, err, buyer)
 	}
 }
