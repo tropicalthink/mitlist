@@ -82,7 +82,7 @@ class FakeFinanceService implements FinanceService {
   /// `decline:<id>`. [respondError], when set, is what it answers instead;
   /// [respondGate], when set, holds every answer until it completes.
   final List<String> respondCalls = [];
-  Object? respondError;
+  Exception? respondError;
   Future<void>? respondGate;
 
   @override

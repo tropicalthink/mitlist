@@ -281,13 +281,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     unawaited(Haptics.light());
     try {
       await _controller.respondToSettlement(settlement.id, approve);
-      if (!mounted) return;
-      if (approve) unawaited(Haptics.success());
     } catch (_) {
       if (!mounted) return;
       AppToast.error(context,
           AppLocalizations.of(context)!.expenseSettlementResponseFailed);
+      return;
     }
+    if (approve) unawaited(Haptics.success());
   }
 
   Future<void> _cancelSettlement(SettlementDisplay settlement) async {
