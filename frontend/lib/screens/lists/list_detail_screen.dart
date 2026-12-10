@@ -108,7 +108,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Words are on the add line and it has the keyboard: typed suggestions
   /// show, and the "you might also need" lines step aside for them.
-  bool _wasTyping = false;
+  final ValueNotifier<bool> _typing = ValueNotifier(false);
 
   bool get _typingAnItem =>
       _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
@@ -365,6 +365,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } else {
       setState(() => _showProductSuggestions = false);
     }
+    _typing.value = _typingAnItem;
   }
 
   void _onComposerTextChanged() {
@@ -375,8 +376,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _pendingTypedQuery = null;
     // The first letter swaps "you might also need" for typed suggestions,
     // and clearing the line swaps them back.
-    final typing = _typingAnItem;
-    if (typing != _wasTyping) setState(() => _wasTyping = typing);
+    // Only what depends on it listens: the items need not redraw for a key.
+    _typing.value = _typingAnItem;
     if (!_composerFocusNode.hasFocus) return;
     _controller.refreshSuggestionsDebounced(_newItemController.text);
   }
@@ -475,6 +476,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ..onItemIdAdopted = null
       ..dispose();
     _newItemController.dispose();
+    _typing.dispose();
     _searchController.dispose();
     _titleController.dispose();
     _composerFocusNode.dispose();
@@ -1446,22 +1448,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               );
             },
           ),
-        if (_controller.groupId != null &&
-            _controller.listType == 'shopping' &&
-            !_typingAnItem)
-          SliverToBoxAdapter(
-            child: RunningLowLines(
-              groupId: _controller.groupId!,
-              currentItemNames: _controller.items
-                  .where((it) => !it.checked)
-                  .map((it) => it.name.toLowerCase())
-                  .toSet(),
-              currentCanonicalIds: _controller.items
-                  .where((it) => !it.checked)
-                  .map((it) => it.canonicalItemId)
-                  .whereType<String>()
-                  .toSet(),
-              onAdd: _addRestockSuggestion,
+        if (_controller.groupId != null && _controller.listType == 'shopping')
+          ValueListenableBuilder<bool>(
+            valueListenable: _typing,
+            builder: (context, _, __) => SliverToBoxAdapter(
+              child: _typingAnItem
+                  ? const SizedBox.shrink()
+                  : RunningLowLines(
+                      groupId: _controller.groupId!,
+                      currentItemNames: _controller.items
+                          .where((it) => !it.checked)
+                          .map((it) => it.name.toLowerCase())
+                          .toSet(),
+                      currentCanonicalIds: _controller.items
+                          .where((it) => !it.checked)
+                          .map((it) => it.canonicalItemId)
+                          .whereType<String>()
+                          .toSet(),
+                      onAdd: _addRestockSuggestion,
+                    ),
             ),
           ),
         if (open.isEmpty && done.isNotEmpty)
@@ -1517,9 +1522,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
                   ),
-                  ValueListenableBuilder<int>(
-                    valueListenable: _controller.suggestionsRevision,
-                    builder: (context, _, __) => _typingAnItem
+                  ListenableBuilder(
+                    listenable: Listenable.merge(
+                        [_controller.suggestionsRevision, _typing]),
+                    builder: (context, _) => _typingAnItem
                         ? ListComposerSuggestions(
                             controller: _newItemController,
                             onAdd: _addItem,
