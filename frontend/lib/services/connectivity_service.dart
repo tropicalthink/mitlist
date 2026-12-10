@@ -86,17 +86,25 @@ class ConnectivityService {
     connectTimeout: _probeTimeout,
     receiveTimeout: _probeTimeout,
     sendTimeout: _probeTimeout,
-    // Any status is "reachable" — even 401/500 proves the server answered.
+    responseType: ResponseType.plain,
+    // A portal's redirect is an answer to read, not a page to fetch.
+    followRedirects: false,
     validateStatus: (_) => true,
   ));
 
-  /// Default probe: a cheap `GET /healthz`. Any non-error HTTP response means
-  /// the server is reachable; a timeout/socket error means it is not (the real
-  /// signal we care about, unlike interface state).
-  static Future<bool> _defaultProbe() async {
+  static Future<bool> _defaultProbe() => probeServer(ApiConfig.baseUrl);
+
+  /// Whether the mitlist server at [baseUrl] answers: its `/healthz` says
+  /// 200 "ok" (backend/cmd/api/main.go). Any other answer is not our server
+  /// (a captive portal's page or redirect, a proxy's error page, a website
+  /// that is not mitlist), and neither is a timeout or a socket error.
+  static Future<bool> probeServer(String baseUrl, {Dio? client}) async {
     try {
-      await _probeClient.getUri(Uri.parse('${ApiConfig.baseUrl}/healthz'));
-      return true;
+      final res = await (client ?? _probeClient).getUri<Object?>(
+        Uri.parse('$baseUrl/healthz'),
+        options: Options(responseType: ResponseType.plain),
+      );
+      return res.statusCode == 200 && res.data.toString().trim() == 'ok';
     } catch (_) {
       return false;
     }
