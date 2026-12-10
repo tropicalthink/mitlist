@@ -75,7 +75,7 @@ docker compose up -d        # Start postgres
 - **Handlers**: `backend/internal/api/handlers/`
 - **Services**: `backend/internal/services/`
 - **Migrations**: `backend/migrations/` — PostgreSQL (golang-migrate)
-- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `dead-row-prune` at 03:40 deletes expired auth and replay rows; `billing-webhook-prune` at 03:50 drops old billing webhook event ids; `product-events-prune` at 04:10 deletes `product_events` older than 13 months in batches of 5,000, D-26)
+- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `dead-row-prune` at 03:40 deletes expired auth and replay rows, sessions 90 days after they were revoked or expired and read notifications 12 months after they were read, in batches of 5,000 (D-34); `billing-webhook-prune` at 03:50 drops old billing webhook event ids; `product-events-prune` at 04:10 deletes `product_events` older than 13 months in batches of 5,000, D-26)
 - **Infrastructure**: `docker-compose.yml` — postgres:16-alpine
 
 ## Design System

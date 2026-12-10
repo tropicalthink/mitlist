@@ -74,6 +74,8 @@ request deletion.
 - Guest accounts: locked after 30 days idle, anonymised after another 180 days.
 - Billing records: statutory periods, up to ten years.
 - Push tokens: deleted on sign-out. Logs and crash reports: normally within 30 days.
+- Sign-in sessions: deleted within 90 days of sign-out or expiry.
+- Notifications: deleted 12 months after you read them; unread ones stay.
 - Usage statistics: kept 13 months, then deleted by a nightly job; deleted
   with the account sooner.
 - Encrypted database backups are taken twice daily. A rolling maximum retention
