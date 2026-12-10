@@ -235,6 +235,7 @@ func (r *Runner) register(name, spec string, fn func(), enabled bool) {
 // takes down the scheduler.
 func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 	monitorConfig := &sentry.MonitorConfig{Schedule: sentry.CrontabSchedule(spec)}
+	checksIn := slowerThanEveryMinute(spec)
 
 	return func() {
 		hub := sentry.CurrentHub().Clone()
@@ -242,7 +243,7 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 		ctx := sentry.SetHubOnContext(context.Background(), hub)
 
 		var checkInID *sentry.EventID
-		if r.sentryOn {
+		if r.sentryOn && checksIn {
 			checkInID = hub.CaptureCheckIn(&sentry.CheckIn{
 				MonitorSlug: name,
 				Status:      sentry.CheckInStatusInProgress,
@@ -281,6 +282,19 @@ func (r *Runner) wrapJob(name, spec string, fn func()) func() {
 		}
 		r.log.Debug().Str("job", name).Dur("duration", duration).Msg("job finished")
 	}
+}
+
+// slowerThanEveryMinute says whether a job on spec checks in with the cron
+// monitor. Every-minute jobs do not: at two posts a run they sent ~11.5k a
+// day, and a stopped scheduler still shows as the hourly and daily jobs'
+// missed check-ins. Their panics are reported all the same.
+func slowerThanEveryMinute(spec string) bool {
+	schedule, err := cron.ParseStandard(spec)
+	if err != nil {
+		return true
+	}
+	next := schedule.Next(time.Now())
+	return schedule.Next(next).Sub(next) > time.Minute
 }
 
 // Start begins the cron scheduler.
