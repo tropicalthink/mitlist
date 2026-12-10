@@ -530,19 +530,6 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 	return nil
 }
 
-func (r *ChoreRepository) CompleteAssignment(ctx context.Context, id uuid.UUID, status string, completedAt time.Time, skipReason *string) (bool, error) {
-	query := `
-		UPDATE chore_assignments
-		SET status = $1, completed_at = $2, skip_reason = $3
-		WHERE id = $4 AND status = 'pending'
-	`
-	tag, err := r.pool.Exec(ctx, query, status, completedAt, skipReason, id)
-	if err != nil {
-		return false, fmt.Errorf("failed to complete assignment: %w", err)
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
 // CompleteAssignmentAndAdvance atomically (a) CAS-completes/skips the given
 // assignment, (b) records a completion if `completion` is non-nil, and
 // (c) advances rotation (update state + create next assignment) if both
@@ -678,37 +665,6 @@ func (r *ChoreRepository) GetPendingAssignmentByChore(ctx context.Context, chore
 		return nil, fmt.Errorf("failed to get pending assignment: %w", err)
 	}
 	return &a, nil
-}
-
-// ListDueAssignments returns pending assignments due within the given window.
-func (r *ChoreRepository) ListDueAssignments(ctx context.Context, from, to time.Time) ([]models.ChoreAssignment, error) {
-	query := `
-		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
-		FROM chore_assignments
-		WHERE status = 'pending' AND due_date >= $1 AND due_date <= $2
-		ORDER BY due_date ASC
-	`
-	rows, err := r.pool.Query(ctx, query, from, to)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list due assignments: %w", err)
-	}
-	defer rows.Close()
-
-	var assignments []models.ChoreAssignment
-	for rows.Next() {
-		var a models.ChoreAssignment
-		if err := rows.Scan(
-			&a.ID, &a.ChoreID, &a.UserID, &a.Status,
-			&a.DueDate, &a.AssignedAt, &a.CompletedAt, &a.SkipReason,
-		); err != nil {
-			return nil, fmt.Errorf("failed to scan due assignment: %w", err)
-		}
-		assignments = append(assignments, a)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("due assignment rows error: %w", err)
-	}
-	return assignments, nil
 }
 
 // ListDueAssignmentsByGroup returns pending assignments for a group due within the window.
@@ -847,15 +803,6 @@ func (r *ChoreRepository) DeleteSubtask(ctx context.Context, id uuid.UUID) error
 	}
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("subtask not found")
-	}
-	return nil
-}
-
-// DeleteSubtasksByChore deletes all subtasks for a chore.
-func (r *ChoreRepository) DeleteSubtasksByChore(ctx context.Context, choreID uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM chore_subtasks WHERE chore_id = $1`, choreID)
-	if err != nil {
-		return fmt.Errorf("failed to delete subtasks by chore: %w", err)
 	}
 	return nil
 }

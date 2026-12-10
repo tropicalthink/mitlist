@@ -127,10 +127,6 @@ func (s *IntegrationCredentialService) Create(ctx context.Context, userID uuid.U
 	return credential, rawToken, nil
 }
 
-func (s *IntegrationCredentialService) CreateCredential(ctx context.Context, userID uuid.UUID, input CreateIntegrationCredentialInput) (*models.IntegrationCredential, string, error) {
-	return s.Create(ctx, userID, input)
-}
-
 func (s *IntegrationCredentialService) List(ctx context.Context, userID uuid.UUID) ([]models.IntegrationCredential, error) {
 	return s.repo.ListByUser(ctx, userID)
 }

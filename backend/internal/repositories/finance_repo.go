@@ -303,23 +303,6 @@ func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []u
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
 }
 
-// ListSplitsByGroup returns all splits for expenses in a group.
-func (r *FinanceRepo) ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at
-		FROM splits s
-		JOIN expenses e ON e.id = s.expense_id
-		WHERE e.group_id = $1
-		ORDER BY s.created_at ASC
-	`, groupID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
-}
-
 // UpdateSplit updates an existing split.
 func (r *FinanceRepo) UpdateSplit(ctx context.Context, s *models.Split) error {
 	cmd, err := r.pool.Exec(ctx, `
@@ -398,22 +381,6 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Settlement])
-}
-
-// ListAllSettlementsByGroup returns every settlement for group-level financial projections.
-func (r *FinanceRepo) ListAllSettlementsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Settlement, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
-		FROM settlements
-		WHERE group_id = $1
-		ORDER BY created_at DESC
-	`, groupID)
 	if err != nil {
 		return nil, err
 	}

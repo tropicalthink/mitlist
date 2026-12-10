@@ -118,11 +118,6 @@ func (m *MockChoreRepo) UpdateAssignment(ctx context.Context, assignment *models
 	return args.Error(0)
 }
 
-func (m *MockChoreRepo) CompleteAssignment(ctx context.Context, id uuid.UUID, status string, completedAt time.Time, skipReason *string) (bool, error) {
-	args := m.Called(ctx, id, status, completedAt, skipReason)
-	return args.Bool(0), args.Error(1)
-}
-
 func (m *MockChoreRepo) CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment) (bool, error) {
 	args := m.Called(ctx, assignmentID, status, completedAt, skipReason, completion, nextState, nextAssignment)
 	return args.Bool(0), args.Error(1)
@@ -142,14 +137,6 @@ func (m *MockChoreRepo) GetPendingAssignmentByChore(ctx context.Context, choreID
 	args := m.Called(ctx, choreID)
 	if a := args.Get(0); a != nil {
 		return a.(*models.ChoreAssignment), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockChoreRepo) ListDueAssignments(ctx context.Context, from, to time.Time) ([]models.ChoreAssignment, error) {
-	args := m.Called(ctx, from, to)
-	if a := args.Get(0); a != nil {
-		return a.([]models.ChoreAssignment), args.Error(1)
 	}
 	return nil, args.Error(1)
 }
@@ -190,10 +177,5 @@ func (m *MockChoreRepo) UpdateSubtask(ctx context.Context, subtask *models.Chore
 
 func (m *MockChoreRepo) DeleteSubtask(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
-func (m *MockChoreRepo) DeleteSubtasksByChore(ctx context.Context, choreID uuid.UUID) error {
-	args := m.Called(ctx, choreID)
 	return args.Error(0)
 }

@@ -21,15 +21,6 @@ var blockedIPNetworks = mustParseCIDRs(
 	"2001:db8::/32",
 )
 
-func ValidateURLForFetch(ctx context.Context, raw string) (*url.URL, error) {
-	u, resolvedIPs, err := validateAndResolve(ctx, raw)
-	if err != nil {
-		return nil, err
-	}
-	_ = resolvedIPs
-	return u, nil
-}
-
 type ValidatedURL struct {
 	URL         *url.URL
 	ResolvedIPs []net.IP

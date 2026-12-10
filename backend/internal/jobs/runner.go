@@ -2,8 +2,6 @@ package jobs
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
 	"runtime/debug"
 	"time"
 
@@ -301,39 +299,4 @@ func (r *Runner) Stop(shutdownCtx context.Context) {
 		r.log.Warn().Msg("shutdown timeout exceeded while waiting for jobs")
 	}
 	r.log.Info().Msg("job runner stopped")
-}
-
-// DebugHandler exposes registered job schedules as JSON.
-func (r *Runner) DebugHandler(w http.ResponseWriter, req *http.Request) {
-	type jobStatus struct {
-		Name     string     `json:"name"`
-		Schedule string     `json:"schedule"`
-		Enabled  bool       `json:"enabled"`
-		NextRun  *time.Time `json:"next_run,omitempty"`
-	}
-
-	statuses := make([]jobStatus, 0, len(r.jobs))
-	for _, j := range r.jobs {
-		s := jobStatus{
-			Name:     j.Name,
-			Schedule: j.Schedule,
-			Enabled:  j.Enabled,
-		}
-		for id, name := range r.entryNames {
-			if name == j.Name {
-				entry := r.cron.Entry(id)
-				if !entry.Next.IsZero() {
-					next := entry.Next
-					s.NextRun = &next
-				}
-				break
-			}
-		}
-		statuses = append(statuses, s)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(statuses); err != nil {
-		r.log.Warn().Err(err).Msg("failed to encode debug jobs response")
-	}
 }

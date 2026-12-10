@@ -603,8 +603,6 @@ func (c *Container) ChoreService() *services.ChoreService {
 	c.choreServiceOnce.Do(func() {
 		c.choreService = services.NewChoreService(c.ChoreRepo(), c.GroupRepo(), c.ListRepo())
 		c.choreService.SetHub(c.SSEHub())
-		c.choreService.SetPush(c.Push())
-		c.choreService.SetDispatcher(c.NotificationService())
 		c.choreService.SetCanonicalNameResolver(c.GroceryService().ResolveIngredientName)
 	})
 	return c.choreService

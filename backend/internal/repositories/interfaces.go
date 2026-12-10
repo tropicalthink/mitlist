@@ -73,7 +73,6 @@ type BillingRepo interface {
 	UpsertSubscription(ctx context.Context, s *models.BillingSubscription) (*models.BillingSubscription, error)
 	SupersedeSubscription(ctx context.Context, provider, providerSubscriptionID string, supersededAt time.Time) error
 	GetSubscriptionByProviderID(ctx context.Context, provider, providerSubscriptionID string) (*models.BillingSubscription, error)
-	ListSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.BillingSubscription, error)
 	ListRenewingPolarSubscriptionsOfDeletedOwners(ctx context.Context) ([]string, error)
 	MarkCancelAtPeriodEnd(ctx context.Context, provider, providerSubscriptionID string) error
 	GetLiveSubscriptionForUser(ctx context.Context, userID uuid.UUID) (*models.BillingSubscription, error)
@@ -85,7 +84,6 @@ type BillingRepo interface {
 	UpsertSupporterPurchase(ctx context.Context, p *models.SupporterPurchase) (*models.SupporterPurchase, error)
 	GetSupporterPurchaseByProviderID(ctx context.Context, provider, providerOrderID string) (*models.SupporterPurchase, error)
 	GetPaidSupporterPurchaseForUser(ctx context.Context, userID uuid.UUID) (*models.SupporterPurchase, error)
-	ListSupporterUserIDs(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error)
 }
 
 // GroupRepo is the interface for group repository operations.
@@ -212,19 +210,16 @@ type ChoreRepo interface {
 	CreateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
 	ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error)
 	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
-	CompleteAssignment(ctx context.Context, id uuid.UUID, status string, completedAt time.Time, skipReason *string) (bool, error)
 	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment) (bool, error)
 	DeleteAssignment(ctx context.Context, id uuid.UUID) error
 	CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error
 	GetPendingAssignmentByChore(ctx context.Context, choreID uuid.UUID) (*models.ChoreAssignment, error)
-	ListDueAssignments(ctx context.Context, from, to time.Time) ([]models.ChoreAssignment, error)
 	ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error)
 	CreateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	GetSubtaskByID(ctx context.Context, id uuid.UUID) (*models.ChoreSubtask, error)
 	ListSubtasksByChore(ctx context.Context, choreID uuid.UUID) ([]models.ChoreSubtask, error)
 	UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	DeleteSubtask(ctx context.Context, id uuid.UUID) error
-	DeleteSubtasksByChore(ctx context.Context, choreID uuid.UUID) error
 }
 
 // FinanceRepoIface is the interface for finance repository operations.
@@ -242,10 +237,8 @@ type FinanceRepoIface interface {
 	DeleteSplit(ctx context.Context, id uuid.UUID) error
 	CreateSettlement(ctx context.Context, s *models.Settlement) error
 	ListSettlementsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Settlement, error)
-	ListAllSettlementsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Settlement, error)
 	UpdateSettlementStatus(ctx context.Context, id uuid.UUID, status models.SettlementStatus, respondedAt time.Time) error
 	DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error
-	ListSplitsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Split, error)
 	CreateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error
 	GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error)
 	ListRecurringExpenses(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.RecurringExpense, error)

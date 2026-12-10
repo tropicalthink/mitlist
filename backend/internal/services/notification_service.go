@@ -122,10 +122,6 @@ var coalescedNotificationTypes = map[string]bool{
 	models.NotificationTypeExpenseCreated:  true,
 }
 
-// IsCoalescedNotificationType reports whether nType is delivered through the
-// activity digest rather than immediately.
-func IsCoalescedNotificationType(nType string) bool { return coalescedNotificationTypes[nType] }
-
 // DispatchToGroup persists in-app notifications and sends push to every group
 // member (except actorID) whose preferences allow this type. Persist is
 // synchronous (the feed must be reliable); push is fired in the background so it

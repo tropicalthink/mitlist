@@ -310,10 +310,6 @@ func (m *captureMailService) Send(to, subject, body string, isHTML bool) error {
 	return nil
 }
 
-func (m *captureMailService) SendTemplate(to, subject, tmplStr string, data any) error {
-	return m.Send(to, subject, tmplStr, false)
-}
-
 // verificationCodeFor returns the code from the most recent message sent to the
 // address, matching the "code is: XXXXXXXX" line built by verificationMessage.
 func (m *captureMailService) verificationCodeFor(t *testing.T, to string) string {

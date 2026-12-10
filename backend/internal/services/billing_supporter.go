@@ -53,12 +53,6 @@ func (s *BillingService) IsSupporter(ctx context.Context, userID uuid.UUID) (boo
 	return p.IsPaid(), nil
 }
 
-// GetSupporterPurchase returns the purchase that makes the user a supporter,
-// or nil.
-func (s *BillingService) GetSupporterPurchase(ctx context.Context, userID uuid.UUID) (*models.SupporterPurchase, error) {
-	return s.repo.GetPaidSupporterPurchaseForUser(ctx, userID)
-}
-
 // supporterPlanCache mirrors the subscription plan cache for the one-time
 // product. It lives on the service through a small holder so BillingService's
 // zero value in tests stays usable.

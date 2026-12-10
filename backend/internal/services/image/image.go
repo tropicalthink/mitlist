@@ -6,7 +6,6 @@ import (
 	"image"
 	_ "image/jpeg" // registered for image.Decode
 	"image/png"
-	"io"
 	"os"
 	"os/exec"
 
@@ -21,43 +20,6 @@ type Service struct{}
 // New creates a new image processing service.
 func New() *Service {
 	return &Service{}
-}
-
-// Resize decodes an image, scales it down if wider than maxWidth while preserving
-// aspect ratio, and returns the encoded PNG bytes.
-func (s *Service) Resize(file io.Reader, maxWidth int) ([]byte, error) {
-	if maxWidth <= 0 {
-		return nil, fmt.Errorf("maxWidth must be positive")
-	}
-
-	src, _, err := image.Decode(file)
-	if err != nil {
-		return nil, fmt.Errorf("decode image: %w", err)
-	}
-
-	bounds := src.Bounds()
-	srcW := bounds.Dx()
-	srcH := bounds.Dy()
-
-	if srcW <= maxWidth {
-		var buf bytes.Buffer
-		if err := png.Encode(&buf, src); err != nil {
-			return nil, fmt.Errorf("encode png: %w", err)
-		}
-		return buf.Bytes(), nil
-	}
-
-	dstW := maxWidth
-	dstH := srcH * maxWidth / srcW
-
-	dst := image.NewRGBA(image.Rect(0, 0, dstW, dstH))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), src, bounds, draw.Over, nil)
-
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, dst); err != nil {
-		return nil, fmt.Errorf("encode png: %w", err)
-	}
-	return buf.Bytes(), nil
 }
 
 // Decoding is bounded before any pixels are allocated: a small header can

@@ -930,11 +930,6 @@ func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, pla
 	return s.authRepo.SaveDeviceToken(ctx, userID, platform, token)
 }
 
-// ListDeviceTokens returns all device tokens for a user.
-func (s *UserService) ListDeviceTokens(ctx context.Context, userID uuid.UUID) ([]models.DeviceToken, error) {
-	return s.authRepo.ListDeviceTokensByUser(ctx, userID)
-}
-
 // DeleteDeviceToken removes a device token by ID, scoped to the owning user.
 func (s *UserService) DeleteDeviceToken(ctx context.Context, userID, tokenID uuid.UUID) error {
 	return s.authRepo.DeleteDeviceToken(ctx, userID, tokenID)

@@ -41,7 +41,6 @@ type MailService interface {
 	Send(to, subject, body string, isHTML bool) error
 	// SendHTML delivers a styled message with a plain-text alternative.
 	SendHTML(to, subject, html, text string) error
-	SendTemplate(to, subject, tmplStr string, data any) error
 }
 
 // PushService defines the interface for push notifications.

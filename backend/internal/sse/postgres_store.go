@@ -134,13 +134,6 @@ func (s *PostgresStore) ListAfter(ctx context.Context, groupID, afterID string, 
 	return scanEvents(rows)
 }
 
-func (s *PostgresStore) get(ctx context.Context, id string) (Event, error) {
-	if s == nil || s.db == nil {
-		return Event{}, fmt.Errorf("sse postgres store is not configured")
-	}
-	return getEvent(ctx, s.db, id)
-}
-
 type rowQuerier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }

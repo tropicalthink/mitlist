@@ -170,28 +170,6 @@ func (r *BillingRepository) MarkCancelAtPeriodEnd(ctx context.Context, provider,
 	return nil
 }
 
-func (r *BillingRepository) ListSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.BillingSubscription, error) {
-	query := `SELECT ` + billingSubscriptionColumns + `
-		FROM billing_subscriptions
-		WHERE user_id = $1
-		ORDER BY created_at DESC`
-	rows, err := r.pool.Query(ctx, query, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var subs []models.BillingSubscription
-	for rows.Next() {
-		s, err := scanBillingSubscription(rows)
-		if err != nil {
-			return nil, err
-		}
-		subs = append(subs, *s)
-	}
-	return subs, rows.Err()
-}
-
 // GetLiveSubscriptionForUser returns the user's own entitlement-granting
 // subscription, or nil when they hold none.
 func (r *BillingRepository) GetLiveSubscriptionForUser(ctx context.Context, userID uuid.UUID) (*models.BillingSubscription, error) {
@@ -397,29 +375,4 @@ func (r *BillingRepository) GetPaidSupporterPurchaseForUser(ctx context.Context,
 		return nil, nil
 	}
 	return p, err
-}
-
-// ListSupporterUserIDs reports which of the given users are supporters. It
-// backs the household member listing, where a badge is rendered per member.
-func (r *BillingRepository) ListSupporterUserIDs(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
-	out := make(map[uuid.UUID]bool, len(userIDs))
-	if len(userIDs) == 0 {
-		return out, nil
-	}
-	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT user_id
-		FROM billing_supporter_purchases
-		WHERE status = 'paid' AND user_id = ANY($1)`, userIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out[id] = true
-	}
-	return out, rows.Err()
 }

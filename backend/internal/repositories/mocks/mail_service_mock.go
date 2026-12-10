@@ -16,8 +16,3 @@ func (m *MockMailService) SendHTML(to, subject, html, text string) error {
 	args := m.Called(to, subject, html, text)
 	return args.Error(0)
 }
-
-func (m *MockMailService) SendTemplate(to, subject, tmplStr string, data any) error {
-	args := m.Called(to, subject, tmplStr, data)
-	return args.Error(0)
-}

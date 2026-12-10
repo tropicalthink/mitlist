@@ -20,15 +20,6 @@ const (
 	SignupClosed = "closed"
 )
 
-// ValidSignupMode reports whether mode is one SIGNUP_MODE accepts.
-func ValidSignupMode(mode string) bool {
-	switch mode {
-	case SignupOpen, SignupInvite, SignupClosed:
-		return true
-	}
-	return false
-}
-
 var (
 	// ErrSignupClosed answers a new account on a server that takes no more.
 	ErrSignupClosed = &api.PermissionDeniedError{Message: "new accounts are closed on this server"}

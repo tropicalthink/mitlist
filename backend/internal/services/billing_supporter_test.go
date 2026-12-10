@@ -55,16 +55,6 @@ func (f *fakeBillingRepo) GetPaidSupporterPurchaseForUser(_ context.Context, use
 	return nil, nil
 }
 
-func (f *fakeBillingRepo) ListSupporterUserIDs(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]bool, error) {
-	out := map[uuid.UUID]bool{}
-	for _, id := range ids {
-		if p, _ := f.GetPaidSupporterPurchaseForUser(context.Background(), id); p != nil {
-			out[id] = true
-		}
-	}
-	return out, nil
-}
-
 func (f *fakeBillingRepo) MarkWebhookEventProcessed(_ context.Context, id, _, _ string) (bool, error) {
 	if f.events[id] {
 		return false, nil
@@ -82,9 +72,6 @@ func (f *fakeBillingRepo) SupersedeSubscription(context.Context, string, string,
 	return errNotImplemented
 }
 func (f *fakeBillingRepo) GetSubscriptionByProviderID(context.Context, string, string) (*models.BillingSubscription, error) {
-	return nil, errNotImplemented
-}
-func (f *fakeBillingRepo) ListSubscriptionsByUser(context.Context, uuid.UUID) ([]models.BillingSubscription, error) {
 	return nil, errNotImplemented
 }
 func (f *fakeBillingRepo) ListRenewingPolarSubscriptionsOfDeletedOwners(context.Context) ([]string, error) {
