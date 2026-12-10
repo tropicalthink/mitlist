@@ -42,7 +42,7 @@ docker compose up -d        # Start postgres
 ```
 
 ### Self-hosting
-`./scripts/selfhost-setup.sh && docker compose up -d --build` (guide: `docs/SELF_HOSTING.md`). One public URL (`MITLIST_URL`) serves the web app and the API: a web build without `API_BASE_URL` calls its own origin and the web image's nginx (`frontend/nginx/default.conf.template`) proxies `/api` to the backend. Attachments use local disk (`STORAGE_LOCAL_PATH`) without S3; without an email provider, sign-up skips verification. `SIGNUP_MODE` (`open` default / `invite` / `closed`, `services/signup_policy.go`) gates every new account (password sign-up, a first Google/Apple sign-in, a new guest); the first account always gets in, and `invite` takes `invite_code` (register body, OAuth start query, `POST /auth/guest?invite_code=`); `/oauth/providers` reports it as `signup`. The app sends a pending invite (`?invite=`) on all three, and on a closed server, or an invite-only one reached without an invite, explains it on the sign-up screen instead of the form and hides Continue as guest (`SignupMode`/`signupRefusal` in `providers/oauth_provider.dart`; the server's 403 wording is translated by `signupRefusalMessage`). Prebuilt multi-arch images: `.forgejo/workflows/release-images.yml` (on `vX.Y.Z` tags, registry from the `SELFHOST_IMAGE` variable; nothing without it), run with `MITLIST_IMAGE` + `MITLIST_TAG`. Server error reports: `SENTRY_DSN` or `GLITCHTIP_DSN`, off when empty; `observability.scrubEvent` strips bodies, query strings, cookies, all but a few headers and email addresses, and `middleware.ErrorReportingScope` tags each report with the request id. Keep new required config optional for a self-host, or add it to the setup script and the guide.
+`./scripts/selfhost-setup.sh && docker compose up -d --build` (guide: `docs/SELF_HOSTING.md`). One public URL (`MITLIST_URL`) serves the web app and the API: a web build without `API_BASE_URL` calls its own origin and the web image's nginx (`frontend/nginx/default.conf.template`) proxies `/api` to the backend. Attachments use local disk (`STORAGE_LOCAL_PATH`) without S3; without an email provider, sign-up skips verification. `SIGNUP_MODE` (`open` default / `invite` / `closed`, `services/signup_policy.go`) gates every new account (password sign-up, a first Google/Apple sign-in, a new guest); the first account always gets in, and `invite` takes `invite_code` (register body, OAuth start query, `POST /auth/guest?invite_code=`); `/oauth/providers` reports it as `signup`. The app sends a pending invite (`?invite=`) on all three, and on a closed server, or an invite-only one reached without an invite, explains it on the sign-up screen instead of the form and hides Continue as guest (`SignupMode`/`signupRefusal` in `providers/oauth_provider.dart`; the server's 403 wording is translated by `signupRefusalMessage`). Prebuilt multi-arch images: the official ones are `ghcr.io/tropicalthink/mitlist-{backend,frontend}`, built by `.github/workflows/release-images.yml` on the GitHub mirror on `vX.Y.Z` tags (D-31); `.forgejo/workflows/release-images.yml` is the opt-in path for forks (registry from the `SELFHOST_IMAGE` variable; nothing without it); run with `MITLIST_IMAGE` + `MITLIST_TAG`. No push relay this release (D-27): store builds get no mobile pushes from a self-hosted server, web push works. Server error reports: `SENTRY_DSN` or `GLITCHTIP_DSN`, off when empty; `observability.scrubEvent` strips bodies, query strings, cookies, all but a few headers and email addresses, and `middleware.ErrorReportingScope` tags each report with the request id. Keep new required config optional for a self-host, or add it to the setup script and the guide.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ docker compose up -d        # Start postgres
 - **Handlers**: `backend/internal/api/handlers/`
 - **Services**: `backend/internal/services/`
 - **Migrations**: `backend/migrations/` — PostgreSQL (golang-migrate)
-- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `billing-webhook-prune` at 03:50 drops old billing webhook event ids)
+- **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `billing-webhook-prune` at 03:50 drops old billing webhook event ids; `product-events-prune` at 04:10 deletes `product_events` older than 13 months in batches of 5,000, D-26)
 - **Infrastructure**: `docker-compose.yml` — postgres:16-alpine
 
 ## Design System
@@ -309,8 +309,9 @@ showAppDialog<bool>(
 | 000097 | `splits.group_id` (backfilled, set from the expense by a trigger) and `idx_splits_group_user`, so balances sum a household's splits from one index |
 | 000100 | `expense_edits`: who changed which expense, which fields and the amount before and after, for the activity feed's `expense_edited` (D-22) |
 | 000101 | Drops the list template tables `templates` and `template_items` (D-24) |
+| 000102 | Index on `product_events.occurred_at`, so the nightly 13-month retention delete reads only the expired rows |
 
-Latest migration: `000101_drop_list_templates`.
+Latest migration: `000102_product_events_occurred_at_index`.
 
 ## Key API Endpoints Added
 
