@@ -19,7 +19,7 @@ import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_icon.dart';
-import '../board/artifact_scraps.dart' show InviteSeats;
+import 'invite_seats.dart';
 import 'hub_create_actions.dart';
 
 /// Home's getting-started checklist (plans/048 stage 5), under Needs you.
