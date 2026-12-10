@@ -373,7 +373,7 @@ class FakeListService implements ListService {
   Future<List<ListItem>> listItems(String listId,
       {int limit = 50, int offset = 0}) async {
     listItemsCalls++;
-    return itemsToReturn;
+    return itemsToReturn.skip(offset).take(limit).toList();
   }
 
   @override

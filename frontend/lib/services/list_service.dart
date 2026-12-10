@@ -30,8 +30,9 @@ typedef ListOpOutcome = ({Object? value, Object? error});
 class ListOp {
   ListOp._(
       this.method, this.path, this.body, this.idempotencyKey, this._sendAlone,
-      {bool returnsItem = false})
-      : _returnsItem = returnsItem;
+      {bool returnsItem = false, bool returnsBody = false})
+      : _returnsItem = returnsItem,
+        _returnsBody = returnsBody;
 
   ListOp.createItem(String listId, CreateListItemRequest req,
       {String? idempotencyKey})
@@ -63,14 +64,18 @@ class ListOp {
             (s) => s.addItemAmount(listId, req, idempotencyKey: idempotencyKey),
             returnsItem: true);
 
+  /// Its value is the server's answer: `deleted_ids` names every item it
+  /// removed (a server before that answers only `deleted`).
   ListOp.clearItems(String listId,
       {required bool onlyChecked, String? idempotencyKey})
-      : this._('POST', '/lists/$listId/items/clear',
-            {'only_checked': onlyChecked}, idempotencyKey, (s) async {
-          await s.clearItems(listId,
-              onlyChecked: onlyChecked, idempotencyKey: idempotencyKey);
-          return null;
-        });
+      : this._(
+            'POST',
+            '/lists/$listId/items/clear',
+            {'only_checked': onlyChecked},
+            idempotencyKey,
+            (s) => s.clearItems(listId,
+                onlyChecked: onlyChecked, idempotencyKey: idempotencyKey),
+            returnsBody: true);
 
   ListOp.reorderItems(String listId, ReorderItemsRequest req,
       {String? idempotencyKey})
@@ -86,6 +91,7 @@ class ListOp {
   final String? idempotencyKey;
   final Future<Object?> Function(ListService service) _sendAlone;
   final bool _returnsItem;
+  final bool _returnsBody;
 
   /// Sends this op as its own request; resolves to the item it returns, or
   /// null.
@@ -103,9 +109,13 @@ class ListOp {
     final body = result['body'];
     if (status >= 200 && status < 300) {
       return (
-        value: _returnsItem && body is Map
-            ? ListItem.fromJson(body.cast<String, dynamic>())
-            : null,
+        value: body is! Map
+            ? null
+            : _returnsItem
+                ? ListItem.fromJson(body.cast<String, dynamic>())
+                : _returnsBody
+                    ? body.cast<String, dynamic>()
+                    : null,
         error: null,
       );
     }

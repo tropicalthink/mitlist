@@ -1409,6 +1409,9 @@ class FinanceRepository {
           id: _uuid.v4(),
           type: 'updateExpense',
           payload: local,
+          // A key of its own: the server answered the conflicting edit's key
+          // with the 409 and replays that answer to it.
+          idempotencyKey: 'keepMine:${conflict.id}',
           entityType: 'expense',
           entityId: local['expenseId'] as String?,
         );

@@ -427,16 +427,35 @@ class ListRepository {
       return (await _db.getItemsByListOnce(listId)).length;
     }
     final before = await _pendingListWrites(listId);
+    if (offset == 0) {
+      // Pruning compares against the whole list: a full first page is not
+      // all of it.
+      final remote = await _fetchAllItems(listId, pageSize: limit);
+      await _reconcileListItems(listId, remote, before: before);
+      _itemsFetched.add(listId);
+      await _patchListPreviewFromLocalItems(listId);
+      return remote.length;
+    }
     final remote = await ResponseCacheInterceptor.liveOnly(
         () => _remote.listItems(listId, limit: limit, offset: offset));
-    if (offset == 0) {
-      await _reconcileListItems(listId, remote, before: before);
-      if (remote.length < limit) _itemsFetched.add(listId);
-    } else {
-      await _db.upsertListItemsRows(remote.map(_toListItemsRow));
-    }
+    await _db.upsertListItemsRows(remote.map(_toListItemsRow));
     await _patchListPreviewFromLocalItems(listId);
     return remote.length;
+  }
+
+  /// Every item of [listId] on the server, a page of [pageSize] at a time
+  /// until a page comes back short.
+  Future<List<ListItem>> _fetchAllItems(String listId,
+      {int pageSize = 500}) async {
+    final all = <ListItem>[];
+    // Bounded, in case a server answers every page in full.
+    for (var pages = 0; pages < 40; pages++) {
+      final page = await ResponseCacheInterceptor.liveOnly(
+          () => _remote.listItems(listId, limit: pageSize, offset: all.length));
+      all.addAll(page);
+      if (page.length < pageSize) break;
+    }
+    return all;
   }
 
   /// Fetches the items of every active list in [groupId] whose whole item set
@@ -474,12 +493,10 @@ class ListRepository {
     // Created offline and not synced yet: there is nothing to fetch.
     if (isLocalListId(listId)) return;
     final before = await _pendingListWrites(listId);
-    final results = await ResponseCacheInterceptor.liveOnly(
-      () => Future.wait<Object>([
-        _remote.getList(listId),
-        _remote.listItems(listId, limit: 500, offset: 0),
-      ]),
-    );
+    final results = await Future.wait<Object>([
+      ResponseCacheInterceptor.liveOnly(() => _remote.getList(listId)),
+      _fetchAllItems(listId),
+    ]);
     final list = results[0] as ItemList;
     final items = results[1] as List<ListItem>;
     await _db.upsertListsRows(await _mergePendingListChanges([list]));
@@ -2496,7 +2513,56 @@ class ListRepository {
       outcomes = await sendListOpsOneByOne(_remote, requests);
     }
     await _storeListOpOutcomes(ops, outcomes);
-    return [for (final outcome in outcomes) outcome.error];
+    final errors = [for (final outcome in outcomes) outcome.error];
+    await _dropOpsOfDeletedLists(ops, errors);
+    return errors;
+  }
+
+  /// A housemate deleted the list these ops were for: the server answers
+  /// each with a 404, and retrying cannot help. When the list itself is gone
+  /// (not just one item), its ops leave the outbox and the list leaves this
+  /// device; their errors become successes in [errors] so the pass goes on.
+  Future<void> _dropOpsOfDeletedLists(
+      List<_QueuedListOp> ops, List<Object?> errors) async {
+    final asked = <String, bool>{};
+    for (var i = 0; i < errors.length; i++) {
+      final error = errors[i];
+      if (error == null || !_isNotFound(error)) continue;
+      final listId = ops[i].payload['listId'] as String;
+      asked[listId] ??= await _listIsGone(listId);
+    }
+    final gone = {
+      for (final e in asked.entries)
+        if (e.value) e.key
+    };
+    if (gone.isEmpty) return;
+    await _db.transaction(() async {
+      for (final listId in gone) {
+        await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+            .go();
+        await _db.deleteItemsForList(listId);
+        for (final op in await _queuedOpsForList(listId)) {
+          await _db.deleteOutboxOp(op.id);
+        }
+      }
+    });
+    for (var i = 0; i < errors.length; i++) {
+      if (gone.contains(ops[i].payload['listId'])) errors[i] = null;
+    }
+    for (final listId in gone) {
+      _itemsFetched.remove(listId);
+    }
+  }
+
+  /// True when the server answers [listId] with a 404; false when it has it
+  /// or could not say.
+  Future<bool> _listIsGone(String listId) async {
+    try {
+      await _remote.getList(listId);
+      return false;
+    } catch (e) {
+      return _isNotFound(e);
+    }
   }
 
   /// Keeps what the server accepted of [ops], in one transaction, so a
@@ -2550,6 +2616,16 @@ class ListRepository {
               _toListItemsRow(item),
         ]);
       }
+      // A clear is not echoed back to this device (it skips its own
+      // events), and the server may have removed items a housemate checked
+      // that this device never saw checked: drop what it says it removed.
+      final cleared = <String>[
+        for (final d in done)
+          if (d.op.op.type == 'clearItems' && d.value is Map)
+            ...(((d.value as Map)['deleted_ids'] as List?) ?? const [])
+                .whereType<String>(),
+      ];
+      if (cleared.isNotEmpty) await _db.deleteListItemsByIds(cleared);
       for (final listId in {for (final d in done) d.op.payload['listId']}) {
         await _patchListPreviewFromLocalItems(listId as String);
       }
@@ -2610,6 +2686,9 @@ class ListRepository {
           id: _uuid.v4(),
           type: 'updateItem',
           payload: local,
+          // A key of its own: the server answered the conflicting edit's key
+          // with the 409 and replays that answer to it.
+          idempotencyKey: 'keepMine:${conflict.id}',
           entityType: 'listItem',
           entityId: local['itemId'] as String?,
         );

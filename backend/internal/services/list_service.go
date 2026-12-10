@@ -491,28 +491,28 @@ func (s *ListService) ListItemsOfLists(ctx context.Context, user *models.User, g
 }
 
 // ClearItems removes all active items, or only checked items, from a list.
-func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID uuid.UUID, onlyChecked bool) (int64, error) {
+func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return 0, err
+		return nil, err
 	}
 	list, err := s.listRepo.GetListByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return 0, &api.NotFoundError{Resource: "list", ID: listID.String()}
+			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
 		}
-		return 0, fmt.Errorf("failed to get list: %w", err)
+		return nil, fmt.Errorf("failed to get list: %w", err)
 	}
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return 0, err
+		return nil, err
 	}
-	n, err := s.listRepo.SoftDeleteItemsByList(ctx, listID, onlyChecked)
+	ids, err := s.listRepo.SoftDeleteItemsByList(ctx, listID, onlyChecked)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	if n > 0 {
+	if len(ids) > 0 {
 		s.publishListEvent(ctx, "list:items_cleared", list.GroupID, listID)
 	}
-	return n, nil
+	return ids, nil
 }
 
 // AddItemAmount adds an amount to an existing matching item or creates it.
@@ -749,14 +749,16 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	for _, it := range items {
 		itemSet[it.ID] = struct{}{}
 	}
+	// An id that is not a live item of this list is skipped, not refused: a
+	// reorder queued offline names items a housemate has since deleted, and
+	// refusing it would throw away the order of every other item. Only the
+	// list's own items move.
+	batch := make([]models.ListItem, 0, len(itemIDs))
 	for _, id := range itemIDs {
 		if _, ok := itemSet[id]; !ok {
-			return &api.ValidationError{Field: "item_ids", Message: fmt.Sprintf("item %s does not belong to this list", id)}
+			continue
 		}
-	}
-	batch := make([]models.ListItem, len(itemIDs))
-	for pos, id := range itemIDs {
-		batch[pos] = models.ListItem{ID: id, Position: pos}
+		batch = append(batch, models.ListItem{ID: id, Position: len(batch)})
 	}
 	if err := s.listRepo.BatchUpdateItemPositions(ctx, batch); err != nil {
 		return err

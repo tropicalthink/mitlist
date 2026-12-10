@@ -25,6 +25,12 @@ class _Server implements HttpClientAdapter {
 
   bool batchRoute;
   final List<RequestOptions> requests = [];
+
+  /// Lists a housemate deleted: everything under them answers 404.
+  final Set<String> deletedLists = {};
+
+  /// The idempotency key of each op sent through `POST /lists/ops`.
+  final List<String?> batchKeys = [];
   final Map<String, Map<String, dynamic>> items = {};
   int _ids = 0;
 
@@ -40,6 +46,8 @@ class _Server implements HttpClientAdapter {
     if (path == '/lists/ops') {
       if (!batchRoute) return _json(405, {'error': 'method_not_allowed'});
       final ops = ((options.data as Map)['ops'] as List).cast<Map>();
+      batchKeys
+          .addAll([for (final op in ops) op['idempotency_key'] as String?]);
       return _json(200, {
         'results': [
           for (final op in ops)
@@ -48,22 +56,57 @@ class _Server implements HttpClientAdapter {
         ],
       });
     }
-    final answer = _route(options.method, path, options.data as Map?);
+    final answer = _route(options.method, path, options.data as Map?,
+        query: options.uri.queryParameters);
     return _json(answer.status, answer.body);
   }
 
   Map<String, dynamic> _result(({int status, Object? body}) answer) =>
       {'status': answer.status, if (answer.body != null) 'body': answer.body};
 
-  ({int status, Object? body}) _route(String method, String path, Map? body) {
+  ({int status, Object? body}) _route(String method, String path, Map? body,
+      {Map<String, String> query = const {}}) {
     final seg = path.split('/');
-    if (method == 'GET' && seg.length == 4 && seg[3] == 'items') {
+    if (seg.length >= 3 && deletedLists.contains(seg[2])) {
+      return (status: 404, body: {'error': 'list ${seg[2]} not found'});
+    }
+    if (method == 'GET' && seg.length == 3) {
       return (
         status: 200,
-        body: [
-          for (final item in items.values)
-            if (item['list_id'] == seg[2]) item
-        ],
+        body: {
+          'id': seg[2],
+          'group_id': _groupId,
+          'name': 'Groceries',
+          'type': 'shopping',
+          'created_at': _stamp,
+          'updated_at': _stamp,
+        },
+      );
+    }
+    if (method == 'GET' && seg.length == 4 && seg[3] == 'items') {
+      final all = [
+        for (final item in items.values)
+          if (item['list_id'] == seg[2]) item
+      ];
+      final offset = int.tryParse(query['offset'] ?? '') ?? 0;
+      final limit = int.tryParse(query['limit'] ?? '') ?? all.length;
+      return (status: 200, body: all.skip(offset).take(limit).toList());
+    }
+    if (method == 'POST' &&
+        seg.length == 5 &&
+        seg[3] == 'items' &&
+        seg[4] == 'clear') {
+      final onlyChecked = body?['only_checked'] == true;
+      final removed = [
+        for (final item in items.values)
+          if (item['list_id'] == seg[2] &&
+              (!onlyChecked || item['checked'] == true))
+            item['id'] as String
+      ];
+      removed.forEach(items.remove);
+      return (
+        status: 200,
+        body: {'deleted': removed.length, 'deleted_ids': removed}
       );
     }
     if (method == 'POST' && seg.length == 4 && seg[3] == 'items') {
@@ -261,6 +304,82 @@ void main() {
     await f.repo.flushPendingSseRefreshes();
     expect(f.server.count('GET', '/items'), 1);
     await events.close();
+    await f.dispose();
+  });
+
+  test('a refresh keeps the items past the first page of a long list',
+      () async {
+    final f = await _open(_Server(), existing: 600);
+
+    await f.repo.refreshItems(_listId);
+
+    expect(await f.repo.getItemsByListOnce(_listId), hasLength(600));
+    await f.dispose();
+  });
+
+  test('clearing checked items drops the ones a housemate checked unseen',
+      () async {
+    final f = await _open(_Server());
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-0', const UpdateListItemRequest(checked: true));
+    // Checked on a housemate's phone; this device never heard.
+    f.server.items['old-1']!['checked'] = true;
+
+    await f.repo.clearItemsOfflineFirst(_listId, onlyChecked: true);
+    await f.repo.drainOutboxOnce();
+
+    final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
+    expect(left, isNot(contains('old-0')));
+    expect(left, isNot(contains('old-1')),
+        reason: 'the server cleared it; this device skips its own echo');
+    expect(left, hasLength(10));
+    await f.dispose();
+  });
+
+  test('changes to a list a housemate deleted are dropped, not failed',
+      () async {
+    final f = await _open(_Server());
+    await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'oat milk'));
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-2', const UpdateListItemRequest(checked: true));
+    f.server.deletedLists.add(_listId);
+
+    await f.repo.drainOutboxOnce();
+
+    expect(await f.db.select(f.db.outboxOps).get(), isEmpty,
+        reason: 'nothing left to retry or to show as failed');
+    expect(
+        await (f.db.select(f.db.listsTable)..where((t) => t.id.equals(_listId)))
+            .get(),
+        isEmpty);
+    expect(await f.repo.getItemsByListOnce(_listId), isEmpty);
+    await f.dispose();
+  });
+
+  test('"keep mine" sends the edit again under a key of its own', () async {
+    final f = await _open(_Server());
+    await f.db.insertConflict(ConflictsCompanion.insert(
+      id: 'conflict-1',
+      entityType: 'updateItem',
+      entityId: 'old-3',
+      localPayloadJson: jsonEncode({
+        'listId': _listId,
+        'itemId': 'old-3',
+        'patch': {'name': 'mine'},
+        'expectedUpdatedAt': _stamp,
+      }),
+      serverPayloadJson: jsonEncode({'updated_at': '2026-01-02T00:00:00Z'}),
+      createdAt: DateTime.utc(2026),
+    ));
+
+    await f.repo.resolveConflictKeepLocal((await f.db.getConflicts()).single);
+    final requeued = (await f.db.getOutboxOpsByType('updateItem')).single;
+
+    expect(requeued.idempotencyKey, isNotNull,
+        reason: 'a retry of the request must not apply the edit twice');
+    await f.repo.drainOutboxOnce();
+    expect(f.server.batchKeys, [requeued.idempotencyKey]);
     await f.dispose();
   });
 }

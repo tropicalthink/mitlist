@@ -375,13 +375,14 @@ func TestListRepository_SoftDeleteItemsByList(t *testing.T) {
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
 
-	mock.ExpectExec("UPDATE list_items SET deleted_at = .* WHERE list_id = .*").
+	a, b := uuid.New(), uuid.New()
+	mock.ExpectQuery("UPDATE list_items SET deleted_at = .* WHERE list_id = .* RETURNING id").
 		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), listID, true).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 3))
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(a).AddRow(b))
 
 	deleted, err := repo.SoftDeleteItemsByList(context.Background(), listID, true)
 	require.NoError(t, err)
-	assert.EqualValues(t, 3, deleted)
+	assert.Equal(t, []uuid.UUID{a, b}, deleted)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

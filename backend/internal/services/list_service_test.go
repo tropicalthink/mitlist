@@ -433,11 +433,12 @@ func TestListService_ClearItems(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("SoftDeleteItemsByList", ctx, listID, true).Return(2, nil)
+	cleared := []uuid.UUID{uuid.New(), uuid.New()}
+	listRepo.On("SoftDeleteItemsByList", ctx, listID, true).Return(cleared, nil)
 
 	deleted, err := svc.ClearItems(ctx, user, listID, true)
 	require.NoError(t, err)
-	assert.EqualValues(t, 2, deleted)
+	assert.Equal(t, cleared, deleted)
 }
 
 func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
@@ -537,7 +538,9 @@ func TestListService_ReorderItems(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("item not in list", func(t *testing.T) {
+	// A reorder queued offline can name an item a housemate deleted since.
+	// The rest of the order still applies; the missing item is skipped.
+	t.Run("an item no longer in the list is skipped", func(t *testing.T) {
 		listRepo := new(mocks.MockListRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
@@ -545,10 +548,11 @@ func TestListService_ReorderItems(t *testing.T) {
 		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 		listRepo.On("ListItemsByList", ctx, listID, 10000, 0).Return([]models.ListItem{{ID: item1}}, nil)
+		listRepo.On("BatchUpdateItemPositions", ctx, []models.ListItem{{ID: item1, Position: 0}}).Return(nil)
 
-		err := svc.ReorderItems(ctx, user, listID, []uuid.UUID{item2})
-		require.Error(t, err)
-		assert.IsType(t, &api.ValidationError{}, err)
+		err := svc.ReorderItems(ctx, user, listID, []uuid.UUID{item2, item1})
+		require.NoError(t, err)
+		listRepo.AssertExpectations(t)
 	})
 }
 

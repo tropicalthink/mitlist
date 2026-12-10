@@ -160,7 +160,7 @@ type ListRepo interface {
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error
-	SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) (int64, error)
+	SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error)
 	// RestoreItem undoes a soft delete of an item of listID. restored is false
 	// when the item was not deleted (idempotent repeat); pgx.ErrNoRows when the
 	// list has no such item.

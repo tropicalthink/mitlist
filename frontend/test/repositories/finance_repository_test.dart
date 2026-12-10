@@ -481,6 +481,8 @@ void main() {
       await repo.resolveConflictKeepLocal((await db.getConflicts()).single);
 
       final requeued = (await db.getOutboxOpsByType('updateExpense')).single;
+      expect(requeued.idempotencyKey, isNotNull,
+          reason: 'a retry of the request must not apply the edit twice');
       final payload = jsonDecode(requeued.payloadJson) as Map<String, dynamic>;
       expect(payload['patch']['amount'], 3000, reason: 'my edit survives');
       expect(payload['expectedUpdatedAt'], '2026-01-11T00:00:00Z',

@@ -139,9 +139,10 @@ func (m *MockListRepo) SoftDeleteItem(ctx context.Context, id uuid.UUID) error {
 	return args.Error(0)
 }
 
-func (m *MockListRepo) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) (int64, error) {
+func (m *MockListRepo) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
 	args := m.Called(ctx, listID, onlyChecked)
-	return int64(args.Int(0)), args.Error(1)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
 }
 
 func (m *MockListRepo) RestoreItem(ctx context.Context, listID, id uuid.UUID) (*models.ListItem, bool, error) {

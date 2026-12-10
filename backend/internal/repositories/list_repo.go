@@ -567,15 +567,16 @@ func (r *ListRepository) RestoreItem(ctx context.Context, listID, id uuid.UUID) 
 	return &i, false, nil
 }
 
-// SoftDeleteItemsByList marks all or checked items in a list as deleted.
-func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) (int64, error) {
+// SoftDeleteItemsByList marks all or checked items in a list as deleted and
+// returns their ids.
+func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
 	now := time.Now().UTC()
-	query := `UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE list_id = $3 AND deleted_at IS NULL AND ($4 = false OR checked = true)`
-	res, err := r.pool.Exec(ctx, query, now, now, listID, onlyChecked)
+	query := `UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE list_id = $3 AND deleted_at IS NULL AND ($4 = false OR checked = true) RETURNING id`
+	rows, err := r.pool.Query(ctx, query, now, now, listID, onlyChecked)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return res.RowsAffected(), nil
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
 // BatchUpdateItemPositions moves items. A move is not an edit of an item, so
