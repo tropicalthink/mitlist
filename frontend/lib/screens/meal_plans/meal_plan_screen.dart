@@ -504,15 +504,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         final router = GoRouter.of(context);
-        final messenger = ScaffoldMessenger.of(context);
         AppToast.success(
           context,
           l10n.mealPlanShoppingListCreated(itemCount),
           actionLabel: l10n.mealPlanTrackCosts,
-          onAction: () {
-            messenger.hideCurrentSnackBar();
-            router.goNamed('money');
-          },
+          onAction: () => router.goNamed('money'),
         );
         if (listId != null) {
           unawaited(context

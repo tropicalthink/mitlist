@@ -75,17 +75,13 @@ class AppToast {
     required VoidCallback onUndo,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
     _show(
       context,
       message,
       AppToastTone.success,
       duration: undoDuration,
       actionLabel: l10n.commonUndo,
-      onAction: () {
-        messenger.hideCurrentSnackBar();
-        onUndo();
-      },
+      onAction: onUndo,
     );
   }
 
@@ -274,7 +270,16 @@ class _ToastBody extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(width: MitlistSpacing.space3),
-              _ToastAction(label: actionLabel!, onPressed: onAction!, ink: ink),
+              _ToastAction(
+                label: actionLabel!,
+                // Taking the action answers the toast, so it closes; anything
+                // the action shows next takes its place.
+                onPressed: () {
+                  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                  onAction!();
+                },
+                ink: ink,
+              ),
             ],
           ],
         ));

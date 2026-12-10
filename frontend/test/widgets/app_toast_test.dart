@@ -211,6 +211,22 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('taking any toast\'s action closes it', (tester) async {
+    await _fire(
+      tester,
+      (c) => AppToast.success(
+        c,
+        'List created',
+        actionLabel: 'Track costs',
+        onAction: () {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Track costs'));
+    await tester.pumpAndSettle();
+    expect(find.text('List created'), findsNothing);
+  });
+
   testWidgets('a push with no body does not print its title twice',
       (tester) async {
     late ScaffoldMessengerState messenger;
