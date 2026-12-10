@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -234,41 +233,13 @@ func generateTestToken(userID uuid.UUID) string {
 	return access
 }
 
-// testAuthMiddleware validates the Bearer token, loads the user from DB,
-// and injects both the string user ID (for currentUserID) and the full
-// user object (for UserFromContext / api.UserFromContext).
+// testAuthMiddleware is the production session middleware: it validates the
+// Bearer token or cookie and loads the user in one query on the request's own
+// context. (A copy that checked the session on a detached 5-second context
+// turned database waits under load into 401s.)
 func testAuthMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := ""
-		if cookie, err := r.Cookie("access_token"); err == nil && cookie.Value != "" {
-			token = cookie.Value
-		} else if bearer := r.Header.Get("Authorization"); strings.HasPrefix(bearer, "Bearer ") {
-			token = strings.TrimPrefix(bearer, "Bearer ")
-		}
-		if token == "" {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		claims, err := testJWT.ValidateAccessToken(token)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		userID, err := uuid.Parse(claims.Subject)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		userRepo := newTestUserRepo()
-		user, err := userRepo.GetByID(r.Context(), userID)
-		if err != nil {
-			api.WriteError(w, api.ErrUnauthorized)
-			return
-		}
-		ctx := middleware.WithUserID(r.Context(), claims.Subject)
-		ctx = api.WithUser(ctx, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
+	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
+	return middleware.Auth(testJWT, users)(next)
 }
 
 // ---------------------------------------------------------------------------

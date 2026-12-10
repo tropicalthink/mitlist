@@ -189,9 +189,17 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 					api.WriteError(w, fmt.Errorf("session revoked: %w", api.ErrUnauthorized))
 					return
 				}
-				// Preserve the original message (e.g., "account is not active")
-				// while still returning an unauthorized code.
-				api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
+				var refused *api.ValidationError
+				if errors.As(err, &refused) {
+					// Preserve the original message (e.g., "account is not
+					// active") while still returning an unauthorized code.
+					api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
+					return
+				}
+				// The session store could not answer (a database error or
+				// timeout): the server failed, the session did not. A 401
+				// would send the app to sign the person out.
+				api.WriteError(w, fmt.Errorf("check session: %w", err))
 				return
 			}
 
