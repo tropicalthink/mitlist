@@ -114,33 +114,10 @@ func (j *GuestCleanup) Run() {
 		}
 		return
 	}
-	_, err = tx.Exec(ctx, `
-		UPDATE users
-		SET email = 'deleted+' || id::text || '@deleted.invalid', password_hash = '',
-		    first_name = '', last_name = '', avatar_url = NULL, is_active = FALSE,
-		    is_verified = FALSE, is_guest = FALSE, auth_valid_after = NOW(),
-		    deleted_at = NOW(), updated_at = NOW()
-		WHERE id = ANY($1)
-	`, retiredIDs)
+	_, left, err := repositories.AnonymizeAccounts(ctx, tx, retiredIDs, time.Now().UTC())
 	if err != nil {
 		j.log.WithError(err).Error().Msg("retire expired guests failed")
 		return
-	}
-	left, err := repositories.EndAccountMemberships(ctx, tx, retiredIDs)
-	if err != nil {
-		j.log.WithError(err).Error().Msg("end retired guests' memberships failed")
-		return
-	}
-	for _, table := range []string{
-		"auth_sessions", "password_reset_tokens", "email_verification_tokens",
-		"push_subscriptions", "device_tokens", "oauth_accounts",
-		// Synced calendars; their calendars, events and overrides cascade.
-		"calendar_connections",
-	} {
-		if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE user_id = ANY($1)", retiredIDs); err != nil {
-			j.log.WithField("table", table).WithError(err).Error().Msg("clean expired guest records failed")
-			return
-		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		j.log.WithError(err).Error().Msg("commit guest cleanup failed")

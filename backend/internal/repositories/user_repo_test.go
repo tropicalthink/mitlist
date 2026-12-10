@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"regexp"
 	"testing"
 
 	"github.com/google/uuid"
@@ -385,19 +386,10 @@ func TestUserRepository_SoftDelete(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
-		WithArgs(pgxmock.AnyArg(), id).
+		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-	for _, query := range []string{
-		"DELETE FROM auth_sessions WHERE user_id =",
-		"DELETE FROM password_reset_tokens WHERE user_id =",
-		"DELETE FROM email_verification_tokens WHERE user_id =",
-		"DELETE FROM push_subscriptions WHERE user_id =",
-		"DELETE FROM device_tokens WHERE user_id =",
-		"DELETE FROM oauth_accounts WHERE user_id =",
-		"DELETE FROM product_events WHERE user_id =",
-		"DELETE FROM calendar_connections WHERE user_id =",
-	} {
-		mock.ExpectExec(query).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 0))
+	for _, query := range personalDataQueries {
+		mock.ExpectExec(regexp.QuoteMeta(query)).WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	}
 	// The account leaves its households (none here).
 	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
@@ -419,7 +411,7 @@ func TestUserRepository_SoftDelete_NotFound(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
-		WithArgs(pgxmock.AnyArg(), id).
+		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectRollback()
 

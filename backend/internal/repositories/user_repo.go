@@ -288,46 +288,91 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedM
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	now := time.Now().UTC()
-	cmd, err := tx.Exec(ctx, `
-		UPDATE users
-		SET email = 'deleted+' || id::text || '@deleted.invalid',
-		    password_hash = '', first_name = '', last_name = '', avatar_url = NULL,
-		    is_active = FALSE, is_verified = FALSE, is_guest = FALSE,
-		    auth_valid_after = $1, deleted_at = $1, updated_at = $1
-		WHERE id = $2 AND deleted_at IS NULL
-	`, now, id)
+	n, left, err := AnonymizeAccounts(ctx, tx, []uuid.UUID{id}, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
-	if cmd.RowsAffected() == 0 {
+	if n == 0 {
 		return nil, fmt.Errorf("user not found")
-	}
-	for _, query := range []string{
-		`DELETE FROM auth_sessions WHERE user_id = $1`,
-		`DELETE FROM password_reset_tokens WHERE user_id = $1`,
-		`DELETE FROM email_verification_tokens WHERE user_id = $1`,
-		`DELETE FROM push_subscriptions WHERE user_id = $1`,
-		`DELETE FROM device_tokens WHERE user_id = $1`,
-		`DELETE FROM oauth_accounts WHERE user_id = $1`,
-		// Product usage events are the person's, not the household's.
-		`DELETE FROM product_events WHERE user_id = $1`,
-		// Synced personal calendars (and their encrypted ICS links): the
-		// calendars, shares, events and overrides cascade from here.
-		`DELETE FROM calendar_connections WHERE user_id = $1`,
-	} {
-		if _, err := tx.Exec(ctx, query, id); err != nil {
-			return nil, err
-		}
-	}
-	left, err := EndAccountMemberships(ctx, tx, []uuid.UUID{id})
-	if err != nil {
-		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	return left, nil
+}
+
+// personalDataQueries delete what belongs to an account ($1, the ids) and to
+// no one else. What it added to a household (lists, money, chores, notes,
+// household recipes and cookbooks, photos) stays for the members who remain,
+// pointing at the anonymous tombstone, and billing records stay for their
+// statutory period.
+var personalDataQueries = []string{
+	`DELETE FROM auth_sessions WHERE user_id = ANY($1)`,
+	`DELETE FROM password_reset_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM email_verification_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM oauth_accounts WHERE user_id = ANY($1)`,
+	`DELETE FROM oauth_handoffs WHERE user_id = ANY($1)`,
+	`DELETE FROM push_subscriptions WHERE user_id = ANY($1)`,
+	`DELETE FROM device_tokens WHERE user_id = ANY($1)`,
+	// Integration and widget credentials, with their push tokens and the
+	// address they were last used from.
+	`DELETE FROM integration_credentials WHERE user_id = ANY($1)`,
+	// Replays of the account's own responses.
+	`DELETE FROM request_idempotency WHERE user_id = ANY($1)`,
+	`DELETE FROM notifications WHERE user_id = ANY($1)`,
+	`DELETE FROM notification_preferences WHERE user_id = ANY($1)`,
+	// Digests not yet sent to housemates carry the account's name.
+	`DELETE FROM list_notification_batches WHERE actor_id = ANY($1)`,
+	`DELETE FROM activity_notification_batches WHERE actor_id = ANY($1)`,
+	`DELETE FROM onboarding_email_sends WHERE user_id = ANY($1)`,
+	`DELETE FROM reengagement_email_sends WHERE user_id = ANY($1)`,
+	`DELETE FROM product_events WHERE user_id = ANY($1)`,
+	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
+	// Synced personal calendars (and their encrypted ICS links): the
+	// calendars, shares, events and overrides cascade from here.
+	`DELETE FROM calendar_connections WHERE user_id = ANY($1)`,
+	`DELETE FROM recipe_shares WHERE shared_with_user_id = ANY($1)`,
+	// A private recipe no one else can open: not planned in a household and
+	// not shared with another person.
+	`DELETE FROM recipes r WHERE r.user_id = ANY($1) AND r.visibility = 'private'
+		AND NOT EXISTS (SELECT 1 FROM meal_plans mp WHERE mp.recipe_id = r.id)
+		AND NOT EXISTS (SELECT 1 FROM recipe_shares s WHERE s.recipe_id = r.id)`,
+	`DELETE FROM collections WHERE user_id = ANY($1) AND group_id IS NULL`,
+}
+
+// AnonymizeAccounts turns live accounts into anonymous tombstones inside the
+// caller's transaction: no email, name, password, avatar or settings that
+// describe the person, every session cut off at now, their personal data
+// deleted (personalDataQueries) and their memberships ended. Account deletion
+// and the guest cleanup job both retire accounts through it. It returns how
+// many accounts it anonymized and the households they left.
+func AnonymizeAccounts(ctx context.Context, db DBTX, ids []uuid.UUID, now time.Time) (int64, []EndedMembership, error) {
+	cmd, err := db.Exec(ctx, `
+		UPDATE users
+		SET email = 'deleted+' || id::text || '@deleted.invalid',
+		    password_hash = '', first_name = '', last_name = '', avatar_url = NULL,
+		    language = NULL, time_zone = NULL, last_active_at = NULL,
+		    guest_last_seen_at = NULL, tips_emails_enabled = FALSE,
+		    is_active = FALSE, is_verified = FALSE, is_guest = FALSE,
+		    auth_valid_after = $1, deleted_at = $1, updated_at = $1
+		WHERE id = ANY($2) AND deleted_at IS NULL
+	`, now, ids)
+	if err != nil {
+		return 0, nil, err
+	}
+	if cmd.RowsAffected() == 0 {
+		return 0, nil, nil
+	}
+	for _, query := range personalDataQueries {
+		if _, err := db.Exec(ctx, query, ids); err != nil {
+			return 0, nil, fmt.Errorf("delete personal data: %w", err)
+		}
+	}
+	left, err := EndAccountMemberships(ctx, db, ids)
+	if err != nil {
+		return 0, nil, err
+	}
+	return cmd.RowsAffected(), left, nil
 }
 
 // TouchGuestActivity records authenticated use at most once per hour without

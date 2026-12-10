@@ -9,6 +9,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/jobs"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // userLink is a column that points at users(id).
@@ -170,22 +173,50 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 // links to a user, so a new table fails here until deletion handles it.
 func TestAccountDeletion_LeavesNothingPersonal(t *testing.T) {
 	clearTables(t)
-	ctx := context.Background()
 	authRouter, _ := newAuthRouter(t)
 	gone := createTestUser(t, "del-gone@example.com", "Password123!")
 	housemate := createTestUser(t, "del-stays@example.com", "Password123!")
 	f := seedEverything(t, gone.ID, housemate.ID)
-
-	links := userLinks(t)
-	for _, l := range links {
-		require.NotZero(t, countLinked(t, l, gone.ID), "seedEverything has no row in %s: add one, and decide whether deleting an account keeps it", l)
-	}
+	links := requireSeededEverywhere(t, gone.ID)
 
 	requireStatus(t, execRequest(t, authRouter, "DELETE", "/api/v1/auth/me", nil, generateTestToken(gone.ID)), http.StatusNoContent)
 
+	requireNothingPersonal(t, links, f)
+}
+
+// A guest the cleanup job retires after its locked grace period is
+// anonymized exactly like a deleted account.
+func TestAccountDeletion_RetiredGuestLeavesNothingPersonal(t *testing.T) {
+	clearTables(t)
+	guest := createTestUser(t, "del-guest@example.com", "Password123!")
+	housemate := createTestUser(t, "del-guest-stays@example.com", "Password123!")
+	f := seedEverything(t, guest.ID, housemate.ID)
+	links := requireSeededEverywhere(t, guest.ID)
+	_, err := testDB.Exec(context.Background(), `
+		UPDATE users SET is_guest = TRUE, is_active = FALSE, guest_locked_at = now() - interval '181 days'
+		WHERE id = $1`, guest.ID)
+	require.NoError(t, err)
+
+	jobs.NewGuestCleanup(testDB, logger.New("test")).Run()
+
+	requireNothingPersonal(t, links, f)
+}
+
+func requireSeededEverywhere(t *testing.T, userID uuid.UUID) []userLink {
+	t.Helper()
+	links := userLinks(t)
+	for _, l := range links {
+		require.NotZero(t, countLinked(t, l, userID), "seedEverything has no row in %s: add one, and decide whether deleting an account keeps it", l)
+	}
+	return links
+}
+
+func requireNothingPersonal(t *testing.T, links []userLink, f accountFixture) {
+	t.Helper()
+	ctx := context.Background()
 	var left []string
 	for _, l := range links {
-		if !householdContent[l.String()] && countLinked(t, l, gone.ID) > 0 {
+		if !householdContent[l.String()] && countLinked(t, l, f.gone) > 0 {
 			left = append(left, l.String())
 		}
 	}
@@ -200,9 +231,9 @@ func TestAccountDeletion_LeavesNothingPersonal(t *testing.T) {
 	require.NoError(t, testDB.QueryRow(ctx, `
 		SELECT email, password_hash, first_name, last_name, avatar_url, language, time_zone,
 		       last_active_at, guest_last_seen_at, deleted_at, is_active, tips_emails_enabled
-		FROM users WHERE id = $1`, gone.ID).Scan(&email, &password, &first, &last, &avatar, &language, &timeZone,
+		FROM users WHERE id = $1`, f.gone).Scan(&email, &password, &first, &last, &avatar, &language, &timeZone,
 		&lastActive, &guestSeen, &deletedAt, &active, &tips))
-	require.Equal(t, "deleted+"+gone.ID.String()+"@deleted.invalid", email)
+	require.Equal(t, "deleted+"+f.gone.String()+"@deleted.invalid", email)
 	require.Empty(t, password)
 	require.Empty(t, first)
 	require.Empty(t, last)
@@ -226,6 +257,6 @@ func TestAccountDeletion_LeavesNothingPersonal(t *testing.T) {
 	require.True(t, exists(`SELECT 1 FROM recipes WHERE id = $1`, f.housemateRecipe), "a housemate's recipe shared with the account stays the housemate's")
 	require.False(t, exists(`SELECT 1 FROM collections WHERE id = $1`, f.ownCookbook))
 	require.True(t, exists(`SELECT 1 FROM collections WHERE id = $1`, f.sharedCookbook))
-	require.False(t, exists(`SELECT 1 FROM group_memberships WHERE user_id = $1 AND left_at IS NULL`, gone.ID), "the account leaves its households")
-	require.True(t, exists(`SELECT 1 FROM splits WHERE user_id = $1`, housemate.ID), "the housemate's money is untouched")
+	require.False(t, exists(`SELECT 1 FROM group_memberships WHERE user_id = $1 AND left_at IS NULL`, f.gone), "the account leaves its households")
+	require.True(t, exists(`SELECT 1 FROM splits WHERE user_id = $1`, f.housemate), "the housemate's money is untouched")
 }
