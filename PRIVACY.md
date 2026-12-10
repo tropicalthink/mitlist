@@ -48,7 +48,7 @@ service or on a server somebody operates themselves.
 | Premium | Subscription holder, assigned household, term, status, amount paid | Web payments through Polar (merchant of record), in-app through Apple / Google. Billing records kept up to ten years by law |
 | Security | IP address and connection data at Cloudflare; Turnstile results for guest sign-up and the testing list on the web; Firebase App Check attestation for the mobile apps; server logs of failed sign-ins | Logs normally deleted within 30 days |
 | Crash reports | When configured, stack trace, app / OS version, device type and environment, sent to a self-run GlitchTip instance. Server reports add the request's method and path, the account id when signed in, and a random request id | No household content, names, emails, auth headers, or cookies; the server strips request bodies, query strings, cookies, tokens and email addresses before sending; tracing is disabled; retained up to 30 days; nothing is sent without a DSN |
-| Usage statistics | Off unless the person turns on "Share how you use mitlist" (You → Data), per account. Event name and time (getting-started steps and Home actions, from a fixed list), account id, a random install id kept on the device, the household and whether they created or joined it, short fixed values | Sent only to mitlist's own API (`POST /events`, table `product_events`), no third party. No IP address, user agent or free text is stored. Nothing is sent signed out or switched off; turning it off stops sending at once. Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG); deleted with the account |
+| Usage statistics | Opt-in and off by default: only once the signed-in person turns on "Share how you use mitlist" (You → Data), per account. Event name and time (getting-started steps and Home actions, from a fixed list), account id, a random install id kept on the device, the household and whether they created or joined it, short fixed values | Sent only to mitlist's own API (`POST /events`, table `product_events`), no third party. No IP address, user agent or free text is stored. Nothing is sent before sign-in, signed out or switched off; turning it off stops sending at once. Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG); kept 13 months, then deleted; deleted with the account |
 | Feedback | Text, source screen, app version, platform, locale; on the public board also your account id and first name | Stored in the request tracker on Cloudflare Workers / D1 |
 
 ## Retention and deletion
@@ -74,6 +74,8 @@ request deletion.
 - Guest accounts: locked after 30 days idle, anonymised after another 180 days.
 - Billing records: statutory periods, up to ten years.
 - Push tokens: deleted on sign-out. Logs and crash reports: normally within 30 days.
+- Usage statistics: kept 13 months, then deleted by a nightly job; deleted
+  with the account sooner.
 - Encrypted database backups are taken twice daily. A rolling maximum retention
   of 30 days is being introduced during public beta; until rollout completes, a
   recovery copy may be held longer. Restores must reapply recorded deletions.
