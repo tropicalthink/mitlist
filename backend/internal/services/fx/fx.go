@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"sort"
 	"sync"
 	"time"
 )
@@ -101,6 +102,11 @@ type cachedRate struct {
 	expiresAt time.Time
 }
 
+// maxCachedRates bounds the cache: every expense day and currency pair asked
+// for is a key of its own, and a long-running server would otherwise keep
+// every one it was ever asked.
+const maxCachedRates = 2048
+
 // RateService wraps the provider with a small in-process cache and
 // feature-flag gating.
 type RateService struct {
@@ -181,8 +187,33 @@ func (s *RateService) GetRate(ctx context.Context, from, to string, on time.Time
 	}
 
 	s.mu.Lock()
+	if len(s.cache) >= maxCachedRates {
+		s.evictLocked()
+	}
 	s.cache[cacheKey] = cachedRate{rate: rate, expiresAt: time.Now().Add(24 * time.Hour)}
 	s.mu.Unlock()
 
 	return rate, true, nil
+}
+
+// evictLocked makes room in a full cache: expired rates go first, and if
+// none had, the ones closest to expiring, down to three quarters full.
+func (s *RateService) evictLocked() {
+	now := time.Now()
+	for key, c := range s.cache {
+		if !c.expiresAt.After(now) {
+			delete(s.cache, key)
+		}
+	}
+	if len(s.cache) < maxCachedRates {
+		return
+	}
+	keys := make([]string, 0, len(s.cache))
+	for key := range s.cache {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool { return s.cache[keys[i]].expiresAt.Before(s.cache[keys[j]].expiresAt) })
+	for _, key := range keys[:len(keys)-maxCachedRates*3/4] {
+		delete(s.cache, key)
+	}
 }

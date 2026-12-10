@@ -270,3 +270,32 @@ func TestFrankfurterProvider_MissingRateKey(t *testing.T) {
 		t.Fatalf("expected rate=0, got %v", rate)
 	}
 }
+
+// Every expense day asked for is a cache key of its own. A server running for
+// months must not keep every one it was ever asked.
+func TestGetRate_CacheStaysBounded(t *testing.T) {
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, frankfurterJSON("USD", 1.1))
+	}))
+	defer stub.Close()
+	svc := NewRateService(NewFrankfurterProvider(stub.URL, ""), true)
+
+	day := time.Now().AddDate(0, 0, -1)
+	for i := 0; i < maxCachedRates+500; i++ {
+		if _, ok, _ := svc.GetRate(context.Background(), "EUR", "USD", day.AddDate(0, 0, -i)); !ok {
+			t.Fatalf("day %d: no rate", i)
+		}
+	}
+	svc.mu.RLock()
+	size := len(svc.cache)
+	svc.mu.RUnlock()
+	if size > maxCachedRates {
+		t.Fatalf("cache holds %d rates, more than %d", size, maxCachedRates)
+	}
+	// The latest answer is still cached.
+	stub.Close()
+	if _, ok, _ := svc.GetRate(context.Background(), "EUR", "USD", day.AddDate(0, 0, -(maxCachedRates+499))); !ok {
+		t.Fatal("the newest rate was evicted")
+	}
+}

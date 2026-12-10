@@ -21,6 +21,10 @@ type Expense struct {
 	Date        time.Time `json:"date"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	// BaseCurrency is the household currency BaseAmount was worked out in,
+	// as read when the expense was made. Not stored: the insert checks the
+	// household still counts in it.
+	BaseCurrency string `json:"-" db:"-"`
 }
 
 // Split represents an expense split among users.

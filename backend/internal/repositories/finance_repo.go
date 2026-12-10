@@ -29,6 +29,10 @@ func NewFinanceRepo(pool DBTX) *FinanceRepo {
 // Expenses
 // ------------------------------------------------------------------
 
+// ErrHouseholdCurrencyChanged reports an expense worked out in a household
+// currency the household no longer counts in.
+var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
+
 // CreateExpense inserts a new expense.
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {
 	if e.ID == uuid.Nil {
@@ -745,6 +749,19 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		return err
 	}
 	defer tx.Rollback(ctx)
+
+	if e.BaseCurrency != "" {
+		// A currency change locks the household row before it checks for
+		// money; holding it shared here makes that check see this expense,
+		// or this one see the new currency.
+		var current string
+		if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1 FOR SHARE`, e.GroupID).Scan(&current); err != nil {
+			return err
+		}
+		if current != e.BaseCurrency {
+			return ErrHouseholdCurrencyChanged
+		}
+	}
 
 	_, err = tx.Exec(ctx, `
 		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at)

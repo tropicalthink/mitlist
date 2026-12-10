@@ -115,6 +115,9 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 		}
 	}
 	if err := s.financeRepo.CreateExpenseWithSplits(ctx, expense, splits); err != nil {
+		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
+			return &api.ConflictError{Message: "the household currency just changed; add the expense again"}
+		}
 		return err
 	}
 	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
@@ -165,6 +168,7 @@ func (s *FinanceService) normalizeBaseAmount(ctx context.Context, expense *model
 	if err != nil {
 		return err
 	}
+	expense.BaseCurrency = group.Currency
 	if expense.Currency == group.Currency {
 		expense.FxRate = 1
 		expense.BaseAmount = expense.Amount
