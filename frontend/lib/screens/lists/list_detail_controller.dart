@@ -16,7 +16,6 @@ import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
-import '../../repositories/outbox_error_classifier.dart';
 import '../../services/background_uploads.dart';
 import '../../services/group_service.dart';
 import '../../services/list_service.dart';
@@ -30,6 +29,7 @@ import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
+import '../../utils/connection_trouble.dart';
 
 /// What an [ListDetailController.addItem] call actually did, so the screen can
 /// tell the user when the add landed on a row that was already there instead of
@@ -412,9 +412,10 @@ class ListDetailController extends ChangeNotifier {
       } catch (e) {
         // Offline with the list cached: keep showing the cache, quietly.
         // Anything else (or offline with nothing to show) is a real failure.
-        final offline =
-            classifyOutboxError(e) == OutboxErrorDisposition.unreachable;
-        if (!offline || !(_hasLocalSnapshot || _items.isNotEmpty)) rethrow;
+        if (!isConnectionTrouble(e) ||
+            !(_hasLocalSnapshot || _items.isNotEmpty)) {
+          rethrow;
+        }
       }
 
       if (_disposed) return;
@@ -496,10 +497,14 @@ class ListDetailController extends ChangeNotifier {
         ..addAll(items);
       // A pending UI row stays visible until Drift publishes its local row.
       // Match on content + creation time because the repository owns the
-      // durable temp id.
+      // durable temp id. Drift keeps whole seconds, so the stored row can
+      // read as up to a second older than the pending one it replaces.
       for (final pending in _pendingCreates.values) {
+        final since = pending.createdAt.subtract(Duration(
+            microseconds: pending.createdAt.microsecondsSinceEpoch %
+                Duration.microsecondsPerSecond));
         final landed = items.any((item) =>
-            !item.createdAt.isBefore(pending.createdAt) &&
+            !item.createdAt.isBefore(since) &&
             item.name == pending.name &&
             item.quantity == pending.quantity &&
             item.unit == pending.unit);
@@ -735,7 +740,7 @@ class ListDetailController extends ChangeNotifier {
         return;
       } catch (e) {
         if (_disposed) return;
-        if (classifyOutboxError(e) == OutboxErrorDisposition.unreachable) {
+        if (isConnectionTrouble(e)) {
           // Offline: no per-item fan-out of doomed requests, and these items
           // are tried again on the next load.
           for (final item in toLoad) {
@@ -1463,9 +1468,7 @@ class ListDetailController extends ChangeNotifier {
     try {
       return await service.getCostSummary(listId);
     } catch (e) {
-      if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
-        rethrow;
-      }
+      if (!isConnectionTrouble(e)) rethrow;
       return _localCostSummary();
     }
   }

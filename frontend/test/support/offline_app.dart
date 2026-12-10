@@ -15,7 +15,6 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/initial_sync_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
-import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
@@ -421,6 +420,10 @@ class OfflineApp {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+    // Past the sync session's idle window, so its flush ends while the app
+    // is still up.
+    await tester.pump(const Duration(seconds: 25));
+    await tester.pump(const Duration(seconds: 1));
     await close(tester);
   }
 
