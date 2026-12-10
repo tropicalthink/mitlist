@@ -43,11 +43,12 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	}
 	r.Use(middleware.RealIPFromTrusted)
 
+	// The request id first, so the request logger below carries it.
+	r.Use(middleware.RequestID)
 	// Inject logger into context — must be early so downstream middleware/handlers can use it
 	r.Use(logger.Middleware(cnt.Logger()))
 
 	// Custom middleware stack
-	r.Use(middleware.RequestID)
 	r.Use(middleware.Recovery)
 	r.Use(middleware.MetricsMiddleware(cnt.DB()))
 	r.Use(middleware.SecurityHeaders)
@@ -55,6 +56,7 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	r.Use(middleware.RateLimit(cfg.APIPrefix))
 	r.Use(middleware.LoggingMiddleware())
 	r.Use(sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle)
+	r.Use(middleware.ErrorReportingScope)
 	// Compress JSON for clients that accept it (self-hosts have no proxy doing
 	// it). Event streams are not JSON, so they pass through unbuffered, and a
 	// response that already carries a Content-Encoding is left alone.

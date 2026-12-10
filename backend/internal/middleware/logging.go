@@ -17,7 +17,9 @@ func LoggingMiddleware() func(next http.Handler) http.Handler {
 			duration := time.Since(start)
 
 			log := logger.FromContext(r.Context())
-			reqID := r.Header.Get("X-Request-ID")
+			// RequestID keeps the id (the client's or a new one) in the
+			// context; the request header is empty when the server made it.
+			reqID := GetRequestID(r.Context())
 			if reqID == "" {
 				reqID = "-"
 			}

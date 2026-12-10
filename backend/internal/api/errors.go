@@ -235,7 +235,7 @@ func WriteError(w http.ResponseWriter, err error) {
 	// generic string, never logged), so report them to Sentry/GlitchTip. This
 	// is the single funnel for the ~600 handler error-response call sites.
 	if status >= http.StatusInternalServerError && err != nil {
-		captureServerError(err)
+		captureServerError(w, err)
 	}
 	resp := ErrorResponse{Error: CodeForError(err)}
 	var unverified *EmailUnverifiedError
@@ -258,18 +258,63 @@ func WriteError(w http.ResponseWriter, err error) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+// reportingWriter carries a request's Sentry hub down to WriteError, so a 5xx
+// is reported with that request's scope: its request id, method and path.
+type reportingWriter struct {
+	http.ResponseWriter
+	hub *sentry.Hub
+}
+
+func (w *reportingWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// Flush keeps event streams working through the wrapper.
+func (w *reportingWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// ReportErrorsTo returns w carrying hub, so WriteError reports a 5xx written
+// to it through that hub. A nil hub returns w unchanged.
+func ReportErrorsTo(w http.ResponseWriter, hub *sentry.Hub) http.ResponseWriter {
+	if hub == nil {
+		return w
+	}
+	return &reportingWriter{ResponseWriter: w, hub: hub}
+}
+
+// ReportingHub is the hub ReportErrorsTo put on w or on a writer it wraps
+// (followed through Unwrap), or nil.
+func ReportingHub(w http.ResponseWriter) *sentry.Hub {
+	for range 16 {
+		if rw, ok := w.(*reportingWriter); ok {
+			return rw.hub
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return nil
+		}
+		w = u.Unwrap()
+	}
+	return nil
+}
+
 // captureServerError reports an unexpected server-side error to Sentry/GlitchTip,
-// grouped by the error value so distinct failures surface as distinct issues.
-// It is a no-op when Sentry is not configured. The attached stacktrace points at
-// the handler that returned the error.
-func captureServerError(err error) {
+// grouped by the error value so distinct failures surface as distinct issues,
+// through the request's hub when the response writer carries one. It is a
+// no-op when Sentry is not configured. The attached stacktrace points at the
+// handler that returned the error.
+func captureServerError(w http.ResponseWriter, err error) {
 	// Log first, and unconditionally. Sentry is the production destination, but
 	// it has no client configured in tests, in CI, or on a dev machine — so
 	// without this the cause of every 5xx is discarded and the only evidence
 	// left is a bare "internal server error" body.
 	log.Error().Err(err).Msg("internal server error")
 
-	hub := sentry.CurrentHub()
+	hub := ReportingHub(w)
+	if hub == nil {
+		hub = sentry.CurrentHub()
+	}
 	if hub.Client() == nil {
 		return
 	}

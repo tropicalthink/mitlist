@@ -177,7 +177,7 @@ directly. Files already on local disk are not moved over automatically.
 | --- | --- |
 | Recipe import from sites that block bots | Add `scraper` to `COMPOSE_PROFILES` and set `SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191`. Runs a headless Chromium (~500 MB RAM). |
 | Live currency rates | `FX_RATE_API_URL=https://api.frankfurter.dev/v1` (free, no key). Without it, people enter exchange rates by hand. A URL that serves no rates is logged as an error at startup. |
-| Error reports to your own GlitchTip/Sentry | `SENTRY_DSN`. Off unless set. |
+| Error reports to your own GlitchTip/Sentry | `SENTRY_DSN` (or `GLITCHTIP_DSN`, the name the app builds use). Off unless set: nothing is sent. Panics and 5xx answers are reported with the request id from the log line; request bodies, query strings, cookies, tokens and email addresses are stripped first. |
 | Guest accounts ("continue without signing up") | `GUEST_AUTH_ENABLED=true`. Off by default, since anyone who can reach the server can then create accounts. |
 | An external PostgreSQL | `DATABASE_URL` (and `DB_SSLMODE=require` across a network). The bundled `db` service still starts but is unused. |
 

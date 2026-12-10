@@ -18,6 +18,9 @@ func RequestID(next http.Handler) http.Handler {
 		if reqID == "" {
 			reqID = uuid.NewString()
 		}
+		// Also on the request, so the request logger and error reports that
+		// read the header see an id the server made.
+		r.Header.Set("X-Request-ID", reqID)
 		ctx := context.WithValue(r.Context(), reqIDKey{}, reqID)
 		w.Header().Set("X-Request-ID", reqID)
 		next.ServeHTTP(w, r.WithContext(ctx))

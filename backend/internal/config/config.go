@@ -150,7 +150,10 @@ type Config struct {
 	ReengagementEmailsEnabled bool `env:"REENGAGEMENT_EMAILS_ENABLED" default:"true"`
 
 	// Sentry / GlitchTip error tracking
-	SentryDSN              string  `env:"SENTRY_DSN" secret:"true"`
+	SentryDSN string `env:"SENTRY_DSN" secret:"true"`
+	// GlitchTipDSN is read when SENTRY_DSN is empty, so one name
+	// (GLITCHTIP_DSN) works for the server and the app builds alike.
+	GlitchTipDSN           string  `env:"GLITCHTIP_DSN" secret:"true"`
 	SentryRelease          string  `env:"SENTRY_RELEASE"`
 	SentryServerName       string  `env:"SENTRY_SERVER_NAME"`
 	SentryTracesSampleRate float64 `env:"SENTRY_TRACES_SAMPLE_RATE" default:"0"`
@@ -330,7 +333,7 @@ func (c *Config) LogIntegrationStatus() {
 	oauthOn := c.GoogleClientID != "" || c.AppleClientID != ""
 	passwordOn := c.PasswordAuthEnabled
 	guestOn := c.GuestAuthEnabled
-	errorReportingOn := c.SentryDSN != ""
+	errorReportingOn := c.ErrorReportingDSN() != ""
 	errorTracingOn := errorReportingOn && c.SentryTracesSampleRate > 0
 	fxOn := c.FxRateAPIURL != ""
 	billingOn := c.PolarAccessToken != ""
@@ -411,6 +414,15 @@ func (c Config) MaskSecrets() Config {
 // SMTP_HOST, the SES region, or the SendGrid/Brevo credentials. Their hosts
 // default to non-empty values, so gating on those would report email on for
 // a fresh self-host that never configured any.
+// ErrorReportingDSN is the Sentry/GlitchTip DSN to report to: SENTRY_DSN, else
+// GLITCHTIP_DSN. Empty means error reporting is off and nothing is sent.
+func (c *Config) ErrorReportingDSN() string {
+	if c.SentryDSN != "" {
+		return c.SentryDSN
+	}
+	return c.GlitchTipDSN
+}
+
 func (c *Config) EmailConfigured() bool {
 	return strings.TrimSpace(c.SMTPHost) != "" || c.SESRegion != "" ||
 		c.SendGridSMTPUser != "" || c.BrevoSMTPUser != ""
