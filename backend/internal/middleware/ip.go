@@ -109,3 +109,14 @@ func ExtractIP(r *http.Request) string {
 	}
 	return host
 }
+
+// ClientNetwork is the network a client address speaks for: an IPv4 address
+// itself, or the /64 of an IPv6 one, since one host usually holds a whole
+// /64. A rate limit keyed by it cannot be dodged by changing addresses.
+func ClientNetwork(addr string) string {
+	ip := net.ParseIP(addr)
+	if ip == nil || ip.To4() != nil {
+		return addr
+	}
+	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
+}

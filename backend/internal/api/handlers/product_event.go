@@ -18,6 +18,10 @@ import (
 const (
 	productEventBurst  = 20
 	productEventRefill = 0.2 // per second
+	// Events without a session also share one allowance per network: their
+	// install id is whatever the sender says.
+	productEventNetworkBurst  = 60
+	productEventNetworkRefill = 1.0 // per second
 )
 
 type productEventRecorder interface {
@@ -60,8 +64,15 @@ func (h *ProductEventHandler) Record(w http.ResponseWriter, r *http.Request) {
 		id := user.ID
 		userID = &id
 		sender = "user:" + id.String()
-	} else if req.InstallID != nil {
-		sender = "install:" + req.InstallID.String()
+	} else {
+		network := middleware.ClientNetwork(middleware.ExtractIP(r))
+		if !middleware.CheckLimit("ratelimit:events:net:"+network, productEventNetworkBurst, productEventNetworkRefill) {
+			api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+			return
+		}
+		if req.InstallID != nil {
+			sender = "install:" + req.InstallID.String()
+		}
 	}
 	if !middleware.CheckLimit("ratelimit:events:"+sender, productEventBurst, productEventRefill) {
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
