@@ -306,13 +306,15 @@ showAppDialog<bool>(
 | 000095 | `stored_file_deletions`: object keys of a deleted household's uploads whose signed URL could still land a file; deleted once the URL has expired |
 
 | 000096 | `household_time_zone(group_id)` rewritten in PL/pgSQL (same answer; the SQL version was re-planned inside every query that called it) |
-| 000097 | `splits.group_id` (backfilled, set from the expense by a trigger) and `idx_splits_group_user`, so balances sum a household's splits from one index |
+| 000097 | `splits.group_id` (set from the expense by a trigger; 000104 fills existing rows, 000105 adds `idx_splits_group_user`), so balances sum a household's splits from one index |
 | 000100 | `expense_edits`: who changed which expense, which fields and the amount before and after, for the activity feed's `expense_edited` (D-22) |
 | 000101 | Drops the list template tables `templates` and `template_items` (D-24) |
 | 000102 | Index on `product_events.occurred_at`, so the nightly 13-month retention delete reads only the expired rows |
 | 000103 | `device_tokens.relay_key`: an install's own 32-byte key; the server seals notifications sent through the push relay with it |
+| 000104 | Fills `splits.group_id` (000097 adds only the column and its trigger) 5,000 rows a transaction, so no long lock on splits |
+| 000105 | `idx_splits_group_user`, built concurrently |
 
-Latest migration: `000103_device_token_relay_key`.
+Latest migration: `000105_splits_group_user_index`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 

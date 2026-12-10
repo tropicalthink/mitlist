@@ -155,3 +155,50 @@ The chores "How it splits" strip (the one that read as a progress bar, full when
 ### 3d. Pinwall board decomposed
 
 `pinwall_board_screen.dart` (2,072 lines) is now the screen (camera, animations, layout of the board and the phone column; 770 lines) plus `PinwallBoardController` (a ChangeNotifier: notes and their places, live sync, drag and drop, saving a move and putting it back when the save fails), `BoardLayout` (geometry) and four widget files: canvas (cork, wall, drag handle, pin-in, empty hint), presence, summary (stats card, tonight ticket) and controls (chip, Add a note, Close). Pure refactor, with one exception the structure test caught once the haptic and the toast sat together: a move that could not be saved buzzed twice (`Haptics.failure` and the error toast's own), now once; the 9 board tests pass unchanged, and `pinwall_board_controller_test.dart` (5) covers the controller on its own. Money needed nothing: it was already a controller (`expenses_controller.dart`) plus widgets.
+
+## Branch `fix/058-hardening` (release hardening)
+
+### Migration rehearsal (000097 to 000103)
+
+Synthetic data at migration 000096 on an mb-run PostgreSQL 16 (2 CPUs, 2 GB, ada at load average 55 to 63): 5,000 households, 15,000 people, 400,000 expenses, 1,200,000 splits (275 MB), 2,000,000 product events (377 MB), 11,250 device tokens, 3,334 list templates with 20,004 items. Each step ran through `cmd/migrate` (the same golang-migrate pgx driver the API runs at start), one step at a time, while a probe kept reading and writing the touched tables (a read of one person's splits, a split write, writes to expenses, groups, users, device tokens and product events). Lock modes were read from `pg_locks` inside each file's transaction. Scripts and raw logs: `/tmp/claude-1000/s/338431829971/scratchpad/harden-058/` (probe.sh, seed96.sql, lockcap.out, probe_before.log, probe_after.log).
+
+Found: 000097 filled the new column and built its index in the same transaction as the ALTER, so it held ACCESS EXCLUSIVE on splits for the whole fill. It took 141.7 s, and a read of splits waited 140.2 s behind it (balances, the Money tab, Home and widget snapshots all stall). Fixed: 000097 adds only the column and the trigger; 000104 fills existing rows 5,000 per transaction in key order (a single DO statement, which may commit because the driver sends a file as one batch); 000105 builds the index with CREATE INDEX CONCURRENTLY. A database that already ran the old 000097 finds nothing to fill and the index present. After the fill: 0 splits without a household, 0 whose household differs from its expense's, index valid.
+
+| Step | Time | Locks held | Blocks |
+|---|---|---|---|
+| 000097 before | 141.7 s | ACCESS EXCLUSIVE splits | every read and write of splits, 140 s measured |
+| 000097 now | 0.12 s | ACCESS EXCLUSIVE splits (ADD COLUMN, no rewrite), SHARE ROW EXCLUSIVE (trigger) | splits, for milliseconds |
+| 000100 expense_edits | 0.19 s | SHARE ROW EXCLUSIVE users, groups, expenses (new foreign keys) | writes to those three, milliseconds |
+| 000101 drop templates | 0.10 s | ACCESS EXCLUSIVE groups (the dropped foreign key) | reads and writes of groups, milliseconds |
+| 000102 product events index | 2.9 s | SHARE UPDATE EXCLUSIVE product_events (concurrent) | nothing |
+| 000103 relay_key | 0.11 s | ACCESS EXCLUSIVE device_tokens (CHECK scan of 11k rows) | device tokens, milliseconds |
+| 000104 fill splits.group_id | 78.6 s | row locks of one 5,000-row batch at a time | nothing measurable: probe read of splits median 20 ms, max 2.0 s (the loaded box's baseline max was 1.2 s) |
+| 000105 splits index | 4.1 s | SHARE UPDATE EXCLUSIVE splits (concurrent) | nothing |
+
+Downs, newest first: each under 0.25 s (105 drops the index concurrently, 104 has nothing to undo, 103 and 097 drop a column without a rewrite, 101 recreates the two template tables empty, 100 drops expense_edits with a brief ACCESS EXCLUSIVE on users, groups and expenses). Back at 096 and up again in one run: 99.7 s.
+
+Real data: no step can fail on NULLs or duplicates. Every split has an expense (NOT NULL foreign key) and every expense a household; 000100 and 000103 only add; 000102 is not unique. 000101 deletes every list template for good (D-24); its down brings back empty tables only.
+
+What the short locks still risk: each waits behind any open transaction on its table, and everything after it queues behind the waiting lock. With startup migrations the old API has stopped, so nothing holds one; the jobs start with the new API.
+
+### Deploy order
+
+1. `pg_dump` the production database.
+2. Deploy the server (migrations run at start: 000090 to 000105). At this rehearsal's scale the API is down for about 90 s, nearly all of it 000104; production today is far smaller, so a plain restart is fine. Every step is also safe under the old API (it never reads splits.group_id, the trigger fills new splits, nothing it calls reads the template tables), so a database at this scale can be migrated ahead with `cmd/migrate up` (not in the image: `go run ./cmd/migrate up` from a checkout, `DATABASE_URL` set) while the old API serves, and the switch is then only a restart.
+3. Before a release that sends RFC 3339 calendar bounds, `remember_me`, `app_state` or `invite_code`: the server first (AGENTS.md lists them).
+4. The push relay is its own deployable (`cmd/push-relay`, section 2c); deploy it before a release that points self-hosters at it.
+5. The app release.
+
+### Security and correctness review
+
+Reviewed the unreleased diff's new surfaces: the data export, account deletion and guest retirement, the push relay and its client, sign-up modes and invite codes, settlement answers from the outbox, expense create and update with splits, the expense edit feed, product events. Confirmed and fixed (failing test first):
+
+- **Medium, push relay: IPv6 bypassed the registration limit.** The limit was per exact address; a host's /64 gave it 2^64 allowances of 20 registrations an hour, enough to fill the instance store (100,000), after which the relay refuses every new self-host until an operator edits `instances.json`. An IPv6 client is now its /64. Test: `TestRegister_OneIPv6NetworkSharesOneAllowance`.
+- **Low, data export: no limit of its own.** `GET /auth/me/export` builds every household of the person whole; only the shared 100-a-minute address limit applied. Now three at once, then one an hour, 429 with Retry-After. Test: `TestDataExport_ALoopOfExportsIsRefused`.
+
+Checked and found sound: the export holds no other household's data, no housemate's email, private recipe or calendar, and no secret (password, token hashes, push tokens, relay keys, ICS links, share tokens); deletion and guest retirement anonymize and end memberships in one transaction and cut sessions at once; relay signatures cover path, timestamp and body, replays inside the 5-minute window are refused, tokens and ciphertexts never reach a log, the token alphabet keeps APNs paths intact; sign-up modes gate all three ways in; only the counterparty (or, for a member who left, the receiver or an admin) answers a settlement; split members must be current members; the expense edit feed is per household behind membership.
+
+Not fixed, one line each:
+
+- Product events: an unsigned sender is limited per `install_id`, which the caller picks; only the address limit bounds it. Present before this release; the app no longer sends unsigned events, so keying those by address costs nothing.
+- Push relay: a registered instance's refused (rate-limited) requests still enter the replay memory, so memory follows the request rate for 10 minutes, not the admitted rate. Instances never expire either, so the store can still fill from many /64s; worth an expiry for instances that have not pushed in months.
