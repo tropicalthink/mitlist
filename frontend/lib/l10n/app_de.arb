@@ -747,6 +747,8 @@
   "accountDeleteAccountButton": "Konto löschen",
   "accountPreferencesSection": "Einstellungen",
   "accountDataSection": "Daten",
+  "accountProductEventsTitle": "Teilen, wie du mitlist nutzt",
+  "accountProductEventsBody": "Sendet, welche Einrichtungsschritte und Aktionen auf der Startseite du nutzt, mit deinem Konto an mitlists eigenen Server. Nie Namen, Listen oder etwas, das du schreibst.",
   "accountAboutSection": "Über",
   "accountExportRow": "Exportieren",
   "accountExportRowValue": "Ausgaben oder Kalender",

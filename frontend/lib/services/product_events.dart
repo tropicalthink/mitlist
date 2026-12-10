@@ -28,6 +28,10 @@ abstract final class ProductEventName {
 /// party. Before sign-up an event carries only a random install id kept on
 /// the device; after it, the session attributes it to the account.
 ///
+/// Nothing is sent until the signed-in person turns it on under You (Heed
+/// D-25; stored per person, default off); the build flag stays the outer
+/// gate. Signed out, or with it off, events are dropped, not kept for later.
+///
 /// Recording never blocks or throws. Events tracked in the same frame go out
 /// as one small batch; a failed send keeps them (bounded) for the next one.
 /// Prop values must be identifiers (`[A-Za-z0-9_.:-]`, ≤ 64 chars), never
@@ -37,7 +41,7 @@ class ProductEvents {
     bool? enabled,
     Future<void> Function(Map<String, Object?> body)? send,
     Future<SharedPreferences> Function()? prefs,
-  })  : _enabled = enabled ?? _enabledByDefault,
+  })  : _buildEnabled = enabled ?? _enabledByDefault,
         _send = send ?? _post,
         _prefs = prefs ?? SharedPreferences.getInstance;
 
@@ -55,12 +59,46 @@ class ProductEvents {
   static const int _maxQueued = 60;
   static const String _installIdKey = 'product_events_install_id';
   static const String _newHouseholdPrefix = 'product_events_new_household:';
+  static const String _consentPrefix = 'product_events_consent:';
 
-  final bool _enabled;
+  final bool _buildEnabled;
+  String? _personId;
+  bool _consented = false;
+
+  /// Whether this build can send events at all, so whether You offers the
+  /// switch.
+  bool get isAvailable => _buildEnabled;
+
+  /// Whether the signed-in person turned sending on.
+  bool get consented => _consented;
 
   /// Whether events are sent at all; callers skip work that only feeds
   /// an event (a lookup for its household) when this is false.
-  bool get isEnabled => _enabled;
+  bool get isEnabled => _buildEnabled && _consented;
+
+  /// Reads [userId]'s choice; null (signed out) sends nothing.
+  Future<void> usePerson(String? userId) async {
+    _personId = userId;
+    _consented = false;
+    _queue.clear();
+    if (!_buildEnabled || userId == null) return;
+    try {
+      final prefs = await _prefs();
+      if (_personId != userId) return;
+      _consented = prefs.getBool('$_consentPrefix$userId') ?? false;
+    } catch (_) {}
+  }
+
+  /// Turns sending on or off for the signed-in person.
+  Future<void> setConsent(bool on) async {
+    final userId = _personId;
+    if (userId == null) return;
+    _consented = on;
+    if (!on) _queue.clear();
+    final prefs = await _prefs();
+    await prefs.setBool('$_consentPrefix$userId', on);
+  }
+
   final Future<void> Function(Map<String, Object?> body) _send;
   final Future<SharedPreferences> Function() _prefs;
   final List<Map<String, Object?>> _queue = [];
@@ -75,7 +113,7 @@ class ProductEvents {
     String? groupId,
     Map<String, String> props = const {},
   }) {
-    if (!_enabled) return;
+    if (!isEnabled) return;
     _queue.add({
       'name': name,
       'occurred_at': DateTime.now().toUtc().toIso8601String(),
@@ -98,7 +136,7 @@ class ProductEvents {
   void householdStarted(String name, String groupId, {String? source}) {
     track(name,
         groupId: groupId, props: {if (source != null) 'source': source});
-    if (!_enabled) return;
+    if (!isEnabled) return;
     unawaited(() async {
       try {
         final prefs = await _prefs();
@@ -112,7 +150,7 @@ class ProductEvents {
   /// created or joined on this install. Households that existed before stay
   /// silent, so an app update does not report a burst of false "firsts".
   Future<void> noteItemAdded(String? groupId, String kind) async {
-    if (!_enabled || groupId == null) return;
+    if (!isEnabled || groupId == null) return;
     try {
       final prefs = await _prefs();
       final key = '$_newHouseholdPrefix$groupId';
@@ -127,7 +165,7 @@ class ProductEvents {
   /// for the next attempt.
   @visibleForTesting
   Future<void> flush() async {
-    if (!_enabled || _sending || _queue.isEmpty) return;
+    if (!isEnabled || _sending || _queue.isEmpty) return;
     _sending = true;
     final batch = _queue.take(_maxBatch).toList();
     var sent = false;

@@ -2725,6 +2725,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountDataSection => 'Data';
 
   @override
+  String get accountProductEventsTitle => 'Share how you use mitlist';
+
+  @override
+  String get accountProductEventsBody =>
+      'Sends which setup steps and Home actions you use to mitlist\'s own server, with your account. Never names, lists or anything you write.';
+
+  @override
   String get accountAboutSection => 'About';
 
   @override

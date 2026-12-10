@@ -2762,6 +2762,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountDataSection => 'Daten';
 
   @override
+  String get accountProductEventsTitle => 'Teilen, wie du mitlist nutzt';
+
+  @override
+  String get accountProductEventsBody =>
+      'Sendet, welche Einrichtungsschritte und Aktionen auf der Startseite du nutzt, mit deinem Konto an mitlists eigenen Server. Nie Namen, Listen oder etwas, das du schreibst.';
+
+  @override
   String get accountAboutSection => 'Über';
 
   @override

@@ -2753,6 +2753,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountDataSection => 'Données';
 
   @override
+  String get accountProductEventsTitle => 'Partager ton utilisation de mitlist';
+
+  @override
+  String get accountProductEventsBody =>
+      'Envoie au serveur de mitlist, avec ton compte, les étapes de configuration et les actions de l’accueil que tu utilises. Jamais de noms, de listes ni rien de ce que tu écris.';
+
+  @override
   String get accountAboutSection => 'À propos';
 
   @override

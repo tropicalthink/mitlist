@@ -100,3 +100,7 @@ The household settings sheet offers "Remove" on a member's row only to an admin;
 ### E. Password rule (D-23)
 
 At least 10 characters, nothing else (`PasswordPolicy`, counted in code points like Go's runes). Sign-up, reset, the login sheet's reset and the You password change all state and check it; the checklist is one line; the same wording in en, de, fr, es, nl. The server enforces it (other branch).
+
+### C. Product events opt-in (D-25)
+
+`ProductEvents` sends only for a signed-in person who turned "Share how you use mitlist" on (You > Data, one sentence of what is sent, pref `product_events_consent:<userId>`, default off); the `MITLIST_PRODUCT_EVENTS` build flag stays the outer gate and hides the switch when off. Events while off or signed out are dropped, not queued, so the welcome/tour/sign-up steps (before anyone can opt in) are no longer reported. Tests: `test/services/product_events_test.dart`.

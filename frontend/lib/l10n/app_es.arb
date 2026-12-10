@@ -3015,6 +3015,8 @@
   },
   "accountPreferencesSection": "Preferencias",
   "accountDataSection": "Datos",
+  "accountProductEventsTitle": "Compartir cómo usas mitlist",
+  "accountProductEventsBody": "Envía al servidor de mitlist, con tu cuenta, qué pasos de configuración y acciones de Inicio usas. Nunca nombres, listas ni nada que escribas.",
   "accountAboutSection": "Acerca de",
   "accountExportRow": "Exportar",
   "accountExportRowValue": "Gastos o calendario",

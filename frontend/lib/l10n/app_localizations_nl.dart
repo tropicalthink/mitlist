@@ -2750,6 +2750,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountDataSection => 'Gegevens';
 
   @override
+  String get accountProductEventsTitle => 'Delen hoe je mitlist gebruikt';
+
+  @override
+  String get accountProductEventsBody =>
+      'Stuurt naar de eigen server van mitlist, met je account, welke instelstappen en acties op Home je gebruikt. Nooit namen, lijsten of iets wat je schrijft.';
+
+  @override
   String get accountAboutSection => 'Over';
 
   @override

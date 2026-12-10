@@ -7,7 +7,7 @@ void main() {
   late List<Map<String, Object?>> sent;
   late bool failNext;
 
-  ProductEvents events({bool enabled = true}) => ProductEvents(
+  ProductEvents client({bool enabled = true}) => ProductEvents(
         enabled: enabled,
         send: (body) async {
           if (failNext) {
@@ -17,6 +17,14 @@ void main() {
           sent.add(body);
         },
       );
+
+  /// A client for a signed-in person who turned sending on.
+  Future<ProductEvents> events({bool enabled = true}) async {
+    final events = client(enabled: enabled);
+    await events.usePerson('u1');
+    if (enabled) await events.setConsent(true);
+    return events;
+  }
 
   List<String> names(Map<String, Object?> body) => [
         for (final e in body['events']! as List)
@@ -31,7 +39,7 @@ void main() {
 
   test('events tracked together go out as one batch with an install id',
       () async {
-    final client = events();
+    final client = await events();
     client.track(ProductEventName.welcomeShown);
     client.track(ProductEventName.tourSkipped, props: {'page': '2'});
     await pumpEventQueue();
@@ -44,9 +52,9 @@ void main() {
   });
 
   test('the install id stays the same across clients', () async {
-    final first = events()..track(ProductEventName.welcomeShown);
+    final first = (await events())..track(ProductEventName.welcomeShown);
     await pumpEventQueue();
-    events().track(ProductEventName.tourStarted);
+    (await events()).track(ProductEventName.tourStarted);
     await pumpEventQueue();
 
     expect(first, isNotNull);
@@ -55,7 +63,7 @@ void main() {
   });
 
   test('a failed send keeps the events for the next one', () async {
-    final client = events();
+    final client = await events();
     failNext = true;
     client.track(ProductEventName.welcomeShown);
     await pumpEventQueue();
@@ -69,7 +77,7 @@ void main() {
 
   test('disabled (debug and tests) sends nothing and touches nothing',
       () async {
-    final client = events(enabled: false);
+    final client = await events(enabled: false);
     client.track(ProductEventName.welcomeShown);
     client.householdStarted(ProductEventName.householdCreated, 'g1');
     await client.noteItemAdded('g1', 'chore');
@@ -82,7 +90,7 @@ void main() {
 
   test('first_item_added fires once, only for a household started here',
       () async {
-    final client = events();
+    final client = await events();
     client.householdStarted(ProductEventName.householdCreated, 'g1',
         source: 'onboarding');
     await pumpEventQueue();
@@ -96,5 +104,49 @@ void main() {
     final first = (sent.last['events']! as List).single as Map;
     expect(first['group_id'], 'g1');
     expect(first['props'], {'kind': 'list_item'});
+  });
+
+  test('nothing is sent until the person turns it on', () async {
+    final events = client();
+    events.track(ProductEventName.welcomeShown);
+    await events.usePerson('u1');
+    events.track(ProductEventName.householdCreated);
+    await pumpEventQueue();
+    expect(sent, isEmpty);
+
+    await events.setConsent(true);
+    events.track(ProductEventName.firstItemAdded);
+    await pumpEventQueue();
+    expect([for (final body in sent) ...names(body)], ['first_item_added']);
+  });
+
+  test('the choice is each person\'s own and kept', () async {
+    final events = client();
+    await events.usePerson('u1');
+    await events.setConsent(true);
+
+    await events.usePerson('u2');
+    expect(events.isEnabled, isFalse);
+    events.track(ProductEventName.welcomeShown);
+
+    await events.usePerson(null);
+    expect(events.isEnabled, isFalse);
+
+    final again = client();
+    await again.usePerson('u1');
+    expect(again.isEnabled, isTrue);
+    await pumpEventQueue();
+    expect(sent, isEmpty);
+  });
+
+  test('a build without the flag never sends, whatever the person chose',
+      () async {
+    SharedPreferences.setMockInitialValues({'product_events_consent:u1': true});
+    final events = client(enabled: false);
+    await events.usePerson('u1');
+    events.track(ProductEventName.welcomeShown);
+    await pumpEventQueue();
+    expect(events.isAvailable, isFalse);
+    expect(sent, isEmpty);
   });
 }

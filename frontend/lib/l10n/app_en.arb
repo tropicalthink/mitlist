@@ -3631,6 +3631,14 @@
   },
   "accountPreferencesSection": "Preferences",
   "accountDataSection": "Data",
+  "accountProductEventsTitle": "Share how you use mitlist",
+  "@accountProductEventsTitle": {
+    "description": "You > Data: the switch that turns first-party product events on (off by default)"
+  },
+  "accountProductEventsBody": "Sends which setup steps and Home actions you use to mitlist's own server, with your account. Never names, lists or anything you write.",
+  "@accountProductEventsBody": {
+    "description": "You > Data: one sentence saying what the product events switch sends"
+  },
   "accountAboutSection": "About",
   "accountExportRow": "Export",
   "accountExportRowValue": "Expenses or calendar",

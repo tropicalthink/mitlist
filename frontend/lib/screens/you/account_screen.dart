@@ -32,6 +32,7 @@ import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/auth_service.dart' show AuthService;
+import '../../services/product_events.dart';
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../providers/billing_provider.dart';
 import '../../config/iap_config.dart';
@@ -1739,9 +1740,25 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget _buildDataCard() {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final events = ProductEvents.instance;
     return AppCard(
       child: Column(
         children: [
+          // Off until the person turns it on (D-25); only offered by a build
+          // that can send them.
+          if (events.isAvailable && _userId != null) ...[
+            _MenuRow(
+              icon: const AppIcon(name: 'chartBar'),
+              label: l10n.accountProductEventsTitle,
+              value: l10n.accountProductEventsBody,
+              onTap: () => _setProductEvents(!events.consented),
+              trailing: Switch.adaptive(
+                value: events.consented,
+                onChanged: _setProductEvents,
+              ),
+            ),
+            Divider(color: scheme.outlineVariant),
+          ],
           _MenuRow(
             icon: const AppIcon(name: 'arrowDownTray'),
             label: l10n.accountExportRow,
@@ -1796,6 +1813,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _setProductEvents(bool on) async {
+    await ProductEvents.instance.setConsent(on);
+    if (mounted) setState(() {});
   }
 
   /// One sheet for every export: expenses as CSV or JSON, and the calendar.

@@ -4749,6 +4749,18 @@ abstract class AppLocalizations {
   /// **'Data'**
   String get accountDataSection;
 
+  /// You > Data: the switch that turns first-party product events on (off by default)
+  ///
+  /// In en, this message translates to:
+  /// **'Share how you use mitlist'**
+  String get accountProductEventsTitle;
+
+  /// You > Data: one sentence saying what the product events switch sends
+  ///
+  /// In en, this message translates to:
+  /// **'Sends which setup steps and Home actions you use to mitlist\'s own server, with your account. Never names, lists or anything you write.'**
+  String get accountProductEventsBody;
+
   /// No description provided for @accountAboutSection.
   ///
   /// In en, this message translates to:

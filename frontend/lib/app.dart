@@ -27,10 +27,11 @@ import 'widgets/push_permission_sheet.dart';
 import 'providers/billing_provider.dart' show iapServiceProvider;
 import 'providers/initial_sync_provider.dart';
 import 'providers/external_calendar_provider.dart'
-    show deviceCalendarSyncProvider;
+    show currentUserIdProvider, deviceCalendarSyncProvider;
 import 'providers/home_widgets_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
 
@@ -103,6 +104,11 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _startPushPromptGate();
     _queueLanguageReport();
     _startHomeWidgets();
+    // Product events follow the signed-in person's own choice (You).
+    unawaited(ref
+        .read(currentUserIdProvider.future)
+        .then(ProductEvents.instance.usePerson)
+        .catchError((Object _) {}));
     // Shared household calendars: upload this phone's shared calendars if
     // this install has a device connection (at most every 15 minutes).
     // Fire-and-forget; it never blocks startup and touches no database.
@@ -388,6 +394,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         ref.invalidate(homeWidgetsControllerProvider);
         // Stops any calendar upload in flight; a new sign-in gets a new one.
         ref.invalidate(deviceCalendarSyncProvider);
+        unawaited(ProductEvents.instance.usePerson(null));
       } else if (previous == false) {
         _ensureDeferredInit();
       }
