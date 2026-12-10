@@ -42,9 +42,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonConfirm => 'Bevestigen';
 
   @override
-  String get commonEdit => 'Bewerken';
-
-  @override
   String get commonSearch => 'Zoeken';
 
   @override
@@ -78,25 +75,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonOptions => 'Opties';
 
   @override
-  String get commonSettings => 'Instellingen';
-
-  @override
   String get commonName => 'Naam';
 
   @override
   String get commonDescription => 'Beschrijving';
 
   @override
-  String get commonNotes => 'Notities';
-
-  @override
-  String get commonAmount => 'Bedrag';
-
-  @override
   String get commonPreview => 'Voorbeeld';
-
-  @override
-  String get commonShare => 'Delen';
 
   @override
   String get commonCopy => 'Kopiëren';
@@ -157,9 +142,6 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get commonLoadingMembers => 'Leden laden...';
 
   @override
   String get integrationsTitle => 'Integraties';
@@ -233,19 +215,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Selecteer minstens één huishouden.';
 
   @override
-  String get homeAssistantCreated => 'Home Assistant-verbinding gemaakt';
-
-  @override
   String get homeAssistantRevokedSuccess =>
       'Home Assistant-verbinding ingetrokken';
 
   @override
   String get homeAssistantLoadFailed =>
       'Kan de Home Assistant-verbindingen niet laden.';
-
-  @override
-  String get homeAssistantSaveFailed =>
-      'Kan de verbinding niet maken. Probeer het opnieuw.';
 
   @override
   String get homeAssistantReadOnly => 'Alleen lezen';
@@ -255,16 +230,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get welcomeTagline => 'Jullie huishouden, overzichtelijk.';
-
-  @override
-  String get welcomeCardTitle => 'Lijsten, klusjes, geld.\nAlles op één plek.';
-
-  @override
-  String get welcomeCardBody =>
-      'Gemaakt voor huisgenoten die minder gedoe en meer duidelijkheid willen.';
-
-  @override
-  String get welcomeCreateHousehold => 'Gratis huishouden aanmaken';
 
   @override
   String get welcomeSignIn => 'Inloggen';
@@ -310,19 +275,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubHouseholdSettings => 'Huishoudinstellingen';
 
   @override
-  String get hubWelcomeHeadline => 'Welkom bij mitlist';
-
-  @override
-  String get hubWelcomeDescription =>
-      'Maak of word lid van een huishouden om lijsten, klusjes en uitgaven te delen.';
-
-  @override
-  String get hubCreateAHousehold => 'Maak een huishouden';
-
-  @override
-  String get hubJoinWithInviteCode => 'Lid worden met uitnodigingscode';
-
-  @override
   String get hubQuickAdd => 'Snel toevoegen';
 
   @override
@@ -364,9 +316,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreAddHouseholds => 'Huishoudens';
-
-  @override
-  String get choreRetry => 'Opnieuw';
 
   @override
   String get choreNoHouseholdTitle => 'Nog geen huishouden';
@@ -542,13 +491,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Klus opnieuw inplannen mislukt. Probeer het opnieuw.';
 
   @override
-  String get choreDeleteTitle => 'Klus verwijderen';
-
-  @override
-  String get choreDeleteBody =>
-      'Dit verwijdert deze klus en zijn geschiedenis permanent. Dit kan niet ongedaan worden gemaakt.';
-
-  @override
   String get choreStatusDone => 'Klaar';
 
   @override
@@ -712,15 +654,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreCreationNameHint => 'Klusnaam';
 
   @override
-  String get choreCreationYourRoutines => 'Jouw routines';
-
-  @override
-  String get choreCreationStartFromRoutine => 'Begin vanuit een routine';
-
-  @override
-  String get choreCreationSuggestions => 'Suggesties';
-
-  @override
   String get choreCreationZoneLabel => 'Zone';
 
   @override
@@ -737,24 +670,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String choreCreationRemoveZoneBody(String zone) {
     return '$zone wordt niet meer aangeboden bij het toevoegen van een taak. Taken die hem al gebruiken behouden hem.';
   }
-
-  @override
-  String get choreCreationZoneKitchen => 'Keuken';
-
-  @override
-  String get choreCreationZoneBathroom => 'Badkamer';
-
-  @override
-  String get choreCreationZoneLivingRoom => 'Woonkamer';
-
-  @override
-  String get choreCreationZoneBedroom => 'Slaapkamer';
-
-  @override
-  String get choreCreationZoneOutdoor => 'Buiten';
-
-  @override
-  String get choreCreationZoneShared => 'Gedeeld';
 
   @override
   String get choreCreationRepeatsLabel => 'Herhaalt';
@@ -830,9 +745,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreCreationAssignRandom => 'Willekeurig';
 
   @override
-  String get choreCreationAssignNoAssignee => 'Geen toegewezene';
-
-  @override
   String get choreCreationAssignHintTurns =>
       'Rouleert elke keer naar de volgende persoon.';
 
@@ -871,29 +783,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Notities (optioneel): stappen, herinneringen, alles wat nuttig is';
 
   @override
-  String get choreCreationSaveAsRoutine => 'Opslaan als routine';
-
-  @override
-  String get choreCreationSaveAsRoutineSemantic =>
-      'Sla deze klus op als herbruikbare routine';
-
-  @override
-  String get choreCreationScanChoreSemantic => 'Scan klus via camera';
-
-  @override
   String get choreCreationChoreAdded => 'Klus toegevoegd';
-
-  @override
-  String choreCreationChoreAddedNextUp(String assignee) {
-    return 'Klus toegevoegd · volgende: $assignee';
-  }
 
   @override
   String get choreCreationJoinFirst =>
       'Maak of word eerst lid van een huishouden.';
-
-  @override
-  String get choreCreationEditRoutine => 'Routine bewerken';
 
   @override
   String choreCreationEverySingular(String unit) {
@@ -1037,29 +931,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String choreLoadCountSingular(num count) {
-    return '$count klus';
-  }
-
-  @override
-  String choreLoadCountPlural(num count) {
-    return '$count klusjes';
-  }
-
-  @override
   String get recipeAppBarTitle => 'Keuken';
 
   @override
-  String get recipeSearchLabel => 'Keuken doorzoeken';
-
-  @override
   String get recipeSearchHint => 'Recept, tag, ingrediënt';
-
-  @override
-  String get recipeMealPlanTooltip => 'Maaltijdplanning';
-
-  @override
-  String get recipeSearchTooltip => 'Zoeken';
 
   @override
   String get recipeSortLabel => 'Recepten sorteren';
@@ -1097,20 +972,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeShowAllRecipes => 'Alle recepten tonen';
-
-  @override
-  String recipeMealsPlanned(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count maaltijden gepland deze week',
-      one: '1 maaltijd gepland deze week',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get recipePlanButton => 'Plannen';
 
   @override
   String recipeCountLabel(num visible, num total) {
@@ -1176,13 +1037,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get productsSearchHint => 'Producten zoeken';
 
   @override
-  String get productsEmptyTitle => 'Nog geen producten';
-
-  @override
-  String get productsEmptyDesc =>
-      'Bewaar producten die je vaak koopt om ze in al je lijsten te hergebruiken.';
-
-  @override
   String get productsNoResults =>
       'Geen producten komen overeen met je zoekopdracht';
 
@@ -1244,9 +1098,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookbooksTitle => 'Kookboeken';
 
   @override
-  String get cookbooksButton => 'Kookboeken';
-
-  @override
   String get cookbooksEmptyTitle => 'Nog geen kookboeken';
 
   @override
@@ -1258,9 +1109,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cookbooksSheetTitle => 'Nieuw kookboek';
-
-  @override
-  String get cookbooksRenameSheetTitle => 'Kookboek hernoemen';
 
   @override
   String get cookbooksFieldName => 'Naam';
@@ -1297,9 +1145,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get cookbooksRename => 'Hernoemen';
-
-  @override
   String get cookbooksNoHouseholdDesc =>
       'Word lid van een huishouden of maak er een om kookboeken samen te stellen.';
 
@@ -1315,10 +1160,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cookbookAddRecipesSheetTitle => 'Recepten toevoegen';
-
-  @override
-  String get cookbookAddRecipesEmpty =>
-      'Al je recepten staan al in dit kookboek.';
 
   @override
   String get cookbookRemoveRecipe => 'Uit kookboek verwijderen';
@@ -1340,11 +1181,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String recipeSharedPrivate(num shared, num private) {
     return '$shared gedeeld · $private privé';
-  }
-
-  @override
-  String recipeCookbooksLabel(num count) {
-    return ' · $count kookboeken';
   }
 
   @override
@@ -1459,16 +1295,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationScanning => 'Scannen…';
-
-  @override
-  String get recipeCreationScanPhoto => 'Scan een foto';
-
-  @override
-  String get recipeCreationScanPhotoDesc =>
-      'Maak een foto van een receptenkaart of kookboekpagina';
-
-  @override
   String get recipeCreationURLInput => 'Recept-URL';
 
   @override
@@ -1506,9 +1332,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeCreationDiscard => 'Weggooien';
-
-  @override
-  String get recipeCreationCouldNotScan => 'Kon recept niet scannen.';
 
   @override
   String recipeCreationImported(String parts) {
@@ -1582,17 +1405,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationSaveForHousehold => 'Opslaan voor huishouden';
 
   @override
-  String get recipeCreationSaveForHouseholdDesc =>
-      'Iedereen in dit huishouden kan dit recept vinden en gebruiken.';
-
-  @override
   String get recipeCreationSaveForHouseholdPrivate =>
       'Houd het voor nu privé. Je kunt het later delen.';
-
-  @override
-  String recipeCreationSharedWithGroups(String names) {
-    return 'Gedeeld met $names';
-  }
 
   @override
   String get recipeCreationIngredients => 'Ingrediënten';
@@ -1965,20 +1779,8 @@ class AppLocalizationsNl extends AppLocalizations {
       'Niemand is iemand iets verschuldigd op dit moment.';
 
   @override
-  String get expenseSameAccount => 'Zelfde account';
-
-  @override
-  String get expenseFrom => 'Van';
-
-  @override
-  String get expenseTo => 'Aan';
-
-  @override
   String get expenseRecordHelper =>
       'Leg deze vereffening vast nadat de betaling is gedaan.';
-
-  @override
-  String get expenseRecording => 'Vastleggen...';
 
   @override
   String get expenseRecordSettlement => 'Vereffening vastleggen';
@@ -2027,9 +1829,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze verschuldigd zijn.';
 
   @override
-  String get recurringAddExpense => 'Uitgave toevoegen';
-
-  @override
   String get recurringPauseTooltip => 'Pauzeren';
 
   @override
@@ -2067,34 +1866,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recurringFrequencyYearly => 'Jaarlijks';
-
-  @override
-  String get recurringSheetTitle => 'Terugkerende uitgave toevoegen';
-
-  @override
-  String get recurringSheetDescription => 'Beschrijving';
-
-  @override
-  String get recurringSheetAmount => 'Bedrag';
-
-  @override
-  String get recurringSheetFrequency => 'Frequentie';
-
-  @override
-  String get recurringSheetPayer => 'Betaler';
-
-  @override
-  String get recurringValidationDesc => 'Voer een beschrijving in.';
-
-  @override
-  String get recurringValidationAmount => 'Voer een bedrag in.';
-
-  @override
-  String get recurringValidationPayer => 'Selecteer een betaler.';
-
-  @override
-  String get recurringValidationAmountPositive =>
-      'Voer een geldig bedrag groter dan nul in.';
 
   @override
   String get recurringNoHouseholdDesc =>
@@ -2210,17 +1981,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listCouldNotDelete => 'Kon lijst niet verwijderen.';
-
-  @override
-  String listAddItemTo(String name) {
-    return 'Item toevoegen aan $name';
-  }
-
-  @override
-  String get listItemName => 'Itemnaam';
-
-  @override
-  String get listCouldNotAddItem => 'Kon item niet toevoegen.';
 
   @override
   String get listQuickAddItemTooltip => 'Snel item toevoegen';
@@ -2373,9 +2133,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listDetailCostSummary => 'Kostenoverzicht';
 
   @override
-  String get listDetailScanList => 'Lijst scannen';
-
-  @override
   String get calendarAppBarTitle => 'Kalender';
 
   @override
@@ -2464,27 +2221,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calendarShortSun => 'Zo';
-
-  @override
-  String get calendarWeekdayMonday => 'maandag';
-
-  @override
-  String get calendarWeekdayTuesday => 'dinsdag';
-
-  @override
-  String get calendarWeekdayWednesday => 'woensdag';
-
-  @override
-  String get calendarWeekdayThursday => 'donderdag';
-
-  @override
-  String get calendarWeekdayFriday => 'vrijdag';
-
-  @override
-  String get calendarWeekdaySaturday => 'zaterdag';
-
-  @override
-  String get calendarWeekdaySunday => 'zondag';
 
   @override
   String get calendarToday => 'Vandaag';
@@ -2666,11 +2402,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String mealPlanOpenRecipe(String slot) {
     return 'Open recept voor $slot';
-  }
-
-  @override
-  String mealPlanAddMealFor(String slot) {
-    return 'Maaltijd toevoegen voor $slot';
   }
 
   @override
@@ -2964,11 +2695,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String notificationsUnreadCount(int count) {
-    return '$count nieuw';
-  }
-
-  @override
   String get notifPrefAppBarTitle => 'Notificatievoorkeuren';
 
   @override
@@ -3116,16 +2842,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get shoppingTripFallbackList => 'Lijst';
 
   @override
-  String shoppingTripMarkNotPurchased(String item) {
-    return 'Markeer $item als niet gekocht';
-  }
-
-  @override
-  String shoppingTripMarkPurchased(String item) {
-    return 'Markeer $item als gekocht';
-  }
-
-  @override
   String get scannerAppBarTitle => 'Scanner';
 
   @override
@@ -3145,95 +2861,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scannerScanGrocery => 'Boodschappenlijst scannen';
 
   @override
-  String get scannerScanReceipt => 'Bon, recept of klus scannen';
-
-  @override
-  String get scannerAnalyzeThis => 'Deze afbeelding analyseren';
-
-  @override
-  String get scannerTakeOrChoose => 'Maak een foto of kies er een';
-
-  @override
-  String get scannerPickDifferent => 'Kies andere afbeelding';
-
-  @override
   String get scannerScanSheetTitle => 'Boodschappenlijst scannen';
-
-  @override
-  String get scannerAddScanTitle => 'Scan toevoegen';
 
   @override
   String get scannerTakePhoto => 'Foto maken';
 
   @override
   String get scannerChooseFromGallery => 'Kies uit galerij';
-
-  @override
-  String get scannerTypeReceipt => 'Bon';
-
-  @override
-  String get scannerTypeShoppingList => 'Boodschappenlijst';
-
-  @override
-  String get scannerTypeRecipe => 'Recept';
-
-  @override
-  String get scannerTypeChore => 'Klus';
-
-  @override
-  String scannerDetectedType(String type) {
-    return 'Gedetecteerd: $type';
-  }
-
-  @override
-  String scannerItemCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '$count item',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String scannerAndMore(num count) {
-    return '…en nog $count';
-  }
-
-  @override
-  String scannerStepCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count stappen',
-      one: '$count stap',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String scannerTotal(String amount) {
-    return 'Totaal: $amount';
-  }
-
-  @override
-  String get scannerAddToLists => 'Aan lijsten toevoegen';
-
-  @override
-  String get scannerCreateExpense => 'Uitgave aanmaken';
-
-  @override
-  String get scannerCreateRecipe => 'Recept aanmaken';
-
-  @override
-  String get scannerCreateChore => 'Klus aanmaken';
-
-  @override
-  String get scannerUseThis => 'Gebruik dit';
-
-  @override
-  String get scannerScanAgain => 'Opnieuw scannen';
 
   @override
   String get smartCaptureBack => 'Terug';
@@ -3284,11 +2918,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get liveSmartCaptureCouldNotCapture => 'Kon die foto niet vastleggen.';
 
   @override
-  String scanReviewAddToList(String list) {
-    return 'Toevoegen aan $list';
-  }
-
-  @override
   String get scanReviewReviewItems => 'Items beoordelen';
 
   @override
@@ -3319,9 +2948,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get scanReviewCreateList => 'Lijst aanmaken';
-
-  @override
-  String get scanReviewAdding => 'Toevoegen…';
 
   @override
   String scanReviewRemoveItem(String item) {
@@ -3531,22 +3157,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recurringEditTooltip => 'Bewerken';
 
   @override
-  String get expenseCreationReceiptButton => 'Bon';
-
-  @override
-  String get expenseCreationScanning => 'Scannen…';
-
-  @override
-  String get expenseCreationScanButton => 'Scannen';
-
-  @override
-  String get expenseCreationReceiptAttached =>
-      'Bon bijgevoegd. Tik om opnieuw te scannen.';
-
-  @override
-  String get expenseCreationScanReceiptSemantics => 'Scan bon via camera';
-
-  @override
   String get expenseCreationSplitMode => 'Verdeelmodus';
 
   @override
@@ -3621,10 +3231,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get expenseCreationRateAutoFilled =>
       'Koers automatisch ingevuld — je kunt het bewerken.';
-
-  @override
-  String get expenseCreationReceiptUploadFailed =>
-      'Uitgave opgeslagen, maar bon-upload mislukt.';
 
   @override
   String get expenseCreationExpenseAdded => 'Uitgave toegevoegd';
@@ -3723,9 +3329,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pinwallCouldNotLoadEntities => 'Kon entiteiten niet laden.';
 
   @override
-  String get pinwallPinned => 'Aan de muur geprikt';
-
-  @override
   String get pinwallAllNotes => 'Alle notities';
 
   @override
@@ -3744,12 +3347,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallAttachPhoto => 'Foto bijvoegen';
-
-  @override
-  String get pinwallUploading => 'Uploaden…';
-
-  @override
-  String get pinwallPosting => 'Plaatsen…';
 
   @override
   String get pinwallPinIt => 'Vastpinnen';
@@ -3774,11 +3371,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallLinkedExpense => 'Gekoppelde uitgave';
-
-  @override
-  String pinwallOpenLinkedEntity(String entity) {
-    return 'Gekoppelde $entity openen';
-  }
 
   @override
   String get pinwallPostOptions => 'Berichtopties';
@@ -3841,26 +3433,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tonightLunch => 'Vandaag · Lunch';
-
-  @override
-  String tonightOpenRecipe(String title) {
-    return 'Vanavond: $title. Recept openen';
-  }
-
-  @override
-  String get captureHintClearer => 'Probeer een duidelijkere foto';
-
-  @override
-  String get captureHintHoldSteady => 'Houd stil';
-
-  @override
-  String get captureHintMoreLight => 'Zoek meer licht';
-
-  @override
-  String get captureHintReduceGlare => 'Verminder schittering';
-
-  @override
-  String get captureHintMoveCloser => 'Kom dichterbij';
 
   @override
   String get accountLanguage => 'Taal';
@@ -3981,9 +3553,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listSortListView => 'Lijstweergave';
-
-  @override
-  String get listItemDeleteAction => 'Verwijderen';
 
   @override
   String listItemAddedBy(String name) {
@@ -4108,14 +3677,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get shellAccount => 'Account';
 
   @override
-  String get errorSomethingWentWrong => 'Er is iets misgegaan';
-
-  @override
-  String filterRemoveLabel(String label) {
-    return 'Verwijder filter $label';
-  }
-
-  @override
   String get currencyDropdownLabel => 'Valuta';
 
   @override
@@ -4137,13 +3698,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get checkToggleNotChecked => 'Niet aangevinkt';
 
   @override
-  String get notificationsDeleteNotification => 'Notificatie verwijderen';
-
-  @override
   String get calendarTomorrow => 'Morgen';
-
-  @override
-  String get scannerCheckScan => 'Scan controleren';
 
   @override
   String get scannerCheckGrocery => 'Boodschappenlijst controleren';
@@ -4152,15 +3707,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String recipeCreationNoItemsYet(String type) {
     return 'Nog geen $type.';
   }
-
-  @override
-  String get captureHintReady => 'Klaar om te scannen';
-
-  @override
-  String get captureHintUsable => 'Ziet er bruikbaar uit';
-
-  @override
-  String get authLoginTitle => 'Inloggen';
 
   @override
   String get authLoginEmail => 'E-mail';
@@ -4172,22 +3718,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authLoginPassword => 'Wachtwoord';
 
   @override
-  String get authLoginYourPassword => 'Je wachtwoord';
-
-  @override
   String get authLoginForgotPassword => 'Wachtwoord vergeten?';
-
-  @override
-  String get authLoginSignInButton => 'Inloggen';
-
-  @override
-  String get authLoginSigningIn => 'Inloggen…';
-
-  @override
-  String get authLoginNoAccount => 'Geen account?';
-
-  @override
-  String get authLoginCreateOne => 'Maak er een';
 
   @override
   String get authLoginFillAllFields => 'Vul alle velden in.';
@@ -4394,21 +3925,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Die code is ongeldig of verlopen. Vraag een nieuwe aan op het aanmeldscherm.';
 
   @override
-  String get authSignupTitle => 'Account aanmaken';
-
-  @override
-  String get authSignupFirstName => 'Voornaam';
-
-  @override
-  String get authSignupFirstNameHint => 'Alex';
-
-  @override
-  String get authSignupLastName => 'Achternaam';
-
-  @override
-  String get authSignupLastNameHint => 'Jansen';
-
-  @override
   String get authSignupEmail => 'E-mail';
 
   @override
@@ -4418,13 +3934,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authSignupPassword => 'Wachtwoord';
 
   @override
-  String get authSignupPasswordHint => 'Minstens 10 tekens';
-
-  @override
   String get authSignupCreateAccount => 'Account aanmaken';
-
-  @override
-  String get authSignupCreatingAccount => 'Account wordt aangemaakt…';
 
   @override
   String get authSignupHaveAccount => 'Heb je al een account?';
@@ -4454,12 +3964,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'Wachtwoord moet minstens 10 tekens lang zijn.';
-
-  @override
-  String get authSignupJoinTitle => 'Deelnemen aan huishouden';
-
-  @override
-  String get authSignupAccountCreated => 'Account aangemaakt. Welkom!';
 
   @override
   String get authSignupNameRequired => 'Naam is verplicht.';
@@ -4556,22 +4060,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authJoinTitle => 'Deelnemen aan huishouden';
 
   @override
-  String authJoinInvitedBy(String name) {
-    return '$name heeft je uitgenodigd';
-  }
-
-  @override
-  String get authJoinJoinNow => 'Nu deelnemen';
-
-  @override
   String get authJoinSignInToJoin => 'Log in om mee te doen';
 
   @override
   String get authJoinCreateToJoin => 'Account aanmaken om mee te doen';
-
-  @override
-  String get authJoinGuestWarning =>
-      'Gastaccounts kunnen niet deelnemen aan huishoudens.';
 
   @override
   String get authJoinCouldNotLoad =>
@@ -4579,9 +4071,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authJoinJoining => 'Deelnemen…';
-
-  @override
-  String get authJoinNotNow => 'Niet nu';
 
   @override
   String get authJoinYoureIn => 'Je zit erbij.';
@@ -4598,9 +4087,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String authJoinErrorWithHint(String error) {
     return '$error\n\nJe kunt ook een code invoeren via de huishoudenwisselaar.';
   }
-
-  @override
-  String get authOnboardingTitle => 'Welkom';
 
   @override
   String get authOnboardingSetupHome => 'Richt je thuis in';
@@ -4622,13 +4108,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get authOnboardingJoinDesc =>
       'Al een uitnodiging? Voer de code in en ga meteen aan de slag.';
-
-  @override
-  String get authOnboardingHomeIconSemantic => 'Huishouden-startpictogram';
-
-  @override
-  String get welcomePillarsSemantic =>
-      'Gedeelde lijsten, geld, klusjes en keuken. Alles op één plek.';
 
   @override
   String get authOnboardingNameTitle => 'Geef je huishouden een naam';
@@ -4656,9 +4135,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubChecklistTitle => 'Breng het huis op gang';
 
   @override
-  String get hubChecklistDone => 'Klaar';
-
-  @override
   String hubChecklistProgress(int done, int total) {
     return '$done van $total klaar';
   }
@@ -4668,12 +4144,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get hubStatsDue => 'te doen';
-
-  @override
-  String get hubStatsMeals => 'Maaltijden';
-
-  @override
-  String get hubStatsPlanned => 'gepland';
 
   @override
   String get hubStatsBalance => 'Saldo';
@@ -4717,44 +4187,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Activiteit kon niet worden geladen. Trek naar beneden op de hub om te vernieuwen.';
 
   @override
-  String get hubOnboardingSwap => 'Ruilen';
-
-  @override
-  String get hubOnboardingSettle => 'Verrekenen';
-
-  @override
-  String get hubOnboardingDone => 'Alles klaar';
-
-  @override
-  String get hubOnboardingSwapDesc =>
-      'Kies een huisgenoot die het minst verschuldigd is om deze klus over te nemen.';
-
-  @override
-  String get hubOnboardingSettleDesc =>
-      'Betaal iedereen in één keer terug met voorgestelde verrekeningen.';
-
-  @override
-  String get hubOnboardingDoneDesc =>
-      'Klussen, saldi, lijsten — alles op één plek, netjes bijgehouden.';
-
-  @override
-  String get appBottomSheetHandle => 'Handvat';
-
-  @override
-  String get appBottomSheetClose => 'Sluiten';
-
-  @override
   String get storePickerTitle => 'Winkel kiezen';
-
-  @override
-  String get storePickerSearchLabel => 'Winkels zoeken';
-
-  @override
-  String get storePickerSearchHint => 'Naam...';
-
-  @override
-  String get storePickerNoMatch =>
-      'Geen winkels komen overeen met je zoekopdracht.';
 
   @override
   String get storePickerNoStore => 'Geen winkel';
@@ -4774,13 +4207,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get hubQuickAddShoppingTrip => 'Boodschappen starten';
-
-  @override
-  String get hubOnboardingGetStarted => 'Aan de slag';
-
-  @override
-  String get hubOnboardingDescription =>
-      'Alles begint hier. Kies wat het belangrijkst is.';
 
   @override
   String get hubOnboardingCreateList => 'Lijst aanmaken';
@@ -4813,31 +4239,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetExpenseDetailSplits => 'Verdelingen';
 
   @override
-  String sheetExpenseDetailSplitsCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count verdelingen',
-      one: '$count verdeling',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get sheetSettlementTitle => 'Verrekening registreren';
-
-  @override
-  String get sheetSettlementFrom => 'Van';
-
-  @override
-  String get sheetSettlementTo => 'Naar';
-
-  @override
-  String get sheetSettlementRecordPayment =>
-      'Registreer deze verrekening nadat de betaling is gedaan.';
-
-  @override
-  String get sheetSettlementConfirm => 'Verrekening bevestigen';
 
   @override
   String get sheetGroupSettingsTitle => 'Huishoudinstellingen';
@@ -4879,10 +4281,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get sheetGroupSettingsCouldNotSave =>
-      'Instellingen konden niet worden opgeslagen.';
-
-  @override
   String get sheetGroupSettingsLeave => 'Huishouden verlaten';
 
   @override
@@ -4919,17 +4317,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get sheetRecipeAddToListCouldNotAdd =>
-      'Ingrediënten konden niet worden toegevoegd.';
-
-  @override
   String get sheetJoinTitle => 'Deelnemen aan huishouden';
 
   @override
   String get sheetJoinCodeLabel => 'Uitnodigingscode';
-
-  @override
-  String get sheetJoinCodeHint => 'Plak uitnodigingscode';
 
   @override
   String get sheetJoinJoin => 'Deelnemen';
@@ -5001,9 +4392,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetCreateListTypeCustom => 'Aangepast';
 
   @override
-  String get sheetCreateListCreate => 'Lijst aanmaken';
-
-  @override
   String get sheetCostSummaryTitle => 'Kostenoverzicht';
 
   @override
@@ -5037,9 +4425,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetFailedChangesRetryAll => 'Alles opnieuw';
-
-  @override
-  String get sheetFailedChangesDiscardAll => 'Alles negeren';
 
   @override
   String get sheetFailedChangesDiscard => 'Negeren';
@@ -5257,13 +4642,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get errorBoundaryTitle => 'Er ging iets mis';
-
-  @override
-  String get errorBoundaryDesc =>
-      'Er is een onverwachte fout opgetreden. Probeer het opnieuw.';
-
-  @override
   String get recurringTomorrow => 'Morgen';
 
   @override
@@ -5273,10 +4651,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get recurringCouldNotDelete =>
       'Terugkerende uitgave kon niet worden verwijderd.';
-
-  @override
-  String get recurringCouldNotCreate =>
-      'Terugkerende uitgave kon niet worden aangemaakt.';
 
   @override
   String get recipeAddToListNoLists => 'Geen lijsten';
@@ -5305,14 +4679,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get costSummaryGenerateExpense => 'Uitgave genereren';
 
   @override
-  String get createListScanFinished => 'Scan voltooid';
-
-  @override
-  String createListScanned(String name) {
-    return '\"$name\" gescand';
-  }
-
-  @override
   String get createListShoppingDesc =>
       'Het beste voor boodschappen en klusjes met hoeveelheden.';
 
@@ -5321,12 +4687,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createListCreated => 'Lijst aangemaakt';
-
-  @override
-  String get recipeCreationScanRecipe => 'Recept scannen';
-
-  @override
-  String get recipeCreationScanRecipeViaCamera => 'Recept scannen via camera';
 
   @override
   String get joinCodeFormatHint =>
@@ -5365,21 +4725,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createHouseholdDescriptionOptional => 'Beschrijving (optioneel)';
 
   @override
-  String get conflictNoneToResolve => 'Geen conflicten om op te lossen.';
-
-  @override
-  String get conflictItemChanged => 'Item gewijzigd';
-
-  @override
-  String conflictItemLabel(String name) {
-    return 'Item: $name';
-  }
-
-  @override
-  String get scannerCouldNotAnalyze =>
-      'Afbeelding kon niet worden geanalyseerd. Probeer het opnieuw met een duidelijkere foto.';
-
-  @override
   String get oauthMissingParams => 'Ontbrekende OAuth-callbackparameters.';
 
   @override
@@ -5399,11 +4744,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get expenseCreationJoinHouseholdSplit =>
       'Sluit je aan bij of maak een huishouden om deze uitgave te verdelen.';
-
-  @override
-  String expenseCreationRemoveAddSplitter(String name) {
-    return '$name verwijderen/toevoegen bij verdeling';
-  }
 
   @override
   String get expenseDetailFailedLoadReceipt => 'Bon laden mislukt';
@@ -5664,9 +5004,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Een flexibele lijst voor alles wat niet past.';
 
   @override
-  String get createListScanSemantics => 'Lijst scannen via camera';
-
-  @override
   String get createListHouseholdLabel => 'Huishouden';
 
   @override
@@ -5854,9 +5191,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get currencyHuf => 'HUF - Hongaarse forint';
 
   @override
-  String get runningLowHeading => 'Bijna op';
-
-  @override
   String runningLowDaysAgo(num days) {
     return '${days}d geleden';
   }
@@ -5893,13 +5227,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountSendFeedback => 'Feedback sturen';
-
-  @override
-  String get feedbackCardTitle => 'Help mitlist vormgeven';
-
-  @override
-  String get feedbackCardBody =>
-      'Vraag een functie aan, meld een bug of deel een idee — het gaat direct naar het team.';
 
   @override
   String get feedbackSheetTitle => 'Feedback sturen';
@@ -5975,9 +5302,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hiermee worden alle opgeslagen regeluitsneden permanent van dit apparaat verwijderd.';
 
   @override
-  String get billingPremiumTitle => 'mitlist premium';
-
-  @override
   String get billingCoversOneHousehold =>
       'Premium geldt voor één huishouden tegelijk. Jij kiest welke en kunt altijd wisselen.';
 
@@ -6005,9 +5329,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get billingMoveFailed =>
       'Je premium kon niet worden verplaatst. Probeer het opnieuw.';
-
-  @override
-  String get billingChooseHousehold => 'Kies je premium-huishouden';
 
   @override
   String get billingMonthly => 'Maandelijks';
@@ -6558,9 +5879,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get recipeTagsClear => 'Tags wissen';
-
-  @override
   String get sharedRecipeTitle => 'Gedeeld recept';
 
   @override
@@ -6635,14 +5953,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeFiltersClear => 'Filters wissen';
 
   @override
-  String recipeTagsMore(num count) {
-    return '+$count meer';
-  }
-
-  @override
-  String get recipeTagsLess => 'Minder tonen';
-
-  @override
   String get cookbooksShareWithHousehold => 'Delen met huishouden';
 
   @override
@@ -6684,11 +5994,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cookbookAddRecipesAlreadyIn => 'Al in dit kookboek';
-
-  @override
-  String cookbookDetailSharedWith(String name) {
-    return 'Gedeeld met $name';
-  }
 
   @override
   String get cookbookDetailPersonal => 'Persoonlijk kookboek';
@@ -7225,21 +6530,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String settlementYouWillPay(String name, String amount) {
-    return 'Je betaalt $name $amount';
-  }
-
-  @override
-  String settlementWillPayYou(String name, String amount) {
-    return '$name betaalt jou $amount';
-  }
-
-  @override
-  String settlementPays(String payer, String payee, String amount) {
-    return '$payer betaalt $payee $amount';
-  }
-
-  @override
   String get settlementConfirming => 'Bevestigen…';
 
   @override
@@ -7338,13 +6628,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get needsYouAllCaughtUpDesc => 'Er ligt nu niets bij jou.';
 
   @override
-  String get needsYouNotSetUp => 'Nog niet ingericht';
-
-  @override
-  String get needsYouNotSetUpDesc =>
-      'Voeg een lijst, een klusje of een uitgave toe, en alles wat bij jou ligt verschijnt hier.';
-
-  @override
   String get needsYouLoadError => 'Kon niet laden wat bij jou ligt.';
 
   @override
@@ -7408,13 +6691,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authOnboardingInviteLater => 'Later';
 
   @override
-  String get authOnboardingIntentTitle => 'Wat wil je als eerste regelen?';
-
-  @override
-  String get authOnboardingIntentBody =>
-      'Het komt als eerste op je checklist op Home.';
-
-  @override
   String get authOnboardingIntentLists => 'Boodschappenlijsten';
 
   @override
@@ -7422,9 +6698,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authOnboardingIntentChores => 'Klusjes';
-
-  @override
-  String get authOnboardingIntentJustLooking => 'Ik kijk alleen even';
 
   @override
   String get authShowPassword => 'Wachtwoord tonen';
@@ -7761,9 +7034,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get calendarWhosAroundFree => 'Vrij';
-
-  @override
   String get calendarWhosAroundAway => 'Hele dag weg';
 
   @override
@@ -7972,12 +7242,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sharedCalendarsEventNoTitle => '(Geen titel)';
-
-  @override
-  String get sharedCalendarsEventPrivate => 'privé';
-
-  @override
-  String get sharedCalendarsEventFree => 'gemarkeerd als vrij';
 
   @override
   String sharedCalendarsEventChoice(String choice) {
@@ -8296,13 +7560,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get accountLogoutNeedsSync =>
       'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.';
-
-  @override
-  String get choreNothingOnYouDesc =>
-      'Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.';
-
-  @override
-  String get choreSeeEveryonesChores => 'Bekijk ieders klusjes';
 
   @override
   String get pinwallCouldNotMoveNote => 'Kon de notitie niet verplaatsen.';

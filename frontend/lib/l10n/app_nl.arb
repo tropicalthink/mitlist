@@ -41,10 +41,6 @@
   "@commonConfirm": {
     "description": "Generic confirm button"
   },
-  "commonEdit": "Bewerken",
-  "@commonEdit": {
-    "description": "Generic edit button tooltip"
-  },
   "commonSearch": "Zoeken",
   "@commonSearch": {
     "description": "Generic search tooltip/label"
@@ -89,10 +85,6 @@
   "@commonOptions": {
     "description": "Generic options menu tooltip"
   },
-  "commonSettings": "Instellingen",
-  "@commonSettings": {
-    "description": "Generic settings tooltip/label"
-  },
   "commonName": "Naam",
   "@commonName": {
     "description": "Generic name field label"
@@ -101,21 +93,9 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonNotes": "Notities",
-  "@commonNotes": {
-    "description": "Generic notes field label"
-  },
-  "commonAmount": "Bedrag",
-  "@commonAmount": {
-    "description": "Generic amount/price field label"
-  },
   "commonPreview": "Voorbeeld",
   "@commonPreview": {
     "description": "Generic preview label"
-  },
-  "commonShare": "Delen",
-  "@commonShare": {
-    "description": "Generic share action"
   },
   "commonCopy": "Kopiëren",
   "@commonCopy": {
@@ -183,25 +163,9 @@
       }
     }
   },
-  "commonLoadingMembers": "Leden laden...",
-  "@commonLoadingMembers": {
-    "description": "Placeholder shown while household members load"
-  },
   "welcomeTagline": "Jullie huishouden, overzichtelijk.",
   "@welcomeTagline": {
     "description": "Subtitle under the app name on the welcome screen"
-  },
-  "welcomeCardTitle": "Lijsten, klusjes, geld.\nAlles op één plek.",
-  "@welcomeCardTitle": {
-    "description": "Headline in the welcome card; contains a line break"
-  },
-  "welcomeCardBody": "Gemaakt voor huisgenoten die minder gedoe en meer duidelijkheid willen.",
-  "@welcomeCardBody": {
-    "description": "Supporting body text in the welcome card"
-  },
-  "welcomeCreateHousehold": "Gratis huishouden aanmaken",
-  "@welcomeCreateHousehold": {
-    "description": "Primary CTA button on the welcome screen"
   },
   "welcomeSignIn": "Inloggen",
   "@welcomeSignIn": {
@@ -253,22 +217,6 @@
   "hubHouseholdSettings": "Huishoudinstellingen",
   "@hubHouseholdSettings": {
     "description": "Button to open household settings"
-  },
-  "hubWelcomeHeadline": "Welkom bij mitlist",
-  "@hubWelcomeHeadline": {
-    "description": "Headline when user has no household yet"
-  },
-  "hubWelcomeDescription": "Maak of word lid van een huishouden om lijsten, klusjes en uitgaven te delen.",
-  "@hubWelcomeDescription": {
-    "description": "Description when user has no household yet"
-  },
-  "hubCreateAHousehold": "Maak een huishouden",
-  "@hubCreateAHousehold": {
-    "description": "Primary CTA to create a household"
-  },
-  "hubJoinWithInviteCode": "Lid worden met uitnodigingscode",
-  "@hubJoinWithInviteCode": {
-    "description": "Secondary CTA to join via invite code"
   },
   "hubQuickAdd": "Snel toevoegen",
   "@hubQuickAdd": {
@@ -325,10 +273,6 @@
   "choreAddHouseholds": "Huishoudens",
   "@choreAddHouseholds": {
     "description": "FAB text when no household exists"
-  },
-  "choreRetry": "Opnieuw",
-  "@choreRetry": {
-    "description": "Retry button on chores screen"
   },
   "choreNoHouseholdTitle": "Nog geen huishouden",
   "@choreNoHouseholdTitle": {
@@ -439,14 +383,6 @@
   "choreFailedReschedule": "Klus opnieuw inplannen mislukt. Probeer het opnieuw.",
   "@choreFailedReschedule": {
     "description": "Error when rescheduling chore fails"
-  },
-  "choreDeleteTitle": "Klus verwijderen",
-  "@choreDeleteTitle": {
-    "description": "Dialog title for deleting a chore"
-  },
-  "choreDeleteBody": "Dit verwijdert deze klus en zijn geschiedenis permanent. Dit kan niet ongedaan worden gemaakt.",
-  "@choreDeleteBody": {
-    "description": "Dialog body for chore deletion"
   },
   "choreStatusDone": "Klaar",
   "@choreStatusDone": {
@@ -678,18 +614,6 @@
   "@choreCreationNameHint": {
     "description": "Input hint for chore name"
   },
-  "choreCreationYourRoutines": "Jouw routines",
-  "@choreCreationYourRoutines": {
-    "description": "Label for saved routines section"
-  },
-  "choreCreationStartFromRoutine": "Begin vanuit een routine",
-  "@choreCreationStartFromRoutine": {
-    "description": "Prompt to pick a routine"
-  },
-  "choreCreationSuggestions": "Suggesties",
-  "@choreCreationSuggestions": {
-    "description": "Label for AI suggestions section"
-  },
   "choreCreationZoneLabel": "Zone",
   "choreCreationZoneNone": "Geen zone",
   "choreCreationZoneManageHint": "Houd een zone ingedrukt om hem te verwijderen",
@@ -697,30 +621,6 @@
   "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij het toevoegen van een taak. Taken die hem al gebruiken behouden hem.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationZoneKitchen": "Keuken",
-  "@choreCreationZoneKitchen": {
-    "description": "Kitchen zone preset"
-  },
-  "choreCreationZoneBathroom": "Badkamer",
-  "@choreCreationZoneBathroom": {
-    "description": "Bathroom zone preset"
-  },
-  "choreCreationZoneLivingRoom": "Woonkamer",
-  "@choreCreationZoneLivingRoom": {
-    "description": "Living room zone preset"
-  },
-  "choreCreationZoneBedroom": "Slaapkamer",
-  "@choreCreationZoneBedroom": {
-    "description": "Bedroom zone preset"
-  },
-  "choreCreationZoneOutdoor": "Buiten",
-  "@choreCreationZoneOutdoor": {
-    "description": "Outdoor zone preset"
-  },
-  "choreCreationZoneShared": "Gedeeld",
-  "@choreCreationZoneShared": {
-    "description": "Shared space zone preset"
   },
   "choreCreationRepeatsLabel": "Herhaalt",
   "@choreCreationRepeatsLabel": {
@@ -810,10 +710,6 @@
   "@choreCreationAssignRandom": {
     "description": "Random assignment mode"
   },
-  "choreCreationAssignNoAssignee": "Geen toegewezene",
-  "@choreCreationAssignNoAssignee": {
-    "description": "Unassigned option"
-  },
   "choreCreationAssignHintTurns": "Rouleert elke keer naar de volgende persoon.",
   "@choreCreationAssignHintTurns": {
     "description": "Description of rotation assignment"
@@ -854,38 +750,13 @@
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
-  "choreCreationSaveAsRoutine": "Opslaan als routine",
-  "@choreCreationSaveAsRoutine": {
-    "description": "Button to save chore as reusable routine"
-  },
-  "choreCreationSaveAsRoutineSemantic": "Sla deze klus op als herbruikbare routine",
-  "@choreCreationSaveAsRoutineSemantic": {
-    "description": "Semantic label for save-as-routine"
-  },
-  "choreCreationScanChoreSemantic": "Scan klus via camera",
-  "@choreCreationScanChoreSemantic": {
-    "description": "Semantic label for scan chore action"
-  },
   "choreCreationChoreAdded": "Klus toegevoegd",
   "@choreCreationChoreAdded": {
     "description": "Snackbar when chore is created"
   },
-  "choreCreationChoreAddedNextUp": "Klus toegevoegd · volgende: {assignee}",
-  "@choreCreationChoreAddedNextUp": {
-    "description": "Snackbar when chore is created with assignee",
-    "placeholders": {
-      "assignee": {
-        "type": "String"
-      }
-    }
-  },
   "choreCreationJoinFirst": "Maak of word eerst lid van een huishouden.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEditRoutine": "Routine bewerken",
-  "@choreCreationEditRoutine": {
-    "description": "Dialog title for editing a routine"
   },
   "choreCreationEverySingular": "Elke {unit}",
   "@choreCreationEverySingular": {
@@ -1081,43 +952,13 @@
       }
     }
   },
-  "choreLoadCountSingular": "{count} klus",
-  "@choreLoadCountSingular": {
-    "description": "Singular chore count in load view",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreLoadCountPlural": "{count} klusjes",
-  "@choreLoadCountPlural": {
-    "description": "Plural chore count in load view",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "recipeAppBarTitle": "Keuken",
   "@recipeAppBarTitle": {
     "description": "AppBar title for recipes/kitchen screen"
   },
-  "recipeSearchLabel": "Keuken doorzoeken",
-  "@recipeSearchLabel": {
-    "description": "TextField label for recipe search"
-  },
   "recipeSearchHint": "Recept, tag, ingrediënt",
   "@recipeSearchHint": {
     "description": "TextField hint for recipe search"
-  },
-  "recipeMealPlanTooltip": "Maaltijdplanning",
-  "@recipeMealPlanTooltip": {
-    "description": "Tooltip for meal plan navigation"
-  },
-  "recipeSearchTooltip": "Zoeken",
-  "@recipeSearchTooltip": {
-    "description": "Tooltip for search toggle"
   },
   "recipeSortLabel": "Recepten sorteren",
   "@recipeSortLabel": {
@@ -1157,19 +998,6 @@
   "recipeShowAllRecipes": "Alle recepten tonen",
   "@recipeBuildKitchenDesc": {
     "description": "Empty state description for no recipes"
-  },
-  "recipeMealsPlanned": "{count, plural, =1{1 maaltijd gepland deze week} other{{count} maaltijden gepland deze week}}",
-  "@recipeMealsPlanned": {
-    "description": "Meal plan summary label",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "recipePlanButton": "Plannen",
-  "@recipePlanButton": {
-    "description": "Button text for planning recipes into meal plan"
   },
   "recipeCountLabel": "{visible} van {total} recepten",
   "@recipeCountLabel": {
@@ -1245,8 +1073,6 @@
   "recipeAddMissingAdded": "{count, plural, =0{Niets ontbreekt — helemaal compleet} =1{1 ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
   "productsTitle": "Producten",
   "productsSearchHint": "Producten zoeken",
-  "productsEmptyTitle": "Nog geen producten",
-  "productsEmptyDesc": "Bewaar producten die je vaak koopt om ze in al je lijsten te hergebruiken.",
   "productsNoResults": "Geen producten komen overeen met je zoekopdracht",
   "productsAdd": "Product toevoegen",
   "productsSheetTitle": "Nieuw product",
@@ -1266,12 +1092,10 @@
   "shoppingLocationsCouldNotCreate": "Kon locatie niet aanmaken",
   "shoppingLocationsNoHouseholdDesc": "Word lid van een huishouden of maak er een om winkellocaties op te slaan.",
   "cookbooksTitle": "Kookboeken",
-  "cookbooksButton": "Kookboeken",
   "cookbooksEmptyTitle": "Nog geen kookboeken",
   "cookbooksEmptyDesc": "Groepeer je recepten in kookboeken om ze sneller terug te vinden.",
   "cookbooksAdd": "Nieuw kookboek",
   "cookbooksSheetTitle": "Nieuw kookboek",
-  "cookbooksRenameSheetTitle": "Kookboek hernoemen",
   "cookbooksFieldName": "Naam",
   "cookbooksValidationName": "Voer een kookboeknaam in",
   "cookbooksCouldNotCreate": "Kon kookboek niet aanmaken",
@@ -1280,13 +1104,11 @@
   "cookbooksDeleteTitle": "Kookboek verwijderen?",
   "cookbooksDeleteBody": "Dit verwijdert het kookboek. Je recepten blijven in je keuken.",
   "cookbooksRecipeCount": "{count, plural, =0{Geen recepten} =1{1 recept} other{{count} recepten}}",
-  "cookbooksRename": "Hernoemen",
   "cookbooksNoHouseholdDesc": "Word lid van een huishouden of maak er een om kookboeken samen te stellen.",
   "cookbookDetailEmptyTitle": "Hier nog geen recepten",
   "cookbookDetailEmptyDesc": "Voeg recepten toe aan dit kookboek om ze hier te zien.",
   "cookbookDetailAddRecipes": "Recepten toevoegen",
   "cookbookAddRecipesSheetTitle": "Recepten toevoegen",
-  "cookbookAddRecipesEmpty": "Al je recepten staan al in dit kookboek.",
   "cookbookRemoveRecipe": "Uit kookboek verwijderen",
   "cookbookRecipeRemoved": "Uit kookboek verwijderd",
   "cookbookRecipesAdded": "{count, plural, =1{1 recept toegevoegd} other{{count} recepten toegevoegd}}",
@@ -1301,15 +1123,6 @@
         "type": "num"
       },
       "private": {
-        "type": "num"
-      }
-    }
-  },
-  "recipeCookbooksLabel": " · {count} kookboeken",
-  "@recipeCookbooksLabel": {
-    "description": "Cookbook count suffix",
-    "placeholders": {
-      "count": {
         "type": "num"
       }
     }
@@ -1379,18 +1192,6 @@
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
   },
-  "recipeCreationScanning": "Scannen…",
-  "@recipeCreationScanning": {
-    "description": "Card title: scanning in progress"
-  },
-  "recipeCreationScanPhoto": "Scan een foto",
-  "@recipeCreationScanPhoto": {
-    "description": "Card title: scan recipe photo"
-  },
-  "recipeCreationScanPhotoDesc": "Maak een foto van een receptenkaart of kookboekpagina",
-  "@recipeCreationScanPhotoDesc": {
-    "description": "Card subtitle: scan photo"
-  },
   "recipeCreationURLInput": "Recept-URL",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
@@ -1443,10 +1244,6 @@
   "recipeCreationDiscard": "Weggooien",
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
-  },
-  "recipeCreationCouldNotScan": "Kon recept niet scannen.",
-  "@recipeCreationCouldNotScan": {
-    "description": "Snackbar when recipe scan fails"
   },
   "recipeCreationImported": "{parts}",
   "@recipeCreationImported": {
@@ -1547,22 +1344,9 @@
   "@recipeCreationSaveForHousehold": {
     "description": "Switch label for sharing with household"
   },
-  "recipeCreationSaveForHouseholdDesc": "Iedereen in dit huishouden kan dit recept vinden en gebruiken.",
-  "@recipeCreationSaveForHouseholdDesc": {
-    "description": "Switch subtitle when sharing"
-  },
   "recipeCreationSaveForHouseholdPrivate": "Houd het voor nu privé. Je kunt het later delen.",
   "@recipeCreationSaveForHouseholdPrivate": {
     "description": "Switch subtitle when private"
-  },
-  "recipeCreationSharedWithGroups": "Gedeeld met {names}",
-  "@recipeCreationSharedWithGroups": {
-    "description": "Switch subtitle listing group names when recipe is public",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
   },
   "recipeCreationIngredients": "Ingrediënten",
   "@recipeCreationIngredients": {
@@ -2027,25 +1811,9 @@
   "@expenseNoOneOwesRight": {
     "description": "Description when all settled"
   },
-  "expenseSameAccount": "Zelfde account",
-  "@expenseSameAccount": {
-    "description": "Label when payment is within same account"
-  },
-  "expenseFrom": "Van",
-  "@expenseFrom": {
-    "description": "Party label: sender"
-  },
-  "expenseTo": "Aan",
-  "@expenseTo": {
-    "description": "Party label: receiver"
-  },
   "expenseRecordHelper": "Leg deze vereffening vast nadat de betaling is gedaan.",
   "@expenseRecordHelper": {
     "description": "Helper text for recording settlement"
-  },
-  "expenseRecording": "Vastleggen...",
-  "@expenseRecording": {
-    "description": "Button text while recording settlement"
   },
   "expenseRecordSettlement": "Vereffening vastleggen",
   "@expenseRecordSettlement": {
@@ -2108,10 +1876,6 @@
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
-  "recurringAddExpense": "Uitgave toevoegen",
-  "@recurringAddExpense": {
-    "description": "CTA to add first recurring expense"
-  },
   "recurringPauseTooltip": "Pauzeren",
   "@recurringPauseTooltip": {
     "description": "Tooltip to pause a recurring expense"
@@ -2164,42 +1928,6 @@
   "recurringFrequencyYearly": "Jaarlijks",
   "@recurringFrequencyYearly": {
     "description": "Yearly frequency format"
-  },
-  "recurringSheetTitle": "Terugkerende uitgave toevoegen",
-  "@recurringSheetTitle": {
-    "description": "Sheet title for creating recurring expense"
-  },
-  "recurringSheetDescription": "Beschrijving",
-  "@recurringSheetDescription": {
-    "description": "Input label for description"
-  },
-  "recurringSheetAmount": "Bedrag",
-  "@recurringSheetAmount": {
-    "description": "Input label for amount"
-  },
-  "recurringSheetFrequency": "Frequentie",
-  "@recurringSheetFrequency": {
-    "description": "Dropdown label for frequency"
-  },
-  "recurringSheetPayer": "Betaler",
-  "@recurringSheetPayer": {
-    "description": "Dropdown label for payer"
-  },
-  "recurringValidationDesc": "Voer een beschrijving in.",
-  "@recurringValidationDesc": {
-    "description": "Validation: description required"
-  },
-  "recurringValidationAmount": "Voer een bedrag in.",
-  "@recurringValidationAmount": {
-    "description": "Validation: amount required"
-  },
-  "recurringValidationPayer": "Selecteer een betaler.",
-  "@recurringValidationPayer": {
-    "description": "Validation: payer required"
-  },
-  "recurringValidationAmountPositive": "Voer een geldig bedrag groter dan nul in.",
-  "@recurringValidationAmountPositive": {
-    "description": "Validation: amount must be positive"
   },
   "recurringNoHouseholdDesc": "Word lid of maak een huishouden om terugkerende uitgaven te beheren",
   "@recurringNoHouseholdDesc": {
@@ -2349,23 +2077,6 @@
   "listCouldNotDelete": "Kon lijst niet verwijderen.",
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
-  },
-  "listAddItemTo": "Item toevoegen aan {name}",
-  "@listAddItemTo": {
-    "description": "Dialog title for adding item",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "listItemName": "Itemnaam",
-  "@listItemName": {
-    "description": "Input label for item name"
-  },
-  "listCouldNotAddItem": "Kon item niet toevoegen.",
-  "@listCouldNotAddItem": {
-    "description": "Snackbar when adding item fails"
   },
   "listQuickAddItemTooltip": "Snel item toevoegen",
   "@listQuickAddItemTooltip": {
@@ -2552,10 +2263,6 @@
   "@listDetailCostSummary": {
     "description": "Menu item for cost summary"
   },
-  "listDetailScanList": "Lijst scannen",
-  "@listDetailScanList": {
-    "description": "Tooltip to scan list"
-  },
   "calendarAppBarTitle": "Kalender",
   "@calendarAppBarTitle": {
     "description": "AppBar title for calendar screen"
@@ -2675,34 +2382,6 @@
   "calendarShortSun": "Zo",
   "@calendarShortSun": {
     "description": "Sunday header"
-  },
-  "calendarWeekdayMonday": "maandag",
-  "@calendarWeekdayMonday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayTuesday": "dinsdag",
-  "@calendarWeekdayTuesday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayWednesday": "woensdag",
-  "@calendarWeekdayWednesday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayThursday": "donderdag",
-  "@calendarWeekdayThursday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayFriday": "vrijdag",
-  "@calendarWeekdayFriday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdaySaturday": "zaterdag",
-  "@calendarWeekdaySaturday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdaySunday": "zondag",
-  "@calendarWeekdaySunday": {
-    "description": "Full weekday name"
   },
   "calendarToday": "Vandaag",
   "@calendarToday": {
@@ -2920,15 +2599,6 @@
   "mealPlanOpenRecipe": "Open recept voor {slot}",
   "@mealPlanOpenRecipe": {
     "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
-  "mealPlanAddMealFor": "Maaltijd toevoegen voor {slot}",
-  "@mealPlanAddMealFor": {
-    "description": "Semantics: add meal to slot",
     "placeholders": {
       "slot": {
         "type": "String"
@@ -3222,7 +2892,6 @@
   "notificationsTimeMinutes": "{minutes} m",
   "notificationsTimeHours": "{hours} u",
   "notificationsTimeDays": "{days} d",
-  "notificationsUnreadCount": "{count} nieuw",
   "notifPrefAppBarTitle": "Notificatievoorkeuren",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
@@ -3397,24 +3066,6 @@
   "@shoppingTripFallbackList": {
     "description": "Fallback list name"
   },
-  "shoppingTripMarkNotPurchased": "Markeer {item} als niet gekocht",
-  "@shoppingTripMarkNotPurchased": {
-    "description": "Toggle item to not purchased",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingTripMarkPurchased": "Markeer {item} als gekocht",
-  "@shoppingTripMarkPurchased": {
-    "description": "Toggle item to purchased",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
   "scannerAppBarTitle": "Scanner",
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
@@ -3439,29 +3090,9 @@
   "@scannerScanGrocery": {
     "description": "Button to scan as grocery list"
   },
-  "scannerScanReceipt": "Bon, recept of klus scannen",
-  "@scannerScanReceipt": {
-    "description": "Button to scan as receipt/etc"
-  },
-  "scannerAnalyzeThis": "Deze afbeelding analyseren",
-  "@scannerAnalyzeThis": {
-    "description": "Button to analyze selected image"
-  },
-  "scannerTakeOrChoose": "Maak een foto of kies er een",
-  "@scannerTakeOrChoose": {
-    "description": "Button prompt when no image selected"
-  },
-  "scannerPickDifferent": "Kies andere afbeelding",
-  "@scannerPickDifferent": {
-    "description": "Button to change image"
-  },
   "scannerScanSheetTitle": "Boodschappenlijst scannen",
   "@scannerScanSheetTitle": {
     "description": "Bottom sheet title for scan start"
-  },
-  "scannerAddScanTitle": "Scan toevoegen",
-  "@scannerAddScanTitle": {
-    "description": "Alternate bottom sheet title for scan"
   },
   "scannerTakePhoto": "Foto maken",
   "@scannerTakePhoto": {
@@ -3470,91 +3101,6 @@
   "scannerChooseFromGallery": "Kies uit galerij",
   "@scannerChooseFromGallery": {
     "description": "Option to pick from gallery"
-  },
-  "scannerTypeReceipt": "Bon",
-  "@scannerTypeReceipt": {
-    "description": "Scan type label: receipt"
-  },
-  "scannerTypeShoppingList": "Boodschappenlijst",
-  "@scannerTypeShoppingList": {
-    "description": "Scan type label: shopping list"
-  },
-  "scannerTypeRecipe": "Recept",
-  "@scannerTypeRecipe": {
-    "description": "Scan type label: recipe"
-  },
-  "scannerTypeChore": "Klus",
-  "@scannerTypeChore": {
-    "description": "Scan type label: chore"
-  },
-  "scannerDetectedType": "Gedetecteerd: {type}",
-  "@scannerDetectedType": {
-    "description": "Label showing detected scan type",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "scannerItemCount": "{count, plural, =1{{count} item} other{{count} items}}",
-  "@scannerItemCount": {
-    "description": "Item count in scan result",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerAndMore": "…en nog {count}",
-  "@scannerAndMore": {
-    "description": "Truncation indicator for long item list",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerStepCount": "{count, plural, =1{{count} stap} other{{count} stappen}}",
-  "@scannerStepCount": {
-    "description": "Step count in scan result",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerTotal": "Totaal: {amount}",
-  "@scannerTotal": {
-    "description": "Total amount in scan result",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "scannerAddToLists": "Aan lijsten toevoegen",
-  "@scannerAddToLists": {
-    "description": "Action: add scan to lists"
-  },
-  "scannerCreateExpense": "Uitgave aanmaken",
-  "@scannerCreateExpense": {
-    "description": "Action: create expense from scan"
-  },
-  "scannerCreateRecipe": "Recept aanmaken",
-  "@scannerCreateRecipe": {
-    "description": "Action: create recipe from scan"
-  },
-  "scannerCreateChore": "Klus aanmaken",
-  "@scannerCreateChore": {
-    "description": "Action: create chore from scan"
-  },
-  "scannerUseThis": "Gebruik dit",
-  "@scannerUseThis": {
-    "description": "Action: use scan result"
-  },
-  "scannerScanAgain": "Opnieuw scannen",
-  "@scannerScanAgain": {
-    "description": "Button to scan another item"
   },
   "smartCaptureBack": "Terug",
   "@smartCaptureBack": {
@@ -3620,15 +3166,6 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewAddToList": "Toevoegen aan {list}",
-  "@scanReviewAddToList": {
-    "description": "AppBar title when adding to list",
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
   "scanReviewReviewItems": "Items beoordelen",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
@@ -3673,10 +3210,6 @@
   "scanReviewCreateList": "Lijst aanmaken",
   "@scanReviewCreateList": {
     "description": "Button to create the new list"
-  },
-  "scanReviewAdding": "Toevoegen…",
-  "@scanReviewAdding": {
-    "description": "Button text while adding items"
   },
   "scanReviewRemoveItem": "Verwijder {item}",
   "@scanReviewRemoveItem": {
@@ -3855,26 +3388,6 @@
   "@expenseCreationDateLabel": {
     "description": "Semantics label for date picker"
   },
-  "expenseCreationReceiptButton": "Bon",
-  "@expenseCreationReceiptButton": {
-    "description": "Button text for receipt scan"
-  },
-  "expenseCreationScanning": "Scannen…",
-  "@expenseCreationScanning": {
-    "description": "Button text while scanning receipt"
-  },
-  "expenseCreationScanButton": "Scannen",
-  "@expenseCreationScanButton": {
-    "description": "Button text to scan receipt"
-  },
-  "expenseCreationReceiptAttached": "Bon bijgevoegd. Tik om opnieuw te scannen.",
-  "@expenseCreationReceiptAttached": {
-    "description": "Button text when receipt is attached"
-  },
-  "expenseCreationScanReceiptSemantics": "Scan bon via camera",
-  "@expenseCreationScanReceiptSemantics": {
-    "description": "Semantics label for receipt scan"
-  },
   "expenseCreationSplitMode": "Verdeelmodus",
   "@expenseCreationSplitMode": {
     "description": "Section label for split mode"
@@ -3950,10 +3463,6 @@
     "description": "Validation: invalid FX rate"
   },
   "expenseCreationRateAutoFilled": "Koers automatisch ingevuld — je kunt het bewerken.",
-  "expenseCreationReceiptUploadFailed": "Uitgave opgeslagen, maar bon-upload mislukt.",
-  "@expenseCreationReceiptUploadFailed": {
-    "description": "Snackbar: expense saved without receipt"
-  },
   "expenseCreationExpenseAdded": "Uitgave toegevoegd",
   "expenseCreationSummaryPaidBySplit": "Betaald door {payer} · {how} gedeeld",
   "expenseCreationSummaryYou": "jou",
@@ -4014,15 +3523,12 @@
   "pinwallLinkToChore": "Koppelen aan klusje, lijst…",
   "pinwallPickFutureTime": "Kies een tijd in de toekomst.",
   "pinwallCouldNotLoadEntities": "Kon entiteiten niet laden.",
-  "pinwallPinned": "Aan de muur geprikt",
   "pinwallAllNotes": "Alle notities",
   "pinwallPostHint": "Plaats een notitie voor het huishouden…",
   "pinwallAddReminder": "Herinnering toevoegen",
   "pinwallReminderSet": "Herinnering ingesteld voor {label}. Tik om te wijzigen.",
   "pinwallClearReminder": "Herinnering wissen",
   "pinwallAttachPhoto": "Foto bijvoegen",
-  "pinwallUploading": "Uploaden…",
-  "pinwallPosting": "Plaatsen…",
   "pinwallPinIt": "Vastpinnen",
   "pinwallCouldNotLoadImage": "Kon afbeelding niet laden.",
   "pinwallRemoveFromPost": "Uit bericht verwijderen",
@@ -4031,7 +3537,6 @@
   "pinwallLinkedList": "Gekoppelde lijst",
   "pinwallLinkedChore": "Gekoppeld klusje",
   "pinwallLinkedExpense": "Gekoppelde uitgave",
-  "pinwallOpenLinkedEntity": "Gekoppelde {entity} openen",
   "pinwallPostOptions": "Berichtopties",
   "pinwallDeletePin": "Pin verwijderen",
   "pinwallDeletePinBody": "Deze pin wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.",
@@ -4052,7 +3557,6 @@
   "pinwallAddPhotoMenu": "Foto toevoegen",
   "tonightBreakfast": "Vandaag · Ontbijt",
   "tonightLunch": "Vandaag · Lunch",
-  "tonightOpenRecipe": "Vanavond: {title}. Recept openen",
   "@pinwallRemindedLabel": {
     "description": "Label for past pinwall reminder",
     "placeholders": {
@@ -4064,10 +3568,6 @@
   "calendarTomorrow": "Morgen",
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
-  },
-  "scannerCheckScan": "Scan controleren",
-  "@scannerCheckScan": {
-    "description": "Smart capture review title for general scan"
   },
   "scannerCheckGrocery": "Boodschappenlijst controleren",
   "@scannerCheckGrocery": {
@@ -4081,10 +3581,6 @@
         "type": "String"
       }
     }
-  },
-  "notificationsDeleteNotification": "Notificatie verwijderen",
-  "@notificationsDeleteNotification": {
-    "description": "Semantic label for deleting a notification"
   },
   "accountLanguage": "Taal",
   "@accountLanguage": {
@@ -4131,7 +3627,6 @@
   "listDetailProgress": "{done} van {total} klaar",
   "listOpenCount": "{count, plural, =0{Alles klaar} =1{1 te gaan} other{{count} te gaan}}",
   "listSortListView": "Lijstweergave",
-  "listItemDeleteAction": "Verwijderen",
   "listItemAddedBy": "Toegevoegd door {name}",
   "listItemMarkUnchecked": "{name} als niet-afgevinkt markeren",
   "listItemMarkChecked": "{name} als afgevinkt markeren",
@@ -4166,8 +3661,6 @@
   "appDialogClose": "Sluiten",
   "shellNotifications": "Meldingen",
   "shellAccount": "Account",
-  "errorSomethingWentWrong": "Er is iets misgegaan",
-  "filterRemoveLabel": "Verwijder filter {label}",
   "currencyDropdownLabel": "Valuta",
   "passwordStrengthWeak": "Zwak",
   "passwordStrengthFair": "Redelijk",
@@ -4175,13 +3668,6 @@
   "passwordStrengthStrong": "Sterk",
   "checkToggleChecked": "Aangevinkt",
   "checkToggleNotChecked": "Niet aangevinkt",
-  "captureHintClearer": "Probeer een duidelijkere foto",
-  "captureHintHoldSteady": "Houd stil",
-  "captureHintMoreLight": "Zoek meer licht",
-  "captureHintReduceGlare": "Verminder schittering",
-  "captureHintMoveCloser": "Kom dichterbij",
-  "captureHintReady": "Klaar om te scannen",
-  "captureHintUsable": "Ziet er bruikbaar uit",
   "activityAddedToNamedList": "{name} toegevoegd aan {list} · {when}",
   "activityAddedItemToList": "Heeft een item aan een lijst toegevoegd · {when}",
   "@activityAddedItemToList": {
@@ -4303,10 +3789,6 @@
   "@aisleOther": {
     "description": "Fallback aisle name for uncategorized items"
   },
-  "appBottomSheetClose": "Sluiten",
-  "@appBottomSheetClose": {
-    "description": "Semantic label for bottom sheet close"
-  },
   "appBottomSheetDiscardBody": "Je hebt niet-opgeslagen wijzigingen.",
   "@appBottomSheetDiscardBody": {
     "description": "Discard changes dialog body"
@@ -4314,10 +3796,6 @@
   "appBottomSheetDiscardTitle": "Wijzigingen negeren?",
   "@appBottomSheetDiscardTitle": {
     "description": "Discard changes dialog title"
-  },
-  "appBottomSheetHandle": "Handvat",
-  "@appBottomSheetHandle": {
-    "description": "Semantic label for bottom sheet drag handle"
   },
   "appBottomSheetKeepEditing": "Verder bewerken",
   "@appBottomSheetKeepEditing": {
@@ -4344,10 +3822,6 @@
   "@authJoinGoToHousehold": {
     "description": "Button to navigate to household after joining"
   },
-  "authJoinGuestWarning": "Gastaccounts kunnen niet deelnemen aan huishoudens.",
-  "@authJoinGuestWarning": {
-    "description": "Warning for guest users trying to join"
-  },
   "authJoinInviteCodeSemantic": "Uitnodigingscode: {code}",
   "@authJoinInviteCodeSemantic": {
     "description": "Semantics label for invite code display",
@@ -4357,26 +3831,9 @@
       }
     }
   },
-  "authJoinInvitedBy": "{name} heeft je uitgenodigd",
-  "@authJoinInvitedBy": {
-    "description": "Invitation header",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "authJoinJoinNow": "Nu deelnemen",
-  "@authJoinJoinNow": {
-    "description": "CTA to join the household"
-  },
   "authJoinJoining": "Deelnemen…",
   "@authJoinJoining": {
     "description": "Button loading state for join"
-  },
-  "authJoinNotNow": "Niet nu",
-  "@authJoinNotNow": {
-    "description": "Dismiss button for join landing"
   },
   "authJoinSignInToJoin": "Log in om mee te doen",
   "@authJoinSignInToJoin": {
@@ -4420,10 +3877,6 @@
   "@authLoginApple": {
     "description": "OAuth button: Apple"
   },
-  "authLoginCreateOne": "Maak er een",
-  "@authLoginCreateOne": {
-    "description": "Link text to create account"
-  },
   "authLoginEmail": "E-mail",
   "@authLoginEmail": {
     "description": "Email input label"
@@ -4447,10 +3900,6 @@
   "authLoginGoogle": "Doorgaan met Google",
   "@authLoginGoogle": {
     "description": "OAuth button: Google"
-  },
-  "authLoginNoAccount": "Geen account?",
-  "@authLoginNoAccount": {
-    "description": "Prompt to switch to signup"
   },
   "authLoginOAuthUnsupported": "{provider}-inloggen is momenteel alleen beschikbaar op web, Android en iOS.",
   "@authLoginOAuthUnsupported": {
@@ -4538,25 +3987,9 @@
   "@authLoginSendResetCode": {
     "description": "Button to send password reset code"
   },
-  "authLoginSignInButton": "Inloggen",
-  "@authLoginSignInButton": {
-    "description": "Sign in submit button"
-  },
-  "authLoginSigningIn": "Inloggen…",
-  "@authLoginSigningIn": {
-    "description": "Sign in button loading state"
-  },
-  "authLoginTitle": "Inloggen",
-  "@authLoginTitle": {
-    "description": "Login screen title"
-  },
   "authLoginYouExample": "jij@voorbeeld.nl",
   "@authLoginYouExample": {
     "description": "Email placeholder"
-  },
-  "authLoginYourPassword": "Je wachtwoord",
-  "@authLoginYourPassword": {
-    "description": "Password placeholder"
   },
   "authOnboardingCreateDesc": "Begin opnieuw: geef het een naam, nodig huisgenoten uit en deel alles op één plek.",
   "@authOnboardingCreateDesc": {
@@ -4574,8 +4007,6 @@
   "@authOnboardingHaveCode": {
     "description": "Invite code prompt"
   },
-  "authOnboardingHomeIconSemantic": "Huishouden-startpictogram",
-  "welcomePillarsSemantic": "Gedeelde lijsten, geld, klusjes en keuken. Alles op één plek.",
   "authOnboardingNameTitle": "Geef je huishouden een naam",
   "authOnboardingNameBody": "Je kunt hem later aanpassen.",
   "authOnboardingPinIt": "Huishouden aanmaken",
@@ -4585,11 +4016,7 @@
   "authOnboardingResolving": "Je huishouden wordt geopend…",
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
   "hubChecklistTitle": "Breng het huis op gang",
-  "hubChecklistDone": "Klaar",
   "hubChecklistProgress": "{done} van {total} klaar",
-  "@authOnboardingHomeIconSemantic": {
-    "description": "Semantic label for home icon"
-  },
   "authOnboardingJoinDesc": "Al een uitnodiging? Voer de code in en ga meteen aan de slag.",
   "@authOnboardingJoinDesc": {
     "description": "Description for join household card"
@@ -4598,14 +4025,6 @@
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
   },
-  "authOnboardingTitle": "Welkom",
-  "@authOnboardingTitle": {
-    "description": "Onboarding screen title"
-  },
-  "authSignupAccountCreated": "Account aangemaakt. Welkom!",
-  "@authSignupAccountCreated": {
-    "description": "Snackbar when account is created"
-  },
   "authSignupAnd": " en ",
   "@authSignupAnd": {
     "description": "Conjunction between legal links"
@@ -4613,10 +4032,6 @@
   "authSignupCreateAccount": "Account aanmaken",
   "@authSignupCreateAccount": {
     "description": "Submit button for signup"
-  },
-  "authSignupCreatingAccount": "Account wordt aangemaakt…",
-  "@authSignupCreatingAccount": {
-    "description": "Loading state for signup button"
   },
   "authSignupEmail": "E-mail",
   "@authSignupEmail": {
@@ -4634,14 +4049,6 @@
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
   },
-  "authSignupFirstName": "Voornaam",
-  "@authSignupFirstName": {
-    "description": "First name input label"
-  },
-  "authSignupFirstNameHint": "Alex",
-  "@authSignupFirstNameHint": {
-    "description": "First name placeholder"
-  },
   "authSignupGenericError": "Account aanmaken mislukt. Controleer je verbinding en probeer het opnieuw.",
   "@authSignupGenericError": {
     "description": "Generic signup error message"
@@ -4654,18 +4061,6 @@
   "@authSignupHaveAccount": {
     "description": "Link to login"
   },
-  "authSignupJoinTitle": "Deelnemen aan huishouden",
-  "@authSignupJoinTitle": {
-    "description": "Signup screen title when joining via invite"
-  },
-  "authSignupLastName": "Achternaam",
-  "@authSignupLastName": {
-    "description": "Last name input label"
-  },
-  "authSignupLastNameHint": "Jansen",
-  "@authSignupLastNameHint": {
-    "description": "Last name placeholder"
-  },
   "authSignupNameHint": "Je naam",
   "@authSignupNameHint": {
     "description": "Name input placeholder"
@@ -4677,10 +4072,6 @@
   "authSignupPassword": "Wachtwoord",
   "@authSignupPassword": {
     "description": "Password input label"
-  },
-  "authSignupPasswordHint": "Minstens 10 tekens",
-  "@authSignupPasswordHint": {
-    "description": "Password hint text"
   },
   "authSignupPasswordMinLength": "Wachtwoord moet minstens 10 tekens lang zijn.",
   "@authSignupPasswordMinLength": {
@@ -4730,10 +4121,6 @@
   "authSignupTermsPrefix": "Door een account aan te maken ga je akkoord met onze ",
   "@authSignupTermsPrefix": {
     "description": "Text before terms link"
-  },
-  "authSignupTitle": "Account aanmaken",
-  "@authSignupTitle": {
-    "description": "Signup screen title"
   },
   "commonPhoto": "Foto",
   "@commonPhoto": {
@@ -4789,23 +4176,6 @@
   "listReminderChipTooltip": "Huishoudherinnering. Tik om te wijzigen.",
   "@commonView": {
     "description": "Generic view button"
-  },
-  "conflictItemChanged": "Item gewijzigd",
-  "@conflictItemChanged": {
-    "description": "Snackbar when conflict item was changed"
-  },
-  "conflictItemLabel": "Item: {name}",
-  "@conflictItemLabel": {
-    "description": "Label for conflict item name",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictNoneToResolve": "Geen conflicten om op te lossen.",
-  "@conflictNoneToResolve": {
-    "description": "Empty state when no sync conflicts"
   },
   "cookModeTimerStart": "Timer: {label}. Tik om te starten",
   "@cookModeTimerStart": {
@@ -4868,23 +4238,6 @@
   "@createListNoHousehold": {
     "description": "Empty state when no households exist"
   },
-  "createListScanFinished": "Scan voltooid",
-  "@createListScanFinished": {
-    "description": "Snackbar when scan completes"
-  },
-  "createListScanSemantics": "Lijst scannen via camera",
-  "@createListScanSemantics": {
-    "description": "Semantics label for scan list button"
-  },
-  "createListScanned": "\"{name}\" gescand",
-  "@createListScanned": {
-    "description": "Snackbar after scanning into a list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "createListShoppingDesc": "Het beste voor boodschappen en klusjes met hoeveelheden.",
   "@createListShoppingDesc": {
     "description": "Description for shopping list type"
@@ -4945,14 +4298,6 @@
   "@currencyUsd": {
     "description": "US Dollar currency label"
   },
-  "errorBoundaryDesc": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
-  "@errorBoundaryDesc": {
-    "description": "Error boundary fallback description"
-  },
-  "errorBoundaryTitle": "Er ging iets mis",
-  "@errorBoundaryTitle": {
-    "description": "Error boundary fallback title"
-  },
   "errorConflict": "Iemand anders heeft dit gewijzigd. Vernieuw en probeer het opnieuw.",
   "@errorConflict": {
     "description": "Friendly error for 409 conflict"
@@ -4997,15 +4342,6 @@
   "expenseCreationJoinHouseholdSplit": "Sluit je aan bij of maak een huishouden om deze uitgave te verdelen.",
   "@expenseCreationJoinHouseholdSplit": {
     "description": "Prompt when no household for expense split"
-  },
-  "expenseCreationRemoveAddSplitter": "{name} verwijderen/toevoegen bij verdeling",
-  "@expenseCreationRemoveAddSplitter": {
-    "description": "Checkbox label for adding/removing splitters",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "expenseCreationRemoveFromSplit": "{name} verwijderen uit verdeling",
   "@expenseCreationRemoveFromSplit": {
@@ -5179,38 +4515,6 @@
   "@hubOnboardingCreateList": {
     "description": "Create a list action"
   },
-  "hubOnboardingDescription": "Alles begint hier. Kies wat het belangrijkst is.",
-  "@hubOnboardingDescription": {
-    "description": "Onboarding card description"
-  },
-  "hubOnboardingDone": "Alles klaar",
-  "@hubOnboardingDone": {
-    "description": "Onboarding card: done tile"
-  },
-  "hubOnboardingDoneDesc": "Klussen, saldi, lijsten — alles op één plek, netjes bijgehouden.",
-  "@hubOnboardingDoneDesc": {
-    "description": "Done tile description"
-  },
-  "hubOnboardingGetStarted": "Aan de slag",
-  "@hubOnboardingGetStarted": {
-    "description": "Onboarding card header"
-  },
-  "hubOnboardingSettle": "Verrekenen",
-  "@hubOnboardingSettle": {
-    "description": "Onboarding card: settle tile"
-  },
-  "hubOnboardingSettleDesc": "Betaal iedereen in één keer terug met voorgestelde verrekeningen.",
-  "@hubOnboardingSettleDesc": {
-    "description": "Settle tile description"
-  },
-  "hubOnboardingSwap": "Ruilen",
-  "@hubOnboardingSwap": {
-    "description": "Onboarding card: swap tile"
-  },
-  "hubOnboardingSwapDesc": "Kies een huisgenoot die het minst verschuldigd is om deze klus over te nemen.",
-  "@hubOnboardingSwapDesc": {
-    "description": "Swap tile description"
-  },
   "hubOnboardingTrackExpense": "Uitgave bijhouden",
   "@hubOnboardingTrackExpense": {
     "description": "Track an expense action"
@@ -5259,10 +4563,6 @@
   "@hubStatsLists": {
     "description": "Stats grid: lists label"
   },
-  "hubStatsMeals": "Maaltijden",
-  "@hubStatsMeals": {
-    "description": "Stats grid: meals planned label"
-  },
   "hubStatsPinwallReminder": "prikbordherinnering",
   "@hubStatsPinwallReminder": {
     "description": "Stats grid: singular pinwall reminder"
@@ -5270,10 +4570,6 @@
   "hubStatsPinwallReminders": "prikbordherinneringen",
   "@hubStatsPinwallReminders": {
     "description": "Stats grid: plural pinwall reminders"
-  },
-  "hubStatsPlanned": "gepland",
-  "@hubStatsPlanned": {
-    "description": "Stats grid: planned this week"
   },
   "hubStatsReminders": "Herinneringen",
   "@hubStatsReminders": {
@@ -5413,14 +4709,6 @@
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
-  "recipeCreationScanRecipe": "Recept scannen",
-  "@recipeCreationScanRecipe": {
-    "description": "Button text to scan a recipe"
-  },
-  "recipeCreationScanRecipeViaCamera": "Recept scannen via camera",
-  "@recipeCreationScanRecipeViaCamera": {
-    "description": "Semantics label for scanning a recipe"
-  },
   "recipeDetailStepCount": "{count, plural, =1{1 stap} other{{count} stappen}}",
   "@recipeDetailStepCount": {
     "description": "Semantics label for recipe step count",
@@ -5429,10 +4717,6 @@
         "type": "num"
       }
     }
-  },
-  "recurringCouldNotCreate": "Terugkerende uitgave kon niet worden aangemaakt.",
-  "@recurringCouldNotCreate": {
-    "description": "Error when creating recurring expense fails"
   },
   "recurringCouldNotDelete": "Terugkerende uitgave kon niet worden verwijderd.",
   "@recurringCouldNotDelete": {
@@ -5445,10 +4729,6 @@
   "recurringTomorrow": "Morgen",
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
-  },
-  "scannerCouldNotAnalyze": "Afbeelding kon niet worden geanalyseerd. Probeer het opnieuw met een duidelijkere foto.",
-  "@scannerCouldNotAnalyze": {
-    "description": "Error when AI image analysis fails in scanner"
   },
   "sheetConflictDescription": "Dit item is op een ander apparaat gewijzigd terwijl je het bewerkte. Kies welke versie je wilt behouden.",
   "@sheetConflictDescription": {
@@ -5494,10 +4774,6 @@
   "@sheetCreateHouseholdTitle": {
     "description": "Sheet title for creating a household"
   },
-  "sheetCreateListCreate": "Lijst aanmaken",
-  "@sheetCreateListCreate": {
-    "description": "Create list button"
-  },
   "sheetCreateListName": "Lijstnaam",
   "@sheetCreateListName": {
     "description": "Name input label"
@@ -5530,15 +4806,6 @@
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },
-  "sheetExpenseDetailSplitsCount": "{count, plural, =1{{count} verdeling} other{{count} verdelingen}}",
-  "@sheetExpenseDetailSplitsCount": {
-    "description": "Split count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetExpenseDetailTitle": "Uitgavedetails",
   "@sheetExpenseDetailTitle": {
     "description": "Sheet title for expense detail"
@@ -5550,10 +4817,6 @@
   "sheetFailedChangesDiscard": "Negeren",
   "@sheetFailedChangesDiscard": {
     "description": "Discard single failed change"
-  },
-  "sheetFailedChangesDiscardAll": "Alles negeren",
-  "@sheetFailedChangesDiscardAll": {
-    "description": "Discard all failed changes"
   },
   "sheetFailedChangesEmpty": "Geen mislukte wijzigingen. Alles is gesynchroniseerd of wacht op een nieuwe poging.",
   "@sheetFailedChangesEmpty": {
@@ -5654,10 +4917,6 @@
   "sheetGroupSettingsChoreZonesUpdated": "Kluszones bijgewerkt",
   "@sheetGroupSettingsChoreZonesUpdated": {
     "description": "Snackbar when chore zones are saved"
-  },
-  "sheetGroupSettingsCouldNotSave": "Instellingen konden niet worden opgeslagen.",
-  "@sheetGroupSettingsCouldNotSave": {
-    "description": "Error when saving fails"
   },
   "sheetGroupSettingsDelete": "Huishouden verwijderen",
   "@sheetGroupSettingsDelete": {
@@ -5788,10 +5047,6 @@
   "@sheetJoinCodeExample": {
     "description": "Example invite code placeholder"
   },
-  "sheetJoinCodeHint": "Plak uitnodigingscode",
-  "@sheetJoinCodeHint": {
-    "description": "Invite code placeholder"
-  },
   "sheetJoinCodeLabel": "Uitnodigingscode",
   "@sheetJoinCodeLabel": {
     "description": "Invite code input label"
@@ -5813,33 +5068,13 @@
       }
     }
   },
-  "sheetRecipeAddToListCouldNotAdd": "Ingrediënten konden niet worden toegevoegd.",
-  "@sheetRecipeAddToListCouldNotAdd": {
-    "description": "Error when adding ingredients fails"
-  },
   "sheetRecipeAddToListTitle": "Toevoegen aan lijst",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
   },
-  "sheetSettlementConfirm": "Verrekening bevestigen",
-  "@sheetSettlementConfirm": {
-    "description": "Confirm settlement button"
-  },
-  "sheetSettlementFrom": "Van",
-  "@sheetSettlementFrom": {
-    "description": "Party label: from"
-  },
-  "sheetSettlementRecordPayment": "Registreer deze verrekening nadat de betaling is gedaan.",
-  "@sheetSettlementRecordPayment": {
-    "description": "Settlement helper text"
-  },
   "sheetSettlementTitle": "Verrekening registreren",
   "@sheetSettlementTitle": {
     "description": "Settlement confirmation dialog title"
-  },
-  "sheetSettlementTo": "Naar",
-  "@sheetSettlementTo": {
-    "description": "Party label: to"
   },
   "smartCaptureLaunchTitle": "Foto controleren",
   "@smartCaptureLaunchTitle": {
@@ -5849,10 +5084,6 @@
   "@storePickerLoadError": {
     "description": "Store picker load error"
   },
-  "storePickerNoMatch": "Geen winkels komen overeen met je zoekopdracht.",
-  "@storePickerNoMatch": {
-    "description": "No store search results"
-  },
   "storePickerNoStore": "Geen winkel",
   "@storePickerNoStore": {
     "description": "No store option"
@@ -5860,14 +5091,6 @@
   "storePickerNoStoreDesc": "Sorteer op categorie in plaats van winkelindeling",
   "@storePickerNoStoreDesc": {
     "description": "No store option description"
-  },
-  "storePickerSearchHint": "Naam...",
-  "@storePickerSearchHint": {
-    "description": "Store search hint"
-  },
-  "storePickerSearchLabel": "Winkels zoeken",
-  "@storePickerSearchLabel": {
-    "description": "Store search label"
   },
   "storePickerTitle": "Winkel kiezen",
   "@storePickerTitle": {
@@ -5892,10 +5115,6 @@
   "tonightRecipe": "Recept",
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
-  },
-  "runningLowHeading": "Bijna op",
-  "@runningLowHeading": {
-    "description": "Section header for the restock suggestion strip above the list"
   },
   "runningLowDaysAgo": "{days}d geleden",
   "@runningLowDaysAgo": {
@@ -5924,8 +5143,6 @@
   "householdStoragePending": "{pending} is gereserveerd voor lopende uploads.",
   "householdStorageProgressLabel": "Gebruikte huishoudopslag",
   "accountSendFeedback": "Feedback sturen",
-  "feedbackCardTitle": "Help mitlist vormgeven",
-  "feedbackCardBody": "Vraag een functie aan, meld een bug of deel een idee — het gaat direct naar het team.",
   "feedbackSheetTitle": "Feedback sturen",
   "feedbackSheetIntro": "Vraag een functie aan, meld een bug of vertel ons wat beter kan — we lezen elk bericht.",
   "feedbackFieldLabel": "Je bericht",
@@ -5945,7 +5162,6 @@
   "accountOcrTrainingExportEmpty": "Er zijn nog geen gecorrigeerde OCR-regels om te exporteren.",
   "accountOcrTrainingClearTitle": "OCR-trainingsgegevens verwijderen?",
   "accountOcrTrainingClearBody": "Hiermee worden alle opgeslagen regeluitsneden permanent van dit apparaat verwijderd.",
-  "billingPremiumTitle": "mitlist premium",
   "billingCoversOneHousehold": "Premium geldt voor één huishouden tegelijk. Jij kiest welke en kunt altijd wisselen.",
   "billingCoveredBy": "Premium op dit huishouden, betaald door {name}.",
   "billingPremiumActive": "Premium is hier actief",
@@ -5954,7 +5170,6 @@
   "billingMoveHereAction": "Premium hierheen verplaatsen",
   "billingMoved": "Premium geldt nu voor dit huishouden.",
   "billingMoveFailed": "Je premium kon niet worden verplaatst. Probeer het opnieuw.",
-  "billingChooseHousehold": "Kies je premium-huishouden",
   "billingMonthly": "Maandelijks",
   "billingYearly": "Jaarlijks",
   "billingYearlyBadge": "Beste prijs",
@@ -6094,7 +5309,6 @@
   "recipeCreationNoHousehold": "Word lid van een huishouden om recepten te delen met wie je mee kookt.",
   "recipeDetailShareTooltip": "Recept delen",
   "recipeShareText": "{title} — kook het met mij op Mitlist: {url}",
-  "recipeTagsClear": "Tags wissen",
   "sharedRecipeTitle": "Gedeeld recept",
   "sharedRecipeBy": "van {author}",
   "sharedRecipeSavePersonal": "Toevoegen aan mijn keuken",
@@ -6111,8 +5325,6 @@
   "recipeQuickMealPlanDesc": "{count, plural, =0{Plan de week} =1{1 maaltijd deze week} other{{count} maaltijden deze week}}",
   "recipeSortChip": "Sorteer: {label}",
   "recipeFiltersClear": "Filters wissen",
-  "recipeTagsMore": "+{count} meer",
-  "recipeTagsLess": "Minder tonen",
   "cookbooksShareWithHousehold": "Delen met huishouden",
   "cookbooksShareWithHouseholdDesc": "Iedereen in {name} kan dit kookboek zien en aanvullen.",
   "cookbooksPersonalDesc": "Alleen jij kunt dit kookboek zien.",
@@ -6123,7 +5335,6 @@
   "cookbookAddRecipesSubmit": "{count, plural, =0{Selecteer recepten} =1{1 recept toevoegen} other{{count} recepten toevoegen}}",
   "cookbookAddRecipesNoMatch": "Geen recepten gevonden",
   "cookbookAddRecipesAlreadyIn": "Al in dit kookboek",
-  "cookbookDetailSharedWith": "Gedeeld met {name}",
   "cookbookDetailPersonal": "Persoonlijk kookboek",
   "recipeDetailAddToCookbook": "Toevoegen aan kookboek",
   "recipeAddToCookbookEmptyTitle": "Nog geen kookboeken",
@@ -6174,7 +5385,6 @@
   "homeAssistantConnectionNameHint": "Home Assistant",
   "homeAssistantConnections": "Verbindingen",
   "homeAssistantCreateConnection": "Verbinding maken",
-  "homeAssistantCreated": "Home Assistant-verbinding gemaakt",
   "homeAssistantDescription": "Verbind je huishouden met dashboards, spraakbesturing en automatiseringen.",
   "homeAssistantFinanceAccess": "Financiële gegevens meenemen",
   "homeAssistantHouseholds": "Huishoudens",
@@ -6189,7 +5399,6 @@
   "homeAssistantRevokeConfirm": "Hiermee wordt Home Assistant direct losgekoppeld. Je kunt later een nieuwe verbinding maken.",
   "homeAssistantRevoked": "Ingetrokken",
   "homeAssistantRevokedSuccess": "Home Assistant-verbinding ingetrokken",
-  "homeAssistantSaveFailed": "Kan de verbinding niet maken. Probeer het opnieuw.",
   "homeAssistantSelectHousehold": "Selecteer minstens één huishouden.",
   "homeAssistantTitle": "Home Assistant",
   "homeAssistantTokenBody": "Kopieer dit token nu naar Home Assistant. Uit veiligheidsoverwegingen kan mitlist het niet opnieuw tonen.",
@@ -6344,9 +5553,6 @@
   "hubStatsItemsLeftLabel": "{count, plural, =1{item open} other{items open}}",
   "hubStatsListsEmpty": "Lijsten zijn leeg",
   "settlementAlreadySettled": "{name} heeft al verrekend",
-  "settlementYouWillPay": "Je betaalt {name} {amount}",
-  "settlementWillPayYou": "{name} betaalt jou {amount}",
-  "settlementPays": "{payer} betaalt {payee} {amount}",
   "settlementConfirming": "Bevestigen…",
   "listItemClaimed": "geclaimd",
   "hubQuickAddScan": "Bon of lijst scannen",
@@ -6376,8 +5582,6 @@
   "needsYouOpen": "Openen",
   "needsYouAllCaughtUp": "Alles bijgewerkt",
   "needsYouAllCaughtUpDesc": "Er ligt nu niets bij jou.",
-  "needsYouNotSetUp": "Nog niet ingericht",
-  "needsYouNotSetUpDesc": "Voeg een lijst, een klusje of een uitgave toe, en alles wat bij jou ligt verschijnt hier.",
   "needsYouLoadError": "Kon niet laden wat bij jou ligt.",
   "hubChecklistHouseholdCreated": "Huishouden aangemaakt",
   "hubChecklistHouseholdCreatedSub": "{name} is klaar",
@@ -6396,12 +5600,9 @@
   "authOnboardingCurrency": "Valuta: {code}",
   "authOnboardingCurrencyChange": "Wijzigen",
   "authOnboardingInviteLater": "Later",
-  "authOnboardingIntentTitle": "Wat wil je als eerste regelen?",
-  "authOnboardingIntentBody": "Het komt als eerste op je checklist op Home.",
   "authOnboardingIntentLists": "Boodschappenlijsten",
   "authOnboardingIntentMoney": "Kosten verdelen",
   "authOnboardingIntentChores": "Klusjes",
-  "authOnboardingIntentJustLooking": "Ik kijk alleen even",
   "authShowPassword": "Wachtwoord tonen",
   "authHidePassword": "Wachtwoord verbergen",
   "hubChecklistJoined": "Lid van {name}",
@@ -6629,7 +5830,6 @@
   "calendarExternalSemantics": "{person}: {what}, {when}",
   "calendarExternalSemanticsFree": "{person}: {what}, {when}, gemarkeerd als vrij",
   "calendarWhosAroundTitle": "Wie is er · {day}",
-  "calendarWhosAroundFree": "Vrij",
   "calendarWhosAroundAway": "Hele dag weg",
   "calendarWhosAroundBusy": "Bezet {times}",
   "calendarWhosAroundSelectDay": "Laat zien wie er deze dag is",
@@ -6688,8 +5888,6 @@
   "sharedCalendarsOverrideBusyDesc": "Huishoudens die deze agenda zien, zien een bezet blok zonder titel.",
   "sharedCalendarsOverrideDetailsDesc": "Huishoudens die deze agenda zien, zien de titel, ook als die in je agenda privé is.",
   "sharedCalendarsEventNoTitle": "(Geen titel)",
-  "sharedCalendarsEventPrivate": "privé",
-  "sharedCalendarsEventFree": "gemarkeerd als vrij",
   "sharedCalendarsEventChoice": "Instelling: {choice}",
   "calendarConnectionErrorFetchFailed": "Deze agenda kon de laatste keer niet worden geladen. We blijven het proberen.",
   "calendarConnectionErrorNotCalendar": "Deze link geeft geen agenda meer. Verwijder hem en voeg de huidige link toe.",
@@ -6768,14 +5966,6 @@
   "scanReviewAddItemsToList": "{count, plural, =1{1 artikel aan een lijst toevoegen} other{{count} artikelen aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
   "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
-  "choreNothingOnYouDesc": "Je huishouden heeft klusjes, maar geen zijn aan jou toegewezen.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "Bekijk ieders klusjes",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
-  },
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
@@ -6791,7 +5981,6 @@
   "notifPrefSectionWhat": "Waarover we je laten weten",
   "authLoginHeading": "Welkom terug",
   "authSignupHeading": "Maak je account aan",
-  "mealPlanChangeRecipe": "Recept wijzigen",
   "mealPlanChangeRecipe": "Recept wijzigen",
   "scanReviewAddItemsTo": "{count, plural, =1{1 item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
   "scanReviewReadAs": "Gelezen als \"{text}\"",

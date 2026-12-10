@@ -44,10 +44,6 @@
   "@commonConfirm": {
     "description": "Generic confirm button"
   },
-  "commonEdit": "Edit",
-  "@commonEdit": {
-    "description": "Generic edit button tooltip"
-  },
   "commonSearch": "Search",
   "@commonSearch": {
     "description": "Generic search tooltip/label"
@@ -92,10 +88,6 @@
   "@commonOptions": {
     "description": "Generic options menu tooltip"
   },
-  "commonSettings": "Settings",
-  "@commonSettings": {
-    "description": "Generic settings tooltip/label"
-  },
   "commonName": "Name",
   "@commonName": {
     "description": "Generic name field label"
@@ -104,21 +96,9 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonNotes": "Notes",
-  "@commonNotes": {
-    "description": "Generic notes field label"
-  },
-  "commonAmount": "Amount",
-  "@commonAmount": {
-    "description": "Generic amount/price field label"
-  },
   "commonPreview": "Preview",
   "@commonPreview": {
     "description": "Generic preview label"
-  },
-  "commonShare": "Share",
-  "@commonShare": {
-    "description": "Generic share action"
   },
   "commonCopy": "Copy",
   "@commonCopy": {
@@ -185,10 +165,6 @@
         "type": "num"
       }
     }
-  },
-  "commonLoadingMembers": "Loading members...",
-  "@commonLoadingMembers": {
-    "description": "Placeholder shown while household members load"
   },
   "integrationsTitle": "Integrations",
   "@integrationsTitle": {
@@ -279,10 +255,6 @@
   "@homeAssistantSelectHousehold": {
     "description": "Validation for Home Assistant household scopes"
   },
-  "homeAssistantCreated": "Home Assistant connection created",
-  "@homeAssistantCreated": {
-    "description": "Successful Home Assistant credential creation"
-  },
   "homeAssistantRevokedSuccess": "Home Assistant connection revoked",
   "@homeAssistantRevokedSuccess": {
     "description": "Successful Home Assistant credential revocation"
@@ -290,10 +262,6 @@
   "homeAssistantLoadFailed": "Could not load Home Assistant connections.",
   "@homeAssistantLoadFailed": {
     "description": "Home Assistant connection loading failure"
-  },
-  "homeAssistantSaveFailed": "Could not create the connection. Please try again.",
-  "@homeAssistantSaveFailed": {
-    "description": "Home Assistant connection creation failure"
   },
   "homeAssistantReadOnly": "Read only",
   "@homeAssistantReadOnly": {
@@ -306,18 +274,6 @@
   "welcomeTagline": "Your household, organized.",
   "@welcomeTagline": {
     "description": "Subtitle under the app name on the welcome screen"
-  },
-  "welcomeCardTitle": "Lists, chores, money.\nAll in one place.",
-  "@welcomeCardTitle": {
-    "description": "Headline in the welcome card; contains a line break"
-  },
-  "welcomeCardBody": "Built for flatmates who want less friction and more clarity.",
-  "@welcomeCardBody": {
-    "description": "Supporting body text in the welcome card"
-  },
-  "welcomeCreateHousehold": "Create free household",
-  "@welcomeCreateHousehold": {
-    "description": "Primary CTA button on the welcome screen"
   },
   "welcomeSignIn": "Sign in",
   "@welcomeSignIn": {
@@ -376,22 +332,6 @@
   "@hubHouseholdSettings": {
     "description": "Button to open household settings"
   },
-  "hubWelcomeHeadline": "Welcome to mitlist",
-  "@hubWelcomeHeadline": {
-    "description": "Headline when user has no household yet"
-  },
-  "hubWelcomeDescription": "Create or join a household to start sharing lists, chores, and expenses.",
-  "@hubWelcomeDescription": {
-    "description": "Description when user has no household yet"
-  },
-  "hubCreateAHousehold": "Create a household",
-  "@hubCreateAHousehold": {
-    "description": "Primary CTA to create a household"
-  },
-  "hubJoinWithInviteCode": "Join with invite code",
-  "@hubJoinWithInviteCode": {
-    "description": "Secondary CTA to join via invite code"
-  },
   "hubQuickAdd": "Quick add",
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
@@ -447,10 +387,6 @@
   "choreAddHouseholds": "Households",
   "@choreAddHouseholds": {
     "description": "FAB text when no household exists"
-  },
-  "choreRetry": "Retry",
-  "@choreRetry": {
-    "description": "Retry button on chores screen"
   },
   "choreNoHouseholdTitle": "No household yet",
   "@choreNoHouseholdTitle": {
@@ -711,14 +647,6 @@
   "@choreFailedReschedule": {
     "description": "Error when rescheduling chore fails"
   },
-  "choreDeleteTitle": "Delete chore",
-  "@choreDeleteTitle": {
-    "description": "Dialog title for deleting a chore"
-  },
-  "choreDeleteBody": "This will permanently delete this chore and its history. This cannot be undone.",
-  "@choreDeleteBody": {
-    "description": "Dialog body for chore deletion"
-  },
   "choreStatusDone": "Done",
   "@choreStatusDone": {
     "description": "Chore status label: completed"
@@ -968,18 +896,6 @@
   "@choreCreationNameHint": {
     "description": "Input hint for chore name"
   },
-  "choreCreationYourRoutines": "Your routines",
-  "@choreCreationYourRoutines": {
-    "description": "Label for saved routines section"
-  },
-  "choreCreationStartFromRoutine": "Start from a routine",
-  "@choreCreationStartFromRoutine": {
-    "description": "Prompt to pick a routine"
-  },
-  "choreCreationSuggestions": "Suggestions",
-  "@choreCreationSuggestions": {
-    "description": "Label for AI suggestions section"
-  },
   "choreCreationZoneLabel": "Zone",
   "choreCreationZoneNone": "No zone",
   "@choreCreationZoneNone": {
@@ -1004,30 +920,6 @@
   },
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationZoneKitchen": "Kitchen",
-  "@choreCreationZoneKitchen": {
-    "description": "Kitchen zone preset"
-  },
-  "choreCreationZoneBathroom": "Bathroom",
-  "@choreCreationZoneBathroom": {
-    "description": "Bathroom zone preset"
-  },
-  "choreCreationZoneLivingRoom": "Living room",
-  "@choreCreationZoneLivingRoom": {
-    "description": "Living room zone preset"
-  },
-  "choreCreationZoneBedroom": "Bedroom",
-  "@choreCreationZoneBedroom": {
-    "description": "Bedroom zone preset"
-  },
-  "choreCreationZoneOutdoor": "Outdoor",
-  "@choreCreationZoneOutdoor": {
-    "description": "Outdoor zone preset"
-  },
-  "choreCreationZoneShared": "Shared",
-  "@choreCreationZoneShared": {
-    "description": "Shared space zone preset"
   },
   "choreCreationRepeatsLabel": "Repeats",
   "@choreCreationRepeatsLabel": {
@@ -1117,10 +1009,6 @@
   "@choreCreationAssignRandom": {
     "description": "Random assignment mode"
   },
-  "choreCreationAssignNoAssignee": "No assignee",
-  "@choreCreationAssignNoAssignee": {
-    "description": "Unassigned option"
-  },
   "choreCreationAssignHintTurns": "Rotates to the next person each time.",
   "@choreCreationAssignHintTurns": {
     "description": "Description of rotation assignment"
@@ -1161,38 +1049,13 @@
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
-  "choreCreationSaveAsRoutine": "Save as routine",
-  "@choreCreationSaveAsRoutine": {
-    "description": "Button to save chore as reusable routine"
-  },
-  "choreCreationSaveAsRoutineSemantic": "Save this chore as a reusable routine",
-  "@choreCreationSaveAsRoutineSemantic": {
-    "description": "Semantic label for save-as-routine"
-  },
-  "choreCreationScanChoreSemantic": "Scan chore via camera",
-  "@choreCreationScanChoreSemantic": {
-    "description": "Semantic label for scan chore action"
-  },
   "choreCreationChoreAdded": "Chore added",
   "@choreCreationChoreAdded": {
     "description": "Snackbar when chore is created"
   },
-  "choreCreationChoreAddedNextUp": "Chore added · next up: {assignee}",
-  "@choreCreationChoreAddedNextUp": {
-    "description": "Snackbar when chore is created with assignee",
-    "placeholders": {
-      "assignee": {
-        "type": "String"
-      }
-    }
-  },
   "choreCreationJoinFirst": "Create or join a household first.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEditRoutine": "Edit routine",
-  "@choreCreationEditRoutine": {
-    "description": "Dialog title for editing a routine"
   },
   "choreCreationEverySingular": "Every {unit}",
   "@choreCreationEverySingular": {
@@ -1388,43 +1251,13 @@
       }
     }
   },
-  "choreLoadCountSingular": "{count} chore",
-  "@choreLoadCountSingular": {
-    "description": "Singular chore count in load view",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreLoadCountPlural": "{count} chores",
-  "@choreLoadCountPlural": {
-    "description": "Plural chore count in load view",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "recipeAppBarTitle": "Kitchen",
   "@recipeAppBarTitle": {
     "description": "AppBar title for recipes/kitchen screen"
   },
-  "recipeSearchLabel": "Search kitchen",
-  "@recipeSearchLabel": {
-    "description": "TextField label for recipe search"
-  },
   "recipeSearchHint": "Recipe, tag, ingredient",
   "@recipeSearchHint": {
     "description": "TextField hint for recipe search"
-  },
-  "recipeMealPlanTooltip": "Meal plan",
-  "@recipeMealPlanTooltip": {
-    "description": "Tooltip for meal plan navigation"
-  },
-  "recipeSearchTooltip": "Search",
-  "@recipeSearchTooltip": {
-    "description": "Tooltip for search toggle"
   },
   "recipeSortLabel": "Sort recipes",
   "@recipeSortLabel": {
@@ -1473,19 +1306,6 @@
   "recipeShowAllRecipes": "Show all recipes",
   "@recipeShowAllRecipes": {
     "description": "Button that clears the active search and filter to show every recipe"
-  },
-  "recipeMealsPlanned": "{count, plural, =1{1 meal planned this week} other{{count} meals planned this week}}",
-  "@recipeMealsPlanned": {
-    "description": "Meal plan summary label",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "recipePlanButton": "Plan",
-  "@recipePlanButton": {
-    "description": "Button text for planning recipes into meal plan"
   },
   "recipeCountLabel": "{visible} of {total} recipes",
   "@recipeCountLabel": {
@@ -1581,14 +1401,6 @@
   "@productsSearchHint": {
     "description": "Products search field hint"
   },
-  "productsEmptyTitle": "No products yet",
-  "@productsEmptyTitle": {
-    "description": "Products empty state title"
-  },
-  "productsEmptyDesc": "Save products you buy often to reuse them across your lists.",
-  "@productsEmptyDesc": {
-    "description": "Products empty state description"
-  },
   "productsNoResults": "No products match your search",
   "@productsNoResults": {
     "description": "Products search no-results title"
@@ -1665,10 +1477,6 @@
   "@cookbooksTitle": {
     "description": "Cookbooks screen title"
   },
-  "cookbooksButton": "Cookbooks",
-  "@cookbooksButton": {
-    "description": "Kitchen header button that opens cookbooks"
-  },
   "cookbooksEmptyTitle": "No cookbooks yet",
   "@cookbooksEmptyTitle": {
     "description": "Cookbooks empty state title"
@@ -1684,10 +1492,6 @@
   "cookbooksSheetTitle": "New cookbook",
   "@cookbooksSheetTitle": {
     "description": "New cookbook sheet title"
-  },
-  "cookbooksRenameSheetTitle": "Rename cookbook",
-  "@cookbooksRenameSheetTitle": {
-    "description": "Rename cookbook sheet title"
   },
   "cookbooksFieldName": "Name",
   "@cookbooksFieldName": {
@@ -1726,10 +1530,6 @@
       }
     }
   },
-  "cookbooksRename": "Rename",
-  "@cookbooksRename": {
-    "description": "Rename cookbook menu action"
-  },
   "cookbooksNoHouseholdDesc": "Join or create a household to build cookbooks.",
   "@cookbooksNoHouseholdDesc": {
     "description": "Cookbooks no-household description"
@@ -1749,10 +1549,6 @@
   "cookbookAddRecipesSheetTitle": "Add recipes",
   "@cookbookAddRecipesSheetTitle": {
     "description": "Add recipes to cookbook sheet title"
-  },
-  "cookbookAddRecipesEmpty": "All your recipes are already in this cookbook.",
-  "@cookbookAddRecipesEmpty": {
-    "description": "Add recipes sheet empty state"
   },
   "cookbookRemoveRecipe": "Remove from cookbook",
   "@cookbookRemoveRecipe": {
@@ -1779,15 +1575,6 @@
         "type": "num"
       },
       "private": {
-        "type": "num"
-      }
-    }
-  },
-  "recipeCookbooksLabel": " · {count} cookbooks",
-  "@recipeCookbooksLabel": {
-    "description": "Cookbook count suffix",
-    "placeholders": {
-      "count": {
         "type": "num"
       }
     }
@@ -1914,18 +1701,6 @@
       }
     }
   },
-  "recipeCreationScanning": "Scanning…",
-  "@recipeCreationScanning": {
-    "description": "Card title: scanning in progress"
-  },
-  "recipeCreationScanPhoto": "Scan a photo",
-  "@recipeCreationScanPhoto": {
-    "description": "Card title: scan recipe photo"
-  },
-  "recipeCreationScanPhotoDesc": "Snap a recipe card or cookbook page",
-  "@recipeCreationScanPhotoDesc": {
-    "description": "Card subtitle: scan photo"
-  },
   "recipeCreationURLInput": "Recipe URL",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
@@ -1978,10 +1753,6 @@
   "recipeCreationDiscard": "Discard",
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
-  },
-  "recipeCreationCouldNotScan": "Couldn't scan recipe.",
-  "@recipeCreationCouldNotScan": {
-    "description": "Snackbar when recipe scan fails"
   },
   "recipeCreationImported": "{parts}",
   "@recipeCreationImported": {
@@ -2082,22 +1853,9 @@
   "@recipeCreationSaveForHousehold": {
     "description": "Switch label for sharing with household"
   },
-  "recipeCreationSaveForHouseholdDesc": "Everyone in this household can find and use this recipe.",
-  "@recipeCreationSaveForHouseholdDesc": {
-    "description": "Switch subtitle when sharing"
-  },
   "recipeCreationSaveForHouseholdPrivate": "Keep it private for now. You can share it later.",
   "@recipeCreationSaveForHouseholdPrivate": {
     "description": "Switch subtitle when private"
-  },
-  "recipeCreationSharedWithGroups": "Shared with {names}",
-  "@recipeCreationSharedWithGroups": {
-    "description": "Switch subtitle listing group names when recipe is public",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
   },
   "recipeCreationIngredients": "Ingredients",
   "@recipeCreationIngredients": {
@@ -2615,25 +2373,9 @@
   "@expenseNoOneOwesRight": {
     "description": "Description when all settled"
   },
-  "expenseSameAccount": "Same account",
-  "@expenseSameAccount": {
-    "description": "Label when payment is within same account"
-  },
-  "expenseFrom": "From",
-  "@expenseFrom": {
-    "description": "Party label: sender"
-  },
-  "expenseTo": "To",
-  "@expenseTo": {
-    "description": "Party label: receiver"
-  },
   "expenseRecordHelper": "Record this settlement after the payment is made.",
   "@expenseRecordHelper": {
     "description": "Helper text for recording settlement"
-  },
-  "expenseRecording": "Recording...",
-  "@expenseRecording": {
-    "description": "Button text while recording settlement"
   },
   "expenseRecordSettlement": "Record settlement",
   "@expenseRecordSettlement": {
@@ -2696,10 +2438,6 @@
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
-  "recurringAddExpense": "Add expense",
-  "@recurringAddExpense": {
-    "description": "CTA to add first recurring expense"
-  },
   "recurringPauseTooltip": "Pause",
   "@recurringPauseTooltip": {
     "description": "Tooltip to pause a recurring expense"
@@ -2752,42 +2490,6 @@
   "recurringFrequencyYearly": "Yearly",
   "@recurringFrequencyYearly": {
     "description": "Yearly frequency format"
-  },
-  "recurringSheetTitle": "Add recurring expense",
-  "@recurringSheetTitle": {
-    "description": "Sheet title for creating recurring expense"
-  },
-  "recurringSheetDescription": "Description",
-  "@recurringSheetDescription": {
-    "description": "Input label for description"
-  },
-  "recurringSheetAmount": "Amount",
-  "@recurringSheetAmount": {
-    "description": "Input label for amount"
-  },
-  "recurringSheetFrequency": "Frequency",
-  "@recurringSheetFrequency": {
-    "description": "Dropdown label for frequency"
-  },
-  "recurringSheetPayer": "Payer",
-  "@recurringSheetPayer": {
-    "description": "Dropdown label for payer"
-  },
-  "recurringValidationDesc": "Enter a description.",
-  "@recurringValidationDesc": {
-    "description": "Validation: description required"
-  },
-  "recurringValidationAmount": "Enter an amount.",
-  "@recurringValidationAmount": {
-    "description": "Validation: amount required"
-  },
-  "recurringValidationPayer": "Select a payer.",
-  "@recurringValidationPayer": {
-    "description": "Validation: payer required"
-  },
-  "recurringValidationAmountPositive": "Enter a valid amount greater than zero.",
-  "@recurringValidationAmountPositive": {
-    "description": "Validation: amount must be positive"
   },
   "recurringNoHouseholdDesc": "Join or create a household to manage recurring expenses",
   "@recurringNoHouseholdDesc": {
@@ -2937,23 +2639,6 @@
   "listCouldNotDelete": "Couldn't delete list.",
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
-  },
-  "listAddItemTo": "Add item to {name}",
-  "@listAddItemTo": {
-    "description": "Dialog title for adding item",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "listItemName": "Item name",
-  "@listItemName": {
-    "description": "Input label for item name"
-  },
-  "listCouldNotAddItem": "Couldn't add item.",
-  "@listCouldNotAddItem": {
-    "description": "Snackbar when adding item fails"
   },
   "listQuickAddItemTooltip": "Quick add item",
   "@listQuickAddItemTooltip": {
@@ -3140,10 +2825,6 @@
   "@listDetailCostSummary": {
     "description": "Menu item for cost summary"
   },
-  "listDetailScanList": "Scan list",
-  "@listDetailScanList": {
-    "description": "Tooltip to scan list"
-  },
   "calendarAppBarTitle": "Calendar",
   "@calendarAppBarTitle": {
     "description": "AppBar title for calendar screen"
@@ -3263,34 +2944,6 @@
   "calendarShortSun": "Sun",
   "@calendarShortSun": {
     "description": "Sunday header"
-  },
-  "calendarWeekdayMonday": "Monday",
-  "@calendarWeekdayMonday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayTuesday": "Tuesday",
-  "@calendarWeekdayTuesday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayWednesday": "Wednesday",
-  "@calendarWeekdayWednesday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayThursday": "Thursday",
-  "@calendarWeekdayThursday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdayFriday": "Friday",
-  "@calendarWeekdayFriday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdaySaturday": "Saturday",
-  "@calendarWeekdaySaturday": {
-    "description": "Full weekday name"
-  },
-  "calendarWeekdaySunday": "Sunday",
-  "@calendarWeekdaySunday": {
-    "description": "Full weekday name"
   },
   "calendarToday": "Today",
   "@calendarToday": {
@@ -3530,15 +3183,6 @@
   "mealPlanOpenRecipe": "Open recipe for {slot}",
   "@mealPlanOpenRecipe": {
     "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
-  "mealPlanAddMealFor": "Add meal for {slot}",
-  "@mealPlanAddMealFor": {
-    "description": "Semantics: add meal to slot",
     "placeholders": {
       "slot": {
         "type": "String"
@@ -3901,15 +3545,6 @@
       }
     }
   },
-  "notificationsUnreadCount": "{count} new",
-  "@notificationsUnreadCount": {
-    "description": "Unread count chip in the app bar",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "notifPrefAppBarTitle": "Notification preferences",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
@@ -4091,24 +3726,6 @@
   "@shoppingTripFallbackList": {
     "description": "Fallback list name"
   },
-  "shoppingTripMarkNotPurchased": "Mark {item} as not purchased",
-  "@shoppingTripMarkNotPurchased": {
-    "description": "Toggle item to not purchased",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingTripMarkPurchased": "Mark {item} as purchased",
-  "@shoppingTripMarkPurchased": {
-    "description": "Toggle item to purchased",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
   "scannerAppBarTitle": "Scanner",
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
@@ -4133,29 +3750,9 @@
   "@scannerScanGrocery": {
     "description": "Button to scan as grocery list"
   },
-  "scannerScanReceipt": "Scan receipt, recipe, or chore",
-  "@scannerScanReceipt": {
-    "description": "Button to scan as receipt/etc"
-  },
-  "scannerAnalyzeThis": "Analyze this image",
-  "@scannerAnalyzeThis": {
-    "description": "Button to analyze selected image"
-  },
-  "scannerTakeOrChoose": "Take a photo or choose one",
-  "@scannerTakeOrChoose": {
-    "description": "Button prompt when no image selected"
-  },
-  "scannerPickDifferent": "Pick different image",
-  "@scannerPickDifferent": {
-    "description": "Button to change image"
-  },
   "scannerScanSheetTitle": "Scan grocery list",
   "@scannerScanSheetTitle": {
     "description": "Bottom sheet title for scan start"
-  },
-  "scannerAddScanTitle": "Add scan",
-  "@scannerAddScanTitle": {
-    "description": "Alternate bottom sheet title for scan"
   },
   "scannerTakePhoto": "Take a photo",
   "@scannerTakePhoto": {
@@ -4164,91 +3761,6 @@
   "scannerChooseFromGallery": "Choose from gallery",
   "@scannerChooseFromGallery": {
     "description": "Option to pick from gallery"
-  },
-  "scannerTypeReceipt": "Receipt",
-  "@scannerTypeReceipt": {
-    "description": "Scan type label: receipt"
-  },
-  "scannerTypeShoppingList": "Shopping list",
-  "@scannerTypeShoppingList": {
-    "description": "Scan type label: shopping list"
-  },
-  "scannerTypeRecipe": "Recipe",
-  "@scannerTypeRecipe": {
-    "description": "Scan type label: recipe"
-  },
-  "scannerTypeChore": "Chore",
-  "@scannerTypeChore": {
-    "description": "Scan type label: chore"
-  },
-  "scannerDetectedType": "Detected: {type}",
-  "@scannerDetectedType": {
-    "description": "Label showing detected scan type",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "scannerItemCount": "{count, plural, =1{{count} item} other{{count} items}}",
-  "@scannerItemCount": {
-    "description": "Item count in scan result",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerAndMore": "…and {count} more",
-  "@scannerAndMore": {
-    "description": "Truncation indicator for long item list",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerStepCount": "{count, plural, =1{{count} step} other{{count} steps}}",
-  "@scannerStepCount": {
-    "description": "Step count in scan result",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scannerTotal": "Total: {amount}",
-  "@scannerTotal": {
-    "description": "Total amount in scan result",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "scannerAddToLists": "Add to lists",
-  "@scannerAddToLists": {
-    "description": "Action: add scan to lists"
-  },
-  "scannerCreateExpense": "Create expense",
-  "@scannerCreateExpense": {
-    "description": "Action: create expense from scan"
-  },
-  "scannerCreateRecipe": "Create recipe",
-  "@scannerCreateRecipe": {
-    "description": "Action: create recipe from scan"
-  },
-  "scannerCreateChore": "Create chore",
-  "@scannerCreateChore": {
-    "description": "Action: create chore from scan"
-  },
-  "scannerUseThis": "Use this",
-  "@scannerUseThis": {
-    "description": "Action: use scan result"
-  },
-  "scannerScanAgain": "Scan again",
-  "@scannerScanAgain": {
-    "description": "Button to scan another item"
   },
   "smartCaptureBack": "Back",
   "@smartCaptureBack": {
@@ -4314,15 +3826,6 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewAddToList": "Add to {list}",
-  "@scanReviewAddToList": {
-    "description": "AppBar title when adding to list",
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
   "scanReviewReviewItems": "Review items",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
@@ -4367,10 +3870,6 @@
   "scanReviewCreateList": "Create list",
   "@scanReviewCreateList": {
     "description": "Button to create the new list"
-  },
-  "scanReviewAdding": "Adding…",
-  "@scanReviewAdding": {
-    "description": "Button text while adding items"
   },
   "scanReviewRemoveItem": "Remove {item}",
   "@scanReviewRemoveItem": {
@@ -4650,26 +4149,6 @@
   "@recurringEditTooltip": {
     "description": "Tooltip for editing a recurring expense"
   },
-  "expenseCreationReceiptButton": "Receipt",
-  "@expenseCreationReceiptButton": {
-    "description": "Button text for receipt scan"
-  },
-  "expenseCreationScanning": "Scanning…",
-  "@expenseCreationScanning": {
-    "description": "Button text while scanning receipt"
-  },
-  "expenseCreationScanButton": "Scan",
-  "@expenseCreationScanButton": {
-    "description": "Button text to scan receipt"
-  },
-  "expenseCreationReceiptAttached": "Receipt attached. Tap to re-scan.",
-  "@expenseCreationReceiptAttached": {
-    "description": "Button text when receipt is attached"
-  },
-  "expenseCreationScanReceiptSemantics": "Scan receipt via camera",
-  "@expenseCreationScanReceiptSemantics": {
-    "description": "Semantics label for receipt scan"
-  },
   "expenseCreationSplitMode": "Split mode",
   "@expenseCreationSplitMode": {
     "description": "Section label for split mode"
@@ -4763,10 +4242,6 @@
   "expenseCreationRateAutoFilled": "Rate auto-filled — you can edit it.",
   "@expenseCreationRateAutoFilled": {
     "description": "Subtle hint shown when FX rate was prefilled from the live-rate endpoint"
-  },
-  "expenseCreationReceiptUploadFailed": "Expense saved, but receipt upload failed.",
-  "@expenseCreationReceiptUploadFailed": {
-    "description": "Snackbar: expense saved without receipt"
   },
   "expenseCreationExpenseAdded": "Expense added",
   "@expenseCreationExpenseAdded": {
@@ -4912,10 +4387,6 @@
   "@pinwallCouldNotLoadEntities": {
     "description": "Snackbar when entity picker fails"
   },
-  "pinwallPinned": "Pinned to the wall",
-  "@pinwallPinned": {
-    "description": "Snackbar when post is created"
-  },
   "pinwallAllNotes": "All notes",
   "@pinwallAllNotes": {
     "description": "Home pinwall header action that opens the board with every note"
@@ -4944,14 +4415,6 @@
   "pinwallAttachPhoto": "Attach photo",
   "@pinwallAttachPhoto": {
     "description": "Button to attach a photo to a post"
-  },
-  "pinwallUploading": "Uploading…",
-  "@pinwallUploading": {
-    "description": "Button text while media is uploading"
-  },
-  "pinwallPosting": "Posting…",
-  "@pinwallPosting": {
-    "description": "Button text while post is being created"
   },
   "pinwallPinIt": "Pin it",
   "@pinwallPinIt": {
@@ -4984,15 +4447,6 @@
   "pinwallLinkedExpense": "Linked expense",
   "@pinwallLinkedExpense": {
     "description": "Label for a post linked to an expense"
-  },
-  "pinwallOpenLinkedEntity": "Open linked {entity}",
-  "@pinwallOpenLinkedEntity": {
-    "description": "Semantics: open linked entity",
-    "placeholders": {
-      "entity": {
-        "type": "String"
-      }
-    }
   },
   "pinwallPostOptions": "Post options",
   "@pinwallPostOptions": {
@@ -5073,35 +4527,6 @@
   "tonightLunch": "Today · Lunch",
   "@tonightLunch": {
     "description": "Tonight card header for lunch"
-  },
-  "tonightOpenRecipe": "Tonight: {title}. Open recipe",
-  "@tonightOpenRecipe": {
-    "description": "Semantics label for tonight's meal",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "captureHintClearer": "Try a clearer photo",
-  "@captureHintClearer": {
-    "description": "Camera capture quality: try a clearer photo"
-  },
-  "captureHintHoldSteady": "Hold steady",
-  "@captureHintHoldSteady": {
-    "description": "Camera capture quality: hold steady"
-  },
-  "captureHintMoreLight": "Find more light",
-  "@captureHintMoreLight": {
-    "description": "Camera capture quality: need more light"
-  },
-  "captureHintReduceGlare": "Reduce glare",
-  "@captureHintReduceGlare": {
-    "description": "Camera capture quality: reduce glare"
-  },
-  "captureHintMoveCloser": "Move closer",
-  "@captureHintMoveCloser": {
-    "description": "Camera capture quality: move closer"
   },
   "accountLanguage": "Language",
   "@accountLanguage": {
@@ -5263,10 +4688,6 @@
   "@listSortListView": {
     "description": "Toggle list view"
   },
-  "listItemDeleteAction": "Delete",
-  "@listItemDeleteAction": {
-    "description": "Action: delete item from list"
-  },
   "listItemAddedBy": "{name} added this",
   "@listItemAddedBy": {
     "description": "Under a list item, which household member put it on the list",
@@ -5383,19 +4804,6 @@
   "@shellAccount": {
     "description": "Tooltip for account avatar in shell"
   },
-  "errorSomethingWentWrong": "Something went wrong",
-  "@errorSomethingWentWrong": {
-    "description": "Generic error boundary fallback text"
-  },
-  "filterRemoveLabel": "Remove {label} filter",
-  "@filterRemoveLabel": {
-    "description": "Semantics: remove active filter chip",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "currencyDropdownLabel": "Currency",
   "@currencyDropdownLabel": {
     "description": "Label for currency selection dropdown"
@@ -5424,17 +4832,9 @@
   "@checkToggleNotChecked": {
     "description": "Default semantic label for unchecked state"
   },
-  "notificationsDeleteNotification": "Delete notification",
-  "@notificationsDeleteNotification": {
-    "description": "Semantic label for deleting a notification"
-  },
   "calendarTomorrow": "Tomorrow",
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
-  },
-  "scannerCheckScan": "Check scan",
-  "@scannerCheckScan": {
-    "description": "Smart capture review title for general scan"
   },
   "scannerCheckGrocery": "Check grocery list",
   "@scannerCheckGrocery": {
@@ -5449,18 +4849,6 @@
       }
     }
   },
-  "captureHintReady": "Ready to scan",
-  "@captureHintReady": {
-    "description": "Camera capture quality: ready"
-  },
-  "captureHintUsable": "Looks usable",
-  "@captureHintUsable": {
-    "description": "Camera capture quality: usable"
-  },
-  "authLoginTitle": "Sign in",
-  "@authLoginTitle": {
-    "description": "Login screen title"
-  },
   "authLoginEmail": "Email",
   "@authLoginEmail": {
     "description": "Email input label"
@@ -5473,29 +4861,9 @@
   "@authLoginPassword": {
     "description": "Password input label"
   },
-  "authLoginYourPassword": "Your password",
-  "@authLoginYourPassword": {
-    "description": "Password placeholder"
-  },
   "authLoginForgotPassword": "Forgot password?",
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
-  },
-  "authLoginSignInButton": "Sign in",
-  "@authLoginSignInButton": {
-    "description": "Sign in submit button"
-  },
-  "authLoginSigningIn": "Signing in…",
-  "@authLoginSigningIn": {
-    "description": "Sign in button loading state"
-  },
-  "authLoginNoAccount": "No account?",
-  "@authLoginNoAccount": {
-    "description": "Prompt to switch to signup"
-  },
-  "authLoginCreateOne": "Create one",
-  "@authLoginCreateOne": {
-    "description": "Link text to create account"
   },
   "authLoginFillAllFields": "Fill out all fields.",
   "@authLoginFillAllFields": {
@@ -5752,26 +5120,6 @@
   "@authResetInvalidCode": {
     "description": "Reset-password screen when the server rejects the code as invalid or expired"
   },
-  "authSignupTitle": "Create account",
-  "@authSignupTitle": {
-    "description": "Signup screen title"
-  },
-  "authSignupFirstName": "First name",
-  "@authSignupFirstName": {
-    "description": "First name input label"
-  },
-  "authSignupFirstNameHint": "Alex",
-  "@authSignupFirstNameHint": {
-    "description": "First name placeholder"
-  },
-  "authSignupLastName": "Last name",
-  "@authSignupLastName": {
-    "description": "Last name input label"
-  },
-  "authSignupLastNameHint": "Smith",
-  "@authSignupLastNameHint": {
-    "description": "Last name placeholder"
-  },
   "authSignupEmail": "Email",
   "@authSignupEmail": {
     "description": "Email input label"
@@ -5784,17 +5132,9 @@
   "@authSignupPassword": {
     "description": "Password input label"
   },
-  "authSignupPasswordHint": "At least 10 characters",
-  "@authSignupPasswordHint": {
-    "description": "Password hint text"
-  },
   "authSignupCreateAccount": "Create account",
   "@authSignupCreateAccount": {
     "description": "Submit button for signup"
-  },
-  "authSignupCreatingAccount": "Creating account…",
-  "@authSignupCreatingAccount": {
-    "description": "Loading state for signup button"
   },
   "authSignupHaveAccount": "Have an account?",
   "authSignupClosedTitle": "This server isn't taking new accounts",
@@ -5827,14 +5167,6 @@
   "authSignupPasswordMinLength": "Password must be at least 10 characters.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
-  },
-  "authSignupJoinTitle": "Join household",
-  "@authSignupJoinTitle": {
-    "description": "Signup screen title when joining via invite"
-  },
-  "authSignupAccountCreated": "Account created. Welcome!",
-  "@authSignupAccountCreated": {
-    "description": "Snackbar when account is created"
   },
   "authSignupNameRequired": "Name is required.",
   "@authSignupNameRequired": {
@@ -5946,19 +5278,6 @@
   "@authJoinTitle": {
     "description": "Join landing screen title"
   },
-  "authJoinInvitedBy": "{name} invited you",
-  "@authJoinInvitedBy": {
-    "description": "Invitation header",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "authJoinJoinNow": "Join now",
-  "@authJoinJoinNow": {
-    "description": "CTA to join the household"
-  },
   "authJoinSignInToJoin": "Sign in to join",
   "@authJoinSignInToJoin": {
     "description": "Sign in CTA with invite context"
@@ -5967,10 +5286,6 @@
   "@authJoinCreateToJoin": {
     "description": "Create account CTA with invite context"
   },
-  "authJoinGuestWarning": "Guest accounts can't join households.",
-  "@authJoinGuestWarning": {
-    "description": "Warning for guest users trying to join"
-  },
   "authJoinCouldNotLoad": "Couldn't load invite details.",
   "@authJoinCouldNotLoad": {
     "description": "Error when invite fails to load"
@@ -5978,10 +5293,6 @@
   "authJoinJoining": "Joining…",
   "@authJoinJoining": {
     "description": "Button loading state for join"
-  },
-  "authJoinNotNow": "Not now",
-  "@authJoinNotNow": {
-    "description": "Dismiss button for join landing"
   },
   "authJoinYoureIn": "You're in.",
   "@authJoinYoureIn": {
@@ -6009,10 +5320,6 @@
       }
     }
   },
-  "authOnboardingTitle": "Welcome",
-  "@authOnboardingTitle": {
-    "description": "Onboarding screen title"
-  },
   "authOnboardingSetupHome": "Set up your home",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -6036,14 +5343,6 @@
   "authOnboardingJoinDesc": "Already got an invite? Enter the code to jump right in.",
   "@authOnboardingJoinDesc": {
     "description": "Description for join household card"
-  },
-  "authOnboardingHomeIconSemantic": "Household home icon",
-  "@authOnboardingHomeIconSemantic": {
-    "description": "Semantic label for home icon"
-  },
-  "welcomePillarsSemantic": "Shared lists, money, chores, and kitchen. All in one place.",
-  "@welcomePillarsSemantic": {
-    "description": "Semantic label for the welcome screen collage of pillar scraps"
   },
   "authOnboardingNameTitle": "Name your household",
   "@authOnboardingNameTitle": {
@@ -6077,10 +5376,6 @@
   "@hubChecklistTitle": {
     "description": "Hub first-run checklist heading"
   },
-  "hubChecklistDone": "Done",
-  "@hubChecklistDone": {
-    "description": "Stamp on completed checklist notes"
-  },
   "hubChecklistProgress": "{done} of {total} done",
   "@hubChecklistProgress": {
     "description": "Checklist progress summary",
@@ -6100,14 +5395,6 @@
   "hubStatsDue": "due",
   "@hubStatsDue": {
     "description": "Stats grid: due today label"
-  },
-  "hubStatsMeals": "Meals",
-  "@hubStatsMeals": {
-    "description": "Stats grid: meals planned label"
-  },
-  "hubStatsPlanned": "planned",
-  "@hubStatsPlanned": {
-    "description": "Stats grid: planned this week"
   },
   "hubStatsBalance": "Balance",
   "@hubStatsBalance": {
@@ -6161,53 +5448,9 @@
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
-  "hubOnboardingSwap": "Swap",
-  "@hubOnboardingSwap": {
-    "description": "Onboarding card: swap tile"
-  },
-  "hubOnboardingSettle": "Settle",
-  "@hubOnboardingSettle": {
-    "description": "Onboarding card: settle tile"
-  },
-  "hubOnboardingDone": "All done",
-  "@hubOnboardingDone": {
-    "description": "Onboarding card: done tile"
-  },
-  "hubOnboardingSwapDesc": "Pick a flatmate who owes the least to take over this chore.",
-  "@hubOnboardingSwapDesc": {
-    "description": "Swap tile description"
-  },
-  "hubOnboardingSettleDesc": "Pay everyone back all at once with suggested settlements.",
-  "@hubOnboardingSettleDesc": {
-    "description": "Settle tile description"
-  },
-  "hubOnboardingDoneDesc": "Chores, balances, lists — everything in one place, accounted for.",
-  "@hubOnboardingDoneDesc": {
-    "description": "Done tile description"
-  },
-  "appBottomSheetHandle": "Handle",
-  "@appBottomSheetHandle": {
-    "description": "Semantic label for bottom sheet drag handle"
-  },
-  "appBottomSheetClose": "Close",
-  "@appBottomSheetClose": {
-    "description": "Semantic label for bottom sheet close"
-  },
   "storePickerTitle": "Choose store",
   "@storePickerTitle": {
     "description": "Store picker sheet title"
-  },
-  "storePickerSearchLabel": "Search stores",
-  "@storePickerSearchLabel": {
-    "description": "Store search label"
-  },
-  "storePickerSearchHint": "Name...",
-  "@storePickerSearchHint": {
-    "description": "Store search hint"
-  },
-  "storePickerNoMatch": "No stores match your search.",
-  "@storePickerNoMatch": {
-    "description": "No store search results"
   },
   "storePickerNoStore": "No store",
   "@storePickerNoStore": {
@@ -6232,14 +5475,6 @@
   "hubQuickAddShoppingTrip": "Start shopping trip",
   "@hubQuickAddShoppingTrip": {
     "description": "Quick add: shopping trip option"
-  },
-  "hubOnboardingGetStarted": "Get started",
-  "@hubOnboardingGetStarted": {
-    "description": "Onboarding card header"
-  },
-  "hubOnboardingDescription": "Everything starts here. Pick what matters most.",
-  "@hubOnboardingDescription": {
-    "description": "Onboarding card description"
   },
   "hubOnboardingCreateList": "Create a list",
   "@hubOnboardingCreateList": {
@@ -6282,34 +5517,9 @@
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },
-  "sheetExpenseDetailSplitsCount": "{count, plural, =1{{count} split} other{{count} splits}}",
-  "@sheetExpenseDetailSplitsCount": {
-    "description": "Split count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetSettlementTitle": "Record settlement",
   "@sheetSettlementTitle": {
     "description": "Settlement confirmation dialog title"
-  },
-  "sheetSettlementFrom": "From",
-  "@sheetSettlementFrom": {
-    "description": "Party label: from"
-  },
-  "sheetSettlementTo": "To",
-  "@sheetSettlementTo": {
-    "description": "Party label: to"
-  },
-  "sheetSettlementRecordPayment": "Record this settlement after the payment is made.",
-  "@sheetSettlementRecordPayment": {
-    "description": "Settlement helper text"
-  },
-  "sheetSettlementConfirm": "Confirm settlement",
-  "@sheetSettlementConfirm": {
-    "description": "Confirm settlement button"
   },
   "sheetGroupSettingsTitle": "Household settings",
   "@sheetGroupSettingsTitle": {
@@ -6357,10 +5567,6 @@
       }
     }
   },
-  "sheetGroupSettingsCouldNotSave": "Couldn't save settings.",
-  "@sheetGroupSettingsCouldNotSave": {
-    "description": "Error when saving fails"
-  },
   "sheetGroupSettingsLeave": "Leave household",
   "@sheetGroupSettingsLeave": {
     "description": "Button to leave household"
@@ -6403,10 +5609,6 @@
       }
     }
   },
-  "sheetRecipeAddToListCouldNotAdd": "Couldn't add ingredients.",
-  "@sheetRecipeAddToListCouldNotAdd": {
-    "description": "Error when adding ingredients fails"
-  },
   "sheetJoinTitle": "Join household",
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
@@ -6414,10 +5616,6 @@
   "sheetJoinCodeLabel": "Invite code",
   "@sheetJoinCodeLabel": {
     "description": "Invite code input label"
-  },
-  "sheetJoinCodeHint": "Paste invite code",
-  "@sheetJoinCodeHint": {
-    "description": "Invite code placeholder"
   },
   "sheetJoinJoin": "Join",
   "@sheetJoinJoin": {
@@ -6507,10 +5705,6 @@
   "@sheetCreateListTypeCustom": {
     "description": "Type option: custom list"
   },
-  "sheetCreateListCreate": "Create list",
-  "@sheetCreateListCreate": {
-    "description": "Create list button"
-  },
   "sheetCostSummaryTitle": "Cost summary",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -6554,10 +5748,6 @@
   "sheetFailedChangesRetryAll": "Retry all",
   "@sheetFailedChangesRetryAll": {
     "description": "Retry all failed changes"
-  },
-  "sheetFailedChangesDiscardAll": "Discard all",
-  "@sheetFailedChangesDiscardAll": {
-    "description": "Discard all failed changes"
   },
   "sheetFailedChangesDiscard": "Discard",
   "@sheetFailedChangesDiscard": {
@@ -6917,14 +6107,6 @@
       }
     }
   },
-  "errorBoundaryTitle": "Something went wrong",
-  "@errorBoundaryTitle": {
-    "description": "Error boundary fallback title"
-  },
-  "errorBoundaryDesc": "We hit an unexpected error. Please try again.",
-  "@errorBoundaryDesc": {
-    "description": "Error boundary fallback description"
-  },
   "recurringTomorrow": "Tomorrow",
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
@@ -6936,10 +6118,6 @@
   "recurringCouldNotDelete": "Couldn't delete recurring expense.",
   "@recurringCouldNotDelete": {
     "description": "Error when deleting recurring expense fails"
-  },
-  "recurringCouldNotCreate": "Couldn't create recurring expense.",
-  "@recurringCouldNotCreate": {
-    "description": "Error when creating recurring expense fails"
   },
   "recipeAddToListNoLists": "No lists",
   "@recipeAddToListNoLists": {
@@ -6973,19 +6151,6 @@
   "@costSummaryGenerateExpense": {
     "description": "Button to generate an expense from cost summary"
   },
-  "createListScanFinished": "Scan finished",
-  "@createListScanFinished": {
-    "description": "Snackbar when scan completes"
-  },
-  "createListScanned": "Scanned \"{name}\"",
-  "@createListScanned": {
-    "description": "Snackbar after scanning into a list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "createListShoppingDesc": "Best for groceries and errands with quantities.",
   "@createListShoppingDesc": {
     "description": "Description for shopping list type"
@@ -6997,14 +6162,6 @@
   "createListCreated": "List created",
   "@createListCreated": {
     "description": "Snackbar when list is created"
-  },
-  "recipeCreationScanRecipe": "Scan recipe",
-  "@recipeCreationScanRecipe": {
-    "description": "Button text to scan a recipe"
-  },
-  "recipeCreationScanRecipeViaCamera": "Scan recipe via camera",
-  "@recipeCreationScanRecipeViaCamera": {
-    "description": "Semantics label for scanning a recipe"
   },
   "joinCodeFormatHint": "Codes look like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
   "@joinCodeFormatHint": {
@@ -7056,27 +6213,6 @@
   "@createHouseholdDescriptionOptional": {
     "description": "Placeholder for optional household description"
   },
-  "conflictNoneToResolve": "No conflicts to resolve.",
-  "@conflictNoneToResolve": {
-    "description": "Empty state when no sync conflicts"
-  },
-  "conflictItemChanged": "Item changed",
-  "@conflictItemChanged": {
-    "description": "Snackbar when conflict item was changed"
-  },
-  "conflictItemLabel": "Item: {name}",
-  "@conflictItemLabel": {
-    "description": "Label for conflict item name",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "scannerCouldNotAnalyze": "Couldn't analyze the image. Please try again with a clearer photo.",
-  "@scannerCouldNotAnalyze": {
-    "description": "Error when AI image analysis fails in scanner"
-  },
   "oauthMissingParams": "Missing OAuth callback parameters.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -7100,15 +6236,6 @@
   "expenseCreationJoinHouseholdSplit": "Join or create a household to split this expense.",
   "@expenseCreationJoinHouseholdSplit": {
     "description": "Prompt when no household for expense split"
-  },
-  "expenseCreationRemoveAddSplitter": "Remove/Add {name} from/to split",
-  "@expenseCreationRemoveAddSplitter": {
-    "description": "Checkbox label for adding/removing splitters",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "expenseDetailFailedLoadReceipt": "Failed to load receipt",
   "@expenseDetailFailedLoadReceipt": {
@@ -7495,10 +6622,6 @@
   "@createListCustomDesc": {
     "description": "Description for custom list type"
   },
-  "createListScanSemantics": "Scan list via camera",
-  "@createListScanSemantics": {
-    "description": "Semantics label for scan list button"
-  },
   "createListHouseholdLabel": "Household",
   "@createListHouseholdLabel": {
     "description": "Household selector label in create list sheet"
@@ -7770,10 +6893,6 @@
   "@currencyHuf": {
     "description": "Hungarian Forint currency label"
   },
-  "runningLowHeading": "Running low",
-  "@runningLowHeading": {
-    "description": "Section header for the restock suggestion strip above the list"
-  },
   "runningLowDaysAgo": "{days}d ago",
   "@runningLowDaysAgo": {
     "description": "Per-chip cadence hint showing how many days since last purchase",
@@ -7836,14 +6955,6 @@
   "accountSendFeedback": "Send feedback",
   "@accountSendFeedback": {
     "description": "Account screen row that opens the feedback sheet"
-  },
-  "feedbackCardTitle": "Help shape mitlist",
-  "@feedbackCardTitle": {
-    "description": "Title of the promoted feedback card on the account screen"
-  },
-  "feedbackCardBody": "Request a feature, report a bug, or share an idea — it goes straight to the team.",
-  "@feedbackCardBody": {
-    "description": "Body of the promoted feedback card on the account screen"
   },
   "feedbackSheetTitle": "Send feedback",
   "@feedbackSheetTitle": {
@@ -7926,10 +7037,6 @@
   "@accountOcrTrainingClearBody": {
     "description": "OCR training data deletion dialog body"
   },
-  "billingPremiumTitle": "mitlist premium",
-  "@billingPremiumTitle": {
-    "description": "Title of the premium paywall sheet"
-  },
   "billingCoversOneHousehold": "Premium applies to one household at a time. You choose which, and you can move it whenever you like.",
   "@billingCoversOneHousehold": {
     "description": "Explains the single-household (primary) model"
@@ -7966,10 +7073,6 @@
   "billingMoveFailed": "Could not move your premium. Please try again.",
   "@billingMoveFailed": {
     "description": "Error after a failed premium move"
-  },
-  "billingChooseHousehold": "Choose your premium household",
-  "@billingChooseHousehold": {
-    "description": "Prompt when a subscriber has not picked a household yet"
   },
   "billingMonthly": "Monthly",
   "@billingMonthly": {
@@ -8675,10 +7778,6 @@
       }
     }
   },
-  "recipeTagsClear": "Clear tags",
-  "@recipeTagsClear": {
-    "description": "Chip that clears the selected recipe tag filters"
-  },
   "sharedRecipeTitle": "Shared recipe",
   "@sharedRecipeTitle": {
     "description": "App bar title on the shared-recipe landing screen"
@@ -8768,19 +7867,6 @@
   "@recipeFiltersClear": {
     "description": "Clears search, scope and tag filters"
   },
-  "recipeTagsMore": "+{count} more",
-  "@recipeTagsMore": {
-    "description": "Reveals the rest of the tag filter row",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "recipeTagsLess": "Show fewer",
-  "@recipeTagsLess": {
-    "description": "Collapses the tag filter row"
-  },
   "cookbooksShareWithHousehold": "Share with household",
   "@cookbooksShareWithHousehold": {
     "description": "Toggle on the cookbook form"
@@ -8835,15 +7921,6 @@
   "cookbookAddRecipesAlreadyIn": "Already in this cookbook",
   "@cookbookAddRecipesAlreadyIn": {
     "description": "Row subtitle in the picker"
-  },
-  "cookbookDetailSharedWith": "Shared with {name}",
-  "@cookbookDetailSharedWith": {
-    "description": "Cookbook detail header subtitle",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "cookbookDetailPersonal": "Personal cookbook",
   "@cookbookDetailPersonal": {
@@ -9563,45 +8640,6 @@
       }
     }
   },
-  "settlementYouWillPay": "You’ll pay {name} {amount}",
-  "@settlementYouWillPay": {
-    "description": "Record-settlement dialog: the caller pays someone",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "settlementWillPayYou": "{name} will pay you {amount}",
-  "@settlementWillPayYou": {
-    "description": "Record-settlement dialog: someone pays the caller",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "settlementPays": "{payer} pays {payee} {amount}",
-  "@settlementPays": {
-    "description": "Record-settlement dialog: a payment between two other members",
-    "placeholders": {
-      "payer": {
-        "type": "String"
-      },
-      "payee": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "settlementConfirming": "Confirming…",
   "@settlementConfirming": {
     "description": "Record-settlement dialog: confirm button while the settlement is being recorded"
@@ -9728,14 +8766,6 @@
   "@needsYouAllCaughtUpDesc": {
     "description": "Needs you card: line under 'All caught up'"
   },
-  "needsYouNotSetUp": "Not set up yet",
-  "@needsYouNotSetUp": {
-    "description": "Needs you card: the household has no chores, expenses or list items yet"
-  },
-  "needsYouNotSetUpDesc": "Add a list, a chore or an expense, and whatever needs you will show up here.",
-  "@needsYouNotSetUpDesc": {
-    "description": "Needs you card: line under 'Not set up yet'"
-  },
   "needsYouLoadError": "Couldn't load what needs you.",
   "@needsYouLoadError": {
     "description": "Needs you card: the household data could not be read"
@@ -9826,14 +8856,6 @@
   "@authOnboardingInviteLater": {
     "description": "First run, invite step: skip inviting for now (Home's checklist asks again)"
   },
-  "authOnboardingIntentTitle": "What do you want to sort out first?",
-  "@authOnboardingIntentTitle": {
-    "description": "First run, last step: question whose answer goes first on Home's checklist"
-  },
-  "authOnboardingIntentBody": "It goes first on your checklist on Home.",
-  "@authOnboardingIntentBody": {
-    "description": "First run, last step: line under the question"
-  },
   "authOnboardingIntentLists": "Shopping lists",
   "@authOnboardingIntentLists": {
     "description": "First run, last step: answer"
@@ -9845,10 +8867,6 @@
   "authOnboardingIntentChores": "Chores",
   "@authOnboardingIntentChores": {
     "description": "First run, last step: answer"
-  },
-  "authOnboardingIntentJustLooking": "Just looking",
-  "@authOnboardingIntentJustLooking": {
-    "description": "First run, last step: answer that changes nothing and opens Home"
   },
   "authShowPassword": "Show password",
   "@authShowPassword": {
@@ -10240,8 +9258,6 @@
   "@calendarExternalSemanticsFree": {"description":"Screen reader label of a shared event marked free","placeholders":{"person":{"type":"String"},"what":{"type":"String"},"when":{"type":"String"}}},
   "calendarWhosAroundTitle": "Who's around · {day}",
   "@calendarWhosAroundTitle": {"description":"Heading of the who's-around summary for a day","placeholders":{"day":{"type":"String"}}},
-  "calendarWhosAroundFree": "Free",
-  "@calendarWhosAroundFree": {"description":"Member has nothing busy that day"},
   "calendarWhosAroundAway": "Away all day",
   "@calendarWhosAroundAway": {"description":"Member has an all-day event"},
   "calendarWhosAroundBusy": "Busy {times}",
@@ -10358,10 +9374,6 @@
   "@sharedCalendarsOverrideDetailsDesc": {"description":"Override option description"},
   "sharedCalendarsEventNoTitle": "(No title)",
   "@sharedCalendarsEventNoTitle": {"description":"Event without a title"},
-  "sharedCalendarsEventPrivate": "private",
-  "@sharedCalendarsEventPrivate": {"description":"Event is private in its source calendar"},
-  "sharedCalendarsEventFree": "marked free",
-  "@sharedCalendarsEventFree": {"description":"Event is marked free in its calendar"},
   "sharedCalendarsEventChoice": "Setting: {choice}",
   "@sharedCalendarsEventChoice": {"description":"Screen reader: the event's current choice","placeholders":{"choice":{"type":"String"}}},
   "calendarConnectionErrorFetchFailed": "Couldn't load this calendar on the last try. We'll keep trying.",
@@ -10572,14 +9584,6 @@
   "accountLogoutNeedsSync": "Some changes haven’t synced yet. Go online, let them sync, then log out.",
   "@accountLogoutNeedsSync": {
     "description": "Log out refused because local changes are still waiting to sync"
-  },
-  "choreNothingOnYouDesc": "Your household has chores, but none are assigned to you.",
-  "@choreNothingOnYouDesc": {
-    "description": "Description when no chores assigned to user"
-  },
-  "choreSeeEveryonesChores": "See everyone's chores",
-  "@choreSeeEveryonesChores": {
-    "description": "Button to show all household chores"
   },
   "pinwallCouldNotMoveNote": "Couldn't move the note.",
   "@pinwallCouldNotMoveNote": {

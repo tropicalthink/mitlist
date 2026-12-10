@@ -170,12 +170,6 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get commonConfirm;
 
-  /// Generic edit button tooltip
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get commonEdit;
-
   /// Generic search tooltip/label
   ///
   /// In en, this message translates to:
@@ -242,12 +236,6 @@ abstract class AppLocalizations {
   /// **'Options'**
   String get commonOptions;
 
-  /// Generic settings tooltip/label
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get commonSettings;
-
   /// Generic name field label
   ///
   /// In en, this message translates to:
@@ -260,29 +248,11 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get commonDescription;
 
-  /// Generic notes field label
-  ///
-  /// In en, this message translates to:
-  /// **'Notes'**
-  String get commonNotes;
-
-  /// Generic amount/price field label
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get commonAmount;
-
   /// Generic preview label
   ///
   /// In en, this message translates to:
   /// **'Preview'**
   String get commonPreview;
-
-  /// Generic share action
-  ///
-  /// In en, this message translates to:
-  /// **'Share'**
-  String get commonShare;
 
   /// Generic copy action
   ///
@@ -367,12 +337,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 item} other{{count} items}}'**
   String commonItemCount(num count);
-
-  /// Placeholder shown while household members load
-  ///
-  /// In en, this message translates to:
-  /// **'Loading members...'**
-  String get commonLoadingMembers;
 
   /// Account integrations page title
   ///
@@ -500,12 +464,6 @@ abstract class AppLocalizations {
   /// **'Select at least one household.'**
   String get homeAssistantSelectHousehold;
 
-  /// Successful Home Assistant credential creation
-  ///
-  /// In en, this message translates to:
-  /// **'Home Assistant connection created'**
-  String get homeAssistantCreated;
-
   /// Successful Home Assistant credential revocation
   ///
   /// In en, this message translates to:
@@ -517,12 +475,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load Home Assistant connections.'**
   String get homeAssistantLoadFailed;
-
-  /// Home Assistant connection creation failure
-  ///
-  /// In en, this message translates to:
-  /// **'Could not create the connection. Please try again.'**
-  String get homeAssistantSaveFailed;
 
   /// Integration credential access summary
   ///
@@ -541,24 +493,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your household, organized.'**
   String get welcomeTagline;
-
-  /// Headline in the welcome card; contains a line break
-  ///
-  /// In en, this message translates to:
-  /// **'Lists, chores, money.\nAll in one place.'**
-  String get welcomeCardTitle;
-
-  /// Supporting body text in the welcome card
-  ///
-  /// In en, this message translates to:
-  /// **'Built for flatmates who want less friction and more clarity.'**
-  String get welcomeCardBody;
-
-  /// Primary CTA button on the welcome screen
-  ///
-  /// In en, this message translates to:
-  /// **'Create free household'**
-  String get welcomeCreateHousehold;
 
   /// Secondary sign-in button on the welcome screen
   ///
@@ -637,30 +571,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Household settings'**
   String get hubHouseholdSettings;
-
-  /// Headline when user has no household yet
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to mitlist'**
-  String get hubWelcomeHeadline;
-
-  /// Description when user has no household yet
-  ///
-  /// In en, this message translates to:
-  /// **'Create or join a household to start sharing lists, chores, and expenses.'**
-  String get hubWelcomeDescription;
-
-  /// Primary CTA to create a household
-  ///
-  /// In en, this message translates to:
-  /// **'Create a household'**
-  String get hubCreateAHousehold;
-
-  /// Secondary CTA to join via invite code
-  ///
-  /// In en, this message translates to:
-  /// **'Join with invite code'**
-  String get hubJoinWithInviteCode;
 
   /// FAB text and tooltip for quick-add action
   ///
@@ -745,12 +655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Households'**
   String get choreAddHouseholds;
-
-  /// Retry button on chores screen
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get choreRetry;
 
   /// Empty state when no household
   ///
@@ -1016,18 +920,6 @@ abstract class AppLocalizations {
   /// **'Failed to reschedule chore. Please try again.'**
   String get choreFailedReschedule;
 
-  /// Dialog title for deleting a chore
-  ///
-  /// In en, this message translates to:
-  /// **'Delete chore'**
-  String get choreDeleteTitle;
-
-  /// Dialog body for chore deletion
-  ///
-  /// In en, this message translates to:
-  /// **'This will permanently delete this chore and its history. This cannot be undone.'**
-  String get choreDeleteBody;
-
   /// Chore status label: completed
   ///
   /// In en, this message translates to:
@@ -1280,24 +1172,6 @@ abstract class AppLocalizations {
   /// **'Chore name'**
   String get choreCreationNameHint;
 
-  /// Label for saved routines section
-  ///
-  /// In en, this message translates to:
-  /// **'Your routines'**
-  String get choreCreationYourRoutines;
-
-  /// Prompt to pick a routine
-  ///
-  /// In en, this message translates to:
-  /// **'Start from a routine'**
-  String get choreCreationStartFromRoutine;
-
-  /// Label for AI suggestions section
-  ///
-  /// In en, this message translates to:
-  /// **'Suggestions'**
-  String get choreCreationSuggestions;
-
   /// Label for zone selector
   ///
   /// In en, this message translates to:
@@ -1327,42 +1201,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{zone} will no longer be offered when adding a chore. Chores already in it keep it.'**
   String choreCreationRemoveZoneBody(String zone);
-
-  /// Kitchen zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen'**
-  String get choreCreationZoneKitchen;
-
-  /// Bathroom zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Bathroom'**
-  String get choreCreationZoneBathroom;
-
-  /// Living room zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Living room'**
-  String get choreCreationZoneLivingRoom;
-
-  /// Bedroom zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Bedroom'**
-  String get choreCreationZoneBedroom;
-
-  /// Outdoor zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Outdoor'**
-  String get choreCreationZoneOutdoor;
-
-  /// Shared space zone preset
-  ///
-  /// In en, this message translates to:
-  /// **'Shared'**
-  String get choreCreationZoneShared;
 
   /// Label for recurrence selector
   ///
@@ -1496,12 +1334,6 @@ abstract class AppLocalizations {
   /// **'Random'**
   String get choreCreationAssignRandom;
 
-  /// Unassigned option
-  ///
-  /// In en, this message translates to:
-  /// **'No assignee'**
-  String get choreCreationAssignNoAssignee;
-
   /// Description of rotation assignment
   ///
   /// In en, this message translates to:
@@ -1562,47 +1394,17 @@ abstract class AppLocalizations {
   /// **'Notes (optional): steps, reminders, anything useful'**
   String get choreCreationNotesHint;
 
-  /// Button to save chore as reusable routine
-  ///
-  /// In en, this message translates to:
-  /// **'Save as routine'**
-  String get choreCreationSaveAsRoutine;
-
-  /// Semantic label for save-as-routine
-  ///
-  /// In en, this message translates to:
-  /// **'Save this chore as a reusable routine'**
-  String get choreCreationSaveAsRoutineSemantic;
-
-  /// Semantic label for scan chore action
-  ///
-  /// In en, this message translates to:
-  /// **'Scan chore via camera'**
-  String get choreCreationScanChoreSemantic;
-
   /// Snackbar when chore is created
   ///
   /// In en, this message translates to:
   /// **'Chore added'**
   String get choreCreationChoreAdded;
 
-  /// Snackbar when chore is created with assignee
-  ///
-  /// In en, this message translates to:
-  /// **'Chore added · next up: {assignee}'**
-  String choreCreationChoreAddedNextUp(String assignee);
-
   /// Snackbar when creating chore without household
   ///
   /// In en, this message translates to:
   /// **'Create or join a household first.'**
   String get choreCreationJoinFirst;
-
-  /// Dialog title for editing a routine
-  ///
-  /// In en, this message translates to:
-  /// **'Edit routine'**
-  String get choreCreationEditRoutine;
 
   /// Singular recurrence label
   ///
@@ -1868,47 +1670,17 @@ abstract class AppLocalizations {
   /// **'No chores have been completed in the last {days} days yet. Once people start ticking things off, the split shows up here.'**
   String choreLoadEmpty(num days);
 
-  /// Singular chore count in load view
-  ///
-  /// In en, this message translates to:
-  /// **'{count} chore'**
-  String choreLoadCountSingular(num count);
-
-  /// Plural chore count in load view
-  ///
-  /// In en, this message translates to:
-  /// **'{count} chores'**
-  String choreLoadCountPlural(num count);
-
   /// AppBar title for recipes/kitchen screen
   ///
   /// In en, this message translates to:
   /// **'Kitchen'**
   String get recipeAppBarTitle;
 
-  /// TextField label for recipe search
-  ///
-  /// In en, this message translates to:
-  /// **'Search kitchen'**
-  String get recipeSearchLabel;
-
   /// TextField hint for recipe search
   ///
   /// In en, this message translates to:
   /// **'Recipe, tag, ingredient'**
   String get recipeSearchHint;
-
-  /// Tooltip for meal plan navigation
-  ///
-  /// In en, this message translates to:
-  /// **'Meal plan'**
-  String get recipeMealPlanTooltip;
-
-  /// Tooltip for search toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get recipeSearchTooltip;
 
   /// Disabled menu item for sort label
   ///
@@ -1981,18 +1753,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show all recipes'**
   String get recipeShowAllRecipes;
-
-  /// Meal plan summary label
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 meal planned this week} other{{count} meals planned this week}}'**
-  String recipeMealsPlanned(num count);
-
-  /// Button text for planning recipes into meal plan
-  ///
-  /// In en, this message translates to:
-  /// **'Plan'**
-  String get recipePlanButton;
 
   /// Header count label when filtered
   ///
@@ -2077,18 +1837,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search products'**
   String get productsSearchHint;
-
-  /// Products empty state title
-  ///
-  /// In en, this message translates to:
-  /// **'No products yet'**
-  String get productsEmptyTitle;
-
-  /// Products empty state description
-  ///
-  /// In en, this message translates to:
-  /// **'Save products you buy often to reuse them across your lists.'**
-  String get productsEmptyDesc;
 
   /// Products search no-results title
   ///
@@ -2204,12 +1952,6 @@ abstract class AppLocalizations {
   /// **'Cookbooks'**
   String get cookbooksTitle;
 
-  /// Kitchen header button that opens cookbooks
-  ///
-  /// In en, this message translates to:
-  /// **'Cookbooks'**
-  String get cookbooksButton;
-
   /// Cookbooks empty state title
   ///
   /// In en, this message translates to:
@@ -2233,12 +1975,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New cookbook'**
   String get cookbooksSheetTitle;
-
-  /// Rename cookbook sheet title
-  ///
-  /// In en, this message translates to:
-  /// **'Rename cookbook'**
-  String get cookbooksRenameSheetTitle;
 
   /// Cookbook name field label
   ///
@@ -2288,12 +2024,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}'**
   String cookbooksRecipeCount(num count);
 
-  /// Rename cookbook menu action
-  ///
-  /// In en, this message translates to:
-  /// **'Rename'**
-  String get cookbooksRename;
-
   /// Cookbooks no-household description
   ///
   /// In en, this message translates to:
@@ -2324,12 +2054,6 @@ abstract class AppLocalizations {
   /// **'Add recipes'**
   String get cookbookAddRecipesSheetTitle;
 
-  /// Add recipes sheet empty state
-  ///
-  /// In en, this message translates to:
-  /// **'All your recipes are already in this cookbook.'**
-  String get cookbookAddRecipesEmpty;
-
   /// Remove recipe from cookbook action
   ///
   /// In en, this message translates to:
@@ -2353,12 +2077,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{shared} shared · {private} private'**
   String recipeSharedPrivate(num shared, num private);
-
-  /// Cookbook count suffix
-  ///
-  /// In en, this message translates to:
-  /// **' · {count} cookbooks'**
-  String recipeCookbooksLabel(num count);
 
   /// Rating value and count
   ///
@@ -2504,24 +2222,6 @@ abstract class AppLocalizations {
   /// **'Tick off {count, plural, =1{1 item} other{{count} items}} on your lists'**
   String receiptTickListItems(int count);
 
-  /// Card title: scanning in progress
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning…'**
-  String get recipeCreationScanning;
-
-  /// Card title: scan recipe photo
-  ///
-  /// In en, this message translates to:
-  /// **'Scan a photo'**
-  String get recipeCreationScanPhoto;
-
-  /// Card subtitle: scan photo
-  ///
-  /// In en, this message translates to:
-  /// **'Snap a recipe card or cookbook page'**
-  String get recipeCreationScanPhotoDesc;
-
   /// Input label for recipe URL
   ///
   /// In en, this message translates to:
@@ -2593,12 +2293,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get recipeCreationDiscard;
-
-  /// Snackbar when recipe scan fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t scan recipe.'**
-  String get recipeCreationCouldNotScan;
 
   /// Snackbar when recipe is imported
   ///
@@ -2726,23 +2420,11 @@ abstract class AppLocalizations {
   /// **'Save for household'**
   String get recipeCreationSaveForHousehold;
 
-  /// Switch subtitle when sharing
-  ///
-  /// In en, this message translates to:
-  /// **'Everyone in this household can find and use this recipe.'**
-  String get recipeCreationSaveForHouseholdDesc;
-
   /// Switch subtitle when private
   ///
   /// In en, this message translates to:
   /// **'Keep it private for now. You can share it later.'**
   String get recipeCreationSaveForHouseholdPrivate;
-
-  /// Switch subtitle listing group names when recipe is public
-  ///
-  /// In en, this message translates to:
-  /// **'Shared with {names}'**
-  String recipeCreationSharedWithGroups(String names);
 
   /// Section header for ingredients
   ///
@@ -3375,35 +3057,11 @@ abstract class AppLocalizations {
   /// **'No one owes anyone right now.'**
   String get expenseNoOneOwesRight;
 
-  /// Label when payment is within same account
-  ///
-  /// In en, this message translates to:
-  /// **'Same account'**
-  String get expenseSameAccount;
-
-  /// Party label: sender
-  ///
-  /// In en, this message translates to:
-  /// **'From'**
-  String get expenseFrom;
-
-  /// Party label: receiver
-  ///
-  /// In en, this message translates to:
-  /// **'To'**
-  String get expenseTo;
-
   /// Helper text for recording settlement
   ///
   /// In en, this message translates to:
   /// **'Record this settlement after the payment is made.'**
   String get expenseRecordHelper;
-
-  /// Button text while recording settlement
-  ///
-  /// In en, this message translates to:
-  /// **'Recording...'**
-  String get expenseRecording;
 
   /// Button to confirm settlement
   ///
@@ -3489,12 +3147,6 @@ abstract class AppLocalizations {
   /// **'Rent, subscriptions, the internet bill: add each once and it lands on the timeline when it is due.'**
   String get recurringNoRecurringDesc;
 
-  /// CTA to add first recurring expense
-  ///
-  /// In en, this message translates to:
-  /// **'Add expense'**
-  String get recurringAddExpense;
-
   /// Tooltip to pause a recurring expense
   ///
   /// In en, this message translates to:
@@ -3566,60 +3218,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yearly'**
   String get recurringFrequencyYearly;
-
-  /// Sheet title for creating recurring expense
-  ///
-  /// In en, this message translates to:
-  /// **'Add recurring expense'**
-  String get recurringSheetTitle;
-
-  /// Input label for description
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get recurringSheetDescription;
-
-  /// Input label for amount
-  ///
-  /// In en, this message translates to:
-  /// **'Amount'**
-  String get recurringSheetAmount;
-
-  /// Dropdown label for frequency
-  ///
-  /// In en, this message translates to:
-  /// **'Frequency'**
-  String get recurringSheetFrequency;
-
-  /// Dropdown label for payer
-  ///
-  /// In en, this message translates to:
-  /// **'Payer'**
-  String get recurringSheetPayer;
-
-  /// Validation: description required
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a description.'**
-  String get recurringValidationDesc;
-
-  /// Validation: amount required
-  ///
-  /// In en, this message translates to:
-  /// **'Enter an amount.'**
-  String get recurringValidationAmount;
-
-  /// Validation: payer required
-  ///
-  /// In en, this message translates to:
-  /// **'Select a payer.'**
-  String get recurringValidationPayer;
-
-  /// Validation: amount must be positive
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid amount greater than zero.'**
-  String get recurringValidationAmountPositive;
 
   /// No-household description for recurring
   ///
@@ -3836,24 +3434,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t delete list.'**
   String get listCouldNotDelete;
-
-  /// Dialog title for adding item
-  ///
-  /// In en, this message translates to:
-  /// **'Add item to {name}'**
-  String listAddItemTo(String name);
-
-  /// Input label for item name
-  ///
-  /// In en, this message translates to:
-  /// **'Item name'**
-  String get listItemName;
-
-  /// Snackbar when adding item fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t add item.'**
-  String get listCouldNotAddItem;
 
   /// Tooltip for quick-add button
   ///
@@ -4095,12 +3675,6 @@ abstract class AppLocalizations {
   /// **'Cost summary'**
   String get listDetailCostSummary;
 
-  /// Tooltip to scan list
-  ///
-  /// In en, this message translates to:
-  /// **'Scan list'**
-  String get listDetailScanList;
-
   /// AppBar title for calendar screen
   ///
   /// In en, this message translates to:
@@ -4280,48 +3854,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sun'**
   String get calendarShortSun;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Monday'**
-  String get calendarWeekdayMonday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Tuesday'**
-  String get calendarWeekdayTuesday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Wednesday'**
-  String get calendarWeekdayWednesday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Thursday'**
-  String get calendarWeekdayThursday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Friday'**
-  String get calendarWeekdayFriday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Saturday'**
-  String get calendarWeekdaySaturday;
-
-  /// Full weekday name
-  ///
-  /// In en, this message translates to:
-  /// **'Sunday'**
-  String get calendarWeekdaySunday;
 
   /// Today label
   ///
@@ -4604,12 +4136,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open recipe for {slot}'**
   String mealPlanOpenRecipe(String slot);
-
-  /// Semantics: add meal to slot
-  ///
-  /// In en, this message translates to:
-  /// **'Add meal for {slot}'**
-  String mealPlanAddMealFor(String slot);
 
   /// AppBar title for account/profile screen
   ///
@@ -5139,12 +4665,6 @@ abstract class AppLocalizations {
   /// **'{days}d'**
   String notificationsTimeDays(int days);
 
-  /// Unread count chip in the app bar
-  ///
-  /// In en, this message translates to:
-  /// **'{count} new'**
-  String notificationsUnreadCount(int count);
-
   /// AppBar title for notification preferences
   ///
   /// In en, this message translates to:
@@ -5385,18 +4905,6 @@ abstract class AppLocalizations {
   /// **'List'**
   String get shoppingTripFallbackList;
 
-  /// Toggle item to not purchased
-  ///
-  /// In en, this message translates to:
-  /// **'Mark {item} as not purchased'**
-  String shoppingTripMarkNotPurchased(String item);
-
-  /// Toggle item to purchased
-  ///
-  /// In en, this message translates to:
-  /// **'Mark {item} as purchased'**
-  String shoppingTripMarkPurchased(String item);
-
   /// AppBar title for scanner screen
   ///
   /// In en, this message translates to:
@@ -5433,41 +4941,11 @@ abstract class AppLocalizations {
   /// **'Scan grocery list'**
   String get scannerScanGrocery;
 
-  /// Button to scan as receipt/etc
-  ///
-  /// In en, this message translates to:
-  /// **'Scan receipt, recipe, or chore'**
-  String get scannerScanReceipt;
-
-  /// Button to analyze selected image
-  ///
-  /// In en, this message translates to:
-  /// **'Analyze this image'**
-  String get scannerAnalyzeThis;
-
-  /// Button prompt when no image selected
-  ///
-  /// In en, this message translates to:
-  /// **'Take a photo or choose one'**
-  String get scannerTakeOrChoose;
-
-  /// Button to change image
-  ///
-  /// In en, this message translates to:
-  /// **'Pick different image'**
-  String get scannerPickDifferent;
-
   /// Bottom sheet title for scan start
   ///
   /// In en, this message translates to:
   /// **'Scan grocery list'**
   String get scannerScanSheetTitle;
-
-  /// Alternate bottom sheet title for scan
-  ///
-  /// In en, this message translates to:
-  /// **'Add scan'**
-  String get scannerAddScanTitle;
 
   /// Option to take a photo
   ///
@@ -5480,96 +4958,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose from gallery'**
   String get scannerChooseFromGallery;
-
-  /// Scan type label: receipt
-  ///
-  /// In en, this message translates to:
-  /// **'Receipt'**
-  String get scannerTypeReceipt;
-
-  /// Scan type label: shopping list
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping list'**
-  String get scannerTypeShoppingList;
-
-  /// Scan type label: recipe
-  ///
-  /// In en, this message translates to:
-  /// **'Recipe'**
-  String get scannerTypeRecipe;
-
-  /// Scan type label: chore
-  ///
-  /// In en, this message translates to:
-  /// **'Chore'**
-  String get scannerTypeChore;
-
-  /// Label showing detected scan type
-  ///
-  /// In en, this message translates to:
-  /// **'Detected: {type}'**
-  String scannerDetectedType(String type);
-
-  /// Item count in scan result
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} item} other{{count} items}}'**
-  String scannerItemCount(num count);
-
-  /// Truncation indicator for long item list
-  ///
-  /// In en, this message translates to:
-  /// **'…and {count} more'**
-  String scannerAndMore(num count);
-
-  /// Step count in scan result
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} step} other{{count} steps}}'**
-  String scannerStepCount(num count);
-
-  /// Total amount in scan result
-  ///
-  /// In en, this message translates to:
-  /// **'Total: {amount}'**
-  String scannerTotal(String amount);
-
-  /// Action: add scan to lists
-  ///
-  /// In en, this message translates to:
-  /// **'Add to lists'**
-  String get scannerAddToLists;
-
-  /// Action: create expense from scan
-  ///
-  /// In en, this message translates to:
-  /// **'Create expense'**
-  String get scannerCreateExpense;
-
-  /// Action: create recipe from scan
-  ///
-  /// In en, this message translates to:
-  /// **'Create recipe'**
-  String get scannerCreateRecipe;
-
-  /// Action: create chore from scan
-  ///
-  /// In en, this message translates to:
-  /// **'Create chore'**
-  String get scannerCreateChore;
-
-  /// Action: use scan result
-  ///
-  /// In en, this message translates to:
-  /// **'Use this'**
-  String get scannerUseThis;
-
-  /// Button to scan another item
-  ///
-  /// In en, this message translates to:
-  /// **'Scan again'**
-  String get scannerScanAgain;
 
   /// Back button tooltip
   ///
@@ -5667,12 +5055,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t capture that photo.'**
   String get liveSmartCaptureCouldNotCapture;
 
-  /// AppBar title when adding to list
-  ///
-  /// In en, this message translates to:
-  /// **'Add to {list}'**
-  String scanReviewAddToList(String list);
-
   /// AppBar title when reviewing items
   ///
   /// In en, this message translates to:
@@ -5732,12 +5114,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create list'**
   String get scanReviewCreateList;
-
-  /// Button text while adding items
-  ///
-  /// In en, this message translates to:
-  /// **'Adding…'**
-  String get scanReviewAdding;
 
   /// Semantics: remove scanned item
   ///
@@ -6099,36 +5475,6 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get recurringEditTooltip;
 
-  /// Button text for receipt scan
-  ///
-  /// In en, this message translates to:
-  /// **'Receipt'**
-  String get expenseCreationReceiptButton;
-
-  /// Button text while scanning receipt
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning…'**
-  String get expenseCreationScanning;
-
-  /// Button text to scan receipt
-  ///
-  /// In en, this message translates to:
-  /// **'Scan'**
-  String get expenseCreationScanButton;
-
-  /// Button text when receipt is attached
-  ///
-  /// In en, this message translates to:
-  /// **'Receipt attached. Tap to re-scan.'**
-  String get expenseCreationReceiptAttached;
-
-  /// Semantics label for receipt scan
-  ///
-  /// In en, this message translates to:
-  /// **'Scan receipt via camera'**
-  String get expenseCreationScanReceiptSemantics;
-
   /// Section label for split mode
   ///
   /// In en, this message translates to:
@@ -6254,12 +5600,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate auto-filled — you can edit it.'**
   String get expenseCreationRateAutoFilled;
-
-  /// Snackbar: expense saved without receipt
-  ///
-  /// In en, this message translates to:
-  /// **'Expense saved, but receipt upload failed.'**
-  String get expenseCreationReceiptUploadFailed;
 
   /// Snackbar when expense is created
   ///
@@ -6423,12 +5763,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load entities.'**
   String get pinwallCouldNotLoadEntities;
 
-  /// Snackbar when post is created
-  ///
-  /// In en, this message translates to:
-  /// **'Pinned to the wall'**
-  String get pinwallPinned;
-
   /// Home pinwall header action that opens the board with every note
   ///
   /// In en, this message translates to:
@@ -6464,18 +5798,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Attach photo'**
   String get pinwallAttachPhoto;
-
-  /// Button text while media is uploading
-  ///
-  /// In en, this message translates to:
-  /// **'Uploading…'**
-  String get pinwallUploading;
-
-  /// Button text while post is being created
-  ///
-  /// In en, this message translates to:
-  /// **'Posting…'**
-  String get pinwallPosting;
 
   /// Button to submit a pinwall post
   ///
@@ -6524,12 +5846,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked expense'**
   String get pinwallLinkedExpense;
-
-  /// Semantics: open linked entity
-  ///
-  /// In en, this message translates to:
-  /// **'Open linked {entity}'**
-  String pinwallOpenLinkedEntity(String entity);
 
   /// Tooltip for post options menu
   ///
@@ -6650,42 +5966,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today · Lunch'**
   String get tonightLunch;
-
-  /// Semantics label for tonight's meal
-  ///
-  /// In en, this message translates to:
-  /// **'Tonight: {title}. Open recipe'**
-  String tonightOpenRecipe(String title);
-
-  /// Camera capture quality: try a clearer photo
-  ///
-  /// In en, this message translates to:
-  /// **'Try a clearer photo'**
-  String get captureHintClearer;
-
-  /// Camera capture quality: hold steady
-  ///
-  /// In en, this message translates to:
-  /// **'Hold steady'**
-  String get captureHintHoldSteady;
-
-  /// Camera capture quality: need more light
-  ///
-  /// In en, this message translates to:
-  /// **'Find more light'**
-  String get captureHintMoreLight;
-
-  /// Camera capture quality: reduce glare
-  ///
-  /// In en, this message translates to:
-  /// **'Reduce glare'**
-  String get captureHintReduceGlare;
-
-  /// Camera capture quality: move closer
-  ///
-  /// In en, this message translates to:
-  /// **'Move closer'**
-  String get captureHintMoveCloser;
 
   /// Menu row label for language selector
   ///
@@ -6884,12 +6164,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'List view'**
   String get listSortListView;
-
-  /// Action: delete item from list
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get listItemDeleteAction;
 
   /// Under a list item, which household member put it on the list
   ///
@@ -7095,18 +6369,6 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get shellAccount;
 
-  /// Generic error boundary fallback text
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong'**
-  String get errorSomethingWentWrong;
-
-  /// Semantics: remove active filter chip
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {label} filter'**
-  String filterRemoveLabel(String label);
-
   /// Label for currency selection dropdown
   ///
   /// In en, this message translates to:
@@ -7149,23 +6411,11 @@ abstract class AppLocalizations {
   /// **'Not checked'**
   String get checkToggleNotChecked;
 
-  /// Semantic label for deleting a notification
-  ///
-  /// In en, this message translates to:
-  /// **'Delete notification'**
-  String get notificationsDeleteNotification;
-
   /// Label for tomorrow's date
   ///
   /// In en, this message translates to:
   /// **'Tomorrow'**
   String get calendarTomorrow;
-
-  /// Smart capture review title for general scan
-  ///
-  /// In en, this message translates to:
-  /// **'Check scan'**
-  String get scannerCheckScan;
 
   /// Smart capture review title for grocery list
   ///
@@ -7178,24 +6428,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No {type} yet.'**
   String recipeCreationNoItemsYet(String type);
-
-  /// Camera capture quality: ready
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to scan'**
-  String get captureHintReady;
-
-  /// Camera capture quality: usable
-  ///
-  /// In en, this message translates to:
-  /// **'Looks usable'**
-  String get captureHintUsable;
-
-  /// Login screen title
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get authLoginTitle;
 
   /// Email input label
   ///
@@ -7215,41 +6447,11 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get authLoginPassword;
 
-  /// Password placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Your password'**
-  String get authLoginYourPassword;
-
   /// Forgot password link
   ///
   /// In en, this message translates to:
   /// **'Forgot password?'**
   String get authLoginForgotPassword;
-
-  /// Sign in submit button
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get authLoginSignInButton;
-
-  /// Sign in button loading state
-  ///
-  /// In en, this message translates to:
-  /// **'Signing in…'**
-  String get authLoginSigningIn;
-
-  /// Prompt to switch to signup
-  ///
-  /// In en, this message translates to:
-  /// **'No account?'**
-  String get authLoginNoAccount;
-
-  /// Link text to create account
-  ///
-  /// In en, this message translates to:
-  /// **'Create one'**
-  String get authLoginCreateOne;
 
   /// Validation: all fields required
   ///
@@ -7611,36 +6813,6 @@ abstract class AppLocalizations {
   /// **'That reset code is invalid or expired. Request a new one from the sign-in screen.'**
   String get authResetInvalidCode;
 
-  /// Signup screen title
-  ///
-  /// In en, this message translates to:
-  /// **'Create account'**
-  String get authSignupTitle;
-
-  /// First name input label
-  ///
-  /// In en, this message translates to:
-  /// **'First name'**
-  String get authSignupFirstName;
-
-  /// First name placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Alex'**
-  String get authSignupFirstNameHint;
-
-  /// Last name input label
-  ///
-  /// In en, this message translates to:
-  /// **'Last name'**
-  String get authSignupLastName;
-
-  /// Last name placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Smith'**
-  String get authSignupLastNameHint;
-
   /// Email input label
   ///
   /// In en, this message translates to:
@@ -7659,23 +6831,11 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get authSignupPassword;
 
-  /// Password hint text
-  ///
-  /// In en, this message translates to:
-  /// **'At least 10 characters'**
-  String get authSignupPasswordHint;
-
   /// Submit button for signup
   ///
   /// In en, this message translates to:
   /// **'Create account'**
   String get authSignupCreateAccount;
-
-  /// Loading state for signup button
-  ///
-  /// In en, this message translates to:
-  /// **'Creating account…'**
-  String get authSignupCreatingAccount;
 
   /// Link to login
   ///
@@ -7724,18 +6884,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
-
-  /// Signup screen title when joining via invite
-  ///
-  /// In en, this message translates to:
-  /// **'Join household'**
-  String get authSignupJoinTitle;
-
-  /// Snackbar when account is created
-  ///
-  /// In en, this message translates to:
-  /// **'Account created. Welcome!'**
-  String get authSignupAccountCreated;
 
   /// Validation: name required
   ///
@@ -7887,18 +7035,6 @@ abstract class AppLocalizations {
   /// **'Join household'**
   String get authJoinTitle;
 
-  /// Invitation header
-  ///
-  /// In en, this message translates to:
-  /// **'{name} invited you'**
-  String authJoinInvitedBy(String name);
-
-  /// CTA to join the household
-  ///
-  /// In en, this message translates to:
-  /// **'Join now'**
-  String get authJoinJoinNow;
-
   /// Sign in CTA with invite context
   ///
   /// In en, this message translates to:
@@ -7911,12 +7047,6 @@ abstract class AppLocalizations {
   /// **'Create account to join'**
   String get authJoinCreateToJoin;
 
-  /// Warning for guest users trying to join
-  ///
-  /// In en, this message translates to:
-  /// **'Guest accounts can\'t join households.'**
-  String get authJoinGuestWarning;
-
   /// Error when invite fails to load
   ///
   /// In en, this message translates to:
@@ -7928,12 +7058,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Joining…'**
   String get authJoinJoining;
-
-  /// Dismiss button for join landing
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get authJoinNotNow;
 
   /// Success message after joining
   ///
@@ -7958,12 +7082,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{error}\n\nYou can also enter a code from the household switcher.'**
   String authJoinErrorWithHint(String error);
-
-  /// Onboarding screen title
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome'**
-  String get authOnboardingTitle;
 
   /// Onboarding headline for new users
   ///
@@ -8000,18 +7118,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already got an invite? Enter the code to jump right in.'**
   String get authOnboardingJoinDesc;
-
-  /// Semantic label for home icon
-  ///
-  /// In en, this message translates to:
-  /// **'Household home icon'**
-  String get authOnboardingHomeIconSemantic;
-
-  /// Semantic label for the welcome screen collage of pillar scraps
-  ///
-  /// In en, this message translates to:
-  /// **'Shared lists, money, chores, and kitchen. All in one place.'**
-  String get welcomePillarsSemantic;
 
   /// Inline create stage title on the sticky note
   ///
@@ -8061,12 +7167,6 @@ abstract class AppLocalizations {
   /// **'Get the house going'**
   String get hubChecklistTitle;
 
-  /// Stamp on completed checklist notes
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get hubChecklistDone;
-
   /// Checklist progress summary
   ///
   /// In en, this message translates to:
@@ -8084,18 +7184,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'due'**
   String get hubStatsDue;
-
-  /// Stats grid: meals planned label
-  ///
-  /// In en, this message translates to:
-  /// **'Meals'**
-  String get hubStatsMeals;
-
-  /// Stats grid: planned this week
-  ///
-  /// In en, this message translates to:
-  /// **'planned'**
-  String get hubStatsPlanned;
 
   /// Stats grid: balance label
   ///
@@ -8175,77 +7263,11 @@ abstract class AppLocalizations {
   /// **'Couldn’t load activity. Pull to refresh on the hub.'**
   String get hubActivityError;
 
-  /// Onboarding card: swap tile
-  ///
-  /// In en, this message translates to:
-  /// **'Swap'**
-  String get hubOnboardingSwap;
-
-  /// Onboarding card: settle tile
-  ///
-  /// In en, this message translates to:
-  /// **'Settle'**
-  String get hubOnboardingSettle;
-
-  /// Onboarding card: done tile
-  ///
-  /// In en, this message translates to:
-  /// **'All done'**
-  String get hubOnboardingDone;
-
-  /// Swap tile description
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a flatmate who owes the least to take over this chore.'**
-  String get hubOnboardingSwapDesc;
-
-  /// Settle tile description
-  ///
-  /// In en, this message translates to:
-  /// **'Pay everyone back all at once with suggested settlements.'**
-  String get hubOnboardingSettleDesc;
-
-  /// Done tile description
-  ///
-  /// In en, this message translates to:
-  /// **'Chores, balances, lists — everything in one place, accounted for.'**
-  String get hubOnboardingDoneDesc;
-
-  /// Semantic label for bottom sheet drag handle
-  ///
-  /// In en, this message translates to:
-  /// **'Handle'**
-  String get appBottomSheetHandle;
-
-  /// Semantic label for bottom sheet close
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get appBottomSheetClose;
-
   /// Store picker sheet title
   ///
   /// In en, this message translates to:
   /// **'Choose store'**
   String get storePickerTitle;
-
-  /// Store search label
-  ///
-  /// In en, this message translates to:
-  /// **'Search stores'**
-  String get storePickerSearchLabel;
-
-  /// Store search hint
-  ///
-  /// In en, this message translates to:
-  /// **'Name...'**
-  String get storePickerSearchHint;
-
-  /// No store search results
-  ///
-  /// In en, this message translates to:
-  /// **'No stores match your search.'**
-  String get storePickerNoMatch;
 
   /// No store option
   ///
@@ -8282,18 +7304,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start shopping trip'**
   String get hubQuickAddShoppingTrip;
-
-  /// Onboarding card header
-  ///
-  /// In en, this message translates to:
-  /// **'Get started'**
-  String get hubOnboardingGetStarted;
-
-  /// Onboarding card description
-  ///
-  /// In en, this message translates to:
-  /// **'Everything starts here. Pick what matters most.'**
-  String get hubOnboardingDescription;
 
   /// Create a list action
   ///
@@ -8349,41 +7359,11 @@ abstract class AppLocalizations {
   /// **'Splits'**
   String get sheetExpenseDetailSplits;
 
-  /// Split count
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} split} other{{count} splits}}'**
-  String sheetExpenseDetailSplitsCount(num count);
-
   /// Settlement confirmation dialog title
   ///
   /// In en, this message translates to:
   /// **'Record settlement'**
   String get sheetSettlementTitle;
-
-  /// Party label: from
-  ///
-  /// In en, this message translates to:
-  /// **'From'**
-  String get sheetSettlementFrom;
-
-  /// Party label: to
-  ///
-  /// In en, this message translates to:
-  /// **'To'**
-  String get sheetSettlementTo;
-
-  /// Settlement helper text
-  ///
-  /// In en, this message translates to:
-  /// **'Record this settlement after the payment is made.'**
-  String get sheetSettlementRecordPayment;
-
-  /// Confirm settlement button
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm settlement'**
-  String get sheetSettlementConfirm;
 
   /// Sheet title for group settings
   ///
@@ -8445,12 +7425,6 @@ abstract class AppLocalizations {
   /// **'{expense} was paused: it is not in the household\'s currency. An admin can fix it and resume it.'**
   String notificationRecurringExpensePausedCurrency(String expense);
 
-  /// Error when saving fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t save settings.'**
-  String get sheetGroupSettingsCouldNotSave;
-
   /// Button to leave household
   ///
   /// In en, this message translates to:
@@ -8499,12 +7473,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 item added} other{{count} items added}}'**
   String sheetRecipeAddToListAdded(num count);
 
-  /// Error when adding ingredients fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t add ingredients.'**
-  String get sheetRecipeAddToListCouldNotAdd;
-
   /// Sheet title for joining a household
   ///
   /// In en, this message translates to:
@@ -8516,12 +7484,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite code'**
   String get sheetJoinCodeLabel;
-
-  /// Invite code placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Paste invite code'**
-  String get sheetJoinCodeHint;
 
   /// Join button
   ///
@@ -8655,12 +7617,6 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get sheetCreateListTypeCustom;
 
-  /// Create list button
-  ///
-  /// In en, this message translates to:
-  /// **'Create list'**
-  String get sheetCreateListCreate;
-
   /// Sheet title for list cost summary
   ///
   /// In en, this message translates to:
@@ -8726,12 +7682,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry all'**
   String get sheetFailedChangesRetryAll;
-
-  /// Discard all failed changes
-  ///
-  /// In en, this message translates to:
-  /// **'Discard all'**
-  String get sheetFailedChangesDiscardAll;
 
   /// Discard single failed change
   ///
@@ -9082,18 +8032,6 @@ abstract class AppLocalizations {
   /// **'Join my household on mitlist!\nTap: {link}\nOr open mitlist and enter the code: {code}'**
   String inviteLinkShareText(String link, String code);
 
-  /// Error boundary fallback title
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong'**
-  String get errorBoundaryTitle;
-
-  /// Error boundary fallback description
-  ///
-  /// In en, this message translates to:
-  /// **'We hit an unexpected error. Please try again.'**
-  String get errorBoundaryDesc;
-
   /// Tomorrow label in recurring expenses date helper
   ///
   /// In en, this message translates to:
@@ -9111,12 +8049,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t delete recurring expense.'**
   String get recurringCouldNotDelete;
-
-  /// Error when creating recurring expense fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t create recurring expense.'**
-  String get recurringCouldNotCreate;
 
   /// Empty state when no lists available to add ingredients to
   ///
@@ -9166,18 +8098,6 @@ abstract class AppLocalizations {
   /// **'Generate expense'**
   String get costSummaryGenerateExpense;
 
-  /// Snackbar when scan completes
-  ///
-  /// In en, this message translates to:
-  /// **'Scan finished'**
-  String get createListScanFinished;
-
-  /// Snackbar after scanning into a list
-  ///
-  /// In en, this message translates to:
-  /// **'Scanned \"{name}\"'**
-  String createListScanned(String name);
-
   /// Description for shopping list type
   ///
   /// In en, this message translates to:
@@ -9195,18 +8115,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'List created'**
   String get createListCreated;
-
-  /// Button text to scan a recipe
-  ///
-  /// In en, this message translates to:
-  /// **'Scan recipe'**
-  String get recipeCreationScanRecipe;
-
-  /// Semantics label for scanning a recipe
-  ///
-  /// In en, this message translates to:
-  /// **'Scan recipe via camera'**
-  String get recipeCreationScanRecipeViaCamera;
 
   /// Hint text describing invite code format
   ///
@@ -9268,30 +8176,6 @@ abstract class AppLocalizations {
   /// **'Description (optional)'**
   String get createHouseholdDescriptionOptional;
 
-  /// Empty state when no sync conflicts
-  ///
-  /// In en, this message translates to:
-  /// **'No conflicts to resolve.'**
-  String get conflictNoneToResolve;
-
-  /// Snackbar when conflict item was changed
-  ///
-  /// In en, this message translates to:
-  /// **'Item changed'**
-  String get conflictItemChanged;
-
-  /// Label for conflict item name
-  ///
-  /// In en, this message translates to:
-  /// **'Item: {name}'**
-  String conflictItemLabel(String name);
-
-  /// Error when AI image analysis fails in scanner
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t analyze the image. Please try again with a clearer photo.'**
-  String get scannerCouldNotAnalyze;
-
   /// Error when OAuth callback has missing params
   ///
   /// In en, this message translates to:
@@ -9327,12 +8211,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join or create a household to split this expense.'**
   String get expenseCreationJoinHouseholdSplit;
-
-  /// Checkbox label for adding/removing splitters
-  ///
-  /// In en, this message translates to:
-  /// **'Remove/Add {name} from/to split'**
-  String expenseCreationRemoveAddSplitter(String name);
 
   /// Error when receipt image fails to load
   ///
@@ -9706,12 +8584,6 @@ abstract class AppLocalizations {
   /// **'A flexible list for anything that does not fit.'**
   String get createListCustomDesc;
 
-  /// Semantics label for scan list button
-  ///
-  /// In en, this message translates to:
-  /// **'Scan list via camera'**
-  String get createListScanSemantics;
-
   /// Household selector label in create list sheet
   ///
   /// In en, this message translates to:
@@ -9988,12 +8860,6 @@ abstract class AppLocalizations {
   /// **'HUF - Hungarian Forint'**
   String get currencyHuf;
 
-  /// Section header for the restock suggestion strip above the list
-  ///
-  /// In en, this message translates to:
-  /// **'Running low'**
-  String get runningLowHeading;
-
   /// Per-chip cadence hint showing how many days since last purchase
   ///
   /// In en, this message translates to:
@@ -10053,18 +8919,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send feedback'**
   String get accountSendFeedback;
-
-  /// Title of the promoted feedback card on the account screen
-  ///
-  /// In en, this message translates to:
-  /// **'Help shape mitlist'**
-  String get feedbackCardTitle;
-
-  /// Body of the promoted feedback card on the account screen
-  ///
-  /// In en, this message translates to:
-  /// **'Request a feature, report a bug, or share an idea — it goes straight to the team.'**
-  String get feedbackCardBody;
 
   /// Title of the feedback bottom sheet
   ///
@@ -10180,12 +9034,6 @@ abstract class AppLocalizations {
   /// **'This permanently removes every saved line crop from this device.'**
   String get accountOcrTrainingClearBody;
 
-  /// Title of the premium paywall sheet
-  ///
-  /// In en, this message translates to:
-  /// **'mitlist premium'**
-  String get billingPremiumTitle;
-
   /// Explains the single-household (primary) model
   ///
   /// In en, this message translates to:
@@ -10233,12 +9081,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not move your premium. Please try again.'**
   String get billingMoveFailed;
-
-  /// Prompt when a subscriber has not picked a household yet
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your premium household'**
-  String get billingChooseHousehold;
 
   /// Monthly billing interval option
   ///
@@ -11092,12 +9934,6 @@ abstract class AppLocalizations {
   /// **'{title} — cook it with me on Mitlist: {url}'**
   String recipeShareText(String title, String url);
 
-  /// Chip that clears the selected recipe tag filters
-  ///
-  /// In en, this message translates to:
-  /// **'Clear tags'**
-  String get recipeTagsClear;
-
   /// App bar title on the shared-recipe landing screen
   ///
   /// In en, this message translates to:
@@ -11194,18 +10030,6 @@ abstract class AppLocalizations {
   /// **'Clear filters'**
   String get recipeFiltersClear;
 
-  /// Reveals the rest of the tag filter row
-  ///
-  /// In en, this message translates to:
-  /// **'+{count} more'**
-  String recipeTagsMore(num count);
-
-  /// Collapses the tag filter row
-  ///
-  /// In en, this message translates to:
-  /// **'Show fewer'**
-  String get recipeTagsLess;
-
   /// Toggle on the cookbook form
   ///
   /// In en, this message translates to:
@@ -11265,12 +10089,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already in this cookbook'**
   String get cookbookAddRecipesAlreadyIn;
-
-  /// Cookbook detail header subtitle
-  ///
-  /// In en, this message translates to:
-  /// **'Shared with {name}'**
-  String cookbookDetailSharedWith(String name);
 
   /// Cookbook detail header subtitle
   ///
@@ -12184,24 +11002,6 @@ abstract class AppLocalizations {
   /// **'{name} already settled'**
   String settlementAlreadySettled(String name);
 
-  /// Record-settlement dialog: the caller pays someone
-  ///
-  /// In en, this message translates to:
-  /// **'You’ll pay {name} {amount}'**
-  String settlementYouWillPay(String name, String amount);
-
-  /// Record-settlement dialog: someone pays the caller
-  ///
-  /// In en, this message translates to:
-  /// **'{name} will pay you {amount}'**
-  String settlementWillPayYou(String name, String amount);
-
-  /// Record-settlement dialog: a payment between two other members
-  ///
-  /// In en, this message translates to:
-  /// **'{payer} pays {payee} {amount}'**
-  String settlementPays(String payer, String payee, String amount);
-
   /// Record-settlement dialog: confirm button while the settlement is being recorded
   ///
   /// In en, this message translates to:
@@ -12376,18 +11176,6 @@ abstract class AppLocalizations {
   /// **'Nothing is on you right now.'**
   String get needsYouAllCaughtUpDesc;
 
-  /// Needs you card: the household has no chores, expenses or list items yet
-  ///
-  /// In en, this message translates to:
-  /// **'Not set up yet'**
-  String get needsYouNotSetUp;
-
-  /// Needs you card: line under 'Not set up yet'
-  ///
-  /// In en, this message translates to:
-  /// **'Add a list, a chore or an expense, and whatever needs you will show up here.'**
-  String get needsYouNotSetUpDesc;
-
   /// Needs you card: the household data could not be read
   ///
   /// In en, this message translates to:
@@ -12496,18 +11284,6 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get authOnboardingInviteLater;
 
-  /// First run, last step: question whose answer goes first on Home's checklist
-  ///
-  /// In en, this message translates to:
-  /// **'What do you want to sort out first?'**
-  String get authOnboardingIntentTitle;
-
-  /// First run, last step: line under the question
-  ///
-  /// In en, this message translates to:
-  /// **'It goes first on your checklist on Home.'**
-  String get authOnboardingIntentBody;
-
   /// First run, last step: answer
   ///
   /// In en, this message translates to:
@@ -12525,12 +11301,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chores'**
   String get authOnboardingIntentChores;
-
-  /// First run, last step: answer that changes nothing and opens Home
-  ///
-  /// In en, this message translates to:
-  /// **'Just looking'**
-  String get authOnboardingIntentJustLooking;
 
   /// Tooltip on the eye button of a password field
   ///
@@ -13066,12 +11836,6 @@ abstract class AppLocalizations {
   /// **'Who\'s around · {day}'**
   String calendarWhosAroundTitle(String day);
 
-  /// Member has nothing busy that day
-  ///
-  /// In en, this message translates to:
-  /// **'Free'**
-  String get calendarWhosAroundFree;
-
   /// Member has an all-day event
   ///
   /// In en, this message translates to:
@@ -13419,18 +12183,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'(No title)'**
   String get sharedCalendarsEventNoTitle;
-
-  /// Event is private in its source calendar
-  ///
-  /// In en, this message translates to:
-  /// **'private'**
-  String get sharedCalendarsEventPrivate;
-
-  /// Event is marked free in its calendar
-  ///
-  /// In en, this message translates to:
-  /// **'marked free'**
-  String get sharedCalendarsEventFree;
 
   /// Screen reader: the event's current choice
   ///
@@ -13899,18 +12651,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some changes haven’t synced yet. Go online, let them sync, then log out.'**
   String get accountLogoutNeedsSync;
-
-  /// Description when no chores assigned to user
-  ///
-  /// In en, this message translates to:
-  /// **'Your household has chores, but none are assigned to you.'**
-  String get choreNothingOnYouDesc;
-
-  /// Button to show all household chores
-  ///
-  /// In en, this message translates to:
-  /// **'See everyone\'s chores'**
-  String get choreSeeEveryonesChores;
 
   /// Error toast when a note dragged on the board could not be saved in its new place
   ///
