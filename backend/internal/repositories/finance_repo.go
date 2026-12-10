@@ -641,12 +641,11 @@ func (r *FinanceRepo) GetGroupBalanceAggregates(ctx context.Context, groupID uui
 			WHERE group_id = $1
 			GROUP BY payer_id
 		),
-		-- The household's splits through idx_splits_expense_id: joining
-		-- expenses to splits made the planner hash all of the platform's splits.
+		-- The household's splits through idx_splits_group_user.
 		split_owed AS (
 			SELECT user_id, SUM(amount) AS total
 			FROM splits
-			WHERE expense_id = ANY (ARRAY(SELECT id FROM expenses WHERE group_id = $1))
+			WHERE group_id = $1
 			GROUP BY user_id
 		),
 		settled_out AS (
