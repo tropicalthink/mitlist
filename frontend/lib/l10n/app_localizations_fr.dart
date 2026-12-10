@@ -239,11 +239,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcomeContinueAsGuest => 'Continuer en tant qu\'invité';
 
   @override
-  String get welcomeInviteHeadline => 'Vous êtes invité';
+  String get welcomeInviteHeadline => 'On t’invite';
 
   @override
   String get welcomeInviteSubtitle =>
-      'Rejoignez le foyer pour partager listes, tâches et dépenses.';
+      'Rejoins le foyer pour partager listes, tâches et dépenses.';
 
   @override
   String get welcomeGuestFootnote =>
@@ -659,7 +659,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreCreationZoneManageHint =>
-      'Appuyez longuement sur une zone pour la supprimer';
+      'Appuie longuement sur une zone pour la supprimer';
 
   @override
   String get choreCreationRemoveZoneTitle => 'Supprimer la zone ?';
@@ -1288,7 +1288,7 @@ class AppLocalizationsFr extends AppLocalizations {
       other: '$count articles',
       one: '1 article',
     );
-    return 'Cocher $_temp0 sur vos listes';
+    return 'Cocher $_temp0 sur tes listes';
   }
 
   @override
@@ -2707,7 +2707,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifPrefFailedSave =>
-      'Impossible d’enregistrer cette préférence. Vérifiez votre connexion et réessayez.';
+      'Impossible d’enregistrer cette préférence. Vérifie ta connexion et réessaie.';
 
   @override
   String get notifPrefNoHouseholdDesc =>
@@ -3250,7 +3250,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get expenseCreationSummaryYou => 'vous';
+  String get expenseCreationSummaryYou => 'toi';
 
   @override
   String get expenseCreationSplitHowEqual => 'à parts égales';
@@ -3332,7 +3332,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pinwallLinkToChore => 'Lier à une tâche, liste…';
 
   @override
-  String get pinwallPickFutureTime => 'Choisissez une heure future.';
+  String get pinwallPickFutureTime => 'Choisis une heure future.';
 
   @override
   String get pinwallCouldNotLoadEntities =>
@@ -3349,7 +3349,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String pinwallReminderSet(String label) {
-    return 'Rappel défini pour $label. Appuyez pour modifier.';
+    return 'Rappel défini pour $label. Appuie pour modifier.';
   }
 
   @override
@@ -3483,7 +3483,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get offlineBannerOfflineHint =>
-      'Vous pouvez continuer à faire des modifications hors ligne. Tout sera synchronisé lors de la reconnexion.';
+      'Tu peux continuer à faire des modifications hors ligne. Tout sera synchronisé lors de la reconnexion.';
 
   @override
   String get offlineBannerBarOffline =>
@@ -3499,7 +3499,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get initialSyncFailed =>
-      'Échec de l\'actualisation — touchez pour réessayer';
+      'Échec de l\'actualisation — touche pour réessayer';
 
   @override
   String get offlineBannerSyncing => 'Synchronisation des modifications…';
@@ -3515,12 +3515,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String offlineBannerConflictCount(int count) {
-    return '$count modifications nécessitent votre révision';
+    return '$count modifications nécessitent ta révision';
   }
 
   @override
   String get offlineBannerConflictOne =>
-      'Une modification nécessite votre révision';
+      'Une modification nécessite ta révision';
 
   @override
   String get offlineBannerRetry => 'Réessayer';
@@ -3593,7 +3593,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listItemFailedSave =>
-      'Échec de l\'enregistrement — appuyez sur la barre de synchronisation pour réessayer';
+      'Échec de l\'enregistrement — appuie sur la barre de synchronisation pour réessayer';
 
   @override
   String get listItemUnit => 'Unité';
@@ -3669,14 +3669,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get scanCheckListPhoto => 'Vérifier la photo de la liste';
 
   @override
-  String get scanReadingList => 'Lecture de votre liste…';
+  String get scanReadingList => 'Lecture de ta liste…';
 
   @override
-  String get scanCouldNotProcess =>
-      'Impossible de traiter l\'image. Veuillez réessayer.';
+  String get scanCouldNotProcess => 'Impossible de traiter l\'image. Réessaie.';
 
   @override
-  String get scanSnapYourList => 'Prendre votre liste en photo';
+  String get scanSnapYourList => 'Prendre ta liste en photo';
 
   @override
   String get scanTakePhoto => 'Prendre une photo';
@@ -3776,11 +3775,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authSignupWithEmailButton => 'S\'inscrire par e-mail';
 
   @override
-  String get authVerifyTitle => 'Vérifiez votre e-mail';
+  String get authVerifyTitle => 'Vérifie ton e-mail';
 
   @override
   String authVerifyBody(String email) {
-    return 'Saisissez le code envoyé à $email.';
+    return 'Saisis le code envoyé à $email.';
   }
 
   @override
@@ -3797,25 +3796,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authVerifySent =>
-      'Un nouveau code est en route. Vérifiez votre boîte de réception et vos spams.';
+      'Un nouveau code est en route. Vérifie ta boîte de réception et tes spams.';
 
   @override
   String get authVerifyInvalid => 'Ce code est invalide ou expiré.';
 
   @override
-  String get authVerifyCodeRequired => 'Saisissez le code reçu par e-mail.';
+  String get authVerifyCodeRequired => 'Saisis le code reçu par e-mail.';
 
   @override
   String get authLoginUnverified =>
-      'Votre e-mail n’est pas encore vérifié. Vérifiez-le pour vous connecter.';
+      'Ton e-mail n’est pas encore vérifié. Vérifie-le pour te connecter.';
 
   @override
   String get accountVerifyPendingTitle =>
-      'Terminez la configuration de votre compte';
+      'Termine la configuration de ton compte';
 
   @override
   String accountVerifyPendingBody(String email) {
-    return 'Nous avons envoyé un code à $email. Saisissez-le pour terminer la création de votre compte.';
+    return 'Nous avons envoyé un code à $email. Saisis-le pour terminer la création de ton compte.';
   }
 
   @override
@@ -3823,7 +3822,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountVerifyLater =>
-      'Vous pourrez saisir le code à tout moment depuis la page de votre compte.';
+      'Tu pourras saisir le code à tout moment depuis la page de ton compte.';
 
   @override
   String get accountUpgradeWithEmail => 'Utiliser un e-mail et un mot de passe';
@@ -3855,11 +3854,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authServerLink => 'Choisir le serveur';
 
   @override
-  String get authServerSheetTitle => 'Choisissez votre serveur';
+  String get authServerSheetTitle => 'Choisis ton serveur';
 
   @override
   String get authServerSheetBody =>
-      'mitlist est open source et auto-hébergeable. Connectez l\'application à votre propre serveur, ou laissez vide pour utiliser le serveur par défaut.';
+      'mitlist est open source et auto-hébergeable. Connecte l\'application à ton propre serveur, ou laisse vide pour utiliser le serveur par défaut.';
 
   @override
   String get authServerUrlLabel => 'URL du serveur';
@@ -3869,7 +3868,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authServerUrlInvalid =>
-      'Saisissez une URL complète commençant par http:// ou https://.';
+      'Saisis une URL complète commençant par http:// ou https://.';
 
   @override
   String get authServerUnreachable =>
@@ -3883,7 +3882,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authServerNoDefault =>
-      'Cette version n\'a pas de serveur par défaut. Saisissez l\'adresse de votre serveur pour continuer.';
+      'Cette version n\'a pas de serveur par défaut. Saisis l\'adresse de ton serveur pour continuer.';
 
   @override
   String get authLoginResetCodeSent =>
@@ -3903,7 +3902,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authLoginResetSuccess =>
-      'Mot de passe mis à jour. Vous êtes connecté.';
+      'Mot de passe mis à jour. Tu es connecté.';
 
   @override
   String get authLinkOpenInApp => 'Ouvrir dans l\'app mitlist';
@@ -3916,31 +3915,31 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authVerifyLinkBody =>
-      'Plus qu\'un geste. Vérifiez dans l\'app installée ou directement ici dans le navigateur.';
+      'Plus qu\'un geste. Vérifie dans l\'app installée ou directement ici dans le navigateur.';
 
   @override
   String get authVerifyLinkMissing =>
-      'Ce lien ne contient pas de code. Saisissez plutôt le code reçu par e-mail.';
+      'Ce lien ne contient pas de code. Saisis plutôt le code reçu par e-mail.';
 
   @override
-  String get authVerifyLinkVerifying => 'Vérification de votre e-mail…';
+  String get authVerifyLinkVerifying => 'Vérification de ton e-mail…';
 
   @override
-  String get authVerifyLinkSuccess => 'E-mail vérifié. Vous êtes connecté !';
+  String get authVerifyLinkSuccess => 'E-mail vérifié. Tu es connecté !';
 
   @override
-  String get authResetTitle => 'Choisissez un nouveau mot de passe';
+  String get authResetTitle => 'Choisis un nouveau mot de passe';
 
   @override
   String get authResetBody =>
-      'Choisissez un nouveau mot de passe pour votre compte. Vous serez connecté dès son enregistrement.';
+      'Choisis un nouveau mot de passe pour ton compte. Tu seras connecté dès son enregistrement.';
 
   @override
   String get authResetSubmit => 'Enregistrer et se connecter';
 
   @override
   String get authResetInvalidCode =>
-      'Ce code est invalide ou expiré. Demandez-en un nouveau depuis l\'écran de connexion.';
+      'Ce code est invalide ou expiré. Demandes-en un nouveau depuis l\'écran de connexion.';
 
   @override
   String get authSignupEmail => 'E-mail';
@@ -4353,11 +4352,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get joinScanHint =>
-      'Pointez la caméra vers le code QR d\'invitation du foyer';
+      'Pointe la caméra vers le code QR d\'invitation du foyer';
 
   @override
   String get joinScanCameraError =>
-      'Impossible d\'ouvrir la caméra. Vérifiez les autorisations de la caméra et réessayez.';
+      'Impossible d\'ouvrir la caméra. Vérifie les autorisations de la caméra et réessaie.';
 
   @override
   String get joinPasteFilled => 'Code d\'invitation collé';
@@ -4864,13 +4863,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String notificationSettlementPaidYouBody(
       String actorName, String amount, String groupName) {
-    return '$actorName indique vous avoir payé $amount dans $groupName. Confirmez pour actualiser les soldes.';
+    return '$actorName indique t’avoir payé $amount dans $groupName. Confirme pour actualiser les soldes.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName) {
-    return '$actorName indique que vous lui avez payé $amount dans $groupName. Confirmez pour actualiser les soldes.';
+    return '$actorName indique que tu lui as payé $amount dans $groupName. Confirme pour actualiser les soldes.';
   }
 
   @override
@@ -4879,7 +4878,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String notificationSettlementConfirmedBody(
       String actorName, String amount, String groupName) {
-    return '$actorName a confirmé votre règlement de $amount dans $groupName.';
+    return '$actorName a confirmé ton règlement de $amount dans $groupName.';
   }
 
   @override
@@ -4888,7 +4887,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String notificationSettlementDeclinedBody(
       String actorName, String amount, String groupName) {
-    return '$actorName a refusé votre règlement de $amount dans $groupName.';
+    return '$actorName a refusé ton règlement de $amount dans $groupName.';
   }
 
   @override
@@ -4934,8 +4933,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Votre foyer a eu $count activités cette semaine',
-      one: 'Votre foyer a eu 1 activité cette semaine',
+      other: 'Ton foyer a eu $count activités cette semaine',
+      one: 'Ton foyer a eu 1 activité cette semaine',
       zero: 'Aucune activité du foyer cette semaine',
     );
     return '$_temp0';
@@ -4978,11 +4977,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listReminderCouldNotSave =>
-      'Impossible d\'enregistrer le rappel. Réessayez.';
+      'Impossible d\'enregistrer le rappel. Réessaie.';
 
   @override
   String get listReminderChipTooltip =>
-      'Rappel du foyer. Touchez pour modifier.';
+      'Rappel du foyer. Touche pour modifier.';
 
   @override
   String get commonPhoto => 'Photo';
@@ -5250,10 +5249,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get feedbackSheetIntro =>
-      'Proposez une fonctionnalité, signalez un bug ou dites-nous ce qui pourrait mieux fonctionner — nous lisons chaque message.';
+      'Propose une fonctionnalité, signale un bug ou dis-nous ce qui pourrait mieux fonctionner — nous lisons chaque message.';
 
   @override
-  String get feedbackFieldLabel => 'Votre message';
+  String get feedbackFieldLabel => 'Ton message';
 
   @override
   String get feedbackFieldHint => 'J\'aimerais que mitlist puisse…';
@@ -5265,21 +5264,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedbackSending => 'Envoi…';
 
   @override
-  String get feedbackSent => 'Merci — votre demande a été envoyée !';
+  String get feedbackSent => 'Merci — ta demande a été envoyée !';
 
   @override
-  String get feedbackEmpty => 'Veuillez d\'abord écrire un court message.';
+  String get feedbackEmpty => 'Écris d\'abord un court message.';
 
   @override
   String get feedbackFailed =>
-      'Impossible d\'envoyer votre demande pour le moment. Veuillez réessayer plus tard.';
+      'Impossible d\'envoyer ta demande pour le moment. Réessaie plus tard.';
 
   @override
   String get accountTipsEmailsTitle => 'Conseils par e-mail';
 
   @override
   String get accountTipsEmailsDescription =>
-      'Quelques e-mails durant vos premières semaines pour tirer le meilleur de mitlist. Les e-mails liés au compte arrivent dans tous les cas.';
+      'Quelques e-mails durant tes premières semaines pour tirer le meilleur de mitlist. Les e-mails liés au compte arrivent dans tous les cas.';
 
   @override
   String get accountOcrTrainingTitle => 'Améliorer l’OCR manuscrit hors ligne';
@@ -5322,7 +5321,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get billingCoversOneHousehold =>
-      'Premium s’applique à un seul foyer à la fois. Vous choisissez lequel et pouvez en changer quand vous voulez.';
+      'Premium s’applique à un seul foyer à la fois. Tu choisis lequel et peux en changer quand tu veux.';
 
   @override
   String billingCoveredBy(String name) {
@@ -5333,11 +5332,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get billingPremiumActive => 'Premium est actif ici';
 
   @override
-  String get billingMoveHereTitle => 'Déplacer votre premium ici';
+  String get billingMoveHereTitle => 'Déplacer ton premium ici';
 
   @override
   String get billingMoveHereBody =>
-      'Vous avez déjà premium sur un autre foyer. Déplacez-le ici au lieu de payer deux fois : l’autre foyer garde tous ses membres, mais ne pourra plus en ajouter.';
+      'Tu as déjà premium sur un autre foyer. Déplace-le ici au lieu de payer deux fois : l’autre foyer garde tous ses membres, mais ne pourra plus en ajouter.';
 
   @override
   String get billingMoveHereAction => 'Déplacer premium ici';
@@ -5347,7 +5346,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get billingMoveFailed =>
-      'Impossible de déplacer votre premium. Veuillez réessayer.';
+      'Impossible de déplacer ton premium. Réessaie.';
 
   @override
   String get billingMonthly => 'Mensuel';
@@ -5374,7 +5373,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get billingCheckoutFailed =>
-      'Impossible de démarrer le paiement. Veuillez réessayer.';
+      'Impossible de démarrer le paiement. Réessaie.';
 
   @override
   String get billingManage => 'Gérer l’abonnement';
@@ -5385,7 +5384,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get billingReturnHint =>
-      'Terminez dans votre navigateur, puis revenez — premium s’active automatiquement.';
+      'Termine dans ton navigateur, puis reviens — premium s’active automatiquement.';
 
   @override
   String get billingProcessing => 'Traitement de ton achat...';
@@ -5405,7 +5404,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String billingAccountCardFree(num limit) {
-    return 'Vous êtes sur l’offre gratuite. Les foyers jusqu’à $limit personnes sont gratuits.';
+    return 'Tu es sur l’offre gratuite. Les foyers jusqu’à $limit personnes sont gratuits.';
   }
 
   @override
@@ -5436,7 +5435,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get billingUnlimitedMembers => 'Membres illimités';
 
   @override
-  String get premiumSeatsEyebrow => 'Votre foyer';
+  String get premiumSeatsEyebrow => 'Ton foyer';
 
   @override
   String get premiumSeatsHeadline => 'De la place pour une personne de plus';
@@ -5457,7 +5456,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get premiumListsBody =>
-      'Une seule liste, toutes les mains. Cochez un article et il est réglé pour tout le foyer d’un coup — y compris pour la personne que vous essayez d’ajouter.';
+      'Une seule liste, toutes les mains. Coche un article et il est réglé pour tout le foyer d’un coup — y compris pour la personne que tu essaies d’ajouter.';
 
   @override
   String get premiumMoneyEyebrow => 'Argent';
@@ -5468,7 +5467,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get premiumMoneyBody =>
-      'Retirez un nom du partage et regardez la part de chacun augmenter. Voilà ce que vaut une personne de plus, chaque semaine.';
+      'Retire un nom du partage et regarde la part de chacun augmenter. Voilà ce que vaut une personne de plus, chaque semaine.';
 
   @override
   String get premiumMoneyExpense => 'Les grosses courses';
@@ -5482,16 +5481,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get premiumChoresEyebrow => 'Tâches';
 
   @override
-  String get premiumChoresHeadline => 'Votre tour revient moins souvent';
+  String get premiumChoresHeadline => 'Ton tour revient moins souvent';
 
   @override
   String premiumChoresBody(int count) {
-    return 'Un roulement se répartit entre autant de personnes qu’il y en a. Cochez une tâche pour la passer : à $count, votre nom est à $count tours.';
+    return 'Un roulement se répartit entre autant de personnes qu’il y en a. Coche une tâche pour la passer : à $count, ton nom est à $count tours.';
   }
 
   @override
   String premiumChoresTurnEvery(int count) {
-    return 'De retour chez vous dans $count tours';
+    return 'De retour chez toi dans $count tours';
   }
 
   @override
@@ -5527,7 +5526,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardBannerBody =>
-      'Découvrez nos projets, proposez une idée et votez pour les fonctionnalités qui comptent.';
+      'Découvre nos projets, propose une idée et vote pour les fonctionnalités qui comptent.';
 
   @override
   String get featureBoardBannerAction => 'Ouvrir le tableau';
@@ -5536,31 +5535,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureBoardAdd => 'Ajouter une demande';
 
   @override
-  String get featureBoardIntroTitle => 'Créé avec vos idées';
+  String get featureBoardIntroTitle => 'Créé avec tes idées';
 
   @override
   String get featureBoardIntroBody =>
-      'Votez pour vos idées préférées, signalez ce qui ne va pas et suivez ce sur quoi nous travaillons.';
+      'Vote pour tes idées préférées, signale ce qui ne va pas et suis ce sur quoi nous travaillons.';
 
   @override
   String get featureBoardLoadFailed => 'Impossible de charger le tableau';
 
   @override
-  String get featureBoardTryAgain => 'Vérifiez votre connexion et réessayez.';
+  String get featureBoardTryAgain => 'Vérifie ta connexion et réessaie.';
 
   @override
   String get featureBoardNoFeaturesTitle => 'Aucune idée pour le moment';
 
   @override
   String get featureBoardNoFeaturesBody =>
-      'Soyez la première personne à proposer une amélioration pour mitlist.';
+      'Sois la première personne à proposer une amélioration pour mitlist.';
 
   @override
   String get featureBoardNewTitle => 'Nouvelle demande';
 
   @override
   String get featureBoardNewIntro =>
-      'Décrivez une amélioration pour laquelle d’autres foyers pourront aussi voter.';
+      'Décris une amélioration pour laquelle d’autres foyers pourront aussi voter.';
 
   @override
   String get featureBoardTitleLabel => 'Titre de la fonctionnalité';
@@ -5574,10 +5573,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardDescriptionHint =>
-      'Expliquez-nous comment vous l’utiliseriez…';
+      'Explique-nous comment tu l’utiliserais…';
 
   @override
-  String get featureBoardEmpty => 'Ajoutez un titre court à votre idée.';
+  String get featureBoardEmpty => 'Ajoute un titre court à ton idée.';
 
   @override
   String get featureBoardSubmit => 'Ajouter au tableau';
@@ -5586,11 +5585,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureBoardSubmitting => 'Ajout…';
 
   @override
-  String get featureBoardCreated => 'Votre idée est sur le tableau.';
+  String get featureBoardCreated => 'Ton idée est sur le tableau.';
 
   @override
   String get featureBoardFailed =>
-      'Impossible de mettre à jour le tableau. Réessayez.';
+      'Impossible de mettre à jour le tableau. Réessaie.';
 
   @override
   String get featureBoardInProgress => 'En cours';
@@ -5638,7 +5637,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardAllShippedBody =>
-      'Rien n\'est ouvert pour le moment. Voyez ce qui est déjà disponible ou proposez quelque chose de nouveau.';
+      'Rien n\'est ouvert pour le moment. Vois ce qui est déjà disponible ou propose quelque chose de nouveau.';
 
   @override
   String get featureBoardShowShipped => 'Afficher les publiés';
@@ -5673,14 +5672,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardBugDescriptionHint =>
-      'Qu\'avez-vous fait, et que s\'est-il passé à la place ?';
+      'Qu\'as-tu fait, et que s\'est-il passé à la place ?';
 
   @override
-  String get featureBoardBugEmpty => 'Ajoutez un bref résumé du bug.';
+  String get featureBoardBugEmpty => 'Ajoute un bref résumé du bug.';
 
   @override
   String get featureBoardBugCreated =>
-      'Merci, votre signalement est sur le tableau.';
+      'Merci, ton signalement est sur le tableau.';
 
   @override
   String featureBoardComments(int count) {
@@ -5701,7 +5700,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureBoardTeamBadge => 'équipe mitlist';
 
   @override
-  String get featureBoardYou => 'Vous';
+  String get featureBoardYou => 'Toi';
 
   @override
   String get featureBoardAnonymous => 'Un utilisateur mitlist';
@@ -5714,11 +5713,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardCommentFailed =>
-      'Impossible de publier votre commentaire. Veuillez réessayer.';
+      'Impossible de publier ton commentaire. Réessaie.';
 
   @override
   String get featureBoardNoComments =>
-      'Pas encore de commentaires. Une question ou un cas d\'usage ? Lancez la conversation.';
+      'Pas encore de commentaires. Une question ou un cas d\'usage ? Lance la conversation.';
 
   @override
   String get featureBoardDetailLoadFailed =>
@@ -5770,7 +5769,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featureBoardStatusShippedHint =>
-      'C\'est en ligne. Mettez l\'app à jour si vous ne le voyez pas encore.';
+      'C\'est en ligne. Mets l\'app à jour si tu ne le vois pas encore.';
 
   @override
   String get weeklySummaryTitle => 'Semaine en revue';
@@ -5795,14 +5794,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get weeklySummarySameAsLastWeek => 'Comme la semaine dernière';
 
   @override
-  String get weeklySummaryFirstWeek => 'Votre première semaine d\'activité';
+  String get weeklySummaryFirstWeek => 'Ta première semaine d\'activité';
 
   @override
-  String get weeklySummaryYourShareTitle => 'Votre part';
+  String get weeklySummaryYourShareTitle => 'Ta part';
 
   @override
   String weeklySummaryYourShareBody(int mine, int total) {
-    return 'Vous avez contribué à $mine sur $total.';
+    return 'Tu as contribué à $mine sur $total.';
   }
 
   @override
@@ -5858,11 +5857,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le rythme a un peu ralenti. Un article de liste ou une tâche suffit à inverser la tendance.';
 
   @override
-  String get weeklySummaryNudgeJoinTitle => 'Participez cette semaine';
+  String get weeklySummaryNudgeJoinTitle => 'Participe cette semaine';
 
   @override
   String get weeklySummaryNudgeJoinBody =>
-      'Vos colocataires ont fait tourner la maison. Ajoutez un article, enregistrez une dépense ou cochez une tâche.';
+      'Tes colocataires ont fait tourner la maison. Ajoute un article, enregistre une dépense ou coche une tâche.';
 
   @override
   String get weeklySummaryOpenHousehold => 'Ouvrir le foyer';
@@ -5872,13 +5871,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get weeklySummaryEmptyBody =>
-      'Rien n\'a été enregistré ces sept derniers jours. Ajoutez quelque chose et cela apparaîtra ici la semaine prochaine.';
+      'Rien n\'a été enregistré ces sept derniers jours. Ajoute quelque chose et cela apparaîtra ici la semaine prochaine.';
 
   @override
-  String get weeklySummaryLoadFailed => 'Impossible de charger votre semaine';
+  String get weeklySummaryLoadFailed => 'Impossible de charger ta semaine';
 
   @override
-  String get weeklySummaryTryAgain => 'Vérifiez votre connexion et réessayez.';
+  String get weeklySummaryTryAgain => 'Vérifie ta connexion et réessaie.';
 
   @override
   String recipeCreationSharedWithHousehold(String name) {
@@ -5944,7 +5943,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: '$count livres',
       one: '1 livre',
-      zero: 'Regroupez vos recettes',
+      zero: 'Regroupe tes recettes',
     );
     return '$_temp0';
   }
@@ -5959,7 +5958,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: '$count repas cette semaine',
       one: '1 repas cette semaine',
-      zero: 'Planifiez la semaine',
+      zero: 'Planifie la semaine',
     );
     return '$_temp0';
   }
@@ -5981,7 +5980,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get cookbooksPersonalDesc => 'Vous seul pouvez voir ce livre.';
+  String get cookbooksPersonalDesc => 'Visible uniquement par toi.';
 
   @override
   String get cookbooksEditSheetTitle => 'Modifier le livre';
@@ -6004,7 +6003,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: 'Ajouter $count recettes',
       one: 'Ajouter 1 recette',
-      zero: 'Sélectionnez des recettes',
+      zero: 'Sélectionne des recettes',
     );
     return '$_temp0';
   }
@@ -6026,7 +6025,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recipeAddToCookbookEmptyDesc =>
-      'Créez un livre pour regrouper vos recettes.';
+      'Crée un livre pour regrouper tes recettes.';
 
   @override
   String get recipeAddToCookbookNewName => 'Nom du nouveau livre';
@@ -6138,7 +6137,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get tourMoneyOverallSquare => 'Au total, vous êtes quittes';
+  String get tourMoneyOverallSquare => 'Au total, tu es quitte';
 
   @override
   String get tourChoresEyebrow => 'Corvées';
@@ -6236,11 +6235,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get supporterCardBody =>
-      'mitlist est gratuit et le restera. Une contribution unique aide à payer les serveurs, et vous recevez quelques petits remerciements.';
+      'mitlist est gratuit et le restera. Une contribution unique aide à payer les serveurs, et tu reçois quelques petits remerciements.';
 
   @override
   String get supporterCardActiveBody =>
-      'Vous soutenez mitlist. Merci de le faire tourner.';
+      'Tu soutiens mitlist. Merci de le faire tourner.';
 
   @override
   String get supporterBuy => 'Soutenir mitlist';
@@ -6256,7 +6255,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get supporterPerkBadge =>
-      'Un badge de soutien à côté de votre nom, visible par votre foyer';
+      'Un badge de soutien à côté de ton nom, visible par ton foyer';
 
   @override
   String get supporterPerkAccent =>
@@ -6269,7 +6268,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get supporterBadgeLabel => 'Soutien';
 
   @override
-  String get supporterPurchased => 'Vous soutenez maintenant mitlist. Merci !';
+  String get supporterPurchased => 'Tu soutiens maintenant mitlist. Merci !';
 
   @override
   String get supporterSheetHeadline => 'Faire tourner mitlist';
@@ -6300,11 +6299,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accentUnlock => 'Débloquer avec le pack soutien';
 
   @override
-  String get pushPromptTitle => 'Ne ratez rien de votre maison';
+  String get pushPromptTitle => 'Ne rate rien de ta maison';
 
   @override
   String get pushPromptBody =>
-      'Recevez un rappel quand quelqu\'un ajoute un article à une liste, qu\'une corvée arrive à échéance ou qu\'une dépense doit être réglée. Vous choisissez ce dont vous voulez être informé et pouvez changer d\'avis à tout moment.';
+      'Reçois un rappel quand quelqu\'un ajoute un article à une liste, qu\'une corvée arrive à échéance ou qu\'une dépense doit être réglée. Tu choisis ce dont tu veux être informé et peux changer d\'avis à tout moment.';
 
   @override
   String get pushPromptEnable => 'Activer les notifications';
@@ -6314,7 +6313,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pushPromptDeniedHint =>
-      'Les notifications de mitlist sont désactivées. Vous pouvez les activer dans les réglages de votre téléphone.';
+      'Les notifications de mitlist sont désactivées. Tu peux les activer dans les réglages de ton téléphone.';
 
   @override
   String get notifPrefDeviceOffTitle =>
