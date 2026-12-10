@@ -2697,7 +2697,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountPasswordMinLength =>
-      'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+      'Le nouveau mot de passe doit contenir au moins 10 caractères.';
 
   @override
   String get accountPasswordsMismatch =>
@@ -4425,7 +4425,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authSignupPassword => 'Mot de passe';
 
   @override
-  String get authSignupPasswordHint => 'Au moins 8 caractères';
+  String get authSignupPasswordHint => 'Au moins 10 caractères';
 
   @override
   String get authSignupCreateAccount => 'Créer un compte';
@@ -4444,7 +4444,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authSignupPasswordMinLength =>
-      'Le mot de passe doit contenir au moins 8 caractères.';
+      'Le mot de passe doit contenir au moins 10 caractères.';
 
   @override
   String get authSignupJoinTitle => 'Rejoindre un foyer';
@@ -4462,23 +4462,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authSignupPasswordRequired => 'Le mot de passe est requis.';
 
   @override
-  String get authSignupPasswordRequirementsNotMet =>
-      'Le mot de passe ne remplit pas les critères ci-dessous.';
-
-  @override
-  String get passwordRequirementsTitle => 'Ton mot de passe doit contenir :';
-
-  @override
-  String get passwordRequirementLength => 'Au moins 8 caractères';
-
-  @override
-  String get passwordRequirementUppercase => 'Une lettre majuscule';
-
-  @override
-  String get passwordRequirementDigit => 'Un chiffre';
-
-  @override
-  String get passwordRequirementSpecial => 'Un caractère spécial';
+  String get passwordRequirementLength => 'Au moins 10 caractères';
 
   @override
   String get authSignupGenericError =>

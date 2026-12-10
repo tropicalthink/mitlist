@@ -109,9 +109,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       return;
     }
     if (!PasswordPolicy.isSatisfied(password)) {
-      setState(() => _passwordError = PasswordPolicy.hasMinLength(password)
-          ? l10n.authSignupPasswordRequirementsNotMet
-          : l10n.authSignupPasswordMinLength);
+      setState(() => _passwordError = l10n.authSignupPasswordMinLength);
       return;
     }
     if (password != confirm) {

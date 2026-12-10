@@ -167,49 +167,30 @@ void main() {
     expect(find.byTooltip('Hide password'), findsOneWidget);
   });
 
-  testWidgets('renders the requirement checklist', (tester) async {
+  testWidgets('states the one rule: at least 10 characters', (tester) async {
     await _pumpSignup(tester);
-    expect(find.text('At least 8 characters'), findsOneWidget);
-    expect(find.text('One uppercase letter'), findsOneWidget);
-    expect(find.text('One number'), findsOneWidget);
-    expect(find.text('One special character'), findsOneWidget);
+    expect(find.text('At least 10 characters'), findsOneWidget);
   });
 
-  testWidgets('blocks a password missing an uppercase letter', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'passw0rd!');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('blocks a password missing a number', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Password!');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('blocks a password missing a special character', (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Passw0rdd');
-    await _submit(tester);
-
-    expect(find.text('Password does not meet the requirements below.'),
-        findsOneWidget);
-  });
-
-  testWidgets('a short password reports length, not the generic policy error',
-      (tester) async {
-    await _pumpSignup(tester);
-    await _fillForm(tester, password: 'Pa0!');
+  testWidgets('blocks 9 characters, however mixed', (tester) async {
+    final auth = _FakeAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'Pa0!aaaaa');
     await _submit(tester);
 
     expect(
-        find.text('Password must be at least 8 characters.'), findsOneWidget);
+        find.text('Password must be at least 10 characters.'), findsOneWidget);
+    expect(auth.registered, isNull);
+  });
+
+  testWidgets('accepts 10 plain characters', (tester) async {
+    final auth = _FakeAuthService();
+    await _pumpSignup(tester, authService: auth);
+    await _fillForm(tester, password: 'plainwords');
+    await _submit(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(auth.registered?.password, 'plainwords');
   });
 
   testWidgets(
@@ -217,12 +198,12 @@ void main() {
       'screen', (tester) async {
     final auth = _FakeAuthService();
     await _pumpSignup(tester, authService: auth);
-    await _fillForm(tester, password: 'Passw0rd!');
+    await _fillForm(tester, password: 'Passw0rd!!');
     await _submit(tester);
     await tester.pump(const Duration(seconds: 1));
 
     expect(auth.registered?.email, 'ada@example.com');
-    expect(auth.registered?.password, 'Passw0rd!');
+    expect(auth.registered?.password, 'Passw0rd!!');
     expect(find.text('Enter the code we emailed to ada@example.com.'),
         findsOneWidget);
     expect(auth.loginCalled, isFalse);
@@ -233,7 +214,7 @@ void main() {
       'made', (tester) async {
     final auth = _CodeStepAuthService();
     await _pumpSignup(tester, authService: auth);
-    await _fillForm(tester, password: 'Passw0rd!');
+    await _fillForm(tester, password: 'Passw0rd!!');
     await _submit(tester);
     await tester.pump(const Duration(seconds: 1));
 
@@ -265,7 +246,7 @@ void main() {
     );
     container.read(authStateProvider.notifier).state = false;
 
-    await _fillForm(tester, password: 'Passw0rd!');
+    await _fillForm(tester, password: 'Passw0rd!!');
     await _submit(tester);
     await tester.pump(const Duration(seconds: 1));
 

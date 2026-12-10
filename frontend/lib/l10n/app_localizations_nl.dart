@@ -2694,7 +2694,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountPasswordMinLength =>
-      'Nieuw wachtwoord moet minstens 8 tekens bevatten.';
+      'Nieuw wachtwoord moet minstens 10 tekens bevatten.';
 
   @override
   String get accountPasswordsMismatch =>
@@ -4411,7 +4411,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authSignupPassword => 'Wachtwoord';
 
   @override
-  String get authSignupPasswordHint => 'Minstens 8 tekens';
+  String get authSignupPasswordHint => 'Minstens 10 tekens';
 
   @override
   String get authSignupCreateAccount => 'Account aanmaken';
@@ -4430,7 +4430,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignupPasswordMinLength =>
-      'Wachtwoord moet minstens 8 tekens lang zijn.';
+      'Wachtwoord moet minstens 10 tekens lang zijn.';
 
   @override
   String get authSignupJoinTitle => 'Deelnemen aan huishouden';
@@ -4448,23 +4448,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authSignupPasswordRequired => 'Wachtwoord is verplicht.';
 
   @override
-  String get authSignupPasswordRequirementsNotMet =>
-      'Het wachtwoord voldoet niet aan de onderstaande eisen.';
-
-  @override
-  String get passwordRequirementsTitle => 'Je wachtwoord moet bevatten:';
-
-  @override
-  String get passwordRequirementLength => 'Minstens 8 tekens';
-
-  @override
-  String get passwordRequirementUppercase => 'Eén hoofdletter';
-
-  @override
-  String get passwordRequirementDigit => 'Eén cijfer';
-
-  @override
-  String get passwordRequirementSpecial => 'Eén speciaal teken';
+  String get passwordRequirementLength => 'Minstens 10 tekens';
 
   @override
   String get authSignupGenericError =>

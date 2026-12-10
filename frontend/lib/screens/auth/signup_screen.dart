@@ -140,9 +140,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     // second field.
     if (!PasswordPolicy.isSatisfied(password)) {
       setState(() {
-        _passwordError = PasswordPolicy.hasMinLength(password)
-            ? l10n.authSignupPasswordRequirementsNotMet
-            : l10n.authSignupPasswordMinLength;
+        _passwordError = l10n.authSignupPasswordMinLength;
       });
       _passwordFocus.requestFocus();
       return;

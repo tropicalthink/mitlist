@@ -2706,7 +2706,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountPasswordMinLength =>
-      'Das neue Passwort muss mindestens 8 Zeichen haben.';
+      'Das neue Passwort muss mindestens 10 Zeichen haben.';
 
   @override
   String get accountPasswordsMismatch =>
@@ -4440,7 +4440,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authSignupPassword => 'Passwort';
 
   @override
-  String get authSignupPasswordHint => 'Mindestens 8 Zeichen';
+  String get authSignupPasswordHint => 'Mindestens 10 Zeichen';
 
   @override
   String get authSignupCreateAccount => 'Konto erstellen';
@@ -4459,7 +4459,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authSignupPasswordMinLength =>
-      'Passwort muss mindestens 8 Zeichen lang sein.';
+      'Passwort muss mindestens 10 Zeichen lang sein.';
 
   @override
   String get authSignupJoinTitle => 'Haushalt beitreten';
@@ -4477,23 +4477,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authSignupPasswordRequired => 'Passwort ist erforderlich.';
 
   @override
-  String get authSignupPasswordRequirementsNotMet =>
-      'Das Passwort erfüllt die unten stehenden Anforderungen nicht.';
-
-  @override
-  String get passwordRequirementsTitle => 'Dein Passwort muss enthalten:';
-
-  @override
-  String get passwordRequirementLength => 'Mindestens 8 Zeichen';
-
-  @override
-  String get passwordRequirementUppercase => 'Einen Großbuchstaben';
-
-  @override
-  String get passwordRequirementDigit => 'Eine Zahl';
-
-  @override
-  String get passwordRequirementSpecial => 'Ein Sonderzeichen';
+  String get passwordRequirementLength => 'Mindestens 10 Zeichen';
 
   @override
   String get authSignupGenericError =>

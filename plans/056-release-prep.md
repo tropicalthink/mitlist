@@ -92,3 +92,11 @@ Harness: `test/perf/saved_copy_first_test.dart` (the app's real Dio stack and re
 | Remove a photo from an item | 3004 ms, 3 requests | 0 ms, 2 requests (no refetch); a refusal puts it back |
 | Add a photo to an item | already shown at once from the device | uploaded bytes kept in the image cache, so the server copy is not downloaded again |
 | Meal plan "Generate shopping list" | icon greyed, no progress | spinner on the button while the server builds the list. Left server-first: its grocery matching decides the list's contents |
+
+### D. Only admins remove a member (D-21)
+
+The household settings sheet offers "Remove" on a member's row only to an admin; Leave stays for everyone. The server enforces it (other branch). Test: `group_settings_sheet_test.dart`.
+
+### E. Password rule (D-23)
+
+At least 10 characters, nothing else (`PasswordPolicy`, counted in code points like Go's runes). Sign-up, reset, the login sheet's reset and the You password change all state and check it; the checklist is one line; the same wording in en, de, fr, es, nl. The server enforces it (other branch).

@@ -2307,7 +2307,7 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Ada Lovelace');
     await tester.enterText(fields.at(1), 'ada@example.com');
-    await tester.enterText(fields.at(2), 'Passw0rd!');
+    await tester.enterText(fields.at(2), 'Passw0rd!!');
     await tester.tap(find.text('Create account'));
     await _pumpUi(tester);
     expect(authService.registered?.email, 'ada@example.com');

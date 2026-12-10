@@ -4650,7 +4650,7 @@ abstract class AppLocalizations {
   /// Validation: password too short
   ///
   /// In en, this message translates to:
-  /// **'New password must be at least 8 characters.'**
+  /// **'New password must be at least 10 characters.'**
   String get accountPasswordMinLength;
 
   /// Validation: passwords don't match
@@ -7650,7 +7650,7 @@ abstract class AppLocalizations {
   /// Password hint text
   ///
   /// In en, this message translates to:
-  /// **'At least 8 characters'**
+  /// **'At least 10 characters'**
   String get authSignupPasswordHint;
 
   /// Submit button for signup
@@ -7686,7 +7686,7 @@ abstract class AppLocalizations {
   /// Password too short validation
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 8 characters.'**
+  /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
 
   /// Signup screen title when joining via invite
@@ -7719,41 +7719,11 @@ abstract class AppLocalizations {
   /// **'Password is required.'**
   String get authSignupPasswordRequired;
 
-  /// Validation: password fails the complexity policy
-  ///
-  /// In en, this message translates to:
-  /// **'Password does not meet the requirements below.'**
-  String get authSignupPasswordRequirementsNotMet;
-
-  /// Heading above the password requirement checklist
-  ///
-  /// In en, this message translates to:
-  /// **'Your password must contain:'**
-  String get passwordRequirementsTitle;
-
   /// Password requirement: minimum length
   ///
   /// In en, this message translates to:
-  /// **'At least 8 characters'**
+  /// **'At least 10 characters'**
   String get passwordRequirementLength;
-
-  /// Password requirement: uppercase letter
-  ///
-  /// In en, this message translates to:
-  /// **'One uppercase letter'**
-  String get passwordRequirementUppercase;
-
-  /// Password requirement: number
-  ///
-  /// In en, this message translates to:
-  /// **'One number'**
-  String get passwordRequirementDigit;
-
-  /// Password requirement: special character
-  ///
-  /// In en, this message translates to:
-  /// **'One special character'**
-  String get passwordRequirementSpecial;
 
   /// Generic signup error message
   ///

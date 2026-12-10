@@ -2959,7 +2959,7 @@
   "@accountFillPasswordFields": {
     "description": "Validation: all password fields required"
   },
-  "accountPasswordMinLength": "Nieuw wachtwoord moet minstens 8 tekens bevatten.",
+  "accountPasswordMinLength": "Nieuw wachtwoord moet minstens 10 tekens bevatten.",
   "@accountPasswordMinLength": {
     "description": "Validation: password too short"
   },
@@ -4669,11 +4669,11 @@
   "@authSignupPassword": {
     "description": "Password input label"
   },
-  "authSignupPasswordHint": "Minstens 8 tekens",
+  "authSignupPasswordHint": "Minstens 10 tekens",
   "@authSignupPasswordHint": {
     "description": "Password hint text"
   },
-  "authSignupPasswordMinLength": "Wachtwoord moet minstens 8 tekens lang zijn.",
+  "authSignupPasswordMinLength": "Wachtwoord moet minstens 10 tekens lang zijn.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
@@ -6126,7 +6126,6 @@
   "openInAppButton": "Openen in Mitlist",
   "recipeShareSubject": "{title} op Mitlist",
   "accountExportCalendar": "Agenda exporteren (.ics)",
-  "authSignupPasswordRequirementsNotMet": "Het wachtwoord voldoet niet aan de onderstaande eisen.",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",
   "billingProcessing": "Je aankoop wordt verwerkt...",
   "billingPurchased": "Premium is actief. Bedankt!",
@@ -6192,11 +6191,7 @@
   "joinPasteButton": "Plakken",
   "joinPasteFilled": "Uitnodigingscode geplakt",
   "joinPasteNoCode": "Geen uitnodigingscode of link op je klembord gevonden",
-  "passwordRequirementDigit": "Eén cijfer",
-  "passwordRequirementLength": "Minstens 8 tekens",
-  "passwordRequirementSpecial": "Eén speciaal teken",
-  "passwordRequirementUppercase": "Eén hoofdletter",
-  "passwordRequirementsTitle": "Je wachtwoord moet bevatten:",
+  "passwordRequirementLength": "Minstens 10 tekens",
   "pinwallPresenceHere": "{names} nu hier",
   "welcomeGetStarted": "Aan de slag",
   "welcomeHaveAccount": "Ik heb al een account",

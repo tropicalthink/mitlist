@@ -2959,7 +2959,7 @@
   "@accountFillPasswordFields": {
     "description": "Validation: all password fields required"
   },
-  "accountPasswordMinLength": "La nueva contraseña debe tener al menos 8 caracteres.",
+  "accountPasswordMinLength": "La nueva contraseña debe tener al menos 10 caracteres.",
   "@accountPasswordMinLength": {
     "description": "Validation: password too short"
   },
@@ -4669,11 +4669,11 @@
   "@authSignupPassword": {
     "description": "Password input label"
   },
-  "authSignupPasswordHint": "Al menos 8 caracteres",
+  "authSignupPasswordHint": "Al menos 10 caracteres",
   "@authSignupPasswordHint": {
     "description": "Password hint text"
   },
-  "authSignupPasswordMinLength": "La contraseña debe tener al menos 8 caracteres.",
+  "authSignupPasswordMinLength": "La contraseña debe tener al menos 10 caracteres.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
@@ -6126,7 +6126,6 @@
   "openInAppButton": "Abrir en Mitlist",
   "recipeShareSubject": "{title} en Mitlist",
   "accountExportCalendar": "Exportar calendario (.ics)",
-  "authSignupPasswordRequirementsNotMet": "La contraseña no cumple los requisitos indicados abajo.",
   "billingAutoRenewDisclosure": "El pago se carga a tu cuenta de la tienda. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes de que termine el periodo actual. Gestiónala o cancélala en tu cuenta de App Store o Google Play.",
   "billingProcessing": "Procesando tu compra...",
   "billingPurchased": "Premium está activo. ¡Gracias!",
@@ -6192,11 +6191,7 @@
   "joinPasteButton": "Pegar",
   "joinPasteFilled": "Código de invitación pegado",
   "joinPasteNoCode": "No se encontró ningún código o enlace de invitación en el portapapeles",
-  "passwordRequirementDigit": "Un número",
-  "passwordRequirementLength": "Al menos 8 caracteres",
-  "passwordRequirementSpecial": "Un carácter especial",
-  "passwordRequirementUppercase": "Una letra mayúscula",
-  "passwordRequirementsTitle": "Tu contraseña debe contener:",
+  "passwordRequirementLength": "Al menos 10 caracteres",
   "pinwallPresenceHere": "{names} aquí ahora",
   "welcomeGetStarted": "Empezar",
   "welcomeHaveAccount": "Ya tengo una cuenta",

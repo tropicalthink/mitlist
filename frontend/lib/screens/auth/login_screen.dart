@@ -234,11 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               return;
             }
             if (!PasswordPolicy.isSatisfied(newPassword)) {
-              setSheetState(
-                () => error = PasswordPolicy.hasMinLength(newPassword)
-                    ? l10n.authSignupPasswordRequirementsNotMet
-                    : l10n.authSignupPasswordMinLength,
-              );
+              setSheetState(() => error = l10n.authSignupPasswordMinLength);
               return;
             }
             if (newPassword != confirmPassword) {

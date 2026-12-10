@@ -3569,7 +3569,7 @@
   "@accountFillPasswordFields": {
     "description": "Validation: all password fields required"
   },
-  "accountPasswordMinLength": "New password must be at least 8 characters.",
+  "accountPasswordMinLength": "New password must be at least 10 characters.",
   "@accountPasswordMinLength": {
     "description": "Validation: password too short"
   },
@@ -5776,7 +5776,7 @@
   "@authSignupPassword": {
     "description": "Password input label"
   },
-  "authSignupPasswordHint": "At least 8 characters",
+  "authSignupPasswordHint": "At least 10 characters",
   "@authSignupPasswordHint": {
     "description": "Password hint text"
   },
@@ -5800,7 +5800,7 @@
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
   },
-  "authSignupPasswordMinLength": "Password must be at least 8 characters.",
+  "authSignupPasswordMinLength": "Password must be at least 10 characters.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
@@ -5824,29 +5824,9 @@
   "@authSignupPasswordRequired": {
     "description": "Validation: password required"
   },
-  "authSignupPasswordRequirementsNotMet": "Password does not meet the requirements below.",
-  "@authSignupPasswordRequirementsNotMet": {
-    "description": "Validation: password fails the complexity policy"
-  },
-  "passwordRequirementsTitle": "Your password must contain:",
-  "@passwordRequirementsTitle": {
-    "description": "Heading above the password requirement checklist"
-  },
-  "passwordRequirementLength": "At least 8 characters",
+  "passwordRequirementLength": "At least 10 characters",
   "@passwordRequirementLength": {
     "description": "Password requirement: minimum length"
-  },
-  "passwordRequirementUppercase": "One uppercase letter",
-  "@passwordRequirementUppercase": {
-    "description": "Password requirement: uppercase letter"
-  },
-  "passwordRequirementDigit": "One number",
-  "@passwordRequirementDigit": {
-    "description": "Password requirement: number"
-  },
-  "passwordRequirementSpecial": "One special character",
-  "@passwordRequirementSpecial": {
-    "description": "Password requirement: special character"
   },
   "authSignupGenericError": "Couldn't create account. Check your connection and try again.",
   "@authSignupGenericError": {
