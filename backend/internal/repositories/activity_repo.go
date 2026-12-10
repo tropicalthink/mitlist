@@ -23,6 +23,7 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 // ListRecentActivity returns the most recent household events across lists,
 // expenses, chores, meal plans, recipes, and members joining. The creator's
 // own membership from the moment the household was made is not a "joined".
+// An item deleted from its list is no longer news.
 // A recipe is a household event only once it is shared with the household,
 // so every member can open what the feed lists; a planned meal whose recipe
 // is not shared with it carries no title.
@@ -44,7 +45,7 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			CROSS JOIN LATERAL (
 				SELECT id, name, created_at, added_by
 				FROM list_items
-				WHERE list_id = l.id
+				WHERE list_id = l.id AND deleted_at IS NULL
 				ORDER BY created_at DESC, id
 				LIMIT $2
 			) li
