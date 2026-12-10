@@ -189,8 +189,8 @@ class _ExpenseRow extends ConsumerWidget {
     final receipt = uploads.of(expense.id).firstOrNull;
     // A change the server refused stays here until it is retried or
     // discarded; the row says so, as a list item does.
-    final failedToSave =
-        ref.watch(failedEntityIdsProvider).contains(expense.id);
+    final failedToSave = ref.watch(
+        failedEntityIdsProvider.select((ids) => ids.contains(expense.id)));
     const amountFigures = [FontFeature.tabularFigures()];
     return Semantics(
       button: true,

@@ -176,7 +176,10 @@ class ListItemLine extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final failedToSync = ref.watch(failedEntityIdsProvider).contains(item.id);
+    // Selects this row's flag: every outbox write re-emits the set, and only
+    // the row whose flag flipped should redraw.
+    final failedToSync = ref
+        .watch(failedEntityIdsProvider.select((ids) => ids.contains(item.id)));
     final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
