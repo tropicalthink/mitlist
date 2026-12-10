@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -29,8 +30,9 @@ type streamServer struct {
 	credentials *services.IntegrationCredentialService
 }
 
-// newStreamServer keeps the production keep-alive interval when keepAlive
-// is zero.
+// newStreamServer keeps the production keep-alive and access-check
+// intervals when keepAlive is zero; otherwise every keep-alive re-checks
+// access.
 func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
 	t.Helper()
 	hub := sse.New()
@@ -43,6 +45,7 @@ func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
 	stream := NewSSEHandler(hub, testJWT, userSvc, groupRepo, credentials)
 	if keepAlive > 0 {
 		stream.keepAlive = keepAlive
+		stream.accessCheck = keepAlive
 	}
 	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, newTestPasswordService(), authRepo, mail)
 	auth := NewAuthHandler(testCfg, userSvc, guestSvc, services.NewOAuthService(userRepo, authRepo, testJWT, nil, nil), testJWT)
@@ -196,4 +199,57 @@ func TestEventStream_EndsWhenAccessRevoked(t *testing.T) {
 		requireStreamEnds(t, ended, 2*time.Second)
 	})
 	requireStreamOpen(t, housemate)
+}
+
+// countingGroupRepo counts the membership lookups an event stream makes.
+type countingGroupRepo struct {
+	repositories.GroupRepo
+	lookups atomic.Int32
+}
+
+func (c *countingGroupRepo) GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error) {
+	c.lookups.Add(1)
+	return c.GroupRepo.GetMembership(ctx, groupID, userID)
+}
+
+// An idle stream sends a keep-alive every interval but re-checks its access
+// once per access-check period, not on every keep-alive.
+func TestEventStream_KeepAlivesDoNotEachRecheckAccess(t *testing.T) {
+	clearTables(t)
+	groups := &countingGroupRepo{GroupRepo: newTestGroupRepo()}
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	stream := NewSSEHandler(sse.New(), testJWT, userSvc, groups)
+	stream.keepAlive = 10 * time.Millisecond
+	stream.accessCheck = 100 * time.Millisecond // every 10th keep-alive
+	r := chi.NewRouter()
+	r.Route("/api/v1", stream.RegisterRoutes)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	owner := createTestUser(t, "stream-idle@example.com", "Password123!")
+	group := newStreamHousehold(t, owner)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/v1/events?group_id="+group.ID.String(), nil)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+generateTestToken(owner.ID))
+	resp, err := srv.Client().Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	body := bufio.NewReader(resp.Body)
+	for keepAlives := 0; keepAlives < 20; {
+		line, err := body.ReadString('\n')
+		require.NoError(t, err)
+		if line == ": keep-alive\n" {
+			keepAlives++
+		}
+	}
+	// One lookup to open the stream, then one at the 10th and 20th
+	// keep-alives (a fourth if the server has raced ahead); each keep-alive
+	// checking would make 21.
+	lookups := groups.lookups.Load()
+	require.GreaterOrEqual(t, lookups, int32(3))
+	require.LessOrEqual(t, lookups, int32(4))
 }

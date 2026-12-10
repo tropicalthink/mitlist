@@ -31,6 +31,8 @@ type SSEHandler struct {
 	credentialService *userservice.IntegrationCredentialService
 	// keepAlive is how often an open stream sends a keep-alive comment.
 	keepAlive time.Duration
+	// accessCheck is how often an open stream re-proves its access.
+	accessCheck time.Duration
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -46,6 +48,7 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		groupRepo:         groupRepo,
 		credentialService: credentials,
 		keepAlive:         25 * time.Second,
+		accessCheck:       5 * time.Minute,
 	}
 }
 
@@ -191,21 +194,26 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 
 	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
+	var sinceAccessCheck time.Duration
 
 	for {
 		select {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
-			// Each keep-alive re-proves the stream's access, so a revoked
+			// Every accessCheck the stream re-proves its access, so a revoked
 			// session or credential, a deleted account or a membership that
-			// ended without an event loses the stream within one interval.
-			// A failed lookup keeps it; the next tick asks again.
-			if !signedIn(r.Context()) {
-				return
-			}
-			if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); errors.Is(err, pgx.ErrNoRows) {
-				return
+			// ended without an event loses the stream within that interval.
+			// A failed lookup keeps it; the next check asks again.
+			sinceAccessCheck += h.keepAlive
+			if sinceAccessCheck >= h.accessCheck {
+				sinceAccessCheck = 0
+				if !signedIn(r.Context()) {
+					return
+				}
+				if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); errors.Is(err, pgx.ErrNoRows) {
+					return
+				}
 			}
 			// Keep-alive comment to prevent proxy timeouts.
 			if !write(": keep-alive\n\n") {
