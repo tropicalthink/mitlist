@@ -111,6 +111,18 @@ void main() {
     expect(find.byType(PinwallComposer), findsNothing);
   });
 
+  testWidgets('"All notes" sits at the end of the header, across from it',
+      (tester) async {
+    await pumpSection(tester);
+
+    final header = tester.getTopLeft(find.text('Pinwall'));
+    final action = tester.getTopRight(find.text('All notes'));
+    final width = tester.getSize(find.byType(Scaffold)).width;
+    expect(header.dx, lessThan(width / 4));
+    // Within the button's own padding of the right edge, not mid-row.
+    expect(action.dx, greaterThan(width - 64));
+  });
+
   testWidgets('an empty board is reached the same way as a full one',
       (tester) async {
     await pumpSection(tester, posts: const []);
