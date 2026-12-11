@@ -9,6 +9,7 @@ import '../providers/pinwall_provider.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -309,7 +310,8 @@ class _ColorSwatch extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? Icon(Icons.check, size: 16, color: scheme.primary)
+                  ? Icon(Icons.check,
+                      size: 16, color: MitlistTones.of(context).primaryText)
                   : null,
             ),
           ),

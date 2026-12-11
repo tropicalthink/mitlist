@@ -1588,7 +1588,10 @@ class _DayCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (isSelected)
-                    AppIcon(name: 'userGroup', size: 16, color: cs.primary),
+                    AppIcon(
+                        name: 'userGroup',
+                        size: 16,
+                        color: MitlistTones.of(context).primaryText),
                   Text(
                     weekday,
                     style: textTheme.titleSmall?.copyWith(

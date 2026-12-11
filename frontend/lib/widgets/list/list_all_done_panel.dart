@@ -21,7 +21,7 @@ class ListAllDonePanel extends StatelessWidget {
       padding: const EdgeInsets.all(MitlistSpacing.md),
       child: Row(
         children: [
-          AppIcon(name: 'checkCircle', size: 20, color: colorScheme.primary),
+          AppIcon(name: 'checkCircle', size: 20, color: colorScheme.tertiary),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Text(

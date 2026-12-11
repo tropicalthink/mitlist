@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart' show authServiceProviderAsync;
 import '../../providers/list_provider.dart' show grocerySeedProvider;
 import '../../providers/store_provider.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -160,7 +161,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       onTap: () => showStorePicker(context),
       child: Row(
         children: [
-          AppIcon(name: 'shoppingCart', color: colorScheme.primary),
+          AppIcon(
+              name: 'shoppingCart',
+              color: MitlistTones.of(context).primaryText),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
             child: Column(
