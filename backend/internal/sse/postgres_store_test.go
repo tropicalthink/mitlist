@@ -61,12 +61,26 @@ func TestWatchSurvivesADatabaseOutage(t *testing.T) {
 	events, err := NewPostgresStore(listening, "node-a").Watch(watchCtx)
 	require.NoError(t, err)
 	other := NewPostgresStore(writer, "node-b")
-	require.Eventually(t, func() bool {
-		var n int
-		_ = writer.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
-			WHERE application_name = $1 AND query LIKE 'LISTEN%'`, app).Scan(&n)
-		return n == 1
-	}, 5*time.Second, 20*time.Millisecond, "the relay never started listening")
+	// Listening once an event written by the other node comes through.
+	ready := false
+	for i := 0; i < 50 && !ready; i++ {
+		probe, err := other.Append(ctx, Event{GroupID: groupID, Type: "test:ready"})
+		require.NoError(t, err)
+		timeout := time.After(100 * time.Millisecond)
+	drain:
+		for {
+			select {
+			case event := <-events:
+				if event.ID == probe.ID {
+					ready = true
+					break drain
+				}
+			case <-timeout:
+				break drain
+			}
+		}
+	}
+	require.True(t, ready, "the relay never started listening")
 
 	down.Store(true)
 	_, err = writer.Exec(ctx, `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
