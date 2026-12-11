@@ -1633,9 +1633,11 @@ class ListRepository {
   // ---------------------------------------------------------------------------
 
   /// Renames and/or retypes a list. The cache changes at once and the change
-  /// is queued as an `updateList` op. A list that has not reached the server
-  /// yet has its queued create rewritten instead, so it is created under the
-  /// new name rather than created and then renamed.
+  /// is queued as an `updateList` op. A list whose create has not gone out
+  /// yet has that create rewritten instead, so it is created under the new
+  /// name rather than created and then renamed. A create that went out
+  /// unanswered is left as sent: the server answers its key with a 409 for
+  /// any other body, so the rename waits behind it as an `updateList`.
   Future<void> updateListOfflineFirst(
     String listId,
     UpdateListRequest req,
@@ -1652,7 +1654,7 @@ class ListRepository {
       ));
 
       final create = await _queuedCreateList(listId);
-      if (create != null) {
+      if (create != null && create.lastAttemptAt == null) {
         final payload = _decodePayload(create.payloadJson) ?? {};
         payload.addAll(patch);
         await _writeOutboxPayload(create.id, payload);
