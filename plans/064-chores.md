@@ -65,6 +65,9 @@ One connected household system: supplies flow into the shared shopping list (wit
 | T1 starter set | done | c0592340d, 8e4d7266f | 2 taps for 8 recurring chores in rooms (was ≈130 taps and keys for 10); `chore_starter_flow_test.dart` counts the taps |
 | First turns shared out | done | 5db5bc03f | 6 chores set up together: 6/0/0 first turns before, 2/2/2 after (`chore_fair_turns_test.go`) |
 | T2 credit the doer | done | 5db5bc03f, 711553f6c, 3df7beb0d | covered turn credited to the doer in the listing, details, least-done (service and job) and the ledger: 0% → 100% |
+| Smart sheet: rhythm, zone, supplies from the name | done | 81eabb9bb, c389b9355 | "Clean the oven": 5 taps → 0 (Repeats, Monthly, More options, Zone, Kitchen), said as "From the name: Monthly · Kitchen"; unknown names fill nothing; a choice is never overwritten; corrections remembered per household on the phone; supplies one tap, never added unasked |
+| How it splits on the tab | done | c2e772247 | newcomer steps 2 (⋮, How it splits) → 0 to see it, 1 to open it |
+| German copy at 360 | done | 17ff5bf85 | starter title no longer cut off; "Jede Monat" → "Jeden Monat" |
 
 ## Smart defaults (user note: the app works things out itself)
 
@@ -77,7 +80,7 @@ Walked as a newcomer on the Chores tab (counting from the tab):
 | Job | Where it lives | Steps for a newcomer | Verdict |
 |---|---|---|---|
 | Set up common chores | empty state button (new) | 1 | fixed |
-| How the work splits | ⋮ menu → How it splits | 2, behind an unlabelled icon | to fix: show the split on the tab |
+| How the work splits | one line on the tab ("Last 30 days: Aylin 6 · Theo 3") | 0 to see, 1 to open (was 2 behind ⋮) | fixed |
 | Zones | ⋮ menu → Manage zones; chips appear only once zones exist | 2 | starter set now creates them |
 | Skip a turn / move to tomorrow | tap a row → detail sheet | 2 | fine: the row is the obvious tap |
 | Add supplies to a list | tap a row → detail sheet; the row says "2 supplies" | 2 | fine |
@@ -85,6 +88,15 @@ Walked as a newcomer on the Chores tab (counting from the tab):
 | Cover a housemate's turn | tick their row under Everyone | 1, but nothing said it counted for you | fixed: "You · for Aylin" |
 | Weekly summary | You → Weekly summary | 2, outside Chores | to look at |
 
+## Evidence
+
+Screenshots (390 wide en light/dark, 360 wide de), rendered on ada with a scratch harness that is not in the repo: `before/` at a2f1d41eb, `after/` at this branch, in the 064 scratchpad (empty state, list with icons and split line, Done recently, the sheet after typing "Clean the oven", the common-chores page).
+
 ## Calls for the user
 
-(filled at the end)
+1. **Away mode** (T4, not built). Asked for by flatmates of the leading app and not shipped there: per-person away dates; rotation skips them, their open turns pass on, no reminders. It needs a plain-SQL migration (a member's away range) and an app control, so it is a new feature area. Recommendation: yes, next, server first.
+2. **Effort-weighted fairness** (not built). The catalog already rates each chore's effort 1 to 3; "whoever has done it least" could count effort instead of turns. Changes what the split line and the load sheet mean. Recommendation: yes, after away mode, behind the same split line ("Aylin 14 points").
+3. **Take this turn** (not built). Covering is now credited when you tick a housemate's turn, which covers most of it; an explicit hand-over before doing it needs the reschedule op to carry an assignee. Recommendation: wait for real use.
+4. **Weekly summary under You.** Two steps away from Chores. Recommendation: leave until the summary itself is reworked; the split line now carries the everyday "how are we doing".
+5. **Merge order with fix/060-real-bugs.** Both touch chores_screen.dart, chore_service.go and chore_repo.go (Heed T-25). Whoever lands second resolves; the changes here are small and local (CreateChore's start index, the least-done count, completed_by in two reads).
+6. **Catalog holdout misses** (5 of 42): short German compound heads ("Mülleimer", "Biomüll"), "put a wash on", "hoovering upstairs", "Dusche entkalken". They fill in nothing or a near miss; the household's correction is then remembered. Recommendation: add words as households report them, keep the holdout untouched.
