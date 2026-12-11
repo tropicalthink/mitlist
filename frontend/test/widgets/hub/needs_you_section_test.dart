@@ -546,8 +546,8 @@ void main() {
     });
 
     testWidgets(
-        '"Nothing on you yet", then what the house is working on, '
-        'read-only', (tester) async {
+        '"Nothing on you yet", then what the house has open; never a '
+        "housemate's chore", (tester) async {
       await _pump(
         tester,
         chores: [
@@ -564,19 +564,29 @@ void main() {
       expect(find.text('Nothing on you yet'), findsOneWidget);
       expect(find.text("Here's what the house is working on."), findsOneWidget);
       expect(find.text('All caught up'), findsNothing);
-      // Two of the housemates' chores, most overdue first, marked as theirs.
-      expect(_rows('house-chore'), findsNWidgets(2));
-      expect(find.text('Vacuum'), findsOneWidget);
-      expect(find.text('2 days overdue \u00b7 Not your turn'), findsOneWidget);
-      expect(find.text('Clean bathroom'), findsOneWidget);
-      expect(find.text('Water plants'), findsNothing);
-      expect(find.text('Defrost freezer'), findsNothing);
-      // Nothing to do on someone else's turn.
+      // Someone else's turn is nothing a newcomer can act on, and an
+      // overdue one reads as who is behind: those stay on the Chores tab.
+      expect(_rows('house-chore'), findsNothing);
+      expect(find.text('Vacuum'), findsNothing);
+      expect(find.text('Clean bathroom'), findsNothing);
+      expect(find.textContaining('Not your turn'), findsNothing);
       expect(find.text('Done'), findsNothing);
       // The house's open list still shows.
       expect(find.text('Groceries'), findsOneWidget);
       // No count tiles of zeros under them.
       expect(find.text('items left'), findsNothing);
+    });
+
+    testWidgets('with nothing open in the house, no line promising more',
+        (tester) async {
+      await _pump(
+        tester,
+        chores: [_chore('c1', 'Clean bathroom', mine: false, daysLate: 1)],
+      );
+
+      expect(find.text('Nothing on you yet'), findsOneWidget);
+      expect(find.text("Here's what the house is working on."), findsNothing);
+      expect(find.text('Clean bathroom'), findsNothing);
     });
 
     testWidgets('once something is on them, the usual rows', (tester) async {
