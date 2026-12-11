@@ -1,0 +1,73 @@
+package handlers
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/jobs"
+	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/pkg/logger"
+)
+
+// householdAtNine moves the household to a zone whose clock reads 09:xx now,
+// the hour its chore reminders go out.
+func householdAtNine(t *testing.T, groupID uuid.UUID) {
+	t.Helper()
+	east := (9 - time.Now().UTC().Hour() + 24) % 24
+	if east > 14 {
+		east -= 24
+	}
+	zone := "UTC"
+	if east != 0 {
+		zone = fmt.Sprintf("Etc/GMT%+d", -east) // Etc/ names count west as positive
+	}
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET time_zone = $1 WHERE id = $2`, zone, groupID)
+	require.NoError(t, err)
+}
+
+// A turn that was reminded and then moved to another time is reminded again,
+// once, and when it is handed to a housemate the reminder reaches them. Before,
+// a turn was reminded once in its life: after a reschedule, a reassignment or
+// an undo nobody heard of it again.
+func TestChoreReminder_RescheduledTurnIsRemindedAgain(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "remind-admin@example.com", "Password123!")
+	sam := createTestUser(t, "remind-sam@example.com", "Password123!")
+	adminTok, samTok := generateTestToken(admin.ID), generateTestToken(sam.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Reminder House")
+	requireStatus(t, joinViaAPI(t, router, samTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	householdAtNine(t, gid)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	remind := func() {
+		for i := 0; i < 2; i++ {
+			jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+		}
+	}
+	reschedule := func(body map[string]any) {
+		t.Helper()
+		rec := execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String()+"/pending", body, adminTok)
+		requireStatus(t, rec, http.StatusNoContent)
+	}
+
+	remind()
+	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the turn is reminded once")
+
+	reschedule(map[string]any{"due_date": time.Now().UTC().Add(4 * time.Hour).Truncate(time.Second)})
+	remind()
+	require.Equal(t, 2, householdNotifications(t, admin.ID, gid), "the rescheduled turn is reminded again, once")
+
+	reschedule(map[string]any{"assignee_id": sam.ID})
+	remind()
+	require.Equal(t, 1, householdNotifications(t, sam.ID, gid), "the reminder reaches whoever the turn was handed to, once")
+	require.Equal(t, 2, householdNotifications(t, admin.ID, gid), "nothing more for whoever handed it on")
+}
