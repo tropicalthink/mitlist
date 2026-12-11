@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
+import '../../../theme/theme.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/skeleton.dart';
@@ -21,6 +23,9 @@ class ExpenseBalanceCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onSettleUp;
 
+  /// Opens the breakdown of the balance; null hides the link to it.
+  final VoidCallback? onExplain;
+
   const ExpenseBalanceCard({
     super.key,
     required this.balance,
@@ -31,6 +36,7 @@ class ExpenseBalanceCard extends StatelessWidget {
     required this.suggestionCount,
     this.onTap,
     this.onSettleUp,
+    this.onExplain,
   });
 
   String _headline(AppLocalizations l10n) {
@@ -105,6 +111,34 @@ class ExpenseBalanceCard extends StatelessWidget {
             ),
           ),
         ],
+        if (onExplain != null)
+          // A labelled way in to "why this number", where the number is.
+          InkWell(
+            onTap: onExplain,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      l10n.balanceExplainLink,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: MitlistTones.of(context).primaryText,
+                      ),
+                    ),
+                  ),
+                  AppIcon(
+                    name: 'chevronRight',
+                    size: 18,
+                    color: MitlistTones.of(context).primaryText,
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
 

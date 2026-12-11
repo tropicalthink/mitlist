@@ -18,6 +18,7 @@ import '../../providers/finance_provider.dart'
 import '../../providers/onboarding_provider.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../../sheets/balance_explainer_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/colors.dart';
@@ -169,6 +170,28 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       baseCurrency: expense.baseCurrency,
       userLabels: _controller.userLabels,
     );
+  }
+
+  /// Every expense and payment behind the reader's balance.
+  void _explainBalance() {
+    final groupId = _controller.groupId;
+    final me = _controller.currentUserId;
+    if (groupId == null || me == null) return;
+    unawaited(Haptics.light());
+    unawaited(BalanceExplainerSheet.show(
+      context,
+      groupId: groupId,
+      userId: me,
+      currency: _controller.groupCurrency,
+      labels: _controller.userLabels,
+      payments: [
+        for (final s in _controller.suggestions)
+          if (s.from == me)
+            (s.to, (s.amount * 100).round())
+          else if (s.to == me)
+            (s.from, -(s.amount * 100).round()),
+      ],
+    ));
   }
 
   /// Closes the details and opens the expense in the edit form.
@@ -426,6 +449,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               onSettleUp: mySuggestion == null
                   ? null
                   : () => _recordSettlement(mySuggestion),
+              onExplain: _controller.hasMoneyActivity ? _explainBalance : null,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
