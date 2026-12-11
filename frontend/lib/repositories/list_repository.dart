@@ -786,7 +786,9 @@ class ListRepository {
           id: existing.id,
           listId: existing.listId,
           name: existing.name,
-          quantity: existing.quantity + amount,
+          // Bought last time (ticked off): a fresh need, as the server
+          // counts it, not more of the old one.
+          quantity: existing.checked ? amount : existing.quantity + amount,
           unit: existing.unit,
           note: note.isNotEmpty ? note : existing.note,
           checked: false,

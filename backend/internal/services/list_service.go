@@ -560,7 +560,13 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		return nil, fmt.Errorf("failed to find item: %w", err)
 	}
 	if err == nil {
-		item.Quantity += amount
+		// Bought last time (ticked off): a fresh need, not more of the old
+		// one, as for a batch add.
+		if item.Checked {
+			item.Quantity = amount
+		} else {
+			item.Quantity += amount
+		}
 		item.Checked = false
 		if note != "" {
 			item.Note = note
