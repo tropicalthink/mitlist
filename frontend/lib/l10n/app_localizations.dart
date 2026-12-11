@@ -2066,35 +2066,17 @@ abstract class AppLocalizations {
   /// **'New recipe'**
   String get recipeCreationTitle;
 
-  /// Wizard step: source
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get recipeCreationStepSource;
-
-  /// Wizard step: details
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get recipeCreationStepDetails;
-
-  /// Wizard step: content
-  ///
-  /// In en, this message translates to:
-  /// **'Content'**
-  String get recipeCreationStepContent;
-
   /// Headline for recipe creation start
   ///
   /// In en, this message translates to:
   /// **'Start your recipe'**
   String get recipeCreationStartHeadline;
 
-  /// Subtitle for recipe creation start
+  /// Recipe form: folds notes, times, servings, tags and nutrition away
   ///
   /// In en, this message translates to:
-  /// **'Import from a link, type it yourself, or scan a photo.'**
-  String get recipeCreationStartSubtitle;
+  /// **'More details'**
+  String get recipeCreationMoreDetails;
 
   /// Card title: import from URL
   ///
@@ -2312,24 +2294,6 @@ abstract class AppLocalizations {
   /// **'Nutrition: {info}'**
   String recipeCreationNutrition(String info);
 
-  /// Next button: go to details step
-  ///
-  /// In en, this message translates to:
-  /// **'Next: details'**
-  String get recipeCreationNextDetails;
-
-  /// Next button: go to content step
-  ///
-  /// In en, this message translates to:
-  /// **'Next: content'**
-  String get recipeCreationNextContent;
-
-  /// Input label for overriding recipe title
-  ///
-  /// In en, this message translates to:
-  /// **'Title override'**
-  String get recipeCreationTitleOverride;
-
   /// Input label for recipe notes
   ///
   /// In en, this message translates to:
@@ -2348,35 +2312,17 @@ abstract class AppLocalizations {
   /// **'Prep (min)'**
   String get recipeCreationPrepLabel;
 
-  /// Placeholder for prep time
-  ///
-  /// In en, this message translates to:
-  /// **'10'**
-  String get recipeCreationPrepHint;
-
   /// Input label for cook time
   ///
   /// In en, this message translates to:
   /// **'Cook (min)'**
   String get recipeCreationCookLabel;
 
-  /// Placeholder for cook time
-  ///
-  /// In en, this message translates to:
-  /// **'20'**
-  String get recipeCreationCookHint;
-
   /// Input label for servings
   ///
   /// In en, this message translates to:
   /// **'Servings'**
   String get recipeCreationServingsLabel;
-
-  /// Placeholder for servings
-  ///
-  /// In en, this message translates to:
-  /// **'4'**
-  String get recipeCreationServingsHint;
 
   /// Input label for tags
   ///
@@ -2486,13 +2432,6 @@ abstract class AppLocalizations {
   /// **'Remove {type} {index}'**
   String recipeCreationRemoveItem(String type, num index);
 
-  /// Semantics label for step item
-  ///
-  /// In en, this message translates to:
-  /// **'Step {index} of {total}, {label}, {status}'**
-  String recipeCreationStepSemantics(
-      num index, num total, String label, String status);
-
   /// AppBar title for recipe detail
   ///
   /// In en, this message translates to:
@@ -2570,12 +2509,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated'**
   String get recipeDetailUpdated;
-
-  /// Fallback when a detail is not set
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get recipeDetailNotSet;
 
   /// Section header: nutrition
   ///

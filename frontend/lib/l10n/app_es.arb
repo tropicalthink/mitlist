@@ -1117,25 +1117,13 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStepSource": "Origen",
-  "@recipeCreationStepSource": {
-    "description": "Wizard step: source"
-  },
-  "recipeCreationStepDetails": "Detalles",
-  "@recipeCreationStepDetails": {
-    "description": "Wizard step: details"
-  },
-  "recipeCreationStepContent": "Contenido",
-  "@recipeCreationStepContent": {
-    "description": "Wizard step: content"
-  },
   "recipeCreationStartHeadline": "Empieza tu receta",
   "@recipeCreationStartHeadline": {
     "description": "Headline for recipe creation start"
   },
-  "recipeCreationStartSubtitle": "Importa desde un enlace, escríbela tú mismo o escanea una foto.",
-  "@recipeCreationStartSubtitle": {
-    "description": "Subtitle for recipe creation start"
+  "recipeCreationMoreDetails": "Más detalles",
+  "@recipeCreationMoreDetails": {
+    "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
   "recipeCreationImportURL": "Importar desde URL",
   "@recipeCreationImportURL": {
@@ -1262,18 +1250,6 @@
       }
     }
   },
-  "recipeCreationNextDetails": "Siguiente: detalles",
-  "@recipeCreationNextDetails": {
-    "description": "Next button: go to details step"
-  },
-  "recipeCreationNextContent": "Siguiente: contenido",
-  "@recipeCreationNextContent": {
-    "description": "Next button: go to content step"
-  },
-  "recipeCreationTitleOverride": "Sobrescribir título",
-  "@recipeCreationTitleOverride": {
-    "description": "Input label for overriding recipe title"
-  },
   "recipeCreationNotesInput": "Notas",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1286,25 +1262,13 @@
   "@recipeCreationPrepLabel": {
     "description": "Input label for prep time"
   },
-  "recipeCreationPrepHint": "10",
-  "@recipeCreationPrepHint": {
-    "description": "Placeholder for prep time"
-  },
   "recipeCreationCookLabel": "Cocción (min)",
   "@recipeCreationCookLabel": {
     "description": "Input label for cook time"
   },
-  "recipeCreationCookHint": "20",
-  "@recipeCreationCookHint": {
-    "description": "Placeholder for cook time"
-  },
   "recipeCreationServingsLabel": "Raciones",
   "@recipeCreationServingsLabel": {
     "description": "Input label for servings"
-  },
-  "recipeCreationServingsHint": "4",
-  "@recipeCreationServingsHint": {
-    "description": "Placeholder for servings"
   },
   "recipeCreationTagsInput": "Etiquetas",
   "@recipeCreationTagsInput": {
@@ -1391,24 +1355,6 @@
       }
     }
   },
-  "recipeCreationStepSemantics": "Paso {index} de {total}, {label}, {status}",
-  "@recipeCreationStepSemantics": {
-    "description": "Semantics label for step item",
-    "placeholders": {
-      "index": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      },
-      "label": {
-        "type": "String"
-      },
-      "status": {
-        "type": "String"
-      }
-    }
-  },
   "recipeDetailTitle": "Receta",
   "@recipeDetailTitle": {
     "description": "AppBar title for recipe detail"
@@ -1465,10 +1411,6 @@
   "recipeDetailUpdated": "Actualizada",
   "@recipeDetailUpdated": {
     "description": "Detail row: last updated"
-  },
-  "recipeDetailNotSet": "No definido",
-  "@recipeDetailNotSet": {
-    "description": "Fallback when a detail is not set"
   },
   "recipeDetailNutrition": "Información nutricional",
   "@recipeDetailNutrition": {

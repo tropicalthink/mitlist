@@ -1177,20 +1177,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationTitle => 'Neues Rezept';
 
   @override
-  String get recipeCreationStepSource => 'Quelle';
-
-  @override
-  String get recipeCreationStepDetails => 'Details';
-
-  @override
-  String get recipeCreationStepContent => 'Inhalt';
-
-  @override
   String get recipeCreationStartHeadline => 'Starte dein Rezept';
 
   @override
-  String get recipeCreationStartSubtitle =>
-      'Importiere von einem Link, tippe es selbst ein oder scanne ein Foto.';
+  String get recipeCreationMoreDetails => 'Weitere Angaben';
 
   @override
   String get recipeCreationImportURL => 'Von URL importieren';
@@ -1348,15 +1338,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationNextDetails => 'Weiter: Details';
-
-  @override
-  String get recipeCreationNextContent => 'Weiter: Inhalt';
-
-  @override
-  String get recipeCreationTitleOverride => 'Titel überschreiben';
-
-  @override
   String get recipeCreationNotesInput => 'Notizen';
 
   @override
@@ -1366,19 +1347,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationPrepLabel => 'Vorbereitung (Min.)';
 
   @override
-  String get recipeCreationPrepHint => '10';
-
-  @override
   String get recipeCreationCookLabel => 'Kochen (Min.)';
 
   @override
-  String get recipeCreationCookHint => '20';
-
-  @override
   String get recipeCreationServingsLabel => 'Portionen';
-
-  @override
-  String get recipeCreationServingsHint => '4';
 
   @override
   String get recipeCreationTagsInput => 'Tags';
@@ -1443,12 +1415,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String recipeCreationStepSemantics(
-      num index, num total, String label, String status) {
-    return 'Schritt $index von $total, $label, $status';
-  }
-
-  @override
   String get recipeDetailTitle => 'Rezept';
 
   @override
@@ -1489,9 +1455,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipeDetailUpdated => 'Aktualisiert';
-
-  @override
-  String get recipeDetailNotSet => 'Nicht angegeben';
 
   @override
   String get recipeDetailNutrition => 'Nährwerte';

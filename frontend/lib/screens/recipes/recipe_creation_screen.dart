@@ -17,8 +17,8 @@ import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/recipe_text_parser.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
@@ -42,13 +42,17 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
   const RecipeCreationScreen({
     super.key,
     this.startManual = false,
+    this.startWithLink = false,
     this.initialTitle,
     this.initialIngredients,
     this.initialSteps,
   });
 
-  /// Open on "write it yourself" instead of "import from a link".
+  /// Open on "write it yourself", skipping the choice of how to start.
   final bool startManual;
+
+  /// Open on "import from a link", skipping the choice of how to start.
+  final bool startWithLink;
 
   @override
   ConsumerState<RecipeCreationScreen> createState() =>
@@ -58,8 +62,6 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
 enum _RecipeEntryMode { url, manual }
 
 class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
-  int _currentStep = 0;
-
   final TextEditingController _urlController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -81,8 +83,15 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   bool _shareWithHousehold = true;
   bool _isSaving = false;
   bool _isScraping = false;
-  late _RecipeEntryMode _mode =
-      widget.startManual ? _RecipeEntryMode.manual : _RecipeEntryMode.url;
+
+  /// Null while the person is still choosing how to start.
+  late _RecipeEntryMode? _mode = widget.startManual ||
+          widget.initialTitle != null ||
+          widget.initialIngredients != null ||
+          widget.initialSteps != null
+      ? _RecipeEntryMode.manual
+      : (widget.startWithLink ? _RecipeEntryMode.url : null);
+  bool _showMoreDetails = false;
   List<Group> _groups = [];
 
   @override
@@ -161,17 +170,14 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   bool get _hasTitle => _titleController.text.trim().isNotEmpty;
   bool get _hasUrl => _urlController.text.trim().isNotEmpty;
   bool get _canCreate =>
-      !_isSaving && (_mode == _RecipeEntryMode.url ? _hasUrl : _hasTitle);
+      !_isSaving &&
+      switch (_mode) {
+        _RecipeEntryMode.url => _hasUrl || _hasTitle,
+        _RecipeEntryMode.manual => _hasTitle,
+        null => false,
+      };
 
   bool get _canScrape => _mode == _RecipeEntryMode.url && _hasUrl && !_isSaving;
-
-  bool get _canGoNext {
-    if (_currentStep == 0) {
-      if (_mode == _RecipeEntryMode.url) return _hasUrl;
-      return _hasTitle;
-    }
-    return true;
-  }
 
   Future<void> _onScrape() async {
     if (_isScraping || _isSaving) return;
@@ -245,10 +251,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       _scrapedNutrition = clip.nutrition;
       _scrapedIngredients = clip.ingredients;
 
-      setState(() {
-        _isScraping = false;
-        if (_currentStep == 0) _currentStep = 1;
-      });
+      setState(() => _isScraping = false);
 
       final ingCount = clip.ingredients.length;
       final stepCount = clip.instructionsMd
@@ -541,30 +544,14 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     super.dispose();
   }
 
-  void _goNext() {
-    if (_currentStep < 2) {
-      setState(() => _currentStep++);
-    }
-  }
-
-  void _goBack() {
-    if (_currentStep > 0) {
-      setState(() => _currentStep--);
-    }
-  }
-
-  String _nextButtonLabel(AppLocalizations l10n) {
-    return switch (_currentStep) {
-      0 => l10n.recipeCreationNextDetails,
-      1 => l10n.recipeCreationNextContent,
-      _ => l10n.commonNext,
-    };
-  }
+  /// A recipe needs a name to be saved; a link alone names it after its site.
+  bool get _canCreateNow => _canCreate;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
+    final mode = _mode;
 
     return PopScope(
       canPop: false,
@@ -594,168 +581,60 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             },
           ),
         ),
+        // One page: how to start, then the recipe itself. The three-step
+        // wizard (Source, Details, Content) asked for times, servings and tags
+        // before the first ingredient, behind Next buttons that did nothing
+        // until a field was filled.
         body: Column(
           children: [
-            _buildStepIndicator(colorScheme),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: _buildStepContent(colorScheme),
+                child: AnimatedSwitcher(
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.fast),
+                  child: mode == null
+                      ? _buildChooser(colorScheme)
+                      : _buildForm(colorScheme, mode),
+                ),
               ),
             ),
-            _buildBottomBar(colorScheme),
+            if (mode != null) _buildBottomBar(colorScheme),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStepIndicator(ColorScheme colorScheme) {
-    final l10n = AppLocalizations.of(context)!;
-    final labels = [
-      l10n.recipeCreationStepSource,
-      l10n.recipeCreationStepDetails,
-      l10n.recipeCreationStepContent,
-    ];
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: colorScheme.outline, width: 2),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(
-        vertical: MitlistSpacing.md,
-        horizontal: MitlistSpacing.xxl,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0)
-              Container(
-                width: 32,
-                height: 2,
-                color: i <= _currentStep
-                    ? colorScheme.primary
-                    : colorScheme.surfaceContainerHighest,
-                margin:
-                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
-              ),
-            _buildDot(i, colorScheme, labels[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDot(int index, ColorScheme colorScheme, String label) {
-    final l10n = AppLocalizations.of(context)!;
-    final isActive = index == _currentStep;
-    final isComplete = index < _currentStep;
-    final status =
-        isActive ? 'current' : (isComplete ? 'complete' : 'upcoming');
-
-    Color dotColor;
-    if (isActive) {
-      dotColor = colorScheme.primary;
-    } else if (isComplete) {
-      dotColor = colorScheme.primary;
-    } else {
-      dotColor = colorScheme.surfaceContainerHighest;
-    }
-
-    return Semantics(
-      label: l10n.recipeCreationStepSemantics(index + 1, 3, label, status),
-      selected: isActive,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: dotColor,
-              borderRadius: BorderRadius.zero,
-              border: Border.all(
-                color: isActive || isComplete
-                    ? colorScheme.primary
-                    : colorScheme.outline,
-                width: 2,
-              ),
-            ),
-            child: isComplete
-                ? AppIcon(
-                    name: 'check',
-                    size: 8,
-                    color: colorScheme.onPrimary,
-                  )
-                : null,
-          ),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            label,
-            style: MitlistTypography.labelXSmall(
-              color:
-                  isActive ? colorScheme.primary : colorScheme.onSurfaceVariant,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStepContent(ColorScheme colorScheme) {
-    switch (_currentStep) {
-      case 0:
-        return _buildStep1(colorScheme);
-      case 1:
-        return _buildStep2(colorScheme);
-      case 2:
-        return _buildStep3(colorScheme);
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-
-  Widget _buildStep1(ColorScheme colorScheme) {
+  /// Three ways in, none picked for the person: preselecting the link left a
+  /// newcomer facing an empty URL field and two buttons that did nothing.
+  Widget _buildChooser(ColorScheme colorScheme) {
     final l10n = AppLocalizations.of(context)!;
     return Column(
+      key: const ValueKey('chooser'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           l10n.recipeCreationStartHeadline,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          l10n.recipeCreationStartSubtitle,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-        ),
         const SizedBox(height: MitlistSpacing.lg),
-        _buildEntryOption(
-          colorScheme: colorScheme,
-          icon: 'link',
-          title: l10n.recipeCreationImportURL,
-          subtitle: l10n.recipeCreationImportURLDesc,
-          selected: _mode == _RecipeEntryMode.url,
-          onTap: _isSaving
-              ? null
-              : () => setState(() => _mode = _RecipeEntryMode.url),
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
         _buildEntryOption(
           colorScheme: colorScheme,
           icon: 'editNote',
           title: l10n.recipeCreationTypeItIn,
           subtitle: l10n.recipeCreationTypeItInDesc,
-          selected: _mode == _RecipeEntryMode.manual,
-          onTap: _isSaving
-              ? null
-              : () => setState(() => _mode = _RecipeEntryMode.manual),
+          selected: false,
+          onTap: _isSaving ? null : () => _choose(_RecipeEntryMode.manual),
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        _buildEntryOption(
+          colorScheme: colorScheme,
+          icon: 'link',
+          title: l10n.recipeCreationImportURL,
+          subtitle: l10n.recipeCreationImportURLDesc,
+          selected: false,
+          onTap: _isSaving ? null : () => _choose(_RecipeEntryMode.url),
         ),
         if (canReadDocumentPhotos) ...[
           const SizedBox(height: MitlistSpacing.sm),
@@ -768,113 +647,293 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             onTap: _isSaving ? null : _readFromPhoto,
           ),
         ],
+      ],
+    );
+  }
+
+  void _choose(_RecipeEntryMode mode) {
+    unawaited(Haptics.selection());
+    setState(() => _mode = mode);
+  }
+
+  /// The recipe on one page: what most people fill (name, ingredients,
+  /// steps) open, the rest folded under More details.
+  Widget _buildForm(ColorScheme colorScheme, _RecipeEntryMode mode) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final group = _activeGroup();
+    // Alone in the house the switch shares with nobody yet; the recipe is
+    // saved for the household (the default) and housemates find it later.
+    final offerShare = group == null || (group.memberCount ?? 2) > 1;
+    return Column(
+      key: const ValueKey('form'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (mode == _RecipeEntryMode.url) ...[
+          ..._buildLinkFields(colorScheme),
+          const SizedBox(height: MitlistSpacing.lg),
+        ],
+        AppInput(
+          label: l10n.recipeCreationTitleInput,
+          hint: l10n.recipeCreationTitleHint,
+          controller: _titleController,
+          textInputAction: TextInputAction.next,
+          maxLength: 150,
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: MitlistSpacing.lg),
-        if (_mode == _RecipeEntryMode.url) ...[
-          AppInput(
-            label: l10n.recipeCreationURLInput,
-            hint: l10n.recipeCreationURLHint,
-            controller: _urlController,
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
+        _RecipeLineEditor(
+          title: l10n.recipeCreationIngredients,
+          helperText: l10n.recipeCreationIngredientsHelper,
+          addLabel: l10n.recipeCreationAddIngredient,
+          emptyHint: l10n.recipeCreationIngredientHint,
+          lines: _controllerLines(_ingredientsController),
+          onChanged: _setIngredientLines,
+          groceryGroupId: resolveActiveGroupId(
+            _groups,
+            ref.watch(currentGroupIdProvider),
           ),
-          const SizedBox(height: MitlistSpacing.sm),
-          AppButton(
-            size: AppButtonSize.sm,
-            variant: AppButtonVariant.outline,
-            color: AppButtonColor.neutral,
-            text: _isScraping
-                ? l10n.recipeCreationFetching
-                : l10n.recipeCreationFetchDetails,
-            isLoading: _isScraping,
-            onPressed: _canScrape ? _onScrape : null,
-          ),
-          if (_scrapedImageOptions.length > 1) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            Text(
-              l10n.recipeCreationChooseImage,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              height: 80,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _scrapedImageOptions.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: MitlistSpacing.sm),
-                itemBuilder: (context, index) {
-                  final imgUrl = _scrapedImageOptions[index];
-                  final isSelected = imgUrl == _selectedImageUrl;
-                  return Semantics(
-                    label: l10n.recipeCreationSelectImage(index + 1),
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () => setState(() => _selectedImageUrl = imgUrl),
-                      child: Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: isSelected
-                                ? colorScheme.primary
-                                : colorScheme.surface,
-                            width: 3,
-                          ),
-                          borderRadius: BorderRadius.zero,
-                          image: DecorationImage(
-                            // Decoded at the thumbnail's size, not the
-                            // page's full photo.
-                            image: ResizeImage.resizeIfNeeded(
-                              (80 *
-                                      MediaQuery.devicePixelRatioOf(context) *
-                                      1.5)
-                                  .round(),
-                              null,
-                              NetworkImage(imgUrl),
-                            ),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
+        ),
+        const SizedBox(height: MitlistSpacing.lg),
+        _RecipeLineEditor(
+          title: l10n.recipeCreationSteps,
+          helperText: l10n.recipeCreationStepsHelper,
+          addLabel: l10n.recipeCreationAddStep,
+          emptyHint: l10n.recipeCreationStepHint,
+          numbered: true,
+          lines: _controllerLines(_stepsController),
+          onChanged: (lines) => _setControllerLines(_stepsController, lines),
+        ),
+        const SizedBox(height: MitlistSpacing.lg),
+        Semantics(
+          button: true,
+          expanded: _showMoreDetails,
+          child: InkWell(
+            onTap: () => setState(() => _showMoreDetails = !_showMoreDetails),
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: MitlistSpacing.space11),
+              child: Row(
+                children: [
+                  Text(
+                    l10n.recipeCreationMoreDetails,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(width: MitlistSpacing.xs),
+                  AnimatedRotation(
+                    turns: _showMoreDetails ? 0.5 : 0,
+                    duration: MitlistAnimations.resolve(
+                        context, MitlistAnimations.fast),
+                    curve: MitlistAnimations.easeMove,
+                    child: Icon(
+                      Icons.expand_more,
+                      size: 18,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ] else if (_selectedImageUrl != null) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            ClipRRect(
-              borderRadius: BorderRadius.zero,
-              child: Image.network(
-                _selectedImageUrl!,
-                height: 120,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                cacheWidth: (MediaQuery.sizeOf(context).width *
-                        MediaQuery.devicePixelRatioOf(context) *
-                        1.5)
-                    .round(),
-                errorBuilder: (_, __, ___) => Container(
-                  color: colorScheme.surfaceContainerLow,
-                  child: const Center(
-                    child: AppIcon(name: 'restaurant', size: 48),
+          ),
+        ),
+        AnimatedSize(
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
+          curve: MitlistAnimations.easeMove,
+          alignment: Alignment.topCenter,
+          child: _showMoreDetails
+              ? Padding(
+                  padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+                  child: _buildMoreDetails(),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+        if (offerShare) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          AppSwitchListTile(
+            title: l10n.recipeCreationSaveForHousehold,
+            // Without a household there is nobody to share with, so the switch
+            // is disabled and says so rather than silently doing nothing.
+            subtitle: group == null
+                ? l10n.recipeCreationNoHousehold
+                : (_shareWithHousehold
+                    ? l10n.recipeCreationSharedWithHousehold(group.name)
+                    : l10n.recipeCreationSaveForHouseholdPrivate),
+            value: _shareWithHousehold && group != null,
+            onChanged: _isSaving || group == null
+                ? null
+                : (value) => setState(() => _shareWithHousehold = value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _buildLinkFields(ColorScheme colorScheme) {
+    final l10n = AppLocalizations.of(context)!;
+    return [
+      AppInput(
+        label: l10n.recipeCreationURLInput,
+        hint: l10n.recipeCreationURLHint,
+        controller: _urlController,
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.next,
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: MitlistSpacing.sm),
+      AppButton(
+        size: AppButtonSize.sm,
+        variant: AppButtonVariant.outline,
+        color: AppButtonColor.neutral,
+        text: _isScraping
+            ? l10n.recipeCreationFetching
+            : l10n.recipeCreationFetchDetails,
+        isLoading: _isScraping,
+        onPressed: _canScrape ? _onScrape : null,
+      ),
+      if (_scrapedImageOptions.length > 1) ...[
+        const SizedBox(height: MitlistSpacing.md),
+        Text(
+          l10n.recipeCreationChooseImage,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        SizedBox(
+          height: 80,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _scrapedImageOptions.length,
+            separatorBuilder: (_, __) =>
+                const SizedBox(width: MitlistSpacing.sm),
+            itemBuilder: (context, index) {
+              final imgUrl = _scrapedImageOptions[index];
+              final isSelected = imgUrl == _selectedImageUrl;
+              return Semantics(
+                label: l10n.recipeCreationSelectImage(index + 1),
+                button: true,
+                child: GestureDetector(
+                  onTap: () => setState(() => _selectedImageUrl = imgUrl),
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: isSelected
+                            ? colorScheme.primary
+                            : colorScheme.surface,
+                        width: 3,
+                      ),
+                      borderRadius: BorderRadius.zero,
+                      image: DecorationImage(
+                        // Decoded at the thumbnail's size, not the
+                        // page's full photo.
+                        image: ResizeImage.resizeIfNeeded(
+                          (80 * MediaQuery.devicePixelRatioOf(context) * 1.5)
+                              .round(),
+                          null,
+                          NetworkImage(imgUrl),
+                        ),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                 ),
+              );
+            },
+          ),
+        ),
+      ] else if (_selectedImageUrl != null) ...[
+        const SizedBox(height: MitlistSpacing.md),
+        ClipRRect(
+          borderRadius: BorderRadius.zero,
+          child: Image.network(
+            _selectedImageUrl!,
+            height: 120,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            cacheWidth: (MediaQuery.sizeOf(context).width *
+                    MediaQuery.devicePixelRatioOf(context) *
+                    1.5)
+                .round(),
+            errorBuilder: (_, __, ___) => Container(
+              color: colorScheme.surfaceContainerLow,
+              child: const Center(
+                child: AppIcon(name: 'restaurant', size: 48),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  Widget _buildMoreDetails() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppInput(
+          label: l10n.recipeCreationNotesInput,
+          hint: l10n.recipeCreationNotesHint,
+          controller: _descriptionController,
+          minLines: 2,
+          maxLines: 4,
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        // No sample numbers in the time fields: a grey "10" and "20" read as
+        // values already filled in.
+        Row(
+          children: [
+            Expanded(
+              child: AppInput(
+                label: l10n.recipeCreationPrepLabel,
+                controller: _prepTimeController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+            const SizedBox(width: MitlistSpacing.md),
+            Expanded(
+              child: AppInput(
+                label: l10n.recipeCreationCookLabel,
+                controller: _cookTimeController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
               ),
             ),
           ],
-        ],
-        if (_mode == _RecipeEntryMode.manual) ...[
-          AppInput(
-            label: l10n.recipeCreationTitleInput,
-            hint: l10n.recipeCreationTitleHint,
-            controller: _titleController,
-            textInputAction: TextInputAction.next,
-            maxLength: 150,
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: AppInput(
+                label: l10n.recipeCreationServingsLabel,
+                controller: _servingsController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+            const SizedBox(width: MitlistSpacing.md),
+            Expanded(
+              child: AppInput(
+                label: l10n.recipeCreationTagsInput,
+                hint: l10n.recipeCreationTagsHint,
+                controller: _tagsController,
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        AppInput(
+          label: l10n.recipeCreationNutritionInput,
+          hint: l10n.recipeCreationNutritionHint,
+          controller: _nutritionController,
+          minLines: 2,
+          maxLines: 4,
+        ),
       ],
     );
   }
@@ -950,136 +1009,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     );
   }
 
-  Widget _buildStep2(ColorScheme colorScheme) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppInput(
-          label: _mode == _RecipeEntryMode.url
-              ? l10n.recipeCreationTitleOverride
-              : l10n.recipeCreationTitleInput,
-          hint: l10n.recipeCreationTitleHint,
-          controller: _titleController,
-          textInputAction: TextInputAction.next,
-          maxLength: 150,
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppInput(
-          label: l10n.recipeCreationNotesInput,
-          hint: l10n.recipeCreationNotesHint,
-          controller: _descriptionController,
-          minLines: 2,
-          maxLines: 4,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: AppInput(
-                label: l10n.recipeCreationPrepLabel,
-                hint: l10n.recipeCreationPrepHint,
-                controller: _prepTimeController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: AppInput(
-                label: l10n.recipeCreationCookLabel,
-                hint: l10n.recipeCreationCookHint,
-                controller: _cookTimeController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: AppInput(
-                label: l10n.recipeCreationServingsLabel,
-                hint: l10n.recipeCreationServingsHint,
-                controller: _servingsController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: AppInput(
-                label: l10n.recipeCreationTagsInput,
-                hint: l10n.recipeCreationTagsHint,
-                controller: _tagsController,
-                textInputAction: TextInputAction.next,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppSwitchListTile(
-          title: l10n.recipeCreationSaveForHousehold,
-          // Without a household there is nobody to share with, so the switch
-          // is disabled and says so rather than silently doing nothing.
-          subtitle: _activeGroup() == null
-              ? l10n.recipeCreationNoHousehold
-              : (_shareWithHousehold
-                  ? l10n.recipeCreationSharedWithHousehold(_activeGroup()!.name)
-                  : l10n.recipeCreationSaveForHouseholdPrivate),
-          value: _shareWithHousehold && _activeGroup() != null,
-          onChanged: _isSaving || _activeGroup() == null
-              ? null
-              : (value) => setState(() => _shareWithHousehold = value),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep3(ColorScheme colorScheme) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _RecipeLineEditor(
-          title: l10n.recipeCreationIngredients,
-          helperText: l10n.recipeCreationIngredientsHelper,
-          addLabel: l10n.recipeCreationAddIngredient,
-          emptyHint: l10n.recipeCreationIngredientHint,
-          lines: _controllerLines(_ingredientsController),
-          onChanged: _setIngredientLines,
-          groceryGroupId: resolveActiveGroupId(
-            _groups,
-            ref.watch(currentGroupIdProvider),
-          ),
-        ),
-        // Wider than the md used elsewhere: with the cards gone, this gap is
-        // the only thing separating the two editors.
-        const SizedBox(height: MitlistSpacing.lg),
-        _RecipeLineEditor(
-          title: l10n.recipeCreationSteps,
-          helperText: l10n.recipeCreationStepsHelper,
-          addLabel: l10n.recipeCreationAddStep,
-          emptyHint: l10n.recipeCreationStepHint,
-          numbered: true,
-          lines: _controllerLines(_stepsController),
-          onChanged: (lines) => _setControllerLines(_stepsController, lines),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppInput(
-          label: l10n.recipeCreationNutritionInput,
-          hint: l10n.recipeCreationNutritionHint,
-          controller: _nutritionController,
-          minLines: 2,
-          maxLines: 4,
-        ),
-      ],
-    );
-  }
-
   Widget _buildBottomBar(ColorScheme colorScheme) {
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
@@ -1087,44 +1016,22 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: colorScheme.outline, width: 2),
+            top: BorderSide(color: colorScheme.outlineVariant),
           ),
         ),
         padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Row(
-          children: [
-            if (_currentStep > 0)
-              Expanded(
-                child: AppButton(
-                  text: l10n.commonBack,
-                  variant: AppButtonVariant.outline,
-                  color: AppButtonColor.neutral,
-                  onPressed: _goBack,
-                ),
-              )
-            else
-              const Expanded(child: SizedBox.shrink()),
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: _currentStep < 2
-                  ? AppButton(
-                      text: _nextButtonLabel(l10n),
-                      variant: AppButtonVariant.solid,
-                      color: AppButtonColor.primary,
-                      onPressed: _canGoNext ? _goNext : null,
-                    )
-                  : AppButton(
-                      text: _isSaving
-                          ? l10n.recipeCreationCreating
-                          : l10n.recipeCreationCreateRecipe,
-                      variant: AppButtonVariant.solid,
-                      color: AppButtonColor.primary,
-                      size: AppButtonSize.lg,
-                      isLoading: _isSaving,
-                      onPressed: _canCreate ? _onCreate : null,
-                    ),
-            ),
-          ],
+        child: SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            text: _isSaving
+                ? l10n.recipeCreationCreating
+                : l10n.recipeCreationCreateRecipe,
+            variant: AppButtonVariant.solid,
+            color: AppButtonColor.primary,
+            size: AppButtonSize.lg,
+            isLoading: _isSaving,
+            onPressed: _canCreateNow ? _onCreate : null,
+          ),
         ),
       ),
     );

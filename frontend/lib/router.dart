@@ -395,6 +395,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       final extra = state.extra as Map<String, String?>?;
                       return RecipeCreationScreen(
                         startManual: extra?['entryMode'] == 'manual',
+                        startWithLink: extra?['entryMode'] == 'url',
                         initialTitle: extra?['initialTitle'],
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
