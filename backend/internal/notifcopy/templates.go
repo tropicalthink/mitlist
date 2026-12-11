@@ -119,10 +119,16 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		}
 		return m.notificationExpensesDigestTitle, m.notificationExpensesDigestNamesBody, args, true
 	case models.NotificationTemplateWeeklyDigest:
-		if n, isCount := count("activity_count"); isCount && n >= 0 {
-			return m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestBody,
-				map[string]string{"count": strconv.Itoa(n)}, true
+		n, isCount := count("activity_count")
+		if !isCount || n < 0 {
+			break
 		}
+		args := map[string]string{"count": strconv.Itoa(n), "groupName": group}
+		// Copy from a server that named no household.
+		if group == "" {
+			return m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestBody, args, true
+		}
+		return m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestGroupBody, args, true
 	case models.NotificationTemplatePinwallReminder:
 		// A note can be just a photo: no text, still a reminder. The note's
 		// text is shown as written, never read as a message.

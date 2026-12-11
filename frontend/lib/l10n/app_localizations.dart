@@ -8537,6 +8537,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}'**
   String notificationWeeklyDigestBody(num count);
 
+  /// Weekly digest body naming the household it is about
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}'**
+  String notificationWeeklyDigestGroupBody(String groupName, num count);
+
   /// No description provided for @notificationPinwallReminderTitle.
   ///
   /// In en, this message translates to:

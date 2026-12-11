@@ -4058,6 +4058,7 @@
   "notificationExpensesDigestNamesBody": "{actorName} a ajouté {count} dépenses dans {groupName} : {expenseNames}",
   "notificationWeeklyDigestTitle": "Résumé de la semaine",
   "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité du foyer cette semaine} =1{Ton foyer a eu 1 activité cette semaine} other{Ton foyer a eu {count} activités cette semaine}}",
+  "notificationWeeklyDigestGroupBody": "{count, plural, =0{Aucune activité dans {groupName} cette semaine} =1{{groupName} a eu 1 activité cette semaine} other{{groupName} a eu {count} activités cette semaine}}",
   "notificationPinwallReminderTitle": "Rappel",
   "notificationListReminderTitle": "Rappel de liste",
   "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 article restant} other{{listName} · {count} articles restants}}",

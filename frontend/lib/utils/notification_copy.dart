@@ -205,7 +205,10 @@ NotificationText resolveNotificationText({
       if (count != null && count >= 0) {
         return NotificationText(
           title: l10n.notificationWeeklyDigestTitle,
-          body: l10n.notificationWeeklyDigestBody(count),
+          // Copy from a server that named no household.
+          body: group == null
+              ? l10n.notificationWeeklyDigestBody(count)
+              : l10n.notificationWeeklyDigestGroupBody(group, count),
         );
       }
       break;

@@ -5022,6 +5022,18 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String notificationWeeklyDigestGroupBody(String groupName, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$groupName had deze week $count activiteiten',
+      one: '$groupName had deze week 1 activiteit',
+      zero: 'Deze week geen activiteit in $groupName',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationPinwallReminderTitle => 'Herinnering';
 
   @override

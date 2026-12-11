@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -501,11 +500,10 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 }
 
 // emailText writes a notification email in the recipient's app language, as
-// their phone and inbox show it. English, or no language on record, keeps the
-// text the server wrote, which is written for email (the weekly digest names
-// the household there).
+// their phone and inbox show it. No language on record keeps the text the
+// server wrote.
 func emailText(language, title, body string, sentCopy *models.NotificationCopy) (string, string) {
-	if sentCopy == nil || language == "" || strings.HasPrefix(language, "en") {
+	if sentCopy == nil {
 		return title, body
 	}
 	if localTitle, localBody, ok := notifcopy.Render(language, *sentCopy); ok {

@@ -173,7 +173,9 @@ function messagesFor(m, copy, language) {
     case 'weekly_digest': {
       const n = count('activity_count');
       if (n === null || n < 0) return null;
-      return [m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestBody, { count: String(n) }];
+      // Copy from a server that named no household.
+      const body = group ? m.notificationWeeklyDigestGroupBody : m.notificationWeeklyDigestBody;
+      return [m.notificationWeeklyDigestTitle, body, { count: String(n), groupName: group }];
     }
     case 'pinwall_reminder': {
       // A note can be just a photo: no text, still a reminder. The note's

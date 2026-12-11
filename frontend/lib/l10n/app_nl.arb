@@ -4058,6 +4058,7 @@
   "notificationExpensesDigestNamesBody": "{actorName} voegde {count} uitgaven toe in {groupName}: {expenseNames}",
   "notificationWeeklyDigestTitle": "Weekoverzicht",
   "notificationWeeklyDigestBody": "{count, plural, =0{Deze week was er geen huishoudactiviteit} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
+  "notificationWeeklyDigestGroupBody": "{count, plural, =0{Deze week geen activiteit in {groupName}} =1{{groupName} had deze week 1 activiteit} other{{groupName} had deze week {count} activiteiten}}",
   "notificationPinwallReminderTitle": "Herinnering",
   "notificationListReminderTitle": "Lijstherinnering",
   "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 item open} other{{listName} · {count} items open}}",
