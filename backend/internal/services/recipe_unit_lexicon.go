@@ -24,8 +24,8 @@ type IngredientUnit struct {
 	// Code is the unit in one vocabulary for every language ("tbsp").
 	Code string
 	Kind UnitKind
-	// Factor is the unit in grams (mass) or millilitres (volume); 0 when it
-	// has no fixed size.
+	// Factor is the unit in grams (mass), millilitres (volume) or pieces
+	// (count); 0 when it has no fixed size.
 	Factor float64
 	// Container holds a measured amount: "400g can" is one can.
 	Container bool
@@ -68,7 +68,7 @@ var IngredientUnits = []IngredientUnit{
 	{Code: "drop", Kind: UnitCount, Loose: true, Forms: []string{"drop", "drops", "tropfen", "druppel", "druppels", "goutte", "gouttes", "gota", "gotas"}},
 	{Code: "splash", Kind: UnitCount, Loose: true, Forms: []string{"splash", "splashes", "schuss", "schuß", "spritzer", "scheutje", "scheutjes", "scheut", "trait", "traits", "chorrito", "chorritos", "chorro"}},
 	{Code: "clove", Kind: UnitCount, Trails: true, Suffixes: []string{"zehe", "zehen", "teentje", "teentjes"}, Forms: []string{"clove", "cloves", "zehe", "zehen", "teen", "teentje", "teentjes", "tenen", "gousse", "gousses", "diente", "dientes"}},
-	{Code: "piece", Kind: UnitCount, Forms: []string{"piece", "pieces", "pc", "pcs", "stück", "stücke", "stk", "stuk", "stuks", "pièce", "pièces", "unité", "unités", "morceau", "morceaux", "pieza", "piezas", "unidad", "unidades", "ud", "uds", "trozo", "trozos"}},
+	{Code: "piece", Kind: UnitCount, Factor: 1, Forms: []string{"piece", "pieces", "pc", "pcs", "stück", "stücke", "stk", "stuk", "stuks", "pièce", "pièces", "unité", "unités", "morceau", "morceaux", "pieza", "piezas", "unidad", "unidades", "ud", "uds", "trozo", "trozos"}},
 	{Code: "slice", Kind: UnitCount, Forms: []string{"slice", "slices", "scheibe", "scheiben", "sneetje", "sneetjes", "snee", "plak", "plakken", "plakje", "plakjes", "tranche", "tranches", "rebanada", "rebanadas", "loncha", "lonchas", "rodaja", "rodajas"}},
 	{Code: "can", Kind: UnitCount, Container: true, Forms: []string{"can", "cans", "tin", "tins", "dose", "dosen", "blik", "blikken", "blikje", "blikjes", "boîte", "boîtes", "lata", "latas"}},
 	{Code: "jar", Kind: UnitCount, Container: true, Forms: []string{"jar", "jars", "glas", "gläser", "pot", "pots", "potje", "potjes", "bocal", "bocaux", "tarro", "tarros", "frasco", "frascos"}},
@@ -100,7 +100,7 @@ var IngredientUnits = []IngredientUnit{
 	{Code: "bulb", Kind: UnitCount, Forms: []string{"bulb", "bulbs", "knolle", "knollen", "knol", "knollen", "bulbe", "bulbes"}},
 	{Code: "scoop", Kind: UnitCount, Forms: []string{"scoop", "scoops", "kugel", "kugeln", "bolletje", "bolletjes"}},
 	{Code: "envelope", Kind: UnitCount, Container: true, Forms: []string{"envelope", "envelopes"}},
-	{Code: "dozen", Kind: UnitCount, Forms: []string{"dozen", "dozens", "dutzend", "douzaine", "douzaines", "docena", "docenas"}},
+	{Code: "dozen", Kind: UnitCount, Factor: 12, Forms: []string{"dozen", "dozens", "dutzend", "douzaine", "douzaines", "docena", "docenas"}},
 	{Code: "cm", Kind: UnitLength, Forms: []string{"cm", "centimeter", "centimeters", "centimetre", "centimetres", "centímetro", "centímetros"}},
 	{Code: "inch", Kind: UnitLength, Forms: []string{"inch", "inches"}},
 }

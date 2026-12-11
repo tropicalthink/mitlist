@@ -394,7 +394,7 @@
     {
       "code": "piece",
       "kind": "count",
-      "factor": 0,
+      "factor": 1,
       "forms": [
         "piece",
         "pieces",
@@ -933,7 +933,7 @@
     {
       "code": "dozen",
       "kind": "count",
-      "factor": 0,
+      "factor": 12,
       "forms": [
         "dozen",
         "dozens",

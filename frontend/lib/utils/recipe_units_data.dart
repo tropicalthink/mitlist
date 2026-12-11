@@ -398,7 +398,7 @@ const recipeUnitsJson = r'''
     {
       "code": "piece",
       "kind": "count",
-      "factor": 0,
+      "factor": 1,
       "forms": [
         "piece",
         "pieces",
@@ -937,7 +937,7 @@ const recipeUnitsJson = r'''
     {
       "code": "dozen",
       "kind": "count",
-      "factor": 0,
+      "factor": 12,
       "forms": [
         "dozen",
         "dozens",

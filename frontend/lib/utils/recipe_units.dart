@@ -19,8 +19,8 @@ class IngredientUnit {
   final String code;
   final UnitKind kind;
 
-  /// The unit in grams (mass) or millilitres (volume); 0 when it has no
-  /// fixed size.
+  /// The unit in grams (mass), millilitres (volume) or pieces (count); 0
+  /// when it has no fixed size.
   final double factor;
 
   /// Stands without a number: a pinch, a sprig, a handful.
@@ -53,7 +53,7 @@ double? convertUnitAmount(
 }
 
 const _piece = IngredientUnit(
-    code: 'piece', kind: UnitKind.count, factor: 0, loose: false);
+    code: 'piece', kind: UnitKind.count, factor: 1, loose: false);
 
 /// No unit written is a count of the thing itself.
 IngredientUnit? _bare(String written) =>
