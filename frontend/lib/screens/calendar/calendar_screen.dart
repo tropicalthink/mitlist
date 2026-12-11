@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -432,6 +433,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _weekAnchor = DateTime(now.year, now.month, now.day);
       _selectedDay = DateTime(now.year, now.month, now.day);
       _monthStart = DateTime(now.year, now.month, 1);
+      _weekListHeight = null;
     });
   }
 
@@ -462,10 +464,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _scrollToDay(day);
   }
 
-  void _scrollToDay(DateTime day) {
+  void _scrollToDay(DateTime day, {bool toTop = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _dayKeys[day]?.currentContext;
       if (ctx == null || !mounted) return;
+      if (toTop) {
+        // At the top, so what opens above the week later (a hint, who's
+        // around) cannot push it out of sight.
+        unawaited(Scrollable.ensureVisible(ctx, duration: Duration.zero));
+        return;
+      }
       unawaited(
         Scrollable.ensureVisible(
           ctx,
@@ -488,6 +496,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   final Map<DateTime, GlobalKey> _dayKeys = {};
   GlobalKey _dayKey(DateTime day) => _dayKeys.putIfAbsent(day, GlobalKey.new);
+
+  /// The week list's height when today's card was last brought to its top.
+  /// Late in the week the card is below the fold, under days that say
+  /// "Nothing planned", and whatever opens above the list later (a banner,
+  /// the share hint, who's around) would push it back out of sight.
+  double? _weekListHeight;
 
   List<String> get _roster => _memberNames.keys.toList();
 
@@ -867,24 +881,35 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              for (final day in weekDays)
-                _DayCard(
-                  key: _dayKey(day),
-                  day: day,
-                  events: _eventsByDay[day] ?? const [],
-                  isToday: _isToday(day),
-                  isSelected: hasAround && day == selected,
-                  onSelect: hasAround ? () => _selectDay(day) : null,
-                  personName: (id) => _personName(id, l10n),
-                  roster: _roster,
-                  onEventTap: (e) => _showEventDetail(context, e),
-                ),
-            ],
-          ),
+          child: LayoutBuilder(builder: (context, constraints) {
+            if (constraints.maxHeight != _weekListHeight &&
+                weekDays.contains(todayDay)) {
+              _weekListHeight = constraints.maxHeight;
+              _scrollToDay(todayDay, toTop: true);
+            }
+            return ListView(
+              // Seven cards, all built, so today's can be brought into view
+              // wherever it is.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                for (final day in weekDays)
+                  _DayCard(
+                    key: _dayKey(day),
+                    day: day,
+                    events: _eventsByDay[day] ?? const [],
+                    isToday: _isToday(day),
+                    isSelected: hasAround && day == selected,
+                    onSelect: hasAround ? () => _selectDay(day) : null,
+                    personName: (id) => _personName(id, l10n),
+                    roster: _roster,
+                    onEventTap: (e) => _showEventDetail(context, e),
+                  ),
+              ],
+            );
+          }),
         ),
       ],
     );
