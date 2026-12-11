@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -132,4 +134,21 @@ func TestPinwallReminder_sendForPost_IncludesAuthorSkipsOptedOut(t *testing.T) {
 	job := &PinwallReminder{repo: repo, log: log, push: pusher}
 	err := job.sendForPost(context.Background(), post, cache)
 	assert.NoError(t, err)
+}
+
+// A pinwall reminder goes to the household's members, never to someone who
+// has left it.
+func TestPinwallReminderRepo_ListGroupMembers_SkipsFormerMembers(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	groupID, member := uuid.New(), uuid.New()
+	pool.ExpectQuery(`SELECT user_id FROM group_memberships WHERE group_id = \$1 AND left_at IS NULL`).
+		WithArgs(groupID).
+		WillReturnRows(pgxmock.NewRows([]string{"user_id"}).AddRow(member))
+
+	members, err := (&pinwallReminderRepoImpl{db: pool}).ListGroupMembers(context.Background(), groupID)
+	require.NoError(t, err)
+	assert.Equal(t, []uuid.UUID{member}, members)
+	require.NoError(t, pool.ExpectationsWereMet())
 }
