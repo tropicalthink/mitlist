@@ -360,6 +360,23 @@ func TestRecurringExpenseRepo_PauseAlreadyDoneElsewhereSendsNoNotice(t *testing.
 	err = (&recurringExpenseRepoImpl{db: pool}).ProcessRecurringExpense(context.Background(),
 		&models.Expense{GroupID: groupID, PayerID: payer, Currency: "EUR"}, nil, reID, due, due.AddDate(0, 1, 0), 1)
 
-	require.Error(t, err)
+	require.ErrorIs(t, err, errRecurringAlreadyProcessed)
 	require.False(t, errors.Is(err, errRecurringPartyLeft), "the other server sent the notice")
+}
+
+// A rule the other server got to first is not a failure: nothing to report.
+func TestRecurringExpenseJob_RuleTheOtherServerGotToIsNotAFailure(t *testing.T) {
+	repo := new(mockRecurringExpenseRepo)
+	repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(errRecurringAlreadyProcessed)
+	dispatcher := &capturedDispatch{}
+	job := &RecurringExpenseJob{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
+		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Now().Add(-time.Hour),
+	}}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	assert.Empty(t, dispatcher.nType)
 }
