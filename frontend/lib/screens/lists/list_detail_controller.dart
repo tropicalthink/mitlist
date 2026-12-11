@@ -130,6 +130,14 @@ class ListDetailController extends ChangeNotifier {
   void Function(String from, String to)? onItemIdAdopted;
   final Map<String, String> _adoptedItemIds = {};
 
+  /// When this visit ticked each item it still shows ticked, so taking the
+  /// tick back takes back the purchase it recorded.
+  final Map<String, DateTime> _tickedAt = {};
+
+  /// Items whose last untick here took back this visit's purchase: undoing
+  /// that untick says they were bought after all.
+  final Set<String> _purchaseTakenBack = {};
+
   /// The id [itemId] has now: the server's when it was created on this
   /// device and its create has synced during this visit.
   String currentItemId(String itemId) {
@@ -482,6 +490,11 @@ class ListDetailController extends ChangeNotifier {
         if (_disposed) return;
         undoStack.remapItemId(change.from, change.to);
         _adoptedItemIds[change.from] = change.to;
+        final tickedAt = _tickedAt.remove(change.from);
+        if (tickedAt != null) _tickedAt[change.to] = tickedAt;
+        if (_purchaseTakenBack.remove(change.from)) {
+          _purchaseTakenBack.add(change.to);
+        }
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
         // Created just now: the server has no photos for it that this
@@ -915,7 +928,9 @@ class ListDetailController extends ChangeNotifier {
       );
       if (item.checked != value) {
         _record(ItemsCheckedStep(itemIds: [item.id], checked: value, at: at));
+        if (value) _noteTicked([item.id], at);
       }
+      if (!value) await _takeBackTicks(repo, [item.id]);
       final groupId = _groupId;
       if (value && groupId != null) _markStep(groupId, HubQuickStartStep.tick);
       if (_disposed) return;
@@ -970,9 +985,37 @@ class ListDetailController extends ChangeNotifier {
     );
     if (changed.isNotEmpty) {
       _record(ItemsCheckedStep(itemIds: changed, checked: checked, at: at));
+      if (checked) {
+        _noteTicked(changed, at);
+      } else {
+        await _takeBackTicks(repo, changed);
+      }
     }
     if (_disposed) return;
     _dirty = true;
+  }
+
+  void _noteTicked(Iterable<String> itemIds, DateTime at) {
+    for (final id in itemIds) {
+      _tickedAt[id] = at;
+      _purchaseTakenBack.remove(id);
+    }
+  }
+
+  /// An untick says the thing was not bought after all: takes back the
+  /// purchases this visit's ticks of [itemIds] recorded. One already sent
+  /// stays, as with undo.
+  Future<void> _takeBackTicks(
+    ListRepository repo,
+    Iterable<String> itemIds,
+  ) async {
+    for (final id in itemIds) {
+      final at = _tickedAt.remove(id);
+      if (at == null) continue;
+      if (await repo.withdrawQueuedPurchases([id], since: at) > 0) {
+        _purchaseTakenBack.add(id);
+      }
+    }
   }
 
   /// Adds an item parsed from the composer text. A bare name takes the plain
@@ -1877,13 +1920,27 @@ class ListDetailController extends ChangeNotifier {
           eligible,
           checked: target,
         );
-        if (undo) {
-          // An undone tick was not a purchase; nor is re-ticking an undone
-          // untick. A redone tick records its purchase again.
-          await repo.withdrawQueuedPurchases(
-            eligible,
-            since: checked ? at : startedAt,
-          );
+        if (undo && checked) {
+          // An undone tick was not a purchase.
+          await repo.withdrawQueuedPurchases(eligible, since: at);
+          eligible.forEach(_tickedAt.remove);
+        } else if (undo) {
+          // Re-ticking an undone untick is a purchase only when the untick
+          // took this visit's purchase back.
+          final bought = eligible.where(_purchaseTakenBack.contains).toList();
+          final counted = [
+            for (final id in eligible)
+              if (!bought.contains(id)) id,
+          ];
+          if (counted.isNotEmpty) {
+            await repo.withdrawQueuedPurchases(counted, since: startedAt);
+          }
+          _noteTicked(bought, startedAt);
+        } else if (checked) {
+          // A redone tick records its purchase again.
+          _noteTicked(eligible, startedAt);
+        } else {
+          await _takeBackTicks(repo, eligible);
         }
         return (
           step: ItemsCheckedStep(
