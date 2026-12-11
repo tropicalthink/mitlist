@@ -1,13 +1,13 @@
 # Recipe import corpus (plan 062)
 
-Saved pages from big recipe sites and blogs in en, de, fr, es and nl, fetched once on 2026-12-11 with a desktop browser identity, and hand-checked gold for each. `TestRecipeCorpus` (`../../recipe_corpus_test.go`) scores the importer against the gold field by field and holds every score at or above `floors.json`. Raise a floor when the importer gets better; never lower one.
+Hand-checked gold for 183 pages from big recipe sites and blogs in en, de, fr, es and nl, fetched once on 2026-12-11 with a desktop browser identity. The saved pages themselves are other people's work and are not in the repo: they live on the build server in `~/mitlist-build/corpus/recipes/pages/`, and `RECIPE_CORPUS_PAGES=<folder holding pages/>` points the scorer at them. Without it `TestRecipeCorpus` skips. `own/` holds small pages we wrote ourselves, one per parser tier (`TestRecipeOwnPages`), so every tier stays under test without the corpus. `TestRecipeCorpus` (`../../recipe_corpus_test.go`) scores the importer against the gold field by field and holds every score at or above `floors.json`. Raise a floor when the importer gets better; never lower one.
 
 - `corpus.json`: one entry per page: id, site, lang, tags (jsonld, wprm, tasty, nextjs, blog, paywall), url, final_url, file. Entries with `blocked: true` refused the fetch (403 or a bot wall) and have no page.
-- `pages/<id>.html.gz`: the page as served, with styles, SVG, comments and inline scripts that mention no recipe word removed to keep the repo small. Structured data and app-state scripts are kept.
+- `pages/<id>.html.gz` (outside the repo, see above): the page as served, with styles, SVG, comments and inline scripts that mention no recipe word removed. Structured data and app-state scripts are kept.
 - `gold/<id>.json`: what a person sees on the page. `images` lists the page's declared pictures (og:image, twitter:image, the JSON-LD recipe's images); the importer's picture must be one of them.
 - Pages whose id ends in an even number are the holdout: a rule tuned on the other pages must hold there.
 
-Run on the build server: `go test ./internal/services/ -run TestRecipeCorpus -v` prints the scoreboard; `RECIPE_CORPUS_REPORT=<file>` writes every miss. `RECIPE_FETCH_PROBE=<file> go test -run TestRecipeFetchProbe` fetches every corpus URL once, live (run it rarely).
+Run on the build server: `RECIPE_CORPUS_PAGES=<folder> go test ./internal/services/ -run TestRecipeCorpus -v` prints the scoreboard; `RECIPE_CORPUS_REPORT=<file>` writes every miss. `RECIPE_FETCH_PROBE=<file> go test -run TestRecipeFetchProbe` fetches every corpus URL once, live (run it rarely).
 
 ## Gold rules
 

@@ -17,8 +17,12 @@ import (
 )
 
 // The recipe import corpus: saved pages from the biggest recipe sites and
-// blogs in en, de, fr, es and nl (testdata/recipes/pages), each with
-// hand-checked gold of what a person sees on the page (testdata/recipes/gold).
+// blogs in en, de, fr, es and nl, each with hand-checked gold of what a
+// person sees on the page (testdata/recipes/gold). The pages are other
+// people's work and are not in the repo: RECIPE_CORPUS_PAGES names the
+// folder that holds them (pages/<id>.html.gz, as corpus.json names them;
+// on the build server ~/mitlist-build/corpus/recipes). Without it the test
+// skips.
 // TestRecipeCorpus scores the importer field by field against that gold and
 // holds every score at or above testdata/recipes/floors.json. Floors only go
 // up: raise them when the importer gets better, never lower them.
@@ -145,6 +149,10 @@ func loadCorpusPage(t *testing.T, dir string, e corpusEntry) string {
 }
 
 func TestRecipeCorpus(t *testing.T) {
+	pagesDir := os.Getenv("RECIPE_CORPUS_PAGES")
+	if pagesDir == "" {
+		t.Skip("RECIPE_CORPUS_PAGES is not set: the saved corpus pages live outside the repo (testdata/recipes/README.md)")
+	}
 	dir := filepath.Join("testdata", "recipes")
 	var entries []corpusEntry
 	readJSONFile(t, filepath.Join(dir, "corpus.json"), &entries)
@@ -167,7 +175,7 @@ func TestRecipeCorpus(t *testing.T) {
 		}
 		var gold goldRecipe
 		readJSONFile(t, goldPath, &gold)
-		html := loadCorpusPage(t, dir, e)
+		html := loadCorpusPage(t, pagesDir, e)
 		pageURL := e.FinalURL
 		if pageURL == "" {
 			pageURL = e.URL

@@ -4,7 +4,7 @@ Goal (the user's): "how we fetch, process and work on recipe links: i want it to
 
 ## Measure
 
-- Corpus: `backend/internal/services/testdata/recipes/` (README there): 193 pages from 59 sites in en, de, fr, es, nl, fetched 2026-12-11. 183 saved (gzipped, 8 MB); 10 refused a normal browser request (budgetbytes, sallysbakingaddiction: 403). Hand-checked gold per page.
+- Corpus: `backend/internal/services/testdata/recipes/` (README there): 193 pages from 59 sites in en, de, fr, es, nl, fetched 2026-12-11. 183 saved (gzipped, 8 MB; kept on the build server in ~/mitlist-build/corpus/recipes, not in the repo); 10 refused a normal browser request (budgetbytes, sallysbakingaddiction: 403). Hand-checked gold per page.
 - Scorer: `TestRecipeCorpus` (`recipe_corpus_test.go`), per field, per language, tune vs holdout (ids ending in an even number). Floors in `floors.json` only go up.
 - Fetch probe: `TestRecipeFetchProbe` (live, opt-in) records time to first result and the failure class per URL.
 
