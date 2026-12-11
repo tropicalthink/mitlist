@@ -414,7 +414,6 @@
   },
   "choreSomeonesTurn": "Au tour de {name}",
   "choreRefreshFailed": "Échec de l'actualisation. Affichage des tâches enregistrées.",
-  "choreDoneLast30Days": "{count} faites, 30 derniers jours",
   "choreYoureClear": "Rien à faire pour l’instant",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -458,10 +457,6 @@
   "choreHowItSplits": "Répartition",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Rien en retard dans la maison",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 tâche en retard dans la maison} other{{count} tâches en retard dans la maison}}",
   "@choreHouseOverdue": {
@@ -1011,15 +1006,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recettes",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "Toutes",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1114,18 +1100,6 @@
   "cookbookRecipesAdded": "{count, plural, =1{1 recette ajoutée} other{{count} recettes ajoutées}}",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
-  },
-  "recipeSharedPrivate": "{shared} partagées · {private} privées",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
   },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
@@ -5574,9 +5548,6 @@
   "choreSuggestionBins": "Sortir les poubelles",
   "choreSuggestionBathroom": "Nettoyer la salle de bain",
   "choreSuggestionVacuum": "Passer l'aspirateur",
-  "choreSuggestionKitchen": "Plans de travail de la cuisine",
-  "choreSuggestionPlants": "Arroser les plantes",
-  "choreSuggestionDishwasher": "Vider le lave-vaisselle",
   "listSuggestionGroceries": "Courses",
   "listSuggestionSupplies": "Produits ménagers",
   "listSuggestionTodo": "À faire",

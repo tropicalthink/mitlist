@@ -514,11 +514,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreRefreshFailed => 'Couldn\'t refresh. Showing saved chores.';
 
   @override
-  String choreDoneLast30Days(num count) {
-    return '$count done, last 30 days';
-  }
-
-  @override
   String get choreYoureClear => 'Nothing due right now';
 
   @override
@@ -543,9 +538,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreHowItSplits => 'How it splits';
-
-  @override
-  String get choreHouseAllClear => 'Nothing overdue in the house';
 
   @override
   String choreHouseOverdue(num count) {
@@ -964,11 +956,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeCountLabelAll(num total) {
-    return '$total recipes';
-  }
-
-  @override
   String get recipeFilterAll => 'All';
 
   @override
@@ -1160,11 +1147,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 recipe added',
     );
     return '$_temp0';
-  }
-
-  @override
-  String recipeSharedPrivate(num shared, num private) {
-    return '$shared shared · $private private';
   }
 
   @override
@@ -6526,15 +6508,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreSuggestionVacuum => 'Vacuum';
-
-  @override
-  String get choreSuggestionKitchen => 'Kitchen surfaces';
-
-  @override
-  String get choreSuggestionPlants => 'Water plants';
-
-  @override
-  String get choreSuggestionDishwasher => 'Empty dishwasher';
 
   @override
   String get listSuggestionGroceries => 'Groceries';

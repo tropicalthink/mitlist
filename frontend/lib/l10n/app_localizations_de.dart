@@ -524,11 +524,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aktualisierung fehlgeschlagen. Gespeicherte Aufgaben werden angezeigt.';
 
   @override
-  String choreDoneLast30Days(num count) {
-    return '$count erledigt, letzte 30 Tage';
-  }
-
-  @override
   String get choreYoureClear => 'Gerade nichts fällig';
 
   @override
@@ -553,9 +548,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreHowItSplits => 'Verteilung';
-
-  @override
-  String get choreHouseAllClear => 'Nichts überfällig im Haushalt';
 
   @override
   String choreHouseOverdue(num count) {
@@ -981,11 +973,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String recipeCountLabelAll(num total) {
-    return '$total Rezepte';
-  }
-
-  @override
   String get recipeFilterAll => 'Alle';
 
   @override
@@ -1179,11 +1166,6 @@ class AppLocalizationsDe extends AppLocalizations {
       one: '1 Rezept hinzugefügt',
     );
     return '$_temp0';
-  }
-
-  @override
-  String recipeSharedPrivate(num shared, num private) {
-    return '$shared geteilt · $private privat';
   }
 
   @override
@@ -6623,15 +6605,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreSuggestionVacuum => 'Staubsaugen';
-
-  @override
-  String get choreSuggestionKitchen => 'Küchenflächen abwischen';
-
-  @override
-  String get choreSuggestionPlants => 'Pflanzen gießen';
-
-  @override
-  String get choreSuggestionDishwasher => 'Spülmaschine ausräumen';
 
   @override
   String get listSuggestionGroceries => 'Lebensmittel';
