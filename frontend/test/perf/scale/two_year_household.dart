@@ -97,8 +97,7 @@ class TwoYearHousehold {
         id: '99999999-0000-4000-8000-${n.toString().padLeft(12, '0')}',
         groupId: groupId,
         userId: members[n % members.length],
-        content:
-            'Note $n: the bins go out on Thursday, '
+        content: 'Note $n: the bins go out on Thursday, '
             'and the plumber comes at nine.',
         createdAt: now.subtract(Duration(hours: n * 40)),
         posX: (n % 20) * 180.0,
@@ -366,29 +365,29 @@ class ScaleServer extends HouseholdServer {
 
   @override
   Map<String, FakeRoute> routes() => {
-    ...super.routes(),
-    'GET /lists': (r) => FakeReply.ok(
-      _page([
-        for (final l in H.listsJson)
-          if (l['group_id'] == r.uri.queryParameters['group_id'])
-            _withoutItems(l),
-      ], r),
-    ),
-    for (final list in H.listsJson.skip(1)) ...{
-      'GET /lists/${list['id']}': (_) => FakeReply.ok(_withoutItems(list)),
-      'GET /lists/${list['id']}/items': (r) =>
-          FakeReply.ok(_page((list['items'] as List).cast<Map>(), r)),
-      'GET /lists/${list['id']}/item-photos': (_) => const FakeReply.ok([]),
-    },
-    'GET /lists/${H.bigListId}/items': (r) =>
-        FakeReply.ok(_page(items.values.toList(), r)),
-    'GET /expenses': (r) => FakeReply.ok(_page(H.expensesJson, r)),
-    'GET /pinwall/posts': (r) => FakeReply.ok(_page(H.postsJson, r)),
-    'GET /groups/${Household.groupId}/home': (_) => FakeReply.ok({
-      'group': group,
-      'activities': const [],
-      'pinwall_posts': H.postsJson.take(30).toList(),
-      'today_meals': const [],
-    }),
-  };
+        ...super.routes(),
+        'GET /lists': (r) => FakeReply.ok(
+              _page([
+                for (final l in H.listsJson)
+                  if (l['group_id'] == r.uri.queryParameters['group_id'])
+                    _withoutItems(l),
+              ], r),
+            ),
+        for (final list in H.listsJson.skip(1)) ...{
+          'GET /lists/${list['id']}': (_) => FakeReply.ok(_withoutItems(list)),
+          'GET /lists/${list['id']}/items': (r) =>
+              FakeReply.ok(_page((list['items'] as List).cast<Map>(), r)),
+          'GET /lists/${list['id']}/item-photos': (_) => const FakeReply.ok([]),
+        },
+        'GET /lists/${H.bigListId}/items': (r) =>
+            FakeReply.ok(_page(items.values.toList(), r)),
+        'GET /expenses': (r) => FakeReply.ok(_page(H.expensesJson, r)),
+        'GET /pinwall/posts': (r) => FakeReply.ok(_page(H.postsJson, r)),
+        'GET /groups/${Household.groupId}/home': (_) => FakeReply.ok({
+              'group': group,
+              'activities': const [],
+              'pinwall_posts': H.postsJson.take(30).toList(),
+              'today_meals': const [],
+            }),
+      };
 }

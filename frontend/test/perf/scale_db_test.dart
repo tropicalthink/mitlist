@@ -90,9 +90,7 @@ void main() {
       (_) => db.getGroupPurchaseRevision(H.groupId),
     );
     await measure('household prior, rebuilt after a tick', (run) async {
-      await db
-          .into(db.purchaseHistoryTable)
-          .insert(
+      await db.into(db.purchaseHistoryTable).insert(
             PurchaseHistoryTableCompanion.insert(
               id: 'probe-$run',
               groupId: H.groupId,
