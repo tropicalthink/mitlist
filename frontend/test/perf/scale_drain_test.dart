@@ -124,5 +124,8 @@ void main() {
       expect(server.items[H.itemId(0, i)]!['checked'], isTrue);
     }
     expect(left, 0);
+    // A week of ticks goes up in batches, not one request per tick (214
+    // requests before plans/064 F2, 84 after).
+    expect(net.requests.length, lessThan(120));
   });
 }

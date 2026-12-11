@@ -50,6 +50,12 @@ class ClearedListItems {
 }
 
 /// A queued list item op on its way: the op, its payload, and its request.
+typedef _QueuedPurchases = ({
+  OutboxOp op,
+  String groupId,
+  List<Map<String, dynamic>> events
+});
+
 typedef _QueuedListOp = ({
   OutboxOp op,
   Map<String, dynamic> payload,
@@ -2037,8 +2043,13 @@ class ListRepository {
       },
     );
     if (where != null) return false;
-    final morePurchases = await OutboxDrainer(_db).drain(
+    final morePurchases = await OutboxDrainer(_db).drain<_QueuedPurchases>(
       types: const ['recordPurchase'],
+      limit: _maxPurchaseEvents,
+      batch: OutboxBatch(
+          take: _takePurchases,
+          send: _sendPurchases,
+          maxOps: _maxPurchaseEvents),
       handlers: {
         'recordPurchase': (op, payload) =>
             _syncRecordPurchase(op.id, payload, op.idempotencyKey),
@@ -2837,6 +2848,84 @@ class ListRepository {
     for (final change in adopted) {
       _announceItemId(change.from, change.to);
     }
+  }
+
+  /// The most purchase events, and bought-together links among them, one
+  /// upload may carry (the server's caps).
+  static const _maxPurchaseEvents = 200;
+  static const _maxPurchasePeerLinks = 250;
+
+  static int _peerLinks(List<Map<String, dynamic>> events) => events.fold(
+      0, (sum, event) => sum + ((event['peers'] as List?)?.length ?? 0));
+
+  /// What a queued `recordPurchase` adds to the upload a drain pass is
+  /// gathering (see [OutboxBatch.take]): a week of offline ticks goes out in
+  /// a few requests instead of one per tick. Null when it belongs to another
+  /// household or would pass the server's caps (it starts the next upload),
+  /// or when its payload is unreadable (its handler drops it).
+  _QueuedPurchases? _takePurchases(OutboxOp op, Map<String, dynamic> payload,
+      List<_QueuedPurchases> gathered) {
+    final groupId = payload['groupId'];
+    final rawEvents = payload['events'];
+    if (groupId is! String || rawEvents is! List) return null;
+    final events = [
+      for (final event in rawEvents.whereType<Map>())
+        event.cast<String, dynamic>(),
+    ];
+    if (gathered.isNotEmpty) {
+      if (gathered.first.groupId != groupId) return null;
+      final all = [for (final queued in gathered) ...queued.events, ...events];
+      if (all.length > _maxPurchaseEvents ||
+          _peerLinks(all) > _maxPurchasePeerLinks) {
+        return null;
+      }
+    }
+    return (op: op, groupId: groupId, events: events);
+  }
+
+  /// Sends the gathered purchase ops as one upload. The server keeps each
+  /// event once by its id, so a retry that regroups them double-counts
+  /// nothing; the key names the exact set, so a retry of this same upload is
+  /// answered from the server's record. A refusal of the whole upload is
+  /// retried one op at a time, so one bad event fails alone.
+  Future<List<Object?>> _sendPurchases(List<_QueuedPurchases> queued) async {
+    if (queued.length == 1) {
+      final only = queued.single;
+      await _syncRecordPurchase(
+          only.op.id,
+          {'groupId': only.groupId, 'events': only.events},
+          only.op.idempotencyKey);
+      return const [null];
+    }
+    final events = [for (final q in queued) ...q.events];
+    try {
+      await _remote.recordGroceryPurchases(queued.first.groupId, events,
+          idempotencyKey: 'recordPurchases:${events.first['id']}:'
+              '${events.last['id']}:${events.length}');
+    } catch (error) {
+      if (classifyOutboxError(error) != OutboxErrorDisposition.permanent) {
+        rethrow;
+      }
+      final errors = <Object?>[];
+      for (final q in queued) {
+        try {
+          await _syncRecordPurchase(q.op.id,
+              {'groupId': q.groupId, 'events': q.events}, q.op.idempotencyKey);
+          errors.add(null);
+        } catch (alone) {
+          errors.add(alone);
+          // Stop at one to retry, so nothing behind it overtakes it.
+          if (classifyOutboxError(alone) != OutboxErrorDisposition.permanent) {
+            break;
+          }
+        }
+      }
+      return errors;
+    }
+    for (final q in queued) {
+      await _db.deleteOutboxOp(q.op.id);
+    }
+    return List<Object?>.filled(queued.length, null);
   }
 
   Future<void> _syncRecordPurchase(
