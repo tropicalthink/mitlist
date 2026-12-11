@@ -9747,5 +9747,17 @@
         "type": "int"
       }
     }
+  },
+  "pinwallLinkExpenses": "Expenses",
+  "@pinwallLinkExpenses": {
+    "description": "Heading over the expenses a note can be linked to"
+  },
+  "pinwallDeleteNoteBody": "Everyone in the household stops seeing it.",
+  "@pinwallDeleteNoteBody": {
+    "description": "Body of the confirm before a pinwall note is deleted"
+  },
+  "notificationsRemoved": "Notification removed",
+  "@notificationsRemoved": {
+    "description": "Toast after swiping a notification away; it carries Undo"
   }
 }

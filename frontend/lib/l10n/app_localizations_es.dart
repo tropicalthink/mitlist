@@ -7685,4 +7685,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done de $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Gastos';
+
+  @override
+  String get pinwallDeleteNoteBody => 'Nadie del hogar la verá más.';
+
+  @override
+  String get notificationsRemoved => 'Notificación eliminada';
 }

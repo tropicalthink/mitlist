@@ -7718,4 +7718,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done sur $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Dépenses';
+
+  @override
+  String get pinwallDeleteNoteBody => 'Plus personne du foyer ne la verra.';
+
+  @override
+  String get notificationsRemoved => 'Notification supprimée';
 }

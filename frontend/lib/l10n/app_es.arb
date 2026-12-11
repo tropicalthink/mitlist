@@ -5942,5 +5942,8 @@
   "listItemCheckedToast": "{name} marcado",
   "listItemRemovedToast": "{name} eliminado",
   "runningLowCount": "{count, plural, =1{1 cosa se está acabando} other{{count} cosas se están acabando}}",
-  "listDetailProgressShort": "{done} de {total}"
+  "listDetailProgressShort": "{done} de {total}",
+  "pinwallLinkExpenses": "Gastos",
+  "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
+  "notificationsRemoved": "Notificación eliminada"
 }

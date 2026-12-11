@@ -12819,6 +12819,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {total}'**
   String listDetailProgressShort(int done, int total);
+
+  /// Heading over the expenses a note can be linked to
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get pinwallLinkExpenses;
+
+  /// Body of the confirm before a pinwall note is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the household stops seeing it.'**
+  String get pinwallDeleteNoteBody;
+
+  /// Toast after swiping a notification away; it carries Undo
+  ///
+  /// In en, this message translates to:
+  /// **'Notification removed'**
+  String get notificationsRemoved;
 }
 
 class _AppLocalizationsDelegate

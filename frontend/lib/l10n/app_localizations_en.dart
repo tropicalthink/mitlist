@@ -7629,4 +7629,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done of $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Expenses';
+
+  @override
+  String get pinwallDeleteNoteBody =>
+      'Everyone in the household stops seeing it.';
+
+  @override
+  String get notificationsRemoved => 'Notification removed';
 }

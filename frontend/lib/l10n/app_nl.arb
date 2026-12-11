@@ -5942,5 +5942,8 @@
   "listItemCheckedToast": "{name} afgevinkt",
   "listItemRemovedToast": "{name} verwijderd",
   "runningLowCount": "{count, plural, =1{1 ding raakt op} other{{count} dingen raken op}}",
-  "listDetailProgressShort": "{done} van {total}"
+  "listDetailProgressShort": "{done} van {total}",
+  "pinwallLinkExpenses": "Uitgaven",
+  "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
+  "notificationsRemoved": "Melding verwijderd"
 }

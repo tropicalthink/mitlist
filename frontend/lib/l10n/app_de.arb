@@ -2615,5 +2615,8 @@
   "listItemCheckedToast": "{name} abgehakt",
   "listItemRemovedToast": "{name} entfernt",
   "runningLowCount": "{count, plural, =1{1 Sache geht zur Neige} other{{count} Sachen gehen zur Neige}}",
-  "listDetailProgressShort": "{done} von {total}"
+  "listDetailProgressShort": "{done} von {total}",
+  "pinwallLinkExpenses": "Ausgaben",
+  "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
+  "notificationsRemoved": "Benachrichtigung entfernt"
 }
