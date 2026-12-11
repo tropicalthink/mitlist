@@ -121,10 +121,10 @@ type GroupRepo interface {
 	ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error)
 	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
 	ListPendingClaimsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.PendingClaim, error)
-	// ListMemberEmailsByGroup returns a map of userID → email for the members of
-	// a group whose address is confirmed. Used by the email notification channel
-	// to look up recipient addresses.
-	ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]string, error)
+	// ListMemberEmailsByGroup returns, by user, the address and app language
+	// of the members of a group whose address is confirmed. Used by the email
+	// notification channel.
+	ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.MemberEmail, error)
 }
 
 // CheckedItemRef is a list item BulkMarkItemsChecked ticked, with the list

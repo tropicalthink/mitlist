@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -247,7 +249,7 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	} else {
 		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
 	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, nType)
+	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
 	return nil
 }
 
@@ -351,7 +353,7 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 	} else {
 		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
 	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, nType)
+	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
 	return nil
 }
 
@@ -464,14 +466,14 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	return fmt.Errorf("%w: %w", models.ErrPushUndelivered, errors.Join(deliveryErrors...))
 }
 
-func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, subject, body, nType string) {
+func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, title, body string, sentCopy *models.NotificationCopy, nType string) {
 	if s.mailService == nil || len(userIDs) == 0 {
 		return
 	}
 	go func(ids []uuid.UUID) {
 		emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		memberEmails, err := s.groupRepo.ListMemberEmailsByGroup(emailCtx, groupID)
+		recipients, err := s.groupRepo.ListMemberEmailsByGroup(emailCtx, groupID)
 		if err != nil {
 			if s.log != nil {
 				s.log.Error().Err(err).
@@ -482,11 +484,12 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 			return
 		}
 		for _, id := range ids {
-			email := memberEmails[id]
-			if email == "" {
+			recipient := recipients[id]
+			if recipient.Email == "" {
 				continue
 			}
-			if err := s.mailService.Send(email, subject, body, false); err != nil && s.log != nil {
+			subject, text := emailText(recipient.Language, title, body, sentCopy)
+			if err := s.mailService.Send(recipient.Email, subject, text, false); err != nil && s.log != nil {
 				s.log.Error().Err(err).
 					Str("user_id", id.String()).
 					Str("group_id", groupID.String()).
@@ -495,6 +498,20 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 			}
 		}
 	}(append([]uuid.UUID(nil), userIDs...))
+}
+
+// emailText writes a notification email in the recipient's app language, as
+// their phone and inbox show it. English, or no language on record, keeps the
+// text the server wrote, which is written for email (the weekly digest names
+// the household there).
+func emailText(language, title, body string, sentCopy *models.NotificationCopy) (string, string) {
+	if sentCopy == nil || language == "" || strings.HasPrefix(language, "en") {
+		return title, body
+	}
+	if localTitle, localBody, ok := notifcopy.Render(language, *sentCopy); ok {
+		return localTitle, localBody
+	}
+	return title, body
 }
 
 // preferenceForType maps a notification type to the corresponding preference flag.

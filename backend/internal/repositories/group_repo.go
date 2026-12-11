@@ -651,14 +651,14 @@ func (r *GroupRepository) ListPendingClaimsByGroup(ctx context.Context, groupID 
 	return claims, nil
 }
 
-// ListMemberEmailsByGroup returns a map of userID → email for all active members
-// of a group. Used by the email notification channel to look up recipient addresses
+// ListMemberEmailsByGroup returns, by user, the address and app language of
+// all active members of a group. Used by the email notification channel
 // without loading full user records. Soft-deleted users (deleted_at IS NOT NULL) are
 // excluded, and so are unconfirmed addresses: nothing other than the
 // verification code is mailed to an address nobody has proven.
-func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]string, error) {
+func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.MemberEmail, error) {
 	query := `
-		SELECT gm.user_id, u.email
+		SELECT gm.user_id, u.email, COALESCE(u.language, '')
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -672,14 +672,14 @@ func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID u
 	}
 	defer rows.Close()
 
-	out := make(map[uuid.UUID]string)
+	out := make(map[uuid.UUID]models.MemberEmail)
 	for rows.Next() {
 		var userID uuid.UUID
-		var email string
-		if err := rows.Scan(&userID, &email); err != nil {
+		var member models.MemberEmail
+		if err := rows.Scan(&userID, &member.Email, &member.Language); err != nil {
 			return nil, fmt.Errorf("scan member email: %w", err)
 		}
-		out[userID] = email
+		out[userID] = member
 	}
 	return out, rows.Err()
 }
