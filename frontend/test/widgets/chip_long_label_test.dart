@@ -9,7 +9,8 @@ import 'package:mitlist/widgets/chip.dart';
 void main() {
   testWidgets('a 60-character chip fits a 312-wide row on one line',
       (tester) async {
-    const label = 'Extra large eco-friendly laundry detergent refill pouch, 2 l';
+    const label =
+        'Extra large eco-friendly laundry detergent refill pouch, 2 l';
     expect(label.length, 60);
 
     await tester.pumpWidget(MaterialApp(
@@ -35,8 +36,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final chip = tester.getSize(find.byType(AppChip).first);
     expect(chip.width, lessThanOrEqualTo(312));
-    final text = tester.widget<Text>(
-        find.descendant(of: find.byType(AppChip).first, matching: find.byType(Text)));
+    final text = tester.widget<Text>(find.descendant(
+        of: find.byType(AppChip).first, matching: find.byType(Text)));
     expect(text.maxLines, 1);
     expect(text.overflow, TextOverflow.ellipsis);
   });

@@ -73,12 +73,17 @@ class AppChip extends StatelessWidget {
                   ),
                   const SizedBox(width: MitlistSpacing.space1),
                 ],
-                Text(
-                  label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: foregroundColor),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium
+                        ?.copyWith(color: foregroundColor),
+                  ),
                 ),
               ],
             ),
