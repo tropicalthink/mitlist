@@ -623,6 +623,7 @@ func (c *Container) ListService() *services.ListService {
 		c.listService.SetPush(c.Push())
 		c.listService.SetDispatcher(c.NotificationService())
 		c.listService.SetAttachments(c.AttachmentService())
+		c.listService.SetExpenses(c.FinanceService())
 	})
 	return c.listService
 }

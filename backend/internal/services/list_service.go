@@ -34,7 +34,17 @@ type ListService struct {
 	dispatcher NotificationDispatcher // optional; nil disables persist+push dispatch
 	// attachments is optional; nil leaves a deleted list's item photos stored.
 	attachments attachmentDeleter
+	// expenses records the expense "Generate expense" makes (FinanceService).
+	expenses expenseCreator
 }
+
+// expenseCreator records an expense split equally between the given members.
+type expenseCreator interface {
+	CreateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitUserIDs []uuid.UUID) error
+}
+
+// SetExpenses injects the finance service that records a list's expense.
+func (s *ListService) SetExpenses(e expenseCreator) { s.expenses = e }
 
 // NewListService creates a new ListService.
 func NewListService(listRepo repositories.ListRepo, groupRepo repositories.GroupRepo) *ListService {
@@ -897,7 +907,9 @@ func (s *ListService) GetCostSummary(ctx context.Context, user *models.User, lis
 	}, nil
 }
 
-// GenerateExpenseFromList creates an expense from a list's cost summary.
+// GenerateExpenseFromList records an expense for a list's priced items: paid
+// by the caller, in the household's currency, split equally between the
+// members, as the cost summary shows it.
 func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.User, listID uuid.UUID, description string) (*models.Expense, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
@@ -921,18 +933,37 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
 	}
 
+	if s.expenses == nil {
+		return nil, fmt.Errorf("generate expense: no finance service")
+	}
+	group, err := s.groupRepo.GetGroupByID(ctx, list.GroupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get household: %w", err)
+	}
+	memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get members: %w", err)
+	}
+	splitUserIDs := make([]uuid.UUID, 0, len(memberships))
+	for _, m := range memberships {
+		splitUserIDs = append(splitUserIDs, m.UserID)
+	}
+
 	expense := &models.Expense{
 		GroupID:     list.GroupID,
 		PayerID:     user.ID,
 		Amount:      int64(totalCents),
-		Currency:    "USD",
+		Currency:    group.Currency,
 		Description: description,
 		Category:    "groceries",
+		Date:        time.Now().UTC(),
 	}
 	if expense.Description == "" {
 		expense.Description = "Shopping: " + list.Name
 	}
-
+	if err := s.expenses.CreateExpense(ctx, user.ID, expense, splitUserIDs); err != nil {
+		return nil, err
+	}
 	return expense, nil
 }
 
