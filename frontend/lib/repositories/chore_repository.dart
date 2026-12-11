@@ -894,6 +894,20 @@ class ChoreRepository {
     return null;
   }
 
+  /// Sends a queued write of an existing chore or subtask and clears [op].
+  /// A 404 means a housemate deleted it meanwhile: there is nothing left to
+  /// change, so the op is done rather than failed (the refresh after the
+  /// drain takes the chore off this device).
+  Future<void> _sendUnlessGone(
+      OutboxOp op, Future<Object?> Function() send) async {
+    try {
+      await send();
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
+    }
+    await _db.deleteOutboxOp(op.id);
+  }
+
   static bool _isNotFound(Object e) {
     final cause = e is ApiException ? e.cause : e;
     return cause is DioException && cause.response?.statusCode == 404;
@@ -998,59 +1012,60 @@ class ChoreRepository {
             await _db.deleteOutboxOp(op.id);
             return;
           }
-          await _remote.updateChoreBody(id, request.cast<String, dynamic>(),
-              idempotencyKey: op.idempotencyKey);
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () => _remote.updateChoreBody(
+                  id, request.cast<String, dynamic>(),
+                  idempotencyKey: op.idempotencyKey));
         },
         'deleteChore': (op, payload) async {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
-          try {
-            await _remote.deleteChore(id, idempotencyKey: op.idempotencyKey);
-          } catch (e) {
-            // Already gone (another member deleted it): that is the outcome
-            // the user asked for.
-            if (!_isNotFound(e)) rethrow;
-          }
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(op,
+              () => _remote.deleteChore(id, idempotencyKey: op.idempotencyKey));
         },
         'completeChore': (op, payload) async {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
-          await _remote.completeChore(id, idempotencyKey: op.idempotencyKey);
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () =>
+                  _remote.completeChore(id, idempotencyKey: op.idempotencyKey));
         },
         'skipChore': (op, payload) async {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
-          await _remote.skipChore(
-            id,
-            skipReason: payload['reason'] as String?,
-            idempotencyKey: op.idempotencyKey,
-          );
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () => _remote.skipChore(
+                    id,
+                    skipReason: payload['reason'] as String?,
+                    idempotencyKey: op.idempotencyKey,
+                  ));
         },
         'rescheduleChore': (op, payload) async {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
-          await _remote.rescheduleChore(
-            id,
-            dueDate: DateTime.parse(payload['dueDate'] as String),
-            idempotencyKey: op.idempotencyKey,
-          );
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () => _remote.rescheduleChore(
+                    id,
+                    dueDate: DateTime.parse(payload['dueDate'] as String),
+                    idempotencyKey: op.idempotencyKey,
+                  ));
         },
         'undoChore': (op, payload) async {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
-          await _remote.undoLastChoreExecution(id,
-              idempotencyKey: op.idempotencyKey);
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () => _remote.undoLastChoreExecution(id,
+                  idempotencyKey: op.idempotencyKey));
         },
         'createChoreSubtask': (op, payload) async {
           final localId = payload['localId'] as String?;
@@ -1094,26 +1109,20 @@ class ChoreRepository {
           final id = await _targetId(
               op, payload['subtaskId'] as String, 'createChoreSubtask');
           if (id == null) return;
-          try {
-            await _remote.updateSubtask(id,
-                completed: payload['completed'] == true,
-                idempotencyKey: op.idempotencyKey);
-          } catch (e) {
-            // Deleted elsewhere meanwhile; there is nothing left to tick.
-            if (!_isNotFound(e)) rethrow;
-          }
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () => _remote.updateSubtask(id,
+                  completed: payload['completed'] == true,
+                  idempotencyKey: op.idempotencyKey));
         },
         'deleteChoreSubtask': (op, payload) async {
           final id = await _targetId(
               op, payload['subtaskId'] as String, 'createChoreSubtask');
           if (id == null) return;
-          try {
-            await _remote.deleteSubtask(id, idempotencyKey: op.idempotencyKey);
-          } catch (e) {
-            if (!_isNotFound(e)) rethrow;
-          }
-          await _db.deleteOutboxOp(op.id);
+          await _sendUnlessGone(
+              op,
+              () =>
+                  _remote.deleteSubtask(id, idempotencyKey: op.idempotencyKey));
         },
       },
     );
