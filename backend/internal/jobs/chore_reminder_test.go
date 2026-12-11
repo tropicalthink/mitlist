@@ -84,7 +84,7 @@ func TestChoreReminder_Run(t *testing.T) {
 	groupID := uuid.New()
 
 	assignments := []models.ChoreAssignment{
-		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
+		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(nineUTC().Add(3 * time.Hour))},
 	}
 
 	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
@@ -135,7 +135,7 @@ func TestChoreReminder_Run_RespectsChoreDueOptOut(t *testing.T) {
 	groupID := uuid.New()
 
 	assignments := []models.ChoreAssignment{
-		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
+		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(nineUTC().Add(3 * time.Hour))},
 	}
 
 	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
@@ -169,7 +169,7 @@ func TestChoreReminder_Run_RespectsPushDisabled(t *testing.T) {
 	groupID := uuid.New()
 
 	assignments := []models.ChoreAssignment{
-		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
+		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(nineUTC().Add(3 * time.Hour))},
 	}
 
 	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
