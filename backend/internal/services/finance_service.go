@@ -1096,6 +1096,12 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 		if err := s.checkPayer(ctx, existing.GroupID, userID, re.PayerID); err != nil {
 			return err
 		}
+	} else if re.IsActive && !existing.IsActive {
+		// The job pauses a rule whose payer has left and would pause it again
+		// at its next due date. (The split's members are checked below.)
+		if err := s.requireMember(ctx, existing.GroupID, re.PayerID); err != nil {
+			return &api.ValidationError{Message: "payer must be a member of this group"}
+		}
 	}
 	re.GroupID = existing.GroupID
 	if err := s.validateRecurringSplitConfig(ctx, re); err != nil {
