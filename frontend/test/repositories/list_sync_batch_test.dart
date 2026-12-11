@@ -29,6 +29,9 @@ class _Server implements HttpClientAdapter {
   /// Lists a housemate deleted: everything under them answers 404.
   final Set<String> deletedLists = {};
 
+  /// Item names the server refuses to create (400).
+  final Set<String> refusedNames = {};
+
   /// The idempotency key of each op sent through `POST /lists/ops`.
   final List<String?> batchKeys = [];
   final Map<String, Map<String, dynamic>> items = {};
@@ -110,6 +113,9 @@ class _Server implements HttpClientAdapter {
       );
     }
     if (method == 'POST' && seg.length == 4 && seg[3] == 'items') {
+      if (refusedNames.contains(body!['name'])) {
+        return (status: 400, body: {'error': 'validation_error'});
+      }
       final id = 'srv-${++_ids}';
       final item = <String, dynamic>{
         'id': id,
@@ -385,6 +391,26 @@ void main() {
     expect(left, isNot(contains('old-3')));
     expect(f.server.items['old-4']!['checked'], isTrue);
     expect(left, hasLength(10));
+    await f.dispose();
+  });
+
+  test('a change to an item whose add failed waits for it; the item stays',
+      () async {
+    final f = await _open(_Server()..refusedNames.add('bad'));
+    final item = await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'bad'));
+    await f.repo.updateItemOfflineFirst(
+        _listId, item.id, const UpdateListItemRequest(checked: true));
+
+    await f.repo.drainOutboxOnce();
+    await f.repo.drainOutboxOnce();
+
+    final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
+    expect(left, contains(item.id), reason: 'Retry on the add still has it');
+    final queued = await f.db.select(f.db.outboxOps).get();
+    expect(queued.map((op) => op.type), containsAll(['createItem', 'updateItem']));
+    expect(queued.firstWhere((op) => op.type == 'updateItem').attemptCount, 0,
+        reason: 'the tick waits for the add and is never sent on its own');
     await f.dispose();
   });
 
