@@ -435,8 +435,9 @@ void main() {
     expect(find.textContaining('Theo'), findsWidgets);
   });
 
-  // Skipped here, the row is the next person's turn, due a week from the
-  // skip; Done on it now is two weeks out, as the server will count it.
+  // Skipped here (the turn was due in two days), the row is the next
+  // person's turn, due a week after that day; Done on it now counts from
+  // that turn's day, as the server will: sixteen days out.
   testWidgets('Done on a turn skipped here names the day after that turn', (
     tester,
   ) async {
@@ -449,7 +450,7 @@ void main() {
 
     final now = DateTime.now();
     final back = DateFormat.MMMd()
-        .format(DateTime(now.year, now.month, now.day + 14));
+        .format(DateTime(now.year, now.month, now.day + 16));
     expect(find.textContaining(back), findsWidgets);
   });
 

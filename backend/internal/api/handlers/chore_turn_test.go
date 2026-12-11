@@ -183,3 +183,55 @@ func TestAnUnassignedChoreDoneOfflineIsDatedWhenItWasDone(t *testing.T) {
 		WHERE ca.chore_id = $1 ORDER BY cc.completed_at DESC LIMIT 1`, chore.ID).Scan(&got))
 	require.WithinDuration(t, doneAt, got, time.Second)
 }
+
+// Skipped early (away this week, the night before a Monday turn), the
+// occasion is skipped: the next turn is the following one, not the same
+// Monday again.
+func TestAChoreSkippedEarlyDoesNotComeBackTheSameDay(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "skipearly-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Skip Early House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	due := time.Now().UTC().Add(2 * 24 * time.Hour).Truncate(time.Second)
+	requireStatus(t, execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String()+"/pending",
+		map[string]any{"due_date": due, "assignee_id": admin.ID}, adminTok), http.StatusNoContent)
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/skip",
+		map[string]any{}, adminTok), http.StatusNoContent)
+
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.NotNil(t, next.DueDate)
+	require.WithinDuration(t, due.Add(7*24*time.Hour), *next.DueDate, 2*time.Hour)
+}
+
+// An undo names the turn it takes back. Sent after a housemate finished
+// the next turn, it must not take theirs back.
+func TestAnUndoNamingAnOlderTurnUndoesNothing(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "undo-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Undo House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	base := "/api/v1/chores/" + choreID.String()
+
+	first := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
+	second := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
+	third := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/undo?assignment_id="+first.ID.String(), nil, adminTok), http.StatusConflict)
+	still := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.Equal(t, third.ID, still.ID, "the latest turn stays as it is")
+
+	// Naming the latest finished turn undoes it as before.
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/undo?assignment_id="+second.ID.String(), nil, adminTok), http.StatusNoContent)
+	back := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.Equal(t, second.ID, back.ID)
+}

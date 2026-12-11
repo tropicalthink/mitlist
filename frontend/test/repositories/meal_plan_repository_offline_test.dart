@@ -531,9 +531,9 @@ void main() {
         expect(next.chore!.userId, 'u2');
       });
 
-      // A skip passes the same occurrence on: the next turn counts from the
-      // skip, not from the skipped turn's day (that is only for Done).
-      test('a chore skipped offline before its day keeps that day', () async {
+      // Skipped before its day, the occasion is skipped: the next turn
+      // counts from the skipped turn's day, as for Done.
+      test('a chore skipped offline before its day moves past it', () async {
         final now = DateTime.now();
         final due = DateTime(now.year, now.month, now.day + 2, 9);
         await db.upsertCurrentChores(
@@ -572,10 +572,9 @@ void main() {
             _groupId, today, DateTime(now.year, now.month, now.day + 30));
 
         final next = events.singleWhere((e) => e.chore?.choreId == 'skipme');
-        // Daily from the skip: tomorrow (counted from the turn's day it
-        // would be the day after it).
+        // Daily, counted from the turn's day (in two days): the day after.
         expect(DateUtils.dateOnly(next.date.toLocal()),
-            DateTime(now.year, now.month, now.day + 1));
+            DateTime(now.year, now.month, now.day + 3));
       });
 
       // A chore nobody is assigned to gets no next turn from the server.

@@ -143,6 +143,17 @@ class _RecordingChoreService extends FakeChoreService {
     calls.add('skip:$id:$skipReason');
   }
 
+  final List<String?> undoTurns = [];
+
+  @override
+  Future<void> undoLastChoreExecution(String id,
+      {String? assignmentId, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('undo:$id');
+    undoTurns.add(assignmentId);
+  }
+
   @override
   Future<List<ChoreSubtask>> listSubtasks(String choreId) async {
     _check();
@@ -426,6 +437,35 @@ void main() {
       expect(turn.pendingAssignment?.userId, 'u2');
       expect(turn.nextAssigneeUserId, isNull,
           reason: 'who comes after u2 is not known here');
+    });
+
+    // Undo of a Done still waiting to go out takes it back: nothing is
+    // sent, so a housemate's Done meanwhile cannot be undone instead.
+    test('undo of a Done not yet sent sends nothing', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      expect((await cached()).single.pendingAssignment?.status, 'pending');
+
+      remote.offline = false;
+      await repo.drainOutboxOnce();
+      expect(remote.calls, isEmpty);
+      expect(await db.outboxCount(), 0);
+    });
+
+    // Undo after the Done went out names the turn it takes back, so the
+    // server refuses it if a housemate has finished the next one since.
+    test('undo after the Done went out names its turn', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      expect(remote.calls, ['complete:c1', 'undo:c1']);
+      expect(remote.undoTurns, ['a-c1']);
     });
 
     test('skip with a reason is queued (no direct request)', () async {
