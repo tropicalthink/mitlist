@@ -399,8 +399,7 @@ class ListRepository {
   }
 
   /// Server [lists] as cache rows, minus the ones with a queued delete or
-  /// archive, with a queued rename / type change kept as it is locally, and
-  /// with a kind for a list an older server sends untyped.
+  /// archive, and with a queued rename / type change kept as it is locally.
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
   ) async {
@@ -426,18 +425,6 @@ class ListRepository {
         if (local != null) {
           row = row.copyWith(name: Value(local.name), type: Value(local.type));
         }
-      } else if (list.type.isEmpty) {
-        // Only a v1.0.5 server sends "": its rename erased the kind and it
-        // never puts it back. The kind this device told stays, and the next
-        // rename sends it (_syncUpdateList), which repairs the server's row.
-        final local = await (_db.select(_db.listsTable)
-              ..where((t) => t.id.equals(list.id)))
-            .getSingleOrNull();
-        final type = local != null && local.type.isNotEmpty
-            ? local.type
-            : await _untypedListKind(list.id,
-                allItemsCached: _itemsFetched.contains(list.id));
-        if (type != null) row = row.copyWith(type: Value(type));
       }
       rows.add(row);
     }
@@ -464,7 +451,6 @@ class ListRepository {
       final remote = await _fetchAllItems(listId, pageSize: limit);
       await _reconcileListItems(listId, remote, before: before);
       _itemsFetched.add(listId);
-      await _typeUntypedList(listId);
       await _patchListPreviewFromLocalItems(listId);
       return remote.length;
     }
@@ -533,34 +519,7 @@ class ListRepository {
     final items = results[1] as List<ListItem>;
     await _db.upsertListsRows(await _mergePendingListChanges([list]));
     await _reconcileListItems(listId, items, before: before);
-    await _typeUntypedList(listId);
     await _patchListPreviewFromLocalItems(listId);
-  }
-
-  /// The kind of a list a v1.0.5 rename left untyped, told from its cached
-  /// items as the server's db.BackfillUntypedLists does: an item linked to a
-  /// grocery or with a price makes it a shopping list, any other a to-do
-  /// list. Null while only some of its items are cached and none of them
-  /// says shopping.
-  Future<String?> _untypedListKind(String listId,
-      {required bool allItemsCached}) async {
-    final items = await _db.getItemsByListOnce(listId);
-    if (items
-        .any((i) => i.canonicalItemId != null || (i.priceCents ?? 0) > 0)) {
-      return 'shopping';
-    }
-    return allItemsCached ? 'todo' : null;
-  }
-
-  /// Gives an untyped cached list its kind once all its items are cached.
-  Future<void> _typeUntypedList(String listId) async {
-    final row = await (_db.select(_db.listsTable)
-          ..where((t) => t.id.equals(listId)))
-        .getSingleOrNull();
-    if (row == null || row.type.isNotEmpty) return;
-    final type = await _untypedListKind(listId, allItemsCached: true);
-    await (_db.update(_db.listsTable)..where((t) => t.id.equals(listId)))
-        .write(ListsTableCompanion(type: Value(type!)));
   }
 
   /// What the outbox still holds for [listId]'s items: the items with an op
@@ -2401,6 +2360,8 @@ class ListRepository {
     }
     // A v1.0.5 server sets the type to the body's, so a rename without one
     // erased it: every edit carries the type the list has, when it has one.
+    // The cache holds only a type the server gave or a person picked: one
+    // the app guessed would be stored for everyone (D-51).
     var type = patch['type'] as String?;
     if (type == null) {
       final row = await (_db.select(_db.listsTable)
