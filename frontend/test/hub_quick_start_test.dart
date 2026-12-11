@@ -98,17 +98,21 @@ void main() {
   group('HubQuickStart', () {
     // Home's one solid button: the next step until the house is in use, then
     // Quick add (which arrives with the first list, chore or expense).
-    testWidgets('the next step is solid only while Quick add is not on Home',
+    AppButtonVariant nextVariant(WidgetTester tester) => tester
+        .widget<AppButton>(
+            find.byKey(const ValueKey('quick-start-next-invite')))
+        .variant;
+
+    testWidgets('before Quick add is on Home, the next step is the solid one',
         (tester) async {
-      AppButtonVariant nextVariant() => tester
-          .widget<AppButton>(find.byKey(const ValueKey('quick-start-next-invite')))
-          .variant;
-
       await pump(tester);
-      expect(nextVariant(), AppButtonVariant.solid);
+      expect(nextVariant(tester), AppButtonVariant.solid);
+    });
 
+    testWidgets('once the house is in use, Quick add keeps the solid button',
+        (tester) async {
       await pump(tester, lists: [_list]);
-      expect(nextVariant(), AppButtonVariant.outline);
+      expect(nextVariant(tester), AppButtonVariant.outline);
     });
 
     testWidgets(
