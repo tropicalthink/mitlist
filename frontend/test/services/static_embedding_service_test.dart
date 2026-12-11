@@ -115,6 +115,13 @@ void main() {
       expect(tokens, contains('milch'));
     });
 
+    test('whole words are told apart from trigram fallback pieces', () {
+      final split = StaticEmbeddingService.tokenizeWithWholeWords('oat mlch',
+          vocab: {'oat', 'lch'});
+      expect(split.tokens, equals(['oat', 'lch']));
+      expect(split.whole, equals(['oat']));
+    });
+
     test('fully OOV with no trigram overlap → empty list', () {
       // "xyzxyz" → trigrams "xyz","yzy","zxy","xyz" — none in vocab
       final tokens = StaticEmbeddingService.tokenize('xyzxyz', vocab: vocab);
