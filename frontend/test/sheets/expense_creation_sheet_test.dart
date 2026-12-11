@@ -747,6 +747,7 @@ void main() {
   });
 
   _splitTooSmallTests();
+  _fractionalSharesTests();
 }
 
 DioException _connectionError(String path) => DioException(
@@ -944,6 +945,31 @@ void _splitTooSmallTests() {
       expect(summary('percentage', 50, {'a': '99', 'b': '1'}).text,
           l10n.expenseCreationSplitTooSmall);
       expect(summary('percentage', 100, {'a': '99', 'b': '1'}).isValid, isTrue);
+    });
+  });
+}
+
+/// Shares are whole numbers on the server; a typed "0.5" must not pass as 0
+/// and leave that member paying nothing under a green tick.
+void _fractionalSharesTests() {
+  group('a share that is not a whole number is refused', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    SplitSummary summary(Map<String, String> typed) => computeSplitSummary(
+          l10n: l10n,
+          mode: 'shares',
+          selectedIds: typed.keys.toSet(),
+          controllers: {
+            for (final e in typed.entries)
+              e.key: TextEditingController(text: e.value)
+          },
+          totalCents: 3000,
+          currency: 'EUR',
+        );
+
+    test('0.5 and 1,5 are refused, whole shares pass', () {
+      expect(summary({'a': '0.5', 'b': '1'}).isValid, isFalse);
+      expect(summary({'a': '1,5', 'b': '1'}).isValid, isFalse);
+      expect(summary({'a': '2', 'b': '1'}).isValid, isTrue);
     });
   });
 }
