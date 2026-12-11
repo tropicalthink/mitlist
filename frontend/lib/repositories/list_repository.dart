@@ -1031,6 +1031,7 @@ class ListRepository {
         await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
         await _rewriteOutboxEntityIds(tempId, server.id);
       });
+      _announceItemId(tempId, server.id);
     } else {
       await _db.upsertListItemsRows([_toListItemsRow(server)]);
     }
@@ -1992,8 +1993,11 @@ class ListRepository {
   }
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
-    _addsNotOnServer = {
+    _widgetAddsQueued = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
+    };
+    _addsNotOnServer = {
+      ..._widgetAddsQueued,
       for (final op in await _db.getFailedOutboxOps())
         if (_itemAddedBy(op.type, _decodePayload(op.payloadJson))
             case final id?)
@@ -2026,7 +2030,7 @@ class ListRepository {
             _syncCreateList(op.id, payload, op.idempotencyKey),
         for (final type in _batchedOpTypes)
           type: _afterListSynced((op, payload) async {
-            if (_waitsForItemAdd(op, payload)) return;
+            if (await _heldForItemAdd(op, payload)) return;
             await _syncListOpAlone(op, payload);
           }),
         'updateList': _afterListSynced(_unlessListDeleted((op, payload) =>
@@ -2066,6 +2070,9 @@ class ListRepository {
   /// id) and an add that failed, before or during this pass.
   Set<String> _addsNotOnServer = {};
 
+  /// Ids of the home screen widget requests queued when the pass began.
+  Set<String> _widgetAddsQueued = const {};
+
   /// The temporary id of the item an op of [type] creates, if it creates one.
   static String? _itemAddedBy(String type, Map<String, dynamic>? payload) {
     if (type != 'createItem' && type != 'addItemAmount') return null;
@@ -2073,15 +2080,34 @@ class ListRepository {
     return tempId is String ? tempId : null;
   }
 
-  /// Whether [op] changes an item the server does not have yet. It waits,
-  /// costing no attempt, until the add lands (the widget's request, or a
-  /// retry from the sync sheet) and the op is pointed at the server id;
-  /// sent now it would meet a 404 and take the item off the list.
-  bool _waitsForItemAdd(OutboxOp op, Map<String, dynamic> payload) {
-    if (_addsNotOnServer.isEmpty) return false;
-    final itemIds = payload['itemIds'];
-    return _addsNotOnServer.contains(payload['itemId']) ||
-        (itemIds is List && itemIds.any(_addsNotOnServer.contains));
+  /// Whether [op] changes an item the server does not have yet; sent now it
+  /// would meet a 404 and take the item off the list. A reorder never
+  /// waits: the server skips ids it does not know.
+  bool _waitsForItemAdd(OutboxOp op, Map<String, dynamic> payload) =>
+      _addsNotOnServer.contains(payload['itemId']);
+
+  /// Handles an op [_waitsForItemAdd] held back. Behind a widget's add it
+  /// stays queued, costing no attempt, until the add lands and
+  /// [applyServerItem] points it at the server id. Behind an add that failed
+  /// for good it is parked with it (failed, with the add's error), so Retry
+  /// sends both in order and nothing keeps the app draining meanwhile; once
+  /// that add is gone (discarded) it goes out and meets the 404 of an item
+  /// the server never had.
+  Future<bool> _heldForItemAdd(
+      OutboxOp op, Map<String, dynamic> payload) async {
+    if (!_waitsForItemAdd(op, payload)) return false;
+    final itemId = payload['itemId'];
+    for (final add in await _db.getFailedOutboxOps()) {
+      final added = add.type == _widgetRequestOp
+          ? add.id
+          : _itemAddedBy(add.type, _decodePayload(add.payloadJson));
+      if (added != itemId) continue;
+      await _db.markOutboxPermanentFailure(op.id,
+          error: add.lastError ?? 'Sync failed.',
+          threshold: kOutboxMaxAttempts);
+      return true;
+    }
+    return _widgetAddsQueued.contains(itemId);
   }
 
   /// Wraps the handler of an op for one list so a 404 for a list a housemate

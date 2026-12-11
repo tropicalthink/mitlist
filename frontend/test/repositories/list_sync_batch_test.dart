@@ -416,8 +416,8 @@ void main() {
     // Both wait in the sync sheet, for Retry or Discard; nothing keeps the
     // app draining in the meantime.
     final failed = await f.db.getFailedOutboxOps();
-    expect(failed.map((op) => op.type),
-        containsAll(['createItem', 'updateItem']));
+    expect(
+        failed.map((op) => op.type), containsAll(['createItem', 'updateItem']));
     expect(await f.db.outboxPendingIds(), isEmpty);
     await f.dispose();
   });
