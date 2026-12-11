@@ -11,6 +11,7 @@ import '../utils/recipe_ingredient_sections.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
+import '../widgets/item_icon.dart';
 
 /// The short review before a week's ingredients go on a list: how many go
 /// into which list, how many are already on it, the "Probably have" lines
@@ -98,6 +99,7 @@ class _ListPlanReviewSheetState extends State<ListPlanReviewSheet> {
           for (final (i, p) in plan.probablyHave.indexed)
             _ProbablyHaveRow(
               name: displayIngredientName(p.line.name),
+              canonicalItemId: p.line.canonicalItemId,
               reason: probablyHaveReasonText(l10n, p.reason,
                   now: widget.now, locale: locale),
               value: _addAnyway.contains(i),
@@ -139,12 +141,14 @@ class _ListPlanReviewSheetState extends State<ListPlanReviewSheet> {
 class _ProbablyHaveRow extends StatelessWidget {
   const _ProbablyHaveRow({
     required this.name,
+    this.canonicalItemId,
     required this.reason,
     required this.value,
     required this.onChanged,
   });
 
   final String name;
+  final String? canonicalItemId;
   final String reason;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -166,6 +170,8 @@ class _ProbablyHaveRow extends StatelessWidget {
               semanticLabelOff: l10n.listPlanAddAnyway(name),
             ),
             const SizedBox(width: MitlistSpacing.sm),
+            ItemIcon(canonicalItemId: canonicalItemId, name: name),
+            const SizedBox(width: MitlistSpacing.xs),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
