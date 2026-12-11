@@ -114,6 +114,34 @@ func TestRecipe_ListRecipes_SearchMatchesIngredientsTagsAndLink(t *testing.T) {
 	assert.Empty(t, titles("saffron"))
 }
 
+// What a person types is searched as written: % and _ are not wildcards.
+func TestRecipe_ListRecipes_SearchTakesPercentAndUnderscoreLiterally(t *testing.T) {
+	clearTables(t)
+	router, _ := newRecipeRouter(t)
+	user := createTestUser(t, "searchliteral@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+
+	for _, title := range []string{"100% rye bread", "1000 g rye bread", "Plain rye"} {
+		rec := execRequest(t, router, "POST", "/api/v1/recipes", map[string]any{"title": title, "servings": 2}, token)
+		requireStatus(t, rec, http.StatusCreated)
+	}
+
+	titles := func(q string) []string {
+		rec := execRequest(t, router, "GET", "/api/v1/recipes?limit=10&q="+url.QueryEscape(q), nil, token)
+		requireStatus(t, rec, http.StatusOK)
+		var resp []map[string]any
+		parseJSONResponse(t, rec, &resp)
+		out := []string{}
+		for _, r := range resp {
+			out = append(out, r["title"].(string))
+		}
+		return out
+	}
+
+	assert.Equal(t, []string{"100% rye bread"}, titles("100%"))
+	assert.Empty(t, titles("1_0"))
+}
+
 func TestRecipe_GetRecipe_NotFound(t *testing.T) {
 	clearTables(t)
 	router, _ := newRecipeRouter(t)
