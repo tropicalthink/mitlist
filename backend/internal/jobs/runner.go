@@ -80,6 +80,7 @@ func (r *Runner) RegisterAll() {
 	} else {
 		re = NewRecurringExpenseJob(r.db, r.push, r.log)
 	}
+	re.SetHub(r.hub)
 	r.register("recurring-expense", "0 * * * *", re.Run, true)
 
 	// T86: Chore reminder — hourly; each household's at its 09:00

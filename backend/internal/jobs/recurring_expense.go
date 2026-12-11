@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -25,7 +26,13 @@ type RecurringExpenseJob struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	// hub tells open apps about the charges written and the rules paused;
+	// nil publishes nothing.
+	hub *sse.Hub
 }
+
+// SetHub gives the job the SSE hub open apps listen on.
+func (j *RecurringExpenseJob) SetHub(h *sse.Hub) { j.hub = h }
 
 // NewRecurringExpenseJob creates a new RecurringExpenseJob.
 func NewRecurringExpenseJob(db repositories.DBTX, push Pusher, log *logger.Logger) *RecurringExpenseJob {
@@ -138,12 +145,14 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
 				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
 				j.notifyPaused(ctx, re.RecurringExpense, err)
+				j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 				break
 			}
 			return fmt.Errorf("process recurring expense: %w", err)
 		}
 		stored = after
 		written++
+		j.publish("expense:created", re.GroupID, "expense_id", expense.ID)
 		j.log.Info().
 			Str("recurring_expense_id", re.ID.String()).
 			Str("expense_id", expense.ID.String()).
@@ -152,9 +161,24 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Msg("recurring expense processed")
 	}
 	if written > 0 {
+		// Its next due date moved on.
+		j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 		j.notify(ctx, re.RecurringExpense)
 	}
 	return nil
+}
+
+// publish tells the household's open apps that the entity id changed, in
+// the shape the finance service's events have ({key: id}).
+func (j *RecurringExpenseJob) publish(eventType string, groupID uuid.UUID, key string, id uuid.UUID) {
+	if j.hub == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]string{key: id.String()})
+	if err != nil {
+		return
+	}
+	j.hub.Publish(groupID.String(), sse.Event{Type: eventType, GroupID: groupID.String(), Payload: payload})
 }
 
 // notify tells the household a recurring expense was written. The email
