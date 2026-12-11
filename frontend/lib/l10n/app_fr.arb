@@ -968,6 +968,13 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Les plus cuisinées",
+  "recipeFavourite": "Favorite",
+  "recipeCookedCount": "{count, plural, =1{Cuisiné une fois} other{Cuisiné {count} fois}}",
+  "recipeCookedLast": "la dernière fois {when}",
+  "recipeCookedDaysAgo": "{days, plural, =0{aujourd’hui} =1{hier} other{il y a {days} jours}}",
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{il y a une semaine} other{il y a {weeks} semaines}}",
+  "recipeCookedMonthsAgo": "{months, plural, =1{il y a un mois} other{il y a {months} mois}}",
   "recipeAddRecipe": "Ajouter une recette",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -1620,6 +1627,7 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Noté comme cuisiné",
   "cookModeFinishCooking": "Terminer la cuisson",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -2375,6 +2383,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Pas mangé depuis une semaine} other{Pas mangé depuis {weeks} semaines}}",
   "mealSuggestionNew": "Nouvelle, jamais planifiée",
   "mealSuggestionFavourite": "Un classique, planifié {count} fois",
+  "mealSuggestionFavouriteCooked": "Un classique, cuisiné {count} fois",
   "mealPlanFillDinners": "Remplir les dîners libres",
   "mealPlanHomeCount": "{home} sur {total} à la maison",
   "mealPlanHomeAway": "{count, plural, =1{{names} n'est pas là} other{{names} ne sont pas là}}",
@@ -2497,6 +2506,9 @@
       }
     }
   },
+  "mealPlanCooked": "Cuisiné",
+  "mealPlanMarkCooked": "Marquer comme cuisiné",
+  "mealPlanUnmarkCooked": "Marquer comme non cuisiné",
   "mealPlanCouldNotAdd": "Impossible d'ajouter le repas.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -5403,6 +5415,8 @@
   "outboxOpAddMeal": "Planifier un repas",
   "outboxOpUpdateMeal": "Modifier le repas",
   "outboxOpRemoveMeal": "Retirer le repas",
+  "outboxOpRecordCook": "Marquer comme cuisiné",
+  "outboxOpUndoCook": "Marquer comme non cuisiné",
   "outboxOpCreateCookbook": "Créer un livre de recettes",
   "outboxOpUpdateCookbook": "Modifier le livre de recettes",
   "outboxOpDeleteCookbook": "Supprimer le livre de recettes",

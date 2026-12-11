@@ -1262,6 +1262,59 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Most cooked",
+  "@recipeSortMostCooked": {
+    "description": "Sort option: recipes the household cooked most first"
+  },
+  "recipeFavourite": "Favourite",
+  "@recipeFavourite": {
+    "description": "Library row: the household cooked this at least three times in twelve weeks"
+  },
+  "recipeCookedCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
+  "@recipeCookedCount": {
+    "description": "How often the household cooked a recipe",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedLast": "last {when}",
+  "@recipeCookedLast": {
+    "description": "After the cook count: when it was last cooked; when is recipeCookedDaysAgo or similar",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeCookedDaysAgo": "{days, plural, =0{today} =1{yesterday} other{{days} days ago}}",
+  "@recipeCookedDaysAgo": {
+    "description": "When a recipe was last cooked, in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}",
+  "@recipeCookedWeeksAgo": {
+    "description": "When a recipe was last cooked, in weeks",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedMonthsAgo": "{months, plural, =1{a month ago} other{{months} months ago}}",
+  "@recipeCookedMonthsAgo": {
+    "description": "When a recipe was last cooked, in months",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
   "recipeAddRecipe": "Add recipe",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -2165,6 +2218,10 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Recorded as cooked",
+  "@cookModeRecordedCooked": {
+    "description": "Toast when finishing cook mode recorded the cook in the household history; has Undo"
+  },
   "cookModeFinishCooking": "Finish cooking",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -3014,6 +3071,15 @@
       }
     }
   },
+  "mealSuggestionFavouriteCooked": "A favourite, cooked {count} times",
+  "@mealSuggestionFavouriteCooked": {
+    "description": "Why a recipe is suggested: cooked this often in the last twelve weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mealPlanFillDinners": "Fill empty dinners",
   "@mealPlanFillDinners": {
     "description": "Button: plans every empty dinner from today to the end of the shown week from the suggestions"
@@ -3249,6 +3315,18 @@
         "type": "num"
       }
     }
+  },
+  "mealPlanCooked": "Cooked",
+  "@mealPlanCooked": {
+    "description": "After a planned meal: it was cooked"
+  },
+  "mealPlanMarkCooked": "Mark as cooked",
+  "@mealPlanMarkCooked": {
+    "description": "Tooltip: mark a planned meal from today or before as cooked"
+  },
+  "mealPlanUnmarkCooked": "Mark as not cooked",
+  "@mealPlanUnmarkCooked": {
+    "description": "Tooltip: take back that a planned meal was cooked"
   },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
@@ -8606,6 +8684,14 @@
   "outboxOpRemoveMeal": "Remove meal",
   "@outboxOpRemoveMeal": {
     "description": "Outbox op label: remove a planned meal"
+  },
+  "outboxOpRecordCook": "Mark as cooked",
+  "@outboxOpRecordCook": {
+    "description": "Outbox op label: record that a recipe was cooked"
+  },
+  "outboxOpUndoCook": "Mark as not cooked",
+  "@outboxOpUndoCook": {
+    "description": "Outbox op label: take back that a recipe was cooked"
   },
   "outboxOpCreateCookbook": "Create cookbook",
   "@outboxOpCreateCookbook": {

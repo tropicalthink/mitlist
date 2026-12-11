@@ -968,6 +968,13 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Las más cocinadas",
+  "recipeFavourite": "Favorita",
+  "recipeCookedCount": "{count, plural, =1{Cocinado una vez} other{Cocinado {count} veces}}",
+  "recipeCookedLast": "la última vez {when}",
+  "recipeCookedDaysAgo": "{days, plural, =0{hoy} =1{ayer} other{hace {days} días}}",
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{hace una semana} other{hace {weeks} semanas}}",
+  "recipeCookedMonthsAgo": "{months, plural, =1{hace un mes} other{hace {months} meses}}",
   "recipeAddRecipe": "Añadir receta",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -1620,6 +1627,7 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Anotado como cocinado",
   "cookModeFinishCooking": "Terminar de cocinar",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -2375,6 +2383,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Sin comerlo desde hace una semana} other{Sin comerlo desde hace {weeks} semanas}}",
   "mealSuggestionNew": "Nueva, aún sin planificar",
   "mealSuggestionFavourite": "Un favorito, planificado {count} veces",
+  "mealSuggestionFavouriteCooked": "Un favorito, cocinado {count} veces",
   "mealPlanFillDinners": "Completar las cenas libres",
   "mealPlanHomeCount": "{home} de {total} en casa",
   "mealPlanHomeAway": "{count, plural, =1{{names} no está} other{{names} no están}}",
@@ -2497,6 +2506,9 @@
       }
     }
   },
+  "mealPlanCooked": "Cocinado",
+  "mealPlanMarkCooked": "Marcar como cocinado",
+  "mealPlanUnmarkCooked": "Marcar como no cocinado",
   "mealPlanCouldNotAdd": "No se pudo añadir la comida.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -5403,6 +5415,8 @@
   "outboxOpAddMeal": "Planificar comida",
   "outboxOpUpdateMeal": "Actualizar comida",
   "outboxOpRemoveMeal": "Quitar comida",
+  "outboxOpRecordCook": "Marcar como cocinado",
+  "outboxOpUndoCook": "Marcar como no cocinado",
   "outboxOpCreateCookbook": "Crear recetario",
   "outboxOpUpdateCookbook": "Editar recetario",
   "outboxOpDeleteCookbook": "Eliminar recetario",

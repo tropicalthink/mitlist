@@ -933,6 +933,62 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Les plus cuisinées';
+
+  @override
+  String get recipeFavourite => 'Favorite';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cuisiné $count fois',
+      one: 'Cuisiné une fois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'la dernière fois $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'il y a $days jours',
+      one: 'hier',
+      zero: 'aujourd’hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'il y a $weeks semaines',
+      one: 'il y a une semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'il y a $months mois',
+      one: 'il y a un mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Ajouter une recette';
 
   @override
@@ -1668,6 +1724,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cookModeFinished => 'Terminé — beau travail';
 
   @override
+  String get cookModeRecordedCooked => 'Noté comme cuisiné';
+
+  @override
   String get cookModeFinishCooking => 'Terminer la cuisson';
 
   @override
@@ -2339,6 +2398,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'Un classique, cuisiné $count fois';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Remplir les dîners libres';
 
   @override
@@ -2514,6 +2578,15 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Cuisiné';
+
+  @override
+  String get mealPlanMarkCooked => 'Marquer comme cuisiné';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Marquer comme non cuisiné';
 
   @override
   String get mealPlanCouldNotAdd => 'Impossible d\'ajouter le repas.';
@@ -6546,6 +6619,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get outboxOpRemoveMeal => 'Retirer le repas';
+
+  @override
+  String get outboxOpRecordCook => 'Marquer comme cuisiné';
+
+  @override
+  String get outboxOpUndoCook => 'Marquer comme non cuisiné';
 
   @override
   String get outboxOpCreateCookbook => 'Créer un livre de recettes';

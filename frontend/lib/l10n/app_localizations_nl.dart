@@ -940,6 +940,62 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Vaakst gekookt';
+
+  @override
+  String get recipeFavourite => 'Favoriet';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count keer gekookt',
+      one: 'Eén keer gekookt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'laatst $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dagen geleden',
+      one: 'gisteren',
+      zero: 'vandaag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weken geleden',
+      one: 'een week geleden',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months maanden geleden',
+      one: 'een maand geleden',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Recept toevoegen';
 
   @override
@@ -1669,6 +1725,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeFinished => 'Voltooid — goed gedaan';
 
   @override
+  String get cookModeRecordedCooked => 'Genoteerd als gekookt';
+
+  @override
   String get cookModeFinishCooking => 'Koken voltooien';
 
   @override
@@ -2340,6 +2399,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'Favoriet, $count keer gekookt';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Lege avondeten invullen';
 
   @override
@@ -2513,6 +2577,15 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Gekookt';
+
+  @override
+  String get mealPlanMarkCooked => 'Markeren als gekookt';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Markeren als niet gekookt';
 
   @override
   String get mealPlanCouldNotAdd => 'Kon maaltijd niet toevoegen.';
@@ -6531,6 +6604,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get outboxOpRemoveMeal => 'Maaltijd verwijderen';
+
+  @override
+  String get outboxOpRecordCook => 'Markeren als gekookt';
+
+  @override
+  String get outboxOpUndoCook => 'Markeren als niet gekookt';
 
   @override
   String get outboxOpCreateCookbook => 'Kookboek maken';

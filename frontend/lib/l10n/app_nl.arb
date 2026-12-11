@@ -968,6 +968,13 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Vaakst gekookt",
+  "recipeFavourite": "Favoriet",
+  "recipeCookedCount": "{count, plural, =1{Eén keer gekookt} other{{count} keer gekookt}}",
+  "recipeCookedLast": "laatst {when}",
+  "recipeCookedDaysAgo": "{days, plural, =0{vandaag} =1{gisteren} other{{days} dagen geleden}}",
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{een week geleden} other{{weeks} weken geleden}}",
+  "recipeCookedMonthsAgo": "{months, plural, =1{een maand geleden} other{{months} maanden geleden}}",
   "recipeAddRecipe": "Recept toevoegen",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -1620,6 +1627,7 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Genoteerd als gekookt",
   "cookModeFinishCooking": "Koken voltooien",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -2375,6 +2383,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
   "mealSuggestionNew": "Nieuw, nog niet gepland",
   "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
+  "mealSuggestionFavouriteCooked": "Favoriet, {count} keer gekookt",
   "mealPlanFillDinners": "Lege avondeten invullen",
   "mealPlanHomeCount": "{home} van {total} thuis",
   "mealPlanHomeAway": "{count, plural, other{{names} niet thuis}}",
@@ -2497,6 +2506,9 @@
       }
     }
   },
+  "mealPlanCooked": "Gekookt",
+  "mealPlanMarkCooked": "Markeren als gekookt",
+  "mealPlanUnmarkCooked": "Markeren als niet gekookt",
   "mealPlanCouldNotAdd": "Kon maaltijd niet toevoegen.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -5403,6 +5415,8 @@
   "outboxOpAddMeal": "Maaltijd plannen",
   "outboxOpUpdateMeal": "Maaltijd bijwerken",
   "outboxOpRemoveMeal": "Maaltijd verwijderen",
+  "outboxOpRecordCook": "Markeren als gekookt",
+  "outboxOpUndoCook": "Markeren als niet gekookt",
   "outboxOpCreateCookbook": "Kookboek maken",
   "outboxOpUpdateCookbook": "Kookboek bewerken",
   "outboxOpDeleteCookbook": "Kookboek verwijderen",

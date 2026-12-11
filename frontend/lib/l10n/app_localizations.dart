@@ -1694,6 +1694,48 @@ abstract class AppLocalizations {
   /// **'A-Z'**
   String get recipeSortAZ;
 
+  /// Sort option: recipes the household cooked most first
+  ///
+  /// In en, this message translates to:
+  /// **'Most cooked'**
+  String get recipeSortMostCooked;
+
+  /// Library row: the household cooked this at least three times in twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get recipeFavourite;
+
+  /// How often the household cooked a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cooked once} other{Cooked {count} times}}'**
+  String recipeCookedCount(int count);
+
+  /// After the cook count: when it was last cooked; when is recipeCookedDaysAgo or similar
+  ///
+  /// In en, this message translates to:
+  /// **'last {when}'**
+  String recipeCookedLast(String when);
+
+  /// When a recipe was last cooked, in days
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{today} =1{yesterday} other{{days} days ago}}'**
+  String recipeCookedDaysAgo(int days);
+
+  /// When a recipe was last cooked, in weeks
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}'**
+  String recipeCookedWeeksAgo(int weeks);
+
+  /// When a recipe was last cooked, in months
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{a month ago} other{{months} months ago}}'**
+  String recipeCookedMonthsAgo(int months);
+
   /// FAB text and tooltip to add recipe
   ///
   /// In en, this message translates to:
@@ -2803,6 +2845,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finished — nice work'**
   String get cookModeFinished;
+
+  /// Toast when finishing cook mode recorded the cook in the household history; has Undo
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded as cooked'**
+  String get cookModeRecordedCooked;
 
   /// Semantics: finish cooking
   ///
@@ -3938,6 +3986,12 @@ abstract class AppLocalizations {
   /// **'A favourite, planned {count} times'**
   String mealSuggestionFavourite(int count);
 
+  /// Why a recipe is suggested: cooked this often in the last twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'A favourite, cooked {count} times'**
+  String mealSuggestionFavouriteCooked(int count);
+
   /// Button: plans every empty dinner from today to the end of the shown week from the suggestions
   ///
   /// In en, this message translates to:
@@ -4171,6 +4225,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
+
+  /// After a planned meal: it was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked'**
+  String get mealPlanCooked;
+
+  /// Tooltip: mark a planned meal from today or before as cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cooked'**
+  String get mealPlanMarkCooked;
+
+  /// Tooltip: take back that a planned meal was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not cooked'**
+  String get mealPlanUnmarkCooked;
 
   /// Snackbar when adding meal fails
   ///
@@ -10886,6 +10958,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove meal'**
   String get outboxOpRemoveMeal;
+
+  /// Outbox op label: record that a recipe was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cooked'**
+  String get outboxOpRecordCook;
+
+  /// Outbox op label: take back that a recipe was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not cooked'**
+  String get outboxOpUndoCook;
 
   /// Outbox op label: create a cookbook
   ///
