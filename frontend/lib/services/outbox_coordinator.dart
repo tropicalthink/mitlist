@@ -237,8 +237,9 @@ class OutboxCoordinator {
     _logger.i('Flushing sync session${reason == null ? '' : ' ($reason)'}');
     // A drain already running may have passed what was queued since: let it
     // end, then send the rest.
-    final running = _drainDone;
-    if (running != null) {
+    // Two flushes waiting on one drain: the first starts the next pass, the
+    // second waits for that one too.
+    for (var running = _drainDone; running != null; running = _drainDone) {
       await running.future;
       if (_disposed) return;
     }
