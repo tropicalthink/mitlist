@@ -5884,5 +5884,7 @@
   "choreStarterAdded": "{count, plural, =1{1 tâche ajoutée} other{{count} tâches ajoutées}}",
   "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci",
   "choreLedgerDoneFor": "{who} · pour {name} · {when}",
-  "choreLedgerDoneForYou": "{who} · pour toi · {when}"
+  "choreLedgerDoneForYou": "{who} · pour toi · {when}",
+  "choreGuessedFromName": "D’après le nom : {what}",
+  "choreSplitLine": "30 derniers jours : {people}"
 }

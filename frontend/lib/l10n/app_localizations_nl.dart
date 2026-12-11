@@ -7771,4 +7771,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String choreLedgerDoneForYou(String who, String when) {
     return '$who · voor jou · $when';
   }
+
+  @override
+  String choreGuessedFromName(String what) {
+    return 'Uit de naam: $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return 'Afgelopen 30 dagen: $people';
+  }
 }

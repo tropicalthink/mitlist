@@ -9801,5 +9801,23 @@
         "type": "String"
       }
     }
+  },
+  "choreGuessedFromName": "From the name: {what}",
+  "@choreGuessedFromName": {
+    "description": "Under the chore name: what the app filled in from the name (e.g. \"Every month · Kitchen\"); the person can change it below",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSplitLine": "Last 30 days: {people}",
+  "@choreSplitLine": {
+    "description": "One line on the Chores tab: how many chores each person did in the last 30 days, busiest first (e.g. \"Aylin 6 · You 4\"). Opens the full split",
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
   }
 }

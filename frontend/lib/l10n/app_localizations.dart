@@ -12800,6 +12800,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{who} · for you · {when}'**
   String choreLedgerDoneForYou(String who, String when);
+
+  /// Under the chore name: what the app filled in from the name (e.g. "Every month · Kitchen"); the person can change it below
+  ///
+  /// In en, this message translates to:
+  /// **'From the name: {what}'**
+  String choreGuessedFromName(String what);
+
+  /// One line on the Chores tab: how many chores each person did in the last 30 days, busiest first (e.g. "Aylin 6 · You 4"). Opens the full split
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days: {people}'**
+  String choreSplitLine(String people);
 }
 
 class _AppLocalizationsDelegate

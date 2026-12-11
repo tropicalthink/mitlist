@@ -2606,5 +2606,7 @@
   "choreStarterAdded": "{count, plural, =1{1 Aufgabe hinzugefügt} other{{count} Aufgaben hinzugefügt}}",
   "emptyStateSuggestionsTitle": "Oder fang mit einem davon an",
   "choreLedgerDoneFor": "{who} · für {name} · {when}",
-  "choreLedgerDoneForYou": "{who} · für dich · {when}"
+  "choreLedgerDoneForYou": "{who} · für dich · {when}",
+  "choreGuessedFromName": "Aus dem Namen: {what}",
+  "choreSplitLine": "Letzte 30 Tage: {people}"
 }
