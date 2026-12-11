@@ -41,12 +41,6 @@ class MitlistAnimations {
   // on. Long enough to register, short enough not to hold the door.
   static const Duration authSuccessHold = Duration(milliseconds: 250);
 
-  // Staggered entrance — total window for a screen to settle.
-  static const Duration entrance = Duration(milliseconds: 600);
-
-  // Delay between each staggered element reveal.
-  static const Duration staggerOffset = Duration(milliseconds: 150);
-
   // A list row arriving with its screen's first content: each row fades and
   // rises over [listItemEnter], the next one starts [listStagger] later, so a
   // screen of rows is readable in about a quarter second.

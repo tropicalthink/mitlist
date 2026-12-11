@@ -1,8 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
 import '../theme/animations.dart';
 
-/// Staggered fade/slide entrance for list items. Skipped when animations are
-/// disabled or for items beyond the first [maxAnimatedItems].
+/// A row of a list arriving with its screen's first content: it fades and
+/// rises over [MitlistAnimations.listItemEnter], starting
+/// [MitlistAnimations.listStagger] after the row above it.
+///
+/// Only the first [maxAnimatedItems] rows take part; the rest are below the
+/// fold anyway. A row built while its list is scrolled (a lazy list bringing
+/// rows back as the person scrolls up) appears at once: the entrance belongs
+/// to the screen's first paint, not to scrolling. Skipped with reduced motion.
 class ListEntrance extends StatefulWidget {
   static const int maxAnimatedItems = 12;
 
@@ -21,28 +28,40 @@ class _ListEntranceState extends State<ListEntrance>
   Animation<double>? _fade;
   Animation<Offset>? _slide;
 
+  bool _shouldAnimate() {
+    if (widget.index >= ListEntrance.maxAnimatedItems) return false;
+    if (!MitlistAnimations.enabled(context)) return false;
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != null &&
+        position.hasPixels &&
+        position.hasContentDimensions &&
+        position.pixels > position.minScrollExtent) {
+      return false;
+    }
+    return true;
+  }
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.index >= ListEntrance.maxAnimatedItems) return;
-    _controller = AnimationController(
-      vsync: this,
-      duration: MitlistAnimations.entrance,
-    );
-    final start =
-        (widget.index * MitlistAnimations.staggerOffset.inMilliseconds) /
-            MitlistAnimations.entrance.inMilliseconds;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller != null || !_shouldAnimate()) return;
+    final delay = MitlistAnimations.listStagger * widget.index;
+    final total = delay + MitlistAnimations.listItemEnter;
+    final controller = AnimationController(vsync: this, duration: total);
     final curved = CurvedAnimation(
-      parent: _controller!,
-      curve: Interval(start.clamp(0.0, 1.0), 1.0,
-          curve: MitlistAnimations.easeEnter),
+      parent: controller,
+      curve: Interval(
+        delay.inMicroseconds / total.inMicroseconds,
+        1.0,
+        curve: MitlistAnimations.easeEnter,
+      ),
     );
-    _fade = Tween<double>(begin: 0, end: 1).animate(curved);
+    _fade = curved;
     _slide = Tween<Offset>(
       begin: const Offset(0, 0.04),
       end: Offset.zero,
     ).animate(curved);
-    _controller!.forward();
+    _controller = controller..forward();
   }
 
   @override
@@ -53,18 +72,12 @@ class _ListEntranceState extends State<ListEntrance>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.index >= ListEntrance.maxAnimatedItems ||
-        MediaQuery.disableAnimationsOf(context) ||
-        _controller == null) {
-      return widget.child;
-    }
-
+    // The wrapper stays once a row has it, so a rebuild after the entrance
+    // never swaps the row's subtree (and its state) for a new one.
+    if (_controller == null) return widget.child;
     return FadeTransition(
       opacity: _fade!,
-      child: SlideTransition(
-        position: _slide!,
-        child: widget.child,
-      ),
+      child: SlideTransition(position: _slide!, child: widget.child),
     );
   }
 }
