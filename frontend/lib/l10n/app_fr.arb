@@ -2659,10 +2659,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Préférences de notifications",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Apparence",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -2877,25 +2873,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "Quand une tâche approche de son échéance",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Tâche due le jour même",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "Le jour où une tâche est due",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "Élément ajouté à une liste",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "Quand quelqu'un ajoute à une liste partagée",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Activité financière",
   "@notifPrefExpenseCreated": {
@@ -2909,17 +2893,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "Quand le plan de repas est mis à jour",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Résumé hebdomadaire",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "Un résumé de l'activité du foyer",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Rappels",
   "@notifPrefPinwallReminders": {
@@ -2932,10 +2908,6 @@
   "notifPrefPushNotifications": "Notifications push",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Recevoir les notifications sur cet appareil",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "Notifications par e-mail",
   "notifPrefEmailNotificationsDesc": "Recevoir les rappels importants par e-mail",
@@ -3456,13 +3428,10 @@
   "pinwallChooseReminderDate": "Choisir la date du rappel",
   "pinwallChooseReminderTime": "Choisir l'heure du rappel",
   "pinwallLinkTo": "Lier à…",
-  "pinwallLinkExpense": "Une dépense",
   "pinwallRemoveLink": "Supprimer le lien",
-  "pinwallSelectEntity": "Sélectionner un(e) {type}",
   "pinwallOpenBoard": "Ouvrir le tableau pinwall",
   "pinwallLinkToChore": "Lier à une tâche, liste…",
   "pinwallPickFutureTime": "Choisis une heure future.",
-  "pinwallCouldNotLoadEntities": "Impossible de charger les entités.",
   "pinwallAllNotes": "Toutes les notes",
   "pinwallPostHint": "Publier une note pour le foyer…",
   "pinwallAddReminder": "Ajouter un rappel",
@@ -3473,13 +3442,9 @@
   "pinwallCouldNotLoadImage": "Impossible de charger l'image.",
   "pinwallRemoveFromPost": "Retirer de la publication",
   "pinwallCouldNotRemovePhoto": "Impossible de retirer la photo.",
-  "pinwallCouldNotAddPhoto": "Impossible d'ajouter la photo.",
   "pinwallLinkedList": "Liste liée",
   "pinwallLinkedChore": "Tâche liée",
   "pinwallLinkedExpense": "Dépense liée",
-  "pinwallPostOptions": "Options de publication",
-  "pinwallDeletePin": "Supprimer l'épingle",
-  "pinwallDeletePinBody": "Cette épingle sera définitivement supprimée. Cette action est irréversible.",
   "pinwallEditNote": "Modifier la note",
   "pinwallNoteColor": "Couleur",
   "pinwallNoteSize": "Taille",
@@ -4595,14 +4560,6 @@
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
   },
-  "pinwallLinkChore": "Une tâche",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "Une liste",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
-  },
   "pinwallLinkedTo": "Lié à {entity}",
   "@pinwallLinkedTo": {
     "description": "Semantics label for linked entity",
@@ -5570,7 +5527,6 @@
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
-  "pinwallHubEmptyIntro": "Les notes pour toute la maison vont ici. Touche « Toutes les notes » pour en épingler une.",
   "widgetsPageTitle": "Widgets de l'écran d'accueil",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -5908,7 +5864,6 @@
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
   "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
-  "pinwallNothingToLink": "{type, select, chore{Aucune tâche à lier pour le moment.} list{Aucune liste à lier pour le moment.} other{Aucune dépense à lier pour le moment.}}",
   "welcomePillarLists": "Tout le monde ajoute, celui qui est au magasin achète.",
   "welcomePillarMoney": "Partage les dépenses et vois qui doit quoi.",
   "welcomePillarChores": "Les tâches tournent, chacun sait à qui c'est le tour.",

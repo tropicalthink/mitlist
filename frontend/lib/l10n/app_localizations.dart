@@ -4275,12 +4275,6 @@ abstract class AppLocalizations {
   /// **'Notification inbox'**
   String get accountNotificationInbox;
 
-  /// Menu row: notification preferences
-  ///
-  /// In en, this message translates to:
-  /// **'Notification preferences'**
-  String get accountNotificationPreferences;
-
   /// Menu row: appearance settings
   ///
   /// In en, this message translates to:
@@ -4671,35 +4665,17 @@ abstract class AppLocalizations {
   /// **'Chore due reminders'**
   String get notifPrefChoreDueReminders;
 
-  /// Toggle subtitle for chore due reminders
-  ///
-  /// In en, this message translates to:
-  /// **'When a chore is coming due'**
-  String get notifPrefChoreDueRemindersDesc;
-
   /// Toggle label for day-of chore reminders
   ///
   /// In en, this message translates to:
   /// **'Chore due day-of'**
   String get notifPrefChoreDueDayOf;
 
-  /// Toggle subtitle for day-of chore reminders
-  ///
-  /// In en, this message translates to:
-  /// **'On the day a chore is due'**
-  String get notifPrefChoreDueDayOfDesc;
-
   /// Toggle label for list item notifications
   ///
   /// In en, this message translates to:
   /// **'List item added'**
   String get notifPrefListItemAdded;
-
-  /// Toggle subtitle for list item notifications
-  ///
-  /// In en, this message translates to:
-  /// **'When someone adds to a shared list'**
-  String get notifPrefListItemAddedDesc;
 
   /// Toggle label for money notifications
   ///
@@ -4719,23 +4695,11 @@ abstract class AppLocalizations {
   /// **'Meal plan changed'**
   String get notifPrefMealPlanChanged;
 
-  /// Toggle subtitle for meal plan notifications
-  ///
-  /// In en, this message translates to:
-  /// **'When the meal plan is updated'**
-  String get notifPrefMealPlanChangedDesc;
-
   /// Toggle label for weekly digest
   ///
   /// In en, this message translates to:
   /// **'Weekly digest'**
   String get notifPrefWeeklyDigest;
-
-  /// Toggle subtitle for weekly digest
-  ///
-  /// In en, this message translates to:
-  /// **'A summary of household activity'**
-  String get notifPrefWeeklyDigestDesc;
 
   /// Toggle label for pinwall reminders
   ///
@@ -4754,12 +4718,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Push notifications'**
   String get notifPrefPushNotifications;
-
-  /// Toggle subtitle for push notifications
-  ///
-  /// In en, this message translates to:
-  /// **'Receive notifications on this device'**
-  String get notifPrefPushNotificationsDesc;
 
   /// Toggle label for email notifications
   ///
@@ -5667,23 +5625,11 @@ abstract class AppLocalizations {
   /// **'Link to…'**
   String get pinwallLinkTo;
 
-  /// Link action: link an expense
-  ///
-  /// In en, this message translates to:
-  /// **'An expense'**
-  String get pinwallLinkExpense;
-
   /// Button to remove linked entity
   ///
   /// In en, this message translates to:
   /// **'Remove link'**
   String get pinwallRemoveLink;
-
-  /// Title for entity picker
-  ///
-  /// In en, this message translates to:
-  /// **'Select a {type}'**
-  String pinwallSelectEntity(String type);
 
   /// Semantics label to open the pinwall board
   ///
@@ -5702,12 +5648,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a time in the future.'**
   String get pinwallPickFutureTime;
-
-  /// Snackbar when entity picker fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load entities.'**
-  String get pinwallCouldNotLoadEntities;
 
   /// Home pinwall header action that opens the board with every note
   ///
@@ -5769,12 +5709,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t remove photo.'**
   String get pinwallCouldNotRemovePhoto;
 
-  /// Snackbar when photo add fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t add photo.'**
-  String get pinwallCouldNotAddPhoto;
-
   /// Label for a post linked to a list
   ///
   /// In en, this message translates to:
@@ -5792,24 +5726,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked expense'**
   String get pinwallLinkedExpense;
-
-  /// Tooltip for post options menu
-  ///
-  /// In en, this message translates to:
-  /// **'Post options'**
-  String get pinwallPostOptions;
-
-  /// Dialog title for deleting a pinwall post
-  ///
-  /// In en, this message translates to:
-  /// **'Delete pin'**
-  String get pinwallDeletePin;
-
-  /// Dialog body for pinwall post deletion
-  ///
-  /// In en, this message translates to:
-  /// **'This pin will be permanently deleted. This cannot be undone.'**
-  String get pinwallDeletePinBody;
 
   /// Title of the pinwall note editor sheet and the edit menu item
   ///
@@ -8698,18 +8614,6 @@ abstract class AppLocalizations {
   /// **'Add {name} to selection'**
   String recipeAddToListAddToSelection(String name);
 
-  /// Link action: link a chore
-  ///
-  /// In en, this message translates to:
-  /// **'A chore'**
-  String get pinwallLinkChore;
-
-  /// Link action: link a list
-  ///
-  /// In en, this message translates to:
-  /// **'A list'**
-  String get pinwallLinkList;
-
   /// Error when pinwall posts fail to load
   ///
   /// In en, this message translates to:
@@ -11416,12 +11320,6 @@ abstract class AppLocalizations {
   /// **'Other ways to start'**
   String get hubChecklistOtherWays;
 
-  /// Home pinwall in a household with nothing in it yet (no note box shown)
-  ///
-  /// In en, this message translates to:
-  /// **'Notes for the whole house go here. Tap All notes to pin one.'**
-  String get pinwallHubEmptyIntro;
-
   /// Title of the Widgets page (You > Home screen widgets)
   ///
   /// In en, this message translates to:
@@ -12615,12 +12513,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
   String pinwallPhotosAdded(num count);
-
-  /// Shown when the person picks a kind of thing to link a note to and the household has none
-  ///
-  /// In en, this message translates to:
-  /// **'{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}'**
-  String pinwallNothingToLink(String type);
 
   /// No description provided for @welcomePillarLists.
   ///
