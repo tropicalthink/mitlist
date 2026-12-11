@@ -497,3 +497,23 @@ func TestListReminder_PassedWhileArchivedStaysQuietOnRestore(t *testing.T) {
 
 	require.Zero(t, reminders.sent, "no reminder for a time that passed while archived")
 }
+
+// A paused chore keeps its pending turn, but nobody is reminded of it: the
+// household stopped the chore.
+func TestChoreReminder_PausedChoreIsNotReminded(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "paused-remind@example.com", "Password123!")
+	tok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, tok, "Paused House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
+	householdAtNine(t, gid)
+
+	rec := execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String(), map[string]any{"is_active": false}, tok)
+	requireStatus(t, rec, http.StatusOK)
+	reminders := &reminderCounter{}
+	jobs.NewChoreReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+
+	require.Zero(t, reminders.sent, "a paused chore's turn was reminded")
+}
