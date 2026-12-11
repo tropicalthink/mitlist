@@ -367,6 +367,7 @@ class PinwallRepository {
   /// queued for a synced note are dropped too; they would only be sent to a
   /// note that is about to be gone.
   Future<void> deletePostOfflineFirst(String groupId, String postId) async {
+    postId = resolveId(postId);
     await _db.transaction(() async {
       await _db.deleteOutboxOpsByTypeAndEntity(_updateOp, postId);
       await _db.deleteOutboxOpsByTypeAndEntity(_positionOp, postId);
@@ -417,6 +418,7 @@ class PinwallRepository {
     double x,
     double y,
   ) async {
+    postId = resolveId(postId);
     await _db.transaction(() async {
       await _patchCachedPostPosition(groupId, postId, x, y);
       // Positions are last-write-wins, so only the newest queued move for this
@@ -452,6 +454,7 @@ class PinwallRepository {
     required String color,
     required String size,
   }) async {
+    postId = resolveId(postId);
     await _db.transaction(() async {
       await _patchCachedPost(groupId, postId, (e) {
         e['content'] = content;
