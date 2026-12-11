@@ -1,4 +1,3 @@
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -15,8 +14,6 @@ const _me = 'me';
 void main() {
   testWidgets('Record is offered only on payments the viewer is part of',
       (tester) async {
-    final confetti = ConfettiController();
-    addTearDown(confetti.dispose);
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -47,7 +44,6 @@ void main() {
           hasMoneyActivity: true,
           isSettling: false,
           isResponding: false,
-          confettiController: confetti,
           onRefresh: () async {},
           onAddExpense: () {},
           onRecordSettlement: (_) {},

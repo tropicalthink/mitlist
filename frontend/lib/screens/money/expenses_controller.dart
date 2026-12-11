@@ -159,7 +159,7 @@ class BalanceDisplayEntry {
 /// Owns all data + side-effect state for [ExpensesScreen]: the timeline
 /// expenses, settlement suggestions, balances, and every mutation (settle,
 /// delete). The screen keeps only BuildContext-bound concerns (tab
-/// selection/persistence, dialogs, snackbars, confetti, scroll) and listens
+/// selection/persistence, dialogs, snackbars, scroll) and listens
 /// to this controller for rebuilds.
 ///
 /// Mutation methods are intentionally UI-agnostic: they perform the write and

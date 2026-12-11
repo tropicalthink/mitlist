@@ -1,4 +1,3 @@
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -38,7 +37,6 @@ class ExpenseSettlementsBody extends StatelessWidget {
   final bool hasMoneyActivity;
   final bool isSettling;
   final bool isResponding;
-  final ConfettiController confettiController;
   final Future<void> Function() onRefresh;
   final VoidCallback onAddExpense;
   final ValueChanged<SettlementSuggestionDisplay> onRecordSettlement;
@@ -60,7 +58,6 @@ class ExpenseSettlementsBody extends StatelessWidget {
     required this.hasMoneyActivity,
     required this.isSettling,
     required this.isResponding,
-    required this.confettiController,
     required this.onRefresh,
     required this.onAddExpense,
     required this.onRecordSettlement,
@@ -128,22 +125,9 @@ class ExpenseSettlementsBody extends StatelessWidget {
                 ],
               )
             else
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  AppEmptyState(
-                    title: l10n.expenseAllSettled,
-                    description: l10n.expenseNoOneOwesRight,
-                  ),
-                  ConfettiWidget(
-                    confettiController: confettiController,
-                    blastDirectionality: BlastDirectionality.explosive,
-                    numberOfParticles: 20,
-                    maxBlastForce: 20,
-                    minBlastForce: 10,
-                    gravity: 0.3,
-                  ),
-                ],
+              AppEmptyState(
+                title: l10n.expenseAllSettled,
+                description: l10n.expenseNoOneOwesRight,
               ),
             if (awaitingOthers.isNotEmpty) ...[
               const SizedBox(height: MitlistSpacing.lg),

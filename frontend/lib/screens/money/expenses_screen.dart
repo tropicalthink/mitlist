@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,9 +58,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   int _selectedTab = 0; // 0 = Timeline, 1 = Settlements
 
-  late final ConfettiController _confettiController;
   final ScrollController _timelineScrollController = ScrollController();
-  bool _hasPlayedConfetti = false;
 
   bool _tabLoadStarted = false;
   bool _householdChangedWhileHidden = false;
@@ -77,9 +74,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     super.initState();
     _controller = ExpensesController(ref: ref)
       ..addListener(_onControllerChanged);
-    _confettiController = ConfettiController(
-      duration: const Duration(seconds: 3),
-    );
     _timelineScrollController.addListener(_onTimelineScroll);
     final requested = _requestedTab(widget.tab);
     if (requested != null) {
@@ -155,7 +149,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     _timelineScrollController.removeListener(_onTimelineScroll);
     _timelineScrollController.dispose();
-    _confettiController.dispose();
     _controller
       ..removeListener(_onControllerChanged)
       ..dispose();
@@ -328,21 +321,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
   }
 
-  void _maybePlayConfetti() {
-    if (_selectedTab == 1 &&
-        _controller.hasHousehold &&
-        _controller.hasMoneyActivity &&
-        _controller.suggestions.isEmpty &&
-        !_controller.isLoading &&
-        _controller.errorMessage == null &&
-        !_hasPlayedConfetti) {
-      _hasPlayedConfetti = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _confettiController.play();
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(shellVisitedTabsProvider, (previous, next) {
@@ -368,8 +346,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         _householdChangedWhileHidden = true;
       }
     });
-
-    _maybePlayConfetti();
 
     final l10n = AppLocalizations.of(context)!;
 
@@ -489,7 +465,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 isSettling: _controller.isSettling,
                                 isResponding:
                                     _controller.isRespondingToSettlement,
-                                confettiController: _confettiController,
                                 onRefresh: () => _controller
                                     .load(AppLocalizations.of(context)!),
                                 onAddExpense: _openCreateExpense,
