@@ -53,3 +53,33 @@ func plainTextTree(v any) any {
 	}
 	return v
 }
+
+var (
+	stepAsideLabelRe = regexp.MustCompile(`^(?i)(notes?|tips?|storage( information)?|store|storing|tools|equipment|make[- ]ahead|leftovers|freezing|substitutions?|tipps?|hinweis|aufbewahrung|astuces?|conseils?|anti-gaspi|notas?|consejos?|trucos?|conservaci[oó]n|opmerking|bewaren|bewaartips?)\s*:`)
+	stepCrossRefRe   = regexp.MustCompile(`(?i)\b(bekijk|check out|see|watch|schau|regarde[zr]?|voir|mira[r]?|ver)\b.*\b(recept|recipe|rezept|recette|receta|v[ií]deo)`)
+)
+
+// withoutStepAsides drops what pages put among their steps that is not a
+// step: a labelled note ("Note:", "Tipp:", "Astuce :", "Nota:",
+// "Bewaartip:") and, at the end, a pointer to
+// another recipe or the video. Steps are separated by a blank line.
+func withoutStepAsides(md string) string {
+	steps := strings.Split(md, "\n\n")
+	out := steps[:0]
+	for _, st := range steps {
+		t := strings.TrimSpace(st)
+		if stepAsideLabelRe.MatchString(t) {
+			continue
+		}
+		out = append(out, st)
+	}
+	for len(out) > 1 {
+		last := strings.TrimSpace(out[len(out)-1])
+		if len(last) < 200 && stepCrossRefRe.MatchString(last) {
+			out = out[:len(out)-1]
+			continue
+		}
+		break
+	}
+	return strings.Join(out, "\n\n")
+}

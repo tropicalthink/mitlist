@@ -206,6 +206,7 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 
 	merged := mergeTierResults(results)
 	merged.Title = cleanRecipeTitle(doc, merged.Title)
+	merged.InstructionsMD = withoutStepAsides(merged.InstructionsMD)
 	merged.Ingredients = liftHeaderLines(merged.Ingredients)
 	if !hasSections(merged.Ingredients) {
 		merged.Ingredients = withPageSections(merged.Ingredients, ingredientGroupsAround(doc, merged.Title, rawLines(merged.Ingredients)))

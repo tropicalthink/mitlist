@@ -1,6 +1,7 @@
 package services
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 	"testing"
@@ -188,4 +189,27 @@ func TestScrapeHTMLShowsStructuredTextAsAPersonReadsIt(t *testing.T) {
 	assert.Equal(t, "1.5 cups cooked & drained chickpeas", got.Ingredients[0].RawText)
 	assert.Equal(t, "200 g Erdbeeren", got.Ingredients[1].RawText)
 	assert.Equal(t, "Auf einem Kuchenrost erkalten lassen. Dann servieren.\n\nTobias zegt: \"Na 3 dagen\" > vers.", got.InstructionsMD)
+}
+
+func TestScrapeHTMLStepsLeaveOutNotesAndSignOffs(t *testing.T) {
+	for _, tc := range []struct {
+		lang  string
+		steps []string
+		want  []string
+	}{
+		{"en", []string{"Bake for 35 minutes.", "Storage information : Store leftovers at room temperature.", "Tools: I have this food processor."}, []string{"Bake for 35 minutes."}},
+		{"en", []string{"Mix.", "Note: If your caramel is not smooth, blend it again.", "Pour over the cake."}, []string{"Mix.", "Pour over the cake."}},
+		{"de", []string{"Die Forellen backen.", "Tipp: Du kannst auch TK-Forellen verwenden."}, []string{"Die Forellen backen."}},
+		{"fr", []string{"Poêler les noix.", "Anti-gaspi : Des noix en trop ? On ne les recongèle pas."}, []string{"Poêler les noix."}},
+		{"es", []string{"Hornear.", "Si quieres ver la preparación con más detalle, puedes mirar nuestro vídeo."}, []string{"Hornear."}},
+		{"nl", []string{"Vul de bakjes.", "Bekijk hier het recept voor zelfgemaakte pasteibakjes."}, []string{"Vul de bakjes."}},
+		{"en", []string{"See the note below and whisk the eggs with the sugar until pale.", "Serve and enjoy the cake with friends and family."}, []string{"See the note below and whisk the eggs with the sugar until pale.", "Serve and enjoy the cake with friends and family."}},
+	} {
+		steps, _ := json.Marshal(tc.steps)
+		page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "R",
+		  "recipeIngredient": ["1 egg", "2 g salt"], "recipeInstructions": ` + string(steps) + `}</script></head><body></body></html>`
+		got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+		require.NoError(t, err)
+		assert.Equal(t, strings.Join(tc.want, "\n\n"), got.InstructionsMD, tc.lang)
+	}
 }
