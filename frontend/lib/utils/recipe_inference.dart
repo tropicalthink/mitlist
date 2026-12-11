@@ -220,6 +220,7 @@ RecipeTagGuesses inferRecipeTags({
   final titleTokens = _tokens(_beforeAside(title));
   final dropped = _leadingFiller(titleTokens);
   final named = titleTokens.sublist(dropped);
+  final fullTokens = _tokens(title);
   final matches = _matchDishes(named);
   final headEnd = _headEnd(named);
 
@@ -238,6 +239,19 @@ RecipeTagGuesses inferRecipeTags({
       if (head != null && headFirst) break;
     }
   }
+  if (head == null) {
+    // A dish the title names anywhere else, in a remark in brackets or a
+    // subtitle, still outweighs the ingredients: "Borscht (beet soup)" is
+    // a soup whatever meat its stock has.
+    final elsewhere = [
+      for (final m
+          in _matchDishes(fullTokens.sublist(_leadingFiller(fullTokens))))
+        if (m.dish.meal != null) m,
+    ];
+    if (elsewhere.isNotEmpty) {
+      head = headFirst ? elsewhere.first : elsewhere.last;
+    }
+  }
 
   RecipeTagGuess? meal;
   RecipeTagConcept? dishCuisine;
@@ -253,7 +267,6 @@ RecipeTagGuesses inferRecipeTags({
 
   // The cuisine: from the dish, a country named anywhere in the title (not
   // inside "French toast"), or the ingredients. Two that disagree make none.
-  final fullTokens = _tokens(title);
   final covered = <int>{
     for (final m in _matchDishes(fullTokens))
       if (m.length > 1)
@@ -490,8 +503,10 @@ List<_Token> _tokens(String text) => [
     ];
 
 /// The title without what follows its name: a subtitle after a colon or
-/// dash, a remark in brackets, a list after a comma.
+/// dash, a list after a comma; and without a remark in brackets, wherever it
+/// sits ("La (vraie) salade niçoise").
 String _beforeAside(String title) {
+  title = title.replaceAll(RegExp(r'\([^()]*\)'), ' ');
   var end = title.length;
   for (final mark in [':', '|', '(', ',', '!', '?', ' – ', ' — ', ' - ']) {
     final at = title.indexOf(mark);
@@ -613,11 +628,18 @@ bool _readsHeadFirst(Iterable<String> texts) {
     },
   };
   final counts = {for (final lang in words.keys) lang: 0};
+  final number = RegExp(r'^\p{N}+$', unicode: true);
   for (final text in texts) {
+    var afterNumber = false;
     for (final token in _tokens(text)) {
-      for (final MapEntry(key: lang, value: set) in words.entries) {
-        if (set.contains(token.folded)) counts[lang] = counts[lang]! + 1;
+      // The word after an amount is its unit: Dutch "2 el" is an eetlepel,
+      // not the Spanish article.
+      if (!afterNumber) {
+        for (final MapEntry(key: lang, value: set) in words.entries) {
+          if (set.contains(token.folded)) counts[lang] = counts[lang]! + 1;
+        }
       }
+      afterNumber = number.hasMatch(token.text);
     }
   }
   final best = counts.entries.reduce((a, b) => b.value > a.value ? b : a);
@@ -677,6 +699,9 @@ class _Pattern {
   final List<String> words;
 
   bool get exact => !words.any((word) => word.contains('*'));
+
+  /// Matches a compound by its end ("*soep").
+  bool get end => words.any((word) => word.startsWith('*'));
   int get letters => words.fold(0, (sum, word) => sum + word.length);
 
   int matchAt(List<_Token> tokens, int start) {
@@ -725,6 +750,13 @@ final List<(_Pattern, _Dish)> _dishPatterns = () {
   ];
 }();
 
+/// Whether [a] matches a compound by its end ("*soep") and names a dish,
+/// where [b] matches it by its start: a German or Dutch compound is the dish
+/// its end names, so "Kippensoep" is a soup, not chicken ("kippen*"). A
+/// dough or a sauce at the end does not win: "Waffelteig" is for waffles.
+bool _endWins((_Pattern, _Dish) a, (_Pattern, _Dish) b) =>
+    a.$1.end && !b.$1.end && a.$2.meal != null;
+
 /// Every dish word in [tokens], left to right, the longest match first.
 List<_DishMatch> _matchDishes(List<_Token> tokens) {
   final out = <_DishMatch>[];
@@ -740,7 +772,9 @@ List<_DishMatch> _matchDishes(List<_Token> tokens) {
           (length == bestLength &&
               (entry.$1.exact && !best.$1.exact ||
                   entry.$1.exact == best.$1.exact &&
-                      entry.$1.letters > best.$1.letters));
+                      (_endWins(entry, best) ||
+                          !_endWins(best, entry) &&
+                              entry.$1.letters > best.$1.letters)));
       if (better) {
         best = entry;
         bestLength = length;
@@ -871,9 +905,13 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'musli',
     'french toast',
     'pain perdu',
+    'pain dore',
+    'brioche perdue',
     'arme ritter',
     'wentelteef*',
     'torrijas',
+    'tostadas francesas',
+    'tostada francesa',
     'waffle*',
     'waffel*',
     'wafel*',
@@ -973,7 +1011,6 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'poelee',
     'mijote',
     'cazuela',
-    'tortilla de patatas',
   ],
   RecipeTagConcept.side: [
     'side',
@@ -999,6 +1036,9 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'bratkartoffeln',
     'roast potatoes',
     'rosti',
+    'kartoffelpuffer',
+    'reibekuchen',
+    'reiberdatschi',
     'gratin dauphinois',
     'pilaf',
     'latkes',
@@ -1031,6 +1071,11 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'creme de legumes',
     'consomme',
     'bouillabaisse',
+    'borscht',
+    'borsch',
+    'bortsch',
+    'borsjt',
+    'barszcz',
     'pho',
     'ramen soup',
     'broth bowl',
@@ -1042,6 +1087,7 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     '*salat',
     'salade',
     'salades',
+    '*salade',
     'ensalada*',
     'sla',
     'slaatje',
@@ -1085,9 +1131,14 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'griesbrei',
     'milchreis',
     'rijstpap',
-    'crepe',
-    'crepes',
-    'tarte tatin',
+    'riz au lait',
+    'bavarois',
+    'eton mess',
+    'quarkspeise',
+    'vlaflip',
+    'ijstaart',
+    'sorbete',
+    'bunuelos',
     'cheesecake',
     'kasekuchen',
     'fondue au chocolat',
@@ -1211,7 +1262,7 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'punsch',
     '*punsch',
     'ponche',
-    'sangria',
+    'granizado',
     'lemonade',
     'limonade',
     'limonada',
@@ -1298,8 +1349,6 @@ const _mealWords = <RecipeTagConcept, List<String>>{
     'devilled eggs',
     'oeufs mimosa',
     'gefullte eier',
-    'croquetas',
-    'croqueta',
     'kroket*',
     'bitterbal*',
     'croquette*',
@@ -1374,12 +1423,30 @@ const _cuisineDishes = <String, (RecipeTagConcept?, RecipeTagConcept)>{
   'croissants': (RecipeTagConcept.baking, RecipeTagConcept.french),
   'gratin dauphinois': (RecipeTagConcept.side, RecipeTagConcept.french),
   'salade nicoise': (RecipeTagConcept.salad, RecipeTagConcept.french),
+  'carottes rapees': (RecipeTagConcept.salad, RecipeTagConcept.french),
+  'crepe': (RecipeTagConcept.dessert, RecipeTagConcept.french),
+  'crepes': (RecipeTagConcept.dessert, RecipeTagConcept.french),
+  'tarte tatin': (RecipeTagConcept.dessert, RecipeTagConcept.french),
+  'oeufs a la neige': (RecipeTagConcept.dessert, RecipeTagConcept.french),
+  'ile flottante': (RecipeTagConcept.dessert, RecipeTagConcept.french),
+  'iles flottantes': (RecipeTagConcept.dessert, RecipeTagConcept.french),
   // Spanish
   'paella': (RecipeTagConcept.main, RecipeTagConcept.spanish),
   'gazpacho': (RecipeTagConcept.soup, RecipeTagConcept.spanish),
   'salmorejo': (RecipeTagConcept.soup, RecipeTagConcept.spanish),
   'fabada': (RecipeTagConcept.main, RecipeTagConcept.spanish),
   'tortilla espanola': (RecipeTagConcept.main, RecipeTagConcept.spanish),
+  'tortilla de patatas': (RecipeTagConcept.main, RecipeTagConcept.spanish),
+  'tortilla de patata': (RecipeTagConcept.main, RecipeTagConcept.spanish),
+  'huevos rotos': (RecipeTagConcept.main, RecipeTagConcept.spanish),
+  'croquetas': (RecipeTagConcept.snack, RecipeTagConcept.spanish),
+  'croqueta': (RecipeTagConcept.snack, RecipeTagConcept.spanish),
+  'sangria': (RecipeTagConcept.drink, RecipeTagConcept.spanish),
+  'tinto de verano': (RecipeTagConcept.drink, RecipeTagConcept.spanish),
+  'calimocho': (RecipeTagConcept.drink, RecipeTagConcept.spanish),
+  'kalimotxo': (RecipeTagConcept.drink, RecipeTagConcept.spanish),
+  'leche frita': (RecipeTagConcept.dessert, RecipeTagConcept.spanish),
+  'tocino de cielo': (RecipeTagConcept.dessert, RecipeTagConcept.spanish),
   'patatas bravas': (RecipeTagConcept.snack, RecipeTagConcept.spanish),
   'crema catalana': (RecipeTagConcept.dessert, RecipeTagConcept.spanish),
   'arroz con leche': (RecipeTagConcept.dessert, RecipeTagConcept.spanish),
@@ -1629,6 +1696,9 @@ const _notTheMeat = [
   'gelatin*',
   'gelatine',
   'jus',
+  // A rib of celery.
+  'celery rib*',
+  'rib* of celery',
 ];
 
 /// Not a dish to tag a meal type on: a sauce, a glaze, a marinade, a jam.

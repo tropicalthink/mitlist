@@ -18,10 +18,10 @@ import 'package:mitlist/utils/recipe_inference.dart';
 /// Lowest held-out scores. Raise one when the rules get better; never lower
 /// it.
 const _floors = <String, double>{
-  'meal precision': 0.83,
-  'meal coverage': 0.73,
-  'cuisine precision': 0.81,
-  'cuisine coverage': 0.66,
+  'meal precision': 0.9,
+  'meal coverage': 0.82,
+  'cuisine precision': 0.86,
+  'cuisine coverage': 0.92,
   'time precision': 1.0,
   'time coverage': 0.97,
 };
