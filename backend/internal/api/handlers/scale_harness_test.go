@@ -219,6 +219,7 @@ func scaleRouter(t *testing.T, tr *scaleTracer) (http.Handler, *container.Contai
 		NewFinanceHandler(cnt.FinanceService()).RegisterRoutes(r)
 		NewCalendarHandler(cnt.CalendarService()).RegisterRoutes(r)
 		NewGroceryHandler(cnt.GroceryService()).RegisterRoutes(r)
+		NewMealPlanHandler(cnt.MealPlanService()).RegisterRoutes(r)
 	})
 	return r, cnt
 }
@@ -358,44 +359,55 @@ func TestScaleHarness(t *testing.T) {
 	require.Len(t, list2Items, 40)
 
 	endpoints := scaleEndpoints(time.Now())
-	if only := os.Getenv("MITLIST_SCALE_ONLY"); only != "" {
-		var kept []scaleEndpoint
-		for _, ep := range endpoints {
-			if strings.Contains(ep.name, only) {
-				kept = append(kept, ep)
-			}
-		}
-		endpoints = kept
-	}
-	results := make([]*scaleResult, len(endpoints))
-	for i, ep := range endpoints {
-		results[i] = &scaleResult{Name: ep.name, stmts: map[string][]stmtTrace{}}
-	}
-	send := func(ep scaleEndpoint, round int) (*httptest.ResponseRecorder, time.Duration, []stmtTrace) {
+	results := runScale(t, router, tr, filterScale(endpoints), n, func(ep scaleEndpoint, round int) *http.Request {
 		var body any
 		if ep.body != nil {
-			body = ep.body(round)
-			raw, _ := json.Marshal(body)
+			raw, _ := json.Marshal(ep.body(round))
 			s := string(raw)
 			for i, id := range list2Items {
 				s = strings.ReplaceAll(s, "{{item"+strconv.Itoa(i)+"}}", id)
 			}
 			body = json.RawMessage(s)
 		}
-		req := buildRequest(t, ep.method, "/api/v1"+ep.path, body, access)
-		rec := httptest.NewRecorder()
-		tr.take()
-		start := time.Now()
-		router.ServeHTTP(rec, req)
-		elapsed := time.Since(start)
-		return rec, elapsed, tr.take()
-	}
+		return buildRequest(t, ep.method, "/api/v1"+ep.path, body, access)
+	})
+	reportScale(t, results, n, os.Getenv("MITLIST_SCALE_OUT"))
+}
 
-	// Two warm-up rounds (connections, prepared statements, caches), then n
-	// measured rounds, each round sending every endpoint once.
+// filterScale keeps the endpoints whose name contains MITLIST_SCALE_ONLY.
+func filterScale(endpoints []scaleEndpoint) []scaleEndpoint {
+	only := os.Getenv("MITLIST_SCALE_ONLY")
+	if only == "" {
+		return endpoints
+	}
+	var kept []scaleEndpoint
+	for _, ep := range endpoints {
+		if strings.Contains(ep.name, only) {
+			kept = append(kept, ep)
+		}
+	}
+	return kept
+}
+
+// runScale sends every endpoint in two warm-up rounds (connections, prepared
+// statements, caches), then n measured rounds, each round sending every
+// endpoint once, and returns each one's times, statements and bytes with the
+// plan of its slowest statement.
+func runScale(t *testing.T, router http.Handler, tr *scaleTracer, endpoints []scaleEndpoint, n int, request func(ep scaleEndpoint, round int) *http.Request) []*scaleResult {
+	ctx := context.Background()
+	results := make([]*scaleResult, len(endpoints))
+	for i, ep := range endpoints {
+		results[i] = &scaleResult{Name: ep.name, stmts: map[string][]stmtTrace{}}
+	}
 	for round := 0; round < n+2; round++ {
 		for i, ep := range endpoints {
-			rec, elapsed, stmts := send(ep, round)
+			req := request(ep, round)
+			rec := httptest.NewRecorder()
+			tr.take()
+			start := time.Now()
+			router.ServeHTTP(rec, req)
+			elapsed := time.Since(start)
+			stmts := tr.take()
 			require.Truef(t, rec.Code >= 200 && rec.Code < 300, "%s: %d %s", ep.name, rec.Code, rec.Body.String())
 			if round < 2 {
 				continue
@@ -439,14 +451,19 @@ func TestScaleHarness(t *testing.T) {
 		r.SlowestP50Ms, r.SlowestRows = ms(slowestDur), last.Rows
 		r.Explain = explainAnalyze(ctx, slowest, last.Args)
 	}
+	return results
+}
 
+// reportScale logs the results as a table and writes them as JSON to out
+// when it is set.
+func reportScale(t *testing.T, results []*scaleResult, n int, out string) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n%-32s %8s %8s %8s %8s %6s %8s %9s\n", "endpoint", "p50ms", "p95ms", "min", "max", "stmts", "bytes", "slow-ms")
+	fmt.Fprintf(&b, "\n%-40s %8s %8s %8s %8s %6s %8s %9s\n", "endpoint", "p50ms", "p95ms", "min", "max", "stmts", "bytes", "slow-ms")
 	for _, r := range results {
-		fmt.Fprintf(&b, "%-32s %8.2f %8.2f %8.2f %8.2f %6d %8d %9.2f\n", r.Name, r.P50Ms, r.P95Ms, r.MinMs, r.MaxMs, r.Statements, r.Bytes, r.SlowestP50Ms)
+		fmt.Fprintf(&b, "%-40s %8.2f %8.2f %8.2f %8.2f %6d %8d %9.2f\n", r.Name, r.P50Ms, r.P95Ms, r.MinMs, r.MaxMs, r.Statements, r.Bytes, r.SlowestP50Ms)
 	}
 	t.Log(b.String())
-	if out := os.Getenv("MITLIST_SCALE_OUT"); out != "" {
+	if out != "" {
 		raw, err := json.MarshalIndent(map[string]any{"n": n, "at": time.Now().UTC(), "results": results}, "", "  ")
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(out, raw, 0o644))
