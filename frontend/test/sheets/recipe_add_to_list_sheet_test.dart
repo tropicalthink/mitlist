@@ -202,6 +202,22 @@ void main() {
     ]);
   });
 
+  // The recipe's "eggs" is the "Eggs" on the list: Add to list tops that
+  // line up instead of adding a second one beside it.
+  testWidgets('Add to list tops up a line written another way', (tester) async {
+    final h = await _harness();
+    await h.putOnList('Eggs', 1, '');
+
+    await _openSheet(tester, h);
+    await _tapButton(tester, _l10n(tester).recipeAddToList);
+
+    expect(await h.listRows(), [
+      ('Eggs', 3.0, '', false),
+      ('flour', 200.0, 'g', false),
+      ('sugar', 50.0, 'g', false),
+    ]);
+  });
+
   testWidgets('an added ingredient says which recipe it is for in German',
       (tester) async {
     final h = await _harness();

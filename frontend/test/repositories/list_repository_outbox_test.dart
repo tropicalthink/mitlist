@@ -910,6 +910,80 @@ void main() {
       expect(added.quantity, 3.0);
     });
 
+    // A recipe's "eggs" is the "Eggs" already on the list: it tops that line
+    // up, and the add goes out under the line's own spelling, so an older
+    // server, which matches names exactly, tops it up too.
+    test('addItemAmountOfflineFirst: tops up a line written another way',
+        () async {
+      const listId = 'list-009d';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value('eggs'),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Eggs'),
+          quantity: const drift.Value(1.0),
+          unit: const drift.Value('Pack'),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+        ),
+      ]);
+
+      final added = await repo.addItemAmountOfflineFirst(listId,
+          name: 'eggs', amount: 2, unit: 'pack');
+
+      expect(added.id, 'eggs');
+      final after = (await db.getItemsByListOnce(listId)).single;
+      expect((after.name, after.quantity, after.unit), ('Eggs', 3.0, 'Pack'));
+      await repo.drainOutboxOnce();
+      final sent = remote.addItemAmountCalls.single.req;
+      expect((sent.name, sent.unit), ('Eggs', 'Pack'));
+    });
+
+    // Adding a recipe tops up an item someone wrote a note on: the note
+    // stays, and the add carries no note, so an older server keeps it too.
+    // A line with no note takes the recipe's.
+    test('addItemAmountOfflineFirst: keeps a note someone wrote', () async {
+      const listId = 'list-009e';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        for (final (id, note, pos) in [
+          ('Milk', 'the oat one', 0),
+          ('Eggs', '', 1),
+        ])
+          ListItemsTableCompanion(
+            id: drift.Value(id),
+            listId: const drift.Value(listId),
+            name: drift.Value(id),
+            quantity: const drift.Value(1.0),
+            unit: const drift.Value(''),
+            note: drift.Value(note),
+            checked: const drift.Value(false),
+            position: drift.Value(pos),
+            createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+            updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          ),
+      ]);
+
+      for (final name in ['Milk', 'Eggs']) {
+        await repo.addItemAmountOfflineFirst(listId,
+            name: name, amount: 1, note: 'From the recipe: Pancakes');
+      }
+
+      expect({
+        for (final row in await db.getItemsByListOnce(listId))
+          row.name: row.note,
+      }, {
+        'Milk': 'the oat one',
+        'Eggs': 'From the recipe: Pancakes',
+      });
+      await repo.drainOutboxOnce();
+      expect([for (final call in remote.addItemAmountCalls) call.req.note],
+          ['', 'From the recipe: Pancakes']);
+    });
+
     // -------------------------------------------------------------------------
     // Case 10: clearItemsOfflineFirst(onlyChecked) — optimistic local delete of
     // checked rows + a single clearItems op synced on drain.

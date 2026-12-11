@@ -657,6 +657,38 @@ func TestListService_AddItemsBatch_SingleListFetch(t *testing.T) {
 
 // A recipe's "onion " tops up the list's open "Onion" row, and a row checked
 // off last trip comes back with the new amount instead of last week's plus it.
+// A batch add (a recipe, a meal plan) tops up an item someone wrote a note
+// on without replacing the note; a line with no note takes the one sent.
+func TestListService_AddItemsBatch_KeepsANoteSomeoneWrote(t *testing.T) {
+	ctx := context.Background()
+	user := validUser()
+	listID := uuid.New()
+	groupID := uuid.New()
+	milkID := uuid.New()
+	eggsID := uuid.New()
+
+	listRepo := new(mocks.MockListRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewListService(listRepo, groupRepo)
+
+	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("ListItemsByList", ctx, listID, 0, 0).Return([]models.ListItem{
+		{ID: milkID, ListID: listID, Name: "Milk", Quantity: 1, Note: "the oat one"},
+		{ID: eggsID, ListID: listID, Name: "Eggs", Quantity: 1},
+	}, nil)
+	listRepo.On("UpdateItem", ctx, mock.Anything).Return(nil)
+
+	items, err := svc.AddItemsBatch(ctx, user, listID, []ListItemAmountInput{
+		{Name: "Milk", Amount: 1, Note: "From the recipe: Pancakes"},
+		{Name: "Eggs", Amount: 2, Note: "From the recipe: Pancakes"},
+	})
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	assert.Equal(t, "the oat one", items[0].Note)
+	assert.Equal(t, "From the recipe: Pancakes", items[1].Note)
+}
+
 func TestListService_AddItemsBatch_MergesByNormalisedNameAndRestoresChecked(t *testing.T) {
 	ctx := context.Background()
 	user := validUser()
