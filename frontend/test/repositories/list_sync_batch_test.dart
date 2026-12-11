@@ -38,6 +38,11 @@ class _Server implements HttpClientAdapter {
   /// it in the same batch.
   final Set<String> busyNames = {};
 
+  /// False on a server older than the grocery link on `/items/add`: it
+  /// refuses a body that carries one, as v1.0.5 decodes bodies strictly.
+  bool addTakesLink = true;
+  int refusedAdds = 0;
+
   /// While set, every request waits for it (a slow network mid-drain).
   Completer<void>? gate;
 
@@ -125,6 +130,44 @@ class _Server implements HttpClientAdapter {
         status: 200,
         body: {'deleted': removed.length, 'deleted_ids': removed}
       );
+    }
+    if (method == 'POST' &&
+        seg.length == 5 &&
+        seg[3] == 'items' &&
+        seg[4] == 'add') {
+      if (!addTakesLink && body!.containsKey('canonical_item_id')) {
+        refusedAdds++;
+        return (
+          status: 400,
+          body: {'error': 'validation_error', 'message': 'invalid request body'}
+        );
+      }
+      final name = (body!['name'] as String).toLowerCase();
+      final link = body['canonical_item_id'];
+      for (final item in items.values) {
+        if (item['list_id'] != seg[2] ||
+            (item['name'] as String).toLowerCase() != name) {
+          continue;
+        }
+        item['quantity'] = (item['quantity'] as num) + (body['amount'] as num);
+        item['canonical_item_id'] ??= link;
+        return (status: 200, body: item);
+      }
+      final id = 'srv-${++_ids}';
+      final item = <String, dynamic>{
+        'id': id,
+        'list_id': seg[2],
+        'name': body['name'],
+        'quantity': body['amount'],
+        'unit': body['unit'] ?? '',
+        if (link != null) 'canonical_item_id': link,
+        'checked': false,
+        'position': 100 + _ids,
+        'created_at': _stamp,
+        'updated_at': _stamp,
+      };
+      items[id] = item;
+      return (status: 200, body: item);
     }
     if (method == 'POST' && seg.length == 4 && seg[3] == 'items') {
       if (refusedNames.contains(body!['name'])) {
@@ -620,4 +663,52 @@ void main() {
     expect(f.server.batchKeys, [requeued.idempotencyKey]);
     await f.dispose();
   });
+
+  const milkLink = '4b0c3a1e-6f0d-5c1a-9a51-1f2e3d4c5b6a';
+  const eggsLink = '9d8e7f6a-5b4c-5d3e-8f2a-1b0c9d8e7f6a';
+
+  test('an added amount carries the item\'s grocery link to the server',
+      () async {
+    final f = await _open(_Server(), existing: 1);
+    await f.repo.addItemAmountOfflineFirst(_listId,
+        name: 'Milk', amount: 2, canonicalItemId: milkLink);
+    await f.repo.addItemAmountOfflineFirst(_listId,
+        name: 'thing 0', amount: 1, canonicalItemId: eggsLink);
+
+    await f.repo.drainOutboxOnce();
+
+    final byName = {
+      for (final item in f.server.items.values) item['name']: item
+    };
+    expect(byName['Milk']?['canonical_item_id'], milkLink,
+        reason: 'a new line takes the link');
+    expect(byName['thing 0']?['canonical_item_id'], eggsLink,
+        reason: 'a line without one takes it on a top-up');
+    expect(await f.db.select(f.db.outboxOps).get(), isEmpty);
+    await f.dispose();
+  });
+
+  for (final batchRoute in [true, false]) {
+    test(
+        'a server older than links on adds still gets the adds, without the '
+        'link (batch route: $batchRoute)', () async {
+      final server = _Server(batchRoute: batchRoute)..addTakesLink = false;
+      final f = await _open(server, existing: 0);
+
+      await f.repo.addItemAmountOfflineFirst(_listId,
+          name: 'Milk', amount: 2, canonicalItemId: milkLink);
+      await f.repo.drainOutboxOnce();
+      await f.repo.addItemAmountOfflineFirst(_listId,
+          name: 'Eggs', amount: 6, canonicalItemId: eggsLink);
+      await f.repo.drainOutboxOnce();
+
+      expect(server.items.values.map((i) => i['name']),
+          unorderedEquals(['Milk', 'Eggs']));
+      expect(server.refusedAdds, 1, reason: 'refused once, then remembered');
+      expect(await f.db.select(f.db.outboxOps).get(), isEmpty);
+      final local = await f.repo.getItemsByListOnce(_listId);
+      expect(local.map((i) => i.id), everyElement(startsWith('srv-')));
+      await f.dispose();
+    });
+  }
 }
