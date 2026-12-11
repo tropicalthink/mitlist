@@ -307,15 +307,19 @@ class _SuggestionRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: MitlistSpacing.sm),
-            AppButton(
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.sm,
-              text: l10n.expenseRecordShort,
-              tooltip: l10n.expenseRecordSettlement,
-              isLoading: isSettling,
-              onPressed: isSettling ? null : onRecord,
-            ),
+            // The server takes a settlement only from the payer or receiver.
+            if (me != null &&
+                (suggestion.from == me || suggestion.to == me)) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              AppButton(
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.sm,
+                text: l10n.expenseRecordShort,
+                tooltip: l10n.expenseRecordSettlement,
+                isLoading: isSettling,
+                onPressed: isSettling ? null : onRecord,
+              ),
+            ],
           ],
         ),
       ),
