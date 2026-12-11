@@ -675,8 +675,9 @@ class MealPlanRepository {
               // A housemate removed the meal: nothing is left to change.
               await _db.deleteOutboxOp(op.id);
               final groupId = payload['groupId'] as String?;
-              if (groupId != null)
+              if (groupId != null) {
                 await _patchCaches(groupId, removeId: planId);
+              }
               return;
             }
             await _db.deleteOutboxOp(op.id);
