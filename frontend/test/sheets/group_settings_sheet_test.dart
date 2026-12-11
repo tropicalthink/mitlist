@@ -7,6 +7,7 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
@@ -119,6 +120,7 @@ Future<ProviderContainer> _openSheetAsAdmin(
         attachmentServiceProviderAsync
             .overrideWith((ref) async => _FakeAttachmentService()),
         currentUserIdProvider.overrideWith((ref) async => me),
+        authStateProvider.overrideWith((ref) => true),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
