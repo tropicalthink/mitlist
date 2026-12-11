@@ -474,10 +474,23 @@ void main() {
     await f.dispose();
   });
 
-  test('a list with a home screen widget add not yet sent is not in sync',
+  test('only unsent changes to what the list sums hold up Generate expense',
       () async {
     final f = await _open(_Server());
-    expect(await f.repo.listHasUnsentChanges(_listId), isFalse);
+    expect(await f.repo.unsentSumChanges(_listId), UnsentSumChanges.none);
+    // A reminder that failed for good changes no total.
+    await f.db.enqueueOutbox(
+      id: 'op-reminder',
+      type: 'setListReminder',
+      payload: {'listId': _listId, 'remindAt': _stamp},
+      idempotencyKey: 'op-reminder',
+      entityType: 'list',
+      entityId: _listId,
+    );
+    await f.db.markOutboxPermanentFailure('op-reminder', error: 'past');
+    expect(await f.repo.unsentSumChanges(_listId), UnsentSumChanges.none);
+
+    // A home screen widget's add still queued.
     await f.db.enqueueOutbox(
       id: 'widget-op-9',
       type: 'widgetRequest',
@@ -486,11 +499,15 @@ void main() {
       entityType: 'listItem',
       entityId: 'widget-op-9',
     );
+    expect(await f.repo.unsentSumChanges(_listId), UnsentSumChanges.queued);
 
-    await f.repo.sendListOpsNow(_listId);
-
-    // Generate expense refuses rather than charge a total without it.
-    expect(await f.repo.listHasUnsentChanges(_listId), isTrue);
+    // A price edit that failed: retrying or discarding it is the way out.
+    await f.db.deleteOutboxOp('widget-op-9');
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-1', const UpdateListItemRequest(priceCents: 250));
+    final edit = (await f.db.getOutboxOpsByType('updateItem')).single;
+    await f.db.markOutboxPermanentFailure(edit.id, error: 'refused');
+    expect(await f.repo.unsentSumChanges(_listId), UnsentSumChanges.failed);
     await f.dispose();
   });
 
