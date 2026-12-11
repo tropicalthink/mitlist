@@ -36,11 +36,11 @@ Top complaints across the category (sources counted): paywalls and price rises (
 |---|---|---|---|
 | Plan to list: wrong lines on a realistic week (7 dinners, 2 overlap with the open list) | `test/meals/week_list_eval_test.dart` | pending | |
 | Plan to list: new lists created per generate when a shopping list is open | same | 1 per tap | |
-| Scaled amounts read right (gold set, en/de) | `test/fixtures/scaling/gold.json` scored by a test | pending | |
-| Recipe page shows planned servings | widget test | no | |
+| Scaled amounts read right (gold set, 105 cases en/de) | `test/utils/recipe_quantity_gold_test.dart` | 49/105 (46.7%) | 105/105 (rules written by the same agent as the gold: held-out cases from someone else would make it mean more) |
+| Recipe page shows planned servings | `recipe_detail_planned_servings_test.dart` | no | yes, with a stepper (44 dp, tooltips, fits German 360) |
 | Taps to plan 7 dinners from the Recipes tab | counted in a widget test | about 15 | |
 | Suggested recipe is the one picked (top-3), on a household history fixture | eval test | n/a (cache order) | |
-| Cook mode step text follows system text size | widget test | no on matched steps | |
+| Cook mode step text follows system text size | `cook_mode_screen_test.dart` | no on matched steps | yes |
 
 ## Delight candidates, by how often a person meets them
 
@@ -84,7 +84,8 @@ D. Inference on import: meal type, cuisine, time.
 
 ## Scoreboard
 
-(updated as work lands)
+- A2 amounts and cook mode: landed (3ba5153b6..07a53b564). `formatAmount` in `utils/recipe_quantity.dart`; finished timer chip turns done with one haptic per tick. Left: the add-to-list sheet still calls the old formatter through a one-line delegation; the full-screen timer flash is not calm.
+- A1 plan to list, B planner, D library: in flight.
 
 ## Calls for the user
 
