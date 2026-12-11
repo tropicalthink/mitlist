@@ -845,6 +845,7 @@ func (c *Container) PinwallMediaService() *services.PinwallMediaService {
 			c.PinwallAttachmentRepo(),
 			c.Storage(),
 		)
+		c.pinwallMediaService.SetHub(c.SSEHub())
 	})
 	return c.pinwallMediaService
 }
