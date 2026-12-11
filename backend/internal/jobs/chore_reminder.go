@@ -17,8 +17,11 @@ import (
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// ChoreReminder reminds assignees of their pending turns due within 24 hours
-// (or overdue), once per turn, at 09:00 in the turn's household. Run hourly.
+// ChoreReminder reminds assignees of their pending turns, once per turn, at
+// 09:00 in the turn's household. Run hourly. A turn is reminded on its day as
+// due today (the day-of preference), or the day before as due soon when it
+// falls before the next 09:00 (the due-soon preference). A day-only turn is
+// due all its day, so it is always reminded on its day.
 type ChoreReminder struct {
 	repo       choreReminderRepo
 	push       Pusher
@@ -60,7 +63,8 @@ func (r *ChoreReminder) Run() {
 	}
 	var morning []uuid.UUID
 	for _, t := range turns {
-		if now.In(householdtime.Location(t.TimeZone)).Hour() == morningHour {
+		local := now.In(householdtime.Location(t.TimeZone))
+		if local.Hour() == morningHour && (!t.DayOnly || dueBeforeTomorrow(t.DueDate, local)) {
 			morning = append(morning, t.ID)
 		}
 	}
@@ -103,6 +107,10 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 			bodySuffix = " is due today"
 			enabled = pref.ChoreDueDayOf
 		}
+	}
+	if !enabled && nType == models.NotificationTypeChoreDue {
+		// Not wanted the day before: tomorrow's run reminds it as due today.
+		return nil
 	}
 	if !enabled {
 		r.log.Debug().
@@ -192,7 +200,7 @@ type unremindedTurn struct {
 
 func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, household_time_zone(c.group_id)
+		SELECT a.id, household_time_zone(c.group_id), a.due_date, c.track_date_only
 		FROM chore_assignments a
 		JOIN chores c ON c.id = a.chore_id
 		WHERE a.status = 'pending'
@@ -207,7 +215,7 @@ func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff 
 	var turns []unremindedTurn
 	for rows.Next() {
 		var t unremindedTurn
-		if err := rows.Scan(&t.ID, &t.TimeZone); err != nil {
+		if err := rows.Scan(&t.ID, &t.TimeZone, &t.DueDate, &t.DayOnly); err != nil {
 			return nil, fmt.Errorf("scan unreminded turn: %w", err)
 		}
 		turns = append(turns, t)
