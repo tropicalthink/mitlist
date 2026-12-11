@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/list_models.dart';
@@ -70,16 +71,17 @@ class _Tokens implements TokenStore {
   Future<void> clear() async {}
 }
 
-Future<void> _elapse(WidgetTester tester, Duration duration) async {
-  for (var s = 0; s < duration.inSeconds; s++) {
-    await tester.pump(const Duration(seconds: 1));
+/// Waits (real time) until [done] holds, at most five seconds.
+Future<void> _until(bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 }
 
 void main() {
-  testWidgets(
+  test(
       "a housemate's new, renamed, archived and deleted lists reach the open "
-      'household', (tester) async {
+      'household', () async {
     final db = _memoryDb();
     final remote = _ServerLists()..lists = [_list(_groceries, 'Groceries')];
     final repo = ListRepository(db: db, remote: remote, autoSync: false);
@@ -92,42 +94,42 @@ void main() {
           .watchListsByGroup(_groupId)
           .listen((lists) => shown = [for (final l in lists) l.name]..sort());
       await repo.refreshLists(_groupId);
-      repo.attachSse(sse, _groupId);
-      await _elapse(tester, const Duration(seconds: 1));
+      await _until(() => listEquals(shown, const ['Groceries']));
       expect(shown, ['Groceries']);
+      repo.attachSse(sse, _groupId);
+      await _until(() => server.liveStreams == 1);
 
       remote.lists = [_list(_groceries, 'Groceries'), _list(_party, 'Party')];
       server.publish('list:created', _groupId, {'list_id': _party});
-      await _elapse(tester, const Duration(seconds: 2));
+      await _until(() => listEquals(shown, const ['Groceries', 'Party']));
       expect(shown, ['Groceries', 'Party'], reason: 'list:created');
 
       remote.lists = [_list(_groceries, 'Weekly shop'), _list(_party, 'Party')];
       server.publish('list:updated', _groupId, {'list_id': _groceries});
-      await _elapse(tester, const Duration(seconds: 2));
+      await _until(() => listEquals(shown, const ['Party', 'Weekly shop']));
       expect(shown, ['Party', 'Weekly shop'], reason: 'list:updated');
 
       remote.lists = [_list(_groceries, 'Weekly shop')];
       server.publish('list:archived', _groupId, {'list_id': _party});
-      await _elapse(tester, const Duration(seconds: 2));
+      await _until(() => listEquals(shown, const ['Weekly shop']));
       expect(shown, ['Weekly shop'], reason: 'list:archived');
 
       // Unarchived again (the server sends the same event both ways).
       remote.lists = [_list(_groceries, 'Weekly shop'), _list(_party, 'Party')];
       server.publish('list:archived', _groupId, {'list_id': _party});
-      await _elapse(tester, const Duration(seconds: 2));
+      await _until(() => listEquals(shown, const ['Party', 'Weekly shop']));
       expect(shown, ['Party', 'Weekly shop'], reason: 'list:archived undone');
 
       // A delete is unambiguous: the list goes even when the refetch fails.
       remote.unreachable = true;
       server.publish('list:deleted', _groupId, {'list_id': _party});
-      await _elapse(tester, const Duration(seconds: 2));
+      await _until(() => listEquals(shown, const ['Weekly shop']));
       expect(shown, ['Weekly shop'], reason: 'list:deleted');
 
       await sub.cancel();
       repo.detachSse();
       sse.dispose();
       server.shutDown();
-      await _elapse(tester, const Duration(seconds: 2));
     }, server);
     await db.close();
   });
