@@ -120,6 +120,92 @@ attempt goes out as a second request instead of folding into the create.
   is measured with this harness.
 - Discoverability (the shopping trip being hidden): no action here unless a change costs frames.
 
+## Big houses and churn (D-55)
+
+Two more households: a 40-person co-living house and a 120-person student hall, where people
+join and leave every month (10 in, 8 out). Client harness: `test/perf/scale_houses_test.dart`
+(4 / 40 / 120 members). Server harness and fixes: see the server part below.
+
+Member limit (measured by reading the code): there is no hard cap. Billing only: more than
+`FREE_MEMBER_LIMIT` (4) members needs one premium member; a self-host without billing has no
+limit at all.
+
+Lists of people (ada, debug widget test, first frame after the tap):
+
+| 120 members | before | after |
+|---|---|---|
+| Expense sheet, unfold Paid by + split | 974 ms, 2,177 builds, 10.4 screens tall | 129 ms, 477 builds, 1.6 screens |
+| Split in Exact amounts | 1,935 ms, 6,137 builds, 123 text fields | 154 ms, 671 builds, 11 text fields |
+| 40 members, unfold | 365 ms, 4.1 screens | 124 ms, 1.6 screens |
+
+From 12 active members (`HouseholdPeopleList`, `widgets/member_search.dart`), a list of people
+shows the picked ones first and six in all, a search by the start of any name (accents folded)
+and "Show all N". Used by the expense sheet's Paid by and split (plus Everyone / No one), the
+chore who-picker and the household page (former members fold behind "Former members (N)" once
+there are more than five). Who's around in the calendar lists the people who share and puts the
+rest in one line. A household under 12 sees exactly what it saw before (tests hold it).
+
+Screenshots (rendered on ada, not committed; in the dark ones the sheet sits on a transparent
+capture with no bottom-sheet surface behind it, so some text is hard to read, the same before
+and after): `/tmp/claude-1000/s/338431829971/scratchpad/perf-064-scale/houses-{before,after}-{light,dark}.png`.
+
+Already fine at size (read, not changed): pinwall presence caps at 4 avatars and "+N"; Home
+"Needs you" shows only the reader's rows (D-41); the activity feed is per event, not per person;
+the invite page shows a few circles and "+N" (its screen-reader label still reads every name).
+
+Churn bugs found and fixed (each test failed first):
+- A new expense in any household someone had left was split with them by default (the roster
+  lists former members for history). The server refuses a split naming a non-member, so the
+  expense never saved. `expense_creation_sheet_test` "a new expense is not split with someone
+  who has left".
+- Who's around listed every former member as "Doesn't share a calendar", and a former member
+  counted toward the share hint. `calendar_screen_test` "who's around leaves out someone who has
+  left".
+
+Checked and right already: a returning member reuses their membership row (`left_at` cleared,
+`group_repo.go`), so the roster lists them once; an arrival is added to the open sheet's split
+on a roster refresh and to new rotations; editing a chore that names a former member is not
+refused (the server only checks people the edit adds).
+
+Server (perf/064-houses-server, cherry-picked here: 3a2cd2853, ae3ba2c50, 93cd17ad5, 65a172b26,
+65235417f). Harness: `backend/internal/api/handlers/scale_harness_test.go` with households of
+43, 123 and 303 people and two years of arrivals and departures. Counts are exact; times are
+from ada at load 46-115, so treat them as rough.
+
+| POST /expenses split across everyone | 43 people | 123 people | 303 people |
+|---|---|---|---|
+| statements, before -> after | 98 -> 14 | 258 -> 14 | 618 -> 14 |
+| p50 ms, before -> after | 113 -> 40 | 357 -> 197 | 265 -> 53 |
+
+Every other endpoint measured stays at 2-10 statements and under 10 ms p50 at every size: home,
+activity, settlements, chores, calendar, weekly summary, invites, lists, notifications. Three
+grow with the house: finance summary (48 ms and 261 KB at 303 people), widget snapshot
+(43 ms at 303 people) and the balance totals query (41 ms at 303 people; it reads former
+members' splits too).
+
+Notifications per person per week: 23 / 62 / 149 before, 13 / 34 / 78 after. An expense now
+notifies only the people in it (migration 000110, `recipient_ids` on the digest row). The largest
+source left is list visits, which still go to everyone.
+
+SSE: each write sends one frame to every open stream. Presence is the cost that grows fastest:
+every app open or close sends the whole online list to everyone (3.6 MB at 303 people),
+growing with the square of the people online. Not changed: a compatible fix needs a new frame
+type that older apps would have to learn.
+
+Churn on the server (tests in `household_churn_test.go`, the first two failed first):
+- Someone who left kept their claims on list items and stayed the cook of future dinners. Every
+  way of leaving now lets go of both (`releaseFormerMembersHolds`, called by `endMemberships`).
+  Migration 000109 cleans up people who left before.
+- Already right, now tested: a leaver's debt stays on the balances and can be settled, turns pass
+  on, arrivals join the rotation, and a returning member comes back cleanly.
+- Left open: a repeating expense pauses when one of its people leaves, and arrivals are never
+  added to it; the feed has no "left" event; rejoining resets `joined_at`.
+
+Deploy note: migrations 000109 and 000110 are plain SQL (D-38). 000107 and 000108 are taken by
+the chores agent's uncommitted work. golang-migrate never runs a version below the one the
+database is at, so 000107 and 000108 must reach production before or together with
+000109 and 000110, or be renumbered above them.
+
 ## Calls for the user
 
 - Raise the server's per-upload cap on bought-together links (250) so a week offline uploads in
@@ -128,3 +214,20 @@ attempt goes out as a second request instead of folding into the create.
 - Money opening refetches up to 500 expenses each visit (fix/060-real-bugs caaa4b433, for
   correctness). At two years that is 500 rows with splits per open. A server delta (changed since
   a cursor, plus deleted ids) would make it O(changes). Recommendation: yes, next server release.
+- Sub-groups (floors, kitchens) so a hall's lists, chores and splits default to "my kitchen".
+  Recommendation: yes, after the 120-person numbers below are in; it is what makes a hall calm,
+  more than search. Not built.
+- Temporary members with an end date (a guest for two weeks who drops out of rotations and new
+  splits by themselves). Recommendation: yes, small; it is away mode (D-54) with an end.
+- Roles beyond admin (a floor lead who can remove people on their floor). Recommendation: not
+  now; admin plus sub-groups covers it.
+- A member cap: none today. Nothing breaks at 303 people and statement counts are flat.
+  Recommendation: no hard cap. If you want a guard, a soft warning above about 300 people.
+- An expense now notifies only the people in it, not the whole household (65a172b26). That is a
+  product change. Recommendation: keep it.
+- List visits notify everyone (73 per person per week at 303 people). Recommendation: notify only
+  the people who follow or use that list.
+- A repeating expense split "among whoever lives there", so departures do not pause it and
+  arrivals join it. Recommendation: yes, with the money agent.
+- Presence sends the whole online list on every change. Recommendation: a "joined / left" delta
+  frame, in an app release first and then on the server.

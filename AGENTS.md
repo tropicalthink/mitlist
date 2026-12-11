@@ -321,8 +321,10 @@ showAppDialog<bool>(
 | 000104 | Fills `splits.group_id` (000097 adds only the column and its trigger) 5,000 rows a transaction, so no long lock on splits |
 | 000105 | `idx_splits_group_user`, built concurrently |
 | 000106 | `recipe_ingredients.note`, `recipe_ingredients.section` and `recipes.total_time`: what a recipe link import reads survives saving (plans/062) |
+| 000109 | Releases former members' claims on list items and their dinners to cook from today on (leaving does this itself now, `releaseFormerMembersHolds`) |
+| 000110 | `activity_notification_batches.recipient_ids`: an expense digest goes to the people in the expense; NULL means the whole household |
 
-Latest migration: `000106_recipe_import_structure`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000110_activity_digest_recipients`. 000107 and 000108 are reserved by the chores work: golang-migrate never runs a version below the database's, so they must deploy no later than 000109. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
