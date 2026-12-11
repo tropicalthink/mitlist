@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"testing"
@@ -215,7 +216,7 @@ func TestChoreReminder_RemindedAgainIsUnread(t *testing.T) {
 
 	remind()
 	_, err := testDB.Exec(context.Background(),
-		`UPDATE notifications SET is_read = true, read_at = now() WHERE user_id = $1`, admin.ID)
+		`UPDATE notifications SET is_read = true, read_at = now() - interval '2 days', created_at = now() - interval '2 days' WHERE user_id = $1`, admin.ID)
 	require.NoError(t, err)
 	handTo(sam.ID)
 	remind()
@@ -255,4 +256,110 @@ func TestListReminder_ResetDuringItsSendStillGoesOff(t *testing.T) {
 	require.NoError(t, testDB.QueryRow(context.Background(),
 		`SELECT reminder_sent_at IS NULL FROM lists WHERE id = $1`, list.ID).Scan(&pending))
 	require.True(t, pending, "the new time is still to come")
+}
+
+// flakyPush fails for some people, as a phone that only takes pushes
+// signed with other credentials does every time.
+type flakyPush struct {
+	failFor map[uuid.UUID]bool
+	sent    map[uuid.UUID]int
+}
+
+func (p *flakyPush) SendToUser(userID uuid.UUID, _ string) error {
+	if p.failFor[userID] {
+		return errors.New("SENDER_ID_MISMATCH")
+	}
+	p.sent[userID]++
+	return nil
+}
+
+func (p *flakyPush) BroadcastToGroup(uuid.UUID, string) error { return nil }
+
+func (p *flakyPush) BroadcastToGroupExcluding(uuid.UUID, uuid.UUID, string) error { return nil }
+
+// listDueAgo makes a household list whose reminder was due [ago] ago, with
+// the given people in it.
+func listDueAgo(t *testing.T, ago time.Duration, people ...uuid.UUID) uuid.UUID {
+	t.Helper()
+	group := &models.Group{ID: uuid.New(), Name: "G", CreatedBy: people[0], CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	for _, p := range people {
+		addTestMembership(t, group.ID, p, "member")
+	}
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Groceries", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestListRepo().CreateList(context.Background(), list))
+	_, err := testDB.Exec(context.Background(), `UPDATE lists SET remind_at = now() - $2::interval WHERE id = $1`,
+		list.ID, fmt.Sprintf("%d seconds", int(ago.Seconds())))
+	require.NoError(t, err)
+	return list.ID
+}
+
+func runListReminder(push *flakyPush) {
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), push)
+	jobs.NewListReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+}
+
+func listReminderPending(t *testing.T, listID uuid.UUID) bool {
+	t.Helper()
+	var pending bool
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT reminder_sent_at IS NULL FROM lists WHERE id = $1`, listID).Scan(&pending))
+	return pending
+}
+
+// One housemate's phone that never takes a push does not make the reminder
+// go off again for everyone every five minutes.
+func TestListReminder_OneBrokenPhoneDoesNotRepeatItForEveryone(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-broken@example.com", "Password123!")
+	ben := createTestUser(t, "ben-broken@example.com", "Password123!")
+	listID := listDueAgo(t, time.Minute, ana.ID, ben.ID)
+	push := &flakyPush{failFor: map[uuid.UUID]bool{ben.ID: true}, sent: map[uuid.UUID]int{}}
+
+	runListReminder(push)
+	_, err := testDB.Exec(context.Background(), `UPDATE lists SET reminder_claimed_at = now() - interval '6 minutes' WHERE id = $1`, listID)
+	require.NoError(t, err)
+	runListReminder(push)
+
+	require.Equal(t, 1, push.sent[ana.ID], "Ana is reminded once")
+	require.False(t, listReminderPending(t, listID))
+}
+
+// When nobody's phone takes the push it is tried again, for a while, then
+// left to the inbox.
+func TestListReminder_UndeliverablePushIsRetriedThenLeftToTheInbox(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-alone@example.com", "Password123!")
+	push := &flakyPush{failFor: map[uuid.UUID]bool{ana.ID: true}, sent: map[uuid.UUID]int{}}
+
+	fresh := listDueAgo(t, time.Minute, ana.ID)
+	runListReminder(push)
+	require.True(t, listReminderPending(t, fresh), "a just-due reminder is tried again")
+
+	clearTables(t)
+	ana = createTestUser(t, "ana-alone@example.com", "Password123!")
+	push.failFor = map[uuid.UUID]bool{ana.ID: true}
+	stale := listDueAgo(t, 40*time.Minute, ana.ID)
+	runListReminder(push)
+	require.False(t, listReminderPending(t, stale), "not tried every five minutes forever")
+}
+
+// Trying a reminder again does not bring back an inbox entry already read.
+func TestListReminder_RetryKeepsTheInboxEntryRead(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-retry@example.com", "Password123!")
+	listID := listDueAgo(t, time.Minute, ana.ID)
+	push := &flakyPush{failFor: map[uuid.UUID]bool{ana.ID: true}, sent: map[uuid.UUID]int{}}
+
+	runListReminder(push)
+	_, err := testDB.Exec(context.Background(), `UPDATE notifications SET is_read = true, read_at = now() WHERE user_id = $1`, ana.ID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(context.Background(), `UPDATE lists SET reminder_claimed_at = now() - interval '6 minutes' WHERE id = $1`, listID)
+	require.NoError(t, err)
+	runListReminder(push)
+
+	var unread int
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT count(*) FROM notifications WHERE user_id = $1 AND NOT is_read`, ana.ID).Scan(&unread))
+	require.Equal(t, 0, unread)
 }
