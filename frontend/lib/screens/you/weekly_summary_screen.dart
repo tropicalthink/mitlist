@@ -245,9 +245,7 @@ class _Sparkline extends StatelessWidget {
                     ),
                     const SizedBox(height: MitlistSpacing.xs),
                     Text(
-                      _isSameDay(day.date, today)
-                          ? weekday.format(day.date).toUpperCase()
-                          : weekday.format(day.date),
+                      weekday.format(day.date),
                       maxLines: 1,
                       overflow: TextOverflow.clip,
                       style: theme.textTheme.labelSmall?.copyWith(

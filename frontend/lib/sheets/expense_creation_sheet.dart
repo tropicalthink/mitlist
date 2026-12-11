@@ -1905,7 +1905,7 @@ class _SplitOptions extends StatelessWidget {
                 SizedBox(
                   width: splitMode == 'amount' ? 116 : 96,
                   child: Text(
-                    _valueLabel(splitMode, context).toUpperCase(),
+                    _valueLabel(splitMode, context),
                     textAlign: TextAlign.end,
                     style: textTheme.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
