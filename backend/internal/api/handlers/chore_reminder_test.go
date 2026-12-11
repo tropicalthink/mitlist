@@ -433,7 +433,6 @@ func TestListReminder_ClaimTakenOverMidBatchIsSentOnce(t *testing.T) {
 	}}
 	jobs.NewListReminderWithDispatcher(testDB, nodeA, logger.New("test")).Run()
 
-	require.Equal(t, 3, nodeA.sent+nodeB.sent+1, "first list once, second list once")
 	require.Equal(t, 1, nodeB.sent, "node B sent the second list")
 	require.Equal(t, 1, nodeA.sent, "node A did not send it again")
 }
