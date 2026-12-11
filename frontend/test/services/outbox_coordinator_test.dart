@@ -418,8 +418,7 @@ void main() {
       expect(rows.map((e) => e.id), ['e1']);
     });
 
-    test('a discarded note edit and move show the server note again',
-        () async {
+    test('a discarded note edit and move show the server note again', () async {
       pinwallRemote.posts = [
         PinwallPost(
           id: 'p1',
