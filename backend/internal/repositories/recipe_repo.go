@@ -287,7 +287,7 @@ func (r *RecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.R
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -306,7 +306,7 @@ func (r *RecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -329,7 +329,7 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
@@ -450,7 +450,7 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
@@ -478,7 +478,7 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 
 	return tx.Commit(ctx)
@@ -554,7 +554,7 @@ func (r *RecipeRepo) UpdateIngredient(ctx context.Context, ing *models.RecipeIng
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -566,7 +566,7 @@ func (r *RecipeRepo) DeleteIngredient(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -615,7 +615,7 @@ func (r *RecipeRepo) UpdateStep(ctx context.Context, step *models.RecipeStep) er
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -627,7 +627,7 @@ func (r *RecipeRepo) DeleteStep(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -677,7 +677,7 @@ func (r *RecipeRepo) GetCollectionByID(ctx context.Context, id uuid.UUID) (*mode
 	c, err := scanCollection(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("collection not found")
+			return nil, notFound("collection")
 		}
 		return nil, err
 	}
@@ -733,7 +733,7 @@ func (r *RecipeRepo) UpdateCollection(ctx context.Context, c *models.Collection)
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 	return nil
 }
@@ -756,7 +756,7 @@ func (r *RecipeRepo) DeleteCollection(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 
 	return tx.Commit(ctx)
@@ -786,7 +786,7 @@ func (r *RecipeRepo) GetRecipeShareByUser(ctx context.Context, recipeID, userID 
 	err := row.Scan(&s.ID, &s.RecipeID, &s.SharedWithUserID, &s.Permission, &s.CreatedAt)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe share not found")
+			return nil, notFound("recipe share")
 		}
 		return nil, err
 	}
@@ -819,7 +819,7 @@ func (r *RecipeRepo) DeleteCollectionRecipe(ctx context.Context, collectionID, r
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection recipe not found")
+		return notFound("collection recipe")
 	}
 	return nil
 }

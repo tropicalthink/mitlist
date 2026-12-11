@@ -7,6 +7,9 @@ import (
 	"net/http"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/rs/zerolog/log"
 )
 
@@ -191,6 +194,12 @@ func CodeForError(err error) string {
 	if errors.Is(err, ErrUnauthorized) {
 		return "unauthorized"
 	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "not_found"
+	}
+	if isUniqueViolation(err) {
+		return "conflict"
+	}
 	return "internal_error"
 }
 
@@ -225,7 +234,20 @@ func HTTPStatusForError(err error) int {
 	if errors.Is(err, ErrUnauthorized) {
 		return http.StatusUnauthorized
 	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return http.StatusNotFound
+	}
+	if isUniqueViolation(err) {
+		return http.StatusConflict
+	}
 	return http.StatusInternalServerError
+}
+
+// isUniqueViolation reports a write the database refused because the row it
+// would add already exists: a client sending the same thing twice.
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation
 }
 
 // WriteError writes a JSON error response with the appropriate HTTP status.
@@ -246,6 +268,9 @@ func WriteError(w http.ResponseWriter, err error) {
 	if errors.As(err, &ve) {
 		resp.Message = ve.Error()
 		resp.Field = ve.Field
+	} else if isUniqueViolation(err) {
+		// The database's own wording names tables and values.
+		resp.Message = "already exists"
 	} else if err != nil {
 		if status == http.StatusInternalServerError {
 			resp.Message = "internal server error"

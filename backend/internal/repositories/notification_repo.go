@@ -225,7 +225,7 @@ func (r *NotificationRepository) MarkAsRead(ctx context.Context, id uuid.UUID) e
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("notification not found")
+		return notFound("notification")
 	}
 	return nil
 }
@@ -261,7 +261,7 @@ func (r *NotificationRepository) DeleteNotification(ctx context.Context, id uuid
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("notification not found")
+		return notFound("notification")
 	}
 	return nil
 }

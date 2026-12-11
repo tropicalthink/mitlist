@@ -67,7 +67,7 @@ func (r *AuthRepository) GetOAuthByProviderID(ctx context.Context, provider, pro
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("oauth account not found")
+			return nil, notFound("oauth account")
 		}
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (r *AuthRepository) GetPasswordResetToken(ctx context.Context, token string
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("token not found")
+			return nil, notFound("token")
 		}
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func (r *AuthRepository) UpdatePasswordAndRevokeSessions(ctx context.Context, us
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return notFound("user")
 	}
 	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
 		return err
@@ -553,7 +553,7 @@ func (r *AuthRepository) DeletePushSubscription(ctx context.Context, id uuid.UUI
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("push subscription not found")
+		return notFound("push subscription")
 	}
 	return nil
 }
@@ -679,7 +679,7 @@ func (r *AuthRepository) DeleteDeviceToken(ctx context.Context, userID, id uuid.
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("device token not found")
+		return notFound("device token")
 	}
 	return nil
 }

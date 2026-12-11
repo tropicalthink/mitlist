@@ -335,7 +335,7 @@ func (r *ChoreRepository) DeleteChore(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("failed to delete chore: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("chore not found")
+		return notFound("chore")
 	}
 	return nil
 }
@@ -413,7 +413,7 @@ func (r *ChoreRepository) UpdateRotationState(ctx context.Context, state *models
 		return fmt.Errorf("failed to update rotation state: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("rotation state not found")
+		return notFound("rotation state")
 	}
 	return nil
 }
@@ -525,7 +525,7 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 		return fmt.Errorf("failed to update assignment: %w", err)
 	}
 	if updated == 0 {
-		return fmt.Errorf("assignment not found")
+		return notFound("assignment")
 	}
 	return nil
 }
@@ -584,7 +584,7 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 			return false, fmt.Errorf("failed to update rotation state: %w", err)
 		}
 		if ut.RowsAffected() == 0 {
-			return false, fmt.Errorf("rotation state not found")
+			return false, notFound("rotation state")
 		}
 		if nextAssignment.ID == uuid.Nil {
 			nextAssignment.ID = uuid.New()
@@ -612,7 +612,7 @@ func (r *ChoreRepository) DeleteAssignment(ctx context.Context, id uuid.UUID) er
 		return fmt.Errorf("failed to delete assignment: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("assignment not found")
+		return notFound("assignment")
 	}
 	return nil
 }
@@ -802,7 +802,7 @@ func (r *ChoreRepository) DeleteSubtask(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("failed to delete subtask: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("subtask not found")
+		return notFound("subtask")
 	}
 	return nil
 }
