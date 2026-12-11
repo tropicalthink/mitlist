@@ -7741,4 +7741,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get emptyStateSuggestionsTitle => 'O empieza con una de estas';
+
+  @override
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · por $name · $when';
+  }
+
+  @override
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · por ti · $when';
+  }
 }

@@ -7761,4 +7761,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get emptyStateSuggestionsTitle => 'Of begin met een van deze';
+
+  @override
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · voor $name · $when';
+  }
+
+  @override
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · voor jou · $when';
+  }
 }

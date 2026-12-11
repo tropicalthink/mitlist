@@ -12788,6 +12788,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Or start with one of these'**
   String get emptyStateSuggestionsTitle;
+
+  /// Done recently line when a housemate did someone else's turn: who did it, whose turn it was, when
+  ///
+  /// In en, this message translates to:
+  /// **'{who} · for {name} · {when}'**
+  String choreLedgerDoneFor(String who, String name, String when);
+
+  /// Done recently line when a housemate did your turn: who did it, when
+  ///
+  /// In en, this message translates to:
+  /// **'{who} · for you · {when}'**
+  String choreLedgerDoneForYou(String who, String when);
 }
 
 class _AppLocalizationsDelegate

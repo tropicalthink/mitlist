@@ -5882,5 +5882,7 @@
   "choreStarterIntro": "Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.",
   "choreStarterAdd": "{count, plural, =1{Ajouter 1 tâche} other{Ajouter {count} tâches}}",
   "choreStarterAdded": "{count, plural, =1{1 tâche ajoutée} other{{count} tâches ajoutées}}",
-  "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci"
+  "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci",
+  "choreLedgerDoneFor": "{who} · pour {name} · {when}",
+  "choreLedgerDoneForYou": "{who} · pour toi · {when}"
 }

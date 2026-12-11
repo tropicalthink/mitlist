@@ -2604,5 +2604,7 @@
   "choreStarterIntro": "Hakt an, was bei euch anfällt. Alle wechseln sich ab, über die Woche verteilt, und ihr könnt alles später ändern.",
   "choreStarterAdd": "{count, plural, =1{1 Aufgabe hinzufügen} other{{count} Aufgaben hinzufügen}}",
   "choreStarterAdded": "{count, plural, =1{1 Aufgabe hinzugefügt} other{{count} Aufgaben hinzugefügt}}",
-  "emptyStateSuggestionsTitle": "Oder fang mit einem davon an"
+  "emptyStateSuggestionsTitle": "Oder fang mit einem davon an",
+  "choreLedgerDoneFor": "{who} · für {name} · {when}",
+  "choreLedgerDoneForYou": "{who} · für dich · {when}"
 }

@@ -9774,5 +9774,32 @@
   "emptyStateSuggestionsTitle": "Or start with one of these",
   "@emptyStateSuggestionsTitle": {
     "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
+  },
+  "choreLedgerDoneFor": "{who} · for {name} · {when}",
+  "@choreLedgerDoneFor": {
+    "description": "Done recently line when a housemate did someone else's turn: who did it, whose turn it was, when",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "choreLedgerDoneForYou": "{who} · for you · {when}",
+  "@choreLedgerDoneForYou": {
+    "description": "Done recently line when a housemate did your turn: who did it, when",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -5882,5 +5882,7 @@
   "choreStarterIntro": "Vink aan wat jullie huis nodig heeft. Iedereen is om de beurt, verspreid over de week, en je kunt alles later aanpassen.",
   "choreStarterAdd": "{count, plural, =1{1 klus toevoegen} other{{count} klusjes toevoegen}}",
   "choreStarterAdded": "{count, plural, =1{1 klus toegevoegd} other{{count} klusjes toegevoegd}}",
-  "emptyStateSuggestionsTitle": "Of begin met een van deze"
+  "emptyStateSuggestionsTitle": "Of begin met een van deze",
+  "choreLedgerDoneFor": "{who} · voor {name} · {when}",
+  "choreLedgerDoneForYou": "{who} · voor jou · {when}"
 }
