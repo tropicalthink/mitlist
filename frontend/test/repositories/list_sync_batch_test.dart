@@ -442,6 +442,34 @@ void main() {
     await f.dispose();
   });
 
+  test('an item a home screen widget added answers to its old id once synced',
+      () async {
+    final f = await _open(_Server());
+    await f.repo.applyExternalAdd(_listId, tempId: 'widget-op-1', name: 'eggs');
+    final server = ListItem.fromJson({
+      'id': 'srv-eggs',
+      'list_id': _listId,
+      'name': 'eggs',
+      'quantity': 1,
+      'unit': '',
+      'checked': false,
+      'position': 99,
+      'created_at': _stamp,
+      'updated_at': _stamp,
+    });
+
+    await f.repo.applyServerItem(server, tempId: 'widget-op-1');
+
+    // Undo, or an edit begun on the line, still holds the old id.
+    expect(f.repo.resolveItemId('widget-op-1'), 'srv-eggs');
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'widget-op-1', const UpdateListItemRequest(checked: true));
+    final eggs = (await f.repo.getItemsByListOnce(_listId))
+        .firstWhere((i) => i.id == 'srv-eggs');
+    expect(eggs.checked, isTrue);
+    await f.dispose();
+  });
+
   test('"keep mine" sends the edit again under a key of its own', () async {
     final f = await _open(_Server());
     await f.db.insertConflict(ConflictsCompanion.insert(
