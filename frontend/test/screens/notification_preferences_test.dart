@@ -190,4 +190,81 @@ void main() {
         .getOutboxOpsByType(AccountRepository.updateNotificationPreferenceOp));
     expect(queued, hasLength(1));
   });
+
+  Future<_PreferenceService> pumpOne(
+    WidgetTester tester,
+    NotificationPreferenceModel pref,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final now = DateTime.utc(2026, 1, 1);
+    final service = _PreferenceService([pref]);
+    final (accountOverride, db) = _accountRepo(service);
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [
+                Group(
+                    id: pref.groupId,
+                    name: 'Home',
+                    createdAt: now,
+                    updatedAt: now),
+              ]),
+          notificationServiceProviderAsync.overrideWith((ref) async => service),
+          accountOverride,
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NotificationPreferencesScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return service;
+  }
+
+  testWidgets('a switch explains itself only where its label does not',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+      ),
+    );
+
+    expect(find.byType(Switch), findsNWidgets(9));
+    expect(find.text('Chore due reminders'), findsOneWidget);
+    expect(find.text('When a chore is coming due'), findsNothing);
+    expect(find.text('Receive notifications on this device'), findsNothing);
+    expect(find.text('Expenses, recurring charges, and settlements'),
+        findsOneWidget);
+  });
+
+  testWidgets('with push and email off, what to hear about waits',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+        pushEnabled: false,
+      ),
+    );
+
+    expect(find.byType(Switch), findsNWidgets(2));
+    expect(find.text('Chore due reminders'), findsNothing);
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Switch), findsNWidgets(9));
+  });
 }
