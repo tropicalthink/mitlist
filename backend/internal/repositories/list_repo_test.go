@@ -85,6 +85,40 @@ func TestListRepository_ListListsByGroup(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
+// A rename before 987969bd stored the type as ”. Such a list was made as a
+// shopping list, the default kind, and must read as one: home screen widgets
+// and their default list pick shopping lists by type.
+func TestListRepository_UntypedListReadsAsShopping(t *testing.T) {
+	mock := newMockDB(t)
+	repo := NewListRepository(mock)
+	gid, id := fixedUUID(), uuid.New()
+	columns := []string{"id", "group_id", "name", "type", "archived_at", "remind_at", "reminder_sent_at", "created_at", "updated_at"}
+
+	mock.ExpectQuery("SELECT .* FROM lists WHERE group_id = .*").
+		WithArgs(gid, 50, 0).
+		WillReturnRows(pgxmock.NewRows(columns).AddRow(id, gid, "Groceries", "", nil, nil, nil, fixedTime(), fixedTime()))
+	lists, err := repo.ListListsByGroup(context.Background(), gid, 0, 0)
+	require.NoError(t, err)
+	require.Len(t, lists, 1)
+	assert.Equal(t, "shopping", lists[0].Type)
+
+	mock.ExpectQuery("SELECT .* FROM lists WHERE id = .*").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows(columns).AddRow(id, gid, "Groceries", "", nil, nil, nil, fixedTime(), fixedTime()))
+	list, err := repo.GetListByID(context.Background(), id)
+	require.NoError(t, err)
+	assert.Equal(t, "shopping", list.Type)
+
+	mock.ExpectQuery("SELECT .* FROM lists").
+		WithArgs(pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows(columns).AddRow(id, gid, "Groceries", "", nil, nil, nil, fixedTime(), fixedTime()))
+	byID, err := repo.GetListsByIDs(context.Background(), []uuid.UUID{id})
+	require.NoError(t, err)
+	require.Len(t, byID, 1)
+	assert.Equal(t, "shopping", byID[0].Type)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
 func TestListRepository_ListItemPreviewLinesByListIDs(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewListRepository(mock)
