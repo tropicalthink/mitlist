@@ -14,6 +14,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/onboarding_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/onboarding_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +48,7 @@ void main() {
     List<CurrentChore> chores = const [],
     List<Expense> expenses = const [],
     Map<String, Object> prefs = const {},
+    bool reduceMotion = false,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     await tester.pumpWidget(
@@ -66,6 +68,11 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
           home: const Scaffold(
             body: SingleChildScrollView(
               child: HubQuickStart(groupId: groupId),
@@ -95,6 +102,25 @@ void main() {
       };
 
   group('HubQuickStart', () {
+    // Home's one solid button: the next step until the house is in use, then
+    // Quick add (which arrives with the first list, chore or expense).
+    AppButtonVariant nextVariant(WidgetTester tester) => tester
+        .widget<AppButton>(
+            find.byKey(const ValueKey('quick-start-next-invite')))
+        .variant;
+
+    testWidgets('before Quick add is on Home, the next step is the solid one',
+        (tester) async {
+      await pump(tester);
+      expect(nextVariant(tester), AppButtonVariant.solid);
+    });
+
+    testWidgets('once the house is in use, Quick add keeps the solid button',
+        (tester) async {
+      await pump(tester, lists: [_list]);
+      expect(nextVariant(tester), AppButtonVariant.outline);
+    });
+
     testWidgets(
         'a new household shows one next step, invite first, '
         'and the rest behind a fold', (tester) async {
@@ -117,6 +143,21 @@ void main() {
       }
       // Its own invite step asks, so no second invite card alongside it.
       expect(find.text('You\'re the only one here'), findsNothing);
+    });
+
+    testWidgets('with reduced motion the other ways open and close at once',
+        (tester) async {
+      await pump(tester, reduceMotion: true);
+
+      await tester.tap(find.text('Other ways to start'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(later('Create a list'), findsOneWidget);
+
+      await tester.tap(find.text('Other ways to start'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(later('Create a list'), findsNothing);
     });
 
     testWidgets('steps tick as real things appear', (tester) async {
@@ -395,6 +436,11 @@ void main() {
       expect(find.text('You\'re the only one here'), findsOneWidget);
       expect(find.text('Share invite link'), findsOneWidget);
       expect(find.text('Show code'), findsOneWidget);
+      // Quick add is on Home by now: it keeps the one solid button.
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is AppButton && w.variant == AppButtonVariant.solid),
+          findsNothing);
     });
 
     testWidgets('goes once a second member joins', (tester) async {

@@ -222,10 +222,7 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "Impossible de charger tes foyers. Vérifie ta connexion et réessaie.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
-  },
+  "hubLoadErrorTitle": "Impossible de charger ton foyer",
   "hubCalendarTooltip": "Calendrier",
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
@@ -4431,7 +4428,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Impossible de charger l'activité. Tire vers le bas sur l'accueil pour actualiser.",
+  "hubActivityError": "Impossible de charger l'activité. Tire vers le bas pour réessayer.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -5555,7 +5552,6 @@
   "hubChecklistBalanceSub": "Vois dans Argent qui doit quoi",
   "needsYouNothingYet": "Rien pour toi pour l'instant",
   "needsYouNothingYetDesc": "Voici ce sur quoi la maison travaille.",
-  "needsYouNotYourTurn": "Pas ton tour",
   "joinLandingOpen": "Ouvrir {name}",
   "welcomeInviteFrom": "{name} t'a invité·e",
   "welcomeInviteTo": "{count, plural, =1{à {household} · 1 personne} other{à {household} · {count} personnes}}",
@@ -5563,6 +5559,7 @@
   "welcomeInviteExpiredTitle": "Cette invitation a expiré",
   "welcomeInviteExpiredBody": "Demande un nouveau lien à la personne qui te l'a envoyé.",
   "activityMemberJoined": "{name} a rejoint le foyer · {when}",
+  "activityYouJoined": "Tu as rejoint le foyer · {when}",
   "authOnboardingAreasTitle": "Pour quoi vas-tu utiliser mitlist ?",
   "authOnboardingAreasBody": "Choisis-en autant que tu veux. Tu ne verras que celles-là ; active le reste quand tu veux dans Toi.",
   "authOnboardingAreasKitchen": "Recettes et repas",

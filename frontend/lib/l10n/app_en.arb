@@ -336,9 +336,9 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "Couldn’t load your households. Check your connection and try again.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
+  "hubLoadErrorTitle": "Couldn't load your household",
+  "@hubLoadErrorTitle": {
+    "description": "Home could not load the household: the title over Check your connection and Retry"
   },
   "hubCalendarTooltip": "Calendar",
   "@hubCalendarTooltip": {
@@ -5396,7 +5396,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Couldn’t load activity. Pull to refresh on the hub.",
+  "hubActivityError": "Couldn't load activity. Pull down to try again.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -8869,10 +8869,6 @@
   "@needsYouNothingYetDesc": {
     "description": "Needs you card: line under 'Nothing on you yet', above the household's open things"
   },
-  "needsYouNotYourTurn": "Not your turn",
-  "@needsYouNotYourTurn": {
-    "description": "Needs you card: a household chore shown for information, on someone else's turn"
-  },
   "joinLandingOpen": "Open {name}",
   "@joinLandingOpen": {
     "description": "Invite landing after joining: button that opens the household. name is the household",
@@ -8927,6 +8923,15 @@
       "name": {
         "type": "String"
       },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityYouJoined": "You joined · {when}",
+  "@activityYouJoined": {
+    "description": "Activity feed on Home: the reader joined the household. when is a relative day such as 'today'",
+    "placeholders": {
       "when": {
         "type": "String"
       }

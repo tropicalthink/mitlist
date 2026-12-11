@@ -222,10 +222,7 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "Kon je huishoudens niet laden. Controleer je verbinding en probeer het opnieuw.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
-  },
+  "hubLoadErrorTitle": "Kon je huishouden niet laden",
   "hubCalendarTooltip": "Kalender",
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
@@ -4431,7 +4428,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Activiteit kon niet worden geladen. Trek naar beneden op de hub om te vernieuwen.",
+  "hubActivityError": "Activiteit kon niet worden geladen. Trek naar beneden om het opnieuw te proberen.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -5555,7 +5552,6 @@
   "hubChecklistBalanceSub": "Zie bij Geld wie wat schuldig is",
   "needsYouNothingYet": "Nog niets voor jou",
   "needsYouNothingYetDesc": "Hier werkt het huis aan.",
-  "needsYouNotYourTurn": "Niet jouw beurt",
   "joinLandingOpen": "{name} openen",
   "welcomeInviteFrom": "{name} heeft je uitgenodigd",
   "welcomeInviteTo": "{count, plural, =1{bij {household} · 1 persoon} other{bij {household} · {count} mensen}}",
@@ -5563,6 +5559,7 @@
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
+  "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
   "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet alleen die; zet de rest wanneer je wilt aan onder Jij.",
   "authOnboardingAreasKitchen": "Recepten en maaltijden",

@@ -20,6 +20,7 @@ import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_icon.dart';
+import '../motion_size.dart';
 import 'invite_seats.dart';
 import 'hub_create_actions.dart';
 
@@ -150,6 +151,9 @@ class HubQuickStart extends ConsumerWidget {
             )
           : _Checklist(
               steps: steps,
+              // Quick add arrives with the house in use and is Home's one
+              // solid button from then on.
+              quiet: inUse,
               onCollapse: () => setCollapsed(true),
             ),
     );
@@ -241,9 +245,16 @@ class _Step {
 /// its button. The other open steps wait behind "Other ways to start", so a
 /// new household sees one ask, not four (plans/059).
 class _Checklist extends StatefulWidget {
-  const _Checklist({required this.steps, required this.onCollapse});
+  const _Checklist({
+    required this.steps,
+    required this.quiet,
+    required this.onCollapse,
+  });
 
   final List<_Step> steps;
+
+  /// The next step is an outline button, leaving the solid one to Quick add.
+  final bool quiet;
   final VoidCallback onCollapse;
 
   @override
@@ -306,6 +317,9 @@ class _ChecklistState extends State<_Checklist> {
               child: AppButton(
                 key: ValueKey('quick-start-next-${next.id.name}'),
                 size: AppButtonSize.lg,
+                variant: widget.quiet
+                    ? AppButtonVariant.outline
+                    : AppButtonVariant.solid,
                 text: next.title,
                 onPressed: () => _run(next),
               ),
@@ -351,10 +365,7 @@ class _ChecklistState extends State<_Checklist> {
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: reduceMotion ? Duration.zero : MitlistAnimations.fast,
-              curve: MitlistAnimations.easeMove,
-              alignment: Alignment.topCenter,
+            MotionSize(
               child: !_showLater
                   ? const SizedBox(width: double.infinity)
                   : Column(
@@ -493,9 +504,11 @@ class HubSoloInviteCard extends ConsumerWidget {
               spacing: MitlistSpacing.sm,
               runSpacing: MitlistSpacing.sm,
               children: [
+                // Outline: by now Quick add is Home's solid button.
                 AppButton(
                   text: l10n.hubSoloShare,
                   size: AppButtonSize.sm,
+                  variant: AppButtonVariant.outline,
                   onPressed: () {
                     unawaited(Haptics.light());
                     unawaited(
@@ -506,7 +519,7 @@ class HubSoloInviteCard extends ConsumerWidget {
                 AppButton(
                   text: l10n.hubSoloShowCode,
                   size: AppButtonSize.sm,
-                  variant: AppButtonVariant.outline,
+                  variant: AppButtonVariant.ghost,
                   onPressed: () {
                     unawaited(Haptics.light());
                     unawaited(

@@ -578,11 +578,11 @@ abstract class AppLocalizations {
   /// **'Quick add'**
   String get hubQuickAdd;
 
-  /// Error shown when households fail to load
+  /// Home could not load the household: the title over Check your connection and Retry
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t load your households. Check your connection and try again.'**
-  String get hubLoadError;
+  /// **'Couldn\'t load your household'**
+  String get hubLoadErrorTitle;
 
   /// Tooltip for the calendar icon button
   ///
@@ -7212,7 +7212,7 @@ abstract class AppLocalizations {
   /// Activity wall load error
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t load activity. Pull to refresh on the hub.'**
+  /// **'Couldn\'t load activity. Pull down to try again.'**
   String get hubActivityError;
 
   /// Store picker sheet title
@@ -11320,12 +11320,6 @@ abstract class AppLocalizations {
   /// **'Here\'s what the house is working on.'**
   String get needsYouNothingYetDesc;
 
-  /// Needs you card: a household chore shown for information, on someone else's turn
-  ///
-  /// In en, this message translates to:
-  /// **'Not your turn'**
-  String get needsYouNotYourTurn;
-
   /// Invite landing after joining: button that opens the household. name is the household
   ///
   /// In en, this message translates to:
@@ -11367,6 +11361,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} joined · {when}'**
   String activityMemberJoined(String name, String when);
+
+  /// Activity feed on Home: the reader joined the household. when is a relative day such as 'today'
+  ///
+  /// In en, this message translates to:
+  /// **'You joined · {when}'**
+  String activityYouJoined(String when);
 
   /// First run, last step: question; the answers decide which tabs this person sees
   ///

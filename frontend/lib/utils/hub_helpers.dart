@@ -4,7 +4,8 @@ import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
 import 'format_currency.dart';
 
-String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
+String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
+    {String? currentUserId}) {
   final when = relativeDay(a.createdAt, l10n);
 
   String? name = a.title;
@@ -64,6 +65,9 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n) {
           ? l10n.activityPlannedMeal(name, when)
           : l10n.activityUpdatedMealPlan(when);
     case 'member_joined':
+      if (a.userId != null && a.userId == currentUserId) {
+        return l10n.activityYouJoined(when);
+      }
       // The server sends the newcomer's first name as the title (empty when
       // they never gave one) and the full name as the user name.
       final who = [a.title, a.userName].firstWhere(

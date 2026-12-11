@@ -117,24 +117,29 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                 child:
                     Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
               ),
+              // Flexible shares the row with the title, so the button is
+              // pushed to the end rather than left mid-row.
               Flexible(
-                child: AppButton(
-                  text: l10n.pinwallAllNotes,
-                  semanticLabel: l10n.pinwallOpenBoard,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.sm,
-                  onPressed: () {
-                    Haptics.light();
-                    PinwallBoardScreen.show(
-                      context,
-                      groupId: widget.groupId,
-                      me: widget.me,
-                      // Still loading (or failed): open on an empty board; it
-                      // follows the same provider and fills in when the posts
-                      // arrive.
-                      posts: posts.valueOrNull ?? const [],
-                    );
-                  },
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppButton(
+                    text: l10n.pinwallAllNotes,
+                    semanticLabel: l10n.pinwallOpenBoard,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.sm,
+                    onPressed: () {
+                      Haptics.light();
+                      PinwallBoardScreen.show(
+                        context,
+                        groupId: widget.groupId,
+                        me: widget.me,
+                        // Still loading (or failed): open on an empty board; it
+                        // follows the same provider and fills in when the posts
+                        // arrive.
+                        posts: posts.valueOrNull ?? const [],
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

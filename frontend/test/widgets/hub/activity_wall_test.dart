@@ -2,34 +2,87 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/activity_models.dart';
+import 'package:mitlist/theme/member_colors.dart';
 import 'package:mitlist/widgets/hub/activity_wall.dart';
+import 'package:mitlist/widgets/member_badge.dart';
+
+ActivityLogModel _row(String id, String userId, String userName,
+        {String action = 'chore_completed', String? title}) =>
+    ActivityLogModel(
+      id: id,
+      groupId: 'g1',
+      userId: userId,
+      userName: userName,
+      action: action,
+      entityType: action == 'member_joined' ? 'group' : 'chore',
+      entityId: 'e-$id',
+      title: title ?? 'Take out the bins',
+      createdAt: DateTime.now(),
+    );
+
+Future<void> _pump(WidgetTester tester, List<ActivityLogModel> rows,
+    {String? me, List<String> roster = const []}) async {
+  await tester.pumpWidget(MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: ActivityWall(
+        activityError: false,
+        activities: rows,
+        currentUserId: me,
+        roster: roster,
+      ),
+    ),
+  ));
+}
 
 void main() {
   testWidgets('an activity row says when it happened once', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: ActivityWall(
-          activityError: false,
-          activities: [
-            ActivityLogModel(
-              id: 'a1',
-              groupId: 'g1',
-              userId: 'u2',
-              userName: 'Sam Rivera',
-              action: 'chore_completed',
-              entityType: 'chore',
-              entityId: 'c1',
-              title: 'Take out the bins',
-              createdAt: DateTime.now(),
-            ),
-          ],
-        ),
-      ),
-    ));
+    await _pump(tester, [_row('a1', 'u2', 'Sam Rivera')]);
 
     expect(find.text('Sam Rivera'), findsOneWidget);
     expect(find.textContaining('today'), findsOneWidget);
+  });
+
+  testWidgets('the reader joining reads "You joined", not their own name',
+      (tester) async {
+    await _pump(
+      tester,
+      [_row('a1', 'me', 'Jo Novak', action: 'member_joined', title: 'Jo')],
+      me: 'me',
+    );
+
+    expect(find.text('You joined · today'), findsOneWidget);
+    expect(find.textContaining('Jo joined'), findsNothing);
+  });
+
+  testWidgets('each person wears the colour they have on Money and Calendar',
+      (tester) async {
+    const roster = ['me', 'u2', 'u3'];
+    await _pump(
+      tester,
+      [
+        _row('a1', 'u2', 'Sam Rivera'),
+        _row('a2', 'u3', 'Alex Chen'),
+        _row('a3', 'u2', 'Sam Rivera'),
+      ],
+      me: 'me',
+      roster: roster,
+    );
+
+    Color colourOf(int row) {
+      final badge = find.byType(MemberBadge).at(row);
+      final box = tester.widget<Container>(
+          find.descendant(of: badge, matching: find.byType(Container)).first);
+      return (box.decoration! as BoxDecoration).color!;
+    }
+
+    expect(find.byType(MemberBadge), findsNWidgets(3));
+    expect(colourOf(0),
+        MemberColors.of('u2', Brightness.light, roster).background);
+    expect(colourOf(1),
+        MemberColors.of('u3', Brightness.light, roster).background);
+    expect(colourOf(0), colourOf(2));
+    expect(colourOf(0), isNot(colourOf(1)));
   });
 }

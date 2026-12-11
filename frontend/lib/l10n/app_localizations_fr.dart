@@ -276,8 +276,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hubQuickAdd => 'Ajout rapide';
 
   @override
-  String get hubLoadError =>
-      'Impossible de charger tes foyers. Vérifie ta connexion et réessaie.';
+  String get hubLoadErrorTitle => 'Impossible de charger ton foyer';
 
   @override
   String get hubCalendarTooltip => 'Calendrier';
@@ -4157,7 +4156,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hubActivityError =>
-      'Impossible de charger l\'activité. Tire vers le bas sur l\'accueil pour actualiser.';
+      'Impossible de charger l\'activité. Tire vers le bas pour réessayer.';
 
   @override
   String get storePickerTitle => 'Choisir un magasin';
@@ -6714,9 +6713,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get needsYouNothingYetDesc => 'Voici ce sur quoi la maison travaille.';
 
   @override
-  String get needsYouNotYourTurn => 'Pas ton tour';
-
-  @override
   String joinLandingOpen(String name) {
     return 'Ouvrir $name';
   }
@@ -6752,6 +6748,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String activityMemberJoined(String name, String when) {
     return '$name a rejoint le foyer · $when';
+  }
+
+  @override
+  String activityYouJoined(String when) {
+    return 'Tu as rejoint le foyer · $when';
   }
 
   @override
