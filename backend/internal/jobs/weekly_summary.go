@@ -22,6 +22,7 @@ type WeeklySummary struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	now        func() time.Time
 }
 
 const weeklySummaryAdvisoryLockKey int64 = 0x6d69746c697374
@@ -40,16 +41,16 @@ type weeklySummaryLedger interface {
 
 // NewWeeklySummary creates a new WeeklySummary job.
 func NewWeeklySummary(db repositories.DBTX, push Pusher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log, now: time.Now}
 }
 
 // NewWeeklySummaryWithDispatcher creates a WeeklySummary that persists feed rows via the dispatcher.
 func NewWeeklySummaryWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
 }
 
 func newWeeklySummary(repo weeklySummaryRepo, push Pusher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: repo, push: push, log: log}
+	return &WeeklySummary{repo: repo, push: push, log: log, now: time.Now}
 }
 
 // Run executes the weekly summary job.
@@ -76,14 +77,14 @@ func (s *WeeklySummary) Run() {
 	var sent map[uuid.UUID]bool
 	if ledger, ok := s.repo.(weeklySummaryLedger); ok {
 		var err error
-		sent, err = ledger.HouseholdsSentSince(ctx, time.Now().UTC().Add(-24*time.Hour))
+		sent, err = ledger.HouseholdsSentSince(ctx, s.now().UTC().Add(-24*time.Hour))
 		if err != nil {
 			s.log.Error().Err(err).Msg("failed to check for an earlier weekly summary")
 			return
 		}
 	}
 
-	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
+	since := s.now().UTC().Add(-7 * 24 * time.Hour)
 
 	activities, err := s.repo.ListWeeklyActivity(ctx, since)
 	if err != nil {

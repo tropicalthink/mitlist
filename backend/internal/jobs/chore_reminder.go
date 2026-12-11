@@ -23,20 +23,21 @@ type ChoreReminder struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	now        func() time.Time
 }
 
 // NewChoreReminder creates a new ChoreReminder.
 func NewChoreReminder(db repositories.DBTX, push Pusher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, push: push, log: log}
+	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, push: push, log: log, now: time.Now}
 }
 
 // NewChoreReminderWithDispatcher creates a ChoreReminder that persists feed rows via the dispatcher.
 func NewChoreReminderWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, dispatcher: dispatcher, log: log}
+	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
 }
 
 func newChoreReminder(repo choreReminderRepo, push Pusher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: repo, push: push, log: log}
+	return &ChoreReminder{repo: repo, push: push, log: log, now: time.Now}
 }
 
 type pushPayload struct {
@@ -50,7 +51,7 @@ func (r *ChoreReminder) Run() {
 	ctx := context.Background()
 	r.log.Info().Msg("chore reminder job started")
 
-	cutoff := time.Now().UTC().Add(24 * time.Hour)
+	cutoff := r.now().UTC().Add(24 * time.Hour)
 	assignments, err := r.repo.ListPendingAssignmentsDueSoon(ctx, cutoff)
 	if err != nil {
 		r.log.Error().Err(err).Msg("failed to list pending assignments")
@@ -81,7 +82,7 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 	bodySuffix := " is due soon"
 	enabled := pref.ChoreDue
 	if a.DueDate != nil {
-		if dueBeforeTomorrow(*a.DueDate, time.Now().In(householdtime.Location(zone))) {
+		if dueBeforeTomorrow(*a.DueDate, r.now().In(householdtime.Location(zone))) {
 			nType = models.NotificationTypeChoreDueDayOf
 			title = "Chore due today"
 			bodySuffix = " is due today"

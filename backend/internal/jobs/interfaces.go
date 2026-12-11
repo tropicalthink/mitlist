@@ -60,8 +60,9 @@ type recurringExpenseRepo interface {
 }
 
 type groupActivity struct {
-	GroupID uuid.UUID
-	Count   int
+	GroupID  uuid.UUID
+	Count    int
+	TimeZone string // the household's, household_time_zone()
 }
 
 type weeklySummaryRepo interface {

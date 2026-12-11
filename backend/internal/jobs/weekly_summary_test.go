@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -215,4 +216,84 @@ func TestWeeklySummaryRepoTryClaimSkipsAnotherReplica(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, acquired)
 	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+// weeklyHouseholdsFake has activity in every household and remembers the
+// digests it was handed, like the notifications the ledger reads.
+type weeklyHouseholdsFake struct {
+	groups []groupActivity
+	sent   map[uuid.UUID]int
+}
+
+func (f *weeklyHouseholdsFake) ListWeeklyActivity(context.Context, time.Time) ([]groupActivity, error) {
+	return f.groups, nil
+}
+
+func (f *weeklyHouseholdsFake) ListGroupMembers(context.Context, uuid.UUID) ([]uuid.UUID, error) {
+	return nil, nil
+}
+
+func (f *weeklyHouseholdsFake) GetUserPreference(_ context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error) {
+	return models.DefaultNotificationPreference(userID, groupID), nil
+}
+
+func (f *weeklyHouseholdsFake) HouseholdsSentSince(context.Context, time.Time) (map[uuid.UUID]bool, error) {
+	sent := map[uuid.UUID]bool{}
+	for group := range f.sent {
+		sent[group] = true
+	}
+	return sent, nil
+}
+
+func (f *weeklyHouseholdsFake) DispatchToGroup(_ context.Context, groupID, _ uuid.UUID, _, _, _ string, _ models.NotificationPayload) error {
+	f.sent[groupID]++
+	return nil
+}
+
+func (f *weeklyHouseholdsFake) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	return nil
+}
+
+// The weekly summary goes out on Monday at 09:00 in each household's own time
+// zone, and once. In January: Sunday 19:00 UTC is Monday 09:00 on
+// Kiritimati, Monday 08:00 UTC is 09:00 in Berlin, 09:00 UTC in London and
+// 17:00 UTC in Los Angeles; Tuesday 09:00 UTC is nobody's Monday.
+func TestWeeklySummary_Run_MondayNineInEachHousehold(t *testing.T) {
+	zones := []string{"Pacific/Kiritimati", "Europe/Berlin", "Europe/London", "America/Los_Angeles"}
+	for _, tc := range []struct {
+		at   time.Time
+		want string
+	}{
+		{time.Date(2027, time.January, 10, 19, 0, 0, 0, time.UTC), "Pacific/Kiritimati"},
+		{time.Date(2027, time.January, 11, 8, 0, 0, 0, time.UTC), "Europe/Berlin"},
+		{time.Date(2027, time.January, 11, 9, 0, 0, 0, time.UTC), "Europe/London"},
+		{time.Date(2027, time.January, 11, 17, 0, 0, 0, time.UTC), "America/Los_Angeles"},
+		{time.Date(2027, time.January, 12, 9, 0, 0, 0, time.UTC), ""},
+	} {
+		t.Run(fmt.Sprintf("%s %02d:00 UTC", tc.at.Weekday(), tc.at.Hour()), func(t *testing.T) {
+			repo := &weeklyHouseholdsFake{sent: map[uuid.UUID]int{}}
+			zoneOf := map[uuid.UUID]string{}
+			for _, zone := range zones {
+				group := uuid.New()
+				zoneOf[group] = zone
+				repo.groups = append(repo.groups, groupActivity{GroupID: group, Count: 4, TimeZone: zone})
+			}
+			summary := newWeeklySummary(repo, nil, logger.New("test"))
+			summary.dispatcher = repo
+			for _, at := range []time.Time{tc.at, tc.at.Add(30 * time.Minute)} {
+				summary.now = func() time.Time { return at }
+				summary.Run()
+			}
+
+			got := map[string]int{}
+			for group, n := range repo.sent {
+				got[zoneOf[group]] += n
+			}
+			want := map[string]int{}
+			if tc.want != "" {
+				want[tc.want] = 1
+			}
+			assert.Equal(t, want, got)
+		})
+	}
 }
