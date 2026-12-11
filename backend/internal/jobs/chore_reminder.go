@@ -155,6 +155,13 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 			dispatchErr = r.dispatcher.DispatchToUsers(ctx, []uuid.UUID{a.UserID}, groupID, nType,
 				title, choreName+bodySuffix, notifPayload)
 		}
+		// Its inbox entry is saved: the next try would be tomorrow's 09:00,
+		// pushing a phone that refuses it every day the turn stays open.
+		if errors.Is(dispatchErr, models.ErrPushUndelivered) {
+			r.log.Warn().Err(dispatchErr).Str("assignment_id", a.ID.String()).
+				Msg("chore reminder push undeliverable; left to the inbox")
+			dispatchErr = nil
+		}
 		if dispatchErr != nil {
 			err := fmt.Errorf("dispatch chore reminder: %w", dispatchErr)
 			r.log.Warn().Err(err).Str("assignment_id", a.ID.String()).Msg("failed to dispatch chore reminder")

@@ -437,7 +437,13 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 			}
 		}
 	}
-	return errors.Join(deliveryErrors...)
+	// Reached someone: delivered. One person's phone that never takes a push
+	// must not have it sent again to everyone; only a send that reached
+	// nobody (the push service down) is worth trying again.
+	if len(deliveryErrors) < len(targets) {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", models.ErrPushUndelivered, errors.Join(deliveryErrors...))
 }
 
 func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, subject, body, nType string) {

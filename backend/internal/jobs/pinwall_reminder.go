@@ -117,8 +117,12 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 			dispatchErr = r.dispatcher.DispatchToGroup(ctx, post.GroupID, uuid.Nil, models.NotificationTypePinwallReminder,
 				"Reminder", post.Content, notifPayload)
 		}
-		if dispatchErr != nil {
+		if dispatchErr != nil && (!errors.Is(dispatchErr, models.ErrPushUndelivered) || !reminderOverdueForRetry(*post.RemindAt, sentAt)) {
 			return fmt.Errorf("dispatch pinwall reminder: %w", dispatchErr)
+		}
+		if dispatchErr != nil {
+			r.log.Warn().Err(dispatchErr).Str("post_id", post.ID.String()).
+				Msg("pinwall reminder push undeliverable; left to the inbox")
 		}
 		ok, err := r.repo.MarkReminderSent(ctx, post.ID, sentAt)
 		if err != nil {

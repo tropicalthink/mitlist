@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -98,6 +99,15 @@ func reminderBody(list models.List, openItems int) string {
 	}
 }
 
+// reminderRetryWindow is how long a reminder whose push reached nobody is
+// tried again (every few minutes); after that its inbox entry is all it gets,
+// so a phone that never takes a push does not keep it going off.
+const reminderRetryWindow = 30 * time.Minute
+
+func reminderOverdueForRetry(remindAt, now time.Time) bool {
+	return now.Sub(remindAt) > reminderRetryWindow
+}
+
 func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache *groupReminderCache) error {
 	list := d.List
 	if list.RemindAt == nil {
@@ -131,8 +141,12 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 			dispatchErr = r.dispatcher.DispatchToGroup(ctx, list.GroupID, uuid.Nil, models.NotificationTypeListReminder,
 				title, body, notifPayload)
 		}
-		if dispatchErr != nil {
+		if dispatchErr != nil && (!errors.Is(dispatchErr, models.ErrPushUndelivered) || !reminderOverdueForRetry(*list.RemindAt, sentAt)) {
 			return fmt.Errorf("dispatch list reminder: %w", dispatchErr)
+		}
+		if dispatchErr != nil {
+			r.log.Warn().Err(dispatchErr).Str("list_id", list.ID.String()).
+				Msg("list reminder push undeliverable; left to the inbox")
 		}
 		ok, err := r.repo.MarkReminderSent(ctx, list.ID, sentAt)
 		if err != nil {
