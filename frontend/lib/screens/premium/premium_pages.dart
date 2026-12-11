@@ -351,7 +351,7 @@ class PremiumSampleTag extends StatelessWidget {
         vertical: MitlistSpacing.space0_5,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outlineVariant, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Text(
         text,
@@ -596,7 +596,7 @@ class _PremiumChoreRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color:
                     isMine ? colorScheme.primary : colorScheme.primaryContainer,
-                border: Border.all(color: colorScheme.outlineVariant, width: 2),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               alignment: Alignment.center,
               child: Text(

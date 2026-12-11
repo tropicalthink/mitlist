@@ -205,7 +205,7 @@ class TourSampleTag extends StatelessWidget {
         vertical: MitlistSpacing.space0_5,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outlineVariant, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Text(
         text,

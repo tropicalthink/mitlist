@@ -385,11 +385,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   String _relativeTime(DateTime t, AppLocalizations l10n) {
     t = t.toLocal();
-    final diff = DateTime.now().difference(t);
+    final now = DateTime.now();
+    final diff = now.difference(t);
+    // Past a day, calendar days, as the Yesterday / Earlier headings count.
+    final days = daysBetween(t, now);
     if (diff.inMinutes < 1) return l10n.notificationsTimeNow;
     if (diff.inHours < 1) return l10n.notificationsTimeMinutes(diff.inMinutes);
-    if (diff.inDays < 1) return l10n.notificationsTimeHours(diff.inHours);
-    if (diff.inDays < 7) return l10n.notificationsTimeDays(diff.inDays);
+    if (diff.inDays < 1 || days < 1)
+      return l10n.notificationsTimeHours(diff.inHours);
+    if (days < 7) return l10n.notificationsTimeDays(days);
     return DateFormat.MMMd(l10n.localeName).format(t);
   }
 
