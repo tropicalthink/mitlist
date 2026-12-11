@@ -477,7 +477,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/money',
                 name: 'money',
-                builder: (context, state) => const ExpensesScreen(),
+                builder: (context, state) => ExpensesScreen(
+                  tab: state.uri.queryParameters['tab'],
+                  tabItem: state.uri.queryParameters['item'],
+                ),
                 routes: [
                   GoRoute(
                     path: 'recurring',

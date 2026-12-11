@@ -64,9 +64,18 @@ Future<bool> navigateNotificationPayload(
   switch (screen) {
     case 'choreDetail':
       open('chores');
+    // Money opens on the tab the notification is about; the item makes a
+    // later notification switch the tab again while Money stays open.
     case 'expenseDetail':
+      open('money', queryParameters: {
+        'tab': 'timeline',
+        if (id != null && id.isNotEmpty) 'item': id,
+      });
     case 'settlements':
-      open('money');
+      open('money', queryParameters: {
+        'tab': 'settlements',
+        if (id != null && id.isNotEmpty) 'item': id,
+      });
     case 'listDetail':
       if (id == null || id.isEmpty) return false;
       open('listDetail', pathParameters: {'listId': id});

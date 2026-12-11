@@ -41,7 +41,15 @@ import '../../widgets/app_toast.dart';
 // ---------------------------------------------------------------------------
 
 class ExpensesScreen extends ConsumerStatefulWidget {
-  const ExpensesScreen({super.key});
+  const ExpensesScreen({super.key, this.tab, this.tabItem});
+
+  /// The tab a link asked for ('timeline' or 'settlements', from a
+  /// notification), over the one last left open.
+  final String? tab;
+
+  /// What the link is about; a new one opens [tab] again while the screen
+  /// stays alive in the shell.
+  final String? tabItem;
 
   @override
   ConsumerState<ExpensesScreen> createState() => _ExpensesScreenState();
@@ -74,15 +82,38 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       duration: const Duration(seconds: 3),
     );
     _timelineScrollController.addListener(_onTimelineScroll);
-    SharedPreferences.getInstance().then((prefs) {
-      final saved = prefs.getInt('expenses_selected_tab');
-      if (saved == 0 || saved == 1) setState(() => _selectedTab = saved!);
-    });
+    final requested = _requestedTab(widget.tab);
+    if (requested != null) {
+      _selectedTab = requested;
+    } else {
+      SharedPreferences.getInstance().then((prefs) {
+        final saved = prefs.getInt('expenses_selected_tab');
+        if (mounted && (saved == 0 || saved == 1)) {
+          setState(() => _selectedTab = saved!);
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _activateTabIfNeeded();
       _openLinkedDraft(ref.read(pendingExpenseDraftProvider));
     });
   }
+
+  @override
+  void didUpdateWidget(ExpensesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = _requestedTab(widget.tab);
+    if (requested != null &&
+        (widget.tab != oldWidget.tab || widget.tabItem != oldWidget.tabItem)) {
+      setState(() => _selectedTab = requested);
+    }
+  }
+
+  static int? _requestedTab(String? tab) => switch (tab) {
+        'timeline' => 0,
+        'settlements' => 1,
+        _ => null,
+      };
 
   /// Opens the expense sheet a link asked for (`/money?add=1`, e.g. the
   /// shopping-trip Live Activity's "Add expense").
