@@ -31,6 +31,7 @@ void main() {
     await upgradeWithEmail(tester, 'sam.example.com', locale: locale);
 
     expect(auth.converts, 0);
+    expect(find.text(de.authEmailInvalid), findsOneWidget);
     expect(find.text(de.errorGenericRetry), findsNothing);
   });
 }

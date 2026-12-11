@@ -6873,6 +6873,12 @@ abstract class AppLocalizations {
   /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
 
+  /// An email field holds something that is no email address (account sign-up, guest upgrade)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get authEmailInvalid;
+
   /// Validation: name required
   ///
   /// In en, this message translates to:

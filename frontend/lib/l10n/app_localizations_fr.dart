@@ -4029,6 +4029,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le mot de passe doit contenir au moins 10 caractères.';
 
   @override
+  String get authEmailInvalid => 'Saisis une adresse e-mail valide.';
+
+  @override
   String get authSignupNameRequired => 'Le nom est requis.';
 
   @override

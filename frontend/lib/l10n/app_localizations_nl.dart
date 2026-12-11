@@ -4008,6 +4008,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Wachtwoord moet minstens 10 tekens lang zijn.';
 
   @override
+  String get authEmailInvalid => 'Vul een geldig e-mailadres in.';
+
+  @override
   String get authSignupNameRequired => 'Naam is verplicht.';
 
   @override

@@ -4011,6 +4011,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'La contraseña debe tener al menos 10 caracteres.';
 
   @override
+  String get authEmailInvalid => 'Escribe un correo electrónico válido.';
+
+  @override
   String get authSignupNameRequired => 'El nombre es obligatorio.';
 
   @override

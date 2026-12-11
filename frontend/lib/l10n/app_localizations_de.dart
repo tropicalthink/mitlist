@@ -4036,6 +4036,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Passwort muss mindestens 10 Zeichen lang sein.';
 
   @override
+  String get authEmailInvalid => 'Gib eine gültige E-Mail-Adresse ein.';
+
+  @override
   String get authSignupNameRequired => 'Name ist erforderlich.';
 
   @override

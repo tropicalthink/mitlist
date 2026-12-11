@@ -24,8 +24,9 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   if (error is ApiException) {
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
-      final known =
-          signupRefusalMessage(server, l10n) ?? _knownRefusal(server, l10n);
+      final known = signupRefusalMessage(server, l10n) ??
+          _fieldRefusal(server, l10n) ??
+          _knownRefusal(server, l10n);
       if (known != null) return known;
       if (l10n.localeName.startsWith('en')) return _sentenceCase(server);
     }
@@ -107,6 +108,19 @@ String? signupRefusalMessage(String serverMessage, AppLocalizations l10n) {
 
 /// The reader's words for a server refusal people meet often; null for any
 /// other. English keeps the server's own text, which says the same.
+/// The server's refusal of a new password or an email address (sign-up,
+/// guest upgrade, password change), in the reader's words in every language:
+/// the English one names the field it was ("validation error on password:
+/// ...").
+String? _fieldRefusal(String serverMessage, AppLocalizations l10n) {
+  final message = serverMessage.toLowerCase();
+  if (message.contains('password must be at least')) {
+    return l10n.authSignupPasswordMinLength;
+  }
+  if (message.contains('invalid email format')) return l10n.authEmailInvalid;
+  return null;
+}
+
 String? _knownRefusal(String serverMessage, AppLocalizations l10n) {
   if (l10n.localeName.startsWith('en')) return null;
   return switch (serverMessage.toLowerCase()) {

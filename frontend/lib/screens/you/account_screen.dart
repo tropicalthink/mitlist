@@ -57,6 +57,7 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../utils/calendar_export_window.dart';
+import '../../utils/email_address.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
@@ -2199,6 +2200,15 @@ class _ConvertGuestBodyState extends ConsumerState<_ConvertGuestBody> {
     final password = _passCtrl.text;
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
       setState(() => _error = l10n.accountFillAllFields);
+      return;
+    }
+    // The server refuses both, and a refusal reads less plainly.
+    if (!looksLikeEmail(email)) {
+      setState(() => _error = l10n.authEmailInvalid);
+      return;
+    }
+    if (!PasswordPolicy.isSatisfied(password)) {
+      setState(() => _error = l10n.authSignupPasswordMinLength);
       return;
     }
     setState(() {

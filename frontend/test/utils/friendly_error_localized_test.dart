@@ -76,6 +76,15 @@ void main() {
           de.authSignupPasswordMinLength);
     });
 
+    test('an address the server finds malformed says so in German', () {
+      expect(
+          friendlyErrorMessage(
+              _refusal(400, 'validation_error',
+                  'validation error on email: invalid email format'),
+              de),
+          de.authEmailInvalid);
+    });
+
     test('any other refusal falls back to German, never the server text', () {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'role must be admin or member'),

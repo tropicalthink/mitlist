@@ -3964,6 +3964,10 @@
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
+  "authEmailInvalid": "Saisis une adresse e-mail valide.",
+  "@authEmailInvalid": {
+    "description": "An email field holds something that is no email address (account sign-up, guest upgrade)"
+  },
   "authSignupPasswordRequired": "Le mot de passe est requis.",
   "@authSignupPasswordRequired": {
     "description": "Validation: password required"
