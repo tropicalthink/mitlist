@@ -3,6 +3,10 @@ import type { SiteLanguage } from "./site";
 export interface HomeCopy {
   metaTitle: string;
   metaDescription: string;
+  socialAlt: string;
+  hostingLink: string;
+  transparencyLink: string;
+  privacyLink: string;
   beta: string;
   headline: string;
   intro: string;
@@ -49,9 +53,13 @@ export interface HomeCopy {
 
 export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   en: {
-    metaTitle: "mitlist — one shared place for your household",
+    metaTitle: "Shared shopping list, chores and bills app | mitlist",
+    socialAlt: "mitlist: a shared shopping list on a phone",
+    hostingLink: "Official hosting or your own server",
+    transparencyLink: "How hosting is paid for",
+    privacyLink: "What happens to your data",
     metaDescription:
-      "Share lists, expenses, chores, meals, calendars and notes with your household. Now in public beta on the web, with mobile beta access for iOS and Android.",
+      "One app for flatmates, couples and families: shared shopping lists, chore rotation, split bills, meal plans and a calendar. Free for up to four people.",
     beta: "Now in public beta",
     headline: "One shared place for the life you manage together.",
     intro:
@@ -59,29 +67,29 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "Open mitlist",
     iphoneBeta: "iPhone? Join the beta",
     availability:
-      "Free on the web for households of up to four. iOS and Android testing is open.",
+      "Free on the web for households of up to four. Android is on Google Play; the iPhone app is in beta.",
     overviewTitle: "The everyday things, finally connected.",
     overviewIntro:
-      "Not another productivity suite. mitlist gives the people in your household one warm, practical place for what actually needs doing.",
+      "Not another productivity suite. For flatmates, couples and families, mitlist is one warm, practical place for what actually needs doing.",
     features: [
       {
-        title: "Lists",
+        title: "Shared shopping lists",
         body: "Shop together in real time, claim items, remember prices, and sort the trip around the store.",
       },
       {
-        title: "Money",
+        title: "Split bills",
         body: "Split expenses equally, by shares, percentages, or exact amounts—then settle without a spreadsheet.",
       },
       {
-        title: "Chores",
+        title: "Chore rotation",
         body: "Set recurring work once, rotate it fairly, add supplies, and remind the right person.",
       },
       {
-        title: "Meals",
+        title: "Meal planner",
         body: "Save recipes, plan the week, adjust servings, and turn ingredients into a shopping list.",
       },
       {
-        title: "Calendar",
+        title: "Household calendar",
         body: "See meals, chores, expenses, and pinwall reminders together in one household calendar.",
       },
       {
@@ -209,9 +217,13 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     proofScanTitle: "Scanning stays on your phone",
   },
   de: {
-    metaTitle: "mitlist — ein gemeinsamer Ort für euren Haushalt",
+    metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
+    socialAlt: "mitlist: eine gemeinsame Einkaufsliste auf einem Smartphone",
+    hostingLink: "Offizielles Hosting oder eigener Server",
+    transparencyLink: "Wie das Hosting bezahlt wird",
+    privacyLink: "Was mit euren Daten passiert",
     metaDescription:
-      "Teilt Listen, Ausgaben, Aufgaben, Mahlzeiten, Kalender und Notizen. Jetzt als öffentliche Beta im Web sowie als Mobile-Beta für iOS und Android.",
+      "Eine App für WG, Paare und Familien: gemeinsame Einkaufsliste, Putzplan, Kosten teilen, Essensplaner und Kalender. Kostenlos für bis zu vier Personen.",
     beta: "Jetzt in der öffentlichen Beta",
     headline:
       "Ein gemeinsamer Ort für das Leben, das ihr zusammen organisiert.",
@@ -220,29 +232,29 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "mitlist öffnen",
     iphoneBeta: "iPhone? Zur Beta",
     availability:
-      "Im Web kostenlos für Haushalte mit bis zu vier Personen. Die iOS- und Android-Tests sind offen.",
+      "Im Web kostenlos für Haushalte mit bis zu vier Personen. Android gibt es bei Google Play, die iPhone-App ist in der Beta.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
-      "Keine weitere Produktivitätssuite. mitlist ist der warme, praktische Ort für alles, was bei euch wirklich ansteht.",
+      "Keine weitere Produktivitätssuite. Für WG, Paare und Familien ist mitlist der warme, praktische Ort für alles, was bei euch wirklich ansteht.",
     features: [
       {
-        title: "Listen",
+        title: "Gemeinsame Einkaufsliste",
         body: "Kauft in Echtzeit zusammen ein, übernehmt Artikel, merkt euch Preise und sortiert den Einkauf passend zum Laden.",
       },
       {
-        title: "Geld",
+        title: "Kosten teilen",
         body: "Teilt Ausgaben gleich, nach Anteilen, Prozenten oder genauen Beträgen—und gleicht sie ohne Tabelle aus.",
       },
       {
-        title: "Aufgaben",
+        title: "Putzplan im Wechsel",
         body: "Legt Wiederholungen einmal fest, wechselt fair durch, ergänzt Material und erinnert die richtige Person.",
       },
       {
-        title: "Mahlzeiten",
+        title: "Essensplaner",
         body: "Speichert Rezepte, plant die Woche, passt Portionen an und macht aus Zutaten eine Einkaufsliste.",
       },
       {
-        title: "Kalender",
+        title: "Haushaltskalender",
         body: "Seht Mahlzeiten, Aufgaben, Ausgaben und Pinnwand-Erinnerungen in einem Haushaltskalender.",
       },
       {
@@ -379,9 +391,13 @@ const derived = (language: "es" | "fr" | "nl", values: Partial<HomeCopy>) => {
 };
 
 derived("es", {
-  metaTitle: "mitlist — un lugar compartido para vuestro hogar",
+  metaTitle: "Lista de la compra compartida, tareas y gastos | mitlist",
+  socialAlt: "mitlist: una lista de la compra compartida en un móvil",
+  hostingLink: "Alojamiento oficial o vuestro propio servidor",
+  transparencyLink: "Cómo se paga el alojamiento",
+  privacyLink: "Qué pasa con vuestros datos",
   metaDescription:
-    "Compartid listas, gastos, tareas, comidas, calendarios y notas. Ya en beta pública en la web y beta móvil para iOS y Android.",
+    "Para pisos compartidos, parejas y familias: lista de la compra compartida, reparto de tareas, gastos compartidos y menú semanal. Gratis hasta cuatro personas.",
   beta: "Ya en beta pública",
   headline: "Un lugar compartido para la vida que organizáis juntos.",
   intro:
@@ -389,29 +405,29 @@ derived("es", {
   openApp: "Abrir mitlist",
   iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
-    "Gratis en la web para hogares de hasta cuatro personas. Las pruebas de iOS y Android están abiertas.",
+    "Gratis en la web para hogares de hasta cuatro personas. Android está en Google Play; la app de iPhone está en beta.",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
   overviewIntro:
-    "No es otra suite de productividad. mitlist ofrece a vuestro hogar un lugar cálido y práctico para lo que realmente hay que hacer.",
+    "No es otra suite de productividad. Para pisos compartidos, parejas y familias, mitlist es un lugar cálido y práctico para lo que realmente hay que hacer.",
   features: [
     {
-      title: "Listas",
+      title: "Lista de la compra compartida",
       body: "Comprad juntos en tiempo real, asignaos productos, recordad precios y ordenad el recorrido por la tienda.",
     },
     {
-      title: "Dinero",
+      title: "Gastos compartidos",
       body: "Repartid gastos por igual, participaciones, porcentajes o importes exactos y saldadlos sin hojas de cálculo.",
     },
     {
-      title: "Tareas",
+      title: "Reparto de tareas",
       body: "Configurad repeticiones, turnaos de forma justa, añadid materiales y avisad a la persona correcta.",
     },
     {
-      title: "Comidas",
+      title: "Planificador de comidas",
       body: "Guardad recetas, planificad la semana, ajustad raciones y convertid ingredientes en una lista.",
     },
     {
-      title: "Calendario",
+      title: "Calendario del hogar",
       body: "Reunid comidas, tareas, gastos y recordatorios del tablón en un calendario del hogar.",
     },
     {
@@ -538,9 +554,13 @@ derived("es", {
   proofScanTitle: "Los escaneos se quedan en el móvil",
 });
 derived("fr", {
-  metaTitle: "mitlist — un espace commun pour votre foyer",
+  metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
+  socialAlt: "mitlist : une liste de courses partagée sur un téléphone",
+  hostingLink: "Hébergement officiel ou votre propre serveur",
+  transparencyLink: "Comment l’hébergement est financé",
+  privacyLink: "Ce que deviennent vos données",
   metaDescription:
-    "Partagez listes, dépenses, tâches, repas, calendriers et notes. Désormais en bêta publique sur le Web et en bêta mobile sur iOS et Android.",
+    "Colocation, couple ou famille : liste de courses partagée, tâches ménagères en rotation, dépenses partagées et planning repas. Gratuit jusqu’à quatre personnes.",
   beta: "Désormais en bêta publique",
   headline: "Un espace commun pour la vie que vous organisez ensemble.",
   intro:
@@ -548,29 +568,29 @@ derived("fr", {
   openApp: "Ouvrir mitlist",
   iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
-    "Gratuit sur le Web pour les foyers de quatre personnes maximum. Les tests iOS et Android sont ouverts.",
+    "Gratuit sur le Web pour les foyers de quatre personnes maximum. Android est sur Google Play ; l’app iPhone est en bêta.",
   overviewTitle: "Le quotidien, enfin relié.",
   overviewIntro:
-    "Pas une énième suite de productivité. mitlist offre à votre foyer un espace chaleureux et pratique pour ce qu’il faut vraiment faire.",
+    "Pas une énième suite de productivité. En colocation, en couple ou en famille, mitlist offre un espace chaleureux et pratique pour ce qu’il faut vraiment faire.",
   features: [
     {
-      title: "Listes",
+      title: "Liste de courses partagée",
       body: "Faites les courses ensemble en temps réel, attribuez les articles, retenez les prix et organisez le trajet en magasin.",
     },
     {
-      title: "Dépenses",
+      title: "Dépenses partagées",
       body: "Répartissez à parts égales, en pourcentages, en parts ou en montants exacts, puis soldez sans tableur.",
     },
     {
-      title: "Tâches",
+      title: "Tâches ménagères en rotation",
       body: "Réglez les récurrences, faites tourner équitablement, ajoutez le matériel et rappelez la bonne personne.",
     },
     {
-      title: "Repas",
+      title: "Planning repas",
       body: "Enregistrez les recettes, planifiez la semaine, ajustez les portions et transformez les ingrédients en liste.",
     },
     {
-      title: "Calendrier",
+      title: "Calendrier du foyer",
       body: "Réunissez repas, tâches, dépenses et rappels du tableau dans un calendrier commun.",
     },
     {
@@ -698,9 +718,13 @@ derived("fr", {
   proofScanTitle: "Les scans restent sur votre téléphone",
 });
 derived("nl", {
-  metaTitle: "mitlist — één gedeelde plek voor jullie huishouden",
+  metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
+  socialAlt: "mitlist: een gedeelde boodschappenlijst op een telefoon",
+  hostingLink: "Officiële hosting of je eigen server",
+  transparencyLink: "Hoe de hosting betaald wordt",
+  privacyLink: "Wat er met jullie gegevens gebeurt",
   metaDescription:
-    "Deel lijsten, uitgaven, klussen, maaltijden, agenda’s en notities. Nu als openbare bèta op het web en mobiele bèta voor iOS en Android.",
+    "Voor studentenhuis, stel en gezin: gedeelde boodschappenlijst, schoonmaakrooster, kosten delen, weekmenu en agenda. Gratis voor huishoudens tot vier personen.",
   beta: "Nu in openbare bèta",
   headline: "Eén gedeelde plek voor het leven dat jullie samen regelen.",
   intro:
@@ -708,29 +732,29 @@ derived("nl", {
   openApp: "Open mitlist",
   iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
-    "Gratis op het web voor huishoudens tot vier personen. De iOS- en Android-tests zijn geopend.",
+    "Gratis op het web voor huishoudens tot vier personen. Android staat in Google Play; de iPhone-app is in bèta.",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
   overviewIntro:
-    "Geen nieuw productiviteitspakket. mitlist geeft jullie huishouden een warme, praktische plek voor wat echt moet gebeuren.",
+    "Geen nieuw productiviteitspakket. Voor studentenhuis, stel of gezin is mitlist een warme, praktische plek voor wat echt moet gebeuren.",
   features: [
     {
-      title: "Lijsten",
+      title: "Gedeelde boodschappenlijst",
       body: "Doe samen realtime boodschappen, neem artikelen op je, onthoud prijzen en orden de route door de winkel.",
     },
     {
-      title: "Geld",
+      title: "Kosten delen",
       body: "Verdeel uitgaven gelijk, in aandelen, percentages of exacte bedragen en reken af zonder spreadsheet.",
     },
     {
-      title: "Klussen",
+      title: "Schoonmaakrooster",
       body: "Stel herhaling in, rouleer eerlijk, voeg benodigdheden toe en herinner de juiste persoon.",
     },
     {
-      title: "Maaltijden",
+      title: "Weekmenu",
       body: "Bewaar recepten, plan de week, pas porties aan en zet ingrediënten op een boodschappenlijst.",
     },
     {
-      title: "Agenda",
+      title: "Huishoudagenda",
       body: "Bekijk maaltijden, klussen, uitgaven en prikbordherinneringen in één huishoudagenda.",
     },
     {
