@@ -368,8 +368,59 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 			return nil, err
 		}
 	}
+	if err := s.matchTurnsToAssignment(ctx, existing, chore); err != nil {
+		return nil, err
+	}
 	s.publishChore("chore:updated", chore.GroupID, chore.ID)
 	return chore, nil
+}
+
+// matchTurnsToAssignment keeps a chore's turns in line with a change of who
+// does it. Given to the household in turns, a chore that was anyone's gets
+// its first turn, as at creation (without one, Done found no turn and did
+// nothing). Made anyone's, its open turn goes: nobody's turn any more.
+func (s *ChoreService) matchTurnsToAssignment(ctx context.Context, before, after *models.Chore) error {
+	wasAnyones := before.AssignmentType == "no-assignment"
+	isAnyones := after.AssignmentType == "no-assignment"
+	if wasAnyones == isAnyones {
+		return nil
+	}
+	pending, err := s.choreRepo.GetPendingAssignmentByChore(ctx, after.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		pending = nil
+	} else if err != nil {
+		return fmt.Errorf("failed to get pending assignment: %w", err)
+	}
+	if isAnyones {
+		if pending == nil {
+			return nil
+		}
+		if err := s.choreRepo.DeleteAssignment(ctx, pending.ID); err != nil {
+			return fmt.Errorf("failed to remove open turn: %w", err)
+		}
+		return nil
+	}
+	if pending != nil {
+		return nil
+	}
+	state, err := s.choreRepo.GetRotationState(ctx, after.ID)
+	if err != nil {
+		return fmt.Errorf("failed to get rotation state: %w", err)
+	}
+	if len(state.MemberOrder) == 0 {
+		return nil
+	}
+	if state.CurrentIndex >= len(state.MemberOrder) {
+		state.CurrentIndex = 0
+	}
+	if err := s.createAssignmentForCurrentIndex(ctx, after, state); err != nil {
+		return fmt.Errorf("failed to start turns: %w", err)
+	}
+	state.CurrentIndex = (state.CurrentIndex + 1) % len(state.MemberOrder)
+	if err := s.choreRepo.UpdateRotationState(ctx, state); err != nil {
+		return fmt.Errorf("failed to advance rotation state: %w", err)
+	}
+	return nil
 }
 
 // DeleteChore removes a chore and its rotation state / assignments.
@@ -630,6 +681,15 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 	return nil
 }
 
+// finishedTime is when a finished turn was done or skipped, else when it
+// was handed out.
+func finishedTime(a *models.ChoreAssignment) time.Time {
+	if a.CompletedAt != nil {
+		return *a.CompletedAt
+	}
+	return a.AssignedAt
+}
+
 // finishedAt is when a turn was done or skipped: [doneAt] (a tap queued and
 // sent later) within the past week, else [now].
 func finishedAt(now time.Time, doneAt *time.Time) time.Time {
@@ -679,11 +739,17 @@ func (s *ChoreService) UndoChoreTurn(ctx context.Context, user *models.User, cho
 		return fmt.Errorf("failed to list assignments: %w", err)
 	}
 
+	// The latest by when it was finished: a Done sent late is dated when it
+	// was done, so the turn it started can have been handed out earlier than
+	// the one it finished.
 	var latestFinished *models.ChoreAssignment
 	for i := range assignments {
-		if assignments[i].Status == "completed" || assignments[i].Status == "skipped" {
-			latestFinished = &assignments[i]
-			break
+		a := &assignments[i]
+		if a.Status != "completed" && a.Status != "skipped" {
+			continue
+		}
+		if latestFinished == nil || finishedTime(a).After(finishedTime(latestFinished)) {
+			latestFinished = a
 		}
 	}
 	if latestFinished == nil {
