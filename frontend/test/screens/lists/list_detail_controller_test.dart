@@ -1117,6 +1117,7 @@ void main() {
       bool checked = false,
       int position = 0,
       double quantity = 1,
+      String unit = '',
       String? canonicalItemId,
     }) =>
         ListItemsTableCompanion(
@@ -1124,7 +1125,7 @@ void main() {
           listId: const drift.Value(listId),
           name: drift.Value(name ?? 'Item $id'),
           quantity: drift.Value(quantity),
-          unit: const drift.Value(''),
+          unit: drift.Value(unit),
           checked: drift.Value(checked),
           position: drift.Value(position),
           canonicalItemId: drift.Value(canonicalItemId),
@@ -1304,6 +1305,40 @@ void main() {
       milk = (await rows())['a']!;
       expect(milk.quantity, 2);
       expect(milk.checked, isFalse);
+    });
+
+    // "2 KG rice" topped up "Rice 1 kg" in the repository, which matches
+    // units in any letters, but the controller took it for a new line, and
+    // undo deleted Rice.
+    testWidgets(
+        'undoing a top-up with the unit in other letters keeps the line',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Rice', unit: 'kg')]);
+
+      final outcome = await c.addItem('2 KG rice');
+      expect((await rows())['a']!.quantity, 3);
+
+      await c.undo();
+      final all = await rows();
+      expect(all.keys, ['a']);
+      expect(all['a']!.quantity, 1);
+      expect(outcome, AddItemOutcome.increased);
+    });
+
+    // "2 rice" with a ticked "Rice 2 kg": the repository adds a new line (an
+    // amount without a unit is not kilos of it), but the toast said Rice was
+    // restored.
+    testWidgets('an amount without the ticked line\'s unit is a new line',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Rice', unit: 'kg', quantity: 2, checked: true),
+      ]);
+
+      expect(await c.addItem('2 rice'), AddItemOutcome.created);
+      final all = await rows();
+      expect(all, hasLength(2));
+      expect(all['a']!.checked, isTrue);
+      expect(all['a']!.quantity, 2);
     });
 
     testWidgets('re-adding a ticked item undoes to ticked, in place',
