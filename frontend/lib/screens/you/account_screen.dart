@@ -49,6 +49,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
+import '../../utils/calendar_export_window.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
@@ -1436,11 +1437,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final calendarService =
           await ref.read(calendarServiceProviderAsync.future);
       final groupId = _activeHouseholdId!;
-      // A broad window so the export is useful as a subscribe-able calendar:
-      // three months back through a year ahead.
-      final now = DateTime.now();
-      final from = DateTime(now.year, now.month - 3, 1);
-      final to = DateTime(now.year + 1, now.month, 1);
+      // A broad window so the export is useful: a year around today.
+      final (:from, :to) = calendarExportWindow(DateTime.now());
       final ics = await calendarService.exportIcal(groupId, from, to);
 
       await _shareTextFile(ics, 'mitlist_calendar.ics', 'text/calendar');
