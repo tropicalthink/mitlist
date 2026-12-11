@@ -665,18 +665,20 @@ func (p *ingParser) readRest(i int, res *RecipeClipIngredient) {
 	// Comma segments: the first is the name, unless the next ones continue
 	// a list of alternatives ("wine, sherry, or mirin").
 	var segs [][]ingTok
+	var seps []ingTok // seps[k] is the comma before segs[k]
 	cur := []ingTok{}
+	sep := ingTok{}
 	for _, t := range kept {
 		if isPunct(t, ",;") {
-			segs = append(segs, cur)
-			cur = []ingTok{}
+			segs, seps = append(segs, cur), append(seps, sep)
+			cur, sep = []ingTok{}, t
 			continue
 		}
 		cur = append(cur, t)
 	}
-	segs = append(segs, cur)
+	segs, seps = append(segs, cur), append(seps, sep)
 	for len(segs) > 0 && len(segs[0]) == 0 {
-		segs = segs[1:]
+		segs, seps = segs[1:], seps[1:]
 	}
 	if len(segs) == 0 {
 		return
@@ -698,14 +700,34 @@ func (p *ingParser) readRest(i int, res *RecipeClipIngredient) {
 	for k, s := range segs {
 		if k < nameSegs {
 			if k > 0 {
-				name = append(name, ingTok{kind: tokPunct, text: ",", start: s[0].start - 1, end: s[0].start - 1})
+				name = append(name, seps[k])
 			}
 			name = append(name, s...)
 		} else if len(s) > 0 {
-			p.note(s[0].start, p.line[s[0].start:s[len(s)-1].end])
+			p.note(s[0].start, p.spanText(s))
 		}
 	}
 	res.Name = p.readName(name, res)
+}
+
+// spanText is the text of toks as written, with a single space where a
+// bracket was taken out between two of them.
+func (p *ingParser) spanText(toks []ingTok) string {
+	var b strings.Builder
+	for k, t := range toks {
+		if k > 0 {
+			prev := toks[k-1]
+			switch gap := p.line[prev.end:t.start]; {
+			case gap == "":
+			case strings.TrimSpace(gap) == "":
+				b.WriteString(gap)
+			default:
+				b.WriteByte(' ')
+			}
+		}
+		b.WriteString(p.line[t.start:t.end])
+	}
+	return b.String()
 }
 
 func isAdjective(w string) bool {
@@ -751,7 +773,7 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 		if conjunctions.has(name, m-1) || keepPhrases.has(name, m-1) {
 			continue
 		}
-		p.note(name[m].start, p.line[name[m].start:name[len(name)-1].end])
+		p.note(name[m].start, p.spanText(name[m:]))
 		end = m
 		break
 	}
@@ -765,7 +787,7 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 	if n >= end {
 		return ""
 	}
-	text := p.line[name[n].start:name[end-1].end]
+	text := p.spanText(name[n:end])
 	if res.UnitCode != "" {
 		for _, pre := range []string{"d'", "d’", "D'", "D’", "l'", "l’"} {
 			text = strings.TrimPrefix(text, pre)
