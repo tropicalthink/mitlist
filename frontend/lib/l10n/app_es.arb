@@ -1325,27 +1325,15 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationStepLabel": "{type}",
-  "@recipeCreationStepLabel": {
-    "description": "Step/ingredient label",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeCreationRemoveItem": "Quitar {type} {index}",
-  "@recipeCreationRemoveItem": {
-    "description": "Tooltip for removing a step/ingredient",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      },
-      "index": {
-        "type": "num"
-      }
-    }
-  },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrediente} other{{count} ingredientes}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} paso} other{{count} pasos}}",
+  "recipeCreationRemoveIngredient": "Quitar ingrediente {index}",
+  "recipeCreationRemoveStep": "Quitar paso {index}",
+  "recipeCreationNoIngredientsYet": "Aún no hay ingredientes.",
+  "recipeCreationNoStepsYet": "Aún no hay pasos.",
+  "recipeCreationStepStatusCurrent": "actual",
+  "recipeCreationStepStatusComplete": "completado",
+  "recipeCreationStepStatusUpcoming": "pendiente",
   "recipeCreationStepSemantics": "Paso {index} de {total}, {label}, {status}",
   "@recipeCreationStepSemantics": {
     "description": "Semantics label for step item",
@@ -3504,15 +3492,6 @@
   "scannerCheckGrocery": "Revisar lista de compras",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Aún no hay {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Idioma",
   "@accountLanguage": {

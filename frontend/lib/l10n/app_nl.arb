@@ -1325,27 +1325,15 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationStepLabel": "{type}",
-  "@recipeCreationStepLabel": {
-    "description": "Step/ingredient label",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeCreationRemoveItem": "Verwijder {type} {index}",
-  "@recipeCreationRemoveItem": {
-    "description": "Tooltip for removing a step/ingredient",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      },
-      "index": {
-        "type": "num"
-      }
-    }
-  },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrediënt} other{{count} ingrediënten}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} stap} other{{count} stappen}}",
+  "recipeCreationRemoveIngredient": "Ingrediënt {index} verwijderen",
+  "recipeCreationRemoveStep": "Stap {index} verwijderen",
+  "recipeCreationNoIngredientsYet": "Nog geen ingrediënten.",
+  "recipeCreationNoStepsYet": "Nog geen stappen.",
+  "recipeCreationStepStatusCurrent": "huidige",
+  "recipeCreationStepStatusComplete": "voltooid",
+  "recipeCreationStepStatusUpcoming": "nog te doen",
   "recipeCreationStepSemantics": "Stap {index} van {total}, {label}, {status}",
   "@recipeCreationStepSemantics": {
     "description": "Semantics label for step item",
@@ -3504,15 +3492,6 @@
   "scannerCheckGrocery": "Boodschappenlijst controleren",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Nog geen {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Taal",
   "@accountLanguage": {

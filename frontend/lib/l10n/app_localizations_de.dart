@@ -1440,14 +1440,51 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Rezept erstellen';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zutaten',
+      one: '$count Zutat',
+    );
+    return '$_temp0';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return '$type $index entfernen';
+  String recipeCreationStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schritte',
+      one: '$count Schritt',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Zutat $index entfernen';
+  }
+
+  @override
+  String recipeCreationRemoveStep(int index) {
+    return 'Schritt $index entfernen';
+  }
+
+  @override
+  String get recipeCreationNoIngredientsYet => 'Noch keine Zutaten.';
+
+  @override
+  String get recipeCreationNoStepsYet => 'Noch keine Schritte.';
+
+  @override
+  String get recipeCreationStepStatusCurrent => 'aktuell';
+
+  @override
+  String get recipeCreationStepStatusComplete => 'erledigt';
+
+  @override
+  String get recipeCreationStepStatusUpcoming => 'ausstehend';
 
   @override
   String recipeCreationStepSemantics(
@@ -3751,11 +3788,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get scannerCheckGrocery => 'Einkaufsliste prüfen';
-
-  @override
-  String recipeCreationNoItemsYet(String type) {
-    return 'Noch keine $type.';
-  }
 
   @override
   String get authLoginEmail => 'E-Mail';

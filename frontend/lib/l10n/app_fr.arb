@@ -1325,27 +1325,15 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationStepLabel": "{type}",
-  "@recipeCreationStepLabel": {
-    "description": "Step/ingredient label",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeCreationRemoveItem": "Retirer {type} {index}",
-  "@recipeCreationRemoveItem": {
-    "description": "Tooltip for removing a step/ingredient",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      },
-      "index": {
-        "type": "num"
-      }
-    }
-  },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrédient} other{{count} ingrédients}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} étape} other{{count} étapes}}",
+  "recipeCreationRemoveIngredient": "Retirer l'ingrédient {index}",
+  "recipeCreationRemoveStep": "Retirer l'étape {index}",
+  "recipeCreationNoIngredientsYet": "Pas encore d'ingrédients.",
+  "recipeCreationNoStepsYet": "Pas encore d'étapes.",
+  "recipeCreationStepStatusCurrent": "en cours",
+  "recipeCreationStepStatusComplete": "terminée",
+  "recipeCreationStepStatusUpcoming": "à venir",
   "recipeCreationStepSemantics": "Étape {index} sur {total}, {label}, {status}",
   "@recipeCreationStepSemantics": {
     "description": "Semantics label for step item",
@@ -3504,15 +3492,6 @@
   "scannerCheckGrocery": "Vérifier la liste de courses",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Pas encore de {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Langue",
   "@accountLanguage": {

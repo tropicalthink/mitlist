@@ -2432,17 +2432,59 @@ abstract class AppLocalizations {
   /// **'Create recipe'**
   String get recipeCreationCreateRecipe;
 
-  /// Step/ingredient label
+  /// Count of ingredient lines beside the Ingredients heading of the recipe form
   ///
   /// In en, this message translates to:
-  /// **'{type}'**
-  String recipeCreationStepLabel(String type);
+  /// **'{count, plural, one{{count} ingredient} other{{count} ingredients}}'**
+  String recipeCreationIngredientCount(int count);
 
-  /// Tooltip for removing a step/ingredient
+  /// Count of step lines beside the Steps heading of the recipe form
   ///
   /// In en, this message translates to:
-  /// **'Remove {type} {index}'**
-  String recipeCreationRemoveItem(String type, num index);
+  /// **'{count, plural, one{{count} step} other{{count} steps}}'**
+  String recipeCreationStepCount(int count);
+
+  /// Tooltip of the button removing one ingredient line of the recipe form
+  ///
+  /// In en, this message translates to:
+  /// **'Remove ingredient {index}'**
+  String recipeCreationRemoveIngredient(int index);
+
+  /// Tooltip of the button removing one step line of the recipe form
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step {index}'**
+  String recipeCreationRemoveStep(int index);
+
+  /// Recipe form, Ingredients section with no lines yet
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients yet.'**
+  String get recipeCreationNoIngredientsYet;
+
+  /// Recipe form, Steps section with no lines yet
+  ///
+  /// In en, this message translates to:
+  /// **'No steps yet.'**
+  String get recipeCreationNoStepsYet;
+
+  /// Screen reader state of the step dot of the recipe form step being filled in
+  ///
+  /// In en, this message translates to:
+  /// **'current'**
+  String get recipeCreationStepStatusCurrent;
+
+  /// Screen reader state of a recipe form step already passed
+  ///
+  /// In en, this message translates to:
+  /// **'complete'**
+  String get recipeCreationStepStatusComplete;
+
+  /// Screen reader state of a recipe form step still ahead
+  ///
+  /// In en, this message translates to:
+  /// **'upcoming'**
+  String get recipeCreationStepStatusUpcoming;
 
   /// Semantics label for step item
   ///
@@ -6392,12 +6434,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check grocery list'**
   String get scannerCheckGrocery;
-
-  /// Empty state for steps/ingredients list
-  ///
-  /// In en, this message translates to:
-  /// **'No {type} yet.'**
-  String recipeCreationNoItemsYet(String type);
 
   /// Email input label
   ///

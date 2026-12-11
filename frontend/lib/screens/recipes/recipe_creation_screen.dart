@@ -642,8 +642,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     final l10n = AppLocalizations.of(context)!;
     final isActive = index == _currentStep;
     final isComplete = index < _currentStep;
-    final status =
-        isActive ? 'current' : (isComplete ? 'complete' : 'upcoming');
+    final status = isActive
+        ? l10n.recipeCreationStepStatusCurrent
+        : (isComplete
+            ? l10n.recipeCreationStepStatusComplete
+            : l10n.recipeCreationStepStatusUpcoming);
 
     Color dotColor;
     if (isActive) {
@@ -1044,6 +1047,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           helperText: l10n.recipeCreationIngredientsHelper,
           addLabel: l10n.recipeCreationAddIngredient,
           emptyHint: l10n.recipeCreationIngredientHint,
+          emptyText: l10n.recipeCreationNoIngredientsYet,
+          countLabel: l10n.recipeCreationIngredientCount,
+          removeTooltip: l10n.recipeCreationRemoveIngredient,
           lines: _controllerLines(_ingredientsController),
           onChanged: _setIngredientLines,
           groceryGroupId: resolveActiveGroupId(
@@ -1059,6 +1065,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           helperText: l10n.recipeCreationStepsHelper,
           addLabel: l10n.recipeCreationAddStep,
           emptyHint: l10n.recipeCreationStepHint,
+          emptyText: l10n.recipeCreationNoStepsYet,
+          countLabel: l10n.recipeCreationStepCount,
+          removeTooltip: l10n.recipeCreationRemoveStep,
           numbered: true,
           lines: _controllerLines(_stepsController),
           onChanged: (lines) => _setControllerLines(_stepsController, lines),
@@ -1131,6 +1140,9 @@ class _RecipeLineEditor extends ConsumerStatefulWidget {
   final String helperText;
   final String addLabel;
   final String emptyHint;
+  final String emptyText;
+  final String Function(int count) countLabel;
+  final String Function(int index) removeTooltip;
   final bool numbered;
   final List<String> lines;
   final ValueChanged<List<String>> onChanged;
@@ -1141,6 +1153,9 @@ class _RecipeLineEditor extends ConsumerStatefulWidget {
     required this.helperText,
     required this.addLabel,
     required this.emptyHint,
+    required this.emptyText,
+    required this.countLabel,
+    required this.removeTooltip,
     required this.lines,
     required this.onChanged,
     this.groceryGroupId,
@@ -1242,14 +1257,6 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
 
   bool get _canAddDraft => _draftController.text.trim().isNotEmpty;
 
-  String get _itemLabel => widget.numbered ? 'step' : 'ingredient';
-
-  String _countLabel(AppLocalizations l10n) {
-    final count = _controllers.length;
-    final type = l10n.recipeCreationStepLabel(_itemLabel);
-    return '$count $type${count == 1 ? '' : 's'}';
-  }
-
   bool _sameLines(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
@@ -1290,7 +1297,6 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -1312,7 +1318,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
               ),
             ),
             Text(
-              _countLabel(l10n),
+              widget.countLabel(_controllers.length),
               style: textTheme.labelSmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -1336,7 +1342,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
               border: Border.all(color: colorScheme.outline, width: 1),
             ),
             child: Text(
-              l10n.recipeCreationNoItemsYet(widget.title.toLowerCase()),
+              widget.emptyText,
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -1370,7 +1376,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                   ),
                 ),
                 IconButton(
-                  tooltip: l10n.recipeCreationRemoveItem(_itemLabel, i + 1),
+                  tooltip: widget.removeTooltip(i + 1),
                   icon: const AppIcon(name: 'xMark', size: 18),
                   onPressed: () => _removeAt(i),
                 ),

@@ -1850,26 +1850,61 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationStepLabel": "{type}",
-  "@recipeCreationStepLabel": {
-    "description": "Step/ingredient label",
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingredient} other{{count} ingredients}}",
+  "@recipeCreationIngredientCount": {
+    "description": "Count of ingredient lines beside the Ingredients heading of the recipe form",
     "placeholders": {
-      "type": {
-        "type": "String"
+      "count": {
+        "type": "int"
       }
     }
   },
-  "recipeCreationRemoveItem": "Remove {type} {index}",
-  "@recipeCreationRemoveItem": {
-    "description": "Tooltip for removing a step/ingredient",
+  "recipeCreationStepCount": "{count, plural, one{{count} step} other{{count} steps}}",
+  "@recipeCreationStepCount": {
+    "description": "Count of step lines beside the Steps heading of the recipe form",
     "placeholders": {
-      "type": {
-        "type": "String"
-      },
-      "index": {
-        "type": "num"
+      "count": {
+        "type": "int"
       }
     }
+  },
+  "recipeCreationRemoveIngredient": "Remove ingredient {index}",
+  "@recipeCreationRemoveIngredient": {
+    "description": "Tooltip of the button removing one ingredient line of the recipe form",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCreationRemoveStep": "Remove step {index}",
+  "@recipeCreationRemoveStep": {
+    "description": "Tooltip of the button removing one step line of the recipe form",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCreationNoIngredientsYet": "No ingredients yet.",
+  "@recipeCreationNoIngredientsYet": {
+    "description": "Recipe form, Ingredients section with no lines yet"
+  },
+  "recipeCreationNoStepsYet": "No steps yet.",
+  "@recipeCreationNoStepsYet": {
+    "description": "Recipe form, Steps section with no lines yet"
+  },
+  "recipeCreationStepStatusCurrent": "current",
+  "@recipeCreationStepStatusCurrent": {
+    "description": "Screen reader state of the step dot of the recipe form step being filled in"
+  },
+  "recipeCreationStepStatusComplete": "complete",
+  "@recipeCreationStepStatusComplete": {
+    "description": "Screen reader state of a recipe form step already passed"
+  },
+  "recipeCreationStepStatusUpcoming": "upcoming",
+  "@recipeCreationStepStatusUpcoming": {
+    "description": "Screen reader state of a recipe form step still ahead"
   },
   "recipeCreationStepSemantics": "Step {index} of {total}, {label}, {status}",
   "@recipeCreationStepSemantics": {
@@ -4828,15 +4863,6 @@
   "scannerCheckGrocery": "Check grocery list",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "No {type} yet.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "authLoginEmail": "Email",
   "@authLoginEmail": {
