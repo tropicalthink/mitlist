@@ -195,3 +195,29 @@ func TestClient_InstanceFollowsTheSecret(t *testing.T) {
 	_, err = NewClient("push.example.org", testSecret)
 	require.Error(t, err)
 }
+
+// The relay delivers a push and the connection drops before its answer
+// arrives: the client's retry must not deliver the notification twice.
+func TestClient_RetryAfterALostAnswerDeliversOnce(t *testing.T) {
+	lr := startRelay(t, DefaultLimits())
+	var dropped atomic.Bool
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		relay := lr.handler.Load().(http.Handler)
+		if r.URL.Path == PathPush && dropped.CompareAndSwap(false, true) {
+			relay.ServeHTTP(httptest.NewRecorder(), r)
+			conn, _, err := w.(http.Hijacker).Hijack()
+			require.NoError(t, err)
+			_ = conn.Close()
+			return
+		}
+		relay.ServeHTTP(w, r)
+	}))
+	t.Cleanup(ts.Close)
+	client, err := NewClient(ts.URL, testSecret)
+	require.NoError(t, err)
+	device := models.DeviceToken{Platform: "android", Token: "device-a"}
+
+	require.NoError(t, client.SendNotification(context.Background(), device, notification(uuid.New())))
+	require.True(t, dropped.Load())
+	require.Len(t, lr.provider.fcm, 1)
+}
