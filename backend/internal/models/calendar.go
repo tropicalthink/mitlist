@@ -51,13 +51,31 @@ type CalendarExternal struct {
 	Free     bool `json:"free,omitempty"`
 }
 
-// CalendarMealPlan holds meal-plan-specific calendar data.
+// CalendarMealPlan holds meal-plan-specific calendar data. Kind, RecipeID
+// and Note are the meal's (see MealPlan): only a client that asked for
+// include=entries gets a meal that is not a recipe.
 type CalendarMealPlan struct {
 	MealPlanID uuid.UUID  `json:"meal_plan_id"`
 	Slot       string     `json:"slot"`
-	RecipeID   uuid.UUID  `json:"recipe_id"`
+	Kind       MealKind   `json:"kind"`
+	RecipeID   *uuid.UUID `json:"recipe_id"`
+	Note       *string    `json:"note,omitempty"`
 	Servings   int        `json:"servings"`
 	CookUserID *uuid.UUID `json:"cook_user_id,omitempty"`
+}
+
+// WithoutMealEntries drops the meal events that are not a recipe, for
+// clients that read every meal as a recipe to cook.
+func WithoutMealEntries(events []CalendarEvent) []CalendarEvent {
+	out := events[:0:0]
+	for _, e := range events {
+		if e.Type == EventTypeMealPlan && e.MealPlan != nil &&
+			e.MealPlan.Kind != MealKindRecipe && e.MealPlan.Kind != "" {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
 }
 
 // CalendarChore holds chore-specific calendar data.

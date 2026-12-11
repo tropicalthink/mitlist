@@ -302,8 +302,8 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	lunch, dinner := uuid.New(), uuid.New()
 
 	meals := &widgetMealsFake{plans: []models.MealPlan{
-		{GroupID: home.ID, Slot: "dinner", RecipeID: dinner},
-		{GroupID: home.ID, Slot: "lunch", RecipeID: lunch},
+		{GroupID: home.ID, Slot: "dinner", RecipeID: &dinner},
+		{GroupID: home.ID, Slot: "lunch", RecipeID: &lunch},
 	}}
 	svc := NewWidgetService(
 		&widgetGroupsFake{groups: []models.Group{home, quiet}, profiles: map[uuid.UUID][]models.GroupMemberProfile{
@@ -328,7 +328,7 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "a household with no zone counts UTC days")
 
 	got := snap.Households[0]
-	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: dinner}, got.TonightMeal)
+	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: &dinner}, got.TonightMeal)
 	require.Equal(t, &WidgetBalance{Currency: "EUR", NetCents: -1700, SettleWithName: "Sam", SettleCents: 1200}, got.Balance)
 
 	// No plans and no money activity: both fields are left out.
@@ -357,7 +357,7 @@ func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {
 	breakfast, lunch, gone := uuid.New(), uuid.New(), uuid.New()
 	svc := NewWidgetService(&widgetGroupsFake{groups: []models.Group{home}}, &widgetListsFake{}, &widgetChoresFake{}).
 		WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{
-			{GroupID: home.ID, Slot: "breakfast", RecipeID: breakfast}, {GroupID: home.ID, Slot: "lunch", RecipeID: lunch},
+			{GroupID: home.ID, Slot: "breakfast", RecipeID: &breakfast}, {GroupID: home.ID, Slot: "lunch", RecipeID: &lunch},
 		}}, widgetRecipesFake{breakfast: {Title: "Porridge"}, lunch: {Title: "Soup"}}, widgetFinanceFake{})
 
 	snap, err := svc.GetSnapshot(context.Background(), me, nil)
@@ -365,7 +365,7 @@ func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {
 	require.Equal(t, "Soup", snap.Households[0].TonightMeal.Title)
 
 	// A plan whose recipe was deleted shows nothing rather than "Meal".
-	svc.WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{{GroupID: home.ID, Slot: "dinner", RecipeID: gone}}}, widgetRecipesFake{}, widgetFinanceFake{})
+	svc.WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{{GroupID: home.ID, Slot: "dinner", RecipeID: &gone}}}, widgetRecipesFake{}, widgetFinanceFake{})
 	snap, err = svc.GetSnapshot(context.Background(), me, nil)
 	require.NoError(t, err)
 	require.Nil(t, snap.Households[0].TonightMeal)
@@ -388,7 +388,7 @@ func TestWidgetSnapshotMatchesGoldenFixture(t *testing.T) {
 		Households: []WidgetHousehold{{
 			Lists:       []WidgetList{{Items: []WidgetListItem{{Quantity: 1, Unit: "l", AddedByName: "Sam"}}}},
 			Chores:      []WidgetChore{{DueAt: &due, AssigneeName: "Jo", NextAssigneeName: "Alex"}},
-			TonightMeal: &WidgetMeal{Title: "Lasagne"},
+			TonightMeal: &WidgetMeal{Title: "Lasagne", RecipeID: &id},
 			Balance:     &WidgetBalance{SettleWithName: "Sam", SettleCents: 1},
 		}},
 	}

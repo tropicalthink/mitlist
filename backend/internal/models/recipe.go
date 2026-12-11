@@ -126,15 +126,65 @@ type CollectionRecipe struct {
 	AddedAt      time.Time `json:"added_at"`
 }
 
+// MealKind is what a planned meal is: a recipe to cook, leftovers (of a
+// recipe, or of nothing in particular) or eating out.
+type MealKind string
+
+const (
+	MealKindRecipe    MealKind = "recipe"
+	MealKindLeftovers MealKind = "leftovers"
+	MealKindOut       MealKind = "out"
+)
+
+// MaxMealNoteLength is the longest note a planned meal keeps, in characters
+// (the column's CHECK).
+const MaxMealNoteLength = 200
+
 // MealPlan represents a planned meal for a specific date and slot.
+//
+// Kind says what it is. A recipe meal always has RecipeID; leftovers may name
+// the recipe they reuse; eating out never has one. Only a recipe meal is
+// cooked, so only it adds ingredients to a list. Note is a short line a
+// person added. Clients that do not know kinds never get a meal that is not
+// a recipe (IsRecipeMeal), so for them RecipeID is always set.
 type MealPlan struct {
 	ID         uuid.UUID  `json:"id"`
 	GroupID    uuid.UUID  `json:"group_id"`
 	Date       time.Time  `json:"date"`
 	Slot       string     `json:"slot"`
-	RecipeID   uuid.UUID  `json:"recipe_id"`
+	Kind       MealKind   `json:"kind"`
+	RecipeID   *uuid.UUID `json:"recipe_id"`
+	Note       *string    `json:"note,omitempty"`
 	Servings   int        `json:"servings"`
 	CookUserID *uuid.UUID `json:"cook_user_id,omitempty"`
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+// IsRecipeMeal reports whether the meal is a recipe to cook: the only kind
+// a client that predates kinds can read, and the only one whose ingredients
+// go on a list.
+func (mp *MealPlan) IsRecipeMeal() bool {
+	return mp.Kind == MealKindRecipe || mp.Kind == ""
+}
+
+// CookedRecipeID is the recipe the meal cooks, nil for leftovers and eating
+// out.
+func (mp *MealPlan) CookedRecipeID() *uuid.UUID {
+	if !mp.IsRecipeMeal() {
+		return nil
+	}
+	return mp.RecipeID
+}
+
+// RecipeMealsOnly keeps the recipe meals of plans, for clients that do not
+// know other kinds.
+func RecipeMealsOnly(plans []MealPlan) []MealPlan {
+	out := plans[:0:0]
+	for i := range plans {
+		if plans[i].IsRecipeMeal() {
+			out = append(out, plans[i])
+		}
+	}
+	return out
 }

@@ -27,7 +27,8 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 // An item deleted from its list is no longer news.
 // A recipe is a household event only once it is shared with the household,
 // so every member can open what the feed lists; a planned meal whose recipe
-// is not shared with it carries no title.
+// is not shared with it carries no title, nor do leftovers and eating out
+// (every app reads an untitled plan as "updated the meal plan").
 //
 // Each source contributes only its own newest `limit` rows, read from an
 // index in that order, so the cost follows `limit`, not the household's
@@ -84,15 +85,15 @@ func (r *ActivityRepository) ListRecentActivity(ctx context.Context, groupID uui
 			JOIN chore_assignments a ON a.id = c.assignment_id
 			JOIN chores ch ON ch.id = a.chore_id)
 			UNION ALL
-			(SELECT mp.id::text, 'meal_plan_created', CASE WHEN ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text
+			(SELECT mp.id::text, 'meal_plan_created', CASE WHEN mp.kind = 'recipe' AND ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text
 			FROM (
-				SELECT id, group_id, recipe_id, created_at, cook_user_id, slot
+				SELECT id, group_id, recipe_id, kind, created_at, cook_user_id, slot
 				FROM meal_plans
 				WHERE group_id = $1
 				ORDER BY created_at DESC, id
 				LIMIT $2
 			) mp
-			JOIN recipes r ON r.id = mp.recipe_id)
+			LEFT JOIN recipes r ON r.id = mp.recipe_id)
 			UNION ALL
 			(SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text, NULL::text
 			FROM recipes rcp
