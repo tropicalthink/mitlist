@@ -34,7 +34,7 @@ class CreateHouseholdSheet extends ConsumerStatefulWidget {
 class _CreateHouseholdSheetState extends ConsumerState<CreateHouseholdSheet> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  String _currency = 'USD';
+  String _currency = deviceCurrency();
   bool _isCreating = false;
 
   bool get _canCreate => _nameController.text.trim().isNotEmpty && !_isCreating;

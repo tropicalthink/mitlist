@@ -1,7 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_dropdown.dart';
+
+/// The currencies [AppCurrencyDropdown] offers.
+const supportedCurrencies = {
+  'USD',
+  'EUR',
+  'GBP',
+  'JPY',
+  'CAD',
+  'AUD',
+  'CHF',
+  'SEK',
+  'NOK',
+  'DKK',
+  'PLN',
+  'CZK',
+  'HUF',
+};
+
+/// The currency a new household starts in: the one of the device's region,
+/// read from the first of its locales that names a country (the app's
+/// language alone, "en", says nothing about money), when the dropdown offers
+/// it; else US dollars.
+String deviceCurrency() {
+  final region = WidgetsBinding.instance.platformDispatcher.locales
+      .where((l) => (l.countryCode ?? '').isNotEmpty)
+      .firstOrNull;
+  if (region == null) return 'USD';
+  try {
+    final code =
+        NumberFormat.simpleCurrency(locale: region.toString()).currencyName;
+    if (code != null && supportedCurrencies.contains(code)) return code;
+  } catch (_) {
+    // A locale intl does not know.
+  }
+  return 'USD';
+}
 
 List<DropdownMenuItem<String>> currencyDropdownItems(AppLocalizations l10n) =>
     <DropdownMenuItem<String>>[
