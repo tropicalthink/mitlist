@@ -2453,19 +2453,5 @@ String _initialsFor(String? userId, Map<String, String> names) {
   return '?';
 }
 
-DateTime _fallbackDueDate(DateTime now, String frequency) {
-  switch (frequency) {
-    case 'hourly':
-      return now.add(const Duration(hours: 1));
-    case 'daily':
-      return now.add(const Duration(days: 1));
-    case 'weekly':
-      return now.add(const Duration(days: 7));
-    case 'monthly':
-      return DateTime(now.year, now.month + 1, now.day);
-    case 'yearly':
-      return DateTime(now.year + 1, now.month, now.day);
-    default:
-      return DateTime(now.year, now.month, now.day);
-  }
-}
+DateTime _fallbackDueDate(DateTime now, String frequency) =>
+    nextChoreDueGuess(now, frequency);
