@@ -11,6 +11,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
 // RecipeService implements business logic for recipes and cookbooks.
@@ -23,6 +24,7 @@ type RecipeService struct {
 	recipeRepo repositories.RecipeRepoIface
 	groupRepo  GroupMembershipChecker
 	userRepo   UserLookup
+	hub        *sse.Hub
 }
 
 // UserLookup is the minimal user read a service needs to confirm someone
@@ -35,6 +37,9 @@ type UserLookup interface {
 func NewRecipeService(recipeRepo repositories.RecipeRepoIface, groupRepo GroupMembershipChecker, userRepo UserLookup) *RecipeService {
 	return &RecipeService{recipeRepo: recipeRepo, groupRepo: groupRepo, userRepo: userRepo}
 }
+
+// SetHub injects the SSE hub for the meals a recipe deletion takes with it.
+func (s *RecipeService) SetHub(h *sse.Hub) { s.hub = h }
 
 func (s *RecipeService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
@@ -282,7 +287,8 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	if err := s.requireOwner(existing, userID); err != nil {
 		return err
 	}
-	return s.recipeRepo.DeleteRecipe(ctx, recipeID)
+	_, err = s.recipeRepo.DeleteRecipe(ctx, recipeID)
+	return err
 }
 
 // ShareRecipe shares a recipe with another user (owner only).

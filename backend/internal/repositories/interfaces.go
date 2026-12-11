@@ -266,7 +266,7 @@ type RecipeRepoIface interface {
 	SetShareToken(ctx context.Context, recipeID uuid.UUID, token *string) error
 	ListRecipesByCollection(ctx context.Context, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error)
 	UpdateRecipe(ctx context.Context, rec *models.Recipe) error
-	DeleteRecipe(ctx context.Context, id uuid.UUID) error
+	DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error)
 	CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error)
 	ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error)

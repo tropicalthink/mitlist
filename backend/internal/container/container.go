@@ -662,6 +662,7 @@ func (c *Container) FinanceService() *services.FinanceService {
 func (c *Container) RecipeService() *services.RecipeService {
 	c.recipeServiceOnce.Do(func() {
 		c.recipeService = services.NewRecipeService(c.RecipeRepo(), c.GroupRepo(), c.UserRepo())
+		c.recipeService.SetHub(c.SSEHub())
 	})
 	return c.recipeService
 }

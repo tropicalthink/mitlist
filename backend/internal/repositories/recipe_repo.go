@@ -455,33 +455,58 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 	return nil
 }
 
-// DeleteRecipe removes a recipe and its dependent ingredients and steps.
-func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
+// DeleteRecipe removes a recipe with its ingredients, its steps and the
+// meals planned with it, and returns those meals (id and household only), so
+// the households that planned them hear that they are gone.
+func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
+	}
+
+	// The recipe's delete would cascade to these too; deleting them here
+	// says which they were.
+	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
+	if err != nil {
+		return nil, err
+	}
+	var plans []models.MealPlan
+	for rows.Next() {
+		var p models.MealPlan
+		if err := rows.Scan(&p.ID, &p.GroupID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		plans = append(plans, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return notFound("recipe")
+		return nil, notFound("recipe")
 	}
 
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return plans, nil
 }
 
 // ------------------------------------------------------------------
