@@ -479,11 +479,7 @@ func (h *ChoreHandler) GetAssignments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	assignments, err := h.service.GetAssignments(r.Context(), user, id, limit, offset)
 	if err != nil {

@@ -582,8 +582,7 @@ func (h *FinanceHandler) ListSettlements(w http.ResponseWriter, r *http.Request)
 		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "invalid group id"})
 		return
 	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	settlements, err := h.service.ListSettlements(r.Context(), userID, groupID, limit, offset)
 	if err != nil {
@@ -717,11 +716,7 @@ func (h *FinanceHandler) ListRecurringExpenses(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	expenses, err := h.service.ListRecurringExpenses(r.Context(), userID, groupID, limit, offset)
 	if err != nil {
