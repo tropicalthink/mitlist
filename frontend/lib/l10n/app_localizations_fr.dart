@@ -7678,6 +7678,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Certaines modifications ne sont pas encore synchronisées. Reconnecte-toi à internet, laisse-les se synchroniser, puis déconnecte-toi.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count modifications n’ont pas pu être enregistrées',
+      one: '1 modification n’a pas pu être enregistrée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Si tu te déconnectes maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Si tu supprimes ton compte maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.';
+
+  @override
+  String get accountReviewFailedChanges => 'Vérifier les modifications';
+
+  @override
+  String get accountLogOutAnyway => 'Se déconnecter quand même';
+
+  @override
+  String get accountDeleteAnyway => 'Supprimer quand même';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Impossible de déplacer la note.';
 
   @override

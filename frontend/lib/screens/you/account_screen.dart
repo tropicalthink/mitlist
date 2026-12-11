@@ -25,6 +25,8 @@ import '../../providers/text_settings_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/list_provider.dart' show appDatabaseProvider;
 import '../../providers/account_provider.dart';
+import '../../providers/outbox_provider.dart' show connectivityServiceProvider;
+import '../../sheets/failed_changes_sheet.dart';
 import '../../repositories/account_repository.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
@@ -189,6 +191,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } catch (_) {
       // Households are optional for this screen.
     }
+    // Log out can be tapped before the households arrive.
+    if (!mounted) return;
 
     // Make sure the active group has been hydrated from SharedPreferences
     // before anything reads it, or the first build falls back to households
@@ -426,25 +430,75 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  /// Whether leaving the account (Log out, Delete account) may go ahead with
+  /// what is in the outbox. The account's own queued changes do not count:
+  /// they go with the session. A change still on its way holds it until it
+  /// syncs; one the server refused for good never will, so the person is
+  /// told and chooses between reviewing it and losing it.
+  Future<bool> _outboxLetsAccountGo({required bool deleting}) async {
+    final counts = await ref
+        .read(appDatabaseProvider)
+        .outboxCountsExcept(AccountRepository.opTypes);
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context)!;
+    if (counts.pending > 0) {
+      AppToast.info(
+        context,
+        deleting ? l10n.accountDeleteNeedsSync : l10n.accountLogoutNeedsSync,
+      );
+      return false;
+    }
+    if (counts.failed == 0) return true;
+    final goAnyway = await showAppDialog<bool>(
+      context: context,
+      title: l10n.accountFailedChangesTitle(counts.failed),
+      body: Text(deleting
+          ? l10n.accountDeleteFailedChangesBody
+          : l10n.accountLogoutFailedChangesBody),
+      actions: [
+        AppButton(
+          text: l10n.accountReviewFailedChanges,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        AppButton(
+          text: deleting ? l10n.accountDeleteAnyway : l10n.accountLogOutAnyway,
+          color: AppButtonColor.error,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (goAnyway == false && mounted) {
+      unawaited(showFailedChangesSheet(context));
+    }
+    return goAnyway == true;
+  }
+
+  /// The account's own queued changes (UI language, profile, inbox,
+  /// notification preferences) need this session, so they are sent now or
+  /// never: what does not go out within a few seconds is dropped, so it
+  /// never lands on whoever signs in next.
+  Future<void> _sendAccountChanges() async {
+    try {
+      if (!ref.read(connectivityServiceProvider).isKnownOffline) {
+        final repo = await ref.read(accountRepositoryProvider.future);
+        await repo.drainOutboxOnce().timeout(const Duration(seconds: 5));
+      }
+    } catch (_) {}
+    await AccountRepository.discardQueued(ref.read(appDatabaseProvider));
+  }
+
   Future<void> _onLogout() async {
     if (_isSaving) return;
     _isSaving = true;
     try {
-      final db = ref.read(appDatabaseProvider);
-      // A queued UI language is not the person's data and must not hold
-      // sign-out hostage; the app reports it again with the next session.
-      await AccountRepository.discardQueued(db);
-      final pending = await db.outboxCount();
-      if (pending > 0) {
-        if (mounted) {
-          AppToast.info(
-            context,
-            AppLocalizations.of(context)!.accountLogoutNeedsSync,
-          );
-        }
+      if (!await _outboxLetsAccountGo(deleting: false)) {
         _isSaving = false;
         return;
       }
+      await _sendAccountChanges();
       if (_userId != null) await _ocrTrainingData.clear(_userId!);
     } catch (_) {}
     try {
@@ -496,13 +550,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       return;
     }
     try {
-      if (await ref.read(appDatabaseProvider).outboxCount() > 0) {
-        if (mounted) {
-          AppToast.info(
-            context,
-            AppLocalizations.of(context)!.accountDeleteNeedsSync,
-          );
-        }
+      if (!await _outboxLetsAccountGo(deleting: true)) {
         _isSaving = false;
         return;
       }
@@ -511,6 +559,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
       await authService.deleteMe();
+      // The account is gone, and its queued changes with it.
+      await AccountRepository.discardQueued(ref.read(appDatabaseProvider));
       await ref.read(appDatabaseProvider).clearAllUserData();
       ref.read(authStateProvider.notifier).state = false;
       unawaited(ref.read(currentGroupIdProvider.notifier).set(null));

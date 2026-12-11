@@ -7646,6 +7646,34 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego cierra sesión.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron guardar $count cambios',
+      one: 'No se pudo guardar 1 cambio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Si cierras sesión ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Si eliminas tu cuenta ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.';
+
+  @override
+  String get accountReviewFailedChanges => 'Revisar cambios';
+
+  @override
+  String get accountLogOutAnyway => 'Cerrar sesión igualmente';
+
+  @override
+  String get accountDeleteAnyway => 'Eliminar igualmente';
+
+  @override
   String get pinwallCouldNotMoveNote => 'No se pudo mover la nota.';
 
   @override

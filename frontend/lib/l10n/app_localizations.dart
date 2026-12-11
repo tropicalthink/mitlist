@@ -12803,6 +12803,42 @@ abstract class AppLocalizations {
   /// **'Some changes haven’t synced yet. Go online, let them sync, then log out.'**
   String get accountLogoutNeedsSync;
 
+  /// Title of the dialog shown on Log out or Delete account when changes the server refused for good are still on the device
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change couldn’t be saved} other{{count} changes couldn’t be saved}}'**
+  String accountFailedChangesTitle(int count);
+
+  /// Body of the failed-changes dialog on Log out
+  ///
+  /// In en, this message translates to:
+  /// **'Logging out now loses what couldn’t be saved. Review it to try again or discard it.'**
+  String get accountLogoutFailedChangesBody;
+
+  /// Body of the failed-changes dialog on Delete account
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account now loses what couldn’t be saved. Review it to try again or discard it.'**
+  String get accountDeleteFailedChangesBody;
+
+  /// Opens the failed changes from the Log out or Delete account dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Review changes'**
+  String get accountReviewFailedChanges;
+
+  /// Logs out although some changes could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Log out anyway'**
+  String get accountLogOutAnyway;
+
+  /// Deletes the account although some changes could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Delete anyway'**
+  String get accountDeleteAnyway;
+
   /// Error toast when a note dragged on the board could not be saved in its new place
   ///
   /// In en, this message translates to:

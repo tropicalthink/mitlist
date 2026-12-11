@@ -7591,6 +7591,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some changes haven’t synced yet. Go online, let them sync, then log out.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes couldn’t be saved',
+      one: '1 change couldn’t be saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Logging out now loses what couldn’t be saved. Review it to try again or discard it.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Deleting your account now loses what couldn’t be saved. Review it to try again or discard it.';
+
+  @override
+  String get accountReviewFailedChanges => 'Review changes';
+
+  @override
+  String get accountLogOutAnyway => 'Log out anyway';
+
+  @override
+  String get accountDeleteAnyway => 'Delete anyway';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Couldn\'t move the note.';
 
   @override

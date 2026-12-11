@@ -1254,6 +1254,22 @@ FROM recipes_table;
     return (result.data['c'] as int?) ?? 0;
   }
 
+  /// Ops still to send and dead-lettered ops (attempt_count >= maxAttempts,
+  /// which only a person's retry sends again), leaving out [exceptTypes].
+  Future<({int pending, int failed})> outboxCountsExcept(
+    List<String> exceptTypes, {
+    int maxAttempts = 10,
+  }) async {
+    final rows = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.attemptCount])
+          ..where(outboxOps.type.isNotIn(exceptTypes)))
+        .get();
+    final failed = rows
+        .where((row) => row.read(outboxOps.attemptCount)! >= maxAttempts)
+        .length;
+    return (pending: rows.length - failed, failed: failed);
+  }
+
   /// Queued ops, dead-lettered ops and unresolved conflicts, in one reactive
   /// query: it re-runs only when those tables change, so the sync banner
   /// follows the outbox without polling it.

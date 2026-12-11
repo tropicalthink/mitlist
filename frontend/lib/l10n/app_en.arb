@@ -9745,6 +9745,35 @@
   "@accountLogoutNeedsSync": {
     "description": "Log out refused because local changes are still waiting to sync"
   },
+  "accountFailedChangesTitle": "{count, plural, =1{1 change couldn’t be saved} other{{count} changes couldn’t be saved}}",
+  "@accountFailedChangesTitle": {
+    "description": "Title of the dialog shown on Log out or Delete account when changes the server refused for good are still on the device",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountLogoutFailedChangesBody": "Logging out now loses what couldn’t be saved. Review it to try again or discard it.",
+  "@accountLogoutFailedChangesBody": {
+    "description": "Body of the failed-changes dialog on Log out"
+  },
+  "accountDeleteFailedChangesBody": "Deleting your account now loses what couldn’t be saved. Review it to try again or discard it.",
+  "@accountDeleteFailedChangesBody": {
+    "description": "Body of the failed-changes dialog on Delete account"
+  },
+  "accountReviewFailedChanges": "Review changes",
+  "@accountReviewFailedChanges": {
+    "description": "Opens the failed changes from the Log out or Delete account dialog"
+  },
+  "accountLogOutAnyway": "Log out anyway",
+  "@accountLogOutAnyway": {
+    "description": "Logs out although some changes could not be saved"
+  },
+  "accountDeleteAnyway": "Delete anyway",
+  "@accountDeleteAnyway": {
+    "description": "Deletes the account although some changes could not be saved"
+  },
   "pinwallCouldNotMoveNote": "Couldn't move the note.",
   "@pinwallCouldNotMoveNote": {
     "description": "Error toast when a note dragged on the board could not be saved in its new place"

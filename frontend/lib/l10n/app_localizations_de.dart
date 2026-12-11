@@ -7697,6 +7697,34 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige Änderungen sind noch nicht synchronisiert. Geh online, lass sie synchronisieren und melde dich dann ab.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Änderungen konnten nicht gespeichert werden',
+      one: '1 Änderung konnte nicht gespeichert werden',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Wenn du dich jetzt abmeldest, geht verloren, was nicht gespeichert werden konnte. Prüfe es, um es erneut zu versuchen oder zu verwerfen.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Wenn du dein Konto jetzt löschst, geht verloren, was nicht gespeichert werden konnte. Prüfe es, um es erneut zu versuchen oder zu verwerfen.';
+
+  @override
+  String get accountReviewFailedChanges => 'Änderungen prüfen';
+
+  @override
+  String get accountLogOutAnyway => 'Trotzdem abmelden';
+
+  @override
+  String get accountDeleteAnyway => 'Trotzdem löschen';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Notiz konnte nicht verschoben werden.';
 
   @override

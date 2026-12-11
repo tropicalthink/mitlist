@@ -7664,6 +7664,34 @@ class AppLocalizationsNl extends AppLocalizations {
       'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wijzigingen konden niet worden opgeslagen',
+      one: '1 wijziging kon niet worden opgeslagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Als je nu uitlogt, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Als je je account nu verwijdert, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.';
+
+  @override
+  String get accountReviewFailedChanges => 'Wijzigingen bekijken';
+
+  @override
+  String get accountLogOutAnyway => 'Toch uitloggen';
+
+  @override
+  String get accountDeleteAnyway => 'Toch verwijderen';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Kon de notitie niet verplaatsen.';
 
   @override
