@@ -15,6 +15,10 @@ Labels: **measured** (the walk harness or a test), **code** (read in the source)
 | 5 | Currency is guessed from the device's region, not the app language | done | `4cf2b7396` |
 | 6 | Household setup on one screen: the name comes suggested; a code is the quiet alternative | done | `4cf2b7396` |
 | 7 | "Get started" goes to the account step; the sample tour becomes an optional "See how it works" | done | `8c564a937` |
+| 8 | D-53: "What will you use mitlist for?" leaves the first run for a quiet last step on Home's quick start (settled with feat/067, which owns Home) | done | see git log |
+| 9 | A first shopping list in one tap, from the Lists tab and the quick start; its name and type are the button's words (D-51) | done | see git log |
+| 10 | Account step: email is a third door beside Google and Apple; the guest start is a quiet "Just looking?" line | done | see git log |
+| 11 | After-walk screenshots in German at 360 wide and in dark mode | done | outside the repo |
 
 ## How it was measured
 
@@ -107,10 +111,10 @@ After: measured by the walk harness on `4cf2b7396` (en, 390 wide, light and dark
 |---|---|---|---|---|---|
 | Invitee, name door | 6 -> 2 -> **2** | 10 -> 3 -> **3** | 56 -> about 3 -> **3** | 162 -> **51** | yes -> **no** |
 | Invitee, email | 6 -> 5 -> 5 (code) | 10 -> 9 -> 8 (code: no Accept, no Verify tap) | 56 -> 56 -> 56 | | yes |
-| Creator, email | 11 -> 7 -> **7** | 17 -> 12 -> **11** | 63 -> 55 or fewer -> **56** | 487 -> **272** | yes |
-| Creator, guest (new on the account step) | 9 before (code: welcome, 3 tour pages, guest, choose, name, invite, areas) -> **5** | **7** | **7** | **175** | no |
+| Creator, email | 11 -> 7 -> **6** | 17 -> 12 -> **9** | 63 -> 55 or fewer -> **56** | 487 -> **240** (de 360: 237) | yes |
+| Creator, guest (new on the account step) | 9 before (code: welcome, 3 tour pages, guest, choose, name, invite, areas) -> **4** | **5** | **7** | **141** | no |
 
-All targets met. Screenshots: `/tmp/claude-1000/s/338431829971/scratchpad/ux-066-onboarding/{before,after}/` (outside the repo).
+All targets met. Second pass (D-53): the areas question left the first run, so the creator paths lose a screen. Walked in en at 390 and de at 360, light and dark; German reads within 3 words of English on every path. Screenshots: `/tmp/claude-1000/s/338431829971/scratchpad/ux-066-onboarding/before/` and `.../after/shots/{after_en390,after_en390_dark,after_de360,after_de360_dark}/` (outside the repo).
 
 ## D-50 score per path (before / after; 1 poor to 5 good, inferred)
 
@@ -122,7 +126,11 @@ All targets met. Screenshots: `/tmp/claude-1000/s/338431829971/scratchpad/ux-066
 
 Why the after scores: calm, the creator reads 272 words instead of 487 and meets one solid button per screen; the invitee reads 51. Smart, the household name and currency arrive filled in, and the code verifies itself. Delightful, the invitee is in their household in about ten seconds. Connected, the invitee lands in a household that already has people and lists; the creator's first minutes still show one area at a time (the tabs' first visits belong to feat/064-*). The first tab visit is unchanged in 066.
 
-## Calls for the user
+## Decided (D-53, 2026-12-11)
+
+All four calls as recommended: name-only join kept; the tour stays behind "See how it works"; email verification stays blocking; "What will you use mitlist for?" moved into Home's quick start (built, item 8).
+
+## Calls for the user (answered, kept for the record)
 
 1. **Guest door on invites** (built, reversible). It reverses 048's "no guest door on the invite page": an invitee joins with a name only, and the server's existing guest account carries the invite. Recommendation: keep it. It is the one change that halves the joiner's path, and invite-only and closed servers keep the account doors (tested).
 2. **The sample tour** (kept, now optional behind "See how it works"). Recommendation: delete it in a later release if product events show almost nobody opens it; tutorials before use rarely help.
