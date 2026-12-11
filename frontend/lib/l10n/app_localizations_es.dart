@@ -6745,6 +6745,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pide a quien te la envió un enlace nuevo.';
 
   @override
+  String get inviteJoinNameLabel => 'Tu nombre';
+
+  @override
+  String get inviteJoinNameHint => 'Como te llaman en casa';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Unirse a $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Sin correo ni contraseña. Puedes añadirlos más tarde.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name se unió · $when';
   }

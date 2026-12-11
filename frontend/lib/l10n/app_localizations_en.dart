@@ -6700,6 +6700,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeInviteExpiredBody => 'Ask whoever sent it for a new link.';
 
   @override
+  String get inviteJoinNameLabel => 'Your name';
+
+  @override
+  String get inviteJoinNameHint => 'What the house calls you';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Join $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'No email or password needed. You can add them later.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name joined · $when';
   }

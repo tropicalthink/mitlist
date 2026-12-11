@@ -6797,6 +6797,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte die Person, die sie geschickt hat, um einen neuen Link.';
 
   @override
+  String get inviteJoinNameLabel => 'Dein Name';
+
+  @override
+  String get inviteJoinNameHint => 'So nennt dich der Haushalt';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return '$household beitreten';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Keine E-Mail und kein Passwort nötig. Du kannst sie später hinzufügen.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name ist beigetreten · $when';
   }

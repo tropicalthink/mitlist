@@ -6765,6 +6765,21 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vraag degene die hem stuurde om een nieuwe link.';
 
   @override
+  String get inviteJoinNameLabel => 'Je naam';
+
+  @override
+  String get inviteJoinNameHint => 'Hoe het huis je noemt';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Word lid van $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name is lid geworden · $when';
   }

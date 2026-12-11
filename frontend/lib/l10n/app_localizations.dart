@@ -11307,6 +11307,30 @@ abstract class AppLocalizations {
   /// **'Ask whoever sent it for a new link.'**
   String get welcomeInviteExpiredBody;
 
+  /// Invite page: label of the one field an invitee fills in to join as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get inviteJoinNameLabel;
+
+  /// Invite page: hint inside the name field
+  ///
+  /// In en, this message translates to:
+  /// **'What the house calls you'**
+  String get inviteJoinNameHint;
+
+  /// Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name
+  ///
+  /// In en, this message translates to:
+  /// **'Join {household}'**
+  String inviteJoinHousehold(String household);
+
+  /// Invite page: line under the Join button, saying no account is needed now
+  ///
+  /// In en, this message translates to:
+  /// **'No email or password needed. You can add them later.'**
+  String get inviteJoinGuestNote;
+
   /// Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'
   ///
   /// In en, this message translates to:

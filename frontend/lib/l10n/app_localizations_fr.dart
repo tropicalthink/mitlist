@@ -6778,6 +6778,21 @@ class AppLocalizationsFr extends AppLocalizations {
       'Demande un nouveau lien à la personne qui te l\'a envoyé.';
 
   @override
+  String get inviteJoinNameLabel => 'Ton nom';
+
+  @override
+  String get inviteJoinNameHint => 'Comme on t’appelle à la maison';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Rejoindre $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name a rejoint le foyer · $when';
   }

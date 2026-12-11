@@ -8919,6 +8919,27 @@
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
   },
+  "inviteJoinNameLabel": "Your name",
+  "@inviteJoinNameLabel": {
+    "description": "Invite page: label of the one field an invitee fills in to join as a guest"
+  },
+  "inviteJoinNameHint": "What the house calls you",
+  "@inviteJoinNameHint": {
+    "description": "Invite page: hint inside the name field"
+  },
+  "inviteJoinHousehold": "Join {household}",
+  "@inviteJoinHousehold": {
+    "description": "Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoinGuestNote": "No email or password needed. You can add them later.",
+  "@inviteJoinGuestNote": {
+    "description": "Invite page: line under the Join button, saying no account is needed now"
+  },
   "activityMemberJoined": "{name} joined · {when}",
   "@activityMemberJoined": {
     "description": "Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'",
