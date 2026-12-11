@@ -22,6 +22,7 @@ import '../../theme/typography.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/recipe_ingredient_sections.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
@@ -132,6 +133,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   Map<String, dynamic>? _scrapedNutrition;
   List<RecipeClipIngredient> _scrapedIngredients = [];
 
+  /// The page's total time. The form asks only prep and cook, and a total is
+  /// not their sum, so it is kept as the page gave it.
+  int _scrapedTotalTime = 0;
+
   bool get _isDirty {
     return _titleController.text.trim().isNotEmpty ||
         _urlController.text.trim().isNotEmpty ||
@@ -218,14 +223,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           _cookTimeController.text.trim().isEmpty) {
         _cookTimeController.text = clip.cookTimeMinutes.toString();
       }
-      final servings = (clip.servings ?? '').trim();
-      if (servings.isNotEmpty) {
-        final parsed = int.tryParse(servings);
-        if (parsed != null &&
-            parsed > 0 &&
-            _servingsController.text.trim() == '1') {
-          _servingsController.text = parsed.toString();
-        }
+      final servings = clip.servingCount;
+      if (servings != null && _servingsController.text.trim() == '1') {
+        _servingsController.text = servings.toString();
       }
 
       if (_ingredientsController.text.trim().isEmpty &&
@@ -257,6 +257,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       _scrapedEquipment = clip.equipment;
       _scrapedNutrition = clip.nutrition;
       _scrapedIngredients = clip.ingredients;
+      _scrapedTotalTime = clip.totalTimeMinutes ?? 0;
 
       setState(() {
         _isScraping = false;
@@ -331,6 +332,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           sourceUrl: url.isNotEmpty ? url : _scrapedSourceUrl,
           prepTime: _parsePositiveInt(_prepTimeController.text) ?? 0,
           cookTime: _parsePositiveInt(_cookTimeController.text) ?? 0,
+          totalTime: _scrapedTotalTime,
           servings: _parsePositiveInt(_servingsController.text) ?? 1,
           imageUrl: _selectedImageUrl,
           imageOptions: _scrapedImageOptions,
@@ -430,16 +432,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     );
   }
 
-  // Clears scraped ingredients when the user manually edits the text area,
-  // so that _buildIngredients() falls back to text parsing for their edits.
-  void _onIngredientsChanged(String value) {
-    if (_scrapedIngredients.isEmpty) return;
-    final expected = _scrapedIngredients.map((i) => i.rawText).join('\n');
-    if (value != expected) {
-      setState(() => _scrapedIngredients = []);
-    }
-  }
-
   List<String> _controllerLines(TextEditingController controller) {
     return controller.text
         .split('\n')
@@ -466,50 +458,31 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   }
 
   void _setIngredientLines(List<String> lines) {
-    _setControllerLines(
-      _ingredientsController,
-      lines,
-      afterSet: () => _onIngredientsChanged(_ingredientsController.text),
-    );
+    _setControllerLines(_ingredientsController, lines);
   }
 
+  /// Lines left as the import read them keep their amount, note and group;
+  /// edited and added lines are read again.
   List<CreateIngredientRequest> _buildIngredients() {
-    if (_scrapedIngredients.isNotEmpty) {
-      return _scrapedIngredients
-          .map((i) => CreateIngredientRequest(
-                name: i.name.isNotEmpty ? i.name : i.rawText,
-                quantity: i.quantity > 0
-                    ? (i.quantity == i.quantity.roundToDouble()
-                        ? i.quantity.toInt().toString()
-                        : i.quantity
-                            .toStringAsFixed(2)
-                            .replaceAll(RegExp(r'0+$'), ''))
-                    : '',
-                unit: i.unit,
-                rawText: i.rawText,
-              ))
-          .toList();
-    }
-    final text = _ingredientsController.text.trim();
-    if (text.isEmpty) return const [];
-    return text
-        .split('\n')
-        .map(_stripPrefix)
-        .where((line) => line.isNotEmpty)
-        .map((line) {
-      final parsed = parseComposerItem(line);
-      return CreateIngredientRequest(
-        name: parsed.name,
-        quantity: parsed.quantity == 1
-            ? ''
-            : parsed.quantity
-                .toStringAsFixed(2)
-                .replaceAll(RegExp(r'0+$'), '')
-                .replaceAll(RegExp(r'\.$'), ''),
-        unit: parsed.unit,
-        rawText: line,
-      );
-    }).toList();
+    return ingredientsFromLines(
+      _controllerLines(_ingredientsController),
+      imported: _scrapedIngredients,
+      lineOf: _stripPrefix,
+      parse: (line) {
+        final parsed = parseComposerItem(line);
+        return CreateIngredientRequest(
+          name: parsed.name,
+          quantity: parsed.quantity == 1
+              ? ''
+              : parsed.quantity
+                  .toStringAsFixed(2)
+                  .replaceAll(RegExp(r'0+$'), '')
+                  .replaceAll(RegExp(r'\.$'), ''),
+          unit: parsed.unit,
+          rawText: line,
+        );
+      },
+    );
   }
 
   /// The household a shared recipe would land in: the one the user is

@@ -6,6 +6,44 @@ import 'api_error_mapper.dart';
 import 'outbox_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// A create [body] as a server from before plans/062 accepts it: no total
+/// time, no ingredient note or group. Null when [body] carries none of them.
+Map<String, dynamic>? withoutImportStructure(Map<String, dynamic> body) {
+  const recipeFields = {'total_time'};
+  const ingredientFields = {'note', 'section'};
+  final ingredients = body['ingredients'];
+  final structured = body.keys.any(recipeFields.contains) ||
+      (ingredients is List &&
+          ingredients
+              .any((i) => i is Map && i.keys.any(ingredientFields.contains)));
+  if (!structured) return null;
+  return {
+    for (final MapEntry(:key, :value) in body.entries)
+      if (!recipeFields.contains(key))
+        key: key == 'ingredients' && value is List
+            ? [
+                for (final i in value)
+                  i is Map
+                      ? {
+                          for (final MapEntry(:key, :value) in i.entries)
+                            if (!ingredientFields.contains(key)) key: value,
+                        }
+                      : i,
+              ]
+            : value,
+  };
+}
+
+/// A server refused a request over a field it does not know: an older
+/// self-hosted server decodes bodies strictly and applies nothing then.
+bool _refusedUnknownField(DioException e) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 &&
+      data is Map &&
+      const {'invalid request body', 'invalid JSON body'}
+          .contains(data['message']);
+}
+
 class RecipeService {
   final Dio _dio;
   final Logger _logger = Logger();
@@ -23,11 +61,26 @@ class RecipeService {
   /// Posts an already-encoded create body. The outbox replays the exact JSON
   /// it queued, so a recipe created offline keeps its ingredients, steps and
   /// clipped metadata instead of being rebuilt from a lossy subset.
+  ///
+  /// A server from before plans/062 refuses the total time and the
+  /// ingredients' note and group; the recipe then goes again without them,
+  /// under its own idempotency key (the server keeps the refusal under the
+  /// first one).
   Future<Recipe> createRecipeRaw(Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     try {
-      final r = await _dio.post('/recipes',
-          data: body, options: outboxOptions(idempotencyKey));
+      Response<dynamic> r;
+      try {
+        r = await _dio.post('/recipes',
+            data: body, options: outboxOptions(idempotencyKey));
+      } on DioException catch (e) {
+        final older = withoutImportStructure(body);
+        if (older == null || !_refusedUnknownField(e)) rethrow;
+        r = await _dio.post('/recipes',
+            data: older,
+            options: outboxOptions(
+                idempotencyKey == null ? null : '$idempotencyKey:older'));
+      }
       return Recipe.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Create recipe failed: ${e.response?.data}');

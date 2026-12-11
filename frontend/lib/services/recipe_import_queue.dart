@@ -296,7 +296,6 @@ CreateRecipeRequest recipeRequestFromClip(
 }) {
   final title = clip.title.trim();
   final description = clip.description.trim();
-  final servings = int.tryParse((clip.servings ?? '').trim());
   return CreateRecipeRequest(
     title: title.isEmpty ? _hostOf(url) : title,
     description: description,
@@ -310,7 +309,8 @@ CreateRecipeRequest recipeRequestFromClip(
     sourceUrl: url,
     prepTime: _positive(clip.prepTimeMinutes) ?? 0,
     cookTime: _positive(clip.cookTimeMinutes) ?? 0,
-    servings: _positive(servings) ?? 1,
+    totalTime: _positive(clip.totalTimeMinutes) ?? 0,
+    servings: clip.servingCount ?? 1,
     imageUrl: clip.imageUrl,
     imageOptions: clip.imageOptions,
     tags: clip.tags,
@@ -318,13 +318,7 @@ CreateRecipeRequest recipeRequestFromClip(
         groupId != null ? RecipeVisibility.household : RecipeVisibility.private,
     groupId: groupId,
     ingredients: [
-      for (final i in clip.ingredients)
-        CreateIngredientRequest(
-          name: i.name.isNotEmpty ? i.name : i.rawText,
-          quantity: _quantity(i.quantity),
-          unit: i.unit,
-          rawText: i.rawText,
-        ),
+      for (final i in clip.ingredients) CreateIngredientRequest.fromClip(i),
     ],
     steps: [
       for (final line in clip.instructionsMd.split('\n'))
@@ -351,12 +345,6 @@ String _hostOf(String url) {
 }
 
 int? _positive(int? value) => value != null && value > 0 ? value : null;
-
-String _quantity(double quantity) {
-  if (quantity <= 0) return '';
-  if (quantity == quantity.roundToDouble()) return quantity.toInt().toString();
-  return quantity.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
-}
 
 final _listPrefix = RegExp(
   r'^(?:Step\s+\d+[:.)\s]\s*|\d+[.)]\s*|[-*•]\s*)',

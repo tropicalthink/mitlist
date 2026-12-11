@@ -320,6 +320,8 @@ class RecipeRepository {
           'quantity': ing['quantity'],
           'unit': ing['unit'] ?? '',
           'raw_text': ing['raw_text'] ?? '',
+          'note': ing['note'] ?? '',
+          'section': ing['section'] ?? '',
           'position': i,
         }));
       }
@@ -394,6 +396,7 @@ class RecipeRepository {
       sourceUrl: req.sourceUrl,
       prepTime: req.prepTime,
       cookTime: req.cookTime,
+      totalTime: req.totalTime,
       servings: req.servings,
       imageUrl: req.imageUrl,
       imageOptions: req.imageOptions,
@@ -1033,6 +1036,7 @@ class RecipeRepository {
       description: Value(r.description),
       prepTime: Value(r.prepTime),
       cookTime: Value(r.cookTime),
+      totalTime: Value(r.totalTime),
       servings: Value(r.servings),
       imageUrl: Value(r.imageUrl),
       visibility: Value(r.visibility),
@@ -1063,6 +1067,7 @@ class RecipeRepository {
       description: row.description,
       prepTime: row.prepTime,
       cookTime: row.cookTime,
+      totalTime: row.totalTime,
       servings: row.servings,
       imageUrl: row.imageUrl,
       visibility: row.visibility,
