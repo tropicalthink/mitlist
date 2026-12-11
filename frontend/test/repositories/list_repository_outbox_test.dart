@@ -256,6 +256,80 @@ void main() {
       expect(refreshed.single.canonicalItemId, 'milk');
     });
 
+    // A rename drops the old words' link on the server (6cabd8b9), so a row
+    // with other words and no link must not keep the link this phone had:
+    // a housemate's "Milk" renamed "Soy milk" stayed linked to milk here.
+    // The same words in another case or spacing keep it.
+    ListItemsTableCompanion linkedRow(
+            String listId, String id, String name, String canonicalId) =>
+        ListItemsTableCompanion(
+          id: drift.Value(id),
+          listId: drift.Value(listId),
+          name: drift.Value(name),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: drift.Value(canonicalId),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        );
+    ListItem serverRow(String listId, String id, String name,
+            {double quantity = 1, int position = 0}) =>
+        ListItem(
+          id: id,
+          listId: listId,
+          name: name,
+          quantity: quantity,
+          unit: '',
+          checked: false,
+          position: position,
+          createdAt: DateTime.utc(2026, 1, 5),
+          updatedAt: DateTime.utc(2026, 1, 6),
+        );
+
+    test("a refresh after a housemate's rename drops the old grocery link",
+        () async {
+      const listId = 'list-canonical-renamed';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        linkedRow(listId, 'item-renamed', 'Milk', 'milk'),
+        linkedRow(listId, 'item-recased', 'Oat drink', 'oat-drink'),
+      ]);
+      remote.itemsToReturn = [
+        serverRow(listId, 'item-renamed', 'Soy milk'),
+        serverRow(listId, 'item-recased', ' oat  Drink', position: 1),
+      ];
+
+      await repo.refreshItems(listId);
+
+      final links = {
+        for (final item in await repo.getItemsByListOnce(listId))
+          item.name: item.canonicalItemId,
+      };
+      expect(links, {'Soy milk': null, ' oat  Drink': 'oat-drink'});
+    });
+
+    test("a housemate's rename drops the old link while my edit is queued",
+        () async {
+      const listId = 'list-canonical-renamed-queued';
+      const itemId = 'item-renamed-queued';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([linkedRow(listId, itemId, 'Milk', 'milk')]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(quantity: 3),
+      );
+      remote.itemsToReturn = [serverRow(listId, itemId, 'Soy milk')];
+
+      await repo.refreshItems(listId);
+
+      final item = (await repo.getItemsByListOnce(listId)).single;
+      expect((item.name, item.quantity, item.canonicalItemId),
+          ('Soy milk', 3, null));
+    });
+
     test('checking a canonical item queues and uploads a purchase event',
         () async {
       const listId = 'list-purchase-learning';
