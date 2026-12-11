@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'auth_page.dart';
@@ -16,6 +18,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/google_logo.dart';
+import '../../widgets/guest_continue_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
@@ -91,13 +94,35 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   void initState() {
     super.initState();
     _passwordController.addListener(_onPasswordChanged);
+    _verificationController.addListener(_onCodeChanged);
   }
 
   void _onPasswordChanged() => setState(() {});
 
+  /// The emailed code without the spaces a paste or a careful typist adds;
+  /// the server compares it in upper case.
+  String get _code =>
+      _verificationController.text.replaceAll(RegExp(r'\s'), '').toUpperCase();
+
+  /// Codes are 8 characters: once all of them are in, verify without
+  /// waiting for a tap (plans/066).
+  void _onCodeChanged() {
+    if (_awaitingVerification && !_isLoading && !_isSuccess &&
+        _code.length == 8) {
+      unawaited(_verifyEmail());
+    }
+  }
+
+  /// "Continue with email" elsewhere already chose email: open the form
+  /// instead of offering the providers a second time.
+  bool get _emailChosen =>
+      GoRouter.maybeOf(context) != null &&
+      GoRouterState.of(context).uri.queryParameters['email'] == '1';
+
   @override
   void dispose() {
     _passwordController.removeListener(_onPasswordChanged);
+    _verificationController.removeListener(_onCodeChanged);
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -201,7 +226,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   }
 
   Future<void> _verifyEmail() async {
-    final code = _verificationController.text.trim();
+    final code = _code;
     if (code.isEmpty) {
       setState(() => _errorMessage = l10n.authVerifyCodeRequired);
       return;
@@ -326,7 +351,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     final l10n = AppLocalizations.of(context)!;
 
     return AuthPage(
-      title: l10n.authSignupHeading,
+      title: _awaitingVerification
+          ? l10n.authVerifyTitle
+          : l10n.authSignupHeading,
       child: providers == null
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
@@ -368,7 +395,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     }
     final busy = _isLoading || _isSuccess;
     final hasOAuth = providers.google || providers.apple;
-    final showForm = !hasOAuth || _showEmailForm;
+    final showForm = !hasOAuth || _showEmailForm || _emailChosen;
     final scheme = Theme.of(context).colorScheme;
 
     return Column(
@@ -414,7 +441,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             Divider(color: scheme.outlineVariant, thickness: 2, height: 2),
             const SizedBox(height: MitlistSpacing.space3),
           ],
-          if (hasOAuth && !_showEmailForm)
+          if (hasOAuth && !showForm)
             AppButton(
               text: l10n.authSignupWithEmailButton,
               variant: AppButtonVariant.ghost,
@@ -507,6 +534,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
               onPressed: (_isLoading || _isSuccess) ? null : _submit,
             ),
           ),
+        // Trying it first, without an account, from the account step itself
+        // (an invite has its own name door on the invite page).
+        if (providers.guest &&
+            !_awaitingVerification &&
+            (invite == null || invite.trim().isEmpty)) ...[
+          const SizedBox(height: MitlistSpacing.space3),
+          const GuestContinueButton(),
+        ],
         const SizedBox(height: MitlistSpacing.space4),
         Wrap(
           alignment: WrapAlignment.center,

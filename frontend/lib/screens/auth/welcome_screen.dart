@@ -193,13 +193,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           onPressed: () => _goToAuth('login'),
         )),
       ] else ...[
-        // Two doors. "Get started" is the tour, which ends on the account
-        // choice (including guest); the sign-in door is for people who
-        // already have one.
+        // Two doors. "Get started" is the account step (Google, Apple,
+        // email, or a guest start); the sign-in door is for people who
+        // already have one. The sample pages are there for anyone curious,
+        // never in the way (plans/066).
         wide(AppButton(
           text: l10n.welcomeGetStarted,
           size: AppButtonSize.lg,
-          onPressed: () => context.goNamed('tour'),
+          onPressed: () => context.goNamed(createRoute),
         )),
         const SizedBox(height: MitlistSpacing.space3),
         wide(AppButton(
@@ -208,6 +209,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           color: AppButtonColor.neutral,
           size: AppButtonSize.lg,
           onPressed: () => _goToAuth('login'),
+        )),
+        const SizedBox(height: MitlistSpacing.sm),
+        wide(AppButton(
+          text: l10n.welcomeSeeHowItWorks,
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.neutral,
+          onPressed: () => context.goNamed('tour'),
         )),
       ],
     ];
