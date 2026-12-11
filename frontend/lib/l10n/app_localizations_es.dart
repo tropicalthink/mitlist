@@ -8047,4 +8047,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourSampleChoreBigShop => 'Hacer la compra grande';
+
+  @override
+  String get inviteScanTorchTooltip => 'Encender o apagar la linterna';
 }

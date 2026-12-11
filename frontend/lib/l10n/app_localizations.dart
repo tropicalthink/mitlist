@@ -13252,6 +13252,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Do the big shop'**
   String get tourSampleChoreBigShop;
+
+  /// Invite QR scanner: the button that toggles the phone light
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on or off'**
+  String get inviteScanTorchTooltip;
 }
 
 class _AppLocalizationsDelegate

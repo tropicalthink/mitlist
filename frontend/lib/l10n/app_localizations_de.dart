@@ -8082,4 +8082,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tourSampleChoreBigShop => 'Großeinkauf erledigen';
+
+  @override
+  String get inviteScanTorchTooltip => 'Licht an- oder ausschalten';
 }

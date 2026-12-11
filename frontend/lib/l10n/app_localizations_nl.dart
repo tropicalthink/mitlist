@@ -8048,4 +8048,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tourSampleChoreBigShop => 'De grote boodschappen doen';
+
+  @override
+  String get inviteScanTorchTooltip => 'Lamp aan- of uitzetten';
 }

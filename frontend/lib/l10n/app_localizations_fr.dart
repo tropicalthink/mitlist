@@ -8069,4 +8069,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tourSampleChoreBigShop => 'Faire les grosses courses';
+
+  @override
+  String get inviteScanTorchTooltip => 'Allumer ou éteindre la lampe';
 }

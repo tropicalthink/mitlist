@@ -6008,5 +6008,6 @@
   "guestCheckFailed": "L'accès invité n'a pas pu être vérifié. Réessaie.",
   "tourSampleItemBinBags": "Sacs poubelle",
   "tourSampleItemWashingPowder": "Lessive en poudre",
-  "tourSampleChoreBigShop": "Faire les grosses courses"
+  "tourSampleChoreBigShop": "Faire les grosses courses",
+  "inviteScanTorchTooltip": "Allumer ou éteindre la lampe"
 }

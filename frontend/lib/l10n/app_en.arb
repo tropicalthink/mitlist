@@ -9982,5 +9982,7 @@
   "tourSampleItemWashingPowder": "Washing powder",
   "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
   "tourSampleChoreBigShop": "Do the big shop",
-  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"}
+  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"},
+  "inviteScanTorchTooltip": "Turn the light on or off",
+  "@inviteScanTorchTooltip": {"description": "Invite QR scanner: the button that toggles the phone light"}
 }

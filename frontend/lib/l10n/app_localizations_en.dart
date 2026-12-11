@@ -7960,4 +7960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourSampleChoreBigShop => 'Do the big shop';
+
+  @override
+  String get inviteScanTorchTooltip => 'Turn the light on or off';
 }

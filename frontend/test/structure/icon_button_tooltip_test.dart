@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// whose arguments carry no `tooltip:`.
 void main() {
   test('every IconButton has a tooltip', () {
-    final call = RegExp(r'\bIconButton(?:\.(?:filled|filledTonal|outlined))?\(');
+    final call =
+        RegExp(r'\bIconButton(?:\.(?:filled|filledTonal|outlined))?\(');
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;

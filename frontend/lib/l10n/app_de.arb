@@ -2690,5 +2690,6 @@
   "guestCheckFailed": "Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut.",
   "tourSampleItemBinBags": "Müllbeutel",
   "tourSampleItemWashingPowder": "Waschpulver",
-  "tourSampleChoreBigShop": "Großeinkauf erledigen"
+  "tourSampleChoreBigShop": "Großeinkauf erledigen",
+  "inviteScanTorchTooltip": "Licht an- oder ausschalten"
 }

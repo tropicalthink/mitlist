@@ -6008,5 +6008,6 @@
   "guestCheckFailed": "No se pudo verificar el acceso como invitado. Vuelve a intentarlo.",
   "tourSampleItemBinBags": "Bolsas de basura",
   "tourSampleItemWashingPowder": "Detergente en polvo",
-  "tourSampleChoreBigShop": "Hacer la compra grande"
+  "tourSampleChoreBigShop": "Hacer la compra grande",
+  "inviteScanTorchTooltip": "Encender o apagar la linterna"
 }

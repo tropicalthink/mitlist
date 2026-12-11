@@ -6008,5 +6008,6 @@
   "guestCheckFailed": "Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.",
   "tourSampleItemBinBags": "Vuilniszakken",
   "tourSampleItemWashingPowder": "Waspoeder",
-  "tourSampleChoreBigShop": "De grote boodschappen doen"
+  "tourSampleChoreBigShop": "De grote boodschappen doen",
+  "inviteScanTorchTooltip": "Lamp aan- of uitzetten"
 }
