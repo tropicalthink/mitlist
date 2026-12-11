@@ -151,7 +151,8 @@ void main() {
     expect(plan.probablyHave.map((p) => p.reason),
         everyElement(isA<PantryStaple>()));
     // Measured salt is bought on purpose; a bell pepper is a vegetable.
-    expect(_lines(plan.toAdd), [('salt', 1.0, 'tsp'), ('bell pepper', null, '')]);
+    expect(
+        _lines(plan.toAdd), [('salt', 1.0, 'tsp'), ('bell pepper', null, '')]);
   });
 
   test('water never goes on a list', () {

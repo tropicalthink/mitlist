@@ -120,7 +120,6 @@ Iterable<int> _sameThing(
 String groceryNameKey(String name) =>
     name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
-
 /// One ingredient line of a planned meal as the recipe writes it: [quantity]
 /// 0 for none ("salt"), with the household's grocery item when linked.
 class MealIngredient {
@@ -286,15 +285,18 @@ ListPlan planList({
   }
 
   for (final d in drafts) {
-    final same = _sameThing(open, name: d.name, canonicalItemId: d.canonicalItemId)
-        .toList();
+    final same =
+        _sameThing(open, name: d.name, canonicalItemId: d.canonicalItemId)
+            .toList();
     if (same.isNotEmpty) {
       final amount = d.amount;
       final into = amount == null
           ? null
-          : same.where((i) =>
-              convertUnitAmount(amount, from: d.unit, to: open[i].unit) !=
-              null).firstOrNull;
+          : same
+              .where((i) =>
+                  convertUnitAmount(amount, from: d.unit, to: open[i].unit) !=
+                  null)
+              .firstOrNull;
       if (amount == null || into == null) {
         alreadyThere(same.first);
         continue;
@@ -348,7 +350,8 @@ ListPlan planList({
 /// An amount as a list shows it: whole things rounded up (1.5 eggs is 2,
 /// half a can is a can), anything measured to two decimals.
 double roundListAmount(double amount, String unit) {
-  final kind = unit.trim().isEmpty ? UnitKind.count : ingredientUnit(unit)?.kind;
+  final kind =
+      unit.trim().isEmpty ? UnitKind.count : ingredientUnit(unit)?.kind;
   if (kind == UnitKind.count) return (amount - 1e-9).ceilToDouble();
   return (amount * 100).roundToDouble() / 100;
 }
@@ -436,14 +439,30 @@ String _stapleKey(String name) {
       .join(' ');
 }
 
-final _joiners = RegExp(r'\s*(?:,|&|/|\+)\s*|\s+(?:and|or|und|oder|et|ou|y|o|en|of)\s+');
+final _joiners =
+    RegExp(r'\s*(?:,|&|/|\+)\s*|\s+(?:and|or|und|oder|et|ou|y|o|en|of)\s+');
 
 const _remarks = [
-  'to taste', 'as needed', 'for frying', 'for greasing', 'for serving',
-  'to serve', 'to season', 'for seasoning', 'optional',
-  'nach geschmack', 'nach belieben', 'zum braten', 'zum abschmecken',
-  'au goût', 'selon le goût', 'pour la cuisson',
-  'al gusto', 'para freír', 'naar smaak', 'om te bakken',
+  'to taste',
+  'as needed',
+  'for frying',
+  'for greasing',
+  'for serving',
+  'to serve',
+  'to season',
+  'for seasoning',
+  'optional',
+  'nach geschmack',
+  'nach belieben',
+  'zum braten',
+  'zum abschmecken',
+  'au goût',
+  'selon le goût',
+  'pour la cuisson',
+  'al gusto',
+  'para freír',
+  'naar smaak',
+  'om te bakken',
 ];
 
 const _qualifiers = {
@@ -468,16 +487,48 @@ const _qualifiers = {
 };
 
 const _staples = {
-  'salt', 'pepper', 'oil', 'olive oil', 'vegetable oil', 'sunflower oil',
-  'canola oil', 'rapeseed oil', 'neutral oil', 'cooking oil', 'sugar',
-  'salz', 'pfeffer', 'öl', 'olivenöl', 'sonnenblumenöl', 'rapsöl',
-  'pflanzenöl', 'speiseöl', 'zucker',
-  'sel', 'poivre', 'huile', "huile d'olive", 'huile de tournesol',
-  'huile végétale', 'huile neutre', 'sucre',
-  'sal', 'pimienta', 'aceite', 'aceite de oliva', 'aceite de girasol',
-  'aceite vegetal', 'azúcar',
-  'zout', 'peper', 'olie', 'olijfolie', 'zonnebloemolie',
-  'plantaardige olie', 'suiker',
+  'salt',
+  'pepper',
+  'oil',
+  'olive oil',
+  'vegetable oil',
+  'sunflower oil',
+  'canola oil',
+  'rapeseed oil',
+  'neutral oil',
+  'cooking oil',
+  'sugar',
+  'salz',
+  'pfeffer',
+  'öl',
+  'olivenöl',
+  'sonnenblumenöl',
+  'rapsöl',
+  'pflanzenöl',
+  'speiseöl',
+  'zucker',
+  'sel',
+  'poivre',
+  'huile',
+  "huile d'olive",
+  'huile de tournesol',
+  'huile végétale',
+  'huile neutre',
+  'sucre',
+  'sal',
+  'pimienta',
+  'aceite',
+  'aceite de oliva',
+  'aceite de girasol',
+  'aceite vegetal',
+  'azúcar',
+  'zout',
+  'peper',
+  'olie',
+  'olijfolie',
+  'zonnebloemolie',
+  'plantaardige olie',
+  'suiker',
 };
 
 const _water = {'water', 'hot water', 'ice water', 'wasser', 'eau', 'agua'};
