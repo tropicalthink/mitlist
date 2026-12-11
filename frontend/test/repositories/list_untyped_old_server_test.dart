@@ -14,14 +14,16 @@ import 'package:mitlist/storage/app_database.dart';
 const _groupId = '11111111-1111-4111-8111-111111111111';
 const _listId = 'list-1';
 
-/// A v1.0.5 server holding a list its own rename left untyped (""): it never
-/// types it back, and its edit sets the type to whatever the body says.
+/// A v1.0.5 server: its edit sets the type to whatever the body says (none
+/// erases it, which is how a rename left lists untyped), it never types a
+/// list back, and its item reads carry no canonical_item_id (e3b6b8b1 came
+/// later).
 class _OldServer implements HttpClientAdapter {
-  _OldServer(this.items);
+  _OldServer(this.items, {this.type = ''});
 
   final List<Map<String, dynamic>> items;
   final List<Map<String, dynamic>> edits = [];
-  String type = '';
+  String type;
   String name = 'Weekly';
 
   Map<String, dynamic> get _list => {
@@ -68,21 +70,17 @@ class _OldServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Map<String, dynamic> _item(String id, String name,
-        {String? canonicalItemId, int? priceCents}) =>
-    {
+Map<String, dynamic> _item(String id, String name) => {
       'id': id,
       'list_id': _listId,
       'name': name,
-      if (canonicalItemId != null) 'canonical_item_id': canonicalItemId,
-      if (priceCents != null) 'price_cents': priceCents,
       'created_at': '2026-01-01T00:00:00Z',
       'updated_at': '2026-01-01T00:00:00Z',
     };
 
-Future<(ListRepository, _OldServer)> _repoOn(
-    List<Map<String, dynamic>> items) async {
-  final server = _OldServer(items);
+Future<(ListRepository, _OldServer)> _repoOn(List<Map<String, dynamic>> items,
+    {String type = ''}) async {
+  final server = _OldServer(items, type: type);
   final db = AppDatabase(DatabaseConnection(
     NativeDatabase.memory(),
     closeStreamsSynchronously: true,
@@ -100,59 +98,43 @@ Future<(ListRepository, _OldServer)> _repoOn(
 Future<String> _cachedType(ListRepository repo) async =>
     (await repo.getListsByGroupOnce(_groupId)).single.type;
 
-/// A list a v1.0.5 server's rename left untyped stayed untyped for good
-/// there: only a newer server types it, and the app read "" as no kind, so
-/// it was offered nowhere a shopping list is. The app now tells its kind
-/// from its items, as the newer server does, keeps it over the server's ""
-/// and sends it with the next rename, which puts it back on the server.
+/// A list a v1.0.5 server's rename left untyped. The app must not guess its
+/// kind (D-51): a guess sent with the next rename is stored for everyone, and
+/// from a v1.0.5 server's items, which carry no grocery link, a shopping list
+/// of plain groceries looked like a to-do list. It stays untyped until the
+/// server types it (db.BackfillUntypedLists) or a person picks a kind.
 void main() {
-  test('an untyped list with a grocery is a shopping list again', () async {
-    final (repo, server) = await _repoOn([
-      _item('i1', 'Milk',
-          canonicalItemId: '22222222-2222-4222-8222-222222222222'),
-      _item('i2', 'Something'),
-    ]);
+  test('an untyped shopping list is not guessed a to-do list', () async {
+    final (repo, server) =
+        await _repoOn([_item('i1', 'Milk'), _item('i2', 'Eggs')]);
 
     await repo.refreshLists(_groupId);
     await repo.refreshItems(_listId);
-    expect(await _cachedType(repo), 'shopping');
-
-    // The server still says "": the kind stays.
     await repo.refreshLists(_groupId);
-    expect(await _cachedType(repo), 'shopping');
+    expect(await _cachedType(repo), isNot('todo'));
 
     await repo.updateListOfflineFirst(
         _listId, const UpdateListRequest(name: 'Weekly shop'));
     await repo.drainOutboxOnce();
     expect(server.edits, [
+      {'name': 'Weekly shop'},
+    ]);
+    expect(server.type, '');
+  });
+
+  test('a rename keeps the kind the server gave', () async {
+    final (repo, server) =
+        await _repoOn([_item('i1', 'Milk')], type: 'shopping');
+
+    await repo.refreshLists(_groupId);
+    await repo.refreshItems(_listId);
+    await repo.updateListOfflineFirst(
+        _listId, const UpdateListRequest(name: 'Weekly shop'));
+    await repo.drainOutboxOnce();
+
+    expect(server.edits, [
       {'name': 'Weekly shop', 'type': 'shopping'},
     ]);
     expect(server.type, 'shopping');
-  });
-
-  test('an untyped list with a price is a shopping list again', () async {
-    final (repo, _) =
-        await _repoOn([_item('i1', 'Batteries', priceCents: 499)]);
-
-    await repo.refreshLists(_groupId);
-    await repo.refreshItems(_listId);
-    expect(await _cachedType(repo), 'shopping');
-  });
-
-  test('an untyped list of plain to-dos is a to-do list', () async {
-    final (repo, server) =
-        await _repoOn([_item('i1', 'Call the plumber'), _item('i2', 'Bins')]);
-
-    await repo.refreshLists(_groupId);
-    await repo.refreshItems(_listId);
-    expect(await _cachedType(repo), 'todo');
-
-    await repo.refreshLists(_groupId);
-    expect(await _cachedType(repo), 'todo');
-
-    await repo.updateListOfflineFirst(
-        _listId, const UpdateListRequest(name: 'Chores'));
-    await repo.drainOutboxOnce();
-    expect(server.edits.single['type'], 'todo');
   });
 }
