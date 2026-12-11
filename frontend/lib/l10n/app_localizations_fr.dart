@@ -1683,9 +1683,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get expenseScanReceiptTooltip => 'Scanner un reçu';
 
   @override
-  String get expenseRecurringTooltip => 'Récurrent';
-
-  @override
   String get expenseAddExpense => 'Ajouter une dépense';
 
   @override
@@ -7802,4 +7799,42 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get splitByItemHint =>
       'Touchez les noms pour dire à qui est chaque article. Un article est partagé par tous tant que vous ne le changez pas.';
+
+  @override
+  String get monthSpendingTitle => 'Dépenses';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Dépensé ce mois-ci · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Dépenses du mois';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount le mois précédent';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Aucune dépense en $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Mois précédent';
+
+  @override
+  String get monthSpendingNext => 'Mois suivant';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Récurrent · $count factures',
+      one: 'Récurrent · 1 facture',
+    );
+    return '$_temp0';
+  }
 }

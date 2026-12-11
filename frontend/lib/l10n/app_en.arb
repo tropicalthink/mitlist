@@ -2185,10 +2185,6 @@
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
   },
-  "expenseRecurringTooltip": "Recurring",
-  "@expenseRecurringTooltip": {
-    "description": "Tooltip for recurring expenses"
-  },
   "expenseAddExpense": "Add expense",
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
@@ -9823,5 +9819,21 @@
   "splitByItemLineParts": "Split by item · {parts}",
   "@splitByItemLineParts": {"description":"The same row once split by item; parts is like \"Mo €31.80, Ana €4.20\"","placeholders":{"parts":{"type":"String"}}},
   "splitByItemHint": "Tap names to say who each line is for. A line is shared by everyone unless you change it.",
-  "@splitByItemHint": {"description":"Explanation at the top of the split by item page"}
+  "@splitByItemHint": {"description":"Explanation at the top of the split by item page"},
+  "monthSpendingTitle": "Spending",
+  "@monthSpendingTitle": {"description":"Title of the month overview by category"},
+  "monthSpendingLink": "Spent this month · {amount}",
+  "@monthSpendingLink": {"description":"Row at the top of the Money timeline that opens the month overview","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingLinkPlain": "Spending this month",
+  "@monthSpendingLinkPlain": {"description":"The same row when the month total is not known yet"},
+  "monthSpendingLastMonth": "{amount} the month before",
+  "@monthSpendingLastMonth": {"description":"Under a total: the same figure for the month before","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingNothing": "Nothing spent in {month}",
+  "@monthSpendingNothing": {"description":"Empty month in the overview","placeholders":{"month":{"type":"String"}}},
+  "monthSpendingPrevious": "Previous month",
+  "@monthSpendingPrevious": {"description":"Tooltip"},
+  "monthSpendingNext": "Next month",
+  "@monthSpendingNext": {"description":"Tooltip"},
+  "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}}
 }

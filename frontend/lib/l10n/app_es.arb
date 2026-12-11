@@ -1640,10 +1640,6 @@
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
   },
-  "expenseRecurringTooltip": "Recurrentes",
-  "@expenseRecurringTooltip": {
-    "description": "Tooltip for recurring expenses"
-  },
   "expenseAddExpense": "Añadir gasto",
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
@@ -5896,5 +5892,13 @@
   "splitByItemTitle": "Repartir por artículo",
   "splitByItemLine": "Repartir por artículo · {count} artículos",
   "splitByItemLineParts": "Por artículo · {parts}",
-  "splitByItemHint": "Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies."
+  "splitByItemHint": "Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies.",
+  "monthSpendingTitle": "Gastos",
+  "monthSpendingLink": "Gastado este mes · {amount}",
+  "monthSpendingLinkPlain": "Gastos de este mes",
+  "monthSpendingLastMonth": "{amount} el mes anterior",
+  "monthSpendingNothing": "Nada gastado en {month}",
+  "monthSpendingPrevious": "Mes anterior",
+  "monthSpendingNext": "Mes siguiente",
+  "repeatingRow": "{count, plural, =1{Recurrente · 1 factura} other{Recurrente · {count} facturas}}"
 }

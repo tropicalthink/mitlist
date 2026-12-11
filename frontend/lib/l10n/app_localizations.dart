@@ -2834,12 +2834,6 @@ abstract class AppLocalizations {
   /// **'Scan receipt'**
   String get expenseScanReceiptTooltip;
 
-  /// Tooltip for recurring expenses
-  ///
-  /// In en, this message translates to:
-  /// **'Recurring'**
-  String get expenseRecurringTooltip;
-
   /// FAB text and tooltip to add expense
   ///
   /// In en, this message translates to:
@@ -12872,6 +12866,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap names to say who each line is for. A line is shared by everyone unless you change it.'**
   String get splitByItemHint;
+
+  /// Title of the month overview by category
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get monthSpendingTitle;
+
+  /// Row at the top of the Money timeline that opens the month overview
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this month · {amount}'**
+  String monthSpendingLink(String amount);
+
+  /// The same row when the month total is not known yet
+  ///
+  /// In en, this message translates to:
+  /// **'Spending this month'**
+  String get monthSpendingLinkPlain;
+
+  /// Under a total: the same figure for the month before
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} the month before'**
+  String monthSpendingLastMonth(String amount);
+
+  /// Empty month in the overview
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in {month}'**
+  String monthSpendingNothing(String month);
+
+  /// Tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get monthSpendingPrevious;
+
+  /// Tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get monthSpendingNext;
+
+  /// Row at the top of the Money timeline that opens the repeating expenses
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}'**
+  String repeatingRow(int count);
 }
 
 class _AppLocalizationsDelegate

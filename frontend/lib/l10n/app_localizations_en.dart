@@ -1663,9 +1663,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseScanReceiptTooltip => 'Scan receipt';
 
   @override
-  String get expenseRecurringTooltip => 'Recurring';
-
-  @override
   String get expenseAddExpense => 'Add expense';
 
   @override
@@ -7713,4 +7710,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splitByItemHint =>
       'Tap names to say who each line is for. A line is shared by everyone unless you change it.';
+
+  @override
+  String get monthSpendingTitle => 'Spending';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Spent this month · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Spending this month';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount the month before';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Nothing spent in $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Previous month';
+
+  @override
+  String get monthSpendingNext => 'Next month';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Repeating · $count bills',
+      one: 'Repeating · 1 bill',
+    );
+    return '$_temp0';
+  }
 }

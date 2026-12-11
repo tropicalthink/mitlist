@@ -430,7 +430,6 @@
   "cookModeAdvanceStep": "Fertig, zum nächsten Schritt",
   "expenseAppBarTitle": "Geld",
   "expenseScanReceiptTooltip": "Beleg scannen",
-  "expenseRecurringTooltip": "Wiederkehrend",
   "expenseAddExpense": "Ausgabe hinzufügen",
   "expenseSettleUp": "Ausgleichen",
   "expenseYouAreOwed": "Dir steht Geld zu",
@@ -2618,5 +2617,13 @@
   "splitByItemTitle": "Nach Posten aufteilen",
   "splitByItemLine": "Nach Posten aufteilen · {count} Posten",
   "splitByItemLineParts": "Nach Posten · {parts}",
-  "splitByItemHint": "Tippe auf Namen, um festzulegen, für wen jeder Posten ist. Ein Posten gehört allen, bis du es änderst."
+  "splitByItemHint": "Tippe auf Namen, um festzulegen, für wen jeder Posten ist. Ein Posten gehört allen, bis du es änderst.",
+  "monthSpendingTitle": "Ausgaben",
+  "monthSpendingLink": "Diesen Monat ausgegeben · {amount}",
+  "monthSpendingLinkPlain": "Ausgaben diesen Monat",
+  "monthSpendingLastMonth": "{amount} im Vormonat",
+  "monthSpendingNothing": "Nichts ausgegeben im {month}",
+  "monthSpendingPrevious": "Vorheriger Monat",
+  "monthSpendingNext": "Nächster Monat",
+  "repeatingRow": "{count, plural, =1{Wiederkehrend · 1 Rechnung} other{Wiederkehrend · {count} Rechnungen}}"
 }

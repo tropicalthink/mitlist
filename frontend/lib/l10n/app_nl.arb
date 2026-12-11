@@ -1640,10 +1640,6 @@
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
   },
-  "expenseRecurringTooltip": "Terugkerend",
-  "@expenseRecurringTooltip": {
-    "description": "Tooltip for recurring expenses"
-  },
   "expenseAddExpense": "Uitgave toevoegen",
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
@@ -5896,5 +5892,13 @@
   "splitByItemTitle": "Per artikel verdelen",
   "splitByItemLine": "Per artikel verdelen · {count} artikelen",
   "splitByItemLineParts": "Per artikel · {parts}",
-  "splitByItemHint": "Tik op namen om te kiezen voor wie elk artikel is. Een artikel is van iedereen tot je het verandert."
+  "splitByItemHint": "Tik op namen om te kiezen voor wie elk artikel is. Een artikel is van iedereen tot je het verandert.",
+  "monthSpendingTitle": "Uitgaven",
+  "monthSpendingLink": "Deze maand uitgegeven · {amount}",
+  "monthSpendingLinkPlain": "Uitgaven deze maand",
+  "monthSpendingLastMonth": "{amount} de maand ervoor",
+  "monthSpendingNothing": "Niets uitgegeven in {month}",
+  "monthSpendingPrevious": "Vorige maand",
+  "monthSpendingNext": "Volgende maand",
+  "repeatingRow": "{count, plural, =1{Terugkerend · 1 rekening} other{Terugkerend · {count} rekeningen}}"
 }
