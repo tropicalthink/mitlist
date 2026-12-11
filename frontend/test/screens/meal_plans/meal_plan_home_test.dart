@@ -317,6 +317,13 @@ void main() {
     expect((await planner.dinnerServings())[1], 3);
   });
 
+  testWidgets('a meal for fewer than are home is left alone', (tester) async {
+    await _open(tester,
+        events: _twoEveningsAway, server: [_plan(1, servings: 2)]);
+    expect(find.text('2 servings'), findsOneWidget);
+    expect(find.textContaining('Make it'), findsNothing);
+  });
+
   testWidgets('German fits at 360 wide and large text', (tester) async {
     await _open(
       tester,

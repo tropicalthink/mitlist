@@ -164,9 +164,19 @@ void main() {
           [for (var i = 0; i < home + away; i++) 'm$i'],
         );
 
-    test('the people home when known', () {
-      expect(newMealServings(homeOf(3, 1), usual: 2), 3);
-      expect(newMealServings(homeOf(4, 0), usual: 2), 4);
+    test('never more than the people home', () {
+      expect(newMealServings(homeOf(3, 1), usual: 4), 3);
+      expect(newMealServings(homeOf(1, 3), usual: 4), 1);
+    });
+
+    test('the household\'s usual servings when they fit who is home', () {
+      // A house that cooks for two keeps cooking for two when three are home.
+      expect(newMealServings(homeOf(3, 1), usual: 2), 2);
+      expect(newMealServings(homeOf(4, 0), usual: 2), 2);
+    });
+
+    test('the people home when there is no usual yet', () {
+      expect(newMealServings(homeOf(3, 1), usual: null), 3);
     });
 
     test('the usual servings when unknown', () {

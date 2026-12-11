@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/calendar_models.dart';
 import 'household_availability.dart';
 
@@ -70,10 +72,13 @@ MealHome? mealHome(
   );
 }
 
-/// Servings for a new meal: the people home when known and someone is,
-/// else [usual].
-int? newMealServings(MealHome? home, {int? usual}) =>
-    home != null && home.count > 0 ? home.count : usual;
+/// Servings for a new meal: the household's [usual], but never more than the
+/// people home when that is known and someone is; the people home when there
+/// is no usual yet.
+int? newMealServings(MealHome? home, {int? usual}) {
+  if (home == null || home.count == 0) return usual;
+  return usual == null ? home.count : math.min(usual, home.count);
+}
 
 Duration _overlap(List<BusyRange> busy, DateTime from, DateTime until) {
   var total = Duration.zero;

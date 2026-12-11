@@ -1200,8 +1200,9 @@ class _DayCard extends StatelessWidget {
                 onRemove: () => onRemove(plan.id),
                 onEdit: () => onEdit(plan.id),
                 onServings: () => onServings(plan.id),
-                // Only on a day someone is away: a meal for fewer than a
-                // full house is otherwise the household's own choice.
+                // Only on a day someone is away, and only for a meal planned
+                // for more than are home: cooking for fewer is the
+                // household's own choice.
                 homeCount: switch (home[slot]) {
                   final h? when h.away.isNotEmpty => h.count,
                   _ => null,
@@ -1297,7 +1298,7 @@ class _MealRow extends StatelessWidget {
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final slotLabel = _slotLabel(slot, l10n);
     final home = homeCount;
-    final offerHome = home != null && home > 0 && home != plan.servings;
+    final offerHome = home != null && home > 0 && home < plan.servings;
 
     return Row(
       children: [
