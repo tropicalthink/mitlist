@@ -47,9 +47,6 @@ class MitlistAnimations {
   static const Duration listItemEnter = Duration(milliseconds: 200);
   static const Duration listStagger = Duration(milliseconds: 30);
 
-  // A screen's content replacing its skeleton or error, and back.
-  static const Duration contentSwap = Duration(milliseconds: 200);
-
   // ---- Offsets -------------------------------------------------------------
 
   static const double fadeOffset = 10.0;
