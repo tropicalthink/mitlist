@@ -17,6 +17,7 @@ import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
+import 'package:mitlist/widgets/app_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -105,7 +106,7 @@ class _FakeAttachmentService implements AttachmentService {
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
     WidgetTester tester, _FakeGroupService groups,
-    {String me = _adminId}) async {
+    {String me = _adminId, Locale? locale}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
@@ -123,6 +124,7 @@ Future<ProviderContainer> _openSheetAsAdmin(
         authStateProvider.overrideWith((ref) => true),
       ],
       child: MaterialApp(
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -263,6 +265,51 @@ void main() {
     expect(find.byTooltip('Remove Bob Member'), findsNothing);
     await tester.ensureVisible(find.text('Leave household'));
     expect(find.text('Leave household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  // The server keeps the household's details and its deletion to admins;
+  // offering them to a member only ended in "Permission denied".
+  testWidgets(
+      'a member sees the details but is offered no admin change, only zones and leaving',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, me: _memberId);
+
+    final name = tester.widget<TextField>(find.descendant(
+        of: find.byType(AppInput).first, matching: find.byType(TextField)));
+    expect(name.controller?.text, 'Test Household');
+    expect(name.enabled, isFalse);
+    expect(
+        tester
+            .widget<AppCurrencyDropdown>(find.byType(AppCurrencyDropdown))
+            .onChanged,
+        isNull);
+    expect(find.text('Delete household'), findsNothing);
+    expect(find.text('Manage zones'), findsOneWidget);
+    await tester.ensureVisible(find.text('Leave household'));
+    expect(find.text('Leave household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('an admin may change the details and delete the household',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups);
+
+    final name = tester.widget<TextField>(find.descendant(
+        of: find.byType(AppInput).first, matching: find.byType(TextField)));
+    expect(name.enabled, isTrue);
+    expect(find.text('Delete household'), findsOneWidget);
+  });
+
+  testWidgets('member roles read in the app language', (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, locale: const Locale('de'));
+
+    expect(find.text('Mitglied'), findsOneWidget);
+    expect(find.text('member'), findsNothing);
+    expect(find.text('admin'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
   });
 
