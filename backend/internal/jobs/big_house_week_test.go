@@ -27,15 +27,10 @@ import (
 func TestBigHouseListWeek(t *testing.T) {
 	house := newBigHouse()
 
-	before := map[uuid.UUID]int{}
-	for _, s := range house.sittings {
-		for _, p := range house.people {
-			if p != s.who {
-				before[p]++
-			}
-		}
-	}
-	after, missed := bigHouseAfter(house)
+	// Before: every household took the small-house path, as all did before
+	// 067; the same job, told the house has eight members.
+	before, _ := bigHouseWeek(house, models.BigHouseholdMembers)
+	after, missed := bigHouseWeek(house, len(house.people))
 
 	b, a := perPerson(before, house.people), perPerson(after, house.people)
 	t.Logf("list pushes a person receives in a week, house of %d, %d sittings:\n"+
@@ -87,6 +82,7 @@ func newBigHouse() bigHouse {
 // queue's SQL and the job's claim, defer and delete leave them.
 type bigHouseQueue struct {
 	house   bigHouse
+	members int
 	now     time.Time
 	pending map[uuid.UUID]*listNotificationBatch
 	due     map[uuid.UUID]time.Time
@@ -106,7 +102,7 @@ func (q *bigHouseQueue) add(s bigHouseSitting, index int) {
 	}
 	id := uuid.New()
 	q.pending[id] = &listNotificationBatch{ID: id, GroupID: q.house.group, ActorID: s.who, ListID: s.list,
-		ActorName: "Someone", ListName: "List", LastItemName: "Milk", ItemCount: 3, MemberCount: len(q.house.people)}
+		ActorName: "Someone", ListName: "List", LastItemName: "Milk", ItemCount: 3, MemberCount: q.members}
 	q.due[id], q.first[id] = s.at.Add(10*time.Minute), s.at
 	q.sitters[id] = []int{index}
 }
@@ -181,8 +177,11 @@ func (d *bigHouseInbox) DispatchToUsers(_ context.Context, users []uuid.UUID, _ 
 	return nil
 }
 
-func bigHouseAfter(house bigHouse) (map[uuid.UUID]int, int) {
-	q := &bigHouseQueue{house: house, pending: map[uuid.UUID]*listNotificationBatch{}, due: map[uuid.UUID]time.Time{},
+// bigHouseWeek runs the week through the job, which sees the household as
+// memberCount strong, and returns each person's pushes and how many times a
+// follower did not hear of a sitting on their list.
+func bigHouseWeek(house bigHouse, memberCount int) (map[uuid.UUID]int, int) {
+	q := &bigHouseQueue{house: house, members: memberCount, pending: map[uuid.UUID]*listNotificationBatch{}, due: map[uuid.UUID]time.Time{},
 		first: map[uuid.UUID]time.Time{}, sitters: map[uuid.UUID][]int{}, sent: map[uuid.UUID]time.Time{}}
 	inbox := &bigHouseInbox{queue: q, got: map[uuid.UUID]int{}, heard: map[uuid.UUID]map[int]bool{}}
 	job := &ListNotificationDigest{repo: q, dispatcher: inbox, log: logger.New("test")}
