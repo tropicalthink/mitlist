@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -240,6 +241,66 @@ func (s *FinanceService) ListAllExpenses(ctx context.Context, userID, groupID uu
 		return nil, err
 	}
 	return s.financeRepo.ListAllExpensesByGroup(ctx, groupID)
+}
+
+// ExpenseExportRow is one expense as the CSV export writes it, for a
+// spreadsheet: the day in the household's time zone, the amount in the
+// currency's units and the payer by name.
+type ExpenseExportRow struct {
+	Date        string
+	Description string
+	Category    string
+	Amount      string
+	Currency    string
+	PaidBy      string
+	Notes       string
+}
+
+// ExportExpenses returns the household's whole ledger as export rows.
+func (s *FinanceService) ExportExpenses(ctx context.Context, userID, groupID uuid.UUID) ([]ExpenseExportRow, error) {
+	expenses, err := s.ListAllExpenses(ctx, userID, groupID)
+	if err != nil {
+		return nil, err
+	}
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[uuid.UUID]string, len(profiles))
+	for _, p := range profiles {
+		names[p.UserID] = p.DisplayName
+	}
+	loc := householdtime.Location(zone)
+	rows := make([]ExpenseExportRow, 0, len(expenses))
+	for _, e := range expenses {
+		rows = append(rows, ExpenseExportRow{
+			Date:        e.Date.In(loc).Format(time.DateOnly),
+			Description: e.Description,
+			Category:    e.Category,
+			Amount:      decimalAmount(e.Amount, e.Currency),
+			Currency:    e.Currency,
+			PaidBy:      names[e.PayerID],
+			Notes:       e.Notes,
+		})
+	}
+	return rows, nil
+}
+
+// decimalAmount writes minor units as a plain decimal a spreadsheet reads as
+// a number ("42.50"), whole units for a currency without minor units.
+func decimalAmount(cents int64, currency string) string {
+	sign := ""
+	if cents < 0 {
+		sign, cents = "-", -cents
+	}
+	if zeroDecimalCurrencies[strings.ToUpper(strings.TrimSpace(currency))] {
+		return sign + strconv.FormatInt((cents+50)/100, 10)
+	}
+	return sign + strconv.FormatInt(cents/100, 10) + "." + leftPad2(cents%100)
 }
 
 // GetFinanceSummary returns the canonical group balance and reimbursement view.

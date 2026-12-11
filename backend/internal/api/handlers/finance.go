@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -347,7 +346,7 @@ func (h *FinanceHandler) ExportExpensesCSV(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	expenses, err := h.service.ListAllExpenses(r.Context(), userID, groupID)
+	expenses, err := h.service.ExportExpenses(r.Context(), userID, groupID)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -356,23 +355,20 @@ func (h *FinanceHandler) ExportExpensesCSV(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="expenses.csv"`)
 	writer := csv.NewWriter(w)
-	headers := []string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "notes", "date", "created_at"}
+	headers := []string{"date", "description", "category", "amount", "currency", "paid_by", "notes"}
 	if err := writer.Write(headers); err != nil {
 		api.RespondError(w, err)
 		return
 	}
 	for _, expense := range expenses {
 		row := []string{
-			expense.ID.String(),
-			expense.GroupID.String(),
-			expense.PayerID.String(),
-			strconv.FormatInt(expense.Amount, 10),
+			expense.Date,
 			expense.Description,
 			expense.Category,
+			expense.Amount,
 			expense.Currency,
+			expense.PaidBy,
 			expense.Notes,
-			expense.Date.Format(time.RFC3339),
-			expense.CreatedAt.Format(time.RFC3339),
 		}
 		sanitizeCSVRow(row)
 		if err := writer.Write(row); err != nil {
