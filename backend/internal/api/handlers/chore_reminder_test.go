@@ -71,3 +71,32 @@ func TestChoreReminder_RescheduledTurnIsRemindedAgain(t *testing.T) {
 	require.Equal(t, 1, householdNotifications(t, sam.ID, gid), "the reminder reaches whoever the turn was handed to, once")
 	require.Equal(t, 2, householdNotifications(t, admin.ID, gid), "nothing more for whoever handed it on")
 }
+
+// Undoing a completion puts the turn back as it was, already reminded: no
+// second push for it (the push would also say "due today" for a turn that
+// may be days late, and refresh an old inbox entry instead of a new one).
+func TestChoreReminder_UndoneTurnIsNotRemindedAgain(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "undo-remind@example.com", "Password123!")
+	tok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, tok, "Undo House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
+	householdAtNine(t, gid)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	remind := func() {
+		jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+	}
+	remind()
+	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the turn is reminded once")
+
+	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete", map[string]any{}, tok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	rec = execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/undo", nil, tok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	remind()
+
+	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the undone turn was reminded already")
+}
