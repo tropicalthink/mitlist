@@ -26,6 +26,32 @@ void main() {
     expect(result.body, de.notificationRecurringExpensePausedCurrency('Miete'));
   });
 
+  test('an overdue chore says overdue, in every supported locale', () {
+    final locales = <AppLocalizations, String>{
+      AppLocalizationsEn(): 'Chore overdue',
+      AppLocalizationsDe(): 'Aufgabe überfällig',
+      AppLocalizationsEs(): 'Tarea atrasada',
+      AppLocalizationsFr(): 'Tâche en retard',
+      AppLocalizationsNl(): 'Taak te laat',
+    };
+    for (final entry in locales.entries) {
+      final result = resolveNotificationText(
+        l10n: entry.key,
+        fallbackTitle: 'server title',
+        fallbackBody: 'server body',
+        data: {
+          'copy': {
+            'version': 1,
+            'template': 'chore_overdue',
+            'params': {'chore_name': 'Bins'},
+          },
+        },
+      );
+      expect(result.title, entry.value);
+      expect(result.body, contains('Bins'));
+    }
+  });
+
   test('renders structured expense copy in every supported locale', () {
     final locales = <AppLocalizations, String>{
       AppLocalizationsEn(): 'Expense added',
