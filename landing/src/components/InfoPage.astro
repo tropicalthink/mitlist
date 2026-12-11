@@ -17,15 +17,17 @@ const { title, description, eyebrow, heading, intro } = Astro.props;
   <SiteHeader />
   <main id="main-content" tabindex="-1">
     <section class="info-hero">
-      <div class="wrap info-hero__copy">
-        <span class="stamp">{eyebrow}</span>
-        <h1 class="display">{heading}</h1>
-        <p class="lead">{intro}</p>
+      <div class="wrap">
+        <div class="info-hero__copy">
+          <span class="stamp">{eyebrow}</span>
+          <h1 class="display">{heading}</h1>
+          <p class="lead">{intro}</p>
+        </div>
       </div>
     </section>
     <section class="section-pad">
-      <div class="wrap info-grid">
-        <slot />
+      <div class="wrap">
+        <div class="info-grid"><slot /></div>
       </div>
     </section>
   </main>
