@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -80,6 +81,9 @@ func TestAChoreDoneOfflineCountsFromWhenItWasDone(t *testing.T) {
 	adminTok := generateTestToken(admin.ID)
 	gid := createGroupViaAPI(t, router, adminTok, "Late House")
 	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	// A chore that has been around for a while (a new one starts today).
+	_, err := testDB.Exec(context.Background(), `UPDATE chores SET start_date = now() - interval '30 days' WHERE id = $1`, choreID)
+	require.NoError(t, err)
 
 	doneAt := time.Now().UTC().Add(-3 * 24 * time.Hour).Truncate(time.Second)
 	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete",
