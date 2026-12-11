@@ -26,6 +26,7 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 
 	listSvc := services.NewListService(listRepo, groupRepo)
 	financeSvc := services.NewFinanceService(financeRepo, groupRepo)
+	listSvc.SetExpenses(financeSvc)
 
 	listHandler := NewListHandler(listSvc, nil)
 	financeHandler := NewFinanceHandler(financeSvc)
@@ -52,7 +53,7 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 	group := &models.Group{
 		ID:        uuid.New(),
 		Name:      "E2E Household",
-		Currency:  "USD",
+		Currency:  "EUR",
 		CreatedBy: user.ID,
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
@@ -62,6 +63,12 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 		GroupID: group.ID,
 		UserID:  user.ID,
 		Role:    "admin",
+	}))
+	housemate := createTestUser(t, "e2e-housemate@example.com", "Password123!")
+	require.NoError(t, groupRepo.CreateMembership(context.Background(), &models.GroupMembership{
+		GroupID: group.ID,
+		UserID:  housemate.ID,
+		Role:    "member",
 	}))
 
 	// 1. Create a shopping list
@@ -100,8 +107,8 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 	var summaryResp map[string]any
 	parseJSONResponse(t, rec, &summaryResp)
 	assert.Equal(t, float64(847), summaryResp["total_cents"])
-	// The group has a single member, so the equal share is the full total.
-	assert.Equal(t, float64(847), summaryResp["equal_share_cents"])
+	// Two members: each owes half, rounded up.
+	assert.Equal(t, float64(424), summaryResp["equal_share_cents"])
 
 	// 4. Generate expense from list
 	rec = execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/generate-expense", map[string]any{
@@ -113,30 +120,16 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 	assert.Equal(t, "Groceries shopping", expenseResp["description"])
 	assert.Equal(t, float64(847), expenseResp["amount"])
 
-	// 5. generate-expense returns a computed draft expense without persisting it,
-	// so the group's expense list is still empty until the draft is explicitly
-	// created via the expenses endpoint.
+	// 5. The expense is recorded: in the household's currency, split equally
+	// between the members, so the shopping is charged to someone.
 	rec = execRequest(t, r, "GET", "/api/v1/expenses?group_id="+group.ID.String(), nil, token)
 	requireStatus(t, rec, http.StatusOK)
 	var expenses []map[string]any
 	parseJSONResponse(t, rec, &expenses)
-	require.Len(t, expenses, 0)
-
-	// 6. Persist the generated expense and verify it now appears in the list.
-	rec = execRequest(t, r, "POST", "/api/v1/expenses", map[string]any{
-		"group_id":       group.ID.String(),
-		"payer_id":       user.ID.String(),
-		"amount":         847,
-		"description":    "Groceries shopping",
-		"category":       "groceries",
-		"currency":       "USD",
-		"split_user_ids": []string{user.ID.String()},
-	}, token)
-	requireStatus(t, rec, http.StatusCreated)
-
-	rec = execRequest(t, r, "GET", "/api/v1/expenses?group_id="+group.ID.String(), nil, token)
-	requireStatus(t, rec, http.StatusOK)
-	parseJSONResponse(t, rec, &expenses)
 	require.Len(t, expenses, 1)
 	assert.Equal(t, "Groceries shopping", expenses[0]["description"])
+	assert.Equal(t, float64(847), expenses[0]["amount"])
+	assert.Equal(t, "EUR", expenses[0]["currency"])
+	splits, _ := expenses[0]["splits"].([]any)
+	assert.Len(t, splits, 2)
 }
