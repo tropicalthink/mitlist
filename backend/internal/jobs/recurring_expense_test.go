@@ -2,10 +2,12 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -336,4 +338,28 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	assert.Contains(t, dispatcher.body, "Internet")
 	require.NotNil(t, dispatcher.payload.Copy)
 	assert.Equal(t, "member_left", dispatcher.payload.Copy.Params["reason"])
+}
+
+// With two servers, the one that finds a rule already paused by the other
+// says nothing: the household is told once, not twice.
+func TestRecurringExpenseRepo_PauseAlreadyDoneElsewhereSendsNoNotice(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	reID, groupID, payer := uuid.New(), uuid.New(), uuid.New()
+	due := time.Date(2027, time.January, 1, 0, 0, 0, 0, time.UTC)
+	pool.ExpectBegin()
+	pool.ExpectQuery(`SELECT EXISTS`).WithArgs(groupID, pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+	pool.ExpectQuery(`SELECT currency FROM groups`).WithArgs(groupID).
+		WillReturnRows(pgxmock.NewRows([]string{"currency"}).AddRow("EUR"))
+	pool.ExpectExec(`UPDATE recurring_expenses SET is_active = false`).WithArgs(reID, due).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	pool.ExpectCommit()
+
+	err = (&recurringExpenseRepoImpl{db: pool}).ProcessRecurringExpense(context.Background(),
+		&models.Expense{GroupID: groupID, PayerID: payer, Currency: "EUR"}, nil, reID, due, due.AddDate(0, 1, 0), 1)
+
+	require.Error(t, err)
+	require.False(t, errors.Is(err, errRecurringPartyLeft), "the other server sent the notice")
 }
