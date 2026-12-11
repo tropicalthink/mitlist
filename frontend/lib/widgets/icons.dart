@@ -144,6 +144,15 @@ class AppIcons {
   static const IconData textFields = Icons.text_fields;
   static const IconData formatBold = Icons.format_bold;
 
+  // Money categories (utils/expense_categories.dart).
+  static const IconData categoryGroceries = Icons.shopping_basket_outlined;
+  static const IconData categoryDining = Icons.restaurant_outlined;
+  static const IconData categoryTransport = Icons.directions_bus_outlined;
+  static const IconData categoryUtilities = Icons.bolt_outlined;
+  static const IconData categoryHousehold = Icons.cleaning_services_outlined;
+  static const IconData categoryEntertainment = Icons.movie_outlined;
+  static const IconData categoryHealth = Icons.favorite_border;
+
   /// Resolves a semantic [name] to its placeholder [IconData].
   ///
   /// Returns `null` if the name is not recognized.
@@ -280,6 +289,13 @@ class AppIcons {
       'groceryFlowers' => groceryFlowers,
       'textFields' => textFields,
       'formatBold' => formatBold,
+      'categoryGroceries' => categoryGroceries,
+      'categoryDining' => categoryDining,
+      'categoryTransport' => categoryTransport,
+      'categoryUtilities' => categoryUtilities,
+      'categoryHousehold' => categoryHousehold,
+      'categoryEntertainment' => categoryEntertainment,
+      'categoryHealth' => categoryHealth,
       _ => null,
     };
   }

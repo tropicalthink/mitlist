@@ -17,6 +17,7 @@ import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
+import 'package:mitlist/widgets/icons.dart';
 
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _me = '22222222-2222-2222-2222-222222222222';
@@ -129,6 +130,18 @@ void main() {
     expect(sent.splitMode, 'shares');
     expect(
         {for (final s in sent.splits) s.userId: s.shares}, {_me: 3, _sam: 2});
+  });
+
+  testWidgets('the category line shows the guessed category\'s picture',
+      (tester) async {
+    await pump(tester);
+    expect(find.byIcon(AppIcons.categoryUtilities), findsNothing);
+
+    await tester.enterText(find.byType(TextField).at(1), 'Rent');
+    await settle(tester);
+
+    expect(find.text('Category · Utilities'), findsOneWidget);
+    expect(find.byIcon(AppIcons.categoryUtilities), findsOneWidget);
   });
 
   testWidgets('another description goes back to everyone equally',

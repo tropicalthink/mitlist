@@ -1507,6 +1507,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           text: '${l10n.expenseCreationCategoryLabel} · '
               '${expenseCategoryLabel(l10n, _category)}',
           semanticLabel: l10n.expenseCreationCategoryLabel,
+          icon: expenseCategoryIcon(_category),
           expanded: _showCategoryEditor,
           onTap: () =>
               setState(() => _showCategoryEditor = !_showCategoryEditor),
@@ -1525,6 +1526,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                       for (final key in expenseCategoryKeys)
                         AppChip(
                           label: expenseCategoryLabel(l10n, key),
+                          leading: expenseCategoryIcon(key) == null
+                              ? null
+                              : Icon(expenseCategoryIcon(key)),
                           selected: _category == key,
                           onSelected: (_) {
                             setState(() {
@@ -2309,12 +2313,17 @@ class _SummaryLine extends StatelessWidget {
   /// something the tap doesn't do.
   final bool expandable;
 
+  /// A picture before the words; it changes with a soft cross-fade, so a
+  /// category guessed while typing visibly arrives.
+  final IconData? icon;
+
   const _SummaryLine({
     required this.text,
     required this.semanticLabel,
     required this.expanded,
     required this.onTap,
     this.expandable = true,
+    this.icon,
   });
 
   @override
@@ -2337,6 +2346,24 @@ class _SummaryLine extends StatelessWidget {
           ),
           child: Row(
             children: [
+              AnimatedSwitcher(
+                duration:
+                    MitlistAnimations.resolve(context, MitlistAnimations.fast),
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: icon == null
+                    ? const SizedBox.shrink(key: ValueKey('no-icon'))
+                    : Padding(
+                        key: ValueKey(icon),
+                        padding:
+                            const EdgeInsets.only(right: MitlistSpacing.sm),
+                        child: Icon(
+                          icon,
+                          size: 18,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+              ),
               Expanded(
                 child: Text(
                   text,
