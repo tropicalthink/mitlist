@@ -114,6 +114,43 @@ function localizedNotification(data, payload) {
     }[locale] || null;
     const selected = listCopy || ['{list_name} updated', '{actor_name} added {last_item_name} to {list_name} in {group_name}.', '{actor_name} added {item_count} items to {list_name} in {group_name}.'];
     template = [selected[0], selected[count === 1 ? 1 : 2]];
+  } else if (copy.template === 'weekly_week') {
+    // The Monday push in words (plans/067), as the app says it
+    // (lib/utils/week_story_text.dart).
+    const week = {
+      en: { title: 'Your week at home', last: 'Last week: {parts}.', next: 'This week: {parts}.', chores: ['1 chore done', '{n} chores done'], bought: ['1 thing bought', '{n} things bought'], meals: ['1 meal on the plan', '{n} meals on the plan'], today: '{name} due today', tomorrow: '{name} due tomorrow', on: '{name} due {day}', choresAhead: ['1 chore due', '{n} chores due'], mealsAhead: ['1 meal planned', '{n} meals planned'] },
+      de: { title: 'Deine Woche zu Hause', last: 'Letzte Woche: {parts}.', next: 'Diese Woche: {parts}.', chores: ['1 Aufgabe erledigt', '{n} Aufgaben erledigt'], bought: ['1 Sache gekauft', '{n} Sachen gekauft'], meals: ['1 Essen auf dem Plan', '{n} Essen auf dem Plan'], today: '{name} heute fällig', tomorrow: '{name} morgen fällig', on: '{name} fällig am {day}', choresAhead: ['1 Aufgabe fällig', '{n} Aufgaben fällig'], mealsAhead: ['1 Essen geplant', '{n} Essen geplant'] },
+      es: { title: 'Tu semana en casa', last: 'La semana pasada: {parts}.', next: 'Esta semana: {parts}.', chores: ['1 tarea hecha', '{n} tareas hechas'], bought: ['1 cosa comprada', '{n} cosas compradas'], meals: ['1 comida en el plan', '{n} comidas en el plan'], today: '{name} vence hoy', tomorrow: '{name} vence mañana', on: '{name} vence el {day}', choresAhead: ['1 tarea pendiente', '{n} tareas pendientes'], mealsAhead: ['1 comida planificada', '{n} comidas planificadas'] },
+      fr: { title: 'Ta semaine à la maison', last: 'La semaine dernière : {parts}.', next: 'Cette semaine : {parts}.', chores: ['1 tâche faite', '{n} tâches faites'], bought: ['1 article acheté', '{n} articles achetés'], meals: ['1 repas au menu', '{n} repas au menu'], today: '{name} à payer aujourd’hui', tomorrow: '{name} à payer demain', on: '{name} à payer {day}', choresAhead: ['1 tâche prévue', '{n} tâches prévues'], mealsAhead: ['1 repas prévu', '{n} repas prévus'] },
+      nl: { title: 'Je week thuis', last: 'Vorige week: {parts}.', next: 'Deze week: {parts}.', chores: ['1 klusje gedaan', '{n} klusjes gedaan'], bought: ['1 ding gekocht', '{n} dingen gekocht'], meals: ['1 maaltijd op het plan', '{n} maaltijden op het plan'], today: '{name} vandaag te betalen', tomorrow: '{name} morgen te betalen', on: '{name} te betalen op {day}', choresAhead: ['1 klusje te doen', '{n} klusjes te doen'], mealsAhead: ['1 maaltijd gepland', '{n} maaltijden gepland'] },
+    }[locale] || null;
+    if (week) {
+      const n = key => parseInt(copy.params[key] || '0', 10) || 0;
+      const count = (pair, value) => value === 1 ? pair[0] : pair[1].replace('{n}', String(value));
+      const done = [];
+      if (n('chores_done') > 0) done.push(count(week.chores, n('chores_done')));
+      if (n('items_bought') > 0) done.push(count(week.bought, n('items_bought')));
+      if (n('meals_had') > 0) done.push(count(week.meals, n('meals_had')));
+      const ahead = [];
+      let bills = [];
+      try { bills = JSON.parse(copy.params.bills || '[]'); } catch (_) { bills = []; }
+      const now = new Date();
+      const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      for (const bill of Array.isArray(bills) ? bills : []) {
+        if (!bill || !bill.name || !/^\d{4}-\d{2}-\d{2}$/.test(bill.due || '')) continue;
+        const [y, m, d] = bill.due.split('-').map(Number);
+        const days = Math.round((Date.UTC(y, m - 1, d) - today) / 86400000);
+        const day = new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: 'long' });
+        const line = days === 0 ? week.today : days === 1 ? week.tomorrow : week.on;
+        ahead.push(line.replace('{name}', bill.name).replace('{day}', day));
+      }
+      if (n('chores_ahead') > 0) ahead.push(count(week.choresAhead, n('chores_ahead')));
+      if (n('meals_ahead') > 0) ahead.push(count(week.mealsAhead, n('meals_ahead')));
+      const parts = [];
+      if (done.length) parts.push(week.last.replace('{parts}', done.join(', ')));
+      if (ahead.length) parts.push(week.next.replace('{parts}', ahead.join(', ')));
+      if (parts.length) return { ...data, title: week.title, body: parts.join(' ') };
+    }
   } else if (copy.template === 'weekly_digest') {
     const weeklyCopy = {
       en: ['Weekly summary', 'No household activity this week', 'Your household had 1 activity this week', 'Your household had {activity_count} activities this week'],

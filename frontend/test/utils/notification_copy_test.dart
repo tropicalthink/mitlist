@@ -1,4 +1,6 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/l10n/app_localizations_de.dart';
 import 'package:mitlist/l10n/app_localizations_en.dart';
@@ -8,6 +10,40 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
+
+  test('the Monday push says the week in things, in the app language', () {
+    final de = AppLocalizationsDe();
+    final result = withClock(
+      Clock.fixed(DateTime(2027, 3, 1, 9)),
+      () => resolveNotificationText(
+        l10n: de,
+        fallbackTitle: 'Your week at home',
+        fallbackBody: 'server body',
+        data: {
+          'copy': {
+            'version': 1,
+            'template': 'weekly_week',
+            'params': {
+              'chores_done': '6',
+              'items_bought': '14',
+              'meals_had': '0',
+              'chores_ahead': '0',
+              'meals_ahead': '4',
+              'bills': '[{"name":"Miete","due":"2027-03-05"}]',
+            },
+          },
+        },
+      ),
+    );
+    expect(result.title, 'Deine Woche zu Hause');
+    expect(
+      result.body,
+      'Letzte Woche: 6 Aufgaben erledigt, 14 Sachen gekauft. '
+      'Diese Woche: Miete fällig am Freitag, 4 Essen geplant.',
+    );
+  });
+
   test("the morning's chores push reads in the app language", () {
     final de = AppLocalizationsDe();
     final result = resolveNotificationText(
