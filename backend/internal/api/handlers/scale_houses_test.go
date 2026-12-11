@@ -367,6 +367,7 @@ func reportHouseFanOut(t *testing.T, router http.Handler, cnt *container.Contain
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "\n%s, %d streams open: what one write reaches\n%-28s %8s %10s %9s\n", h.key, len(chans), "action", "frames", "sse-bytes", "notified")
+	notified(time.Now()) // send what the measured requests left queued, so each action is counted alone
 	drain()
 	for _, a := range actions {
 		since := time.Now()
