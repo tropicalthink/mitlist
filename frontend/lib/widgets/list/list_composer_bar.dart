@@ -27,32 +27,91 @@ class RuneLimitFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final runes = newValue.text.runes;
-    if (runes.length <= maxRunes) return newValue;
+    final text = newValue.text;
+    final over = text.runes.length - maxRunes;
+    if (over <= 0) return newValue;
     // An input method still composing a word is cut once it commits it.
     if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
       return newValue;
     }
-    // Already full: more typed anywhere is refused, rather than pushing the
-    // last letters off the end. A paste into a shorter text, or over a
-    // selection, is cut to fit, and so is a word an input method composed
-    // past the limit once it commits it (the text before it is over the
-    // limit then, and must not be kept).
-    final oldComposing =
-        oldValue.composing.isValid && !oldValue.composing.isCollapsed;
-    if (oldValue.text.runes.length == maxRunes &&
-        oldValue.selection.isCollapsed &&
-        !oldComposing) {
-      return oldValue;
+    // What does not fit comes off the end of what this edit wrote (typed,
+    // pasted, or the word an input method composed), never off the end of
+    // the name: typing into a full name changes nothing.
+    final (start, end) = _written(oldValue, newValue);
+    final written = text.substring(start, end).runes.toList();
+    if (written.length < over) {
+      // Over the limit before this edit too: keep the start.
+      final cut = String.fromCharCodes(text.runes.take(maxRunes));
+      return TextEditingValue(
+        text: cut,
+        selection: TextSelection.collapsed(
+          offset: newValue.selection.extentOffset.clamp(0, cut.length),
+        ),
+      );
     }
-    final text = String.fromCharCodes(runes.take(maxRunes));
+    final cutFrom = start +
+        String.fromCharCodes(written.take(written.length - over)).length;
+    final result = text.replaceRange(cutFrom, end, '');
+    final offset = newValue.selection.extentOffset;
     return TextEditingValue(
-      text: text,
+      text: result,
       selection: TextSelection.collapsed(
-        offset: newValue.selection.extentOffset.clamp(0, text.length),
+        offset: (offset <= cutFrom
+                ? offset
+                : offset >= end
+                    ? offset - (end - cutFrom)
+                    : cutFrom)
+            .clamp(0, result.length),
       ),
     );
   }
+
+  /// Where in [newValue] the text this edit wrote is: what differs from
+  /// [oldValue], and the word an input method was composing there.
+  static (int, int) _written(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final before = oldValue.text;
+    final after = newValue.text;
+    final shorter = before.length < after.length ? before.length : after.length;
+    var prefix = 0;
+    while (prefix < shorter &&
+        before.codeUnitAt(prefix) == after.codeUnitAt(prefix)) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < shorter - prefix &&
+        before.codeUnitAt(before.length - 1 - suffix) ==
+            after.codeUnitAt(after.length - 1 - suffix)) {
+      suffix++;
+    }
+    var start = prefix;
+    var end = after.length - suffix;
+    final composing = oldValue.composing;
+    if (composing.isValid && !composing.isCollapsed) {
+      final composedEnd = composing.end + after.length - before.length;
+      if (start >= end) {
+        start = composing.start;
+        end = composedEnd;
+      } else {
+        start = start < composing.start ? start : composing.start;
+        end = end > composedEnd ? end : composedEnd;
+      }
+    }
+    start = start.clamp(0, after.length);
+    end = end.clamp(start, after.length);
+    // Never split a character written as two code units.
+    bool splits(int i) =>
+        i > 0 &&
+        i < after.length &&
+        _isLead(after.codeUnitAt(i - 1)) &&
+        _isTrail(after.codeUnitAt(i));
+    if (splits(start)) start--;
+    if (splits(end)) end++;
+    return (start, end);
+  }
+
+  static bool _isLead(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
+  static bool _isTrail(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 }
 
 /// Where new items are written, pinned above the list's lines: a "+" where
