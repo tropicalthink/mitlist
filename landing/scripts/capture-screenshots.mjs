@@ -1,11 +1,10 @@
-// Drives a real Chrome window at phone size so the product screenshots in
-// public/screenshots can be recaptured from the live web app.
+// Drives a real Chrome window at phone or iPad size for store screenshots of
+// the live web app. The website's screens come from frontend/test/zz_site_shots.
 //
 //   npm i --no-save playwright-core
 //   node scripts/capture-screenshots.mjs [light|dark] [phone|ipad]
 //
-// The window opens at 430×932 CSS px (phone, the size every landing capture
-// uses) or 1032×1376 CSS px (ipad: at 2× that is the 2064×2752 App Store
+// The window opens at 430×932 CSS px (phone) or 1032×1376 CSS px (ipad: at 2× that is the 2064×2752 App Store
 // Connect wants for 13-inch iPad screenshots), with a 2× device scale factor
 // and the requested colour scheme. Log in there
 // by hand, then append commands to scripts/.capture/commands.txt, one per line:
@@ -19,9 +18,7 @@
 //   shot chores                            write scripts/.capture/out/chores.png
 //   quit
 //
-// Every processed command is echoed to scripts/.capture/log.txt. Convert the
-// PNGs to webp (quality ~82) and drop them into public/screenshots as
-// <name>.webp or <name>-dark.webp.
+// Every processed command is echoed to scripts/.capture/log.txt.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
