@@ -124,7 +124,7 @@ class _Server implements HttpClientAdapter {
       final item = <String, dynamic>{
         'id': id,
         'list_id': seg[2],
-        'name': body!['name'],
+        'name': body['name'],
         'quantity': body['quantity'],
         'unit': body['unit'] ?? '',
         'checked': false,

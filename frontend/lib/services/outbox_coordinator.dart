@@ -99,6 +99,9 @@ class OutboxCoordinator {
   final RetryBackoff _retryBackoff;
   Timer? _sessionTimer;
   bool _isDraining = false;
+
+  /// Completes when the running drain ends.
+  Completer<void>? _drainDone;
   final _drainingChanges = StreamController<bool>.broadcast();
   StreamSubscription<bool>? _connectivitySub;
   String? _lastLocation;
@@ -201,6 +204,12 @@ class OutboxCoordinator {
 
   void _setDraining(bool draining) {
     _isDraining = draining;
+    if (draining) {
+      _drainDone = Completer<void>();
+    } else {
+      _drainDone?.complete();
+      _drainDone = null;
+    }
     if (!_drainingChanges.isClosed) _drainingChanges.add(draining);
   }
 
@@ -222,10 +231,17 @@ class OutboxCoordinator {
 
   /// Ends the current sync session and drains now. Explicit, so it goes
   /// through a hold (which stays in place); see the class doc.
-  Future<void> flushSession({String? reason}) {
+  Future<void> flushSession({String? reason}) async {
     _sessionTimer?.cancel();
     _sessionTimer = null;
     _logger.i('Flushing sync session${reason == null ? '' : ' ($reason)'}');
+    // A drain already running may have passed what was queued since: let it
+    // end, then send the rest.
+    final running = _drainDone;
+    if (running != null) {
+      await running.future;
+      if (_disposed) return;
+    }
     return _drainNow();
   }
 
