@@ -7,7 +7,6 @@ import '../../models/auth_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../repositories/pinwall_repository.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
@@ -98,11 +97,10 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     // pinned from Quick add or the board, so Home carries no composer.
     final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
 
-    // A household with nothing in it yet gets the one next step, not an
-    // empty board as well: the section arrives with the first note, or once
-    // the house is in use and Quick add (which pins notes) is there too.
-    final inUse = ref.watch(householdInUseProvider(widget.groupId)) == true;
-    if (!inUse && (posts.valueOrNull?.isEmpty ?? true)) {
+    // Home shows the pinwall once there is a note on it. Before that an
+    // empty box would only say where notes go; the first one is pinned from
+    // Quick add, and the section arrives with it.
+    if (!posts.hasError && (posts.valueOrNull?.isEmpty ?? true)) {
       return const SizedBox.shrink();
     }
 
@@ -231,21 +229,6 @@ class _PinwallPostsList extends ConsumerWidget {
         ),
       ),
       data: (rows) {
-        if (rows.isEmpty) {
-          final scheme = Theme.of(context).colorScheme;
-          return Container(
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            decoration: BoxDecoration(
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Text(
-              l10n.pinwallHubEmptyIntro,
-              style: textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          );
-        }
         // Home is a preview, not the whole board: the newest two notes, so
         // a busy household doesn't push the rest of Home off the bottom. The
         // full set lives on the board ("All notes").

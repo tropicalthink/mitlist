@@ -2415,9 +2415,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountNotificationInbox => 'Notification inbox';
 
   @override
-  String get accountNotificationPreferences => 'Notification preferences';
-
-  @override
   String get accountAppearance => 'Appearance';
 
   @override
@@ -2632,19 +2629,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefChoreDueReminders => 'Chore due reminders';
 
   @override
-  String get notifPrefChoreDueRemindersDesc => 'When a chore is coming due';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Chore due day-of';
 
   @override
-  String get notifPrefChoreDueDayOfDesc => 'On the day a chore is due';
-
-  @override
   String get notifPrefListItemAdded => 'List item added';
-
-  @override
-  String get notifPrefListItemAddedDesc => 'When someone adds to a shared list';
 
   @override
   String get notifPrefExpenseCreated => 'Money activity';
@@ -2657,13 +2645,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefMealPlanChanged => 'Meal plan changed';
 
   @override
-  String get notifPrefMealPlanChangedDesc => 'When the meal plan is updated';
-
-  @override
   String get notifPrefWeeklyDigest => 'Weekly digest';
-
-  @override
-  String get notifPrefWeeklyDigestDesc => 'A summary of household activity';
 
   @override
   String get notifPrefPinwallReminders => 'Reminders';
@@ -2674,10 +2656,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefPushNotifications => 'Push notifications';
-
-  @override
-  String get notifPrefPushNotificationsDesc =>
-      'Receive notifications on this device';
 
   @override
   String get notifPrefEmailNotifications => 'Email notifications';
@@ -3185,15 +3163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinwallLinkTo => 'Link to…';
 
   @override
-  String get pinwallLinkExpense => 'An expense';
-
-  @override
   String get pinwallRemoveLink => 'Remove link';
-
-  @override
-  String pinwallSelectEntity(String type) {
-    return 'Select a $type';
-  }
 
   @override
   String get pinwallOpenBoard => 'Open pinwall board';
@@ -3203,9 +3173,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinwallPickFutureTime => 'Pick a time in the future.';
-
-  @override
-  String get pinwallCouldNotLoadEntities => 'Couldn\'t load entities.';
 
   @override
   String get pinwallAllNotes => 'All notes';
@@ -3240,9 +3207,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinwallCouldNotRemovePhoto => 'Couldn\'t remove photo.';
 
   @override
-  String get pinwallCouldNotAddPhoto => 'Couldn\'t add photo.';
-
-  @override
   String get pinwallLinkedList => 'Linked list';
 
   @override
@@ -3250,16 +3214,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinwallLinkedExpense => 'Linked expense';
-
-  @override
-  String get pinwallPostOptions => 'Post options';
-
-  @override
-  String get pinwallDeletePin => 'Delete pin';
-
-  @override
-  String get pinwallDeletePinBody =>
-      'This pin will be permanently deleted. This cannot be undone.';
 
   @override
   String get pinwallEditNote => 'Edit note';
@@ -4986,12 +4940,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pinwallLinkChore => 'A chore';
-
-  @override
-  String get pinwallLinkList => 'A list';
-
-  @override
   String get pinwallCouldNotLoad => 'Couldn\'t load the pinwall.';
 
   @override
@@ -6653,10 +6601,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubChecklistOtherWays => 'Other ways to start';
 
   @override
-  String get pinwallHubEmptyIntro =>
-      'Notes for the whole house go here. Tap All notes to pin one.';
-
-  @override
   String get widgetsPageTitle => 'Home screen widgets';
 
   @override
@@ -7419,19 +7363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String pinwallNothingToLink(String type) {
-    String _temp0 = intl.Intl.selectLogic(
-      type,
-      {
-        'chore': 'No chores to link yet.',
-        'list': 'No lists to link yet.',
-        'other': 'No expenses to link yet.',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get welcomePillarLists =>
       'Everyone adds, whoever is at the shop buys.';
 
@@ -7579,4 +7510,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done of $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Expenses';
+
+  @override
+  String get pinwallDeleteNoteBody =>
+      'Everyone in the household stops seeing it.';
+
+  @override
+  String get notificationsRemoved => 'Notification removed';
 }

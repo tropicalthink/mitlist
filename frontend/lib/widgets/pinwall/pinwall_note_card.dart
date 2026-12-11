@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -17,7 +16,6 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
-import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../utils/hub_helpers.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
@@ -218,49 +216,6 @@ class PinwallNoteCard extends ConsumerWidget {
         // The next refresh brings them.
       }
     }());
-  }
-
-  Future<void> _addMediaToPost(BuildContext context, WidgetRef ref) async {
-    unawaited(Haptics.light());
-    final l10n = AppLocalizations.of(context)!;
-    // A note pinned offline has no server row to attach to until it syncs,
-    // which in practice means until the device is back online.
-    if (post.id.startsWith('local-')) {
-      _showErrorSnack(context, l10n.commonCheckConnection);
-      return;
-    }
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage();
-    if (files.isEmpty) return;
-
-    try {
-      final attachmentRepo =
-          await ref.read(attachmentRepositoryProvider.future);
-      final svc = await ref.read(pinwallServiceProviderAsync.future);
-
-      for (final f in files) {
-        final bytes = await f.readAsBytes();
-        final a = await attachmentRepo.uploadAttachment(
-          groupId: groupId,
-          purpose: 'pinwall_media',
-          filename: f.name,
-          contentType: f.mimeType ?? '',
-          bytes: bytes,
-        );
-        await svc.attachPostAttachment(
-          groupId: groupId,
-          postId: post.id,
-          attachmentId: a.id,
-        );
-      }
-
-      _photosChanged(ref);
-    } catch (e) {
-      if (context.mounted) {
-        _showErrorSnack(
-            context, _photoError(e, l10n, l10n.pinwallCouldNotAddPhoto));
-      }
-    }
   }
 
   @override
@@ -598,6 +553,36 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // The same line on Home and on the board: a reminder still to come, or
+    // one that already went out.
+    Widget reminderRow() {
+      if (reminderText == null) return const SizedBox.shrink();
+      final sent = reminderSentAt != null;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+        child: Row(
+          children: [
+            Icon(
+              sent ? Icons.check_circle_outline : Icons.alarm_on_outlined,
+              size: 14,
+              color: mutedColor,
+            ),
+            const SizedBox(width: MitlistSpacing.xs),
+            Expanded(
+              child: Text(
+                sent
+                    ? l10n.pinwallRemindedLabel(reminderText)
+                    : l10n.pinwallReminderLabel(reminderText),
+                style: textTheme.labelSmall?.copyWith(color: mutedColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     // The same chip on Home and on the board.
     Widget linkedEntityRow() {
       final type = post.linkedEntityType;
@@ -612,60 +597,14 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // Who pinned it and when. A note has no menu of its own: a tap opens
+    // its editor, which also adds photos and deletes.
     Widget footerRow() {
-      if (!_isHub) {
-        return Text(
-          '$userLabel · $when',
-          style: textTheme.labelSmall?.copyWith(color: mutedColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        );
-      }
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              '$userLabel · $when',
-              style: textTheme.labelSmall?.copyWith(color: mutedColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: l10n.pinwallPostOptions,
-            onSelected: (v) async {
-              if (v == 'edit') {
-                onEdit?.call();
-                return;
-              }
-              if (v == 'photo') {
-                await _addMediaToPost(context, ref);
-                return;
-              }
-              if (v == 'delete') {
-                if (!context.mounted) return;
-                await confirmDeletePinwallNote(
-                  context,
-                  ref,
-                  groupId: groupId,
-                  postId: post.id,
-                );
-              }
-            },
-            itemBuilder: (_) => [
-              if (onEdit != null)
-                PopupMenuItem(value: 'edit', child: Text(l10n.pinwallEditNote)),
-              PopupMenuItem(
-                  value: 'photo', child: Text(l10n.pinwallAddPhotoMenu)),
-              PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.sm),
-              child: Icon(Icons.more_horiz,
-                  size: MitlistSpacing.space5, color: mutedColor),
-            ),
-          ),
-        ],
+      return Text(
+        '$userLabel · $when',
+        style: textTheme.labelSmall?.copyWith(color: mutedColor),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       );
     }
 
@@ -715,58 +654,12 @@ class PinwallNoteCard extends ConsumerWidget {
                   linkedEntityRow(),
                   mediaRow(),
                   const SizedBox(height: MitlistSpacing.xs),
-                  if (reminderText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
-                      child: Row(
-                        children: [
-                          Icon(
-                            reminderSentAt == null
-                                ? Icons.alarm_on_outlined
-                                : Icons.check_circle_outline,
-                            size: 14,
-                            color: mutedColor,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              reminderSentAt == null
-                                  ? l10n.pinwallReminderLabel(reminderText)
-                                  : l10n.pinwallRemindedLabel(reminderText),
-                              style: textTheme.labelSmall
-                                  ?.copyWith(color: mutedColor),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  reminderRow(),
                   footerRow(),
                 ] else ...[
                   mediaRow(),
-                  if (reminderText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                          top: MitlistSpacing.xs, bottom: MitlistSpacing.xs),
-                      child: Row(
-                        children: [
-                          Icon(Icons.alarm_on_outlined,
-                              size: 12, color: mutedColor),
-                          const SizedBox(width: MitlistSpacing.xs),
-                          Expanded(
-                            child: Text(
-                              reminderText,
-                              style: textTheme.labelSmall
-                                  ?.copyWith(color: mutedColor),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   const SizedBox(height: MitlistSpacing.xs),
+                  reminderRow(),
                   footerRow(),
                   linkedEntityRow(),
                 ],

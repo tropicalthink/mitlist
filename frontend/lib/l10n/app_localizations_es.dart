@@ -2427,9 +2427,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountNotificationInbox => 'Bandeja de notificaciones';
 
   @override
-  String get accountNotificationPreferences => 'Preferencias de notificaciones';
-
-  @override
   String get accountAppearance => 'Apariencia';
 
   @override
@@ -2645,21 +2642,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notifPrefChoreDueReminders => 'Recordatorios de tareas pendientes';
 
   @override
-  String get notifPrefChoreDueRemindersDesc =>
-      'Cuando una tarea está por vencer';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Tarea pendiente el mismo día';
 
   @override
-  String get notifPrefChoreDueDayOfDesc => 'El día que vence una tarea';
-
-  @override
   String get notifPrefListItemAdded => 'Artículo añadido a la lista';
-
-  @override
-  String get notifPrefListItemAddedDesc =>
-      'Cuando alguien añade algo a una lista compartida';
 
   @override
   String get notifPrefExpenseCreated => 'Actividad de dinero';
@@ -2672,15 +2658,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notifPrefMealPlanChanged => 'Plan de comidas modificado';
 
   @override
-  String get notifPrefMealPlanChangedDesc =>
-      'Cuando se actualiza el plan de comidas';
-
-  @override
   String get notifPrefWeeklyDigest => 'Resumen semanal';
-
-  @override
-  String get notifPrefWeeklyDigestDesc =>
-      'Un resumen de la actividad del hogar';
 
   @override
   String get notifPrefPinwallReminders => 'Recordatorios';
@@ -2691,10 +2669,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefPushNotifications => 'Notificaciones push';
-
-  @override
-  String get notifPrefPushNotificationsDesc =>
-      'Recibir notificaciones en este dispositivo';
 
   @override
   String get notifPrefEmailNotifications => 'Notificaciones por correo';
@@ -3204,15 +3178,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallLinkTo => 'Vincular a…';
 
   @override
-  String get pinwallLinkExpense => 'Un gasto';
-
-  @override
   String get pinwallRemoveLink => 'Quitar vínculo';
-
-  @override
-  String pinwallSelectEntity(String type) {
-    return 'Seleccionar $type';
-  }
 
   @override
   String get pinwallOpenBoard => 'Abrir panel de pinwall';
@@ -3222,10 +3188,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pinwallPickFutureTime => 'Elige una hora futura.';
-
-  @override
-  String get pinwallCouldNotLoadEntities =>
-      'No se pudieron cargar las entidades.';
 
   @override
   String get pinwallAllNotes => 'Todas las notas';
@@ -3260,9 +3222,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallCouldNotRemovePhoto => 'No se pudo quitar la foto.';
 
   @override
-  String get pinwallCouldNotAddPhoto => 'No se pudo añadir la foto.';
-
-  @override
   String get pinwallLinkedList => 'Lista vinculada';
 
   @override
@@ -3270,16 +3229,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pinwallLinkedExpense => 'Gasto vinculado';
-
-  @override
-  String get pinwallPostOptions => 'Opciones de publicación';
-
-  @override
-  String get pinwallDeletePin => 'Eliminar pin';
-
-  @override
-  String get pinwallDeletePinBody =>
-      'Este pin se eliminará permanentemente. No se puede deshacer.';
 
   @override
   String get pinwallEditNote => 'Editar nota';
@@ -5020,12 +4969,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pinwallLinkChore => 'Una tarea';
-
-  @override
-  String get pinwallLinkList => 'Una lista';
-
-  @override
   String get pinwallCouldNotLoad => 'No se pudo cargar el pinwall.';
 
   @override
@@ -6700,10 +6643,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubChecklistOtherWays => 'Otras formas de empezar';
 
   @override
-  String get pinwallHubEmptyIntro =>
-      'Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.';
-
-  @override
   String get widgetsPageTitle => 'Widgets de la pantalla de inicio';
 
   @override
@@ -7473,19 +7412,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String pinwallNothingToLink(String type) {
-    String _temp0 = intl.Intl.selectLogic(
-      type,
-      {
-        'chore': 'Aún no hay tareas para vincular.',
-        'list': 'Aún no hay listas para vincular.',
-        'other': 'Aún no hay gastos para vincular.',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get welcomePillarLists =>
       'Todos añaden, quien está en la tienda compra.';
 
@@ -7635,4 +7561,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done de $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Gastos';
+
+  @override
+  String get pinwallDeleteNoteBody => 'Nadie del hogar la verá más.';
+
+  @override
+  String get notificationsRemoved => 'Notificación eliminada';
 }

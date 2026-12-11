@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/pinwall_media_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/providers/chore_provider.dart';
@@ -230,7 +231,20 @@ void main() {
               .overrideWith((ref) => Stream.value(const [])),
           cachedFinanceSummaryByGroupProvider(groupId)
               .overrideWith((ref) => Stream.value(null)),
-          cachedListsByGroupProvider(groupId)
+          // A list to link the note to, so the link button is offered.
+          cachedListsByGroupProvider(groupId).overrideWith(
+            (ref) => Stream.value([
+              ItemList(
+                id: '77777777-7777-7777-7777-777777777777',
+                groupId: groupId,
+                name: 'Groceries',
+                type: 'shopping',
+                createdAt: DateTime.utc(2026, 1, 2),
+                updatedAt: DateTime.utc(2026, 1, 2),
+              ),
+            ]),
+          ),
+          cachedExpensesByGroupProvider(groupId)
               .overrideWith((ref) => Stream.value(const [])),
           todayMealPlansProvider(groupId).overrideWith((ref) async => const []),
         ],

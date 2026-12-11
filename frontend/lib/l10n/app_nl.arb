@@ -2598,10 +2598,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Notificatievoorkeuren",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Weergave",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -2816,25 +2812,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "Wanneer een klus eraan komt",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Klus op de dag zelf",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "Op de dag dat een klus moet gebeuren",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "Lijstitem toegevoegd",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "Wanneer iemand iets aan een gedeelde lijst toevoegt",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Geldactiviteit",
   "@notifPrefExpenseCreated": {
@@ -2848,17 +2832,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "Wanneer de maaltijdplanning wordt bijgewerkt",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Wekelijkse samenvatting",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "Een overzicht van huishoudactiviteit",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Herinneringen",
   "@notifPrefPinwallReminders": {
@@ -2871,10 +2847,6 @@
   "notifPrefPushNotifications": "Push-notificaties",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Ontvang notificaties op dit apparaat",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "E-mailmeldingen",
   "notifPrefEmailNotificationsDesc": "Belangrijke herinneringen per e-mail ontvangen",
@@ -3380,13 +3352,10 @@
   "pinwallChooseReminderDate": "Kies herinneringsdatum",
   "pinwallChooseReminderTime": "Kies herinneringstijd",
   "pinwallLinkTo": "Koppelen aan…",
-  "pinwallLinkExpense": "Een uitgave",
   "pinwallRemoveLink": "Koppeling verwijderen",
-  "pinwallSelectEntity": "Selecteer {type}",
   "pinwallOpenBoard": "Pinwall-bord openen",
   "pinwallLinkToChore": "Koppelen aan klusje, lijst…",
   "pinwallPickFutureTime": "Kies een tijd in de toekomst.",
-  "pinwallCouldNotLoadEntities": "Kon entiteiten niet laden.",
   "pinwallAllNotes": "Alle notities",
   "pinwallPostHint": "Plaats een notitie voor het huishouden…",
   "pinwallAddReminder": "Herinnering toevoegen",
@@ -3397,13 +3366,9 @@
   "pinwallCouldNotLoadImage": "Kon afbeelding niet laden.",
   "pinwallRemoveFromPost": "Uit bericht verwijderen",
   "pinwallCouldNotRemovePhoto": "Kon foto niet verwijderen.",
-  "pinwallCouldNotAddPhoto": "Kon foto niet toevoegen.",
   "pinwallLinkedList": "Gekoppelde lijst",
   "pinwallLinkedChore": "Gekoppeld klusje",
   "pinwallLinkedExpense": "Gekoppelde uitgave",
-  "pinwallPostOptions": "Berichtopties",
-  "pinwallDeletePin": "Pin verwijderen",
-  "pinwallDeletePinBody": "Deze pin wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "pinwallEditNote": "Notitie bewerken",
   "pinwallNoteColor": "Kleur",
   "pinwallNoteSize": "Formaat",
@@ -4510,14 +4475,6 @@
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
   },
-  "pinwallLinkChore": "Een klus",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "Een lijst",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
-  },
   "pinwallLinkedTo": "Gekoppeld aan {entity}",
   "@pinwallLinkedTo": {
     "description": "Semantics label for linked entity",
@@ -5485,7 +5442,6 @@
   "appAreasTitle": "Wat je gebruikt",
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
-  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -5823,7 +5779,6 @@
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
-  "pinwallNothingToLink": "{type, select, chore{Nog geen klusjes om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}",
   "welcomePillarLists": "Iedereen voegt toe, wie in de winkel is koopt.",
   "welcomePillarMoney": "Deel kosten en zie wie wat schuldig is.",
   "welcomePillarChores": "Klusjes rouleren, iedereen weet wie aan de beurt is.",
@@ -5857,5 +5812,8 @@
   "listItemCheckedToast": "{name} afgevinkt",
   "listItemRemovedToast": "{name} verwijderd",
   "runningLowCount": "{count, plural, =1{1 ding raakt op} other{{count} dingen raken op}}",
-  "listDetailProgressShort": "{done} van {total}"
+  "listDetailProgressShort": "{done} van {total}",
+  "pinwallLinkExpenses": "Uitgaven",
+  "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
+  "notificationsRemoved": "Melding verwijderd"
 }

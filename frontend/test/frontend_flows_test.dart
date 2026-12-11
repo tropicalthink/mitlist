@@ -2116,15 +2116,12 @@ void main() {
       ],
     );
 
-    expect(find.text('Pinwall'), findsOneWidget);
+    // No note yet, so no pinwall: it arrives with the first one (061).
+    expect(find.text('Pinwall'), findsNothing);
     // No activity yet, so no empty feed; it arrives with the first event.
     expect(find.text('Activity'), findsNothing);
-    // Home opens with what needs you; the pinwall comes after it.
+    // Home opens with what needs you.
     expect(find.text('Needs you'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Needs you')).dy,
-      lessThan(tester.getTopLeft(find.text('Pinwall')).dy),
-    );
     // The board no longer carries its own "At a glance" summary.
     expect(find.text('At a glance'), findsNothing);
   });

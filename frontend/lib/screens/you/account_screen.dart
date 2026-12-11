@@ -786,16 +786,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             Divider(color: Theme.of(context).colorScheme.outlineVariant),
           ],
+          // One row: preferences are a gear in the inbox's app bar.
           _MenuRow(
             icon: const AppIcon(name: 'inbox'),
             label: l10n.accountNotificationInbox,
             onTap: () => context.pushNamed('notifications'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'cog6Tooth'),
-            label: l10n.accountNotificationPreferences,
-            onTap: () => context.pushNamed('notificationPreferences'),
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           // Guests have no email address, so there is nothing to switch.

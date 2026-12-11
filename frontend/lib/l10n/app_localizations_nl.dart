@@ -2440,9 +2440,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountNotificationInbox => 'Notificatie-inbox';
 
   @override
-  String get accountNotificationPreferences => 'Notificatievoorkeuren';
-
-  @override
   String get accountAppearance => 'Weergave';
 
   @override
@@ -2657,21 +2654,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notifPrefChoreDueReminders => 'Klus-herinneringen';
 
   @override
-  String get notifPrefChoreDueRemindersDesc => 'Wanneer een klus eraan komt';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Klus op de dag zelf';
 
   @override
-  String get notifPrefChoreDueDayOfDesc =>
-      'Op de dag dat een klus moet gebeuren';
-
-  @override
   String get notifPrefListItemAdded => 'Lijstitem toegevoegd';
-
-  @override
-  String get notifPrefListItemAddedDesc =>
-      'Wanneer iemand iets aan een gedeelde lijst toevoegt';
 
   @override
   String get notifPrefExpenseCreated => 'Geldactiviteit';
@@ -2684,15 +2670,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notifPrefMealPlanChanged => 'Maaltijdplanning gewijzigd';
 
   @override
-  String get notifPrefMealPlanChangedDesc =>
-      'Wanneer de maaltijdplanning wordt bijgewerkt';
-
-  @override
   String get notifPrefWeeklyDigest => 'Wekelijkse samenvatting';
-
-  @override
-  String get notifPrefWeeklyDigestDesc =>
-      'Een overzicht van huishoudactiviteit';
 
   @override
   String get notifPrefPinwallReminders => 'Herinneringen';
@@ -2703,10 +2681,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notifPrefPushNotifications => 'Push-notificaties';
-
-  @override
-  String get notifPrefPushNotificationsDesc =>
-      'Ontvang notificaties op dit apparaat';
 
   @override
   String get notifPrefEmailNotifications => 'E-mailmeldingen';
@@ -3218,15 +3192,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pinwallLinkTo => 'Koppelen aan…';
 
   @override
-  String get pinwallLinkExpense => 'Een uitgave';
-
-  @override
   String get pinwallRemoveLink => 'Koppeling verwijderen';
-
-  @override
-  String pinwallSelectEntity(String type) {
-    return 'Selecteer $type';
-  }
 
   @override
   String get pinwallOpenBoard => 'Pinwall-bord openen';
@@ -3236,9 +3202,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallPickFutureTime => 'Kies een tijd in de toekomst.';
-
-  @override
-  String get pinwallCouldNotLoadEntities => 'Kon entiteiten niet laden.';
 
   @override
   String get pinwallAllNotes => 'Alle notities';
@@ -3273,9 +3236,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pinwallCouldNotRemovePhoto => 'Kon foto niet verwijderen.';
 
   @override
-  String get pinwallCouldNotAddPhoto => 'Kon foto niet toevoegen.';
-
-  @override
   String get pinwallLinkedList => 'Gekoppelde lijst';
 
   @override
@@ -3283,16 +3243,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pinwallLinkedExpense => 'Gekoppelde uitgave';
-
-  @override
-  String get pinwallPostOptions => 'Berichtopties';
-
-  @override
-  String get pinwallDeletePin => 'Pin verwijderen';
-
-  @override
-  String get pinwallDeletePinBody =>
-      'Deze pin wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.';
 
   @override
   String get pinwallEditNote => 'Notitie bewerken';
@@ -5037,12 +4987,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get pinwallLinkChore => 'Een klus';
-
-  @override
-  String get pinwallLinkList => 'Een lijst';
-
-  @override
   String get pinwallCouldNotLoad => 'Prikbord kon niet worden geladen.';
 
   @override
@@ -6719,10 +6663,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubChecklistOtherWays => 'Op een andere manier beginnen';
 
   @override
-  String get pinwallHubEmptyIntro =>
-      'Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.';
-
-  @override
   String get widgetsPageTitle => 'Widgets voor je beginscherm';
 
   @override
@@ -7491,19 +7431,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String pinwallNothingToLink(String type) {
-    String _temp0 = intl.Intl.selectLogic(
-      type,
-      {
-        'chore': 'Nog geen klusjes om te koppelen.',
-        'list': 'Nog geen lijsten om te koppelen.',
-        'other': 'Nog geen uitgaven om te koppelen.',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get welcomePillarLists =>
       'Iedereen voegt toe, wie in de winkel is koopt.';
 
@@ -7653,4 +7580,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String listDetailProgressShort(int done, int total) {
     return '$done van $total';
   }
+
+  @override
+  String get pinwallLinkExpenses => 'Uitgaven';
+
+  @override
+  String get pinwallDeleteNoteBody =>
+      'Daarna ziet niemand in het huishouden hem nog.';
+
+  @override
+  String get notificationsRemoved => 'Melding verwijderd';
 }

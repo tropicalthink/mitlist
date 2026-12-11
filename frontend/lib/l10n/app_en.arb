@@ -3189,10 +3189,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Notification preferences",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Appearance",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -3473,25 +3469,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "When a chore is coming due",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Chore due day-of",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "On the day a chore is due",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "List item added",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "When someone adds to a shared list",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Money activity",
   "@notifPrefExpenseCreated": {
@@ -3505,17 +3489,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "When the meal plan is updated",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Weekly digest",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "A summary of household activity",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Reminders",
   "@notifPrefPinwallReminders": {
@@ -3528,10 +3504,6 @@
   "notifPrefPushNotifications": "Push notifications",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Receive notifications on this device",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "Email notifications",
   "@notifPrefEmailNotifications": {
@@ -4225,22 +4197,9 @@
   "@pinwallLinkTo": {
     "description": "Title of the link entity bottom sheet"
   },
-  "pinwallLinkExpense": "An expense",
-  "@pinwallLinkExpense": {
-    "description": "Link action: link an expense"
-  },
   "pinwallRemoveLink": "Remove link",
   "@pinwallRemoveLink": {
     "description": "Button to remove linked entity"
-  },
-  "pinwallSelectEntity": "Select a {type}",
-  "@pinwallSelectEntity": {
-    "description": "Title for entity picker",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "pinwallOpenBoard": "Open pinwall board",
   "@pinwallOpenBoard": {
@@ -4253,10 +4212,6 @@
   "pinwallPickFutureTime": "Pick a time in the future.",
   "@pinwallPickFutureTime": {
     "description": "Snackbar: reminder must be in the future"
-  },
-  "pinwallCouldNotLoadEntities": "Couldn't load entities.",
-  "@pinwallCouldNotLoadEntities": {
-    "description": "Snackbar when entity picker fails"
   },
   "pinwallAllNotes": "All notes",
   "@pinwallAllNotes": {
@@ -4303,10 +4258,6 @@
   "@pinwallCouldNotRemovePhoto": {
     "description": "Snackbar when photo removal fails"
   },
-  "pinwallCouldNotAddPhoto": "Couldn't add photo.",
-  "@pinwallCouldNotAddPhoto": {
-    "description": "Snackbar when photo add fails"
-  },
   "pinwallLinkedList": "Linked list",
   "@pinwallLinkedList": {
     "description": "Label for a post linked to a list"
@@ -4318,18 +4269,6 @@
   "pinwallLinkedExpense": "Linked expense",
   "@pinwallLinkedExpense": {
     "description": "Label for a post linked to an expense"
-  },
-  "pinwallPostOptions": "Post options",
-  "@pinwallPostOptions": {
-    "description": "Tooltip for post options menu"
-  },
-  "pinwallDeletePin": "Delete pin",
-  "@pinwallDeletePin": {
-    "description": "Dialog title for deleting a pinwall post"
-  },
-  "pinwallDeletePinBody": "This pin will be permanently deleted. This cannot be undone.",
-  "@pinwallDeletePinBody": {
-    "description": "Dialog body for pinwall post deletion"
   },
   "pinwallEditNote": "Edit note",
   "@pinwallEditNote": {
@@ -6680,14 +6619,6 @@
       }
     }
   },
-  "pinwallLinkChore": "A chore",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "A list",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
-  },
   "pinwallCouldNotLoad": "Couldn't load the pinwall.",
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
@@ -8890,10 +8821,6 @@
   "@hubChecklistOtherWays": {
     "description": "Home quick start: a fold under the next step; opening it shows the other open steps"
   },
-  "pinwallHubEmptyIntro": "Notes for the whole house go here. Tap All notes to pin one.",
-  "@pinwallHubEmptyIntro": {
-    "description": "Home pinwall in a household with nothing in it yet (no note box shown)"
-  },
   "widgetsPageTitle": "Home screen widgets",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -9476,15 +9403,6 @@
       }
     }
   },
-  "pinwallNothingToLink": "{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}",
-  "@pinwallNothingToLink": {
-    "description": "Shown when the person picks a kind of thing to link a note to and the household has none",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
   "welcomePillarLists": "Everyone adds, whoever is at the shop buys.",
   "@welcomePillarLists": {},
   "welcomePillarMoney": "Split costs and see who owes what.",
@@ -9673,5 +9591,17 @@
         "type": "int"
       }
     }
+  },
+  "pinwallLinkExpenses": "Expenses",
+  "@pinwallLinkExpenses": {
+    "description": "Heading over the expenses a note can be linked to"
+  },
+  "pinwallDeleteNoteBody": "Everyone in the household stops seeing it.",
+  "@pinwallDeleteNoteBody": {
+    "description": "Body of the confirm before a pinwall note is deleted"
+  },
+  "notificationsRemoved": "Notification removed",
+  "@notificationsRemoved": {
+    "description": "Toast after swiping a notification away; it carries Undo"
   }
 }

@@ -280,9 +280,7 @@ class _NotificationPreferencesScreenState
               ),
             _PrefGroupLabel(l10n.notifPrefSectionHow),
             _ToggleRow(
-              icon: 'devicePhoneMobile',
               label: l10n.notifPrefPushNotifications,
-              subtitle: l10n.notifPrefPushNotificationsDesc,
               value: pref.pushEnabled,
               saving: _savingKeys['${pref.groupId}:push_enabled'] == true,
               onChanged: cardSaving
@@ -290,7 +288,6 @@ class _NotificationPreferencesScreenState
                   : (v) => _toggle(pref.groupId, 'push_enabled', v),
             ),
             _ToggleRow(
-              icon: 'inbox',
               label: l10n.notifPrefEmailNotifications,
               subtitle: l10n.notifPrefEmailNotificationsDesc,
               value: pref.emailEnabled,
@@ -299,80 +296,73 @@ class _NotificationPreferencesScreenState
                   ? null
                   : (v) => _toggle(pref.groupId, 'email_enabled', v),
             ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            const SizedBox(height: MitlistSpacing.sm),
-            _PrefGroupLabel(l10n.notifPrefSectionWhat),
-            _ToggleRow(
-              icon: 'clipboardDocumentList',
-              label: l10n.notifPrefChoreDueReminders,
-              subtitle: l10n.notifPrefChoreDueRemindersDesc,
-              value: pref.choreDue,
-              saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due', v),
-            ),
-            _ToggleRow(
-              icon: 'clockOutline',
-              label: l10n.notifPrefChoreDueDayOf,
-              subtitle: l10n.notifPrefChoreDueDayOfDesc,
-              value: pref.choreDueDayOf,
-              saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
-            ),
-            _ToggleRow(
-              icon: 'listBullet',
-              label: l10n.notifPrefListItemAdded,
-              subtitle: l10n.notifPrefListItemAddedDesc,
-              value: pref.listItemAdded,
-              saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'list_item_added', v),
-            ),
-            _ToggleRow(
-              icon: 'banknotes',
-              label: l10n.notifPrefExpenseCreated,
-              subtitle: l10n.notifPrefExpenseCreatedDesc,
-              value: pref.expenseCreated,
-              saving: _savingKeys['${pref.groupId}:expense_created'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'expense_created', v),
-            ),
-            _ToggleRow(
-              icon: 'restaurant',
-              label: l10n.notifPrefMealPlanChanged,
-              subtitle: l10n.notifPrefMealPlanChangedDesc,
-              value: pref.mealPlanChanged,
-              saving: _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
-            ),
-            _ToggleRow(
-              icon: 'chartBar',
-              label: l10n.notifPrefWeeklyDigest,
-              subtitle: l10n.notifPrefWeeklyDigestDesc,
-              value: pref.weeklyDigest,
-              saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'weekly_digest', v),
-            ),
-            _ToggleRow(
-              icon: 'pushPinOutline',
-              label: l10n.notifPrefPinwallReminders,
-              subtitle: l10n.notifPrefPinwallRemindersDesc,
-              value: pref.pinwallReminder,
-              saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
-            ),
+            // With no way to reach the person, what about is moot: it
+            // waits until push or email is on.
+            if (pref.pushEnabled || pref.emailEnabled) ...[
+              const SizedBox(height: MitlistSpacing.sm),
+              Divider(color: Theme.of(context).colorScheme.outlineVariant),
+              const SizedBox(height: MitlistSpacing.sm),
+              _PrefGroupLabel(l10n.notifPrefSectionWhat),
+              _ToggleRow(
+                label: l10n.notifPrefChoreDueReminders,
+                value: pref.choreDue,
+                saving: _savingKeys['${pref.groupId}:chore_due'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'chore_due', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefChoreDueDayOf,
+                value: pref.choreDueDayOf,
+                saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefListItemAdded,
+                value: pref.listItemAdded,
+                saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'list_item_added', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefExpenseCreated,
+                subtitle: l10n.notifPrefExpenseCreatedDesc,
+                value: pref.expenseCreated,
+                saving: _savingKeys['${pref.groupId}:expense_created'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'expense_created', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefMealPlanChanged,
+                value: pref.mealPlanChanged,
+                saving:
+                    _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefWeeklyDigest,
+                value: pref.weeklyDigest,
+                saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'weekly_digest', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefPinwallReminders,
+                subtitle: l10n.notifPrefPinwallRemindersDesc,
+                value: pref.pinwallReminder,
+                saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
+              ),
+            ],
           ],
         ),
       ),
@@ -459,18 +449,18 @@ class _NotificationPreferencesScreenState
   }
 }
 
+/// One switch: its label, and a line under it only where the label alone
+/// would not say what it covers.
 class _ToggleRow extends StatelessWidget {
-  final String icon;
   final String label;
-  final String subtitle;
+  final String? subtitle;
   final bool value;
   final bool saving;
   final ValueChanged<bool>? onChanged;
 
   const _ToggleRow({
-    required this.icon,
     required this.label,
-    required this.subtitle,
+    this.subtitle,
     required this.value,
     required this.saving,
     required this.onChanged,
@@ -490,12 +480,6 @@ class _ToggleRow extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                AppIcon(
-                  name: icon,
-                  size: MitlistSpacing.space5,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: MitlistSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,15 +490,17 @@ class _ToggleRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

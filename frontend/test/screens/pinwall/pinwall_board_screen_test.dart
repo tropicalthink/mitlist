@@ -390,6 +390,21 @@ void main() {
     final rect = tester.getRect(find.text('Note number 0'));
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(surface.height));
+
+    // The note it opened on wears a wash for a moment; no other does.
+    await tester.pump(const Duration(milliseconds: 300));
+    double washOf(String text) {
+      final box = tester.widget<DecoratedBox>(find.ancestor(
+        of: find.text(text),
+        matching: find.byKey(const ValueKey('pinwall-focus-wash')),
+      ));
+      return ((box.decoration as BoxDecoration).color ?? Colors.transparent).a;
+    }
+
+    expect(washOf('Note number 0'), greaterThan(0));
+    expect(washOf('Note number 5'), 0);
     await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(washOf('Note number 0'), 0);
   });
 }

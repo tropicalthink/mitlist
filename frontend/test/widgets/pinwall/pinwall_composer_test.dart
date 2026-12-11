@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/chore_provider.dart';
+import 'package:mitlist/providers/finance_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_composer.dart';
-
-import '../../support/fakes.dart';
 
 const _groupId = '11111111-1111-1111-1111-111111111111';
 
@@ -22,16 +24,59 @@ final _png = Uint8List.fromList(const [
   0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 ]);
 
+final _at = DateTime.utc(2026, 1, 2);
+
+ItemList _list(String id, String name) => ItemList(
+      id: id,
+      groupId: _groupId,
+      name: name,
+      type: 'shopping',
+      createdAt: _at,
+      updatedAt: _at,
+    );
+
+CurrentChore _chore(String id, String name) => CurrentChore(
+      chore: Chore(
+        id: id,
+        groupId: _groupId,
+        name: name,
+        description: null,
+        rotationType: 'none',
+        frequency: 'weekly',
+        isActive: true,
+        createdAt: _at,
+        updatedAt: _at,
+      ),
+      pendingAssignment: null,
+      dueStatus: 'upcoming',
+      assignedToMe: false,
+    );
+
+/// The household's lists, chores and expenses as this device has them.
+List<Override> _household({
+  List<ItemList> lists = const [],
+  List<CurrentChore> chores = const [],
+}) =>
+    [
+      cachedListsByGroupProvider(_groupId)
+          .overrideWith((ref) => Stream.value(lists)),
+      cachedCurrentChoresByGroupProvider(_groupId)
+          .overrideWith((ref) => Stream.value(chores)),
+      cachedExpensesByGroupProvider(_groupId)
+          .overrideWith((ref) => Stream.value(const [])),
+    ];
+
 Future<void> _pump(
   WidgetTester tester, {
   Future<List<XFile>> Function()? pickImages,
-  List<Override> overrides = const [],
+  List<Override>? overrides,
+  Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides,
+      overrides: overrides ?? _household(),
       child: MaterialApp(
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -76,23 +121,52 @@ void main() {
     expect(find.byTooltip('1 photo added'), findsOneWidget);
   });
 
-  testWidgets('linking when there is nothing to link says so', (tester) async {
+  testWidgets('a household with nothing to link offers no link', (
+    tester,
+  ) async {
+    await _pump(tester, overrides: _household());
+
+    expect(find.byIcon(Icons.link_outlined), findsNothing);
+    expect(find.byTooltip('Attach photo'), findsOneWidget);
+  });
+
+  testWidgets(
+      'the link sheet lists what the household has, in the reader\'s language',
+      (tester) async {
     await _pump(
       tester,
-      overrides: [
-        cachedCurrentChoresByGroupProvider(_groupId)
-            .overrideWith((ref) => Stream.value(const [])),
-        choreServiceProviderAsync.overrideWith(
-          (ref) async => FakeChoreService()..currentChores = [],
-        ),
-      ],
+      locale: const Locale('de'),
+      overrides: _household(
+        lists: [_list('l1', 'Wocheneinkauf')],
+        chores: [_chore('c1', 'Müll rausbringen')],
+      ),
     );
 
-    await tester.tap(find.byTooltip('Link to a chore, list…'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('A chore'));
+    await tester.tap(find.byIcon(Icons.link_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('No chores to link yet.'), findsOneWidget);
+    // One sheet: the things themselves, under German headings, with no
+    // step that asks for a kind first.
+    expect(find.text('Wocheneinkauf'), findsOneWidget);
+    expect(find.text('Müll rausbringen'), findsOneWidget);
+    expect(find.text('Listen'), findsOneWidget);
+    expect(find.text('Aufgaben'), findsOneWidget);
+    // No expenses yet: no heading for them.
+    expect(find.text('Ausgaben'), findsNothing);
+    expect(find.textContaining('chore'), findsNothing);
+  });
+
+  testWidgets('picking a list links the note to it', (tester) async {
+    await _pump(
+      tester,
+      overrides: _household(lists: [_list('l1', 'Groceries')]),
+    );
+
+    await tester.tap(find.byIcon(Icons.link_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Groceries'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Linked to Groceries'), findsOneWidget);
   });
 }

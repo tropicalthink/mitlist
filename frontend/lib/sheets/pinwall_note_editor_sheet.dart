@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/pinwall_models.dart';
 import '../providers/pinwall_provider.dart';
+import '../screens/pinwall/pinwall_board_layout.dart';
+import '../services/background_uploads.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
@@ -15,6 +18,7 @@ import '../widgets/app_button.dart';
 import '../widgets/chip.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/pinwall/pinwall_photo_upload.dart';
 
 /// Asks before deleting a note, then deletes it offline-first: it leaves the
 /// cache at once and the server delete goes out with the next drain. Shared
@@ -29,8 +33,8 @@ Future<bool> confirmDeletePinwallNote(
   final l10n = AppLocalizations.of(context)!;
   final confirmed = await showAppDialog<bool>(
     context: context,
-    title: l10n.pinwallDeletePin,
-    body: Text(l10n.pinwallDeletePinBody),
+    title: l10n.pinwallDeleteNote,
+    body: Text(l10n.pinwallDeleteNoteBody),
     // The dialog is pushed on the root navigator, but Home sits inside a
     // shell branch with its own: popping the nearest one would tear Home off
     // its branch and leave the dialog unanswered.
@@ -57,27 +61,40 @@ Future<bool> confirmDeletePinwallNote(
 }
 
 /// Bottom-sheet editor for an existing pinwall note: rewrite the text, pick a
-/// sticky-note color, and choose the card size. Saves offline-first through
-/// [PinwallRepository.updatePostOfflineFirst]; other members see the change
-/// via the pinwall:post_updated broadcast.
+/// sticky-note color, add photos and, on the free board, choose the card
+/// size. A note's one way to its actions, on Home as on the board. Saves
+/// offline-first through [PinwallRepository.updatePostOfflineFirst]; other
+/// members see the change via the pinwall:post_updated broadcast.
 Future<void> showPinwallNoteEditorSheet(
   BuildContext context, {
   required String groupId,
   required PinwallPost post,
+  Future<List<XFile>> Function()? pickImages,
 }) {
   final l10n = AppLocalizations.of(context)!;
   return showAppBottomSheet<void>(
     context: context,
     title: l10n.pinwallEditNote,
-    body: _PinwallNoteEditorBody(groupId: groupId, post: post),
+    body: _PinwallNoteEditorBody(
+      groupId: groupId,
+      post: post,
+      pickImages: pickImages,
+    ),
   );
 }
 
 class _PinwallNoteEditorBody extends ConsumerStatefulWidget {
-  const _PinwallNoteEditorBody({required this.groupId, required this.post});
+  const _PinwallNoteEditorBody({
+    required this.groupId,
+    required this.post,
+    this.pickImages,
+  });
 
   final String groupId;
   final PinwallPost post;
+
+  /// Picks photos for the note; the gallery's multi-picker by default.
+  final Future<List<XFile>> Function()? pickImages;
 
   @override
   ConsumerState<_PinwallNoteEditorBody> createState() =>
@@ -90,6 +107,9 @@ class _PinwallNoteEditorBodyState
   String? _color;
   late String _size;
   bool _isSaving = false;
+
+  /// Photos added from this editor, uploading behind it.
+  int _photosAdded = 0;
 
   @override
   void initState() {
@@ -156,6 +176,30 @@ class _PinwallNoteEditorBodyState
     }
   }
 
+  /// Photos go on the note at once and upload behind it, like a new note's.
+  Future<void> _addPhotos() async {
+    unawaited(Haptics.light());
+    final pick = widget.pickImages ?? () => ImagePicker().pickMultiImage();
+    final files = await pick();
+    if (files.isEmpty || !mounted) return;
+    final photos = <PickedPinwallPhoto>[
+      for (final f in files) (file: f, bytes: await f.readAsBytes()),
+    ];
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final uploads = ref.read(backgroundUploadsProvider);
+    final repo = await ref.read(pinwallRepositoryProvider.future);
+    uploadPinwallPhotos(
+      container: container,
+      uploads: uploads,
+      repo: repo,
+      groupId: widget.groupId,
+      postId: widget.post.id,
+      photos: photos,
+    );
+    if (mounted) setState(() => _photosAdded += photos.length);
+  }
+
   Future<void> _delete() async {
     final deleted = await confirmDeletePinwallNote(
       context,
@@ -176,6 +220,10 @@ class _PinwallNoteEditorBodyState
         ? MitlistColors.notePaletteByNameDark
         : MitlistColors.notePaletteByName;
     final canSave = _controller.text.trim().isNotEmpty && !_isSaving;
+    // Size only changes a note's footprint on the free board; a phone shows
+    // every note at full width.
+    final showSize = MediaQuery.sizeOf(context).shortestSide >=
+        BoardLayout.freeBoardMinShortestSide;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -220,29 +268,46 @@ class _PinwallNoteEditorBodyState
               ),
           ],
         ),
-        const SizedBox(height: MitlistSpacing.md),
-        Text(
-          l10n.pinwallNoteSize,
-          style: textTheme.labelMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
+        if (showSize) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          Text(
+            l10n.pinwallNoteSize,
+            style: textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
-        Wrap(
-          spacing: MitlistSpacing.sm,
-          runSpacing: MitlistSpacing.sm,
-          children: [
-            for (final name in kPinwallNoteSizes)
-              AppChip(
-                label: _sizeLabel(l10n, name),
-                selected: _size == name,
-                onSelected: (_) {
-                  unawaited(Haptics.selection());
-                  setState(() => _size = name);
-                },
-              ),
-          ],
+          const SizedBox(height: MitlistSpacing.sm),
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
+            children: [
+              for (final name in kPinwallNoteSizes)
+                AppChip(
+                  label: _sizeLabel(l10n, name),
+                  selected: _size == name,
+                  onSelected: (_) {
+                    unawaited(Haptics.selection());
+                    setState(() => _size = name);
+                  },
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: MitlistSpacing.md),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppButton(
+            text: _photosAdded == 0
+                ? l10n.pinwallAddPhotoMenu
+                : l10n.pinwallPhotosAdded(_photosAdded),
+            icon: Icon(
+              _photosAdded == 0 ? Icons.photo_outlined : Icons.check,
+            ),
+            variant: AppButtonVariant.ghost,
+            size: AppButtonSize.sm,
+            onPressed: _isSaving ? null : _addPhotos,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.lg),
         AppButton(

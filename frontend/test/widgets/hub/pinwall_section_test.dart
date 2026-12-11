@@ -123,15 +123,17 @@ void main() {
     expect(action.dx, greaterThan(width - 64));
   });
 
-  testWidgets('an empty board is reached the same way as a full one',
+  testWidgets('a household in use with no notes yet shows no pinwall on Home',
       (tester) async {
     await pumpSection(tester, posts: const []);
 
+    // No heading, no "All notes" to an empty board, no box saying where
+    // notes go: the first note is pinned from Quick add.
+    expect(find.text('Pinwall'), findsNothing);
     expect(
       find.byWidgetPredicate((w) => w is AppButton && w.text == 'All notes'),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.textContaining('Tap All notes to pin one'), findsOneWidget);
   });
 
   testWidgets(
@@ -139,7 +141,6 @@ void main() {
       (tester) async {
     await pumpSection(tester, posts: const [], inUse: false);
     expect(find.text('Pinwall'), findsNothing);
-    expect(find.textContaining('Tap All notes to pin one'), findsNothing);
   });
 
   testWidgets('a note pinned in a household not yet in use still shows',
