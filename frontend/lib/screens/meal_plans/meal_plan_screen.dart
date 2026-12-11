@@ -5,14 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/calendar_models.dart';
+import '../../models/group_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/recipe_models.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart'
     show canonicalLinkServiceProvider;
 import '../../providers/list_provider.dart'
     show grocerySeedProvider, listRepositoryProvider, sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../providers/recipe_provider.dart';
 import '../../repositories/list_repository.dart';
 import '../../repositories/meal_plan_repository.dart';
@@ -29,6 +33,7 @@ import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
+import '../../utils/meal_servings.dart';
 import '../../utils/meal_suggestions.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -81,6 +86,17 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   // providers must not be read once the widget is disposed; it holds the
   // release back until queued edits have synced.
   MealPlanRepository? _editedWith;
+
+  /// The shown week's shared calendars and the household, for who is home;
+  /// refreshed every build, empty while unknown.
+  List<CalendarEvent> _calendar = const [];
+  List<GroupMemberProfile> _members = const [];
+
+  MealHome? _homeFor(DateTime day, String slot) =>
+      mealHome(day, slot, _calendar, [
+        for (final m in _members)
+          if (m.isActive) m.userId
+      ]);
 
   /// The household's meals over the last twelve weeks, for suggestions.
   Future<List<MealPlan>>? _history;
@@ -463,7 +479,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             date: _formatDate(day),
             slot: 'dinner',
             recipeId: recipe.id,
-            servings: servings ?? recipe.servings,
+            servings:
+                newMealServings(_homeFor(day, 'dinner'), usual: servings) ??
+                    recipe.servings,
           ),
           recipeTitle: recipe.title,
         ));
@@ -532,8 +550,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   }
 
   /// Two taps: the day's Add meal opens the recipes with the meal already
-  /// chosen, and picking a recipe plans it at the household's usual servings
-  /// (plans/052 journey 4). Servings change afterwards from the meal's menu.
+  /// chosen, and picking a recipe plans it for the people home that meal,
+  /// else at the household's usual servings (plans/052 journey 4). Servings
+  /// change afterwards from the meal's menu.
   Future<void> _addMeal(DateTime date, List<String> freeSlots) async {
     final operation = 'add:${_formatDate(date)}';
     if (!_beginOperation(operation)) return;
@@ -543,7 +562,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (picked == null || !mounted) return;
       final recipe = picked.recipe;
       final slot = picked.slot ?? _defaultSlot(freeSlots);
-      final servings = _usualServings ?? recipe.servings;
+      final servings =
+          newMealServings(_homeFor(date, slot), usual: _usualServings) ??
+              recipe.servings;
 
       // Queued and shown at once; the outbox sends it when it can.
       final repo = await ref.read(mealPlanRepositoryProvider.future);
@@ -675,7 +696,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  Future<void> _changeServings(String planId) async {
+  /// Asks for the servings, or sets [to] straight away (the day's "Make it
+  /// 3" for the people home).
+  Future<void> _changeServings(String planId, [int? to]) async {
     final operation = 'plan:$planId';
     if (!_beginOperation(operation)) return;
     try {
@@ -683,8 +706,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         (p) => p.id == planId,
         orElse: () => throw const NotFoundException('Meal plan not found'),
       );
-      final servings = await _ServingsPickerSheet.show(context,
-          defaultServings: plan.servings);
+      if (to != null) unawaited(Haptics.light());
+      final servings = to ??
+          await _ServingsPickerSheet.show(context,
+              defaultServings: plan.servings);
       if (servings == null || servings == plan.servings || !mounted) return;
       final repo = await ref.read(mealPlanRepositoryProvider.future);
       final updated = await repo.updateOfflineFirst(
@@ -841,6 +866,21 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final textTheme = Theme.of(context).textTheme;
     final weekEnd = addDays(_weekStart, 6);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final groupId = _resolvedGroupId;
+    if (groupId != null && groupId.isNotEmpty) {
+      // Saved copies first (the calendar's offline cache), so who is home
+      // shows offline too.
+      _calendar = ref
+              .watch(calendarEventsProvider(
+                  (groupId: groupId, from: _weekStart, to: weekEnd)))
+              .valueOrNull ??
+          const [];
+      _members =
+          ref.watch(boardMembersProvider(groupId)).valueOrNull ?? const [];
+    }
+    final firstNames = {
+      for (final m in _members) m.userId: _firstName(m.displayName, l10n),
+    };
 
     return Scaffold(
       appBar: MitlistAppBar(
@@ -949,6 +989,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       onRemove: _removePlan,
                       onEdit: _editPlan,
                       onServings: _changeServings,
+                      home: {
+                        for (final slot in _DayCard.slots)
+                          if (_homeFor(date, slot) case final home?) slot: home,
+                      },
+                      nameOf: (id) =>
+                          firstNames[id] ?? l10n.calendarExternalSomeone,
                     );
                     final day = _formatDate(date);
                     if (!_filledDays.contains(day)) return card;
@@ -1015,7 +1061,11 @@ class _DayCard extends StatelessWidget {
   final ValueChanged<List<String>> onAdd;
   final ValueChanged<String> onRemove;
   final ValueChanged<String> onEdit;
-  final ValueChanged<String> onServings;
+  final void Function(String planId, [int? to]) onServings;
+
+  /// Who is home for each meal, where the household's calendars tell.
+  final Map<String, MealHome> home;
+  final String Function(String userId) nameOf;
 
   const _DayCard({
     required this.date,
@@ -1025,6 +1075,8 @@ class _DayCard extends StatelessWidget {
     required this.onRemove,
     required this.onEdit,
     required this.onServings,
+    this.home = const {},
+    required this.nameOf,
   });
 
   static const slots = ['breakfast', 'lunch', 'dinner'];
@@ -1039,8 +1091,12 @@ class _DayCard extends StatelessWidget {
     final isToday =
         now.year == date.year && now.month == date.month && now.day == date.day;
     final free = slots.where((s) => !plans.any((p) => p.slot == s)).toList();
+    final dinner = home['dinner'];
+    final homeLine = dinner == null || dinner.away.isEmpty
+        ? null
+        : _homeLine(dinner, nameOf, l10n);
 
-    final header = Row(
+    final dayLine = Row(
       children: [
         Expanded(
           child: Text(
@@ -1065,6 +1121,22 @@ class _DayCard extends StatelessWidget {
         ),
       ],
     );
+
+    final header = homeLine == null
+        ? dayLine
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              dayLine,
+              Text(
+                homeLine,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          );
 
     final addRow = Semantics(
       button: true,
@@ -1128,6 +1200,13 @@ class _DayCard extends StatelessWidget {
                 onRemove: () => onRemove(plan.id),
                 onEdit: () => onEdit(plan.id),
                 onServings: () => onServings(plan.id),
+                // Only on a day someone is away: a meal for fewer than a
+                // full house is otherwise the household's own choice.
+                homeCount: switch (home[slot]) {
+                  final h? when h.away.isNotEmpty => h.count,
+                  _ => null,
+                },
+                onMatchHome: (count) => onServings(plan.id, count),
                 // The planned servings go along, so cooking and adding to a
                 // list start from the amount the household planned for.
                 onOpen: () => context.pushNamed('recipeDetail',
@@ -1140,6 +1219,31 @@ class _DayCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _firstName(String displayName, AppLocalizations l10n) {
+  final name = displayName.trim();
+  return name.isEmpty
+      ? l10n.calendarExternalSomeone
+      : name.split(RegExp(r'\s+')).first;
+}
+
+/// "3 of 4 home · Jonas away", naming who is away when one or two are;
+/// "Only Mira home" when one is, so the evening can be something easy.
+String _homeLine(
+  MealHome home,
+  String Function(String userId) nameOf,
+  AppLocalizations l10n,
+) {
+  if (home.count == 0) return l10n.mealPlanNobodyHome;
+  if (home.count == 1) return l10n.mealPlanOnlyHome(nameOf(home.home.single));
+  final count = l10n.mealPlanHomeCount(home.count, home.householdSize);
+  final away = home.away;
+  if (away.length > 2) return count;
+  final names = away.length == 1
+      ? nameOf(away.single)
+      : l10n.mealPlanHomeNamesPair(nameOf(away[0]), nameOf(away[1]));
+  return '$count · ${l10n.mealPlanHomeAway(away.length, names)}';
 }
 
 String _slotLabel(String slot, AppLocalizations l10n) {
@@ -1169,6 +1273,10 @@ class _MealRow extends StatelessWidget {
   final VoidCallback onServings;
   final VoidCallback onRemove;
 
+  /// The people home for this meal, when known.
+  final int? homeCount;
+  final ValueChanged<int> onMatchHome;
+
   const _MealRow({
     required this.slot,
     required this.plan,
@@ -1177,6 +1285,8 @@ class _MealRow extends StatelessWidget {
     required this.onEdit,
     required this.onServings,
     required this.onRemove,
+    required this.homeCount,
+    required this.onMatchHome,
   });
 
   @override
@@ -1186,6 +1296,8 @@ class _MealRow extends StatelessWidget {
     final muted = textTheme.bodySmall
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final slotLabel = _slotLabel(slot, l10n);
+    final home = homeCount;
+    final offerHome = home != null && home > 0 && home != plan.servings;
 
     return Row(
       children: [
@@ -1227,6 +1339,16 @@ class _MealRow extends StatelessWidget {
             ),
           ),
         ),
+        if (offerHome)
+          Flexible(
+            child: AppButton(
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              text: l10n.mealPlanMakeServings(home),
+              tooltip: l10n.mealPlanMakeServingsHint(home),
+              onPressed: () => onMatchHome(home),
+            ),
+          ),
         PopupMenuButton<_MealAction>(
           icon: const AppIcon(name: 'ellipsisVertical', size: 20),
           tooltip: l10n.commonOptions,
