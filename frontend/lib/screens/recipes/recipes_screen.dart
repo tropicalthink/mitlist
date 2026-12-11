@@ -14,6 +14,7 @@ import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/haptics.dart';
@@ -978,7 +979,6 @@ class _SortPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final options = <(_SortOption, String)>[
       (_SortOption.newest, l10n.recipeSortNewest),
       (_SortOption.oldest, l10n.recipeSortOldest),
@@ -1013,7 +1013,9 @@ class _SortPicker extends StatelessWidget {
                     ),
                   ),
                   if (option == current)
-                    AppIcon(name: 'check', color: colorScheme.primary),
+                    AppIcon(
+                        name: 'check',
+                        color: MitlistTones.of(context).primaryText),
                 ],
               ),
             ),
@@ -1101,7 +1103,10 @@ class _QuickActionTile extends StatelessWidget {
       semanticLabel: title,
       child: Row(
         children: [
-          AppIcon(name: icon, size: 22, color: colorScheme.primary),
+          AppIcon(
+              name: icon,
+              size: 22,
+              color: MitlistTones.of(context).primaryText),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Column(

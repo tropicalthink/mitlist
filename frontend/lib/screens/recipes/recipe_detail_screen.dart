@@ -17,6 +17,7 @@ import '../../repositories/recipe_repository.dart';
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/friendly_error.dart';
@@ -482,7 +483,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.xs),
           Row(
             children: [
-              AppIcon(name: 'star', size: 16, color: colorScheme.primary),
+              AppIcon(
+                  name: 'star',
+                  size: 16,
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(width: MitlistSpacing.xs),
               Text(
                 l10n.recipeRatingLabel(
@@ -836,7 +840,6 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Semantics(
       label: semanticLabel,
       button: true,
@@ -846,13 +849,16 @@ class _LinkRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
           child: Row(
             children: [
-              AppIcon(name: icon, size: 16, color: colorScheme.primary),
+              AppIcon(
+                  name: icon,
+                  size: 16,
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(width: MitlistSpacing.xs),
               Expanded(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.primary,
+                        color: MitlistTones.of(context).primaryText,
                       ),
                   overflow: TextOverflow.ellipsis,
                 ),
