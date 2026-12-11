@@ -647,7 +647,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                     AppIcon(
                                       name: 'check',
                                       size: 18,
-                                      color: cs.primary,
+                                      color:
+                                          MitlistTones.of(context).primaryText,
                                     ),
                                 ],
                               ),

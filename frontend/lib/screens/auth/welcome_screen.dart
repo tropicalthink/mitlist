@@ -9,6 +9,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/app_button.dart';
@@ -320,7 +321,10 @@ class _PillarRow extends StatelessWidget {
             height: MitlistSpacing.space10,
             alignment: Alignment.center,
             color: scheme.primaryContainer,
-            child: AppIcon(name: icon, size: 22, color: scheme.primary),
+            child: AppIcon(
+                name: icon,
+                size: 22,
+                color: MitlistTones.of(context).primaryText),
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(

@@ -11,6 +11,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/open_in_app.dart';
@@ -340,7 +341,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
           AppIcon(
             name: 'checkCircle',
             size: 72,
-            color: colorScheme.primary,
+            color: MitlistTones.of(context).primaryText,
           ),
           const SizedBox(height: MitlistSpacing.md),
           Text(
