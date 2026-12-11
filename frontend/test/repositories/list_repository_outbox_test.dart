@@ -182,6 +182,41 @@ void main() {
       expect(renamed.single.canonicalItemId, isNull);
     });
 
+    // After a rename the phone looks up the new grocery link itself; the
+    // server's answer to the rename has none (it dropped the old one) and
+    // must not erase the new one.
+    test('a renamed item keeps the link the phone found for it', () async {
+      const listId = 'list-canonical-relink';
+      const itemId = 'item-milk-2';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value(itemId),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: const drift.Value('milk'),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        ),
+      ]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(name: 'Oat drink'),
+      );
+      await repo.setCanonicalItemIdLocal(listId, itemId, 'oat-drink');
+
+      await repo.drainOutboxOnce();
+
+      final synced = await repo.getItemsByListOnce(listId);
+      expect(synced.single.name, 'Oat drink');
+      expect(synced.single.canonicalItemId, 'oat-drink');
+    });
+
     test('server refresh preserves a local canonical enrichment', () async {
       const listId = 'list-canonical-refresh';
       const itemId = 'server-item-1';

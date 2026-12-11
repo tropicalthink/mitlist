@@ -161,4 +161,17 @@ void main() {
     expect(await _settled(container), _flat);
     expect(container.read(householdGoneNoticeProvider), isNull);
   });
+
+  // A push from a household this person has left must not move the app
+  // there (every screen would then fall back to some other household).
+  test('a push names a household: only one of yours switches', () async {
+    final (container, _, _) = await _app();
+    final switchTo = container.read(switchToOwnHouseholdProvider);
+
+    await switchTo('33333333-3333-3333-3333-333333333333');
+    expect(container.read(currentGroupIdProvider), _flat);
+
+    await switchTo(_office);
+    expect(container.read(currentGroupIdProvider), _office);
+  });
 }
