@@ -148,6 +148,42 @@ void main() {
     expect(find.text('Sam'), findsNothing);
   });
 
+  testWidgets('a new expense is not split with someone who has left',
+      (tester) async {
+    final withFormer = [
+      ...members,
+      GroupMemberProfile(
+        userId: '44444444-4444-4444-4444-444444444444',
+        displayName: 'Pat Left',
+        role: 'member',
+        leftAt: DateTime.utc(2026, 3, 1),
+      ),
+    ];
+    final finance = FakeFinanceRepository();
+    await pumpSheet(
+      tester,
+      groupService: FakeGroupService(groups: [group], members: withFormer),
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ],
+    );
+    // Folded: still the plain sentence, so the split is everyone here.
+    expect(find.text('Paid by you · split equally'), findsOneWidget);
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30.00');
+    await tester.enterText(fields.at(1), 'Pizza');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add expense'));
+    await tester.pump();
+    await tester.tap(find.text('Add expense'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finance.lastCreate, isNotNull);
+    expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
+  });
+
   testWidgets('a big household splits with a search and everyone or no one',
       (tester) async {
     const names = ['Ines', 'Jonas', 'Kaito', 'Lea', 'Mira', 'Nils'];
