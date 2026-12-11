@@ -149,7 +149,14 @@ class _Server implements HttpClientAdapter {
             (item['name'] as String).toLowerCase() != name) {
           continue;
         }
-        item['quantity'] = (item['quantity'] as num) + (body['amount'] as num);
+        // As the server does: more of a line ticked off is a fresh need.
+        if (item['checked'] == true) {
+          item['quantity'] = body['amount'];
+          item['checked'] = false;
+        } else {
+          item['quantity'] =
+              (item['quantity'] as num) + (body['amount'] as num);
+        }
         item['canonical_item_id'] ??= link;
         return (status: 200, body: item);
       }
@@ -708,6 +715,36 @@ void main() {
       expect(await f.db.select(f.db.outboxOps).get(), isEmpty);
       final local = await f.repo.getItemsByListOnce(_listId);
       expect(local.map((i) => i.id), everyElement(startsWith('srv-')));
+      await f.dispose();
+    });
+  }
+
+  // The first linked add of a run went out after the ops queued behind it:
+  // the server refused it for its link, applied the tick, and then took the
+  // add sent again later as more Milk, unticking it.
+  for (final batchRoute in [true, false]) {
+    test(
+        'a top-up refused for its link goes out before the tick behind it '
+        '(batch route: $batchRoute)', () async {
+      final server = _Server(batchRoute: batchRoute)..addTakesLink = false;
+      final f = await _open(server, existing: 0);
+      await f.repo.addItemAmountOfflineFirst(_listId, name: 'Milk', amount: 1);
+      await f.repo.drainOutboxOnce();
+      final milk = (await f.repo.getItemsByListOnce(_listId)).single;
+
+      await f.repo.addItemAmountOfflineFirst(_listId,
+          name: 'Milk', amount: 1, canonicalItemId: milkLink);
+      await f.repo.updateItemOfflineFirst(
+          _listId, milk.id, const UpdateListItemRequest(checked: true));
+      for (var pass = 0; pass < 3; pass++) {
+        await f.repo.drainOutboxOnce();
+      }
+
+      expect(await f.db.select(f.db.outboxOps).get(), isEmpty);
+      final onServer = server.items.values.single;
+      expect(onServer['name'], 'Milk');
+      expect(onServer['checked'], isTrue, reason: 'the tick came last');
+      expect(onServer['quantity'], 2);
       await f.dispose();
     });
   }
