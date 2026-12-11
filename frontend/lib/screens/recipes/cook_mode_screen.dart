@@ -24,6 +24,7 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/item_icon.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/servings_stepper.dart';
 
@@ -235,48 +236,40 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
   void _checkTimerCompletion() {
     final now = clock.now();
-    var finished = false;
+    final finished = <({int step, int timer})>[];
     for (final entry in _timers.entries) {
-      for (final t in entry.value) {
+      for (final (i, t) in entry.value.indexed) {
         if (t.running && !t.completed && t.endTime != null) {
           if (now.isAfter(t.endTime!)) {
             t.completed = true;
             t.running = false;
-            finished = true;
+            finished.add((step: entry.key, timer: i));
           }
         }
       }
     }
     // Timers that end on the same tick are one moment: one buzz.
-    if (finished) _fireTimerComplete();
+    if (finished.isNotEmpty) _fireTimerComplete(finished);
   }
 
-  void _fireTimerComplete() {
+  /// One buzz, and while the app is in front a quiet toast naming the
+  /// step's timer; the chip itself turns done.
+  void _fireTimerComplete(List<({int step, int timer})> finished) {
     final l10n = AppLocalizations.of(context)!;
     unawaited(Haptics.success());
-    if (MitlistAnimations.enabled(context)) {
-      _flashScreen();
-    } else {
-      AppToast.info(context, l10n.cookModeTimerDone);
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    var message = l10n.cookModeTimerDone;
+    if (finished case [final one] when one.step < _steps.length) {
+      final step = _steps[one.step];
+      final waits = parseStepDurations(
+          step.description.isNotEmpty ? step.description : step.name);
+      if (one.timer < waits.length) {
+        message = l10n.cookModeTimerDoneStep(
+            one.step + 1, formatStepDuration(waits[one.timer], l10n));
+      }
     }
-  }
-
-  void _flashScreen() {
-    final l10n = AppLocalizations.of(context)!;
-    // Full-screen 300ms primary-color flash via overlay.
-    final overlay = Overlay.of(context);
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (ctx) => _TimerFlash(
-        onDone: () {
-          entry.remove();
-          if (mounted) {
-            AppToast.info(context, l10n.cookModeTimerDone);
-          }
-        },
-      ),
-    );
-    overlay.insert(entry);
+    AppToast.info(context, message);
   }
 
   void _startTimer(int stepIndex, int timerIndex, Duration duration) {
@@ -628,6 +621,7 @@ class _MiseEnPlaceView extends StatelessWidget {
                     for (final ing in group.items)
                       _GatherRow(
                         label: scaledLabel(ing),
+                        name: ing.name.isNotEmpty ? ing.name : ing.rawText,
                         note: noteBesideName(ing),
                         isGathered: gathered.contains(ing.id),
                         onTap: () => onGatherToggle(ing.id),
@@ -667,12 +661,16 @@ class _MiseEnPlaceView extends StatelessWidget {
 
 class _GatherRow extends StatelessWidget {
   final String label;
+
+  /// What the ingredient is, for its picture.
+  final String name;
   final String note;
   final bool isGathered;
   final VoidCallback onTap;
 
   const _GatherRow({
     required this.label,
+    required this.name,
     this.note = '',
     required this.isGathered,
     required this.onTap,
@@ -718,7 +716,9 @@ class _GatherRow extends StatelessWidget {
                       )
                     : null,
               ),
-              const SizedBox(width: MitlistSpacing.md),
+              const SizedBox(width: MitlistSpacing.sm),
+              ItemIcon(name: name, dimmed: isGathered),
+              const SizedBox(width: MitlistSpacing.xs),
               Expanded(
                 child: RecipeIngredientLabel(
                   label,
@@ -1384,10 +1384,21 @@ class _IngredientsHandle extends StatelessWidget {
                 for (final ing in group.items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                    child: RecipeIngredientLabel(
-                      scaledLabel(ing),
-                      note: noteBesideName(ing),
-                      style: theme.textTheme.bodyMedium,
+                    child: Row(
+                      children: [
+                        ItemIcon(
+                          name: ing.name.isNotEmpty ? ing.name : ing.rawText,
+                          size: 16,
+                        ),
+                        const SizedBox(width: MitlistSpacing.xs),
+                        Expanded(
+                          child: RecipeIngredientLabel(
+                            scaledLabel(ing),
+                            note: noteBesideName(ing),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -1480,60 +1491,6 @@ class _LoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(child: CircularProgressIndicator()),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Timer flash overlay
-// ---------------------------------------------------------------------------
-
-class _TimerFlash extends StatefulWidget {
-  final VoidCallback onDone;
-
-  const _TimerFlash({required this.onDone});
-
-  @override
-  State<_TimerFlash> createState() => _TimerFlashState();
-}
-
-class _TimerFlashState extends State<_TimerFlash>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: MitlistAnimations.medium,
-    );
-    _controller.forward().then((_) {
-      _controller.reverse().then((_) {
-        widget.onDone();
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return IgnorePointer(
-          child: Container(
-            color:
-                colorScheme.primary.withValues(alpha: _controller.value * 0.6),
-          ),
-        );
-      },
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/screens/recipes/cook_mode_screen.dart';
+import 'package:mitlist/widgets/item_icon.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -403,6 +404,77 @@ void main() {
       final source =
           File('lib/screens/recipes/cook_mode_screen.dart').readAsStringSync();
       expect(RegExp(r'Duration\(milliseconds').hasMatch(source), isFalse);
+    });
+  });
+  // -------------------------------------------------------------------------
+  // Calm finish and ingredient pictures (plans/064)
+  // -------------------------------------------------------------------------
+  group('calm', () {
+    testWidgets(
+        'a timer running out names its step in one toast, with no flash over '
+        'the screen', (tester) async {
+      var buzzes = 0;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') buzzes++;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(_buildScreen(steps: [
+        _fakeStep('s1', 'Mix the flour and sugar together.', 0),
+        _fakeStep('s2', 'Rest the dough 1 min.', 1),
+      ]));
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      await tester.tap(find.text('Next step'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('1 min'));
+      await tester.pump();
+      buzzes = 0;
+
+      await tester.pump(const Duration(seconds: 62));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text(l10n.cookModeTimerDoneStep(2, '1 min')), findsOneWidget);
+      expect(buzzes, 1);
+      final primary = Theme.of(tester.element(find.byType(CookModeScreen)))
+          .colorScheme
+          .primary;
+      final screen = tester.getSize(find.byType(CookModeScreen));
+      final flashes = find.byType(ColoredBox).evaluate().where((e) {
+        final color = (e.widget as ColoredBox).color;
+        return color.a > 0 &&
+            (color.toARGB32() & 0xFFFFFF) == (primary.toARGB32() & 0xFFFFFF) &&
+            e.size == screen;
+      });
+      expect(flashes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the gather list shows each ingredient\'s picture',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      expect(find.byType(ItemIcon), findsNWidgets(_ingredients.length));
+    });
+
+    testWidgets('the ingredients sheet while cooking shows their pictures',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      expect(find.byType(ItemIcon), findsNothing);
+      await tester.tap(find.text(l10n.cookModeIngredients));
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemIcon), findsNWidgets(_ingredients.length));
     });
   });
 }
