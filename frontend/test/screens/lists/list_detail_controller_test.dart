@@ -1536,6 +1536,62 @@ void main() {
       expect(await queued(), isEmpty);
     });
 
+    // Unticking on the list kept the purchase the tick recorded: it stayed in
+    // the history and went to the server. Only undo took it back.
+    testWidgets('a tick taken back on the list is not a purchase',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Milk', canonicalItemId: 'milk'),
+      ]);
+      await canonical('milk', 'Milk');
+
+      await c.toggleItem((await rows())['a']!, true, disableAnimations: true);
+      expect(await count('purchase_history_table'), 1);
+      await c.toggleItem((await rows())['a']!, false, disableAnimations: true);
+      expect((await rows())['a']!.checked, isFalse);
+      expect(await count('purchase_history_table'), 0);
+      expect(await queued(), isNot(contains('recordPurchase')));
+
+      // Undoing the untick says it was bought after all; redo takes it back.
+      await c.undo();
+      expect((await rows())['a']!.checked, isTrue);
+      expect(await count('purchase_history_table'), 1);
+      expect(await queued(), contains('recordPurchase'));
+      await c.redo();
+      expect((await rows())['a']!.checked, isFalse);
+      expect(await count('purchase_history_table'), 0);
+      expect(await queued(), isNot(contains('recordPurchase')));
+
+      await repo.drainOutboxOnce();
+      expect(remote.groceryPurchaseCalls, isEmpty);
+    });
+
+    testWidgets('uncheck all takes back the purchases ticked on this visit',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Milk', canonicalItemId: 'milk'),
+        row('b', name: 'Bread', canonicalItemId: 'bread', position: 1),
+        row('c', name: 'Eggs', position: 2, checked: true),
+      ]);
+      await canonical('milk', 'Milk');
+      await canonical('bread', 'Bread');
+
+      await c.toggleItem((await rows())['a']!, true, disableAnimations: true);
+      await c.toggleItem((await rows())['b']!, true, disableAnimations: true);
+      expect(await count('purchase_history_table'), 2);
+
+      await c.uncheckAll();
+      expect((await rows()).values.where((i) => i.checked), isEmpty);
+      expect(await count('purchase_history_table'), 0);
+      expect(await queued(), isNot(contains('recordPurchase')));
+
+      // Undo ticks all three again: the two from this visit were bought
+      // after all, the one ticked before it is not bought twice.
+      await c.undo();
+      expect((await rows()).values.every((i) => i.checked), isTrue);
+      expect(await count('purchase_history_table'), 2);
+    });
+
     testWidgets('an add that is undone never reaches the server',
         (tester) async {
       final c = await open(tester, [row('a')]);
