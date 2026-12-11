@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
@@ -12,7 +13,6 @@ import '../providers/group_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
-import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_card.dart';
@@ -39,14 +39,12 @@ class GroupSettingsSheet extends ConsumerStatefulWidget {
 
   final String groupId;
 
-  static Future<void> show(BuildContext context, {required String groupId}) {
-    final l10n = AppLocalizations.of(context)!;
-    return showAppBottomSheet<void>(
-      context: context,
-      title: l10n.sheetGroupSettingsTitle,
-      body: GroupSettingsSheet(groupId: groupId),
-    );
-  }
+  /// Opens household settings, a page of its own (/you/household).
+  static Future<void> show(BuildContext context, {required String groupId}) =>
+      context.pushNamed<void>(
+        'householdSettings',
+        queryParameters: {'id': groupId},
+      );
 
   @override
   ConsumerState<GroupSettingsSheet> createState() => _GroupSettingsSheetState();

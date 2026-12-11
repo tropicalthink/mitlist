@@ -28,6 +28,7 @@ import 'screens/money/expenses_screen.dart';
 import 'screens/money/recurring_expenses_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
 import 'screens/you/account_screen.dart';
+import 'screens/you/household_settings_screen.dart';
 import 'screens/you/feature_board_detail_screen.dart';
 import 'screens/you/feature_board_screen.dart';
 import 'screens/you/weekly_summary_screen.dart';
@@ -549,6 +550,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'you',
         builder: (context, state) => const AccountScreen(),
         routes: [
+          // Household settings: a page, reachable from You, Home's household
+          // menu and anything that says "settings", "members" or "invite".
+          GoRoute(
+            path: 'household',
+            name: 'householdSettings',
+            builder: (context, state) => HouseholdSettingsScreen(
+              groupId: state.uri.queryParameters['id'],
+            ),
+          ),
           GoRoute(
             path: 'notifications',
             name: 'notifications',
