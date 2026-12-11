@@ -34,7 +34,10 @@ void main() {
         locale: locale, password: 'ö' * 40);
 
     expect(auth.converts, 0);
-    expect(find.text('Das Passwort ist zu lang. Nutze höchstens 72 Zeichen, mit Umlauten oder Emojis weniger.'), findsOneWidget);
+    expect(
+        find.text(
+            'Das Passwort ist zu lang. Nutze höchstens 72 Zeichen, mit Umlauten oder Emojis weniger.'),
+        findsOneWidget);
     expect(find.text(de.errorGenericRetry), findsNothing);
   });
 

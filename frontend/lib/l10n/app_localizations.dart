@@ -6873,6 +6873,12 @@ abstract class AppLocalizations {
   /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
 
+  /// A new password over 72 bytes (bcrypt's limit); accented letters and emoji take more than one
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too long. Use at most 72 characters, fewer with accents or emoji.'**
+  String get authPasswordTooLong;
+
   /// An email field holds something that is no email address (account sign-up, guest upgrade)
   ///
   /// In en, this message translates to:

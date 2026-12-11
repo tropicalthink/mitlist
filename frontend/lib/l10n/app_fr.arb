@@ -3961,6 +3961,7 @@
     "description": "Password input label"
   },
   "authSignupPasswordMinLength": "Le mot de passe doit contenir au moins 10 caractères.",
+  "authPasswordTooLong": "Le mot de passe est trop long. Utilise au plus 72 caractères, moins avec des accents ou des emojis.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },

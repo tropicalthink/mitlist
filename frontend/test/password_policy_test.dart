@@ -15,6 +15,14 @@ void main() {
     expect(PasswordPolicy.isSatisfied(''), isFalse);
   });
 
+  test('at most 72 bytes, as bcrypt reads them, like the server', () {
+    expect(PasswordPolicy.isTooLong('a' * 72), isFalse);
+    expect(PasswordPolicy.isTooLong('a' * 73), isTrue);
+    // 40 characters, 80 bytes.
+    expect(PasswordPolicy.isTooLong('ö' * 40), isTrue);
+    expect(PasswordPolicy.isTooLong('ö' * 36), isFalse);
+  });
+
   test('counts characters, not UTF-16 units, like the server', () {
     // Five emoji are ten UTF-16 units but five characters.
     expect(PasswordPolicy.isSatisfied('😀😀😀😀😀'), isFalse);

@@ -328,6 +328,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               setSheetState(() => error = l10n.accountPasswordMinLength);
               return;
             }
+            if (PasswordPolicy.isTooLong(newPassword)) {
+              setSheetState(() => error = l10n.authPasswordTooLong);
+              return;
+            }
             if (newPassword != confirmPassword) {
               setSheetState(() => error = l10n.accountPasswordsMismatch);
               return;
@@ -2209,6 +2213,10 @@ class _ConvertGuestBodyState extends ConsumerState<_ConvertGuestBody> {
     }
     if (!PasswordPolicy.isSatisfied(password)) {
       setState(() => _error = l10n.authSignupPasswordMinLength);
+      return;
+    }
+    if (PasswordPolicy.isTooLong(password)) {
+      setState(() => _error = l10n.authPasswordTooLong);
       return;
     }
     setState(() {

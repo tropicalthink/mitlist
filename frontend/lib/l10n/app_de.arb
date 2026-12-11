@@ -1097,6 +1097,7 @@
   "authSignupSignInLink": "Anmelden",
   "authSignupFillAllFields": "Fülle alle Felder aus.",
   "authSignupPasswordMinLength": "Passwort muss mindestens 10 Zeichen lang sein.",
+  "authPasswordTooLong": "Das Passwort ist zu lang. Nutze höchstens 72 Zeichen, mit Umlauten oder Emojis weniger.",
   "authEmailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
   "authSignupNameRequired": "Name ist erforderlich.",
   "authSignupEmailRequired": "E-Mail ist erforderlich.",

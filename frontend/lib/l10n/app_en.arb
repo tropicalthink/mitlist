@@ -5163,6 +5163,10 @@
     "description": "Validation: all fields required"
   },
   "authSignupPasswordMinLength": "Password must be at least 10 characters.",
+  "authPasswordTooLong": "Password is too long. Use at most 72 characters, fewer with accents or emoji.",
+  "@authPasswordTooLong": {
+    "description": "A new password over 72 bytes (bcrypt's limit); accented letters and emoji take more than one"
+  },
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },

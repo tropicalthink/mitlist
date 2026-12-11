@@ -3961,6 +3961,7 @@
     "description": "Password input label"
   },
   "authSignupPasswordMinLength": "Wachtwoord moet minstens 10 tekens lang zijn.",
+  "authPasswordTooLong": "Het wachtwoord is te lang. Gebruik maximaal 72 tekens, minder met accenten of emoji.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },

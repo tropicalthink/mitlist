@@ -3963,6 +3963,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password must be at least 10 characters.';
 
   @override
+  String get authPasswordTooLong =>
+      'Password is too long. Use at most 72 characters, fewer with accents or emoji.';
+
+  @override
   String get authEmailInvalid => 'Enter a valid email address.';
 
   @override

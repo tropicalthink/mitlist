@@ -4008,6 +4008,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Wachtwoord moet minstens 10 tekens lang zijn.';
 
   @override
+  String get authPasswordTooLong =>
+      'Het wachtwoord is te lang. Gebruik maximaal 72 tekens, minder met accenten of emoji.';
+
+  @override
   String get authEmailInvalid => 'Vul een geldig e-mailadres in.';
 
   @override

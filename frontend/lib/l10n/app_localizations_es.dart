@@ -4011,6 +4011,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La contraseña debe tener al menos 10 caracteres.';
 
   @override
+  String get authPasswordTooLong =>
+      'La contraseña es demasiado larga. Usa como máximo 72 caracteres, menos si lleva acentos o emojis.';
+
+  @override
   String get authEmailInvalid => 'Escribe un correo electrónico válido.';
 
   @override
