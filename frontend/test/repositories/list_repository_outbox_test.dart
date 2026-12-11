@@ -217,6 +217,41 @@ void main() {
       expect(synced.single.canonicalItemId, 'oat-drink');
     });
 
+    // The answer to my tick carries a housemate's rename (and no link):
+    // the old link is for the old words and goes.
+    test("an answer carrying a housemate's rename drops the old link",
+        () async {
+      const listId = 'list-canonical-their-rename';
+      const itemId = 'item-milk-3';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value(itemId),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: const drift.Value('milk'),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        ),
+      ]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(checked: true),
+      );
+
+      // The fake server answers with its own name ('Updated'): renamed.
+      await repo.drainOutboxOnce();
+
+      final synced = await repo.getItemsByListOnce(listId);
+      expect(synced.single.name, 'Updated');
+      expect(synced.single.canonicalItemId, isNull);
+    });
+
     test('server refresh preserves a local canonical enrichment', () async {
       const listId = 'list-canonical-refresh';
       const itemId = 'server-item-1';
