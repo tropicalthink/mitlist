@@ -64,7 +64,9 @@ func (r *ChoreReminder) Run() {
 		return
 	}
 	var morning []uuid.UUID
+	dayOnly := map[uuid.UUID]bool{}
 	for _, t := range turns {
+		dayOnly[t.ID] = t.DayOnly
 		local := now.In(householdtime.Location(t.TimeZone))
 		if local.Hour() != morningHour || t.DueDate.After(local.AddDate(0, 0, 1)) {
 			continue
@@ -83,13 +85,13 @@ func (r *ChoreReminder) Run() {
 	}
 
 	for _, a := range assignments {
-		if err := r.remindAssignment(ctx, a); err != nil {
+		if err := r.remindAssignment(ctx, a, dayOnly[a.ID]); err != nil {
 			r.log.Error().Err(err).Str("assignment_id", a.ID.String()).Msg("failed to send chore reminder")
 		}
 	}
 }
 
-func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssignment) error {
+func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssignment, dayOnly bool) error {
 	groupID, zone, err := r.repo.GetChoreHousehold(ctx, a.ChoreID)
 	if err != nil {
 		return fmt.Errorf("get chore group: %w", err)
@@ -115,8 +117,13 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 			template = models.NotificationTemplateChoreDueToday
 			enabled = pref.ChoreDueDayOf
 		}
-		// First reminded after its day: handed on, reassigned or moved there.
-		if a.DueDate.Before(time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())) {
+		// First reminded after its time (a day-only turn: after its day):
+		// handed on, reassigned or moved there, or due early this morning.
+		lateAfter := local
+		if dayOnly {
+			lateAfter = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())
+		}
+		if a.DueDate.Before(lateAfter) {
 			title = "Chore overdue"
 			bodySuffix = " is overdue"
 			template = models.NotificationTemplateChoreOverdue

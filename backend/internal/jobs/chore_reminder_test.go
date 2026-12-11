@@ -397,7 +397,7 @@ func TestChoreReminder_RemindsOnTheTurnsDay(t *testing.T) {
 		{"day-only turn, due soon off", midnight, true, noSoon, []string{"day: Chore due today"}},
 		{"day-only turn, day-of off", midnight, true, noToday, nil},
 		{"timed turn early tomorrow", early, false, nil, []string{"day before: Chore due soon"}},
-		{"timed turn early tomorrow, due soon off", early, false, noSoon, []string{"day: Chore due today"}},
+		{"timed turn early tomorrow, due soon off", early, false, noSoon, []string{"day: Chore overdue"}},
 		{"timed turn early tomorrow, day-of off", early, false, noToday, []string{"day before: Chore due soon"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
