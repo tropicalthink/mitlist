@@ -411,6 +411,11 @@ void main() {
       expect(find.text('You\'re the only one here'), findsOneWidget);
       expect(find.text('Share invite link'), findsOneWidget);
       expect(find.text('Show code'), findsOneWidget);
+      // Quick add is on Home by now: it keeps the one solid button.
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is AppButton && w.variant == AppButtonVariant.solid),
+          findsNothing);
     });
 
     testWidgets('goes once a second member joins', (tester) async {
