@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/capture_quality_service.dart';
 import '../../services/scan/document_rectifier_service.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -185,8 +185,8 @@ class _QualityPanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final color = switch (quality.level) {
-      CaptureQualityLevel.good => MitlistColors.success600,
-      CaptureQualityLevel.okay => MitlistColors.warning600,
+      CaptureQualityLevel.good => colorScheme.tertiary,
+      CaptureQualityLevel.okay => MitlistTones.of(context).warningText,
       CaptureQualityLevel.poor => colorScheme.error,
     };
     final label = switch (quality.level) {

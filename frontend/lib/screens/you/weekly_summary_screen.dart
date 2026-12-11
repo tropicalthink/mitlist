@@ -347,7 +347,7 @@ class _YourShareCard extends StatelessWidget {
             _personalLine(l10n),
             style: theme.textTheme.bodySmall?.copyWith(
               color: summary.personalImprovement
-                  ? MitlistColors.success600
+                  ? theme.colorScheme.tertiary
                   : theme.colorScheme.onSurfaceVariant,
               fontWeight: summary.personalImprovement
                   ? FontWeight.w600
@@ -554,7 +554,9 @@ class _DeltaChip extends StatelessWidget {
     final flat = delta == 0;
     final color = flat
         ? theme.colorScheme.onSurfaceVariant
-        : (up ? MitlistColors.success600 : MitlistColors.warning700);
+        : (up
+            ? theme.colorScheme.tertiary
+            : MitlistTones.of(context).warningText);
 
     final String text;
     if (emphasize) {

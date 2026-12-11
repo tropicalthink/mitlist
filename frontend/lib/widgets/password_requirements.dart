@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/password_policy.dart';
@@ -21,7 +20,7 @@ class PasswordRequirements extends StatelessWidget {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     final met = PasswordPolicy.isSatisfied(password);
     final color =
-        met ? MitlistColors.success500 : theme.colorScheme.onSurfaceVariant;
+        met ? theme.colorScheme.tertiary : theme.colorScheme.onSurfaceVariant;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

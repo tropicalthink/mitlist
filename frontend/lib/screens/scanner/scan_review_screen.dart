@@ -14,7 +14,7 @@ import '../../services/scan/canonical_resolver_service.dart';
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../services/scan/scan_models.dart';
 import '../../services/scan/suggestion_service.dart';
-import '../../theme/colors.dart';
+import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -817,9 +817,9 @@ class _PredictionTile extends StatelessWidget {
 
   Color _stateColor(BuildContext context) {
     return switch (prediction.confidenceLevel) {
-      ConfidenceLevel.autoAccept => MitlistColors.success600,
-      ConfidenceLevel.review => MitlistColors.warning600,
-      ConfidenceLevel.ask => MitlistColors.error600,
+      ConfidenceLevel.autoAccept => Theme.of(context).colorScheme.tertiary,
+      ConfidenceLevel.review => MitlistTones.of(context).warningText,
+      ConfidenceLevel.ask => Theme.of(context).colorScheme.error,
     };
   }
 
