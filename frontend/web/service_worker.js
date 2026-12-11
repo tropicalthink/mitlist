@@ -230,22 +230,41 @@ self.addEventListener('push', function(event) {
   event.waitUntil(self.registration.showNotification(data.title || 'mitlist', options));
 });
 
+// The page a tap on a push opens: the one the app opens for the same
+// notification (lib/utils/notification_navigation.dart), with group= so the
+// app first switches to the household the push is about (AppLinkIntent).
 function urlForPayload(d) {
   if (!d) return '/';
   if (d.url) return d.url;
   const id = d.id || '';
+  let path;
+  let query = {};
   switch (d.screen) {
-    case 'listDetail':        return id ? `/lists/${id}` : '/lists';
-    case 'choreDetail':       return '/chores';
-    case 'expenseDetail':     return '/money';
-    case 'recipeDetail':      return id ? `/recipes/${id}` : '/recipes';
-    case 'mealPlan':          return '/recipes/meal-plan';
-    case 'recurringExpenses': return '/money/recurring';
-    case 'householdHub':      return '/home';
-    case 'settlements':       return '/money';
-    case 'weeklySummary':     return d.group_id ? `/weekly-summary/${d.group_id}` : '/home';
+    case 'listDetail':        path = id ? `/lists/${id}` : '/lists'; break;
+    case 'choreDetail':       path = '/chores'; break;
+    case 'expenseDetail':     path = '/money'; query = { tab: 'timeline', item: id }; break;
+    case 'recipeDetail':      path = id ? `/recipes/${id}` : '/recipes'; break;
+    case 'mealPlan':          path = '/recipes/meal-plan'; break;
+    case 'recurringExpenses': path = '/money/recurring'; break;
+    case 'householdHub':
+      // A note's reminder opens the board on that note.
+      if (d.entity_type === 'pinwall_post' && id) {
+        path = '/home/pinwall';
+        query = { note: id };
+      } else {
+        path = '/home';
+      }
+      break;
+    case 'settlements':       path = '/money'; query = { tab: 'settlements', item: id }; break;
+    case 'weeklySummary':     path = d.group_id ? `/weekly-summary/${d.group_id}` : '/home'; break;
     default:                  return '/';
   }
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...query, group: d.group_id })) {
+    if (value) params.set(key, value);
+  }
+  const search = params.toString();
+  return search ? `${path}?${search}` : path;
 }
 
 self.addEventListener('notificationclick', function(event) {
