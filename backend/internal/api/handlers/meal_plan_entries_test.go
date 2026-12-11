@@ -347,3 +347,25 @@ func TestMealPlanEntries_FeedAndWeeklySummary(t *testing.T) {
 	}
 	t.Fatal("no meals in the weekly summary")
 }
+
+// Deleting a recipe takes its planned meals with it, but a leftovers night is
+// still a night of leftovers: it stays planned, without the recipe's name.
+func TestMealPlanEntries_LeftoversOutliveTheirRecipe(t *testing.T) {
+	if testDB == nil {
+		t.Skip("test database not connected")
+	}
+	w := newEntriesWorld(t)
+	require.NoError(t, newTestRecipeRepo().DeleteRecipe(context.Background(), w.soup.ID))
+
+	plans := w.list(t, "&include=entries")
+	byID := map[string]map[string]any{}
+	for _, p := range plans {
+		byID[p["id"].(string)] = p
+	}
+	assert.NotContains(t, byID, w.pot.ID.String(), "the soup meal goes with the soup")
+	left, ok := byID[w.leftovers.ID.String()]
+	require.True(t, ok, "the leftovers night is still planned")
+	assert.Equal(t, "leftovers", left["kind"])
+	assert.Nil(t, left["recipe_id"])
+	assert.Contains(t, byID, w.out.ID.String())
+}

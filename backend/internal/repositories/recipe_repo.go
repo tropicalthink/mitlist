@@ -532,6 +532,13 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 
+	// A leftovers night outlives the recipe it reused (the foreign key
+	// cascades every other meal of this recipe away with it).
+	_, err = tx.Exec(ctx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
+	if err != nil {
+		return err
+	}
+
 	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
 	if err != nil {
 		return err
