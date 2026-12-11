@@ -245,6 +245,11 @@ void main() {
       {for (final i in items!) i.name: (i.quantity, i.unit)},
       {'Rice': (4.0, 'cup'), 'Black beans': (2.0, 'can')},
     );
+    // Named in the person's language with a readable date, not
+    // "Shopping 2026-10-12".
+    final list = await tester.runAsync(() => lists.getListOnce(listId));
+    expect(list!.name, startsWith('Shopping '));
+    expect(list.name, isNot(contains(RegExp(r'\d{4}-\d{2}-\d{2}'))));
     await tester.pump(const Duration(seconds: 3));
   });
 }

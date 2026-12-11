@@ -484,6 +484,51 @@ void main() {
         expect(ids, unorderedEquals(['moved', 'undone']));
       });
 
+      // Done or skipped offline, a repeating chore's next turn (which the
+      // server makes when the tap arrives) shows on its day meanwhile.
+      test('a repeating chore done offline shows its next turn', () async {
+        final now = DateTime.now();
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'weekly',
+                'group_id': _groupId,
+                'name': 'Bins',
+                'rotation_type': 'sequential',
+                'frequency': 'weekly',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'pending_assignment': {
+                'id': 'a-weekly',
+                'chore_id': 'weekly',
+                'user_id': 'u1',
+                'status': 'pending',
+                'due_date': now.toUtc().toIso8601String(),
+                'assigned_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_today',
+              'assigned_to_me': true,
+              'next_assignee_user_id': 'u2',
+            },
+          ]),
+        );
+        await chores.completeOfflineFirst('weekly', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        final next = events.singleWhere((e) => e.chore?.choreId == 'weekly');
+        expect(DateUtils.dateOnly(next.date.toLocal()),
+            DateTime(now.year, now.month, now.day + 7));
+        expect(next.chore!.userId, 'u2');
+      });
+
       test('a rescheduled chore shows on its new day', () async {
         await chores.rescheduleOfflineFirst('moved', DateTime(2026, 10, 20, 9));
 
