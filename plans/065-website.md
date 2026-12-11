@@ -129,8 +129,10 @@ The words are used where they describe the page honestly; no lists of keywords, 
 | Home (title) | shared shopping list, chores, bills app | gemeinsame Einkaufsliste, Putzplan, Kosten teilen | lista de la compra compartida, tareas, gastos | liste de courses partagée, tâches, dépenses | gedeelde boodschappenlijst, taken, kosten |
 | Home (description, features) | flatmates, couples, families; chore rotation; split bills; meal planner; household calendar | WG, Paare, Familien; Putzplan im Wechsel; Essensplaner; Haushaltskalender | pisos compartidos, parejas, familias; reparto de tareas; gastos compartidos; planificador de comidas | colocation, couple, famille; tâches ménagères en rotation; planning repas | studentenhuis, stel, gezin; schoonmaakrooster; kosten delen; weekmenu |
 | Mobile beta | app for Android and iPhone | App für Android und iPhone, Haushalts-App | app para Android y iPhone | application pour Android et iPhone | app voor Android en iPhone, huishoud-app |
-| Hosting (en only) | hosted or self-hosted household app, self-host, open source | | | | |
-| Transparency, security, legal | the page's own name (privacy policy, Datenschutzerklärung, Impressum, AGB) | | | | |
+| Hosting | hosted or self-hosted household app, Docker Compose, reverse proxy | Haushalts-App selbst hosten, Self-Hosting, Reverse Proxy | app del hogar, self-hosted, autoalojado, proxy inverso | application du foyer, auto-hébergée, reverse proxy | huishoud-app, zelf hosten, reverse proxy |
+| Transparency | how free hosting is paid for | wie das kostenlose Hosting bezahlt wird | cómo se paga el alojamiento gratuito | comment l’hébergement gratuit est payé | hoe gratis hosting betaald wordt |
+| Security | report a security issue | Sicherheitslücke melden | informar de una vulnerabilidad | signaler une faille de sécurité | een beveiligingsprobleem melden |
+| Legal (en/de only) | the page's own name (privacy policy, terms) | Datenschutzerklärung, Impressum, AGB | | | |
 
 Not targeted on purpose: "splitwise/tricount alternative" (a comparison page would need a fair, checked comparison; a call below).
 
@@ -160,5 +162,14 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 1. **Google Search Console**: https://search.google.com/search-console → Add property → Domain → `mitlist.me` → copy the TXT record → Cloudflare dashboard → mitlist.me → DNS → Add record, type TXT, name `@`, content the copied value → back in Search Console, Verify. Then Sitemaps → enter `sitemap.xml` → Submit. After the redeploy, URL inspection → `https://mitlist.me/de/` → Request indexing (repeat for es, fr, nl).
 2. **Bing Webmaster Tools**: https://www.bing.com/webmasters → sign in → Import from Google Search Console (after step 1; brings the site and sitemap), or Add site `https://mitlist.me/` → verify with the DNS CNAME it shows, added in Cloudflare DNS the same way → Sitemaps → `https://mitlist.me/sitemap.xml`. Bing also feeds DuckDuckGo and Ecosia.
 3. **Google Business Profile**: only for a business with a location or service area people visit; an online app does not qualify and Google may suspend such a profile. Recommendation: skip it. If the studio wants one anyway: https://business.google.com → Add business → name "tropicalthink" (the studio, not the app) → category "Software company" → no location customers visit → service area your country → verify by the method Google offers.
-4. **Translate hosting, transparency and security** (English-only now): yes/no. With yes they get the same hreflang treatment.
-5. **A "Splitwise / Tricount alternative" page**: people search for it in all five languages; it would need a fair, checked feature comparison. Yes/no.
+4. ~~Translate hosting, transparency and security~~: answered yes, done (see below).
+5. ~~A "Splitwise / Tricount alternative" page~~: answered "skip for now".
+
+### Info pages in five languages (2026-12-11)
+- /{de,es,fr,nl}/{hosting,transparency,security}/, with the same facts in every language. /hosting/, /transparency/ and /security/ stay English and are the x-default pages: like / and /mobile-beta/, they send a browser set to another language to its page.
+- Words: the app's, from the 068 glossary (household Haushalt/hogar/foyer/huishouden; receipt Beleg/tique/ticket/bon; phone Handy/teléfono; nl klusjes, registreren, melding; fr appuyer). The sign-in screen's "Choose your server" is quoted as each app says it. Self-hosting words are the ones self-hosters type: Docker Compose, Reverse Proxy, reverse proxy, proxy inverso, self-hosted, auto-hébergé, zelf hosten. Register stays the site's (de ihr, es vosotros, fr vous, nl je/jullie); asked the languages agent in Heed T-33 whether to switch to the app's du/tú/tu.
+- English corrected first against docs/SELF_HOSTING.md: the page said a self-host needs S3 storage and that "apps can point directly at your server". It now says what the guide says: Docker Compose, attachments on disk or any S3-compatible store, no quota unless set (root .env.example sets MAX_STORAGE_PER_GROUP_GB=0), prebuilt amd64/arm64 images, open/invite/closed sign-up, HTTPS through Caddy, a reverse proxy or a tunnel, "Choose your server", the opt-in push relay; the button opens docs/SELF_HOSTING.md on GitHub (it opened a README anchor).
+- Privacy and terms exist in English and German only; es/fr/nl pages say so next to the link.
+- The home page's self-host row linked docs.mitlist.me, which answers 522 (the header's "Docs" link still does; not fixed here). It now opens the hosting page in the reader's language.
+- `npm run check:seo`: 36 pages, no problems. Under `wrangler pages dev`: no CSP violations on the new pages, language detection lands on /de/hosting/ etc., /hosting redirects to /hosting/.
+- Lighthouse (same setup as above), 12 runs: performance 99–100, accessibility 100, best practices 96 (the analytics beacon on localhost), SEO 100, LCP 1.2–1.7 s mobile, CLS 0.
