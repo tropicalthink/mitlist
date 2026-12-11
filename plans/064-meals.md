@@ -34,12 +34,12 @@ Top complaints across the category (sources counted): paywalls and price rises (
 
 | Target | How measured | Baseline | Now |
 |---|---|---|---|
-| Plan to list: wrong lines on a realistic week (7 dinners, 2 overlap with the open list) | `test/meals/week_list_eval_test.dart` | pending | |
-| Plan to list: new lists created per generate when a shopping list is open | same | 1 per tap | |
+| Plan to list: wrong lines on a realistic week (7 dinners, open list has milk and onions, olive oil bought yesterday) | `test/meals/week_list_eval_test.dart` | 11 wrong, 2 duplicates | 0 wrong, 0 duplicates, 0 missing |
+| Plan to list: new lists created per generate when a shopping list is open | same | 1 per tap | 0 (adds into the open list after a review) |
 | Scaled amounts read right (gold set, 105 cases en/de) | `test/utils/recipe_quantity_gold_test.dart` | 49/105 (46.7%) | 105/105 (rules written by the same agent as the gold: held-out cases from someone else would make it mean more) |
 | Recipe page shows planned servings | `recipe_detail_planned_servings_test.dart` | no | yes, with a stepper (44 dp, tooltips, fits German 360) |
-| Taps to plan 7 dinners from the Recipes tab | counted in a widget test | about 15 | |
-| Suggested recipe is the one picked (top-3), on a household history fixture | eval test | n/a (cache order) | |
+| Taps to plan 7 empty dinners on the meal plan | `meal_plan_taps_test.dart` | 14 | 1 (Fill empty dinners, Undo in the toast) |
+| Suggested recipe is the one picked, weeks 5-12 of a synthetic 12-week history (52 dinners) | `meal_suggestions_eval_test.dart` | top-3 6/52, mean rank 19.9 (cache order) | top-3 35/52, mean rank 4.2 (synthetic fixture, read as "rules work") |
 | Cook mode step text follows system text size | `cook_mode_screen_test.dart` | no on matched steps | yes |
 
 ## Delight candidates, by how often a person meets them
@@ -85,7 +85,11 @@ D. Inference on import: meal type, cuisine, time.
 ## Scoreboard
 
 - A2 amounts and cook mode: landed (3ba5153b6..07a53b564). `formatAmount` in `utils/recipe_quantity.dart`; finished timer chip turns done with one haptic per tick. Left: the add-to-list sheet still calls the old formatter through a one-line delegation; the full-screen timer flash is not calm.
-- A1 plan to list, B planner, D library: in flight.
+- A1 plan to list: landed. `planList` in `utils/grocery_merge.dart`, review sheet `sheets/list_plan_review_sheet.dart`, labelled "Shop for this week" replaces the icon-only cart (2 taps to items, 1 was a blind write).
+- B planner: landed. `utils/meal_suggestions.dart`, Suggested section with reasons, Fill empty dinners, calendar meal tap opens its week, localized slot fallback, Plan a meal from a calendar day.
+- ItemIcon taken unchanged from feat/064-lists (c3f06d381); on merge, take the lists branch copy if they differ.
+- Combined branch at 0bcb3c1f8 verified on ada: format clean, analyze no issues, 451 meals tests pass, gen-l10n identical.
+- In flight: D library (inference, search, duplicates), E1 recipe page and cook polish (icons, Plan from recipe page, calm timer finish), E2 servings from who is home.
 
 ## Calls for the user
 
