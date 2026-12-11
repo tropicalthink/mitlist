@@ -15,6 +15,7 @@ import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
+import '../../sheets/plan_recipe_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -29,6 +30,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/item_icon.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/servings_stepper.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -295,32 +297,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final recipe = _recipe;
     if (recipe == null) return;
     unawaited(Haptics.light());
-    // The sheet scales from the servings it opens at, so it gets the amounts
-    // this page shows, for the servings it shows them for.
-    final scaled = _scalable && _ingredients.isNotEmpty;
-    final scale = _scale;
+    // The recipe's own amounts and servings; the sheet opens at the servings
+    // this page shows and scales from the recipe's.
     await RecipeAddToListSheet.show(
       context,
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      defaultServings: scaled ? _servings : recipe.servings,
-      ingredients: [
-        for (final ing in _ingredients)
-          scaled
-              ? RecipeIngredient(
-                  id: ing.id,
-                  recipeId: ing.recipeId,
-                  name: ing.name,
-                  quantity: ing.quantity * scale,
-                  unit: ing.unit,
-                  rawText: ing.rawText,
-                  note: ing.note,
-                  section: ing.section,
-                  position: ing.position,
-                )
-              : ing,
-      ],
+      defaultServings: recipe.servings,
+      servings: _scalable ? _servings : null,
+      ingredients: _ingredients,
     );
+  }
+
+  Future<void> _plan() async {
+    final recipe = _recipe;
+    if (recipe == null) return;
+    await PlanRecipeSheet.show(context, recipe: recipe, servings: _servings);
   }
 
   @override
@@ -652,6 +644,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             onChanged: (servings) => setState(() => _chosenServings = servings),
           ),
         ],
+        // Planning starts here too, not only from the meal plan's picker.
+        const SizedBox(height: MitlistSpacing.sm),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppButton(
+            text: l10n.recipePlanForDinner,
+            variant: AppButtonVariant.outline,
+            icon: const AppIcon(name: 'calendarDays', size: 18),
+            onPressed: _plan,
+          ),
+        ),
         if (_ingredients.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
@@ -772,13 +775,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       {required double scale, required String locale}) {
     final amount =
         formatAmount(ing.quantity, ing.unit, scale: scale, locale: locale);
+    final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
+          // Sized to the line beside it, so the row keeps its height.
+          ItemIcon(name: name, size: 16),
+          const SizedBox(width: MitlistSpacing.xs),
           Expanded(
             child: RecipeIngredientLabel(
-              ing.name.isNotEmpty ? ing.name : ing.rawText,
+              name,
               note: noteBesideName(ing),
               style: theme.textTheme.bodyMedium,
             ),
