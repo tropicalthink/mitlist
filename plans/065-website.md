@@ -161,7 +161,7 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 ### Calls (only the user can do these)
 1. **Google Search Console**: https://search.google.com/search-console → Add property → Domain → `mitlist.me` → copy the TXT record → Cloudflare dashboard → mitlist.me → DNS → Add record, type TXT, name `@`, content the copied value → back in Search Console, Verify. Then Sitemaps → enter `sitemap.xml` → Submit. After the redeploy, URL inspection → `https://mitlist.me/de/` → Request indexing (repeat for es, fr, nl).
 2. **Bing Webmaster Tools**: https://www.bing.com/webmasters → sign in → Import from Google Search Console (after step 1; brings the site and sitemap), or Add site `https://mitlist.me/` → verify with the DNS CNAME it shows, added in Cloudflare DNS the same way → Sitemaps → `https://mitlist.me/sitemap.xml`. Bing also feeds DuckDuckGo and Ecosia.
-3. **Google Business Profile**: only for a business with a location or service area people visit; an online app does not qualify and Google may suspend such a profile. Recommendation: skip it. If the studio wants one anyway: https://business.google.com → Add business → name "tropicalthink" (the studio, not the app) → category "Software company" → no location customers visit → service area your country → verify by the method Google offers.
+3. ~~Google Business Profile~~: answered no.
 4. ~~Translate hosting, transparency and security~~: answered yes, done (see below).
 5. ~~A "Splitwise / Tricount alternative" page~~: answered "skip for now".
 
