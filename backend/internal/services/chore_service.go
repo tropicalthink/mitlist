@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -351,6 +352,13 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 	}
 	if chore.Category == nil {
 		chore.Category = existing.Category
+	}
+	// A missing note or zone keeps what is there; an empty one clears it.
+	if chore.Description != nil && strings.TrimSpace(*chore.Description) == "" {
+		chore.Description = nil
+	}
+	if chore.Category != nil && strings.TrimSpace(*chore.Category) == "" {
+		chore.Category = nil
 	}
 	if chore.Name == "" {
 		return nil, &api.ValidationError{Field: "name", Message: "chore name is required"}

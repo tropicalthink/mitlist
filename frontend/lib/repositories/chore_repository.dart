@@ -806,8 +806,10 @@ class ChoreRepository {
     for (final key in replaced) {
       if (request.containsKey(key)) chore[key] = request[key];
     }
-    chore['description'] = request['description'];
-    chore['category'] = request['category'];
+    // Empty means cleared, as on the server.
+    String? orNull(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+    chore['description'] = orNull(request['description']);
+    chore['category'] = orNull(request['category']);
     chore['updated_at'] = DateTime.now().toIso8601String();
   }
 
