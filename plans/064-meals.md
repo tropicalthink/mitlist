@@ -38,6 +38,8 @@ Top complaints across the category (sources counted): paywalls and price rises (
 | Plan to list: new lists created per generate when a shopping list is open | same | 1 per tap | 0 (adds into the open list after a review) |
 | Scaled amounts read right (gold set, 105 cases en/de) | `test/utils/recipe_quantity_gold_test.dart` | 49/105 (46.7%) | 105/105 (rules written by the same agent as the gold: held-out cases from someone else would make it mean more) |
 | Recipe page shows planned servings | `recipe_detail_planned_servings_test.dart` | no | yes, with a stepper (44 dp, tooltips, fits German 360) |
+| Ways to plan a recipe | code walk | 1 (meal plan picker) | 3 (picker, recipe page "Plan for dinner", calendar day "Plan a meal") |
+| Taps to set a week's dinner servings right, 2 evenings someone away | `meal_plan_home_test.dart` | 9 | 1 |
 | Taps to plan 7 empty dinners on the meal plan | `meal_plan_taps_test.dart` | 14 | 1 (Fill empty dinners, Undo in the toast) |
 | Suggested recipe is the one picked, weeks 5-12 of a synthetic 12-week history (52 dinners) | `meal_suggestions_eval_test.dart` | top-3 6/52, mean rank 19.9 (cache order) | top-3 35/52, mean rank 4.2 (synthetic fixture, read as "rules work") |
 | Cook mode step text follows system text size | `cook_mode_screen_test.dart` | no on matched steps | yes |
@@ -89,7 +91,11 @@ D. Inference on import: meal type, cuisine, time.
 - B planner: landed. `utils/meal_suggestions.dart`, Suggested section with reasons, Fill empty dinners, calendar meal tap opens its week, localized slot fallback, Plan a meal from a calendar day.
 - ItemIcon taken unchanged from feat/064-lists (c3f06d381); on merge, take the lists branch copy if they differ.
 - Combined branch at 0bcb3c1f8 verified on ada: format clean, analyze no issues, 451 meals tests pass, gen-l10n identical.
-- In flight: D library (inference, search, duplicates), E1 recipe page and cook polish (icons, Plan from recipe page, calm timer finish), E2 servings from who is home.
+- E2 servings from who is home: landed. `utils/meal_servings.dart` (`mealHome`, `newMealServings`), day lines "3 of 4 home · Jonas away", one-tap "Make it 3". Taps to set a week's dinner servings right with 2 evenings away: 9 before, 1 after. Lead change (22bcdfa23): a new meal keeps the household's usual servings and never plans for more than are home; "Make it N" only when a meal is planned for more than are home.
+- E1 recipe page and cook polish: landed. ItemIcon on the recipe page, cook mode gather list and ingredients sheet, the add-to-list and week review sheets; "Plan for dinner" from the recipe page (`sheets/plan_recipe_sheet.dart`); add-to-list sheet scales from the recipe's own servings (root fix) and uses `formatAmount`; `formatScaledQuantity` deleted; timer finish is one haptic, a done chip and one toast naming the step (flash removed); five unused l10n keys removed; AGENTS.md meals notes.
+- Combined branch at d8c87bc8d verified on ada: format clean, analyze no issues, 497 meals tests pass.
+- ItemIcon misses 21 of 129 common recipe ingredients (sugar, olive oil, ginger, cumin...); sent to the lists agent on Heed T-24.
+- In flight: D library (inference, search, duplicates), screenshots.
 
 ## Calls for the user
 
