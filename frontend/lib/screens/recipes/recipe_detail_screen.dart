@@ -18,16 +18,19 @@ import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_quantity.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
+import '../../widgets/servings_stepper.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
@@ -66,6 +69,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   bool _hasError = false;
   bool _isDeleting = false;
   bool _isSharing = false;
+
+  /// What the servings stepper is at, once the person has moved it.
+  int? _chosenServings;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
 
   /// The load whose network answer is on screen; a saved copy arriving
@@ -257,6 +263,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
   }
 
+  /// Whether the recipe says how many it serves, so amounts can follow a
+  /// different count.
+  bool get _scalable => (_recipe?.servings ?? 0) > 0;
+
+  /// The servings the page shows amounts for: the stepper's, else the meal
+  /// plan's, else the recipe's own.
+  int get _servings =>
+      (_chosenServings ?? widget.plannedServings ?? _recipe?.servings ?? 1)
+          .clamp(1, 99);
+
+  double get _scale =>
+      _scalable ? cookScale(_recipe!.servings, _servings) : 1.0;
+
   void _startCook() {
     final recipe = _recipe;
     if (recipe == null) return;
@@ -267,7 +286,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         'recipe': recipe,
         'ingredients': _ingredients,
         'steps': _steps,
-        'servings': widget.plannedServings,
+        'servings': _scalable ? _servings : widget.plannedServings,
       },
     );
   }
@@ -276,12 +295,31 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final recipe = _recipe;
     if (recipe == null) return;
     unawaited(Haptics.light());
+    // The sheet scales from the servings it opens at, so it gets the amounts
+    // this page shows, for the servings it shows them for.
+    final scaled = _scalable && _ingredients.isNotEmpty;
+    final scale = _scale;
     await RecipeAddToListSheet.show(
       context,
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      defaultServings: widget.plannedServings ?? recipe.servings,
-      ingredients: _ingredients,
+      defaultServings: scaled ? _servings : recipe.servings,
+      ingredients: [
+        for (final ing in _ingredients)
+          scaled
+              ? RecipeIngredient(
+                  id: ing.id,
+                  recipeId: ing.recipeId,
+                  name: ing.name,
+                  quantity: ing.quantity * scale,
+                  unit: ing.unit,
+                  rawText: ing.rawText,
+                  note: ing.note,
+                  section: ing.section,
+                  position: ing.position,
+                )
+              : ing,
+      ],
     );
   }
 
@@ -505,10 +543,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         _Fact(
             label: l10n.recipeDetailTotal,
             value: l10n.recipeMinLabel(recipe.totalTime)),
-      if (recipe.servings > 0)
-        _Fact(
-            label: l10n.recipeDetailServings,
-            value: recipe.servings.toString()),
     ];
 
     return Column(
@@ -611,6 +645,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             style: theme.textTheme.bodyMedium,
           ),
         ],
+        if (_scalable) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          ServingsStepper(
+            servings: _servings,
+            onChanged: (servings) => setState(() => _chosenServings = servings),
+          ),
+        ],
         if (_ingredients.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
@@ -628,7 +669,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     if (group.heading.isNotEmpty)
                       RecipeIngredientGroupHeading(group.heading),
                     for (final (idx, ing) in group.items.indexed) ...[
-                      _ingredientRow(ing, theme, colorScheme),
+                      _ingredientRow(ing, theme, colorScheme,
+                          scale: _scale, locale: l10n.localeName),
                       if (idx < group.items.length - 1)
                         Divider(
                           height: 1,
@@ -726,9 +768,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   /// One ingredient: its name with the note muted after it, the amount on
   /// the right.
   static Widget _ingredientRow(
-      RecipeIngredient ing, ThemeData theme, ColorScheme colorScheme) {
-    final qty = ing.quantity > 0 ? _formatQuantity(ing.quantity) : '';
-    final amount = [qty, ing.unit].where((s) => s.isNotEmpty).join(' ');
+      RecipeIngredient ing, ThemeData theme, ColorScheme colorScheme,
+      {required double scale, required String locale}) {
+    final amount =
+        formatAmount(ing.quantity, ing.unit, scale: scale, locale: locale);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
@@ -753,15 +796,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ],
       ),
     );
-  }
-
-  static String _formatQuantity(double qty) {
-    if (qty == qty.roundToDouble()) {
-      return qty.toInt().toString();
-    }
-    final s = qty.toStringAsFixed(2);
-    if (s.endsWith('0')) return s.substring(0, s.length - 1);
-    return s;
   }
 
   static Map<String, String> _parseNutrition(String jsonStr) {
