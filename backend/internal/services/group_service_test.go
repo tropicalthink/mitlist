@@ -140,6 +140,7 @@ func TestGroupService_DeleteGroup(t *testing.T) {
 		svc := NewGroupService(groupRepo, nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{GroupID: groupID, UserID: userID}}, nil)
 		groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
 
 		err := svc.DeleteGroup(ctx, userID, groupID)

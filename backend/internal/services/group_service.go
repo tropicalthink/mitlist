@@ -297,11 +297,23 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err := s.requireAdmin(ctx, userID, groupID); err != nil {
 		return err
 	}
+	// Read before the delete: afterwards nobody can tell who was in it, and
+	// their widgets still show it (WidgetRefreshNotifier).
+	members, err := s.groupRepo.ListMembershipsByGroup(ctx, groupID)
+	if err != nil {
+		return err
+	}
 	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
 	if err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "group:deleted", groupID, map[string]string{"group_id": groupID.String()})
+	memberIDs := make([]string, len(members))
+	for i, m := range members {
+		memberIDs[i] = m.UserID.String()
+	}
+	publishDomainEvent(s.hub, "group:deleted", groupID, map[string]string{
+		"group_id": groupID.String(), "member_ids": strings.Join(memberIDs, ","),
+	})
 	if s.files != nil && len(keys) > 0 {
 		// A household can hold thousands of files, more than one request
 		// should wait for; the household is gone either way.
