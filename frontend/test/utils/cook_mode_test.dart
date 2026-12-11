@@ -285,4 +285,23 @@ void main() {
       test(step, () => expect(parseStepDurations(step), timers));
     }
   });
+
+  // "Cuire 20/25 min" threw while cook mode built the step: "20/25" is no
+  // fraction a cook writes, so it is no amount. It is a range, read as its
+  // lower bound like "20-25 min".
+  group('parseStepDurations reads a slash range as its lower bound', () {
+    const cases = <String, List<Duration>>{
+      'Cuire 20-25 min': [Duration(minutes: 20)],
+      'Cuire 20/25 min': [Duration(minutes: 20)],
+      'Bake 10/12 minutes': [Duration(minutes: 10)],
+      '4/5 min': [Duration(minutes: 4)],
+      'Simmer 2 10-15 minutes': [Duration(minutes: 10)],
+      'Simmer 2 10/15 minutes': [Duration(minutes: 10)],
+      'Bake 1 hour 10/15 minutes': [Duration(minutes: 70)],
+      'Chill 1/2 hour': [Duration(minutes: 30)],
+    };
+    for (final MapEntry(key: step, value: timers) in cases.entries) {
+      test(step, () => expect(parseStepDurations(step), timers));
+    }
+  });
 }
