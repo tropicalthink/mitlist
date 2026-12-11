@@ -1305,7 +1305,7 @@ class _OfflineFinanceService extends FakeFinanceService {
   final List<(String, UpdateRecurringExpenseRequest)> recurringUpdates = [];
   final List<String> recurringDeletes = [];
   final List<String> cancelledSettlements = [];
-  Object? cancelError;
+  Exception? cancelError;
 
   void _check() {
     if (offline) {

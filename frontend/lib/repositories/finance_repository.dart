@@ -660,11 +660,13 @@ class FinanceRepository {
     List<api.Settlement> server,
   ) async {
     final ops = await _db.getOutboxOpsByType('createSettlement');
+    // Cancels and answers still on their way; a refused one (dead-lettered)
+    // is not, so the payment shows as the server has it.
     final cancelled = <String>{
       for (final op in await _db.getOutboxOpsByType('cancelSettlement'))
-        if (op.entityId != null) op.entityId!,
+        if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
+          op.entityId!,
     };
-    // Answers still on their way; a refused one (dead-lettered) is not.
     final answers = <String, bool>{
       for (final op in await _db.getOutboxOpsByType('respondSettlement'))
         if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
@@ -1400,9 +1402,21 @@ class FinanceRepository {
       await _db.deleteOutboxOp(opId);
       return;
     }
-    await _ignoringNotFound(() =>
-        _remote.cancelSettlement(settlementId, idempotencyKey: idempotencyKey));
     final groupId = payload['groupId'];
+    try {
+      await _ignoringNotFound(() => _remote.cancelSettlement(settlementId,
+          idempotencyKey: idempotencyKey));
+    } catch (e) {
+      if (_statusCode(e) != 409) rethrow;
+      // The other person answered it before the cancel went out: the payment
+      // stands, so the cancel is dropped and their answer shows.
+      await _db.deleteOutboxOp(opId);
+      if (groupId is String) {
+        _summaryDirty.add(groupId);
+        await loadSettlements(groupId);
+      }
+      return;
+    }
     if (groupId is String) _summaryDirty.add(groupId);
     await _db.deleteOutboxOp(opId);
   }
@@ -1695,9 +1709,11 @@ class FinanceRepository {
     }
   }
 
-  static bool _isNotFound(Object e) {
+  static bool _isNotFound(Object e) => _statusCode(e) == 404;
+
+  static int? _statusCode(Object e) {
     final cause = e is ApiException ? e.cause : e;
-    return cause is DioException && cause.response?.statusCode == 404;
+    return cause is DioException ? cause.response?.statusCode : null;
   }
 
   static Map<String, dynamic>? _decode(String payloadJson) {
