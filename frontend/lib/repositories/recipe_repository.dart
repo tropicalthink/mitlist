@@ -11,6 +11,7 @@ import '../services/recipe_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import '../utils/recipe_inference.dart' show foldRecipeText;
 import 'outbox_drainer.dart';
 
 /// What [RecipeRepository.loadSavedDetail] found on the device.
@@ -159,6 +160,7 @@ class RecipeRepository {
     int offset = 0,
     String? groupId,
     List<String> tags = const [],
+    String search = '',
   }) async {
     try {
       // Live only, since the answer is persisted; offline the Drift copy
@@ -169,6 +171,7 @@ class RecipeRepository {
           offset: offset,
           groupId: groupId,
           tags: tags,
+          search: search,
         ),
       );
       final pending = await _pending();
@@ -180,7 +183,9 @@ class RecipeRepository {
         for (final tempId in pending.creates.keys.toList().reversed) {
           if (remote.any((r) => r.id == tempId)) continue;
           final local = await loadRecipeLocal(tempId);
-          if (local != null && _visible(local, groupId, tags)) {
+          if (local != null &&
+              _visible(local, groupId, tags) &&
+              await _matchesSearch(local, search)) {
             merged.add(local);
           }
         }
@@ -198,7 +203,11 @@ class RecipeRepository {
     } catch (_) {
       if (offset > 0) rethrow;
       // Never fetched and nothing made here: an error, not an empty kitchen.
-      final cached = await cachedRecipesPage(groupId: groupId, tags: tags);
+      final cached = await cachedRecipesPage(
+        groupId: groupId,
+        tags: tags,
+        search: search,
+      );
       if (cached == null) rethrow;
       return cached;
     }
@@ -211,6 +220,7 @@ class RecipeRepository {
   Future<RecipePage?> cachedRecipesPage({
     String? groupId,
     List<String> tags = const [],
+    String search = '',
   }) async {
     final all = await getRecipesOnce();
     if (all.isEmpty) return null;
@@ -220,9 +230,10 @@ class RecipeRepository {
       if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
         continue;
       }
-      cached.add(pending.creates.containsKey(r.id)
+      final recipe = pending.creates.containsKey(r.id)
           ? (await loadRecipeLocal(r.id) ?? r)
-          : r);
+          : r;
+      if (await _matchesSearch(recipe, search)) cached.add(recipe);
     }
     return RecipePage(recipes: cached, hasMore: false, fromCache: true);
   }
@@ -1066,6 +1077,26 @@ class RecipeRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Whether [recipe] answers [search] the way the server's `q` does: by its
+  /// title, description, tags or link, or an ingredient this device has
+  /// saved (a recipe made here, or one whose page was opened before).
+  /// Accents and case do not matter.
+  Future<bool> _matchesSearch(api.Recipe recipe, String search) async {
+    final wanted = foldRecipeText(search);
+    if (wanted.isEmpty) return true;
+    bool has(String text) => foldRecipeText(text).contains(wanted);
+    if (has(recipe.title) ||
+        has(recipe.description) ||
+        has(recipe.sourceUrl) ||
+        recipe.tags.any(has)) {
+      return true;
+    }
+    final ingredients =
+        await ResponseCacheInterceptor.savedOnly(() => loadIngredients(recipe.id))
+            .catchError((Object _) => <api.RecipeIngredient>[]);
+    return ingredients.any((ingredient) => has(ingredient.name));
   }
 
   /// Whether the server would list [r] for this household and tag filter.
