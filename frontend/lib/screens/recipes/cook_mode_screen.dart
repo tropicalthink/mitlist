@@ -10,6 +10,8 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../services/cook_timer_alarms.dart';
+import '../../services/prompt_budget.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart' show MitlistTheme, MitlistTones;
@@ -78,6 +80,11 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   final Map<int, List<_StepTimer>> _timers = {};
   Timer? _ticker;
 
+  // Alarms that ring while the app is away; leaving takes each back.
+  late final CookTimerAlarms _alarms = ref.read(cookTimerAlarmsProvider);
+  final Set<int> _alarmIds = {};
+  Future<bool>? _mayRing;
+
   // Scroll
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _stepKeys = {};
@@ -106,6 +113,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   void dispose() {
     WakelockPlus.disable();
     _ticker?.cancel();
+    for (final id in _alarmIds) {
+      unawaited(_alarms.cancel(id));
+    }
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -234,8 +244,25 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     });
   }
 
+  bool get _inFront {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
+  int _alarmId(int step, int timer) =>
+      cookTimerAlarmId(widget.recipeId, step, timer);
+
+  /// Takes back a timer's alarm: it ends in front, where the app's own toast
+  /// says so, or it stopped while its alarm was being set.
+  void _dropAlarm(int step, int timer) {
+    if (_alarmIds.remove(_alarmId(step, timer))) {
+      unawaited(_alarms.cancel(_alarmId(step, timer)));
+    }
+  }
+
   void _checkTimerCompletion() {
     final now = clock.now();
+    final inFront = _inFront;
     final finished = <({int step, int timer})>[];
     for (final entry in _timers.entries) {
       for (final (i, t) in entry.value.indexed) {
@@ -244,6 +271,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
             t.completed = true;
             t.running = false;
             finished.add((step: entry.key, timer: i));
+            if (inFront) _dropAlarm(entry.key, i);
+          } else if (inFront && t.endTime!.difference(now) <= _alarmFrontLead) {
+            _dropAlarm(entry.key, i);
           }
         }
       }
@@ -253,25 +283,62 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   }
 
   /// One buzz: while the app is in front the success toast naming the
-  /// step's timer plays it, else a buzz alone. The chip itself turns done.
+  /// step's timer plays it. Away, the phone's alarm rings for a timer that
+  /// has one, else a buzz alone. The chip itself turns done.
   void _fireTimerComplete(List<({int step, int timer})> finished) {
     final l10n = AppLocalizations.of(context)!;
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (state != null && state != AppLifecycleState.resumed) {
-      unawaited(Haptics.success());
+    if (!_inFront) {
+      if (finished.any((f) => !_alarmIds.contains(_alarmId(f.step, f.timer)))) {
+        unawaited(Haptics.success());
+      }
       return;
     }
-    var message = l10n.cookModeTimerDone;
-    if (finished case [final one] when one.step < _steps.length) {
-      final step = _steps[one.step];
-      final waits = parseStepDurations(
-          step.description.isNotEmpty ? step.description : step.name);
-      if (one.timer < waits.length) {
-        message = l10n.cookModeTimerDoneStep(
-            one.step + 1, formatStepDuration(waits[one.timer], l10n));
+    final message = finished.length == 1
+        ? _timerDoneMessage(l10n, finished.single.step, finished.single.timer)
+        : l10n.cookModeTimerDone;
+    AppToast.success(context, message);
+  }
+
+  String _timerDoneMessage(AppLocalizations l10n, int step, int timer) {
+    if (step < _steps.length) {
+      final s = _steps[step];
+      final waits =
+          parseStepDurations(s.description.isNotEmpty ? s.description : s.name);
+      if (timer < waits.length) {
+        return l10n.cookModeTimerDoneStep(
+            step + 1, formatStepDuration(waits[timer], l10n));
       }
     }
-    AppToast.success(context, message);
+    return l10n.cookModeTimerDone;
+  }
+
+  /// Sets the timer's alarm, so it reaches the cook with the phone locked or
+  /// another app open. Without permission, or where there are no alarms
+  /// (web), the timer works in front as before and nothing more is said.
+  Future<void> _setAlarm(int step, int timer, DateTime endTime) async {
+    final l10n = AppLocalizations.of(context)!;
+    final alarm = CookTimerAlarm(
+      id: _alarmId(step, timer),
+      at: endTime,
+      title: _recipe!.title,
+      body: _timerDoneMessage(l10n, step, timer),
+      channel: l10n.cookModeTimerAlarmChannel,
+    );
+    _mayRing ??= mayRingCookTimers(_alarms, ref.read(promptBudgetProvider));
+    if (!await _mayRing! || !_stillRunning(step, timer, endTime)) return;
+    _alarmIds.add(alarm.id);
+    await _alarms.schedule(alarm);
+    // Cook mode closed or the timer ended while the alarm was being set.
+    if (!_stillRunning(step, timer, endTime)) _dropAlarm(step, timer);
+  }
+
+  bool _stillRunning(int step, int timer, DateTime endTime) {
+    final t = _timers[step]?.elementAtOrNull(timer);
+    return mounted &&
+        t != null &&
+        t.running &&
+        t.endTime == endTime &&
+        endTime.difference(clock.now()) > _alarmFrontLead;
   }
 
   void _startTimer(int stepIndex, int timerIndex, Duration duration) {
@@ -288,6 +355,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _startTicker();
     }
     setState(() {});
+    unawaited(_setAlarm(stepIndex, timerIndex, t.endTime!));
   }
 
   String _timerLabel(int stepIndex, int timerIndex, StepDuration wait) {
@@ -1510,6 +1578,10 @@ class _LoadingView extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Timer data
 // ---------------------------------------------------------------------------
+
+/// How long before a timer ends in front cook mode takes its alarm back:
+/// longer than a tick, so an exact alarm never rings over the toast.
+const _alarmFrontLead = Duration(seconds: 2);
 
 class _StepTimer {
   bool running = false;
