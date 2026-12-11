@@ -67,6 +67,8 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'deleteCollection':
     case 'addRecipeToCollection':
     case 'removeRecipeFromCollection':
+    case 'recordRecipeCook':
+    case 'deleteRecipeCook':
       return OutboxOpDomain.recipes;
     case 'createPinwallPost':
     case 'updatePinwallPost':
@@ -160,6 +162,8 @@ String outboxOpLabel(
     'deleteCollection' => l10n.outboxOpDeleteCookbook,
     'addRecipeToCollection' => l10n.outboxOpAddToCookbook,
     'removeRecipeFromCollection' => l10n.outboxOpRemoveFromCookbook,
+    'recordRecipeCook' => l10n.outboxOpRecordCook,
+    'deleteRecipeCook' => l10n.outboxOpUndoCook,
     'createChore' => l10n.outboxOpCreateChore,
     'completeChore' => l10n.sheetFailedChangesOpCompleteChore,
     'skipChore' => l10n.sheetFailedChangesOpSkipChore,

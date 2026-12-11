@@ -162,6 +162,65 @@ class RecipeService {
     }
   }
 
+  /// Records one cook of [recipeId] (`POST /recipes/{id}/cooks`): the
+  /// outbox replays [cook] as queued, under [idempotencyKey].
+  Future<RecipeCook> recordCookRaw(
+    String recipeId,
+    Map<String, dynamic> cook, {
+    String? idempotencyKey,
+  }) async {
+    try {
+      final r = await _dio.post(
+        '/recipes/$recipeId/cooks',
+        data: {
+          for (final MapEntry(:key, :value) in cook.entries)
+            if (key != 'recipe_id' && key != 'user_id') key: value,
+        },
+        options: outboxOptions(idempotencyKey),
+      );
+      return RecipeCook.fromJson((r.data as Map).cast<String, dynamic>());
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// Takes one cook back, as its Undo does.
+  Future<void> deleteCookRaw(
+    String recipeId,
+    String cookId, {
+    String? idempotencyKey,
+  }) async {
+    try {
+      await _dio.delete(
+        '/recipes/$recipeId/cooks/$cookId',
+        options: outboxOptions(idempotencyKey),
+      );
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// The household's cooks since [since], newest first.
+  Future<List<RecipeCook>> listCooks(String groupId, {DateTime? since}) async {
+    try {
+      final r = await _dio.get(
+        '/recipes/cooks',
+        queryParameters: {
+          'group_id': groupId,
+          if (since != null) 'since': since.toUtc().toIso8601String(),
+        },
+      );
+      final data = r.data;
+      if (data is! List) return const [];
+      return [
+        for (final j in data.whereType<Map>())
+          RecipeCook.fromJson(j.cast<String, dynamic>()),
+      ];
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
   Future<Recipe> getRecipe(String id) async {
     try {
       final r = await _dio.get('/recipes/$id');

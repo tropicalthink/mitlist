@@ -79,6 +79,12 @@ class Recipe {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// How often the household cooked it and when last (plans/064). Null when
+  /// not known: an older server, a read naming no household, or a copy
+  /// read back from the device cache.
+  final int? cookCount;
+  final DateTime? lastCookedAt;
+
   /// Whether housemates can actually see this. False for a household recipe
   /// whose group was deleted, which the server reports as visibility
   /// 'household' with no group.
@@ -109,6 +115,8 @@ class Recipe {
     this.userId,
     required this.createdAt,
     required this.updatedAt,
+    this.cookCount,
+    this.lastCookedAt,
   });
 
   /// The time a person plans around: the source's total, else prep plus cook.
@@ -142,6 +150,9 @@ class Recipe {
         userId: json['user_id'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
+        cookCount: json['cook_count'] as int?,
+        lastCookedAt:
+            DateTime.tryParse(json['last_cooked_at'] as String? ?? ''),
       );
 
   Map<String, dynamic> toJson() => {
@@ -168,6 +179,55 @@ class Recipe {
         if (userId != null) 'user_id': userId,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
+        if (cookCount != null) 'cook_count': cookCount,
+        if (lastCookedAt != null)
+          'last_cooked_at': lastCookedAt!.toIso8601String(),
+      };
+}
+
+/// One time the household cooked a recipe (plans/064). [id] is made on the
+/// device that recorded it, so a replay of the same cook stays one cook.
+class RecipeCook {
+  final String id;
+  final String groupId;
+  final String recipeId;
+
+  /// Who cooked; null once that account is gone.
+  final String? userId;
+  final DateTime cookedAt;
+  final int? servings;
+
+  /// The planned meal this was, if any.
+  final String? mealPlanId;
+
+  const RecipeCook({
+    required this.id,
+    required this.groupId,
+    required this.recipeId,
+    this.userId,
+    required this.cookedAt,
+    this.servings,
+    this.mealPlanId,
+  });
+
+  factory RecipeCook.fromJson(Map<String, dynamic> json) => RecipeCook(
+        id: json['id'] as String,
+        groupId: json['group_id'] as String,
+        recipeId: json['recipe_id'] as String,
+        userId: json['user_id'] as String?,
+        cookedAt: DateTime.parse(json['cooked_at'] as String),
+        servings: json['servings'] as int?,
+        mealPlanId: json['meal_plan_id'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'group_id': groupId,
+        'recipe_id': recipeId,
+        if (userId != null) 'user_id': userId,
+        'cooked_at': cookedAt.toUtc().toIso8601String(),
+        if (servings != null) 'servings': servings,
+        if (mealPlanId != null) 'meal_plan_id': mealPlanId,
       };
 }
 
