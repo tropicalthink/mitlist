@@ -2019,6 +2019,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listCreateFirst => 'Deine erste Liste erstellen';
 
   @override
+  String get listStartShopping => 'Einkaufsliste anlegen';
+
+  @override
+  String get listNewShoppingName => 'Einkaufsliste';
+
+  @override
   String listNoMatch(String query) {
     return 'Keine Listen passen zu \"$query\"';
   }
@@ -3765,6 +3771,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'Mit E-Mail registrieren';
+
+  @override
+  String get authSignupGuestPrompt => 'Erst mal umschauen?';
 
   @override
   String get authVerifyTitle => 'E-Mail bestätigen';
@@ -6672,6 +6681,20 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get hubChecklistInviteSub =>
       'Teile einen Link oder Code mit deinen Mitbewohnern';
+
+  @override
+  String get hubChecklistShoppingList => 'Einkaufsliste anlegen';
+
+  @override
+  String get hubChecklistShoppingListSub =>
+      'Ein Tipp, dann trägst du ein, was fehlt';
+
+  @override
+  String get hubChecklistAreas => 'Wähle, was du nutzt';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Blende aus, was du nicht brauchst; jederzeit änderbar';
 
   @override
   String get hubChecklistListSub => 'Einkäufe, To-dos, alles zum Abhaken';

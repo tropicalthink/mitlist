@@ -2011,6 +2011,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listCreateFirst => 'Maak je eerste lijst';
 
   @override
+  String get listStartShopping => 'Begin een boodschappenlijst';
+
+  @override
+  String get listNewShoppingName => 'Boodschappenlijst';
+
+  @override
   String listNoMatch(String query) {
     return 'Geen lijsten komen overeen met \"$query\"';
   }
@@ -3737,6 +3743,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'Registreren met e-mail';
+
+  @override
+  String get authSignupGuestPrompt => 'Eerst even rondkijken?';
 
   @override
   String get authVerifyTitle => 'Bevestig je e-mail';
@@ -6639,6 +6648,20 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get hubChecklistInviteSub =>
       'Deel een link of code met de mensen met wie je woont';
+
+  @override
+  String get hubChecklistShoppingList => 'Begin een boodschappenlijst';
+
+  @override
+  String get hubChecklistShoppingListSub =>
+      'Eén tik, dan zet je erop wat je nodig hebt';
+
+  @override
+  String get hubChecklistAreas => 'Kies wat je gebruikt';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Verberg wat je niet gebruikt; altijd te wijzigen';
 
   @override
   String get hubChecklistListSub =>

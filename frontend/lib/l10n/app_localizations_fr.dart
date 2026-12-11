@@ -2010,6 +2010,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listCreateFirst => 'Créer ta première liste';
 
   @override
+  String get listStartShopping => 'Commencer une liste de courses';
+
+  @override
+  String get listNewShoppingName => 'Liste de courses';
+
+  @override
   String listNoMatch(String query) {
     return 'Aucune liste ne correspond à « $query »';
   }
@@ -3746,6 +3752,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'S\'inscrire par e-mail';
+
+  @override
+  String get authSignupGuestPrompt => 'Juste pour voir ?';
 
   @override
   String get authVerifyTitle => 'Vérifie ton e-mail';
@@ -6653,6 +6662,20 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get hubChecklistInviteSub =>
       'Partage un lien ou un code avec les personnes qui vivent avec toi';
+
+  @override
+  String get hubChecklistShoppingList => 'Commencer une liste de courses';
+
+  @override
+  String get hubChecklistShoppingListSub =>
+      'Un geste, puis ajoute ce qu’il te faut';
+
+  @override
+  String get hubChecklistAreas => 'Choisis ce que tu utilises';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Masque ce dont tu ne te sers pas ; modifiable à tout moment';
 
   @override
   String get hubChecklistListSub =>

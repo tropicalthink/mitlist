@@ -2017,6 +2017,8 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Empezar una lista de la compra",
+  "listNewShoppingName": "Lista de la compra",
   "listNoMatch": "Ninguna lista coincide con \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -3740,6 +3742,7 @@
   "authLoginNoMethods": "Este servidor no tiene ningún método de inicio de sesión activado. Quien lo administra debe activar el acceso por correo o conectar Google o Apple.",
   "authLoginWithEmailButton": "Iniciar sesión con correo",
   "authSignupWithEmailButton": "Registrarse con correo",
+  "authSignupGuestPrompt": "¿Solo quieres mirar?",
   "authVerifyTitle": "Verifica tu correo",
   "authVerifyBody": "Introduce el código que enviamos a {email}.",
   "authVerifyCodeLabel": "Código de verificación",
@@ -5465,6 +5468,10 @@
   "hubChecklistHouseholdCreatedSub": "{name} está listo",
   "hubChecklistInvite": "Invitar a alguien",
   "hubChecklistInviteSub": "Comparte un enlace o un código con quienes viven contigo",
+  "hubChecklistShoppingList": "Empezar una lista de la compra",
+  "hubChecklistShoppingListSub": "Un toque y añade lo que necesitas",
+  "hubChecklistAreas": "Elige lo que usas",
+  "hubChecklistAreasSub": "Oculta lo que no vas a usar; puedes cambiarlo cuando quieras",
   "hubChecklistListSub": "La compra, tareas, cualquier cosa que tachar",
   "hubChecklistChoreSub": "Se turna entre todos",
   "hubChecklistExpenseSub": "Divídelo y mira quién debe qué",

@@ -2603,6 +2603,14 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Start a shopping list",
+  "@listStartShopping": {
+    "description": "Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it"
+  },
+  "listNewShoppingName": "Shopping list",
+  "@listNewShoppingName": {
+    "description": "Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)"
+  },
   "listNoMatch": "No lists match \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -4828,6 +4836,10 @@
   "authSignupWithEmailButton": "Sign up with email",
   "@authSignupWithEmailButton": {
     "description": "Button on the signup screen that unfolds the name/email/password form"
+  },
+  "authSignupGuestPrompt": "Just looking?",
+  "@authSignupGuestPrompt": {
+    "description": "Account step: quiet line before 'Continue as guest', for people who want to try the app without an account"
   },
   "authVerifyTitle": "Verify your email",
   "@authVerifyTitle": {
@@ -8745,6 +8757,22 @@
   "hubChecklistInviteSub": "Share a link or a code with the people you live with",
   "@hubChecklistInviteSub": {
     "description": "Quick-start checklist: line under 'Invite someone'"
+  },
+  "hubChecklistShoppingList": "Start a shopping list",
+  "@hubChecklistShoppingList": {
+    "description": "Quick-start checklist step: makes a shopping list in one tap and opens it"
+  },
+  "hubChecklistShoppingListSub": "One tap, then add what you need",
+  "@hubChecklistShoppingListSub": {
+    "description": "Quick-start checklist: line under 'Start a shopping list'"
+  },
+  "hubChecklistAreas": "Choose what you use",
+  "@hubChecklistAreas": {
+    "description": "Quick-start checklist step: opens the sheet that hides parts of the app this person will not use"
+  },
+  "hubChecklistAreasSub": "Hide the parts you won’t use; change it any time",
+  "@hubChecklistAreasSub": {
+    "description": "Quick-start checklist: line under 'Choose what you use'"
   },
   "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
   "@hubChecklistListSub": {
