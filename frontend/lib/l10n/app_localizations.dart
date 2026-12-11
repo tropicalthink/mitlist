@@ -2420,17 +2420,41 @@ abstract class AppLocalizations {
   /// **'Create recipe'**
   String get recipeCreationCreateRecipe;
 
-  /// Step/ingredient label
+  /// Recipe detail menu item that opens the recipe in the form for editing
   ///
   /// In en, this message translates to:
-  /// **'{type}'**
-  String recipeCreationStepLabel(String type);
+  /// **'Edit'**
+  String get recipeDetailEdit;
 
-  /// Tooltip for removing a step/ingredient
+  /// Title of the recipe form when editing a saved recipe
   ///
   /// In en, this message translates to:
-  /// **'Remove {type} {index}'**
-  String recipeCreationRemoveItem(String type, num index);
+  /// **'Edit recipe'**
+  String get recipeEditTitle;
+
+  /// Toast after an edited recipe is saved
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe saved'**
+  String get recipeEditSaved;
+
+  /// Toast when an edited recipe could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the recipe.'**
+  String get recipeEditCouldNotSave;
+
+  /// Tooltip of the button that removes an ingredient line
+  ///
+  /// In en, this message translates to:
+  /// **'Remove ingredient {index}'**
+  String recipeCreationRemoveIngredient(int index);
+
+  /// Tooltip of the button that removes a step line
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step {index}'**
+  String recipeCreationRemoveStep(int index);
 
   /// AppBar title for recipe detail
   ///

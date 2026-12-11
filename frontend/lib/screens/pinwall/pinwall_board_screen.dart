@@ -661,19 +661,24 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
               child: Padding(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
+                    // Takes the room, so add and close stay together at the
+                    // right however wide the presence bar is.
+                    Expanded(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          BoardChip(
-                            label: l10n.pinwallBoardLabel,
-                            icon: Icons.push_pin_outlined,
-                            dark: dark,
-                          ),
-                          const SizedBox(width: MitlistSpacing.sm),
+                          // A phone board fills the screen it was opened
+                          // from, so a "Pinwall" label only repeats it.
+                          if (!phone) ...[
+                            BoardChip(
+                              label: l10n.pinwallBoardLabel,
+                              icon: Icons.push_pin_outlined,
+                              dark: dark,
+                            ),
+                            const SizedBox(width: MitlistSpacing.sm),
+                          ],
                           Flexible(
                             child: BoardPresenceBar(
                               groupId: widget.groupId,

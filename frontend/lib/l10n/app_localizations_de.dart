@@ -1404,13 +1404,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Rezept erstellen';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String get recipeDetailEdit => 'Bearbeiten';
+
+  @override
+  String get recipeEditTitle => 'Rezept bearbeiten';
+
+  @override
+  String get recipeEditSaved => 'Rezept gespeichert';
+
+  @override
+  String get recipeEditCouldNotSave =>
+      'Rezept konnte nicht gespeichert werden.';
+
+  @override
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Zutat $index entfernen';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return '$type $index entfernen';
+  String recipeCreationRemoveStep(int index) {
+    return 'Schritt $index entfernen';
   }
 
   @override
@@ -2639,7 +2652,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Benachrichtigungseinstellungen';
+  String get notifPrefAppBarTitle => 'Mitteilungen';
 
   @override
   String get notifPrefFailedLoad =>

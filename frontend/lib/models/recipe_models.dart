@@ -68,6 +68,10 @@ class Recipe {
 
   /// The household this recipe is shared with, or null when private.
   final String? groupId;
+
+  /// Who saved it, the only person who may edit or delete it. Null when not
+  /// known: a copy read back from the device cache, or one made offline.
+  final String? userId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -97,6 +101,7 @@ class Recipe {
     this.tags = const [],
     this.visibility = RecipeVisibility.private,
     this.groupId,
+    this.userId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -125,6 +130,7 @@ class Recipe {
             : const [],
         visibility: json['visibility'] as String? ?? RecipeVisibility.private,
         groupId: json['group_id'] as String?,
+        userId: json['user_id'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
       );
@@ -149,6 +155,7 @@ class Recipe {
         'tags': tags,
         'visibility': visibility,
         'group_id': groupId,
+        if (userId != null) 'user_id': userId,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
@@ -323,6 +330,11 @@ class UpdateRecipeRequest {
   final String? visibility;
   final String? groupId;
 
+  /// When set, replace the recipe's ingredients / steps, in this order (an
+  /// empty list clears them). Null leaves them as they are.
+  final List<CreateIngredientRequest>? ingredients;
+  final List<CreateStepRequest>? steps;
+
   const UpdateRecipeRequest({
     this.title,
     this.description,
@@ -342,7 +354,12 @@ class UpdateRecipeRequest {
     this.tags,
     this.visibility,
     this.groupId,
+    this.ingredients,
+    this.steps,
   });
+
+  /// Nothing to send: the edit changed nothing.
+  bool get isEmpty => toJson().isEmpty;
 
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{};
@@ -368,6 +385,10 @@ class UpdateRecipeRequest {
     if (tags != null) m['tags'] = tags;
     if (visibility != null) m['visibility'] = visibility;
     if (groupId != null) m['group_id'] = groupId;
+    if (ingredients != null) {
+      m['ingredients'] = [for (final i in ingredients!) i.toJson()];
+    }
+    if (steps != null) m['steps'] = [for (final s in steps!) s.toJson()];
     return m;
   }
 }

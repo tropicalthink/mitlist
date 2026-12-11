@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
@@ -28,8 +30,9 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
+import 'recipe_creation_screen.dart' show RecipeEditStart;
 
-enum _RecipeMenuAction { addToCookbook, delete }
+enum _RecipeMenuAction { edit, addToCookbook, delete }
 
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   final String recipeId;
@@ -283,6 +286,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final canEdit = _canEdit;
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(
@@ -310,6 +314,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               tooltip: l10n.commonOptions,
               onSelected: (action) {
                 switch (action) {
+                  case _RecipeMenuAction.edit:
+                    _edit();
                   case _RecipeMenuAction.addToCookbook:
                     RecipeAddToCookbookSheet.show(
                       context,
@@ -322,6 +328,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               itemBuilder: (context) {
                 final scheme = Theme.of(context).colorScheme;
                 return [
+                  if (canEdit)
+                    PopupMenuItem(
+                      value: _RecipeMenuAction.edit,
+                      child: Row(
+                        children: [
+                          AppIcon(
+                              name: 'pencil',
+                              size: 18,
+                              color: scheme.onSurface),
+                          const SizedBox(width: MitlistSpacing.sm),
+                          Text(l10n.recipeDetailEdit),
+                        ],
+                      ),
+                    ),
                   PopupMenuItem(
                     value: _RecipeMenuAction.addToCookbook,
                     child: Row(
@@ -390,6 +410,31 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               ),
             ),
     );
+  }
+
+  /// Only the person who saved a recipe may change it (the server says the
+  /// same); when either side is unknown the menu offers it anyway.
+  bool get _canEdit {
+    final owner = _recipe?.userId;
+    final me = ref.watch(currentUserIdProvider).valueOrNull;
+    return owner == null || me == null || owner == me;
+  }
+
+  /// Opens the recipe in the form, filled in with what this page shows, and
+  /// reloads once an edit is saved.
+  Future<void> _edit() async {
+    final recipe = _recipe;
+    if (recipe == null) return;
+    final saved = await context.pushNamed<bool>(
+      'recipeEdit',
+      pathParameters: {'recipeId': recipe.id},
+      extra: RecipeEditStart(
+        recipe: recipe,
+        ingredients: _ingredients,
+        steps: _steps,
+      ),
+    );
+    if (saved == true && mounted) await _load();
   }
 
   Widget _buildBody(BuildContext context) {

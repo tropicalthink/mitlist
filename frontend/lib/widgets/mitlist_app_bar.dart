@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/spacing.dart';
+import 'household_tab_title.dart';
 import 'shell_trailing_actions.dart';
 
 /// A consistent, hub-style top app bar used across screens.
@@ -20,9 +21,14 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.centerTitle,
     this.showStandardActions = true,
+    this.showHousehold = false,
   });
 
   final Widget title;
+
+  /// For a tab: puts the active household's name under [title] for someone
+  /// in two or more households (see [HouseholdTabTitle]).
+  final bool showHousehold;
   final Widget? leading;
 
   /// Screen-specific actions that appear before the shell standard ones.
@@ -37,6 +43,7 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     List<Widget>? actions,
     bool? centerTitle,
     bool showStandardActions = true,
+    bool showHousehold = false,
   }) {
     return MitlistAppBar(
       key: key,
@@ -49,6 +56,7 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: actions,
       centerTitle: centerTitle,
       showStandardActions: showStandardActions,
+      showHousehold: showHousehold,
     );
   }
 
@@ -80,9 +88,26 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: scheme.surface,
       surfaceTintColor: scheme.surface,
       leading: leading,
-      title: title,
+      title: showHousehold
+          ? HouseholdTabTitle(
+              title: title,
+              centered: _centersTitle(Theme.of(context), actionsWithPad),
+            )
+          : title,
       centerTitle: centerTitle,
       actions: actionsWithPad,
     );
+  }
+
+  /// What [AppBar] decides for [centerTitle] when it is left unset.
+  bool _centersTitle(ThemeData theme, List<Widget>? actions) {
+    final explicit = centerTitle ?? theme.appBarTheme.centerTitle;
+    if (explicit != null) return explicit;
+    return switch (theme.platform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS =>
+        actions == null || actions.length < 2,
+      _ => false,
+    };
   }
 }

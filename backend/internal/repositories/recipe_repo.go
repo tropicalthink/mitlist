@@ -468,6 +468,47 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 	return nil
 }
 
+// UpdateRecipeWithContent updates a recipe and replaces its ingredients
+// and/or steps (whichever is not nil) in one transaction, so a failure part
+// way never leaves the recipe with half its content. Their RecipeID and
+// Position are set here.
+func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	content := RecipeRepo{pool: tx}
+	if err := content.UpdateRecipe(ctx, rec); err != nil {
+		return err
+	}
+	if ingredients != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
+			return err
+		}
+		for i := range *ingredients {
+			ing := &(*ingredients)[i]
+			ing.ID, ing.RecipeID, ing.Position = uuid.Nil, rec.ID, i
+			if err := content.CreateIngredient(ctx, ing); err != nil {
+				return err
+			}
+		}
+	}
+	if steps != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
+			return err
+		}
+		for i := range *steps {
+			step := &(*steps)[i]
+			step.ID, step.RecipeID, step.Position = uuid.Nil, rec.ID, i
+			if err := content.CreateStep(ctx, step); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit(ctx)
+}
+
 // DeleteRecipe removes a recipe and its dependent ingredients and steps.
 func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
 	tx, err := r.pool.Begin(ctx)

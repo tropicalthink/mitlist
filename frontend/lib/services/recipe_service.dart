@@ -108,6 +108,19 @@ class RecipeService {
     }
   }
 
+  /// Sends a queued edit's body as it was stored (see [createRecipeRaw]).
+  Future<Recipe> updateRecipeRaw(String id, Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    try {
+      final r = await _dio.patch('/recipes/$id',
+          data: body, options: outboxOptions(idempotencyKey));
+      return Recipe.fromJson(r.data);
+    } on DioException catch (e) {
+      _logger.e('Update recipe failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
   Future<void> deleteRecipe(String id, {String? idempotencyKey}) async {
     try {
       await _dio.delete('/recipes/$id', options: outboxOptions(idempotencyKey));

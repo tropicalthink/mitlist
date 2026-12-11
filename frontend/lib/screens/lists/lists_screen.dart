@@ -422,6 +422,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
+        showHousehold: !_showSearch,
         leading: _showSearch
             ? IconButton(
                 icon: const AppIcon(name: 'arrowLeft'),

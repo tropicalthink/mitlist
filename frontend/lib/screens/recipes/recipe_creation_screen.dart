@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +35,20 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';
 
+/// A saved recipe opened in the form to be edited, with the ingredients and
+/// steps it starts from (what its detail page shows).
+class RecipeEditStart {
+  const RecipeEditStart({
+    required this.recipe,
+    this.ingredients = const [],
+    this.steps = const [],
+  });
+
+  final Recipe recipe;
+  final List<RecipeIngredient> ingredients;
+  final List<RecipeStep> steps;
+}
+
 class RecipeCreationScreen extends ConsumerStatefulWidget {
   final String? initialTitle;
   final String? initialIngredients;
@@ -46,7 +61,12 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
     this.initialTitle,
     this.initialIngredients,
     this.initialSteps,
+    this.editing,
   });
+
+  /// Edits this saved recipe instead of making a new one: the form opens
+  /// filled in, and Save sends only what changed.
+  final RecipeEditStart? editing;
 
   /// Open on "write it yourself", skipping the choice of how to start.
   final bool startManual;
@@ -60,6 +80,20 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
 }
 
 enum _RecipeEntryMode { url, manual }
+
+/// What the form holds, compared field by field to tell an edit's changes.
+typedef _RecipeFormValues = ({
+  String title,
+  String notes,
+  List<String> ingredients,
+  List<String> steps,
+  String prep,
+  String cook,
+  String servings,
+  List<String> tags,
+  String nutrition,
+  bool share,
+});
 
 class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   final TextEditingController _urlController = TextEditingController();
@@ -85,7 +119,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   bool _isScraping = false;
 
   /// Null while the person is still choosing how to start.
-  late _RecipeEntryMode? _mode = widget.startManual ||
+  late _RecipeEntryMode? _mode = widget.editing != null ||
+          widget.startManual ||
           widget.initialTitle != null ||
           widget.initialIngredients != null ||
           widget.initialSteps != null
@@ -106,6 +141,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     if (widget.initialSteps != null) {
       _stepsController.text = widget.initialSteps!;
     }
+    final editing = widget.editing;
+    if (editing != null) _fillFrom(editing);
+    _start = _values();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadGroups());
   }
 
@@ -128,7 +166,81 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   Map<String, dynamic>? _scrapedNutrition;
   List<RecipeClipIngredient> _scrapedIngredients = [];
 
+  /// The form as it opened; an edit sends what differs from it.
+  late final _RecipeFormValues _start;
+
+  _RecipeFormValues _values() => (
+        title: _titleController.text.trim(),
+        notes: _descriptionController.text.trim(),
+        ingredients: _controllerLines(_ingredientsController),
+        steps: _controllerLines(_stepsController),
+        prep: _prepTimeController.text.trim(),
+        cook: _cookTimeController.text.trim(),
+        servings: _servingsController.text.trim(),
+        tags: _tagList(),
+        nutrition: _nutritionController.text.trim(),
+        share: _shareWithHousehold,
+      );
+
+  static bool _sameForm(_RecipeFormValues a, _RecipeFormValues b) =>
+      a.title == b.title &&
+      a.notes == b.notes &&
+      listEquals(a.ingredients, b.ingredients) &&
+      listEquals(a.steps, b.steps) &&
+      a.prep == b.prep &&
+      a.cook == b.cook &&
+      a.servings == b.servings &&
+      listEquals(a.tags, b.tags) &&
+      a.nutrition == b.nutrition &&
+      a.share == b.share;
+
+  /// The lines the form shows for a saved ingredient: the words it was
+  /// written with, else its amount, unit and name.
+  static String _ingredientLine(RecipeIngredient ingredient) {
+    final raw = ingredient.rawText.trim();
+    if (raw.isNotEmpty) return raw;
+    final amount =
+        ingredient.quantity > 0 ? _amountText(ingredient.quantity) : '';
+    return [amount, ingredient.unit.trim(), ingredient.name.trim()]
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+  }
+
+  static String _stepLine(RecipeStep step) => step.description.trim().isNotEmpty
+      ? step.description.trim()
+      : step.name.trim();
+
+  static String _amountText(double amount) => amount == amount.roundToDouble()
+      ? amount.toInt().toString()
+      : amount.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+
+  void _fillFrom(RecipeEditStart editing) {
+    final recipe = editing.recipe;
+    _titleController.text = recipe.title;
+    _descriptionController.text = recipe.description;
+    _ingredientsController.text = editing.ingredients
+        .map(_ingredientLine)
+        .where((line) => line.isNotEmpty)
+        .join('\n');
+    _stepsController.text = editing.steps
+        .map(_stepLine)
+        .where((line) => line.isNotEmpty)
+        .join('\n');
+    if (recipe.prepTime > 0) _prepTimeController.text = '${recipe.prepTime}';
+    if (recipe.cookTime > 0) _cookTimeController.text = '${recipe.cookTime}';
+    _servingsController.text = '${recipe.servings > 0 ? recipe.servings : 1}';
+    _tagsController.text = recipe.tags.join(', ');
+    _shareWithHousehold = recipe.isSharedWithHousehold;
+    // What the recipe already has is in view, not folded away.
+    _showMoreDetails = recipe.description.trim().isNotEmpty ||
+        recipe.prepTime > 0 ||
+        recipe.cookTime > 0 ||
+        recipe.servings > 1 ||
+        recipe.tags.isNotEmpty;
+  }
+
   bool get _isDirty {
+    if (widget.editing != null) return !_sameForm(_values(), _start);
     return _titleController.text.trim().isNotEmpty ||
         _urlController.text.trim().isNotEmpty ||
         _ingredientsController.text.trim().isNotEmpty ||
@@ -145,10 +257,15 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   Future<bool> _onWillPop() async {
     final l10n = AppLocalizations.of(context)!;
     if (!_isDirty) return true;
+    final editing = widget.editing != null;
     final result = await showAppDialog<bool>(
       context: context,
-      title: l10n.recipeCreationDiscardTitle,
-      body: Text(l10n.recipeCreationDiscardBody),
+      title: editing
+          ? l10n.appBottomSheetDiscardTitle
+          : l10n.recipeCreationDiscardTitle,
+      body: Text(editing
+          ? l10n.appBottomSheetDiscardBody
+          : l10n.recipeCreationDiscardBody),
       actions: [
         AppButton(
           text: l10n.recipeCreationKeepEditing,
@@ -346,6 +463,107 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
   }
 
+  /// Saves an edit: only the fields that differ from how the form opened,
+  /// and the ingredients or steps whole when any of their lines changed.
+  Future<void> _onSave() async {
+    final editing = widget.editing!;
+    if (!_canCreate) return;
+    final now = _values();
+    final l10n = AppLocalizations.of(context)!;
+    final start = _start;
+    final notesChanged =
+        now.notes != start.notes || now.nutrition != start.nutrition;
+    String? shareGroupId;
+    if (now.share && now.share != start.share) {
+      shareGroupId = editing.recipe.groupId ?? _activeGroupId();
+    }
+    final shareChanged =
+        now.share != start.share && (!now.share || shareGroupId != null);
+    final edit = UpdateRecipeRequest(
+      title: now.title != start.title ? now.title : null,
+      description: notesChanged ? _buildDescription('', l10n) : null,
+      descriptionShort: notesChanged ? now.notes : null,
+      prepTime: now.prep != start.prep
+          ? _parsePositiveInt(_prepTimeController.text) ?? 0
+          : null,
+      cookTime: now.cook != start.cook
+          ? _parsePositiveInt(_cookTimeController.text) ?? 0
+          : null,
+      servings: now.servings != start.servings
+          ? _parsePositiveInt(_servingsController.text) ?? 1
+          : null,
+      tags: listEquals(now.tags, start.tags) ? null : now.tags,
+      visibility: shareChanged
+          ? (now.share ? RecipeVisibility.household : RecipeVisibility.private)
+          : null,
+      groupId: shareChanged && now.share ? shareGroupId : null,
+      ingredients: listEquals(now.ingredients, start.ingredients)
+          ? null
+          : _editedIngredients(editing),
+      steps: listEquals(now.steps, start.steps) ? null : _editedSteps(editing),
+    );
+    if (edit.isEmpty) {
+      context.pop(false);
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      // Saved locally and queued, like a new recipe: works offline.
+      final recipeRepo = await ref.read(recipeRepositoryProvider.future);
+      await recipeRepo.updateRecipeOfflineFirst(editing.recipe, edit);
+      if (!mounted) return;
+      context.pop(true);
+      AppToast.success(context, l10n.recipeEditSaved);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      AppToast.error(context, l10n.recipeEditCouldNotSave);
+    }
+  }
+
+  /// The edited ingredient list. A line left as it was keeps the saved
+  /// ingredient as it is (its parsed amount, unit and name); a new or
+  /// changed line is read the way a new recipe's are.
+  List<CreateIngredientRequest> _editedIngredients(RecipeEditStart editing) {
+    final saved = <String, RecipeIngredient>{
+      for (final ingredient in editing.ingredients)
+        _stripPrefix(_ingredientLine(ingredient)): ingredient,
+    };
+    return [
+      for (final line in _controllerLines(_ingredientsController))
+        if (saved[line] case final ingredient?)
+          CreateIngredientRequest(
+            name: ingredient.name,
+            quantity:
+                ingredient.quantity > 0 ? _amountText(ingredient.quantity) : '',
+            unit: ingredient.unit,
+            rawText: ingredient.rawText,
+          )
+        else
+          _parseIngredientLine(line),
+    ];
+  }
+
+  List<CreateStepRequest> _editedSteps(RecipeEditStart editing) {
+    final saved = <String, RecipeStep>{
+      for (final step in editing.steps) _stripPrefix(_stepLine(step)): step,
+    };
+    return [
+      for (final line in _controllerLines(_stepsController))
+        if (saved[line] case final step?)
+          CreateStepRequest(name: step.name, description: step.description)
+        else
+          CreateStepRequest(description: line),
+    ];
+  }
+
+  List<String> _tagList() => _tagsController.text
+      .split(',')
+      .map((t) => t.trim())
+      .where((t) => t.isNotEmpty)
+      .toList();
+
   String _titleFromUrl(String url, AppLocalizations l10n) {
     final fallback = url.replaceFirst(RegExp(r'^https?://'), '');
     final host = Uri.tryParse(url)?.host;
@@ -480,20 +698,23 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         .split('\n')
         .map(_stripPrefix)
         .where((line) => line.isNotEmpty)
-        .map((line) {
-      final parsed = parseComposerItem(line);
-      return CreateIngredientRequest(
-        name: parsed.name,
-        quantity: parsed.quantity == 1
-            ? ''
-            : parsed.quantity
-                .toStringAsFixed(2)
-                .replaceAll(RegExp(r'0+$'), '')
-                .replaceAll(RegExp(r'\.$'), ''),
-        unit: parsed.unit,
-        rawText: line,
-      );
-    }).toList();
+        .map(_parseIngredientLine)
+        .toList();
+  }
+
+  static CreateIngredientRequest _parseIngredientLine(String line) {
+    final parsed = parseComposerItem(line);
+    return CreateIngredientRequest(
+      name: parsed.name,
+      quantity: parsed.quantity == 1
+          ? ''
+          : parsed.quantity
+              .toStringAsFixed(2)
+              .replaceAll(RegExp(r'0+$'), '')
+              .replaceAll(RegExp(r'\.$'), ''),
+      unit: parsed.unit,
+      rawText: line,
+    );
   }
 
   /// The household a shared recipe would land in: the one the user is
@@ -565,7 +786,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       child: Scaffold(
         appBar: MitlistAppBar(
           title: Text(
-            l10n.recipeCreationTitle,
+            widget.editing != null
+                ? l10n.recipeEditTitle
+                : l10n.recipeCreationTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1023,14 +1246,19 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         child: SizedBox(
           width: double.infinity,
           child: AppButton(
-            text: _isSaving
-                ? l10n.recipeCreationCreating
-                : l10n.recipeCreationCreateRecipe,
+            text: switch ((widget.editing != null, _isSaving)) {
+              (true, true) => l10n.commonSaving,
+              (true, false) => l10n.commonSave,
+              (false, true) => l10n.recipeCreationCreating,
+              (false, false) => l10n.recipeCreationCreateRecipe,
+            },
             variant: AppButtonVariant.solid,
             color: AppButtonColor.primary,
             size: AppButtonSize.lg,
             isLoading: _isSaving,
-            onPressed: _canCreateNow ? _onCreate : null,
+            onPressed: !_canCreateNow
+                ? null
+                : (widget.editing != null ? _onSave : _onCreate),
           ),
         ),
       ),
@@ -1154,13 +1382,16 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
 
   bool get _canAddDraft => _draftController.text.trim().isNotEmpty;
 
-  String get _itemLabel => widget.numbered ? 'step' : 'ingredient';
-
   String _countLabel(AppLocalizations l10n) {
     final count = _controllers.length;
-    final type = l10n.recipeCreationStepLabel(_itemLabel);
-    return '$count $type${count == 1 ? '' : 's'}';
+    return widget.numbered
+        ? l10n.recipeDetailStepCount(count)
+        : l10n.recipeDetailIngredientCount(count);
   }
+
+  String _removeLabel(AppLocalizations l10n, int index) => widget.numbered
+      ? l10n.recipeCreationRemoveStep(index)
+      : l10n.recipeCreationRemoveIngredient(index);
 
   bool _sameLines(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
@@ -1269,7 +1500,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 ),
               ),
               IconButton(
-                tooltip: l10n.recipeCreationRemoveItem(_itemLabel, i + 1),
+                tooltip: _removeLabel(l10n, i + 1),
                 icon: const AppIcon(name: 'xMark', size: 18),
                 onPressed: () => _removeAt(i),
               ),

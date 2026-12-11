@@ -288,6 +288,13 @@ func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID
 
 // UpdateRecipe updates a recipe (owner only).
 func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
+	return s.UpdateRecipeWithContent(ctx, userID, recipe, nil, nil)
+}
+
+// UpdateRecipeWithContent updates a recipe (owner only) and, for each of
+// ingredients and steps that is not nil, replaces the recipe's own with it,
+// in one transaction.
+func (s *RecipeService) UpdateRecipeWithContent(ctx context.Context, userID uuid.UUID, recipe *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
 	existing, err := s.recipeRepo.GetRecipeByID(ctx, recipe.ID)
 	if err != nil {
 		if err.Error() == "recipe not found" {
@@ -306,7 +313,10 @@ func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, reci
 		return err
 	}
 	recipe.UserID = existing.UserID
-	return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	if ingredients == nil && steps == nil {
+		return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	}
+	return s.recipeRepo.UpdateRecipeWithContent(ctx, recipe, ingredients, steps)
 }
 
 // DeleteRecipe removes a recipe (owner only).

@@ -452,6 +452,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                     routes: [
                       GoRoute(
+                        path: 'edit',
+                        name: 'recipeEdit',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        // The form starts from what the detail page shows;
+                        // opened any other way, go to that page instead.
+                        redirect: (context, state) => state.extra
+                                is RecipeEditStart
+                            ? null
+                            : '/recipes/${state.pathParameters['recipeId']}',
+                        builder: (context, state) => RecipeCreationScreen(
+                          editing: state.extra as RecipeEditStart,
+                        ),
+                      ),
+                      GoRoute(
                         path: 'cook',
                         name: 'recipeCook',
                         parentNavigatorKey: _rootNavigatorKey,

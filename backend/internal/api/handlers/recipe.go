@@ -78,6 +78,29 @@ type createStepRequest struct {
 	Description string `json:"description"`
 }
 
+// ingredientModels and stepModels turn a request's content into rows, in
+// the order sent; create and edit share them so both keep the same fields.
+func ingredientModels(reqs []createIngredientRequest) []models.RecipeIngredient {
+	out := make([]models.RecipeIngredient, 0, len(reqs))
+	for _, ing := range reqs {
+		out = append(out, models.RecipeIngredient{
+			Name:     ing.Name,
+			Quantity: ing.Quantity,
+			Unit:     ing.Unit,
+			RawText:  ing.RawText,
+		})
+	}
+	return out
+}
+
+func stepModels(reqs []createStepRequest) []models.RecipeStep {
+	out := make([]models.RecipeStep, 0, len(reqs))
+	for _, step := range reqs {
+		out = append(out, models.RecipeStep{Name: step.Name, Description: step.Description})
+	}
+	return out
+}
+
 // optionalGroupID reads a `group_id` query parameter. Absent is not an error —
 // it just means "my own recipes only". A malformed one is, so a typo'd
 // household never silently narrows the result to a personal library.
@@ -168,20 +191,7 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 		Visibility:       req.Visibility,
 	}
 
-	ingredients := make([]models.RecipeIngredient, 0, len(req.Ingredients))
-	for _, ing := range req.Ingredients {
-		ingredients = append(ingredients, models.RecipeIngredient{
-			Name:     ing.Name,
-			Quantity: ing.Quantity,
-			Unit:     ing.Unit,
-			RawText:  ing.RawText,
-		})
-	}
-	steps := make([]models.RecipeStep, 0, len(req.Steps))
-	for _, step := range req.Steps {
-		steps = append(steps, models.RecipeStep{Name: step.Name, Description: step.Description})
-	}
-	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredients, steps); err != nil {
+	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredientModels(req.Ingredients), stepModels(req.Steps)); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -286,6 +296,10 @@ type updateRecipeRequest struct {
 	// Sending visibility "private" clears the group server-side.
 	Visibility *string    `json:"visibility,omitempty"`
 	GroupID    *uuid.UUID `json:"group_id,omitempty"`
+	// Ingredients and Steps, when sent, replace the recipe's own (an empty
+	// list clears them); left out, they stay as they are.
+	Ingredients *[]createIngredientRequest `json:"ingredients,omitempty"`
+	Steps       *[]createStepRequest       `json:"steps,omitempty"`
 }
 
 func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
@@ -368,7 +382,17 @@ func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
 		existing.GroupID = req.GroupID
 	}
 
-	if err := h.service.UpdateRecipe(r.Context(), userID, existing); err != nil {
+	var ingredients *[]models.RecipeIngredient
+	if req.Ingredients != nil {
+		rows := ingredientModels(*req.Ingredients)
+		ingredients = &rows
+	}
+	var steps *[]models.RecipeStep
+	if req.Steps != nil {
+		rows := stepModels(*req.Steps)
+		steps = &rows
+	}
+	if err := h.service.UpdateRecipeWithContent(r.Context(), userID, existing, ingredients, steps); err != nil {
 		api.RespondError(w, err)
 		return
 	}

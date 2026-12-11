@@ -1163,6 +1163,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.choreAppBarTitle,
+        showHousehold: true,
         actions: [
           // Nothing to split or file before the first chore.
           if (_hasHousehold && _groupId != null && hasAny)
