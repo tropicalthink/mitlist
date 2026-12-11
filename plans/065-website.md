@@ -84,7 +84,7 @@ Keyboard (scripted Tab walk on /en/): every link, the language picker, the three
 1. **The app first, then a redraw.** Two things were wrong, and they had different causes:
    - The English dates and "€44.16" came from the harness, not the app: it skipped `IntlLocaleScope`, which the app puts in `MaterialApp.builder`. The harness now wraps its screens the same way and sets the phone's locale to the page's language.
    - The app's own number bugs (list prices and amounts, expense prefills, ratings, storage sizes) went to feat/068-languages (Heed T-29). The grocery side (English aisle keys, odd matches like Hafermilch → Perch) went to the lists agent.
-   - The site's screens are redrawn once both are in.
+   - The screens were redrawn with the fixed harness on 2026-12-11 (`669defabd`): dates and totals now follow each language, and Dutch is included. One more redraw is due once those two fixes are in.
 2. **Dutch:** the app speaks Dutch (`app_nl.arb`). The harness simply had no Dutch household, so it now has one ("havermelk" typed in the list), and Dutch pages use the Dutch screens.
 3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta").
 4. The cork-board hero and the console easter egg stay out.
