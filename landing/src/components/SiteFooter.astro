@@ -1,5 +1,5 @@
 ---
-import { languageNames, localizedPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
+import { languageNames, localizedPath, privacyPath, site, supportedLanguages, termsPath, type SiteLanguage } from "../data/site";
 interface Props { language?: SiteLanguage; languagePath?: string; }
 const { language = "en", languagePath = "" } = Astro.props;
 const homePath = localizedPath(language);
@@ -22,8 +22,8 @@ const text = {
         ))}
       </nav></div>
     <nav class="foot__group" aria-label={text.product}><h2>{text.product}</h2><a href={site.appUrl}>{text.app}</a><a href={`${homePath}#features`}>{text.features}</a><a href={`${homePath}#pricing`}>{text.pricing}</a><a href={localizedPath(language, "mobile-beta")}>{text.mobile}</a></nav>
-    <nav class="foot__group" aria-label={text.trust}><h2>{text.trust}</h2><a href="/hosting/">{text.hosting}</a><a href={site.statusUrl}>{text.status}</a><a href={site.feedbackUrl}>{text.feedback}</a><a href={site.repositoryUrl} rel="noopener">{text.source}</a><a href={`mailto:${site.contact.support}`}>{text.support}</a></nav>
-    <nav class="foot__group" aria-label={text.legal}><h2>{text.legal}</h2><a href="/security/">{text.security}</a><a href={language === "de" ? "/agb/" : "/terms/"}>{text.terms}</a><a href={language === "de" ? "/datenschutz/" : "/privacy/"}>{text.privacy}</a><a href="/impressum/">{text.notice}</a></nav>
+    <nav class="foot__group" aria-label={text.trust}><h2>{text.trust}</h2><a href={localizedPath(language, "hosting")}>{text.hosting}</a><a href={site.statusUrl}>{text.status}</a><a href={site.feedbackUrl}>{text.feedback}</a><a href={site.repositoryUrl} rel="noopener">{text.source}</a><a href={`mailto:${site.contact.support}`}>{text.support}</a></nav>
+    <nav class="foot__group" aria-label={text.legal}><h2>{text.legal}</h2><a href={localizedPath(language, "security")}>{text.security}</a><a href={termsPath(language)}>{text.terms}</a><a href={privacyPath(language)}>{text.privacy}</a><a href="/impressum/">{text.notice}</a></nav>
     <p class="foot__copy">
       {text.credit} <img src="/tt.svg" alt="" class="foot__tt" aria-hidden="true" /> <a href="https://tropicalthink.com" target="_blank" rel="noopener">tropicalthink</a>
       <br />© 2026 mitlist.</p>

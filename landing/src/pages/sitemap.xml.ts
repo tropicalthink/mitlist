@@ -15,9 +15,9 @@ const pair = (en: string, de: string): Entry[] => {
 const entries: Entry[] = [
   ...group("", "/"),
   ...group("mobile-beta", "/mobile-beta/"),
-  { path: "/hosting/" },
-  { path: "/transparency/" },
-  { path: "/security/" },
+  ...group("hosting", "/hosting/"),
+  ...group("transparency", "/transparency/"),
+  ...group("security", "/security/"),
   ...pair("/terms/", "/agb/"),
   ...pair("/privacy/", "/datenschutz/"),
   { path: "/impressum/" },
