@@ -149,6 +149,17 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 	}
 }
 
+// A stored notification's data carries the copy as an object, not a string.
+func TestPhonePushAlertReadsCopyStoredAsAnObject(t *testing.T) {
+	payload := `{"title":"List reminder","body":"Weekly shop · 3 items left","data":{"entity_type":"list","id":"l1",` +
+		`"copy":{"version":1,"template":"list_reminder","params":{"list_name":"Wocheneinkauf","item_count":"3"}}}}`
+
+	msg := sendToPhone(t, "de", payload)
+
+	require.Equal(t, "Listen-Erinnerung", msg.Message.Notification.Title)
+	require.Equal(t, "Wocheneinkauf · 3 Einträge offen", msg.Message.Notification.Body)
+}
+
 // Without copy the server can render, the phone shows the text as sent.
 func TestPhonePushAlertKeepsTheSentTextWhenItCannotRender(t *testing.T) {
 	reminder := models.NewNotificationCopy(models.NotificationTemplateListReminder,
