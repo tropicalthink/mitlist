@@ -61,7 +61,7 @@ Time to first result from the server (live probe, 182 of 193 links): median 343 
 
 ## Calls for the user
 
-- Bot walls: the fetcher impersonates Googlebot as its last user agent and can route through FlareSolverr. Impersonating a crawler misstates who is asking; recommended: remove the Googlebot rung, keep FlareSolverr off by default.
+- Bot walls (decided, D-44): the Googlebot rung is removed; the fetcher asks as a desktop and then a phone browser, and a page that opens only for crawlers does not import. FlareSolverr stays opt-in and off by default.
 - The corpus stores third-party pages in the repo for tests, as recipe-scrapers and Mealie do. Keep it, or move it out of the public mirror.
 - iOS share extension: needs an App ID `me.mitlist.share` in App Group `group.me.mitlist`, its provisioning profiles in CI signing, a Share Extension target, and a choice of how it hands text to the app. Android share is built.
 - `YOUTUBE_API_KEY` (optional): without it a YouTube link saves only title and picture. TikTok's public API returns no caption, so people paste it; Instagram and Facebook need a Meta app token and are not built.

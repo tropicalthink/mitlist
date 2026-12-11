@@ -238,12 +238,12 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 // ------------------------------------------------------------------
 
 // scraperUserAgents is the retry ladder used when a host blocks the default
-// browser identity. Many recipe sites whitelist search-engine crawlers, so
-// Googlebot is the last resort.
+// browser identity: a desktop browser, then a phone's. The fetcher never
+// claims to be a search engine's crawler (D-44); a page that opens only for
+// crawlers does not import.
 var scraperUserAgents = []string{
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 	"Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1",
-	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
 }
 
 func retryableStatus(code int) bool {
