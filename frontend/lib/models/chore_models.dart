@@ -273,12 +273,14 @@ class ChoreAssignment {
         choreId: json['chore_id'] as String,
         userId: json['user_id'] as String,
         status: json['status'] as String? ?? 'pending',
+        // The server sends instants in UTC (a due day is the household's
+        // midnight); screens read the day, so keep them in local time.
         dueDate: json['due_date'] != null
-            ? DateTime.parse(json['due_date'] as String)
+            ? DateTime.parse(json['due_date'] as String).toLocal()
             : null,
-        assignedAt: DateTime.parse(json['assigned_at'] as String),
+        assignedAt: DateTime.parse(json['assigned_at'] as String).toLocal(),
         completedAt: json['completed_at'] != null
-            ? DateTime.parse(json['completed_at'] as String)
+            ? DateTime.parse(json['completed_at'] as String).toLocal()
             : null,
         skipReason: json['skip_reason'] as String?,
       );
@@ -338,7 +340,7 @@ class ChoreStats {
   factory ChoreStats.fromJson(Map<String, dynamic> json) => ChoreStats(
         trackedCount: json['tracked_count'] as int? ?? 0,
         lastTrackedAt: json['last_tracked_at'] != null
-            ? DateTime.parse(json['last_tracked_at'] as String)
+            ? DateTime.parse(json['last_tracked_at'] as String).toLocal()
             : null,
         lastDoneByUserId: json['last_done_by_user_id'] as String?,
         averageFrequencyHours:

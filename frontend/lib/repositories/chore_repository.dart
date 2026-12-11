@@ -1229,11 +1229,9 @@ class ChoreRepository {
                 'chore_id': c.pendingAssignment!.choreId,
                 'user_id': c.pendingAssignment!.userId,
                 'status': c.pendingAssignment!.status,
-                'due_date': c.pendingAssignment!.dueDate?.toIso8601String(),
-                'assigned_at':
-                    c.pendingAssignment!.assignedAt.toIso8601String(),
-                'completed_at':
-                    c.pendingAssignment!.completedAt?.toIso8601String(),
+                'due_date': _utc(c.pendingAssignment!.dueDate),
+                'assigned_at': _utc(c.pendingAssignment!.assignedAt),
+                'completed_at': _utc(c.pendingAssignment!.completedAt),
               },
         'last_assignment': c.lastAssignment == null
             ? null
@@ -1242,13 +1240,16 @@ class ChoreRepository {
                 'chore_id': c.lastAssignment!.choreId,
                 'user_id': c.lastAssignment!.userId,
                 'status': c.lastAssignment!.status,
-                'due_date': c.lastAssignment!.dueDate?.toIso8601String(),
-                'assigned_at': c.lastAssignment!.assignedAt.toIso8601String(),
-                'completed_at':
-                    c.lastAssignment!.completedAt?.toIso8601String(),
+                'due_date': _utc(c.lastAssignment!.dueDate),
+                'assigned_at': _utc(c.lastAssignment!.assignedAt),
+                'completed_at': _utc(c.lastAssignment!.completedAt),
               },
         'due_status': c.dueStatus,
         'assigned_to_me': c.assignedToMe,
         'next_assignee_user_id': c.nextAssigneeUserId,
       };
+
+  /// An instant as UTC with its offset, so the cache reads back the same
+  /// moment even after the device's time zone changes.
+  static String? _utc(DateTime? t) => t?.toUtc().toIso8601String();
 }
