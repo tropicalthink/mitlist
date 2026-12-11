@@ -8,6 +8,24 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  test("the morning's chores push reads in the app language", () {
+    final de = AppLocalizationsDe();
+    final result = resolveNotificationText(
+      l10n: de,
+      fallbackTitle: 'Your chores today',
+      fallbackBody: 'Bins, Dishes',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'chores_today',
+          'params': {'chore_names': 'Bins, Dishes', 'chore_count': '2'},
+        },
+      },
+    );
+    expect(result.title, 'Deine Aufgaben heute');
+    expect(result.body, 'Bins, Dishes');
+  });
+
   test('a paused recurring expense says why, in the app language', () {
     final de = AppLocalizationsDe();
     final result = resolveNotificationText(
