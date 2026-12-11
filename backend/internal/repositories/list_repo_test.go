@@ -85,7 +85,7 @@ func TestListRepository_ListListsByGroup(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-// A rename before 987969bd stored the type as ”. Such a list was made as a
+// A rename before 987969bd stored an empty type. Such a list was made as a
 // shopping list, the default kind, and must read as one: home screen widgets
 // and their default list pick shopping lists by type.
 func TestListRepository_UntypedListReadsAsShopping(t *testing.T) {

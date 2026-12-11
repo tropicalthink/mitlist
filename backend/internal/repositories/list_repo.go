@@ -38,14 +38,28 @@ func (r *ListRepository) CreateList(ctx context.Context, list *models.List) erro
 	return err
 }
 
+// scanList reads a lists row selected as id, group_id, name, type,
+// archived_at, remind_at, reminder_sent_at, created_at, updated_at. A rename
+// before 987969bd stored an empty type; such a list was made as the default
+// kind and reads as one, so filters by type (home screen widgets pick
+// shopping lists) see it.
+func scanList(row pgx.Row, l *models.List) error {
+	if err := row.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		return err
+	}
+	if l.Type == "" {
+		l.Type = models.DefaultListType
+	}
+	return nil
+}
+
 // GetListByID retrieves a list by ID.
 func (r *ListRepository) GetListByID(ctx context.Context, id uuid.UUID) (*models.List, error) {
 	query := `SELECT id, group_id, name, type, archived_at, remind_at, reminder_sent_at, created_at, updated_at FROM lists WHERE id = $1`
 	row := r.pool.QueryRow(ctx, query, id)
 
 	var l models.List
-	err := row.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt)
-	if err != nil {
+	if err := scanList(row, &l); err != nil {
 		return nil, err
 	}
 	return &l, nil
@@ -69,7 +83,7 @@ func (r *ListRepository) GetListsByIDs(ctx context.Context, ids []uuid.UUID) ([]
 	var lists []models.List
 	for rows.Next() {
 		var l models.List
-		if err := rows.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		if err := scanList(rows, &l); err != nil {
 			return nil, err
 		}
 		lists = append(lists, l)
@@ -92,7 +106,7 @@ func (r *ListRepository) ListListsByGroup(ctx context.Context, groupID uuid.UUID
 	var lists []models.List
 	for rows.Next() {
 		var l models.List
-		if err := rows.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		if err := scanList(rows, &l); err != nil {
 			return nil, err
 		}
 		lists = append(lists, l)
@@ -196,7 +210,7 @@ func (r *ListRepository) ListListsByGroupAndRemindAtRange(ctx context.Context, g
 	var lists []models.List
 	for rows.Next() {
 		var l models.List
-		if err := rows.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		if err := scanList(rows, &l); err != nil {
 			return nil, err
 		}
 		lists = append(lists, l)
