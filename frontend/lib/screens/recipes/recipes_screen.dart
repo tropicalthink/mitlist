@@ -575,6 +575,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
+        showHousehold: true,
         title: Text(
           l10n.recipeAppBarTitle,
           maxLines: 1,

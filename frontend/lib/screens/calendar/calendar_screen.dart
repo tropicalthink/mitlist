@@ -544,6 +544,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.calendarAppBarTitle,
+        showHousehold: true,
         showStandardActions: false,
         actions: [
           IconButton(

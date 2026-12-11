@@ -380,6 +380,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.expenseAppBarTitle,
+        showHousehold: true,
         actions: [
           if (canReadDocumentPhotos && !beforeFirstExpense)
             IconButton(
