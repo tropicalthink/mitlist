@@ -1041,9 +1041,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     final l10n = AppLocalizations.of(context)!;
                     AppToast.error(
                         context,
-                        _needsConnection(e)
-                            ? l10n.commonCheckConnection
-                            : friendlyErrorMessage(e, l10n));
+                        e is ListChangesFailedException
+                            ? l10n.listItemFailedSave
+                            : _needsConnection(e)
+                                ? l10n.commonCheckConnection
+                                : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);

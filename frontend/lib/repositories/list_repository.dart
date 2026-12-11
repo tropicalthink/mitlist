@@ -88,6 +88,17 @@ const Duration kPurchaseRecheckWindow = Duration(hours: 12);
 /// together".
 const Duration kSameTripWindow = Duration(hours: 3);
 
+/// Why a list's total on the server may differ from the one on screen.
+enum UnsentSumChanges {
+  none,
+
+  /// Still queued: they go out with a connection.
+  queued,
+
+  /// Failed for good: they wait for Retry or Discard in the sync sheet.
+  failed,
+}
+
 class ListRepository {
   final AppDatabase _db;
   final ListService _remote;
@@ -1982,11 +1993,28 @@ class ListRepository {
   Future<void> sendListOpsNow(String listId) => sendQueuedOpsNow(
       (op) => _decodePayload(op.payloadJson)?['listId'] == listId);
 
-  /// Whether a change to [listId] has not reached the server: a queued or
-  /// failed op naming it, a home screen widget's request included.
-  Future<bool> listHasUnsentChanges(String listId) async {
-    final ops = await _db.select(_db.outboxOps).get();
-    return ops.any((op) => _decodePayload(op.payloadJson)?['listId'] == listId);
+  /// Ops that change what the server sums for a list's cost summary.
+  static const _sumOpTypes = {
+    'createItem',
+    'updateItem',
+    'deleteItem',
+    'addItemAmount',
+    'clearItems',
+    'restoreItem',
+    _widgetRequestOp,
+  };
+
+  /// Whether a change to [listId]'s items (a home screen widget's included)
+  /// has not reached the server, so its total there is not the one shown.
+  Future<UnsentSumChanges> unsentSumChanges(String listId) async {
+    var unsent = UnsentSumChanges.none;
+    for (final op in await _db.select(_db.outboxOps).get()) {
+      if (!_sumOpTypes.contains(op.type)) continue;
+      if (_decodePayload(op.payloadJson)?['listId'] != listId) continue;
+      if (op.attemptCount >= kOutboxMaxAttempts) return UnsentSumChanges.failed;
+      unsent = UnsentSumChanges.queued;
+    }
+    return unsent;
   }
 
   /// Sends [itemId]'s create now if it is still queued (see

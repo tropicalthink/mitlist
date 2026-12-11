@@ -14,6 +14,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
+import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
 import '../../services/background_uploads.dart';
@@ -80,6 +81,12 @@ class ListUndoResult {
 /// expense from it) while the list was created offline and has not synced.
 class ListNotSyncedException implements Exception {
   const ListNotSyncedException();
+}
+
+/// Thrown by Generate expense while a change to the list's items has failed
+/// to save: the server's total would not be the one shown.
+class ListChangesFailedException implements Exception {
+  const ListChangesFailedException();
 }
 
 /// Owns all data + side-effect state for [ListDetailScreen]: the items stream,
@@ -1499,11 +1506,25 @@ class ListDetailController extends ChangeNotifier {
     // in the sync session first, or the expense would miss them.
     final repo = await ref.read(listRepositoryProvider.future);
     try {
+      // Past this screen's hold, so a home screen widget's add goes out too.
+      // Built at app start; a test without one has no widget ops anyway.
+      await ref
+          .read(outboxCoordinatorProvider)
+          .valueOrNull
+          ?.flushSession(reason: 'generate expense');
+    } catch (_) {}
+    try {
+      // Changes to an item the widget's add just made on the server.
       await repo.sendListOpsNow(listId);
     } catch (_) {}
     // What the summary showed must be what the server sums.
-    if (await repo.listHasUnsentChanges(listId)) {
-      throw const ListNotSyncedException();
+    switch (await repo.unsentSumChanges(listId)) {
+      case UnsentSumChanges.failed:
+        throw const ListChangesFailedException();
+      case UnsentSumChanges.queued:
+        throw const ListNotSyncedException();
+      case UnsentSumChanges.none:
+        break;
     }
     await service.generateExpense(listId);
     // The expense was made on the server; pull it into the Money cache so it
