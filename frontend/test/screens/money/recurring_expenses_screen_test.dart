@@ -70,6 +70,7 @@ void main() {
     WidgetTester tester,
     _FakeRecurringFinanceService finance, {
     Future<String?> Function(String, String)? resolver,
+    List<GroupMemberProfile> roster = members,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -90,7 +91,7 @@ void main() {
           authStateProvider.overrideWith((ref) => true),
           cachedGroupsProvider.overrideWith((ref) async => [group]),
           groupServiceProviderAsync.overrideWith(
-            (ref) async => FakeGroupService(groups: [group], members: members),
+            (ref) async => FakeGroupService(groups: [group], members: roster),
           ),
           authServiceProviderAsync
               .overrideWith((ref) async => FakeAuthService(currentUser: user)),
@@ -254,6 +255,59 @@ void main() {
     // being reset to "everyone".
     expect(finance.lastUpdate?.splitInputs?.map((s) => s.userId).toList(),
         [userId]);
+  });
+
+  // The recurring job pauses a rule that names someone who left, and the
+  // server refuses to resume it until the split names only members. Resume
+  // says so instead of showing the rule active and failing to sync.
+  testWidgets('resuming a rule that names someone who left explains why not',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [
+        RecurringExpense(
+          id: '33333333-3333-3333-3333-333333333333',
+          groupId: groupId,
+          payerId: userId,
+          amount: 4000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'EUR',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 10)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'equal',
+          splitInputs: const [
+            RecurringSplitInput(userId: userId),
+            RecurringSplitInput(userId: otherId),
+          ],
+        ),
+      ];
+    await pumpScreen(tester, finance, roster: [
+      members.first,
+      GroupMemberProfile(
+        userId: otherId,
+        displayName: 'Sam',
+        role: 'member',
+        leftAt: DateTime.utc(2026, 2, 1),
+      ),
+    ]);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.recurringResumeTooltip));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastUpdate, isNull);
+    expect(
+        find.text(
+            l10n.notificationRecurringExpensePausedMemberLeft('Internet')),
+        findsOneWidget);
+    expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 }
 
