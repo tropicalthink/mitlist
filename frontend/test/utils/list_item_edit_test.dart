@@ -30,6 +30,7 @@ ListItemEdit _diff(
   String? unit,
   String? note,
   String? price,
+  String? currency,
 }) =>
     ListItemEdit.diff(
       item,
@@ -37,7 +38,8 @@ ListItemEdit _diff(
       amount: amount ?? formatItemAmount(item.quantity),
       unit: unit ?? item.unit,
       note: note ?? item.note,
-      price: price ?? formatPriceInput(item.priceCents),
+      price: price ?? formatPriceInput(item.priceCents, currency: currency),
+      currency: currency,
     );
 
 void main() {
@@ -105,5 +107,16 @@ void main() {
     expect(formatPriceInput(50000, currency: 'JPY', locale: 'en'), '500');
     expect(parsePriceCents('500'), 50000);
     expect(formatItemPrice(350, 'EUR', locale: 'de'), '3,50\u{a0}€');
+  });
+
+  // A yen price stored with cents (another device, an older build) shows
+  // rounded to whole yen; opening the line and leaving it rewrote the price.
+  test('a yen price shown rounded and left alone is no change', () {
+    final item = _item(priceCents: 50050);
+    expect(_diff(item, currency: 'JPY').hasChanges, isFalse);
+    expect(_diff(item, currency: 'JPY', price: '600').priceCents, 60000);
+    expect(
+        _diff(_item(priceCents: 550), currency: 'EUR', price: '6').priceCents,
+        600);
   });
 }
