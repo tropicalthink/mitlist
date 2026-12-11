@@ -1233,6 +1233,7 @@
   "oauthMissingParams": "Fehlende OAuth-Callback-Parameter.",
   "oauthSigningYouIn": "Du wirst angemeldet",
   "expenseCreationSharesNegative": "Anteile dürfen nicht negativ sein.",
+  "expenseCreationSharesWhole": "Anteile sind ganze Zahlen, etwa 1 oder 2.",
   "expenseCreationAssignShare": "Weise mindestens einen Anteil zu.",
   "expenseCreationCouldNotLoadMembers": "Haushaltsmitglieder konnten nicht geladen werden.",
   "expenseCreationJoinHouseholdSplit": "Tritt einem Haushalt bei oder erstelle einen, um diese Ausgabe aufzuteilen.",

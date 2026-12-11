@@ -4712,6 +4712,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseCreationSharesNegative => 'Shares can\'t be negative.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Shares are whole numbers, like 1 or 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Assign at least one share.';
 
   @override

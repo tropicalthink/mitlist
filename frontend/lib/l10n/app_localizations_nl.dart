@@ -4758,6 +4758,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Aandelen kunnen niet negatief zijn.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Aandelen zijn hele getallen, zoals 1 of 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Wijs minstens één aandeel toe.';
 
   @override

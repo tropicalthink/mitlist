@@ -968,6 +968,8 @@ void _fractionalSharesTests() {
 
     test('0.5 and 1,5 are refused, whole shares pass', () {
       expect(summary({'a': '0.5', 'b': '1'}).isValid, isFalse);
+      expect(summary({'a': '0.5', 'b': '1'}).text,
+          l10n.expenseCreationSharesWhole);
       expect(summary({'a': '1,5', 'b': '1'}).isValid, isFalse);
       expect(summary({'a': '2', 'b': '1'}).isValid, isTrue);
     });

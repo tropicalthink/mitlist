@@ -4367,6 +4367,10 @@
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
   },
+  "expenseCreationSharesWhole": "Aandelen zijn hele getallen, zoals 1 of 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
+  },
   "expenseCreationSplitAmountsNegative": "{assigned} · bedragen kunnen niet negatief zijn",
   "@expenseCreationSplitAmountsNegative": {
     "description": "Split validation: negative amounts",

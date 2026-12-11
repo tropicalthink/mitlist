@@ -8224,6 +8224,12 @@ abstract class AppLocalizations {
   /// **'Shares can\'t be negative.'**
   String get expenseCreationSharesNegative;
 
+  /// Validation: a share in a shares split must be a whole number
+  ///
+  /// In en, this message translates to:
+  /// **'Shares are whole numbers, like 1 or 2.'**
+  String get expenseCreationSharesWhole;
+
   /// Validation: assign at least one share
   ///
   /// In en, this message translates to:

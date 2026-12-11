@@ -6265,6 +6265,10 @@
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
   },
+  "expenseCreationSharesWhole": "Shares are whole numbers, like 1 or 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
+  },
   "expenseCreationAssignShare": "Assign at least one share.",
   "@expenseCreationAssignShare": {
     "description": "Validation: assign at least one share"

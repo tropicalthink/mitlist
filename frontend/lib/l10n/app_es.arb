@@ -4367,6 +4367,10 @@
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
   },
+  "expenseCreationSharesWhole": "Las partes son números enteros, como 1 o 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
+  },
   "expenseCreationSplitAmountsNegative": "{assigned} · los importes no pueden ser negativos",
   "@expenseCreationSplitAmountsNegative": {
     "description": "Split validation: negative amounts",

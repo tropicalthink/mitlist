@@ -4784,6 +4784,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Anteile dürfen nicht negativ sein.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Anteile sind ganze Zahlen, etwa 1 oder 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Weise mindestens einen Anteil zu.';
 
   @override

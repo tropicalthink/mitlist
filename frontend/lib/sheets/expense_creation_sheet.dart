@@ -1624,6 +1624,15 @@ SplitSummary computeSplitSummary({
       }
     }
   }
+  // The server weighs shares in whole numbers; "0.5" must not pass as 0.
+  if (mode == 'shares') {
+    for (final id in selectedIds) {
+      final text = controllers[id]?.text.trim() ?? '';
+      if (text.isNotEmpty && int.tryParse(text) == null) {
+        return SplitSummary(l10n.expenseCreationSharesWhole, false);
+      }
+    }
+  }
 
   switch (mode) {
     case 'amount':
@@ -1958,8 +1967,8 @@ class _SplitOptions extends StatelessWidget {
                         },
                         controller: controllers[member.userId],
                         enabled: selected,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: splitMode != 'shares',
                         ),
                         onChanged: (_) => onValueChanged(),
                       ),

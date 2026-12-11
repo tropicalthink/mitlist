@@ -4742,6 +4742,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las partes no pueden ser negativas.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Las partes son números enteros, como 1 o 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Asigna al menos una parte.';
 
   @override
