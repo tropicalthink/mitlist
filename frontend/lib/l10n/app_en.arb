@@ -9974,6 +9974,10 @@
   "@oauthCancelled": {"description":"Google or Apple sign-in cancelled by the person at the provider"},
   "oauthFailed": "Couldn't sign in with {provider}. Try again, or sign in another way.",
   "@oauthFailed": {"description":"Google or Apple sign-in failed for any other reason","placeholders":{"provider":{"type":"String","example":"Google"}}},
+  "oauthEmailUnconfirmed": "An account with this email already exists, but its address was never confirmed. Sign in with its email and password instead.",
+  "@oauthEmailUnconfirmed": {"description":"Google or Apple sign-in refused: an account with that email exists but never confirmed its address"},
+  "oauthAccountTaken": "That {provider} account already belongs to another mitlist account. Try a different {provider} account.",
+  "@oauthAccountTaken": {"description":"Google or Apple sign-in refused: that provider account already signs in to another mitlist account","placeholders":{"provider":{"type":"String","example":"Google"}}},
   "sharedCalendarsUnsupported": "This server doesn't offer shared calendars yet.",
   "@sharedCalendarsUnsupported": {"description":"Shared calendars page on a server from before shared calendars"}
 }

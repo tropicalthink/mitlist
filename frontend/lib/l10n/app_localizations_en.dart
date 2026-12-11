@@ -7799,6 +7799,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get oauthEmailUnconfirmed =>
+      'An account with this email already exists, but its address was never confirmed. Sign in with its email and password instead.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'That $provider account already belongs to another mitlist account. Try a different $provider account.';
+  }
+
+  @override
   String get sharedCalendarsUnsupported =>
       'This server doesn\'t offer shared calendars yet.';
 }

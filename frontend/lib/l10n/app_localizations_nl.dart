@@ -7875,6 +7875,15 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get oauthEmailUnconfirmed =>
+      'Er bestaat al een account met dit e-mailadres, maar het adres is nooit bevestigd. Log in plaats daarvan in met het e-mailadres en wachtwoord.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'Dat $provider-account hoort al bij een ander mitlist-account. Probeer een ander $provider-account.';
+  }
+
+  @override
   String get sharedCalendarsUnsupported =>
       'Deze server biedt nog geen gedeelde agenda\'s.';
 }

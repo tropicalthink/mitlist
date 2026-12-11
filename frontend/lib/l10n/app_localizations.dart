@@ -13085,6 +13085,18 @@ abstract class AppLocalizations {
   /// **'Couldn\'t sign in with {provider}. Try again, or sign in another way.'**
   String oauthFailed(String provider);
 
+  /// Google or Apple sign-in refused: an account with that email exists but never confirmed its address
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists, but its address was never confirmed. Sign in with its email and password instead.'**
+  String get oauthEmailUnconfirmed;
+
+  /// Google or Apple sign-in refused: that provider account already signs in to another mitlist account
+  ///
+  /// In en, this message translates to:
+  /// **'That {provider} account already belongs to another mitlist account. Try a different {provider} account.'**
+  String oauthAccountTaken(String provider);
+
   /// Shared calendars page on a server from before shared calendars
   ///
   /// In en, this message translates to:

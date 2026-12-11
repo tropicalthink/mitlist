@@ -6041,5 +6041,7 @@
   "authTooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
   "oauthCancelled": "Se canceló el inicio de sesión.",
   "oauthFailed": "No se pudo iniciar sesión con {provider}. Vuelve a intentarlo o inicia sesión de otra forma.",
+  "oauthEmailUnconfirmed": "Ya existe una cuenta con este correo, pero la dirección nunca se confirmó. Inicia sesión con su correo y contraseña.",
+  "oauthAccountTaken": "Esa cuenta de {provider} ya pertenece a otra cuenta de mitlist. Prueba con otra cuenta de {provider}.",
   "sharedCalendarsUnsupported": "Este servidor aún no ofrece calendarios compartidos."
 }

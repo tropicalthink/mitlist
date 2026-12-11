@@ -6041,5 +6041,7 @@
   "authTooManyAttempts": "Trop de tentatives. Attends quelques minutes, puis réessaie.",
   "oauthCancelled": "La connexion a été annulée.",
   "oauthFailed": "Impossible de se connecter avec {provider}. Réessaie ou connecte-toi autrement.",
+  "oauthEmailUnconfirmed": "Un compte existe déjà avec cette adresse e-mail, mais l'adresse n'a jamais été confirmée. Connecte-toi plutôt avec son e-mail et son mot de passe.",
+  "oauthAccountTaken": "Ce compte {provider} est déjà lié à un autre compte mitlist. Essaie avec un autre compte {provider}.",
   "sharedCalendarsUnsupported": "Ce serveur ne propose pas encore les agendas partagés."
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/pending_oauth.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_error_mapper.dart';
 import '../../services/auth_service.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
@@ -147,7 +148,11 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      final message = friendlyErrorMessage(e, l10n);
+      final server = e is ApiException ? e.serverMessage : null;
+      final message = (server == null
+              ? null
+              : oauthConflictMessage(server, provider, l10n)) ??
+          friendlyErrorMessage(e, l10n);
       final canRetry = message == l10n.commonCheckConnection;
       // Only a retry still needs the round-trip; any other failure ends it.
       if (!canRetry) await service?.clearPendingOAuth();

@@ -44,17 +44,41 @@ String oauthErrorMessage(
   String? provider,
   AppLocalizations l10n,
 ) {
-  final refusal = signupRefusalMessage(error, l10n);
+  final refusal = signupRefusalMessage(error, l10n) ??
+      oauthConflictMessage(error, provider, l10n);
   if (refusal != null) return refusal;
   if (error == 'access_denied' || error == 'user_cancelled_authorize') {
     return l10n.oauthCancelled;
   }
-  return switch (provider) {
-    'google' => l10n.oauthFailed('Google'),
-    'apple' => l10n.oauthFailed('Apple'),
-    _ => l10n.errorGenericRetry,
-  };
+  final name = _providerName(provider);
+  return name == null ? l10n.errorGenericRetry : l10n.oauthFailed(name);
 }
+
+/// The server's words for a Google or Apple sign-in it refused because the
+/// account is spoken for (`OAuthService`), in the reader's language; null
+/// for any other message.
+String? oauthConflictMessage(
+  String serverMessage,
+  String? provider,
+  AppLocalizations l10n,
+) {
+  final m = serverMessage.toLowerCase();
+  if (m.contains('its address was never confirmed')) {
+    return l10n.oauthEmailUnconfirmed;
+  }
+  final name = _providerName(provider);
+  if (name != null &&
+      m.contains('already signs in to another mitlist account')) {
+    return l10n.oauthAccountTaken(name);
+  }
+  return null;
+}
+
+String? _providerName(String? provider) => switch (provider) {
+      'google' => 'Google',
+      'apple' => 'Apple',
+      _ => null,
+    };
 
 bool _serverSays(Object error, String text) =>
     error is ApiException &&

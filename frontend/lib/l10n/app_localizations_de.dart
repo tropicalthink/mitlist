@@ -7909,6 +7909,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get oauthEmailUnconfirmed =>
+      'Es gibt schon ein Konto mit dieser E-Mail-Adresse, aber die Adresse wurde nie bestätigt. Melde dich stattdessen mit E-Mail und Passwort an.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'Dieses $provider-Konto gehört schon zu einem anderen mitlist-Konto. Versuche es mit einem anderen $provider-Konto.';
+  }
+
+  @override
   String get sharedCalendarsUnsupported =>
       'Dieser Server bietet noch keine geteilten Kalender an.';
 }

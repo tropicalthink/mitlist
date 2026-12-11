@@ -2663,5 +2663,7 @@
   "authTooManyAttempts": "Zu viele Versuche. Warte ein paar Minuten und versuche es dann erneut.",
   "oauthCancelled": "Die Anmeldung wurde abgebrochen.",
   "oauthFailed": "Anmeldung mit {provider} fehlgeschlagen. Versuche es erneut oder melde dich anders an.",
+  "oauthEmailUnconfirmed": "Es gibt schon ein Konto mit dieser E-Mail-Adresse, aber die Adresse wurde nie bestätigt. Melde dich stattdessen mit E-Mail und Passwort an.",
+  "oauthAccountTaken": "Dieses {provider}-Konto gehört schon zu einem anderen mitlist-Konto. Versuche es mit einem anderen {provider}-Konto.",
   "sharedCalendarsUnsupported": "Dieser Server bietet noch keine geteilten Kalender an."
 }

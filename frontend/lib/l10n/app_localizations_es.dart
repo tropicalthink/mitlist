@@ -7856,6 +7856,15 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get oauthEmailUnconfirmed =>
+      'Ya existe una cuenta con este correo, pero la dirección nunca se confirmó. Inicia sesión con su correo y contraseña.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'Esa cuenta de $provider ya pertenece a otra cuenta de mitlist. Prueba con otra cuenta de $provider.';
+  }
+
+  @override
   String get sharedCalendarsUnsupported =>
       'Este servidor aún no ofrece calendarios compartidos.';
 }
