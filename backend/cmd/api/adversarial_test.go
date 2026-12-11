@@ -286,6 +286,9 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	must("complete chore", "POST", v1+"/chores/"+h.ids["chore"]+"/complete", map[string]any{"notes": label + " done"}, h.ownerTok)
 	must("edit recipe", "PATCH", v1+"/recipes/"+h.ids["recipe"], map[string]any{"title": label + " carrot soup", "servings": 4}, h.ownerTok)
 	must("edit meal plan", "PATCH", v1+"/meal-plans/"+h.ids["meal_plan"], map[string]any{"servings": 3}, h.ownerTok)
+	h.ids["cook"] = idOf(t, must("cook", "POST", v1+"/recipes/"+h.ids["recipe"]+"/cooks", map[string]any{
+		"id": uuid.NewString(), "group_id": g, "servings": 2, "meal_plan_id": h.ids["meal_plan"],
+	}, h.memTk), "cook")
 	must("edit note", "PUT", v1+"/pinwall/posts/"+h.ids["post"], map[string]any{"group_id": g, "content": label + " pinned again"}, h.ownerTok)
 	must("move note", "PUT", v1+"/pinwall/posts/"+h.ids["post"]+"/position", map[string]any{"group_id": g, "x": 10.5, "y": 20}, h.ownerTok)
 	must("rename group", "PATCH", v1+"/groups/"+g, map[string]any{"name": label + " home sweet home"}, h.ownerTok)
@@ -341,7 +344,7 @@ func (h *household) fill(pattern string) (string, bool) {
 			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "expenses": "expense",
 			"splits": "split", "settlements": "settlement", "recurring-expenses": "recurring", "recipes": "recipe",
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
-			"members": "member", "invites": "code",
+			"members": "member", "invites": "code", "cooks": "cook",
 		}[prev]
 		switch param {
 		case "item_id":

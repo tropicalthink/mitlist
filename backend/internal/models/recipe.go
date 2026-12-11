@@ -53,6 +53,11 @@ type Recipe struct {
 	ShareTokenCreatedAt *time.Time `json:"-"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
+	// CookCount and LastCookedAt are how often the household the read names
+	// cooked this recipe (plans/064). Left out when the read names no
+	// household, so an app can tell "never cooked" from "not known".
+	CookCount    *int       `json:"cook_count,omitempty"`
+	LastCookedAt *time.Time `json:"last_cooked_at,omitempty"`
 }
 
 // SharedWithHousehold reports whether this recipe is readable by members of a

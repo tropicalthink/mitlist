@@ -74,6 +74,7 @@ var personalSections = []exportSection{
 	{"cookbooks", arrayOf(`(to_jsonb(c) - 'user_id') || jsonb_build_object('recipe_ids', `+
 		nested("cr.recipe_id", "collection_recipes cr WHERE cr.collection_id = c.id", "cr.added_at, cr.recipe_id")+")",
 		"collections c WHERE c.user_id = $1", "c.created_at, c.id")},
+	{"cooked", arrayOf("to_jsonb(c) - 'user_id'", "recipe_cooks c WHERE c.user_id = $1", "c.cooked_at, c.id")},
 	{"usage_events", arrayOf("to_jsonb(e) - 'user_id'", "product_events e WHERE e.user_id = $1", "e.occurred_at, e.id")},
 	{"subscriptions", arrayOf("to_jsonb(b) - 'user_id'", "billing_subscriptions b WHERE b.user_id = $1", "b.created_at, b.id")},
 	{"supporter_purchases", arrayOf("to_jsonb(b) - 'user_id'", "billing_supporter_purchases b WHERE b.user_id = $1", "b.created_at, b.id")},

@@ -370,6 +370,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			recipeScrapeSvc := services.NewRecipeScrapingService()
 			recipeHandler := handlers.NewRecipeHandler(cnt.RecipeService(), recipeScrapeSvc, cnt.ListService())
 			recipeHandler.SetGroceryService(cnt.GroceryService())
+			recipeHandler.SetCookService(cnt.RecipeCookService())
 			recipeHandler.RegisterRoutes(r)
 
 			// Meal Plans
