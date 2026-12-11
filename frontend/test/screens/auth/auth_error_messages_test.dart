@@ -291,9 +291,7 @@ void main() {
           tester,
           'provider=google&error='
           '${Uri.encodeQueryComponent(_unconfirmed)}');
-      expect(
-          find.text(_deUnconfirmed),
-          findsOneWidget);
+      expect(find.text(_deUnconfirmed), findsOneWidget);
       expect(find.textContaining('never confirmed'), findsNothing);
     });
 
@@ -324,9 +322,7 @@ void main() {
               uri: Uri.parse(
                   'https://app.example/auth/callback?provider=google&code=c'
                   '&state=s')));
-      expect(
-          find.text(_deUnconfirmed),
-          findsOneWidget);
+      expect(find.text(_deUnconfirmed), findsOneWidget);
       expect(find.textContaining('never confirmed'), findsNothing);
     });
   });
