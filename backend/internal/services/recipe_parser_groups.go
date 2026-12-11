@@ -22,7 +22,11 @@ var (
 	// ingredientsHeadingRe is the heading over a recipe's ingredients in
 	// the five corpus languages, alone or followed by a few words
 	// ("Zutaten für 4 Portionen").
-	ingredientsHeadingRe = regexp.MustCompile(`(?i)^(ingredients?|zutaten|ingrédients?|ingredientes?|ingrediënten|ingredienten)\b`)
+	ingredientsHeadingRe = regexp.MustCompile(`(?i)^(ingredients?|zutaten|ingrédients?|ingredientes?|ingrediënten|ingredienten|benodigdheden)\b`)
+	// notesHeadingRe is a heading after a method that is not part of it.
+	notesHeadingRe = regexp.MustCompile(`(?i)^(notes?|notas?|tips?|notizen|hinweise?|tipps?|astuces?|conseils?|consejos?|trucos?|opmerkingen|nutrition|nährwerte)\b`)
+	// methodHeadingRe is the heading over a recipe's method.
+	methodHeadingRe = regexp.MustCompile(`(?i)^(instructions?|directions?|method|preparation|steps|zubereitung|anleitung|so geht's|préparation|preparación|elaboración|cómo hacer|como hacer|cómo preparar|como preparar|bereiding|bereidingswijze|werkwijze|how to make)\b`)
 	// genericIngredientsHeadingRe is that heading alone: it names no group.
 	genericIngredientsHeadingRe = regexp.MustCompile(`(?i)^(ingredients?|zutaten|ingrédients?|ingredientes?|ingrediënten|ingredienten|benodigdheden)$`)
 )
@@ -512,4 +516,221 @@ func withPageSections(ings []RecipeClipIngredient, groups []ingredientGroup) []R
 		out[i].Section = sections[i]
 	}
 	return out
+}
+
+type outlineKind int
+
+const (
+	outlineHeading outlineKind = iota
+	outlineList
+	outlineParagraph
+)
+
+// outlineBlock is one block of a page's main text in reading order: a
+// heading, a list or a paragraph.
+type outlineBlock struct {
+	Kind outlineKind
+	// Level ranks a heading: 1-6 for h1-h6, 7 for a paragraph that is
+	// only bold text ("Para empanar").
+	Level int
+	Text  string
+	Items []string
+}
+
+const boldHeadingLevel = 7
+
+// pageOutline reads the page as headings, lists and paragraphs.
+func pageOutline(doc *goquery.Document) []outlineBlock {
+	var out []outlineBlock
+	var rec func(n *html.Node)
+	rec = func(n *html.Node) {
+		if n.Type != html.ElementNode {
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				rec(c)
+			}
+			return
+		}
+		if pageSkipTags[n.Data] || n.Data == "footer" || n.Data == "form" {
+			return
+		}
+		switch n.Data {
+		case "h1", "h2", "h3", "h4", "h5", "h6":
+			text, _ := visibleText(n, 1<<12)
+			out = append(out, outlineBlock{Kind: outlineHeading, Level: int(n.Data[1] - '0'), Text: text})
+			return
+		case "ul", "ol":
+			var items []string
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.ElementNode && c.Data == "li" {
+					if t, _ := visibleText(c, 1<<12); t != "" {
+						items = append(items, t)
+					}
+				}
+			}
+			out = append(out, outlineBlock{Kind: outlineList, Items: items})
+			return
+		case "p":
+			text, _ := visibleText(n, 1<<14)
+			if text == "" {
+				return
+			}
+			if boldOnly(n) && utf8.RuneCountInString(text) <= maxGroupHeadingRunes {
+				out = append(out, outlineBlock{Kind: outlineHeading, Level: boldHeadingLevel, Text: text})
+				return
+			}
+			out = append(out, outlineBlock{Kind: outlineParagraph, Text: text})
+			return
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			rec(c)
+		}
+	}
+	for _, n := range doc.Find("body").Nodes {
+		rec(n)
+	}
+	return out
+}
+
+// boldOnly is true when every word of n sits in bold (<strong>, <b>).
+func boldOnly(n *html.Node) bool {
+	bold, plain := false, false
+	var rec func(c *html.Node, inBold bool)
+	rec = func(c *html.Node, inBold bool) {
+		if c.Type == html.TextNode && strings.TrimSpace(c.Data) != "" {
+			if inBold {
+				bold = true
+			} else {
+				plain = true
+			}
+		}
+		if c.Type == html.ElementNode && (c.Data == "strong" || c.Data == "b") {
+			inBold = true
+		}
+		for k := c.FirstChild; k != nil; k = k.NextSibling {
+			rec(k, inBold)
+		}
+	}
+	rec(n, false)
+	return bold && !plain
+}
+
+// headingTitled finds the headings whose words, without a closing colon,
+// match re and run to at most maxWords words.
+func headingTitled(b outlineBlock, re *regexp.Regexp, maxWords int) bool {
+	t := strings.TrimSpace(strings.TrimRight(b.Text, ":： "))
+	return b.Kind == outlineHeading && len(strings.Fields(t)) <= maxWords && re.MatchString(t)
+}
+
+// endsSection tells whether heading b closes the part a heading of level
+// opened: a heading of the same or a higher rank. Under a bold label,
+// any real heading closes it.
+func endsSection(b outlineBlock, level int) bool {
+	if level == boldHeadingLevel {
+		return b.Level < boldHeadingLevel
+	}
+	return b.Level <= level
+}
+
+// anchoredIngredientLines reads the lists under a page's ingredients
+// heading ("Ingredientes", "Zutaten für 4 Personen"), passing the group
+// labels between them, up to the method heading or the next heading of
+// the same rank. It is how a page without structured data shows them.
+func anchoredIngredientLines(outline []outlineBlock) []string {
+	for i, anchor := range outline {
+		if !headingTitled(anchor, ingredientsHeadingRe, 8) {
+			continue
+		}
+		var lines []string
+		for _, b := range outline[i+1:] {
+			if b.Kind == outlineHeading && (endsSection(b, anchor.Level) || headingTitled(b, methodHeadingRe, 12)) {
+				break
+			}
+			if b.Kind == outlineList {
+				lines = append(lines, b.Items...)
+			}
+		}
+		if len(lines) > 0 {
+			return lines
+		}
+	}
+	return nil
+}
+
+// anchoredMethod reads the steps under a page's method heading
+// ("Zubereitung", "Cómo hacer croquetas") through the subheadings below
+// it, up to the notes. A heading over the ingredients as well is the
+// whole recipe's, not the method's. A page with no method heading shows
+// its steps right after the ingredients, in sections of their own
+// ("Hacemos la masa", "Horneamos") under the same parent heading.
+func anchoredMethod(outline []outlineBlock) []string {
+	for i, anchor := range outline {
+		if !headingTitled(anchor, methodHeadingRe, 12) {
+			continue
+		}
+		if steps, ok := stepsUnder(outline[i+1:], func(b outlineBlock) bool { return endsSection(b, anchor.Level) }); ok && len(steps) > 0 {
+			return steps
+		}
+	}
+	for i, anchor := range outline {
+		if !headingTitled(anchor, ingredientsHeadingRe, 8) || anchor.Level == boldHeadingLevel {
+			continue
+		}
+		end := len(outline)
+		for j := i + 1; j < len(outline); j++ {
+			if b := outline[j]; b.Kind == outlineHeading && b.Level <= anchor.Level {
+				end = j
+				break
+			}
+		}
+		if end == len(outline) {
+			return nil
+		}
+		steps, _ := stepsUnder(outline[end:], func(b outlineBlock) bool { return b.Level < anchor.Level })
+		return steps
+	}
+	return nil
+}
+
+// stepsUnder reads a method's blocks up to the heading ends picks, or the
+// notes: its list items, or its paragraphs when no list reads as steps
+// (a list of short words is the post's tags). ok is false when the part
+// holds the ingredients heading, so it is not the method.
+func stepsUnder(blocks []outlineBlock, ends func(outlineBlock) bool) (steps []string, ok bool) {
+	var items, paragraphs []string
+	for _, b := range blocks {
+		switch b.Kind {
+		case outlineHeading:
+			if ends(b) || headingTitled(b, notesHeadingRe, 6) {
+				return pickSteps(items, paragraphs), true
+			}
+			if headingTitled(b, ingredientsHeadingRe, 8) {
+				return nil, false
+			}
+		case outlineList:
+			if readsAsSteps(b.Items) {
+				items = append(items, b.Items...)
+			}
+		case outlineParagraph:
+			paragraphs = append(paragraphs, b.Text)
+		}
+	}
+	return pickSteps(items, paragraphs), true
+}
+
+func pickSteps(items, paragraphs []string) []string {
+	if len(items) > 0 {
+		return items
+	}
+	return paragraphs
+}
+
+// readsAsSteps tells a list of method steps from a list of tags: some
+// item is a phrase of three words or more.
+func readsAsSteps(items []string) bool {
+	for _, it := range items {
+		if len(strings.Fields(it)) >= 3 {
+			return true
+		}
+	}
+	return false
 }

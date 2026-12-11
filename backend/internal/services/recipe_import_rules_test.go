@@ -110,3 +110,52 @@ func TestScrapeHTMLTurnsGroupNamesAmongTheLinesIntoSections(t *testing.T) {
 	assert.Equal(t, []string{"200 g de farine", "1 œuf", "4 pommes"}, rawLines(got.Ingredients))
 	assert.Equal(t, []string{"Pour la pâte", "Pour la pâte", "Pour la garniture"}, sectionsOf(got.Ingredients))
 }
+
+func TestScrapeHTMLReadsAPageWithoutStructuredDataByItsHeadings(t *testing.T) {
+	cases := []struct {
+		name, body string
+		lines      []string
+		sections   []string
+		steps      []string
+	}{
+		{"es: groups under a bold label, steps in subsections",
+			`<h3>Ingredientes</h3><ul><li>1 berenjena grande</li><li>300 g de leche</li></ul>
+			<p><strong>Para empanar</strong></p><ul><li>2 huevos</li><li>Pan rallado</li></ul>
+			<h2>Cómo hacer croquetas de berenjena</h2><h3>Preparamos la berenjena</h3><p>Una introducción a esta parte de la receta.</p>
+			<ul><li>Pelamos la berenjena</li><li>Reservamos</li></ul><h3>Freímos</h3><ul><li>Freímos las croquetas por tandas</li></ul>
+			<h2>Cómo acompañar las croquetas</h2><ul><li>Con una ensalada verde de la huerta</li></ul>`,
+			[]string{"1 berenjena grande", "300 g de leche", "2 huevos", "Pan rallado"},
+			[]string{"", "", "Para empanar", "Para empanar"},
+			[]string{"Pelamos la berenjena", "Reservamos", "Freímos las croquetas por tandas"}},
+		{"nl: bold labels, the method as paragraphs, the post's tags left out",
+			`<p><strong>Benodigdheden:</strong></p><ul><li>2 pitabroodjes</li><li>50 gram kip</li></ul>
+			<p><strong>Bereidingswijze:</strong></p><p>Snijd de pitabroodjes doormidden en beleg ze met de kip.</p>
+			<p>Leg ze vijf minuten onder de grill.</p><ul><li>Lunch</li></ul><h2>Onze kookboeken</h2><p>Bestel ze nu in de winkel.</p>`,
+			[]string{"2 pitabroodjes", "50 gram kip"}, []string{"", ""},
+			[]string{"Snijd de pitabroodjes doormidden en beleg ze met de kip.", "Leg ze vijf minuten onder de grill."}},
+		{"de: the method ends at the tips",
+			`<h2>Zutaten</h2><ul><li>250 g Mehl</li><li>2 Eier</li></ul><h2>Zubereitung</h2>
+			<ol><li>Mehl und Eier verrühren.</li><li>Den Teig backen.</li></ol><h3>Tipps</h3><ul><li>Mit Puderzucker bestäuben und warm servieren.</li></ul>`,
+			[]string{"250 g Mehl", "2 Eier"}, []string{"", ""},
+			[]string{"Mehl und Eier verrühren.", "Den Teig backen."}},
+		{"fr: a method heading over the ingredients too is the recipe's",
+			`<h2>Comment faire une tarte</h2><h2>Ingrédients</h2><ul><li>200 g de farine</li><li>3 pommes</li></ul>
+			<h2>Préparation</h2><ol><li>Étaler la pâte dans le moule.</li><li>Ajouter les pommes et cuire.</li></ol>`,
+			[]string{"200 g de farine", "3 pommes"}, []string{"", ""},
+			[]string{"Étaler la pâte dans le moule.", "Ajouter les pommes et cuire."}},
+		{"en: with no method heading, the steps follow the ingredients",
+			`<h2>Gingerbread cookies</h2><h3>Ingredients</h3><ul><li>4 cups flour</li><li>1 cup butter</li></ul>
+			<h3>Make the dough</h3><ul><li>Mix the flour and the butter well.</li></ul><h3>Bake</h3><ul><li>Bake the cookies for ten minutes.</li></ul>
+			<h2>More cookie recipes</h2><ul><li>Sugar cookies with royal icing</li></ul>`,
+			[]string{"4 cups flour", "1 cup butter"}, []string{"", ""},
+			[]string{"Mix the flour and the butter well.", "Bake the cookies for ten minutes."}},
+	}
+	for _, c := range cases {
+		page := "<html><head><title>Receta</title></head><body><h1>Receta</h1>" + c.body + "</body></html>"
+		got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+		require.NoError(t, err, c.name)
+		assert.Equal(t, c.lines, rawLines(got.Ingredients), c.name)
+		assert.Equal(t, c.sections, sectionsOf(got.Ingredients), c.name)
+		assert.Equal(t, c.steps, strings.Split(got.InstructionsMD, "\n\n"), c.name)
+	}
+}

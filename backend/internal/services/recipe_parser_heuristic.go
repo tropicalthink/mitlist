@@ -57,24 +57,34 @@ func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse 
 	title := extractTitleHeuristic(doc)
 	imageOptions := extractImageHeuristic(doc, pageURL)
 
-	ingredientNodes := findNodesBySelectors(doc, pluginIngredientSelectors)
-	if len(ingredientNodes) == 0 {
-		ingredientNodes = findNodesByClassHint(doc, ingredientClassRe, "li")
+	outline := pageOutline(doc)
+
+	ingredientLines := selectionTexts(findNodesBySelectors(doc, pluginIngredientSelectors))
+	if len(ingredientLines) == 0 {
+		ingredientLines = anchoredIngredientLines(outline)
 	}
-	if len(ingredientNodes) == 0 {
-		ingredientNodes = findIngredientLiCandidates(doc)
+	if len(ingredientLines) == 0 {
+		ingredientLines = selectionTexts(findNodesByClassHint(doc, ingredientClassRe, "li"))
+	}
+	if len(ingredientLines) == 0 {
+		ingredientLines = selectionTexts(findIngredientLiCandidates(doc))
 	}
 
-	instructionNodes := findNodesBySelectors(doc, pluginInstructionSelectors)
-	if len(instructionNodes) == 0 {
-		instructionNodes = findNodesByClassHint(doc, instructionClassRe, "li,p")
+	// A method read under its own heading keeps its short steps
+	// ("Reservamos"); the wider scans drop them as labels.
+	steps := anchoredMethod(outline)
+	if plugin := selectionTexts(findNodesBySelectors(doc, pluginInstructionSelectors)); len(plugin) > 0 {
+		steps = withoutShortSteps(plugin)
 	}
-	if len(instructionNodes) == 0 {
-		instructionNodes = findAllOlItems(doc)
+	if len(steps) == 0 {
+		steps = withoutShortSteps(selectionTexts(findNodesByClassHint(doc, instructionClassRe, "li,p")))
+	}
+	if len(steps) == 0 {
+		steps = selectionTexts(findAllOlItems(doc))
 	}
 
-	ingredients := extractIngredientsFromSelections(ingredientNodes)
-	instructions := extractInstructionsFromSelections(instructionNodes)
+	ingredients := ingredientsFromLines(ingredientLines)
+	instructions := instructionsFromSteps(steps)
 	servings := extractServingsHeuristic(doc)
 	description := extractDescriptionHeuristic(doc)
 	author := extractAuthorHeuristic(doc)
@@ -391,11 +401,19 @@ func findAllOlItems(doc *goquery.Document) []*goquery.Selection {
 	return out
 }
 
-func extractIngredientsFromSelections(nodes []*goquery.Selection) []RecipeClipIngredient {
+func selectionTexts(nodes []*goquery.Selection) []string {
+	out := make([]string, len(nodes))
+	for i, sel := range nodes {
+		out[i] = sel.Text()
+	}
+	return out
+}
+
+func ingredientsFromLines(lines []string) []RecipeClipIngredient {
 	out := []RecipeClipIngredient{}
 	seen := map[string]struct{}{}
-	for _, sel := range nodes {
-		t := strings.TrimSpace(sel.Text())
+	for _, line := range lines {
+		t := strings.TrimSpace(line)
 		if t == "" || len(t) > 200 {
 			continue
 		}
@@ -408,12 +426,22 @@ func extractIngredientsFromSelections(nodes []*goquery.Selection) []RecipeClipIn
 	return out
 }
 
-func extractInstructionsFromSelections(nodes []*goquery.Selection) string {
+func withoutShortSteps(steps []string) []string {
+	out := []string{}
+	for _, s := range steps {
+		if len(strings.TrimSpace(s)) >= 15 {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func instructionsFromSteps(steps []string) string {
 	parts := []string{}
 	seen := map[string]struct{}{}
-	for _, sel := range nodes {
-		t := strings.TrimSpace(sel.Text())
-		if t == "" || len(t) < 15 {
+	for _, step := range steps {
+		t := strings.TrimSpace(step)
+		if t == "" {
 			continue
 		}
 		if _, ok := seen[t]; ok {
