@@ -5880,5 +5880,13 @@
   "listDetailProgressShort": "{done} de {total}",
   "pinwallLinkExpenses": "Gastos",
   "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
-  "notificationsRemoved": "Notificación eliminada"
+  "notificationsRemoved": "Notificación eliminada",
+  "needsYouDueTomorrow": "Para mañana",
+  "needsYouTomorrow": "Mañana",
+  "needsYouKindBill": "Factura",
+  "needsYouBillDueToday": "{amount} · vence hoy",
+  "needsYouBillDueTomorrow": "{amount} · vence mañana",
+  "needsYouBillDueOn": "{amount} · vence el {weekday}",
+  "notificationChoresTodayTitle": "Tus tareas de hoy",
+  "notificationChoresTodayBody": "{chores}"
 }

@@ -12776,6 +12776,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Home's Needs you: a chore of the reader's due tomorrow, shown in the evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get needsYouDueTomorrow;
+
+  /// Home's Needs you: the meal row after dinner, which shows tomorrow's meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get needsYouTomorrow;
+
+  /// Home's Needs you: label of a repeating bill due in the next days.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get needsYouKindBill;
+
+  /// No description provided for @needsYouBillDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due today'**
+  String needsYouBillDueToday(String amount);
+
+  /// No description provided for @needsYouBillDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due tomorrow'**
+  String needsYouBillDueTomorrow(String amount);
+
+  /// weekday is the day name, e.g. Friday
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due {weekday}'**
+  String needsYouBillDueOn(String amount, String weekday);
+
+  /// Morning push listing the reader's chores for the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chores today'**
+  String get notificationChoresTodayTitle;
+
+  /// The chores' names, comma separated, as the server sends them.
+  ///
+  /// In en, this message translates to:
+  /// **'{chores}'**
+  String notificationChoresTodayBody(String chores);
 }
 
 class _AppLocalizationsDelegate

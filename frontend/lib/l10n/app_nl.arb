@@ -5880,5 +5880,13 @@
   "listDetailProgressShort": "{done} van {total}",
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
-  "notificationsRemoved": "Melding verwijderd"
+  "notificationsRemoved": "Melding verwijderd",
+  "needsYouDueTomorrow": "Voor morgen",
+  "needsYouTomorrow": "Morgen",
+  "needsYouKindBill": "Rekening",
+  "needsYouBillDueToday": "{amount} · vandaag",
+  "needsYouBillDueTomorrow": "{amount} · morgen",
+  "needsYouBillDueOn": "{amount} · op {weekday}",
+  "notificationChoresTodayTitle": "Je klusjes voor vandaag",
+  "notificationChoresTodayBody": "{chores}"
 }
