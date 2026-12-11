@@ -177,6 +177,25 @@ void main() {
     expect((await item('88888888-8888-4888-8888-888888888888'))!.name, 'Eggs');
   });
 
+  // Undo in the app of a widget's Done not sent yet withdraws it: sent
+  // after an undo that went first, the undo would take back the Done
+  // before it (often a housemate's).
+  test("undo of a widget's unsent Done sends nothing", () async {
+    final bridge = FakeWidgetBridge(queue: [fixture[3]]); // chore.complete
+    final adapter = _RecordingAdapter((_, __) => _json(204, {}));
+    final widgets = repo(bridge, adapter);
+    await widgets.importPending();
+
+    await chores.undoOfflineFirst('44444444-4444-4444-8444-444444444441');
+    await chores.drainOutboxOnce();
+    await widgets.drainOutboxOnce();
+
+    expect(adapter.requests, isEmpty);
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+    expect(await db.getOutboxOpsByType(WidgetOpsRepository.outboxType),
+        isEmpty);
+  });
+
   test('importing the same lines twice queues each op once', () async {
     final bridge = FakeWidgetBridge(queue: [fixture.first]);
     final widgets = repo(bridge, _RecordingAdapter((_, __) => _json(500, {})));

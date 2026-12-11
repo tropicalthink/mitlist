@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/chore_models.dart';
@@ -441,6 +442,51 @@ void main() {
       expect(turn.pendingAssignment?.userId, 'u2');
       expect(turn.nextAssigneeUserId, isNull,
           reason: 'who comes after u2 is not known here');
+    });
+
+    // Done after a skip here is the turn after the skipped one, on its own
+    // day, also where the next person is not known (one member, or turns
+    // chosen as they come): what is done next counts from that day.
+    test('Done after a skip here moves to the next turn\'s day', () async {
+      final due = DateTime.now().add(const Duration(days: 2));
+      await seedServer([
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: due,
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_soon',
+          assignedToMe: true,
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final turn = (await cached()).single.pendingAssignment!;
+      expect(turn.status, 'completed');
+      expect(DateUtils.dateOnly(turn.dueDate!.toLocal()),
+          DateUtils.dateOnly(due.add(const Duration(days: 7))));
+    });
+
+    // Moving a turn skipped here moves the next person's turn (the one the
+    // row shows, and the one the server moves): the row is due that day.
+    test('moving a turn skipped here moves the next one', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      await repo.rescheduleOfflineFirst('c1', tomorrow, groupId: _groupId);
+
+      final turn = (await cached()).single.pendingAssignment!;
+      expect(DateUtils.dateOnly(turn.dueDate!.toLocal()),
+          DateUtils.dateOnly(tomorrow));
     });
 
     // Undo of a Done still waiting to go out takes it back: nothing is
