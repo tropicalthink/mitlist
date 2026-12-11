@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -83,11 +83,15 @@ class _Repo implements ListRepository {
 }
 
 ListItem _item(String id, String name,
-        {bool checked = false, int? priceCents, int position = 0}) =>
+        {bool checked = false,
+        int? priceCents,
+        int position = 0,
+        String? canonicalItemId}) =>
     ListItem(
       id: id,
       listId: _l1,
       name: name,
+      canonicalItemId: canonicalItemId,
       quantity: 1,
       unit: '',
       checked: checked,
@@ -102,9 +106,12 @@ Future<_Repo> _open(WidgetTester tester,
     int? milkPriceCents,
     List<ListItem>? items,
     _Presence? presence,
+    Locale? locale,
+    double width = 390,
+    Future<void> Function(AppDatabase db)? seed,
     Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
-  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final db = AppDatabase(
@@ -112,6 +119,7 @@ Future<_Repo> _open(WidgetTester tester,
         closeStreamsSynchronously: true),
   );
   addTearDown(db.close);
+  await seed?.call(db);
   final repo = _Repo({
     _l1: items ??
         [
@@ -140,6 +148,7 @@ Future<_Repo> _open(WidgetTester tester,
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      locale: locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -370,5 +379,43 @@ void main() {
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Eggs'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  group('aisle names', () {
+    testWidgets(
+        "a shipped aisle reads in the reader's language, the household's own as written",
+        (tester) async {
+      Future<void> seed(AppDatabase db) => db.upsertStoreAisles([
+            for (final (group, item, aisle, sort) in [
+              (kGlobalGroupId, 'apple', 'Fresh Produce', 1),
+              (_gid, 'milk', 'Regal 3', 2),
+            ])
+              StoreAislesTableCompanion.insert(
+                id: '$group-$item',
+                groupId: group,
+                storeId: const Value('en_tesco'),
+                canonicalItemId: item,
+                aisle: Value(aisle),
+                sortOrder: Value(sort),
+                createdAt: DateTime.utc(2026),
+                updatedAt: DateTime.utc(2026),
+              ),
+          ]);
+      await _open(
+        tester,
+        locale: const Locale('de'),
+        width: 360,
+        seed: seed,
+        prefs: {'selected_store_id': 'en_tesco'},
+        items: [
+          _item('a', 'Äpfel', canonicalItemId: 'apple'),
+          _item('b', 'Milch', canonicalItemId: 'milk', position: 1),
+        ],
+      );
+
+      expect(find.text('Obst und Gemüse'), findsOneWidget);
+      expect(find.text('Fresh Produce'), findsNothing);
+      expect(find.text('Regal 3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

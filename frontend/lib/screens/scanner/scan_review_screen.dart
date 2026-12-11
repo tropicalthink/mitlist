@@ -15,6 +15,7 @@ import '../../services/scan/ocr_training_data_service.dart';
 import '../../services/scan/scan_models.dart';
 import '../../services/scan/suggestion_service.dart';
 import '../../theme/colors.dart';
+import '../../utils/aisle_label.dart';
 import '../../utils/friendly_error.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -708,7 +709,9 @@ class _AisleHeader extends StatelessWidget {
         top: MitlistSpacing.md,
         bottom: MitlistSpacing.xs,
       ),
-      child: _HeadingText(label),
+      // The aisle is kept by its key (a store's own name or a category code);
+      // the heading shows it in the reader's words.
+      child: _HeadingText(aisleLabel(AppLocalizations.of(context)!, label)),
     );
   }
 }

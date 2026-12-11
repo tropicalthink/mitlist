@@ -21,6 +21,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/aisle_label.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../services/list_service.dart';
@@ -1176,7 +1177,10 @@ class _AisleSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TripHeading(title: aisle, icon: 'tagOutline'),
+          _TripHeading(
+            title: aisleLabel(AppLocalizations.of(context)!, aisle),
+            icon: 'tagOutline',
+          ),
           ..._tripLines(lines, items),
         ],
       ),
