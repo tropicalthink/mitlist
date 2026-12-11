@@ -921,18 +921,40 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               ],
             ),
           ),
-          if (!_isLoading && _error == null && _emptyDinnerDays.isNotEmpty)
+          // The week's two actions side by side, each on its own line when
+          // they do not fit (German): shopping is reachable without
+          // scrolling past the week.
+          if (!_isLoading &&
+              _error == null &&
+              (_emptyDinnerDays.isNotEmpty || _hasMealsAhead))
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   MitlistSpacing.md, 0, MitlistSpacing.md, MitlistSpacing.sm),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: AppButton(
-                  variant: AppButtonVariant.outline,
-                  icon: const AppIcon(name: 'restaurantMenu', size: 18),
-                  text: l10n.mealPlanFillDinners,
-                  isLoading: _activeOperations.contains('fill'),
-                  onPressed: _fillDinners,
+                child: Wrap(
+                  spacing: MitlistSpacing.sm,
+                  runSpacing: MitlistSpacing.sm,
+                  children: [
+                    if (_emptyDinnerDays.isNotEmpty)
+                      AppButton(
+                        variant: AppButtonVariant.outline,
+                        size: AppButtonSize.sm,
+                        text: l10n.mealPlanFillDinners,
+                        isLoading: _activeOperations.contains('fill'),
+                        onPressed: _fillDinners,
+                      ),
+                    if (_hasMealsAhead)
+                      AppButton(
+                        variant: AppButtonVariant.outline,
+                        size: AppButtonSize.sm,
+                        text: l10n.mealPlanShopForWeek,
+                        isLoading: _activeOperations.contains('generate'),
+                        onPressed: _activeOperations.contains('generate')
+                            ? null
+                            : _shopForWeek,
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -961,25 +983,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 child: ListView.builder(
                   padding:
                       const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-                  // The days, then "Shop for this week" under them once
-                  // something is planned from today on.
-                  itemCount: _hasMealsAhead ? 8 : 7,
+                  itemCount: 7,
                   itemBuilder: (context, index) {
-                    if (index == 7) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: MitlistSpacing.lg),
-                        child: AppButton(
-                          variant: AppButtonVariant.outline,
-                          icon: const AppIcon(name: 'shoppingCart'),
-                          text: l10n.mealPlanShopForWeek,
-                          isLoading: _activeOperations.contains('generate'),
-                          onPressed: _activeOperations.contains('generate')
-                              ? null
-                              : _shopForWeek,
-                        ),
-                      );
-                    }
                     final date = addDays(_weekStart, index);
                     final card = _DayCard(
                       date: date,
@@ -1032,7 +1037,7 @@ class _MealPlanLoadingBody extends StatelessWidget {
             Row(
               children: [
                 const AppSkeleton(width: 96, height: 16),
-                const Spacer(),
+                const SizedBox(width: MitlistSpacing.sm),
                 AppSkeleton(width: MitlistSpacing.space12, height: 16),
               ],
             ),
@@ -1096,101 +1101,51 @@ class _DayCard extends StatelessWidget {
         ? null
         : _homeLine(dinner, nameOf, l10n);
 
+    // The day, then its date after it in quieter type; who is home under
+    // that. Every day starts the same way, planned or not.
     final dayLine = Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(
+        Flexible(
           child: Text(
             DateFormat.EEEE(locale).format(date),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: isToday ? scheme.primary : null,
+              color: isToday ? MitlistTones.of(context).primaryText : null,
             ),
           ),
         ),
         const SizedBox(width: MitlistSpacing.sm),
-        Flexible(
-          child: Text(
-            DateFormat.MMMd(locale).format(date),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style:
-                textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
+        Text(
+          DateFormat.MMMd(locale).format(date),
+          maxLines: 1,
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
       ],
     );
 
-    final header = homeLine == null
-        ? dayLine
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              dayLine,
-              Text(
-                homeLine,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ],
-          );
-
-    final addRow = Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () => onAdd(free),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(name: 'plus', size: 18, color: scheme.onSurfaceVariant),
-              const SizedBox(width: MitlistSpacing.xs),
-              Flexible(
-                child: Text(
-                  l10n.mealPlanAddMeal,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelLarge
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (plans.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: header),
-            const SizedBox(width: MitlistSpacing.md),
-            // Flexible: "Mahlzeit hinzufügen" at 200 % on 360 dp overflowed.
-            Flexible(child: addRow),
-          ],
-        ),
-      );
-    }
-
+    // A day with nothing planned is its header and "Add meal" under it; a
+    // day with meals shows them between the two.
     return Container(
-      padding: const EdgeInsets.only(top: MitlistSpacing.md),
+      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          header,
-          const SizedBox(height: MitlistSpacing.xs),
+          dayLine,
+          if (homeLine != null)
+            Text(
+              homeLine,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           for (final slot in slots)
             for (final plan in plans.where((p) => p.slot == slot))
               _MealRow(
@@ -1215,10 +1170,72 @@ class _DayCard extends StatelessWidget {
                     queryParameters: {'servings': '${plan.servings}'},
                     extra: recipeCache[plan.recipeId]),
               ),
-          if (free.isNotEmpty) addRow,
+          if (free.isNotEmpty)
+            _TextAction(
+              icon: 'plus',
+              label: l10n.mealPlanAddMeal,
+              color: scheme.onSurfaceVariant,
+              onTap: () => onAdd(free),
+            ),
         ],
       ),
     );
+  }
+}
+
+/// A quiet action under a day or a meal, its words lined up with the titles
+/// above it: no box, a 44 dp target.
+class _TextAction extends StatelessWidget {
+  final String? icon;
+  final String label;
+  final String? tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _TextAction({
+    this.icon,
+    required this.label,
+    this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    Widget action = Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                AppIcon(name: icon, size: 18, color: color),
+                const SizedBox(width: MitlistSpacing.xs),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (tooltip case final tooltip?) {
+      action = Tooltip(message: tooltip, child: action);
+    }
+    return action;
   }
 }
 
@@ -1300,7 +1317,7 @@ class _MealRow extends StatelessWidget {
     final home = homeCount;
     final offerHome = home != null && home > 0 && home < plan.servings;
 
-    return Row(
+    final row = Row(
       children: [
         Expanded(
           child: Semantics(
@@ -1340,16 +1357,6 @@ class _MealRow extends StatelessWidget {
             ),
           ),
         ),
-        if (offerHome)
-          Flexible(
-            child: AppButton(
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.sm,
-              text: l10n.mealPlanMakeServings(home),
-              tooltip: l10n.mealPlanMakeServingsHint(home),
-              onPressed: () => onMatchHome(home),
-            ),
-          ),
         PopupMenuButton<_MealAction>(
           icon: const AppIcon(name: 'ellipsisVertical', size: 20),
           tooltip: l10n.commonOptions,
@@ -1381,6 +1388,21 @@ class _MealRow extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ],
+    );
+    if (!offerHome) return row;
+    // Its own line under the meal, so every menu stays at the row's end and
+    // "Abendessen · 4 Portionen" keeps its one line.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        _TextAction(
+          label: l10n.mealPlanMakeServings(home),
+          tooltip: l10n.mealPlanMakeServingsHint(home),
+          color: MitlistTones.of(context).primaryText,
+          onTap: () => onMatchHome(home),
         ),
       ],
     );

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +26,7 @@ import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/theme/theme.dart';
 
 import '../../support/fakes.dart';
 
@@ -191,6 +194,7 @@ Future<_Planner> _open(
   Locale locale = const Locale('en'),
   Size size = const Size(1200, 4000),
   double textScale = 1,
+  ThemeData? theme,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -214,6 +218,7 @@ Future<_Planner> _open(
     ],
     child: MaterialApp(
       locale: locale,
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
@@ -344,5 +349,89 @@ void main() {
     expect(find.text('3 von 4 zu Hause · Jonas nicht da'), findsOneWidget);
     expect(find.text('Nur Mira zu Hause'), findsOneWidget);
     expect(find.text('Auf 3 ändern'), findsOneWidget);
+  });
+
+  // plans/064 polish: the week reads calm and fits every language.
+  group('week layout', () {
+    // Widths as a person sees them: the app's own fonts, not the test font
+    // whose every glyph is a full square.
+    setUpAll(() async {
+      for (final (family, asset) in [
+        ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
+        ('Inter', 'assets/fonts/InterVariable.ttf'),
+      ]) {
+        await (FontLoader(family)..addFont(rootBundle.load(asset))).load();
+      }
+    });
+
+    testWidgets('every meal menu lines up, with and without Make it',
+        (tester) async {
+      await _open(
+        tester,
+        events: _twoEveningsAway,
+        server: [_plan(0), _plan(1), _plan(2)],
+        locale: const Locale('de'),
+        size: const Size(360, 3000),
+        textScale: 1.3,
+        theme: MitlistTheme.light,
+      );
+      expect(find.text('Auf 3 ändern'), findsOneWidget);
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(MealPlanScreen)))!;
+      final menus = find.byTooltip(l10n.commonOptions);
+      expect(menus, findsNWidgets(3));
+      final xs = {
+        for (var i = 0; i < 3; i++) tester.getCenter(menus.at(i)).dx,
+      };
+      expect(xs, hasLength(1));
+      // "Abendessen · 4 Portionen" stays on one line on every meal.
+      for (var i = 0; i < 3; i++) {
+        expect(tester.getTopLeft(find.text('4 Portionen').at(i)).dy,
+            tester.getTopLeft(find.text('Abendessen').at(i)).dy);
+      }
+    });
+
+    testWidgets('German at 360 wide and 1.3x text cuts nothing off',
+        (tester) async {
+      await _open(
+        tester,
+        events: _twoEveningsAway,
+        server: [_plan(1), _plan(2)],
+        locale: const Locale('de'),
+        size: const Size(360, 3000),
+        textScale: 1.3,
+        theme: MitlistTheme.light,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Mahlzeit hinzufügen'), findsNWidgets(7));
+      final cut = [
+        for (final e in find
+            .descendant(
+                of: find.byType(MealPlanScreen),
+                matching: find.byType(RichText))
+            .evaluate())
+          if ((e.renderObject! as RenderParagraph).didExceedMaxLines)
+            (e.widget as RichText).text.toPlainText(),
+      ];
+      expect(cut, isEmpty);
+    });
+
+    testWidgets('Shop for this week shows without scrolling', (tester) async {
+      await _open(
+        tester,
+        server: [_plan(0), _plan(1), _plan(2)],
+        size: const Size(390, 844),
+        theme: MitlistTheme.light,
+      );
+      expect(find.text('Shop for this week').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets("today's name is the accent as text", (tester) async {
+      await _open(tester, server: [_plan(0)], theme: MitlistTheme.light);
+      final context = tester.element(find.byType(MealPlanScreen));
+      final today =
+          tester.widget<Text>(find.text(DateFormat.EEEE('en').format(_today)));
+      expect(today.style?.color, MitlistTones.of(context).primaryText);
+    });
   });
 }
