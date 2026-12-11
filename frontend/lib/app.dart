@@ -484,15 +484,26 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           content = MediaQuery(data: data, child: content);
         }
 
-        return IntlLocaleScope(
-          child: Column(
-            children: [
-              const OfflineBanner(),
-              Expanded(child: content),
-            ],
-          ),
-        );
+        return IntlLocaleScope(child: AppFrame(child: content));
       },
+    );
+  }
+}
+
+/// What every screen sits under: the sync bar above the routed pages.
+class AppFrame extends StatelessWidget {
+  const AppFrame({super.key, required this.child});
+
+  /// The router's pages.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const OfflineBanner(),
+        Expanded(child: child),
+      ],
     );
   }
 }
