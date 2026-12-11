@@ -106,7 +106,7 @@ VoidCallback showScanProgress(BuildContext context, String message) {
             ),
             decoration: BoxDecoration(
               color: colorScheme.surface,
-              border: Border.all(color: colorScheme.outline, width: 2),
+              border: Border.all(color: colorScheme.outlineVariant),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
