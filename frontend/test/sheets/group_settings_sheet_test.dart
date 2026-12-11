@@ -14,6 +14,7 @@ import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,6 +94,16 @@ class _FakeAttachmentService implements AttachmentService {
       '${invocation.memberName} not implemented on _FakeAttachmentService');
 }
 
+/// Household settings is a page (/you/household), as in the app's router.
+GoRoute _householdRoute() => GoRoute(
+      path: '/you/household',
+      name: 'householdSettings',
+      builder: (context, state) =>
+          HouseholdSettingsScreen(groupId: state.uri.queryParameters['id']),
+    );
+
+GoRouter _router(GoRoute home) => GoRouter(routes: [home, _householdRoute()]);
+
 /// Opens the household settings sheet as [me] ([_adminId] unless given),
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
@@ -113,18 +124,21 @@ Future<ProviderContainer> _openSheetAsAdmin(
             .overrideWith((ref) async => _FakeAttachmentService()),
         currentUserIdProvider.overrideWith((ref) async => me),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(builder: (context) {
-            return TextButton(
-              onPressed: () =>
-                  GroupSettingsSheet.show(context, groupId: _groupId),
-              child: const Text('open'),
-            );
-          }),
-        ),
+        routerConfig: _router(GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: Builder(builder: (context) {
+              return TextButton(
+                onPressed: () =>
+                    GroupSettingsSheet.show(context, groupId: _groupId),
+                child: const Text('open'),
+              );
+            }),
+          ),
+        )),
       ),
     ),
   );
@@ -232,6 +246,7 @@ void main() {
     // Mirror production: the hub lives in a StatefulShellRoute branch and
     // opens the settings sheet on that branch navigator.
     final router = GoRouter(routes: [
+      _householdRoute(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => shell,
         branches: [

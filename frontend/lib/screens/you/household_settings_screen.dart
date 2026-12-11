@@ -22,8 +22,8 @@ class HouseholdSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
-    final id =
-        groupId ?? resolveActiveGroupId(groups, ref.watch(currentGroupIdProvider));
+    final id = groupId ??
+        resolveActiveGroupId(groups, ref.watch(currentGroupIdProvider));
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.sheetGroupSettingsTitle,
