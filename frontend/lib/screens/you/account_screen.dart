@@ -43,6 +43,7 @@ import '../../sheets/feedback_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -770,7 +771,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                             AppIcon(
                               name: 'check',
                               size: 18,
-                              color: Theme.of(context).colorScheme.primary,
+                              color: MitlistTones.of(context).primaryText,
                             ),
                         ],
                       ),
@@ -1081,7 +1082,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           children: [
             Row(
               children: [
-                AppIcon(name: 'star', color: theme.colorScheme.primary),
+                AppIcon(
+                    name: 'star', color: MitlistTones.of(context).primaryText),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
@@ -1152,7 +1154,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 AppIcon(
                   name: status.supporter ? 'heartSolid' : 'heart',
-                  color: theme.colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
@@ -1246,7 +1248,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 AppIcon(
                   name: 'bolt',
-                  color: Theme.of(context).colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
@@ -1669,7 +1671,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 AppIcon(
                   name: 'informationCircle',
-                  color: Theme.of(context).colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
@@ -1770,7 +1772,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               children: [
                 AppIcon(
                   name: 'star',
-                  color: Theme.of(context).colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
