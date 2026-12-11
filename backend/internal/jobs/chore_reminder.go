@@ -228,6 +228,7 @@ func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff 
 		FROM chore_assignments a
 		JOIN chores c ON c.id = a.chore_id
 		WHERE a.status = 'pending'
+		  AND c.is_active
 		  AND a.due_date IS NOT NULL
 		  AND a.due_date <= $1
 		  AND a.reminder_sent_at IS NULL
