@@ -434,6 +434,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _selectedDay = DateTime(now.year, now.month, now.day);
       _monthStart = DateTime(now.year, now.month, 1);
       _weekListHeight = null;
+      _weekFollowsToday = true;
     });
   }
 
@@ -461,6 +462,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _selectDay(DateTime day) {
     unawaited(Haptics.selection());
     setState(() => _selectedDay = day);
+    _weekFollowsToday = false;
     _scrollToDay(day);
   }
 
@@ -502,6 +504,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// "Nothing planned", and whatever opens above the list later (a banner,
   /// the share hint, who's around) would push it back out of sight.
   double? _weekListHeight;
+
+  /// Whether the week is still where it opened, on today: once the person
+  /// scrolls it or picks a day, it stays where they put it.
+  bool _weekFollowsToday = true;
 
   List<String> get _roster => _memberNames.keys.toList();
 
@@ -882,32 +888,39 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         Expanded(
           child: LayoutBuilder(builder: (context, constraints) {
-            if (constraints.maxHeight != _weekListHeight &&
+            if (_weekFollowsToday &&
+                constraints.maxHeight != _weekListHeight &&
                 weekDays.contains(todayDay)) {
               _weekListHeight = constraints.maxHeight;
               _scrollToDay(todayDay, toTop: true);
             }
-            return ListView(
-              // Seven cards, all built, so today's can be brought into view
-              // wherever it is.
-              scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                for (final day in weekDays)
-                  _DayCard(
-                    key: _dayKey(day),
-                    day: day,
-                    events: _eventsByDay[day] ?? const [],
-                    isToday: _isToday(day),
-                    isSelected: hasAround && day == selected,
-                    onSelect: hasAround ? () => _selectDay(day) : null,
-                    personName: (id) => _personName(id, l10n),
-                    roster: _roster,
-                    onEventTap: (e) => _showEventDetail(context, e),
-                  ),
-              ],
+            return NotificationListener<ScrollStartNotification>(
+              onNotification: (n) {
+                if (n.dragDetails != null) _weekFollowsToday = false;
+                return false;
+              },
+              child: ListView(
+                // Seven cards, all built, so today's can be brought into view
+                // wherever it is.
+                scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  for (final day in weekDays)
+                    _DayCard(
+                      key: _dayKey(day),
+                      day: day,
+                      events: _eventsByDay[day] ?? const [],
+                      isToday: _isToday(day),
+                      isSelected: hasAround && day == selected,
+                      onSelect: hasAround ? () => _selectDay(day) : null,
+                      personName: (id) => _personName(id, l10n),
+                      roster: _roster,
+                      onEventTap: (e) => _showEventDetail(context, e),
+                    ),
+                ],
+              ),
             );
           }),
         ),
