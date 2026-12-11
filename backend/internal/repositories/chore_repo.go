@@ -673,7 +673,8 @@ func (r *ChoreRepository) GetPendingAssignmentByChore(ctx context.Context, chore
 	return &a, nil
 }
 
-// ListDueAssignmentsByGroup returns pending assignments for a group due within the window.
+// ListDueAssignmentsByGroup returns the pending assignments of a group's active
+// chores due within the window; a paused chore's turn is not shown.
 func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error) {
 	query := `
 		SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason, c.name
@@ -690,7 +691,7 @@ func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID
 			WHERE a.chore_id = c.id AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
 			LIMIT 1
 		) a ON true
-		WHERE c.group_id = $1
+		WHERE c.group_id = $1 AND c.is_active
 		ORDER BY a.due_date ASC
 	`
 	rows, err := r.pool.Query(ctx, query, groupID, from, to)
