@@ -1242,7 +1242,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
                       trailing: isSelected
                           ? AppIcon(
                               name: 'check',
-                              color: Theme.of(context).colorScheme.primary)
+                              color: MitlistTones.of(context).primaryText)
                           : null,
                       onTap: () => Navigator.of(context)
                           .pop<_PickedMeal>((recipe: r, slot: _slot)),

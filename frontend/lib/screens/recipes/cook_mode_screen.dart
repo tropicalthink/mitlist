@@ -10,6 +10,7 @@ import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
@@ -1099,7 +1100,7 @@ class _StepRow extends StatelessWidget {
                 AppIcon(
                     name: 'checkCircleOutline',
                     size: 16,
-                    color: colorScheme.primary),
+                    color: MitlistTones.of(context).primaryText),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
@@ -1143,7 +1144,7 @@ class _StepRow extends StatelessWidget {
                 Text(
                   l10n.cookModeStepLabel(stepNumber),
                   style: MitlistTypography.figure(
-                    color: colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                   ),
                 ),
                 const SizedBox(height: MitlistSpacing.sm),
@@ -1445,12 +1446,14 @@ class _IngredientsHandle extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppIcon(name: 'listBullet', color: colorScheme.primary),
+              AppIcon(
+                  name: 'listBullet',
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(height: MitlistSpacing.xs),
               Text(
                 l10n.cookModeIngredients,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
               ),
             ],
@@ -1474,7 +1477,6 @@ class _FinishedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -1486,7 +1488,7 @@ class _FinishedView extends StatelessWidget {
                 AppIcon(
                   name: 'checkCircle',
                   size: 64,
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(height: MitlistSpacing.lg),
                 Text(

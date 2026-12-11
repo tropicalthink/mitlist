@@ -18,6 +18,7 @@ import '../../router.dart' show currentGroupIdProvider;
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/recipe_text_parser.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
@@ -933,7 +934,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             ),
           ),
           if (selected)
-            AppIcon(name: 'check', size: 18, color: colorScheme.primary),
+            AppIcon(
+                name: 'check',
+                size: 18,
+                color: MitlistTones.of(context).primaryText),
         ],
       ),
     );
@@ -1348,7 +1352,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                   child: Text(
                     widget.numbered ? '${i + 1}' : '\u2022',
                     style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.primary,
+                      color: MitlistTones.of(context).primaryText,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

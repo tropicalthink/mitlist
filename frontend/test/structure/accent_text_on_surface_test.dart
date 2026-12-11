@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// `MitlistTones.of(context).primaryText` (AGENTS.md, Design System).
 ///
 /// Flags `color: …primary` given to a text style (`TextStyle`, a
-/// `copyWith` of one) or an icon (`AppIcon`, `Icon`, `IconThemeData`).
+/// `copyWith` of one, `MitlistTypography.figure` or `.money`) or an icon
+/// (`AppIcon`, `Icon`, `IconThemeData`).
 /// Fills (a bar, a box, a progress ring) may keep it.
 void main() {
   test('no accent fill shade as the colour of text or an icon', () {
@@ -17,6 +18,8 @@ void main() {
     const textOrIcon = {
       'TextStyle',
       'copyWith',
+      'figure',
+      'money',
       'AppIcon',
       'Icon',
       'IconThemeData',
@@ -79,12 +82,9 @@ const _notYetMoved = <String, int>{
   'lib/screens/calendar/calendar_screen.dart': 1,
   'lib/screens/home/groups_list_screen.dart': 1,
   'lib/screens/home/household_hub_screen.dart': 1,
-  'lib/screens/meal_plans/meal_plan_screen.dart': 1,
   'lib/screens/notifications/notification_preferences_screen.dart': 1,
   'lib/screens/premium/premium_pages.dart': 1,
   'lib/screens/premium/premium_screen.dart': 2,
-  'lib/screens/recipes/cook_mode_screen.dart': 4,
-  'lib/screens/recipes/recipe_creation_screen.dart': 2,
   'lib/screens/recipes/recipe_detail_screen.dart': 3,
   'lib/screens/recipes/recipes_screen.dart': 2,
   'lib/screens/scanner/scanner_screen.dart': 1,
@@ -94,7 +94,6 @@ const _notYetMoved = <String, int>{
   'lib/sheets/cost_summary_sheet.dart': 1,
   'lib/sheets/expense_creation_sheet.dart': 2,
   'lib/sheets/pinwall_note_editor_sheet.dart': 1,
-  'lib/sheets/recipe_add_to_cookbook_sheet.dart': 1,
   'lib/sheets/supporter_sheet.dart': 2,
   'lib/widgets/home_widget_preview.dart': 2,
   'lib/widgets/list/list_all_done_panel.dart': 1,
