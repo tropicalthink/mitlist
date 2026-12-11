@@ -253,3 +253,30 @@ func TestEventStream_KeepAlivesDoNotEachRecheckAccess(t *testing.T) {
 	require.GreaterOrEqual(t, lookups, int32(3))
 	require.LessOrEqual(t, lookups, int32(4))
 }
+
+// membershipLookupFails stands in for a database that drops the membership
+// query (a timeout, a restart).
+type membershipLookupFails struct {
+	repositories.GroupRepo
+}
+
+func (membershipLookupFails) GetMembership(context.Context, uuid.UUID, uuid.UUID) (*models.GroupMembership, error) {
+	return nil, context.DeadlineExceeded
+}
+
+// A failed membership lookup is the server's trouble, not a refusal: the app
+// stops asking for a household it was refused, but retries a server error.
+func TestEventStream_MembershipLookupErrorIsNotARefusal(t *testing.T) {
+	clearTables(t)
+	member := createTestUser(t, "stream-db-down@example.com", "Password123!")
+	group := newStreamHousehold(t, member)
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	stream := NewSSEHandler(sse.New(), testJWT, userSvc, membershipLookupFails{newTestGroupRepo()})
+	r := chi.NewRouter()
+	r.Route("/api/v1", stream.RegisterRoutes)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	code, _ := openFrames(t, srv, group.ID, generateTestToken(member.ID), "")
+	require.Equal(t, http.StatusInternalServerError, code)
+}
