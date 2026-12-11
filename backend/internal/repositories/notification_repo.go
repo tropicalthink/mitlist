@@ -436,7 +436,9 @@ func (r *NotificationRepository) CreateNotificationsBatchIdempotent(ctx context.
 		)
 		ON CONFLICT (user_id, type, (data->>'dedupe_key'))
 			WHERE data->>'dedupe_key' IS NOT NULL
-		DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, data = EXCLUDED.data
+		-- Sent again (a reminder for a turn handed away and back): new again.
+		DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, data = EXCLUDED.data,
+			is_read = false, read_at = NULL, created_at = EXCLUDED.created_at
 		RETURNING id, user_id
 	`, ids, userIDs, groupIDs, types, titles, bodies, data, isRead, createdAt)
 	if err != nil {
