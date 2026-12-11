@@ -254,8 +254,8 @@ void main() {
         '${l10n.sharedCalendarsSeesBusy('Home')}';
     expect(find.text(dentistSees), findsOneWidget);
     // Private in its calendar: busy everywhere, even where titles are shared.
-    expect(
-        find.text(l10n.sharedCalendarsSeesBusy('Home, Flat')), findsOneWidget);
+    expect(find.text(l10n.sharedCalendarsSeesBusy('Home and Flat')),
+        findsOneWidget);
 
     await tester.tap(find.text('Dentist'));
     await settle(tester);
@@ -271,7 +271,7 @@ void main() {
     expect(api.overrideCalls.last, ('k1', 'u2', EventOverride.details));
     expect(find.text(dentistSees), findsNothing);
     // "With title" shows the title wherever the calendar is shared at all.
-    final therapySees = l10n.sharedCalendarsSeesDetails('Home, Flat');
+    final therapySees = l10n.sharedCalendarsSeesDetails('Home and Flat');
     expect(find.text(therapySees), findsOneWidget);
 
     // Back to the calendar's setting sends null.

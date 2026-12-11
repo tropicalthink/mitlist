@@ -714,26 +714,13 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   /// Live, singular-aware summary of the repeat interval, e.g. "Every 2 weeks".
   String get _intervalSummary {
     final n = _periodInterval;
-    final unit = switch (_recurrence) {
-      _Recurrence.hourly => n == 1
-          ? _l10n.choreCreationUnitHourSingular
-          : _l10n.choreCreationUnitHourPlural,
-      _Recurrence.weekly => n == 1
-          ? _l10n.choreCreationUnitWeekSingular
-          : _l10n.choreCreationUnitWeekPlural,
-      _Recurrence.monthly => n == 1
-          ? _l10n.choreCreationUnitMonthSingular
-          : _l10n.choreCreationUnitMonthPlural,
-      _Recurrence.yearly => n == 1
-          ? _l10n.choreCreationUnitYearSingular
-          : _l10n.choreCreationUnitYearPlural,
-      _ => n == 1
-          ? _l10n.choreCreationUnitDaySingular
-          : _l10n.choreCreationUnitDayPlural,
+    return switch (_recurrence) {
+      _Recurrence.hourly => _l10n.choreEveryHours(n),
+      _Recurrence.weekly => _l10n.choreEveryWeeks(n),
+      _Recurrence.monthly => _l10n.choreEveryMonths(n),
+      _Recurrence.yearly => _l10n.choreEveryYears(n),
+      _ => _l10n.choreEveryDays(n),
     };
-    return n == 1
-        ? _l10n.choreCreationEverySingular(unit)
-        : _l10n.choreCreationEveryPlural(n, unit);
   }
 
   @override

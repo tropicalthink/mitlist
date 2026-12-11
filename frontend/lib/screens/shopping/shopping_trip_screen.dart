@@ -677,7 +677,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         leaving: _leaving,
         onToggle: _toggleItem,
         onLeft: _lineLeft,
-        currencySymbol: currencySymbol(_currency),
+        currency: _currency,
       );
 
   String _listName(String listId) {
@@ -1011,28 +1011,63 @@ class _BasketBar extends StatelessWidget {
                 MitlistSpacing.md,
                 MitlistSpacing.sm,
               ),
-              child: Row(
-                children: [
+              // At large text (German at 200 % on a small phone) the button
+              // takes its own line under the count instead of squeezing it.
+              child: LayoutBuilder(builder: (context, constraints) {
+                // The button keeps its label on one line; when the label,
+                // the count and a little of the summary do not fit beside
+                // each other, the button gets its own line.
+                final scaler = MediaQuery.textScalerOf(context);
+                double width(String text, TextStyle? style) => (TextPainter(
+                      text: TextSpan(text: text, style: style),
+                      textDirection: Directionality.of(context),
+                      textScaler: scaler,
+                      maxLines: 1,
+                    )..layout())
+                        .width;
+                final needed = width('00', countStyle) +
+                    MitlistSpacing.xs +
+                    scaler.scale(96) +
+                    MitlistSpacing.sm +
+                    width(l10n.shoppingTripFinish, textTheme.labelLarge) +
+                    2 * MitlistSpacing.space4 +
+                    MitlistSpacing.xs;
+                final stacked = needed > constraints.maxWidth;
+                final summary = Text(
+                  l10n.shoppingTripBasketBar(totalCount, priceSuffix),
+                  maxLines: stacked ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                );
+                final finish = AppButton(
+                  key: const ValueKey('trip-finish'),
+                  text: l10n.shoppingTripFinish,
+                  onPressed: onDone,
+                );
+                final count = [
                   MitlistOdometer(value: checkedCount, textStyle: countStyle),
                   const SizedBox(width: MitlistSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      l10n.shoppingTripBasketBar(totalCount, priceSuffix),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: summary),
+                ];
+                if (stacked) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: count),
+                      const SizedBox(height: MitlistSpacing.sm),
+                      finish,
+                    ],
+                  );
+                }
+                return Row(children: [
+                  ...count,
                   const SizedBox(width: MitlistSpacing.sm),
-                  AppButton(
-                    key: const ValueKey('trip-finish'),
-                    text: l10n.shoppingTripFinish,
-                    onPressed: onDone,
-                  ),
-                ],
-              ),
+                  finish,
+                ]);
+              }),
             ),
           ],
         ),
@@ -1104,7 +1139,7 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
           child: ListItemLine(
             item: item,
             checked: lines.checkedIds.contains(item.id),
-            currencySymbol: lines.currencySymbol,
+            currency: lines.currency,
             showPicture: true,
             onToggle: (_) => lines.onToggle(item.id),
             onEdit: () => lines.onToggle(item.id),
@@ -1119,14 +1154,14 @@ class _TripLines {
     required this.leaving,
     required this.onToggle,
     required this.onLeft,
-    required this.currencySymbol,
+    required this.currency,
   });
 
   final Set<String> checkedIds;
   final Set<String> leaving;
   final ValueChanged<String> onToggle;
   final ValueChanged<String> onLeft;
-  final String currencySymbol;
+  final String currency;
 }
 
 class _ListSection extends StatelessWidget {

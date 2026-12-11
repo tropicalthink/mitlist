@@ -21,6 +21,7 @@ import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/join_names.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/notification_navigation.dart';
 import '../../utils/notification_copy.dart';
@@ -622,7 +623,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         (g.data as Map)['actor_name'] is String)
                       (g.data as Map)['actor_name'] as String,
                 }.toList();
-          final body = actors.isEmpty ? text.body : actors.join(', ');
+          final body = actors.isEmpty ? text.body : joinNames(actors, l10n);
           final unread = group.any((g) => !g.isRead);
           return Dismissible(
             key: ValueKey(n.id),

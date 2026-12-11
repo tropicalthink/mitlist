@@ -23,6 +23,7 @@ import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
 import '../utils/active_group_context.dart';
+import '../utils/format_number.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../router.dart' show currentGroupIdProvider;
@@ -501,7 +502,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildStorageSection() {
     final usage = _storageUsage!;
     final l10n = AppLocalizations.of(context)!;
-    final used = _formatBytes(usage.usedBytes);
+    final used = formatBytes(usage.usedBytes);
     final total = usage.usedBytes + usage.reservedBytes;
     final progress = usage.unlimited || usage.limitBytes <= 0
         ? 0.0
@@ -519,7 +520,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             usage.unlimited
                 ? l10n.householdStorageUsedUnlimited(used)
                 : l10n.householdStorageUsedOf(
-                    used, _formatBytes(usage.limitBytes)),
+                    used, formatBytes(usage.limitBytes)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -535,7 +536,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           if (usage.reservedBytes > 0) ...[
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.householdStoragePending(_formatBytes(usage.reservedBytes)),
+              l10n.householdStoragePending(formatBytes(usage.reservedBytes)),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -546,19 +547,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
     );
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes >= 1_000_000_000) {
-      return '${(bytes / 1_000_000_000).toStringAsFixed(bytes % 1_000_000_000 == 0 ? 0 : 1)} GB';
-    }
-    if (bytes >= 1_000_000) {
-      return '${(bytes / 1_000_000).toStringAsFixed(bytes % 1_000_000 == 0 ? 0 : 1)} MB';
-    }
-    if (bytes >= 1_000) {
-      return '${(bytes / 1_000).toStringAsFixed(0)} KB';
-    }
-    return '$bytes B';
   }
 
   // Notification preferences are personal, not household settings: each

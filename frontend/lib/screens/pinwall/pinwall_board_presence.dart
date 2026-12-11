@@ -8,6 +8,7 @@ import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/hub_helpers.dart';
+import '../../utils/join_names.dart';
 
 /// A live cluster of avatars for the household members currently viewing the
 /// board, led by a dot that pulses when someone arrives or leaves.
@@ -41,9 +42,11 @@ class BoardPresenceBar extends ConsumerWidget {
         ? MitlistColors.neutral950.withValues(alpha: 0.72)
         : MitlistColors.pinwallBoardBorder.withValues(alpha: 0.78);
 
-    final names = present
-        .map((m) => m.displayName.isEmpty ? '?' : m.displayName)
-        .join(', ');
+    final names = joinNames(
+        present
+            .map((m) => m.displayName.isEmpty ? '?' : m.displayName)
+            .toList(),
+        AppLocalizations.of(context)!);
     final who = Object.hashAll(present.map((m) => m.userId));
 
     return Semantics(

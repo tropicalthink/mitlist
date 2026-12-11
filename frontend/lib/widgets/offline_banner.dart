@@ -16,6 +16,7 @@ import '../storage/app_database.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import '../utils/friendly_error.dart';
 import '../utils/outbox_op_label.dart';
 import 'app_card.dart';
 import 'app_bottom_sheet.dart';
@@ -423,7 +424,9 @@ class _PendingOpRow extends ConsumerWidget {
       featureBoardRelativeTime(l10n, op.createdAt),
       if (op.attemptCount > 0) l10n.offlineBannerQueueAttempt(op.attemptCount),
     ].join(' · ');
-    final error = op.lastError?.trim();
+    final stored = op.lastError?.trim();
+    final error =
+        stored == null || stored.isEmpty ? null : syncErrorText(stored, l10n);
 
     return Semantics(
       container: true,

@@ -8,9 +8,8 @@ import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:intl/number_symbols.dart' show NumberSymbols;
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
 import '../models/group_models.dart';
@@ -33,6 +32,7 @@ import '../utils/repeat_offer.dart';
 import '../services/line_split_source.dart';
 import '../screens/money/split_by_item_screen.dart';
 import '../utils/format_currency.dart';
+import '../utils/format_number.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../screens/scanner/document_photo_reader.dart'
@@ -338,10 +338,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (widget.initialDescription != null) {
       _descriptionController.text = widget.initialDescription!;
     }
-    if (widget.initialAmount != null) {
-      _amountController.text = widget.initialAmount!;
+    final initialAmount = widget.initialAmount;
+    if (initialAmount != null) {
+      // Callers pass "18.02"; the field shows it as the keyboard writes it.
+      final value = double.tryParse(initialAmount);
+      _amountController.text = value == null
+          ? initialAmount
+          : amountInputText((value * 100).round());
       _amountController.selection = TextSelection.fromPosition(
-        TextPosition(offset: widget.initialAmount!.length),
+        TextPosition(offset: _amountController.text.length),
       );
     }
     if (widget.initialDate != null) _date = widget.initialDate!;
@@ -351,7 +356,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final recurring = widget.initialRecurring;
     if (recurring != null) {
       _descriptionController.text = recurring.description;
-      _amountController.text = (recurring.amount / 100).toStringAsFixed(2);
+      _amountController.text = amountInputText(recurring.amount);
       _category = recurring.category;
       _categoryWasChosen = true; // never re-suggest over a saved category
       _payerId = recurring.payerId;
@@ -680,7 +685,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             .toStringAsFixed(6)
             .replaceAll(RegExp(r'0+$'), '')
             .replaceAll(RegExp(r'\.$'), '')
-            .replaceAll('.', _deviceNumberSymbols().DECIMAL_SEP);
+            .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
         _rateAutoFilled = true;
         _fxRateError = null;
       });
@@ -695,7 +700,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String _initialSplitText(RecurringSplitInput? input) {
     if (input == null) return '1';
     return switch (_splitMode) {
-      'amount' => (input.amount / 100).toStringAsFixed(2),
+      'amount' => amountInputText(input.amount),
       'percentage' => _trimTrailingZeros(input.percentage / 100),
       'shares' => input.shares == 0 ? '1' : '${input.shares}',
       _ => '1',
@@ -703,9 +708,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 
   static String _trimTrailingZeros(double value) =>
-      value == value.roundToDouble()
-          ? value.toStringAsFixed(0)
-          : value.toStringAsFixed(2);
+      (value == value.roundToDouble()
+              ? value.toStringAsFixed(0)
+              : value.toStringAsFixed(2))
+          .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -2158,17 +2164,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 /// than guess; it holds the whole-number reading.
 typedef TypedNumber = ({double? value, String? ambiguousWhole});
 
-/// The device's number symbols: the device locale sets which separator the
-/// keyboard offers as the decimal point, whatever language the app shows.
-NumberSymbols _deviceNumberSymbols() {
-  try {
-    final locale = WidgetsBinding.instance.platformDispatcher.locale;
-    return NumberFormat.decimalPattern(locale.toString()).symbols;
-  } catch (_) {
-    return NumberFormat.decimalPattern('en').symbols;
-  }
-}
-
 /// Reads [text] with the device locale's separators. A form only one reading
 /// fits is accepted whatever the locale ("12,50" can only be a decimal, and
 /// "1.234,56" only groups with the dot); the locale settles a lone separator
@@ -2200,7 +2195,7 @@ TypedNumber parseTypedNumber(String text, {int maxFractionDigits = 2}) {
       final at = s.indexOf(last);
       final before = s.substring(0, at);
       final after = s.substring(at + 1);
-      final symbols = _deviceNumberSymbols();
+      final symbols = deviceNumberSymbols();
       if (after.length != 3 || !_isGrouped(s, last)) {
         whole = before;
         fraction = after;
@@ -2326,8 +2321,7 @@ SplitSummary computeSplitSummary({
         if (v < 0 || v > 100) outOfRange = true;
         sum += v;
       }
-      final sumLabel =
-          sum % 1 == 0 ? sum.toStringAsFixed(0) : sum.toStringAsFixed(1);
+      final sumLabel = formatDecimal(sum, maxDecimals: 1);
       if (outOfRange) {
         return SplitSummary(
           l10n.expenseCreationSplitPercentRange(sumLabel),

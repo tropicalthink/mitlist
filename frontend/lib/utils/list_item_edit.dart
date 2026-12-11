@@ -1,19 +1,17 @@
 import '../models/list_models.dart';
+import 'format_number.dart';
 import 'list_composer_parser.dart';
 
-/// "2", "1.5", "0.25": an amount as a person writes it, without trailing
-/// zeros.
-String formatItemAmount(double value) {
-  if (value == value.roundToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+/// "2", "1,5", "0,25" in German: an amount as a person writes it in the app's
+/// language, without trailing zeros.
+String formatItemAmount(double value) =>
+    formatDecimal(value, maxDecimals: 2, grouping: false);
 
-/// "3.00" for 300 cents; empty for no price.
-String formatPriceInput(int? cents) =>
-    cents != null && cents > 0 ? (cents / 100).toStringAsFixed(2) : '';
+/// "3,00" for 300 cents in German; empty for no price.
+String formatPriceInput(int? cents) => cents != null && cents > 0
+    ? formatDecimal(cents / 100,
+        minDecimals: 2, maxDecimals: 2, grouping: false)
+    : '';
 
 /// An amount typed as "2", "1.5" or "1,5"; null when it is not a positive
 /// number.

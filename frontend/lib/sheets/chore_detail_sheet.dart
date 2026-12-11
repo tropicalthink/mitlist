@@ -435,7 +435,7 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
                 const AppDivider(),
                 _DetailRow(
                   label: l10n.choreDetailAverage,
-                  value: _formatAverageFrequency(_averageFrequencyHours!),
+                  value: _formatAverageFrequency(l10n, _averageFrequencyHours!),
                 ),
               ],
             ],
@@ -579,16 +579,16 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
     );
   }
 
-  String _formatAverageFrequency(double hours) {
+  /// "Every 3.5 days", in the reader's words and number format.
+  String _formatAverageFrequency(AppLocalizations l10n, double hours) {
+    double rounded(double v) =>
+        v >= 10 ? v.roundToDouble() : (v * 10).round() / 10;
     if (hours < 24) {
-      return '${hours.round()} h';
+      return l10n.choreEveryHours(hours.round().clamp(1, 23));
     }
     final days = hours / 24;
-    if (days < 14) {
-      return '${days.toStringAsFixed(days >= 10 ? 0 : 1)} d';
-    }
-    final weeks = days / 7;
-    return '${weeks.toStringAsFixed(weeks >= 10 ? 0 : 1)} wk';
+    if (days < 14) return l10n.choreEveryDays(rounded(days));
+    return l10n.choreEveryWeeks(rounded(days / 7));
   }
 }
 

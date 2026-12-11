@@ -36,6 +36,13 @@ String formatCurrency(int cents, String currencyCode, {String? locale}) {
   return '$prefix$spaced';
 }
 
+/// True when [locale] writes [currencyCode]'s symbol after the number
+/// ("3,00 €" in German), so a price field puts it after what is typed.
+bool currencySymbolTrails(String currencyCode, {String? locale}) {
+  return RegExp(r'^\d')
+      .hasMatch(formatCurrency(100, currencyCode, locale: locale));
+}
+
 /// Single source of truth for currency glyphs across the app (money screens via
 /// [formatCurrency], list screens directly). Unknown codes fall back to the
 /// code itself with a trailing space so it reads cleanly as a prefix.

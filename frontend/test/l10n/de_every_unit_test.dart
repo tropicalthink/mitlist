@@ -6,9 +6,9 @@ import 'package:mitlist/l10n/app_localizations.dart';
 void main() {
   test('German "every" agrees with the unit', () {
     final de = lookupAppLocalizations(const Locale('de'));
-    expect(de.choreCreationEverySingular('Tag'), 'Jeden Tag');
-    expect(de.choreCreationEverySingular('Monat'), 'Jeden Monat');
-    expect(de.choreCreationEverySingular('Jahr'), 'Jedes Jahr');
-    expect(de.choreCreationEverySingular('Woche'), 'Jede Woche');
+    expect(de.choreEveryDays(1), 'Jeden Tag');
+    expect(de.choreEveryMonths(1), 'Jeden Monat');
+    expect(de.choreEveryYears(1), 'Jedes Jahr');
+    expect(de.choreEveryWeeks(1), 'Jede Woche');
   });
 }

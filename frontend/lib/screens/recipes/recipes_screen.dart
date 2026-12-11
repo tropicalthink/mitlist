@@ -16,6 +16,7 @@ import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
 import '../../services/recipe_service.dart';
 import '../../widgets/alert.dart';
@@ -1253,7 +1254,8 @@ class _RecipeCard extends StatelessWidget {
       if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
       if (recipe.ratingValue > 0 && recipe.ratingCount > 0)
         l10n.recipeRatingLabel(
-            recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
+            formatDecimal(recipe.ratingValue, minDecimals: 1, maxDecimals: 1),
+            recipe.ratingCount),
     ];
     return parts.join(' · ');
   }

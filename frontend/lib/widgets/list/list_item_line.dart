@@ -11,6 +11,7 @@ import '../../providers/outbox_provider.dart';
 import '../../theme/spacing.dart';
 import '../animated_check_toggle.dart';
 import '../animated_strikethrough.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
@@ -51,7 +52,7 @@ class ListItemLine extends ConsumerWidget {
     this.photoSending = false,
     this.photoFailed = false,
     this.onPhotoTap,
-    this.currencySymbol = '\$',
+    this.currency = 'USD',
     this.claimed = false,
     this.reorderIndex,
     this.onMoveUp,
@@ -110,7 +111,9 @@ class ListItemLine extends ConsumerWidget {
   /// retries.
   final bool photoFailed;
   final VoidCallback? onPhotoTap;
-  final String currencySymbol;
+
+  /// The household's currency code, for the price.
+  final String currency;
   final bool claimed;
 
   /// Index in the open items' reorderable list; null where lines don't move.
@@ -166,7 +169,8 @@ class ListItemLine extends ConsumerWidget {
     return offset.clamp(0, text.length);
   }
 
-  /// "2 l · €3.00": the amount and price, at the end of the name's row.
+  /// "2 l · 3,00 €" in German: the amount and price, at the end of the
+  /// name's row.
   String? facts() {
     final amount = item.quantity > 1 || item.unit.isNotEmpty
         ? (item.unit.isNotEmpty
@@ -174,7 +178,7 @@ class ListItemLine extends ConsumerWidget {
             : '${formatQuantity(item.quantity)}×')
         : null;
     final price = item.priceCents != null && item.priceCents! > 0
-        ? '$currencySymbol${(item.priceCents! / 100).toStringAsFixed(2)}'
+        ? formatCurrency(item.priceCents!, currency)
         : null;
     final parts = [amount, price].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
