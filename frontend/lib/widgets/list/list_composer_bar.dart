@@ -18,11 +18,16 @@ class ListAddLine extends StatelessWidget {
     required this.focusNode,
     required this.onAdd,
     this.onScan,
+    this.tapRegionGroupId,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onAdd;
+
+  /// Taps inside widgets of the same tap region group (the suggestions under
+  /// the line) are not "outside" the field, so they keep its focus.
+  final Object? tapRegionGroupId;
 
   /// Read a written or printed list from a photo; null hides the camera.
   final VoidCallback? onScan;
@@ -52,6 +57,7 @@ class ListAddLine extends StatelessWidget {
               key: const ValueKey('list-add-line'),
               controller: controller,
               focusNode: focusNode,
+              groupId: tapRegionGroupId ?? EditableText,
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
               textCapitalization: TextCapitalization.sentences,
               // Several lines are kept, so a pasted list arrives as its

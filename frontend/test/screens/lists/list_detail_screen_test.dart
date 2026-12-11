@@ -1381,6 +1381,31 @@ void main() {
       expect(names, contains('Mint'));
     });
 
+    testWidgets(
+        'a pick still adds when the field loses focus as the finger lands '
+        '(web build, Chrome on Android)', (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      final finger =
+          await tester.startGesture(tester.getCenter(_key('suggestion-mint')));
+      // What the web engine does on touch: the text field is blurred on
+      // pointer down, before the tap completes.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await finger.up();
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+      expect(find.byKey(const ValueKey('suggestion-mint')), findsNothing,
+          reason: 'the line was taken, the field cleared');
+    });
+
     testWidgets('with the keyboard up, the pick is stored', (tester) async {
       final (:repo, :db) =
           await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');

@@ -110,6 +110,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// show, and the "you might also need" lines step aside for them.
   final ValueNotifier<bool> _typing = ValueNotifier(false);
 
+  /// The add line and the suggestions under it are one tap region: a tap on
+  /// a suggestion is not a tap outside the field.
+  final Object _composerTapGroup = Object();
+  bool _pointerOnSuggestions = false;
+  bool _hideSuggestionsAfterPointer = false;
+
   /// Each line as last built and what it was built from. A line whose item
   /// and surroundings are unchanged is handed back as the same widget, so a
   /// tick, an add or an undo redraws the lines it changed, not every line on
@@ -419,12 +425,32 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   void _onComposerFocusChanged() {
     if (_composerFocusNode.hasFocus) {
+      _hideSuggestionsAfterPointer = false;
       _controller.refreshSuggestions(_newItemController.text);
       setState(() => _showProductSuggestions = true);
+    } else if (_pointerOnSuggestions) {
+      // A finger is on a suggestion. The web build's field loses focus as the
+      // finger lands; hiding the suggestions now would take the line away
+      // before the finger lifts, and the pick would never happen.
+      _hideSuggestionsAfterPointer = true;
+      return;
     } else {
       setState(() => _showProductSuggestions = false);
     }
     _typing.value = _typingAnItem;
+  }
+
+  void _releaseSuggestionPointer() {
+    _pointerOnSuggestions = false;
+    if (!_hideSuggestionsAfterPointer) return;
+    _hideSuggestionsAfterPointer = false;
+    // After the tap this pointer ends has run: a pick puts focus back on the
+    // add line, and then nothing is hidden.
+    unawaited(Future<void>.microtask(() {
+      if (!mounted || _composerFocusNode.hasFocus) return;
+      setState(() => _showProductSuggestions = false);
+      _typing.value = _typingAnItem;
+    }));
   }
 
   void _onComposerTextChanged() {
@@ -1613,6 +1639,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   ListAddLine(
                     controller: _newItemController,
                     focusNode: _composerFocusNode,
+                    tapRegionGroupId: _composerTapGroup,
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
                   ),
@@ -1620,15 +1647,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     listenable: Listenable.merge(
                         [_controller.suggestionsRevision, _typing]),
                     builder: (context, _) => _typingAnItem
-                        ? ListComposerSuggestions(
-                            controller: _newItemController,
-                            onAdd: _addItem,
-                            suggestions: _controller.suggestions,
-                            pictures: _shoppingList,
-                            onSuggestionSelected: (s, typedQuery) {
-                              _pendingCanonicalId = s.canonicalItemId;
-                              _pendingTypedQuery = typedQuery;
-                            },
+                        ? TapRegion(
+                            groupId: _composerTapGroup,
+                            child: Listener(
+                              onPointerDown: (_) =>
+                                  _pointerOnSuggestions = true,
+                              onPointerUp: (_) => _releaseSuggestionPointer(),
+                              onPointerCancel: (_) =>
+                                  _releaseSuggestionPointer(),
+                              child: ListComposerSuggestions(
+                                controller: _newItemController,
+                                onAdd: _addItem,
+                                suggestions: _controller.suggestions,
+                                pictures: _shoppingList,
+                                onSuggestionSelected: (s, typedQuery) {
+                                  _pendingCanonicalId = s.canonicalItemId;
+                                  _pendingTypedQuery = typedQuery;
+                                },
+                              ),
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),
