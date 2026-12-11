@@ -4935,6 +4935,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonPhoto => 'Photo';
 
   @override
+  String cookModeTimerSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String cookModeTimerMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String cookModeTimerHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String cookModeTimerHoursMinutes(String hours, String minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String cookModeTimerRange(String low, String high) {
+    return '$low–$high';
+  }
+
+  @override
+  String cookModeTimerGlance(int step, String time) {
+    return 'S$step · $time';
+  }
+
+  @override
   String cookModeTimerStart(String label) {
     return 'Timer: $label. Tap to start';
   }

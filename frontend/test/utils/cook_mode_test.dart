@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/utils/cook_mode.dart';
 import 'package:mitlist/models/recipe_models.dart';
 
@@ -85,51 +87,93 @@ void main() {
   // parseStepDurations
   // ---------------------------------------------------------------------------
   group('parseStepDurations', () {
+    List<StepDuration> waits(String text) => parseStepDurations(text);
+    StepDuration min(int low, [int? high]) => StepDuration(
+        Duration(minutes: low), high == null ? null : Duration(minutes: high));
+
     test('simmer 10 min → 10 minutes', () {
-      final result = parseStepDurations('simmer for 10 min');
-      expect(result, [const Duration(minutes: 10)]);
+      expect(waits('simmer for 10 min'), [min(10)]);
     });
 
     test('bake 1 hour → 60 minutes', () {
-      final result = parseStepDurations('bake for 1 hour');
-      expect(result, [const Duration(hours: 1)]);
+      expect(waits('bake for 1 hour'), [min(60)]);
     });
 
-    test('1 hr 30 min → 90 minutes', () {
-      final result = parseStepDurations('cook for 1 hr 30 min');
-      expect(result, [const Duration(minutes: 90)]);
+    test('1 hr 30 min → one 90-minute wait', () {
+      expect(waits('cook for 1 hr 30 min'), [min(90)]);
     });
 
-    test('1–2 hours → 60 minutes (lower bound)', () {
-      final result = parseStepDurations('rest for 1–2 hours');
-      expect(result, [const Duration(hours: 1)]);
+    test('a range keeps both ends: 1–2 hours', () {
+      expect(waits('rest for 1–2 hours'), [min(60, 120)]);
     });
 
     test('90 seconds → 90 seconds', () {
-      final result = parseStepDurations('blanch for 90 seconds');
-      expect(result, [const Duration(seconds: 90)]);
+      expect(waits('blanch for 90 seconds'),
+          [const StepDuration(Duration(seconds: 90))]);
     });
 
     test('no duration → empty list', () {
-      final result = parseStepDurations('stir the mixture well');
-      expect(result, isEmpty);
+      expect(waits('stir the mixture well'), isEmpty);
     });
 
     test('two durations in one step → two entries', () {
-      final result = parseStepDurations('cook 10 minutes then rest 5 minutes');
-      expect(result.length, 2);
-      expect(result[0], const Duration(minutes: 10));
-      expect(result[1], const Duration(minutes: 5));
+      expect(waits('cook 10 minutes then rest 5 minutes'), [min(10), min(5)]);
     });
 
     test('case insensitive: 30 MIN', () {
-      final result = parseStepDurations('wait 30 MIN');
-      expect(result, [const Duration(minutes: 30)]);
+      expect(waits('wait 30 MIN'), [min(30)]);
     });
 
     test('1 hour 30 minutes combined → 90 minutes', () {
-      final result = parseStepDurations('braise for 1 hour 30 minutes');
-      expect(result, [const Duration(minutes: 90)]);
+      expect(waits('braise for 1 hour 30 minutes'), [min(90)]);
+    });
+
+    test('reads waits in every app language', () {
+      final cases = <String, List<StepDuration>>{
+        '10 Minuten köcheln lassen': [min(10)],
+        'ca. 1 Stunde im Ofen backen': [min(60)],
+        '10-12 Min. backen': [min(10, 12)],
+        'cuire 1 heure 30 à couvert': [min(90)],
+        "laisser mijoter jusqu'à 20 min": [min(20)],
+        'hornear de 10 a 15 minutos': [min(10, 15)],
+        'laat 15 minuten rusten': [min(15)],
+        'kook het 1 uur op laag vuur': [min(60)],
+        'rest for ½ hour': [min(30)],
+        'braise 1½ hours': [min(90)],
+      };
+      cases.forEach((text, expected) {
+        expect(waits(text), expected, reason: text);
+      });
+    });
+  });
+
+  group('formatStepDuration', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final de = lookupAppLocalizations(const Locale('de'));
+    const tenToTwelve =
+        StepDuration(Duration(minutes: 10), Duration(minutes: 12));
+
+    test('a range shows both ends in the reader\'s words', () {
+      expect(formatStepDuration(tenToTwelve, en), '10–12 min');
+      expect(formatStepDuration(tenToTwelve, de), '10–12 Min.');
+    });
+
+    test('hours and minutes read as one length', () {
+      const ninety = StepDuration(Duration(minutes: 90));
+      expect(formatStepDuration(ninety, en), '1 h 30 min');
+      expect(formatStepDuration(ninety, de), '1 Std. 30 Min.');
+    });
+
+    test('a range of half hours stays in hours', () {
+      const wait = StepDuration(Duration(hours: 3), Duration(minutes: 210));
+      expect(formatStepDuration(wait, en), '3–3½ h');
+    });
+  });
+
+  group('formatCountdown', () {
+    test('minutes and seconds, then hours in front', () {
+      expect(formatCountdown(const Duration(minutes: 4, seconds: 5)), '04:05');
+      expect(formatCountdown(const Duration(hours: 1, minutes: 5)), '1:05:00');
     });
   });
 

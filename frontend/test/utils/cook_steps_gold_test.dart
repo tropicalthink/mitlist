@@ -23,7 +23,8 @@ List<_Span> _spans(List<dynamic> raw) => [
     ];
 
 List<_Span> _timersFound(String text) => [
-      for (final d in parseStepDurations(text)) (low: d.inSeconds, high: null),
+      for (final d in parseStepDurations(text))
+        (low: d.low.inSeconds, high: d.high?.inSeconds),
     ];
 
 void main() {

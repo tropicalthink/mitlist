@@ -8500,6 +8500,42 @@ abstract class AppLocalizations {
   /// **'Photo'**
   String get commonPhoto;
 
+  /// A step timer of seconds, or a range of them ("30–45")
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String cookModeTimerSeconds(String seconds);
+
+  /// A step timer of minutes, or a range of them ("10–12")
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String cookModeTimerMinutes(String minutes);
+
+  /// A step timer of whole hours, or a range of them ("1–1½")
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String cookModeTimerHours(String hours);
+
+  /// A step timer of hours and minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String cookModeTimerHoursMinutes(String hours, String minutes);
+
+  /// A step timer range whose ends need different units
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String cookModeTimerRange(String low, String high);
+
+  /// A running timer in the top bar: its step number and time left; the letter abbreviates "Step"
+  ///
+  /// In en, this message translates to:
+  /// **'S{step} · {time}'**
+  String cookModeTimerGlance(int step, String time);
+
   /// Timer semantics label
   ///
   /// In en, this message translates to:

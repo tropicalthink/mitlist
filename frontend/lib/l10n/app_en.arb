@@ -6563,6 +6563,69 @@
   "@commonPhoto": {
     "description": "Generic photo label"
   },
+  "cookModeTimerSeconds": "{seconds} s",
+  "@cookModeTimerSeconds": {
+    "description": "A step timer of seconds, or a range of them (\"30–45\")",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerMinutes": "{minutes} min",
+  "@cookModeTimerMinutes": {
+    "description": "A step timer of minutes, or a range of them (\"10–12\")",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHours": "{hours} h",
+  "@cookModeTimerHours": {
+    "description": "A step timer of whole hours, or a range of them (\"1–1½\")",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHoursMinutes": "{hours} h {minutes} min",
+  "@cookModeTimerHoursMinutes": {
+    "description": "A step timer of hours and minutes",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerRange": "{low}–{high}",
+  "@cookModeTimerRange": {
+    "description": "A step timer range whose ends need different units",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerGlance": "S{step} · {time}",
+  "@cookModeTimerGlance": {
+    "description": "A running timer in the top bar: its step number and time left; the letter abbreviates \"Step\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cookModeTimerStart": "Timer: {label}. Tap to start",
   "@cookModeTimerStart": {
     "description": "Timer semantics label",

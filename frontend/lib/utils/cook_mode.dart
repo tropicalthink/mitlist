@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import '../models/recipe_models.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
@@ -64,81 +65,214 @@ String formatScaledQuantity(double quantity, double scale) {
   return s;
 }
 
-/// Parses time durations from step text.
-///
-/// Handles:
-///  - `10 min` / `10 minutes` / `10 mins`
-///  - `1 hour` / `1 hours` / `1 hr` / `1 hrs`
-///  - `90 seconds` / `90 second` / `90 sec`
-///  - `1 hr 30 min` → Duration(minutes: 90)
-///  - `1–2 hours` → 1 hour (lower bound of range)
-///
-/// Adjacent hour+minute pairs (e.g. "1 hour 30 minutes") are combined into
-/// one Duration. Returns all Durations found in [text].
-List<Duration> parseStepDurations(String text) {
-  // Normalise en-dash/em-dash ranges: "1–2 hours" → we want lower bound
-  // Replace "N–M" or "N-M" range prefix with just N
-  final normalised =
-      text.replaceAll('–', '-').replaceAll('—', '-').replaceAll('−', '-');
+/// A wait a step asks for: one length, or a range ("10–12 min") whose timer
+/// runs to the short end.
+class StepDuration {
+  final Duration low;
+  final Duration? high;
 
-  // Tokenise: find number (possibly ranged) followed by unit word.
-  // Regex captures: optional leading range lower bound (we keep the first number).
-  final tokenRe = RegExp(
-    r'(\d+(?:\.\d+)?)' // number (group 1)
-    r'(?:\s*-\s*\d+(?:\.\d+)?)?' // optional upper bound of range (ignored)
-    r'\s+'
-    r'(hours?|hrs?|minutes?|mins?|seconds?|secs?)',
+  const StepDuration(this.low, [this.high]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is StepDuration && other.low == low && other.high == high;
+
+  @override
+  int get hashCode => Object.hash(low, high);
+
+  @override
+  String toString() => high == null ? '$low' : '$low–$high';
+}
+
+// Seconds in each unit word a step may use.
+const _hourUnits = <String, int>{
+  'hours': 3600, 'hour': 3600, 'hrs': 3600, 'hr': 3600, 'h': 3600, // en
+  'stunden': 3600, 'stunde': 3600, 'std': 3600, // de
+  'heures': 3600, 'heure': 3600, // fr
+  'horas': 3600, 'hora': 3600, // es
+  'uur': 3600, 'uren': 3600, // nl
+};
+
+const _otherUnits = <String, int>{
+  'minutes': 60, 'minute': 60, 'mins': 60, 'min': 60, // en, fr
+  'seconds': 1, 'second': 1, 'secs': 1, 'sec': 1,
+  'minuten': 60, 'sekunden': 1, 'sekunde': 1, 'sek': 1, // de
+  'mn': 60, 'secondes': 1, 'seconde': 1, // fr
+  'minutos': 60, 'minuto': 60, 'segundos': 1, 'segundo': 1, 'seg': 1, // es
+  'minuut': 60, 'seconden': 1, // nl
+};
+
+// Words that stand for a number before a unit ("an hour", "eine Stunde").
+const _numberWords = <String, double>{};
+
+// Phrases that name a length without a number ("half an hour").
+const _phraseSeconds = <String, int>{};
+
+// Words between the two ends of a range ("10 to 12 minutes").
+const _rangeWords = <String>[
+  'to', 'or', // en
+  'bis', 'oder', // de
+  'à', 'ou', // fr
+  'a', 'o', // es
+  'tot', 'of', // nl
+];
+
+// Words after a unit that add half of it ("an hour and a half").
+const _halfWords = <String>[];
+
+// Dutch "een minuut of 8": the unit, "of", then how many of it.
+const _aboutUnits = <String, int>{};
+
+String _alternation(Iterable<String> words) {
+  final sorted = words.toList()..sort((a, b) => b.length.compareTo(a.length));
+  return sorted.isEmpty ? r'(?!)' : sorted.map(RegExp.escape).join('|');
+}
+
+final RegExp _durationRe = () {
+  final number = r'(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]|\d+/\d+|'
+      '${_alternation(_numberWords.keys)})';
+  final range = '(?:\\s*[-–—]\\s*|\\s+(?:${_alternation(_rangeWords)})\\s+)';
+  final half = '(?:\\s+(${_alternation(_halfWords)}))?';
+  const end = r'(?![\p{L}])\.?';
+  return RegExp(
+    '(?<![\\p{L}\\d])(?:'
+    '(${_alternation(_phraseSeconds.keys)})(?![\\p{L}])'
+    '|(${_alternation(_aboutUnits.keys)})\\s+of\\s+(\\d+)(?![\\d\\p{L}])'
+    '|($number)(?:$range($number))?[\\s-]*(?:'
+    '(${_alternation(_hourUnits.keys)})$end$half'
+    '(?:\\s*(\\d{1,2})(?![\\d\\p{L}])(?!\\s*(?:g|kg|ml|cl|cm|mm|°|%)(?![\\p{L}])))?'
+    '|(${_alternation(_otherUnits.keys)})$end$half'
+    '))',
     caseSensitive: false,
+    unicode: true,
   );
+}();
 
-  final tokens = tokenRe.allMatches(normalised).toList();
+const _fractions = {'½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3};
 
-  final result = <Duration>[];
-  int i = 0;
-  while (i < tokens.length) {
-    final match = tokens[i];
-    final value = double.parse(match.group(1)!);
-    final unit = match.group(2)!.toLowerCase();
-
-    Duration dur;
-    if (unit.startsWith('hour') || unit.startsWith('hr')) {
-      dur = Duration(minutes: (value * 60).round());
-
-      // Look ahead: is the very next token a minute unit and immediately
-      // following in the string (no unrelated text between)?
-      if (i + 1 < tokens.length) {
-        final next = tokens[i + 1];
-        final gap = normalised.substring(match.end, next.start).trim();
-        final nextUnit = next.group(2)!.toLowerCase();
-        final isMinute =
-            nextUnit.startsWith('min') || nextUnit.startsWith('sec');
-        // Only combine if there is only whitespace between the two tokens.
-        if (gap.isEmpty && isMinute) {
-          final nextValue = double.parse(next.group(1)!);
-          if (nextUnit.startsWith('min')) {
-            dur = Duration(minutes: (value * 60).round() + nextValue.round());
-          } else {
-            dur = Duration(
-                minutes: (value * 60).round(), seconds: nextValue.round());
-          }
-          i += 2;
-          result.add(dur);
-          continue;
-        }
-      }
-      result.add(dur);
-    } else if (unit.startsWith('min')) {
-      dur = Duration(minutes: value.round());
-      result.add(dur);
-    } else {
-      // seconds
-      dur = Duration(seconds: value.round());
-      result.add(dur);
-    }
-    i++;
+double _number(String text) {
+  final s = text.trim().toLowerCase();
+  final word = _numberWords[s];
+  if (word != null) return word;
+  final slash = RegExp(r'^(\d+)/(\d+)$').firstMatch(s);
+  if (slash != null) {
+    return int.parse(slash[1]!) / int.parse(slash[2]!);
   }
+  final m = RegExp(r'^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?$').firstMatch(s)!;
+  final whole = m[1] == null ? 0.0 : double.parse(m[1]!.replaceAll(',', '.'));
+  return whole + (_fractions[m[2]] ?? 0);
+}
 
+typedef _Found = ({int start, int end, int low, int? high, int unit});
+
+_Found _read(RegExpMatch m) {
+  final phrase = m[1];
+  if (phrase != null) {
+    final s = _phraseSeconds[phrase.toLowerCase()]!;
+    return (start: m.start, end: m.end, low: s, high: null, unit: s);
+  }
+  final about = m[2];
+  if (about != null) {
+    final unit = _aboutUnits[about.toLowerCase()]!;
+    final n = int.parse(m[3]!);
+    return (start: m.start, end: m.end, low: n * unit, high: null, unit: unit);
+  }
+  final hourWord = m[6];
+  final unit = hourWord != null
+      ? _hourUnits[hourWord.toLowerCase()]!
+      : _otherUnits[m[9]!.toLowerCase()]!;
+  final extra = (hourWord != null ? m[7] : m[10]) != null ? unit / 2 : 0;
+  final bareMinutes = hourWord != null && m[8] != null ? int.parse(m[8]!) : 0;
+  int seconds(double n) => (n * unit + extra + bareMinutes * 60).round();
+  final low = seconds(_number(m[4]!));
+  final high = m[5] == null ? null : seconds(_number(m[5]!));
+  return (start: m.start, end: m.end, low: low, high: high, unit: unit);
+}
+
+final _joinGap =
+    RegExp(r'^\s*(?:,|and|et|y|und|en)?\s*$', caseSensitive: false);
+final _rangeGap = RegExp(
+  '^(?:\\s*[-–—]\\s*|\\s+(?:${_alternation(_rangeWords)})\\s+)\$',
+  caseSensitive: false,
+);
+
+/// Reads the waits a step's text asks for, in order: "10 min", "1 Stunde",
+/// "1 heure 30", "media hora", "10-12 Min.", "45 minutos o una hora".
+///
+/// A length written in two units ("1 hr 30 min") is one wait, and a range
+/// keeps both ends.
+List<StepDuration> parseStepDurations(String text) {
+  final found = [for (final m in _durationRe.allMatches(text)) _read(m)];
+  final result = <StepDuration>[];
+  for (var i = 0; i < found.length; i++) {
+    final a = found[i];
+    if (i + 1 < found.length && a.high == null) {
+      final b = found[i + 1];
+      final gap = text.substring(a.end, b.start);
+      final smaller = b.high == null && b.low < a.unit && b.unit < a.unit;
+      if (smaller && _joinGap.hasMatch(gap)) {
+        result.add(StepDuration(Duration(seconds: a.low + b.low)));
+        i++;
+        continue;
+      }
+      if (b.high == null && b.low > a.low && _rangeGap.hasMatch(gap)) {
+        result.add(
+            StepDuration(Duration(seconds: a.low), Duration(seconds: b.low)));
+        i++;
+        continue;
+      }
+    }
+    result.add(StepDuration(
+      Duration(seconds: a.low),
+      a.high == null || a.high! <= a.low ? null : Duration(seconds: a.high!),
+    ));
+  }
   return result;
+}
+
+/// What a timer chip says before it runs, in the reader's language: "10 min",
+/// "10–12 min", "1 h 30 min", "3–3½ h".
+String formatStepDuration(StepDuration d, AppLocalizations l10n) {
+  final high = d.high;
+  if (high == null) return _formatLength(d.low, l10n);
+  final lo = d.low.inSeconds, hi = high.inSeconds;
+  if (lo >= 3600 && lo % 1800 == 0 && hi % 1800 == 0) {
+    return l10n.cookModeTimerHours('${_hours(lo)}–${_hours(hi)}');
+  }
+  if (lo % 60 == 0 && hi % 60 == 0) {
+    return l10n.cookModeTimerMinutes('${lo ~/ 60}–${hi ~/ 60}');
+  }
+  if (hi < 60) return l10n.cookModeTimerSeconds('$lo–$hi');
+  return l10n.cookModeTimerRange(
+      _formatLength(d.low, l10n), _formatLength(high, l10n));
+}
+
+String _hours(int seconds) {
+  final whole = seconds ~/ 3600;
+  if (seconds % 3600 == 0) return '$whole';
+  return whole == 0 ? '½' : '$whole½';
+}
+
+String _formatLength(Duration d, AppLocalizations l10n) {
+  final s = d.inSeconds;
+  if (s < 60) return l10n.cookModeTimerSeconds('$s');
+  if (s % 60 != 0) return formatCountdown(d);
+  final minutes = s ~/ 60;
+  if (minutes < 60) return l10n.cookModeTimerMinutes('$minutes');
+  final h = minutes ~/ 60, m = minutes % 60;
+  return m == 0
+      ? l10n.cookModeTimerHours('$h')
+      : l10n.cookModeTimerHoursMinutes('$h', '$m');
+}
+
+/// A running timer's time left, in figures every language reads: "04:05",
+/// "1:05:00".
+String formatCountdown(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = d.inHours;
+  final m = two(d.inMinutes.remainder(60));
+  final s = two(d.inSeconds.remainder(60));
+  return h > 0 ? '$h:$m:$s' : '$m:$s';
 }
 
 /// Returns matches of ingredient names within [stepText].

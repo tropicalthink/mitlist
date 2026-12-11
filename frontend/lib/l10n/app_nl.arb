@@ -4148,6 +4148,12 @@
   "@commonView": {
     "description": "Generic view button"
   },
+  "cookModeTimerSeconds": "{seconds} sec",
+  "cookModeTimerMinutes": "{minutes} min",
+  "cookModeTimerHours": "{hours} uur",
+  "cookModeTimerHoursMinutes": "{hours} uur {minutes} min",
+  "cookModeTimerRange": "{low}–{high}",
+  "cookModeTimerGlance": "S{step} · {time}",
   "cookModeTimerStart": "Timer: {label}. Tik om te starten",
   "@cookModeTimerStart": {
     "description": "Timer semantics label",

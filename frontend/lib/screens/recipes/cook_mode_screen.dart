@@ -288,27 +288,17 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     setState(() {});
   }
 
-  String _timerLabel(int stepIndex, int timerIndex, Duration baseDuration) {
+  String _timerLabel(int stepIndex, int timerIndex, StepDuration wait) {
     final l10n = AppLocalizations.of(context)!;
     if ((_timers[stepIndex]?.length ?? 0) <= timerIndex) {
-      return _durationLabel(baseDuration);
+      return formatStepDuration(wait, l10n);
     }
     final t = _timers[stepIndex]![timerIndex];
     if (t.completed) return l10n.commonDone;
-    if (!t.running) return _durationLabel(baseDuration);
+    if (!t.running) return formatStepDuration(wait, l10n);
     final remaining = t.endTime!.difference(DateTime.now());
-    return _durationLabel(
+    return formatCountdown(
         remaining < Duration.zero ? Duration.zero : remaining);
-  }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) {
-      return '${h}h ${m.toString().padLeft(2, '0')}m';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   // Active timers for glance bar.
@@ -818,7 +808,7 @@ class _CookFlowView extends StatelessWidget {
   final ValueChanged<int> onJumpToStep;
   final VoidCallback onScrollToCurrentStep;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
 
   const _CookFlowView({
     required this.recipe,
@@ -1009,7 +999,8 @@ class _GlanceBar extends StatelessWidget {
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Text(
-                          'S${t.step} · ${_durationLabel(t.remaining)}',
+                          l10n.cookModeTimerGlance(
+                              t.step, formatCountdown(t.remaining)),
                           style: MitlistTypography.figure(
                             color: colorScheme.onPrimaryContainer,
                           ).copyWith(fontSize: 11),
@@ -1031,14 +1022,6 @@ class _GlanceBar extends StatelessWidget {
       ),
     );
   }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1057,7 +1040,7 @@ class _StepRow extends StatelessWidget {
   final Map<int, List<_StepTimer>> timers;
   final VoidCallback onJump;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
   final ColorScheme colorScheme;
   final ThemeData theme;
 
@@ -1165,7 +1148,7 @@ class _StepRow extends StatelessWidget {
                         child: GestureDetector(
                           onTap: isRunning || isDoneTimer
                               ? null
-                              : () => onStartTimer(stepIndex, ti, dur),
+                              : () => onStartTimer(stepIndex, ti, dur.low),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: MitlistSpacing.md,
