@@ -14,6 +14,8 @@ import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/chip.dart';
+import '../widgets/list/list_composer_bar.dart'
+    show RuneLimitFormatter, kMaxListNameRunes;
 
 import '../widgets/app_toast.dart';
 
@@ -202,7 +204,8 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
           focusNode: _nameFocusNode,
           enabled: !_isSubmitting,
           textInputAction: TextInputAction.done,
-          maxLength: 100,
+          maxLength: kMaxListNameRunes,
+          inputFormatters: const [RuneLimitFormatter(kMaxListNameRunes)],
           clearable: true,
           errorText: _nameError,
           onChanged: (_) => setState(() {
