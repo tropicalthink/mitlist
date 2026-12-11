@@ -56,7 +56,9 @@ func (r *ChoreReminder) Run() {
 	r.log.Info().Msg("chore reminder job started")
 
 	now := r.now()
-	turns, err := r.repo.ListUnremindedTurns(ctx, now.UTC().Add(24*time.Hour))
+	// 25 hours covers a day the clocks go back; each household's own cut-off,
+	// the next 09:00 there, is applied below.
+	turns, err := r.repo.ListUnremindedTurns(ctx, now.UTC().Add(25*time.Hour))
 	if err != nil {
 		r.log.Error().Err(err).Msg("failed to list pending assignments")
 		return
@@ -64,7 +66,10 @@ func (r *ChoreReminder) Run() {
 	var morning []uuid.UUID
 	for _, t := range turns {
 		local := now.In(householdtime.Location(t.TimeZone))
-		if local.Hour() == morningHour && (!t.DayOnly || dueBeforeTomorrow(t.DueDate, local)) {
+		if local.Hour() != morningHour || t.DueDate.After(local.AddDate(0, 0, 1)) {
+			continue
+		}
+		if !t.DayOnly || dueBeforeTomorrow(t.DueDate, local) {
 			morning = append(morning, t.ID)
 		}
 	}
