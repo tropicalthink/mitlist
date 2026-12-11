@@ -202,4 +202,37 @@ void main() {
       expect(matches[1].ingredient.name, 'butter');
     });
   });
+  // "Add 2 minced garlic" showed a 2-minute timer, "4 mint leaves" a
+  // 4-minute one and "cut into 4 sections" a 4-second one; German, French,
+  // Spanish and Dutch steps, and "1,5", showed none.
+  group('parseStepDurations reads whole words in every language', () {
+    const cases = <String, List<Duration>>{
+      'Add 2 minced garlic': [],
+      'Tear in 4 mint leaves': [],
+      'Cut into 4 sections': [],
+      'Add 4 handfuls of spinach and 3 sauces': [],
+      '1 Stunde ruhen lassen': [Duration(hours: 1)],
+      '1,5 Stunden backen': [Duration(minutes: 90)],
+      '2 Std. gehen lassen': [Duration(hours: 2)],
+      '10 Min. köcheln': [Duration(minutes: 10)],
+      '20 Minuten garen': [Duration(minutes: 20)],
+      '30 Sekunden rühren': [Duration(seconds: 30)],
+      'Laisser reposer 1 heure': [Duration(hours: 1)],
+      'Cuire 1 h 30 min': [Duration(minutes: 90)],
+      'Fouetter 45 secondes': [Duration(seconds: 45)],
+      'Hornear 1 hora': [Duration(hours: 1)],
+      'Cocer 15 minutos': [Duration(minutes: 15)],
+      'Batir 30 segundos': [Duration(seconds: 30)],
+      '1 uur laten rijzen': [Duration(hours: 1)],
+      '2 uren in de oven': [Duration(hours: 2)],
+      '1 minuut roeren': [Duration(minutes: 1)],
+      '5 minuten koken': [Duration(minutes: 5)],
+      '30 seconden kneden': [Duration(seconds: 30)],
+      'Rest 30 s': [Duration(seconds: 30)],
+      'Bake 1.5 hours': [Duration(minutes: 90)],
+    };
+    for (final MapEntry(key: step, value: timers) in cases.entries) {
+      test(step, () => expect(parseStepDurations(step), timers));
+    }
+  });
 }
