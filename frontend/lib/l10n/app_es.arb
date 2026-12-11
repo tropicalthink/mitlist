@@ -5880,5 +5880,12 @@
   "listDetailProgressShort": "{done} de {total}",
   "pinwallLinkExpenses": "Gastos",
   "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
-  "notificationsRemoved": "Notificación eliminada"
+  "notificationsRemoved": "Notificación eliminada",
+  "memberSearchHint": "Buscar a alguien",
+  "memberSearchNoMatch": "Nadie con ese nombre",
+  "memberListShowAll": "Mostrar los {count}",
+  "memberListShowFewer": "Mostrar menos",
+  "sheetGroupSettingsFormerMembersCount": "Antiguos miembros ({count})",
+  "expenseCreationSplitEveryone": "Todos",
+  "expenseCreationSplitNoOne": "Nadie"
 }

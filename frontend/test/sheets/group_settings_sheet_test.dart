@@ -17,6 +17,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
+import 'package:mitlist/widgets/member_search.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -175,6 +176,65 @@ Exception _currencyRefusal() {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'a big household gets a member search, a short list and folded former members',
+      (tester) async {
+    final groups = _FakeGroupService();
+    const names = ['Ines', 'Jonas', 'Kaito', 'Lea', 'Mira', 'Nils'];
+    for (var i = 0; i < 28; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: '${names[i % names.length]} ${i ~/ names.length + 1}',
+        role: 'member',
+      ));
+    }
+    for (var i = 0; i < 40; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-9000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Former ${i + 1}',
+        role: 'member',
+        leftAt: DateTime.utc(2026, 3, 1),
+      ));
+    }
+    await _openSheetAsAdmin(tester, groups);
+
+    // Six people, you first, then "Show all 30"; former members folded.
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Lea 4'), findsNothing);
+    expect(find.text('Show all 30'), findsOneWidget);
+    expect(find.text('Former members (40)'), findsOneWidget);
+    expect(find.text('Former 1'), findsNothing);
+
+    await tester.enterText(find.byType(MemberSearchField), 'lea');
+    await tester.pumpAndSettle();
+    expect(find.text('Lea 4'), findsOneWidget);
+    expect(find.text('Ada Admin'), findsNothing);
+
+    await tester.enterText(find.byType(MemberSearchField), 'former 12');
+    await tester.pumpAndSettle();
+    expect(find.text('Former 12'), findsOneWidget,
+        reason: 'a search also finds a former member');
+
+    await tester.enterText(find.byType(MemberSearchField), 'zz');
+    await tester.pumpAndSettle();
+    expect(find.text('No one by that name'), findsOneWidget);
+
+    await tester.enterText(find.byType(MemberSearchField), '');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Show all 30'));
+    await tester.tap(find.text('Show all 30'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lea 4'), findsOneWidget);
+  });
+
+  testWidgets('a small household lists everyone with no search',
+      (tester) async {
+    await _openSheetAsAdmin(tester, _FakeGroupService());
+    expect(find.byType(MemberSearchField), findsNothing);
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Bob Member'), findsOneWidget);
+  });
 
   testWidgets(
       'a refused currency change says the currency is fixed once money is recorded',

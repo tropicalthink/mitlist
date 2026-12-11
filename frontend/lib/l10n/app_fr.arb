@@ -5880,5 +5880,12 @@
   "listDetailProgressShort": "{done} sur {total}",
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
-  "notificationsRemoved": "Notification supprimée"
+  "notificationsRemoved": "Notification supprimée",
+  "memberSearchHint": "Trouver une personne",
+  "memberSearchNoMatch": "Personne de ce nom",
+  "memberListShowAll": "Afficher les {count}",
+  "memberListShowFewer": "Afficher moins",
+  "sheetGroupSettingsFormerMembersCount": "Anciens membres ({count})",
+  "expenseCreationSplitEveryone": "Tout le monde",
+  "expenseCreationSplitNoOne": "Personne"
 }

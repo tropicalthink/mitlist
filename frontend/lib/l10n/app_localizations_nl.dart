@@ -7728,4 +7728,29 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get memberSearchHint => 'Zoek een persoon';
+
+  @override
+  String get memberSearchNoMatch => 'Niemand met die naam';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Alle $count tonen';
+  }
+
+  @override
+  String get memberListShowFewer => 'Minder tonen';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Voormalige leden ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Iedereen';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Niemand';
 }

@@ -12776,6 +12776,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Hint of the search field over a big household's list of people
+  ///
+  /// In en, this message translates to:
+  /// **'Find a person'**
+  String get memberSearchHint;
+
+  /// Shown when a search of a big household's people matched nobody
+  ///
+  /// In en, this message translates to:
+  /// **'No one by that name'**
+  String get memberSearchNoMatch;
+
+  /// Button under a big household's shortened list of people; count is everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String memberListShowAll(int count);
+
+  /// Button that shortens a big household's list of people again
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get memberListShowFewer;
+
+  /// Folded heading of a big household's former members, with how many
+  ///
+  /// In en, this message translates to:
+  /// **'Former members ({count})'**
+  String sheetGroupSettingsFormerMembersCount(int count);
+
+  /// Chip in a big household's expense split that includes every member
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get expenseCreationSplitEveryone;
+
+  /// Chip in a big household's expense split that clears it, to pick a few people
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get expenseCreationSplitNoOne;
 }
 
 class _AppLocalizationsDelegate

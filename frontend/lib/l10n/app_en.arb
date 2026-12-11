@@ -9754,5 +9754,43 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "memberSearchHint": "Find a person",
+  "@memberSearchHint": {
+    "description": "Hint of the search field over a big household's list of people"
+  },
+  "memberSearchNoMatch": "No one by that name",
+  "@memberSearchNoMatch": {
+    "description": "Shown when a search of a big household's people matched nobody"
+  },
+  "memberListShowAll": "Show all {count}",
+  "@memberListShowAll": {
+    "description": "Button under a big household's shortened list of people; count is everyone",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberListShowFewer": "Show fewer",
+  "@memberListShowFewer": {
+    "description": "Button that shortens a big household's list of people again"
+  },
+  "sheetGroupSettingsFormerMembersCount": "Former members ({count})",
+  "@sheetGroupSettingsFormerMembersCount": {
+    "description": "Folded heading of a big household's former members, with how many",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expenseCreationSplitEveryone": "Everyone",
+  "@expenseCreationSplitEveryone": {
+    "description": "Chip in a big household's expense split that includes every member"
+  },
+  "expenseCreationSplitNoOne": "No one",
+  "@expenseCreationSplitNoOne": {
+    "description": "Chip in a big household's expense split that clears it, to pick a few people"
   }
 }

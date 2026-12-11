@@ -2602,5 +2602,12 @@
   "listDetailProgressShort": "{done} von {total}",
   "pinwallLinkExpenses": "Ausgaben",
   "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
-  "notificationsRemoved": "Benachrichtigung entfernt"
+  "notificationsRemoved": "Benachrichtigung entfernt",
+  "memberSearchHint": "Person suchen",
+  "memberSearchNoMatch": "Niemand mit diesem Namen",
+  "memberListShowAll": "Alle {count} zeigen",
+  "memberListShowFewer": "Weniger zeigen",
+  "sheetGroupSettingsFormerMembersCount": "Frühere Mitglieder ({count})",
+  "expenseCreationSplitEveryone": "Alle",
+  "expenseCreationSplitNoOne": "Niemand"
 }

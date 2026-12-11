@@ -22,6 +22,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
+import '../widgets/member_search.dart';
 import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
@@ -61,6 +62,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   List<GroupMemberProfile> _members = [];
   StorageUsage? _storageUsage;
 
+  /// A big household's member list: its search, and whether all of the
+  /// active and of the former members are open.
+  final _memberSearch = TextEditingController();
+  bool _showAllMembers = false;
+  bool _showFormerMembers = false;
+
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
   bool _isSaving = false;
@@ -87,6 +94,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
+    _memberSearch.dispose();
     super.dispose();
   }
 
@@ -702,6 +710,36 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildMembersSection() {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final active = [
+      for (final m in _members)
+        if (m.isActive) m
+    ];
+    final former = [
+      for (final m in _members)
+        if (!m.isActive) m
+    ];
+    final big = isBigHousehold(active.length);
+    final query = big ? _memberSearch.text : '';
+    final searching = query.trim().isNotEmpty;
+    List<GroupMemberProfile> visible(
+        List<GroupMemberProfile> people, bool showAll, List<int> hidden) {
+      final byId = {for (final m in people) m.userId: m};
+      final v = bigHouseholdVisible(
+        people: [for (final m in people) (id: m.userId, name: m.displayName)],
+        query: query,
+        first: [if (_meId != null) _meId!],
+        showAll: showAll,
+      );
+      hidden.add(v.hidden);
+      return [for (final id in v.shown) byId[id]!];
+    }
+
+    final hidden = <int>[];
+    final shownActive = big ? visible(active, _showAllMembers, hidden) : active;
+    final hiddenActive = hidden.isEmpty ? 0 : hidden.first;
+    final foldFormer = big || former.length > 5;
+    final shownFormer = searching ? visible(former, true, []) : former;
+    final formerOpen = searching || _showFormerMembers;
 
     return AppCard(
       variant: AppCardVariant.outlined,
@@ -733,18 +771,53 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               ),
             ],
           ),
-          if (_members.any((m) => m.isActive)) ...[
+          if (active.isNotEmpty) ...[
             const SizedBox(height: MitlistSpacing.sm),
+            if (big)
+              MemberSearchField(
+                controller: _memberSearch,
+                onChanged: (_) => setState(() {}),
+              ),
             const AppDivider(),
-            ..._members.where((m) => m.isActive).map(_buildMemberTile),
+            ...shownActive.map(_buildMemberTile),
+            if (big)
+              MemberListFooter(
+                hidden: hiddenActive,
+                total: active.length,
+                showAll: _showAllMembers,
+                searching: searching,
+                matched: shownActive.length + shownFormer.length,
+                onToggle: () =>
+                    setState(() => _showAllMembers = !_showAllMembers),
+              ),
           ],
-          if (_members.any((m) => !m.isActive)) ...[
+          if (former.isNotEmpty && !foldFormer) ...[
             const SizedBox(height: MitlistSpacing.md),
             Text(l10n.sheetGroupSettingsFormerMembersLabel,
                 style: textTheme.titleSmall),
             const SizedBox(height: MitlistSpacing.sm),
             const AppDivider(),
-            ..._members.where((m) => !m.isActive).map(_buildMemberTile),
+            ...former.map(_buildMemberTile),
+          ],
+          // A big or long-lived household folds its former members: a hall
+          // where people come and go would list hundreds.
+          if (shownFormer.isNotEmpty && foldFormer) ...[
+            const SizedBox(height: MitlistSpacing.md),
+            AppButton(
+              text: l10n.sheetGroupSettingsFormerMembersCount(former.length),
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              icon: AppIcon(
+                  name: formerOpen ? 'chevronUp' : 'chevronDown', size: 16),
+              onPressed: searching
+                  ? null
+                  : () =>
+                      setState(() => _showFormerMembers = !_showFormerMembers),
+            ),
+            if (formerOpen) ...[
+              const AppDivider(),
+              ...shownFormer.map(_buildMemberTile),
+            ],
           ],
         ],
       ),

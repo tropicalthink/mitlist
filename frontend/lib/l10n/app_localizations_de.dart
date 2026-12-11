@@ -7762,4 +7762,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Benachrichtigung entfernt';
+
+  @override
+  String get memberSearchHint => 'Person suchen';
+
+  @override
+  String get memberSearchNoMatch => 'Niemand mit diesem Namen';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Alle $count zeigen';
+  }
+
+  @override
+  String get memberListShowFewer => 'Weniger zeigen';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Frühere Mitglieder ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Alle';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Niemand';
 }

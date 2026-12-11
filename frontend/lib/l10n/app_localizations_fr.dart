@@ -7743,4 +7743,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get memberSearchHint => 'Trouver une personne';
+
+  @override
+  String get memberSearchNoMatch => 'Personne de ce nom';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Afficher les $count';
+  }
+
+  @override
+  String get memberListShowFewer => 'Afficher moins';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Anciens membres ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Tout le monde';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Personne';
 }

@@ -5880,5 +5880,12 @@
   "listDetailProgressShort": "{done} van {total}",
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
-  "notificationsRemoved": "Melding verwijderd"
+  "notificationsRemoved": "Melding verwijderd",
+  "memberSearchHint": "Zoek een persoon",
+  "memberSearchNoMatch": "Niemand met die naam",
+  "memberListShowAll": "Alle {count} tonen",
+  "memberListShowFewer": "Minder tonen",
+  "sheetGroupSettingsFormerMembersCount": "Voormalige leden ({count})",
+  "expenseCreationSplitEveryone": "Iedereen",
+  "expenseCreationSplitNoOne": "Niemand"
 }

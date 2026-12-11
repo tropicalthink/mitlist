@@ -37,6 +37,7 @@ import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/chip.dart';
+import '../widgets/member_search.dart';
 import '../widgets/skeleton.dart';
 
 import '../widgets/app_switch.dart';
@@ -658,6 +659,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       } else {
         _selectedMemberIds.remove(memberId);
       }
+    });
+    _markDirty();
+  }
+
+  /// Everyone or no one at once (a big household's split).
+  void _onSplitSelectAll(bool everyone) {
+    setState(() {
+      _selectedMemberIds.clear();
+      if (everyone) _selectedMemberIds.addAll(_members.map((m) => m.userId));
     });
     _markDirty();
   }
@@ -1294,6 +1304,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onRetry: _retryLoad,
             onModeChanged: _onSplitModeChanged,
             onMemberChanged: _onSplitMemberChanged,
+            onSelectAll: _onSplitSelectAll,
             onValueChanged: _onSplitValueChanged,
           ),
         ] else if (!_aloneInHousehold) ...[
@@ -1344,6 +1355,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                           onRetry: _retryLoad,
                           onModeChanged: _onSplitModeChanged,
                           onMemberChanged: _onSplitMemberChanged,
+                          onSelectAll: _onSplitSelectAll,
                           onValueChanged: _onSplitValueChanged,
                         ),
                       ],
@@ -1753,6 +1765,7 @@ class _SplitOptions extends StatelessWidget {
   final VoidCallback onRetry;
   final ValueChanged<String> onModeChanged;
   final void Function(String memberId, bool selected) onMemberChanged;
+  final ValueChanged<bool> onSelectAll;
   final VoidCallback onValueChanged;
 
   const _SplitOptions({
@@ -1768,6 +1781,7 @@ class _SplitOptions extends StatelessWidget {
     required this.onRetry,
     required this.onModeChanged,
     required this.onMemberChanged,
+    required this.onSelectAll,
     required this.onValueChanged,
   });
 
@@ -1915,61 +1929,94 @@ class _SplitOptions extends StatelessWidget {
               ],
             ),
           ),
-        ...members.map((member) {
-          final selected = selectedMemberIds.contains(member.userId);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-            child: Row(
-              children: [
-                AnimatedCheckToggle(
-                  value: selected,
-                  onChanged: (value) => onMemberChanged(member.userId, value),
-                  semanticLabelOn:
-                      l10n.expenseCreationRemoveFromSplit(member.displayName),
-                  semanticLabelOff:
-                      l10n.expenseCreationAddToSplit(member.displayName),
-                ),
-                Expanded(
-                  child: Text(
-                    member.displayName,
-                    style: textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        // A big household: everyone or no one in one tap, then pick people.
+        if (isBigHousehold(members.length)) ...[
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
+            children: [
+              AppChip(
+                label: l10n.expenseCreationSplitEveryone,
+                selected: selectedMemberIds.length == members.length,
+                onSelected: (_) => onSelectAll(true),
+              ),
+              AppChip(
+                label: l10n.expenseCreationSplitNoOne,
+                selected: selectedMemberIds.isEmpty,
+                onSelected: (_) => onSelectAll(false),
+              ),
+            ],
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
+        HouseholdPeopleList(
+          people: [
+            for (final m in members) (id: m.userId, name: m.displayName)
+          ],
+          // The people who share it first, once it is not everyone.
+          first: selectedMemberIds.length < members.length
+              ? [
+                  for (final m in members)
+                    if (selectedMemberIds.contains(m.userId)) m.userId,
+                ]
+              : const [],
+          itemBuilder: (context, id) {
+            final member = members.firstWhere((m) => m.userId == id);
+            final selected = selectedMemberIds.contains(member.userId);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+              child: Row(
+                children: [
+                  AnimatedCheckToggle(
+                    value: selected,
+                    onChanged: (value) => onMemberChanged(member.userId, value),
+                    semanticLabelOn:
+                        l10n.expenseCreationRemoveFromSplit(member.displayName),
+                    semanticLabelOff:
+                        l10n.expenseCreationAddToSplit(member.displayName),
                   ),
-                ),
-                if (splitMode != 'equal') ...[
-                  const SizedBox(width: MitlistSpacing.sm),
-                  SizedBox(
-                    width: splitMode == 'amount' ? 116 : 96,
-                    child: Semantics(
-                      label:
-                          '${member.displayName} ${_valueLabel(splitMode, context)}',
-                      child: AppInput(
-                        // Money fields read as money: a currency prefix and a
-                        // "0.00" hint, matching the main amount input. Shares
-                        // and percent are bare counts.
-                        prefixIcon: splitMode == 'amount'
-                            ? _CurrencyPrefix(currency: currency)
-                            : null,
-                        hint: switch (splitMode) {
-                          'percentage' => '50',
-                          'amount' => '0.00',
-                          _ => '1',
-                        },
-                        controller: controllers[member.userId],
-                        enabled: selected,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        onChanged: (_) => onValueChanged(),
-                      ),
+                  Expanded(
+                    child: Text(
+                      member.displayName,
+                      style: textTheme.bodyMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (splitMode != 'equal') ...[
+                    const SizedBox(width: MitlistSpacing.sm),
+                    SizedBox(
+                      width: splitMode == 'amount' ? 116 : 96,
+                      child: Semantics(
+                        label:
+                            '${member.displayName} ${_valueLabel(splitMode, context)}',
+                        child: AppInput(
+                          // Money fields read as money: a currency prefix and a
+                          // "0.00" hint, matching the main amount input. Shares
+                          // and percent are bare counts.
+                          prefixIcon: splitMode == 'amount'
+                              ? _CurrencyPrefix(currency: currency)
+                              : null,
+                          hint: switch (splitMode) {
+                            'percentage' => '50',
+                            'amount' => '0.00',
+                            _ => '1',
+                          },
+                          controller: controllers[member.userId],
+                          enabled: selected,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          onChanged: (_) => onValueChanged(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          );
-        }),
+              ),
+            );
+          },
+        ),
         const SizedBox(height: MitlistSpacing.sm),
         Row(
           key: summaryKey,
@@ -2243,17 +2290,21 @@ class _PaidByRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
-        Wrap(
-          spacing: MitlistSpacing.xs,
-          runSpacing: MitlistSpacing.xs,
-          children: [
-            for (final member in members)
-              AppChip(
-                label: member.displayName,
-                selected: member.userId == payerId,
-                onSelected: (_) => onChanged(member.userId),
-              ),
+        // A big household shows the payer and a few more, with a search.
+        HouseholdPeopleList(
+          wrap: true,
+          people: [
+            for (final m in members) (id: m.userId, name: m.displayName)
           ],
+          first: [if (payerId != null) payerId!],
+          itemBuilder: (context, id) {
+            final member = members.firstWhere((m) => m.userId == id);
+            return AppChip(
+              label: member.displayName,
+              selected: member.userId == payerId,
+              onSelected: (_) => onChanged(member.userId),
+            );
+          },
         ),
       ],
     );
