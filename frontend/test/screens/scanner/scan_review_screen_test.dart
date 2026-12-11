@@ -192,6 +192,64 @@ void main() {
     expect(listRepository.amountAdds, [('Butter', 2.0)]);
   });
 
+  // A scan whose lines were all open on the list already closed the review
+  // and said nothing, as if the scan had been lost.
+  for (final (open, message) in [
+    (['Milk'], 'Milk is already on the list'),
+    (['Milk', 'Bread'], 'All 2 items are already on the list'),
+  ]) {
+    testWidgets('a scan of lines all open on the list says "$message"',
+        (tester) async {
+      await _setLargeSurface(tester);
+      final now = DateTime.utc(2026, 1, 1);
+      listRepository.stored.addAll([
+        for (final (i, name) in open.indexed)
+          ListItem(
+            id: 'row-$i',
+            listId: 'list-existing',
+            name: name,
+            quantity: 1,
+            unit: '',
+            checked: false,
+            position: i,
+            createdAt: now,
+            updatedAt: now,
+          ),
+      ]);
+      await _pumpReview(
+        tester,
+        db: db,
+        listService: listService,
+        listRepository: listRepository,
+        scanResult: GroceryScanResult(
+          items: [
+            for (final (i, name) in open.indexed)
+              GroceryPrediction(
+                id: 'p$i',
+                rawText: name.toLowerCase(),
+                displayName: name,
+                confidenceLevel: ConfidenceLevel.autoAccept,
+                confidenceScore: 1,
+              ),
+          ],
+        ),
+        targetListId: 'list-existing',
+        targetListName: 'Groceries',
+      );
+
+      await tester.tap(find.text(open.length == 1
+          ? 'Add 1 item to Groceries'
+          : 'Add ${open.length} items to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(listRepository.createItemCalls, isEmpty);
+      expect(find.text(message), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
   testWidgets('New list creates a list before adding scanned items',
       (tester) async {
     await _setLargeSurface(tester);
