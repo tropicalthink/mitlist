@@ -31,12 +31,10 @@ func NewWeeklySummaryRepository(pool *pgxpool.Pool) *WeeklySummaryRepository {
 // source is read through an index on its household and time, so the cost
 // follows the household's activity in the window.
 //
-// Note on recipes: they are user-scoped, not group-scoped (see migration
-// 000001), so a recipe is attributed to every household its author belongs to.
-// A recipe written by someone in three households counts once in each. That is
-// how the activity feed and the digest have always counted it; changing it here
-// alone would desync the screen from the push.
-const weeklyEventsCTE = `
+// A recipe counts only in the household it is shared with (migration 000058),
+// as in the activity feed and the weekly digest: a private recipe is no
+// household's activity.
+var weeklyEventsCTE = `
 	WITH events AS (
 		SELECT 'lists' AS category, li.created_at AS at, li.added_by AS user_id
 		FROM lists l
@@ -57,8 +55,7 @@ const weeklyEventsCTE = `
 		UNION ALL
 		SELECT 'recipes', rcp.created_at, rcp.user_id
 		FROM recipes rcp
-		JOIN group_memberships gm ON gm.user_id = rcp.user_id
-		WHERE gm.group_id = $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at) AND rcp.created_at >= $2 AND rcp.created_at < $3
+		WHERE ` + recipeSharedWithGroup("rcp", "$1") + ` AND rcp.created_at >= $2 AND rcp.created_at < $3
 	)`
 
 // CountWeeklyEvents reads the household's activity in [start, end) once and

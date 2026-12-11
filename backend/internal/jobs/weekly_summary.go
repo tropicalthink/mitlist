@@ -237,14 +237,11 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 			UNION ALL
 			SELECT group_id FROM meal_plans WHERE created_at >= $1
 			UNION ALL
-			SELECT gm.group_id
-			FROM recipes rcp
-			JOIN group_memberships gm ON gm.user_id = rcp.user_id
-			WHERE rcp.created_at >= $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at)
+			SELECT rcp.group_id FROM recipes rcp WHERE rcp.visibility = $2 AND rcp.created_at >= $1
 		) events
 		JOIN groups g ON g.id = events.group_id
 		GROUP BY events.group_id, g.name
-	`, since)
+	`, since, models.RecipeVisibilityHousehold)
 	if err != nil {
 		return nil, fmt.Errorf("query weekly activity: %w", err)
 	}
