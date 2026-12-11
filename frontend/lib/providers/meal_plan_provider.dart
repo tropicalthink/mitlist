@@ -41,6 +41,7 @@ final mealPlanRepositoryProvider =
 final todayMealPlansProvider =
     FutureProvider.family<List<TodayMeal>, String>((ref, groupId) async {
   ref.keepAlive();
+  _readAgainOnChange(ref);
   final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
   final repo = await ref.read(mealPlanRepositoryProvider.future);
   final fresh = await repo.getFreshCached(groupId, from: today, to: today);
@@ -61,6 +62,20 @@ final todayMealPlansProvider =
   }).catchError((Object _) {}));
   return _withRecipes(ref, cached);
 });
+
+/// These summaries live for the whole app: they read again when a meal is
+/// planned, changed or removed here, and at midnight, when "today" moves.
+void _readAgainOnChange(Ref ref) {
+  final sub =
+      MealPlanRepository.localChanges.listen((_) => ref.invalidateSelf());
+  final now = DateTime.now();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  ref.onDispose(() {
+    sub.cancel();
+    timer.cancel();
+  });
+}
 
 Future<List<TodayMeal>> _withRecipes(Ref ref, List<MealPlan> plans) async {
   // Recipe lookups stay best-effort and per-plan: a null recipe already
@@ -94,6 +109,7 @@ Future<List<TodayMeal>> _withRecipes(Ref ref, List<MealPlan> plans) async {
 final weekMealPlansSummaryProvider =
     FutureProvider.family<List<MealPlan>, String>((ref, groupId) async {
   ref.keepAlive();
+  _readAgainOnChange(ref);
   final week = mealPlanWeekRange(DateTime.now());
   final repo = await ref.read(mealPlanRepositoryProvider.future);
   return repo.load(groupId, from: week.from, to: week.to);

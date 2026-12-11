@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart' show DioException;
@@ -118,6 +118,13 @@ class MealPlanRepository {
   static final Map<String, String> _syncedIds = {};
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
+
+  /// Fires after a meal is planned, changed or removed on this device, so
+  /// long-lived summaries (Home's Tonight) read again. Static because the
+  /// repository is rebuilt with its provider.
+  static final StreamController<void> _localChanges =
+      StreamController<void>.broadcast(sync: true);
+  static Stream<void> get localChanges => _localChanges.stream;
 
   MealPlanRepository({
     required AppDatabase db,
@@ -619,6 +626,7 @@ class MealPlanRepository {
   /// [_onLocalWrite], which only opens the sync session; without it (tests,
   /// direct constructions) the op drains right away.
   void _afterLocalWrite() {
+    _localChanges.add(null);
     if (!_autoSync) return;
     final onLocalWrite = _onLocalWrite;
     if (onLocalWrite != null) {
