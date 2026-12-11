@@ -1,0 +1,108 @@
+{
+  "id": "jamieoliver-1",
+  "is_recipe": true,
+  "title": "Tuna bean turnover",
+  "servings": 4,
+  "yield_text": "serves 4",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 20,
+  "ingredients": [
+    {
+      "raw": "1 x 400g tin of butter beans",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "butter beans",
+      "note": "400g",
+      "section": ""
+    },
+    {
+      "raw": "1 x 220g jar of tuna in olive oil, from sustainable sources",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "jar",
+      "name": "tuna in olive oil",
+      "note": "220g, from sustainable sources",
+      "section": ""
+    },
+    {
+      "raw": "40g feta cheese",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "feta cheese",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 lemon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ a bunch of flat-leaf parsley (15g)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "flat-leaf parsley",
+      "note": "15g",
+      "section": ""
+    },
+    {
+      "raw": "1 pinch of dried red chilli flakes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "dried red chilli flakes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 x 320g sheet of puff pastry",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "sheet",
+      "name": "puff pastry",
+      "note": "320g",
+      "section": ""
+    },
+    {
+      "raw": "1 bunch of spring onions",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "spring onions",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucumber (320g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cucumber",
+      "note": "320g",
+      "section": ""
+    },
+    {
+      "raw": "320g ripe mixed-colour cherry tomatoes",
+      "amount": 320,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mixed-colour cherry tomatoes",
+      "note": "ripe",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "To make the filling, drain the butter beans well and place in a bowl. Add the tuna, reserving the oil in the jar, then crumble in the feta. Finely grate in the lemon zest, then finely chop and add the parsley leaves, reserving the stalks. Add the chilli flakes and a pinch of sea salt and black pepper, then scrunch and mix together well with clean hands.",
+    "Put a large non-stick frying pan on a medium heat. Unroll the pastry, then spoon the filling across one half. Fold over the exposed pastry to cover, then fold and twist in the edges to seal. Put 1 tablespoon of olive oil in the pan, then carefully lift in the pastry parcel, gently squashing and flattening it to fill. Cook for 5 minutes, then slide out, add a little more oil, and flip the parcel back in. Cook for another 5 minutes, or until golden and cooked through.",
+    "Meanwhile, trim the spring onions and finely slice with the reserved parsley stalks. Roughly peel the cucumber, then finely slice. Finely slice the tomatoes. Squeeze over the lemon juice, add 1 tablespoon of the reserved tuna oil (or extra virgin olive oil) and toss well, then season to perfection.",
+    "When the turnover is done, drizzle it with a little extra virgin olive oil, if you like, then slice up and serve with the salad."
+  ]
+}

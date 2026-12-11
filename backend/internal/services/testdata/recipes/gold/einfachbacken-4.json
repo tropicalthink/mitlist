@@ -1,0 +1,28 @@
+{
+  "id": "einfachbacken-4",
+  "is_recipe": true,
+  "title": "Crinkle Cookies",
+  "servings": 40,
+  "yield_text": "40 Kekse",
+  "prep_minutes": 50,
+  "cook_minutes": 10,
+  "total_minutes": 90,
+  "ingredients": [
+    {"raw": "100g Zartbitterkuvertüre", "amount": 100, "amount_max": null, "unit": "g", "name": "Zartbitterkuvertüre", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "100g Butter", "amount": 100, "amount_max": null, "unit": "g", "name": "Butter", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "150g Zucker", "amount": 150, "amount_max": null, "unit": "g", "name": "Zucker", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "220g Weizenmehl (Type 405)", "amount": 220, "amount_max": null, "unit": "g", "name": "Weizenmehl (Type 405)", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "1½ TL Backpulver", "amount": 1.5, "amount_max": null, "unit": "tsp", "name": "Backpulver", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "1 Prise Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "1 Prise Zimt", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Zimt", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "1 EL Backkakao", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Backkakao", "note": "", "section": "Für den Schokoteig"},
+    {"raw": "3 Eier (Gr. M)", "amount": 3, "amount_max": null, "unit": "", "name": "Eier", "note": "Gr. M", "section": "Für den Schokoteig"},
+    {"raw": "80g Puderzucker zum Wälzen", "amount": 80, "amount_max": null, "unit": "g", "name": "Puderzucker", "note": "zum Wälzen", "section": "Außerdem"}
+  ],
+  "steps": [
+    "Für den Schokoteig Kuvertüre zusammen mit Butter in eine Metallschüssel geben und über einem heißen Wasserbad schmelzen lassen. Zucker, Mehl, Backpulver, Salz, Zimt und Backkakao gut mischen und zu der geschmolzenen Schokolade geben.",
+    "Zuletzt die Eier unter den Teig kneten. Den Teig zu einer Stange formen, in Folie wickeln und für mindestens 30 Minuten in den Kühlschrank legen.",
+    "Backofen auf 180 Grad Ober-/Unterhitze (Umluft: 160 Grad) vorheizen. Puderzucker in eine Schüssel geben. Die Teigstange in ca. 40 gleich große Stücke einteilen, jedes Teigstück zu einer Kugel formen. Jede Schokoteigkugel üppig im Puderzucker wälzen.",
+    "Die Teigkugeln mit etwas Abstand zueinander auf ein Blech setzen und im vorgeheizten Ofen für ca. 8-10 Minuten backen. Die Cookies nach dem Backen gut auskühlen lassen und luftdicht verpacken. Das Rezept ergibt ca. 40 Kekse."
+  ]
+}

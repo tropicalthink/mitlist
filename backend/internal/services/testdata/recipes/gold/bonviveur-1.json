@@ -1,0 +1,38 @@
+{
+  "id": "bonviveur-1",
+  "is_recipe": true,
+  "title": "Enchiladas de pollo",
+  "servings": 6,
+  "yield_text": "6 enchiladas",
+  "prep_minutes": 25,
+  "cook_minutes": 60,
+  "total_minutes": 85,
+  "ingredients": [
+    {"raw": "Media pechuga de pollo (unos 300 g)", "amount": 0.5, "amount_max": null, "unit": "", "name": "pechuga de pollo", "note": "unos 300 g", "section": ""},
+    {"raw": "1 cebolla (media para cocer la pechuga, un cuarto para la salsa y un cuarto para decorar)", "amount": 1, "amount_max": null, "unit": "", "name": "cebolla", "note": "media para cocer la pechuga, un cuarto para la salsa y un cuarto para decorar", "section": ""},
+    {"raw": "Sal", "amount": null, "amount_max": null, "unit": "", "name": "Sal", "note": "", "section": ""},
+    {"raw": "1 cucharadita de pimienta negra en grano", "amount": 1, "amount_max": null, "unit": "tsp", "name": "pimienta negra en grano", "note": "", "section": ""},
+    {"raw": "2 chiles guajillo", "amount": 2, "amount_max": null, "unit": "", "name": "chiles guajillo", "note": "", "section": ""},
+    {"raw": "1 chile ancho", "amount": 1, "amount_max": null, "unit": "", "name": "chile ancho", "note": "", "section": ""},
+    {"raw": "1 diente de ajo", "amount": 1, "amount_max": null, "unit": "clove", "name": "ajo", "note": "", "section": ""},
+    {"raw": "1 cucharadita de orégano", "amount": 1, "amount_max": null, "unit": "tsp", "name": "orégano", "note": "", "section": ""},
+    {"raw": "3 cucharadas de aceite de girasol", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "aceite de girasol", "note": "", "section": ""},
+    {"raw": "6 tortillas de maíz", "amount": 6, "amount_max": null, "unit": "", "name": "tortillas de maíz", "note": "", "section": ""},
+    {"raw": "Lechuga", "amount": null, "amount_max": null, "unit": "", "name": "Lechuga", "note": "", "section": "Opcional para acompañar"},
+    {"raw": "Queso fresco", "amount": null, "amount_max": null, "unit": "", "name": "Queso fresco", "note": "", "section": "Opcional para acompañar"},
+    {"raw": "Crema agria", "amount": null, "amount_max": null, "unit": "", "name": "Crema agria", "note": "", "section": "Opcional para acompañar"}
+  ],
+  "steps": [
+    "Lo primero que vamos a hacer es cocer media pechuga de pollo. Para ello, ponemos una cazuela con agua a fuego alto y, cuando el agua rompa a hervir, añadimos la pechuga, media cebolla, una cucharadita de pimienta negra en grano y sal. Dejamos cocer la pechuga a fuego medio 25-30 minutos. Una vez cocida, la sacamos de la cazuela para que pierda un poco de temperatura.",
+    "Mientras se cuece la pechuga también vamos a hidratar 2 chiles guajillo y 1 chile ancho a los que les habremos retirado previamente el rabito y las semillas interiores. Para ello, ponemos una olla pequeña con agua a fuego fuerte y, cuando el agua empiece a hervir, introducimos los chiles. Dejamos que el agua siga hirviendo unos 5 minutos y después, apagamos el fuego y dejamos los chiles dentro de la olla unos 25-30 minutos.",
+    "A continuación, colocamos los chiles en el vaso de la batidora y añadimos 1 diente de ajo pelado, un cuarto de cebolla, 1 cucharadita de orégano y 250 ml del caldo de cocción de la pechuga de pollo.",
+    "Trituramos el conjunto hasta tener una mezcla homogénea y la colamos para eliminar cualquier resto de piel que pueda haber quedado.",
+    "A continuación, vamos a cocinar la salsa. Para ello, ponemos una cazuela a fuego medio-alto con 1 cucharada de aceite de girasol y, cuando el aceite esté caliente, añadimos la mezcla que acabamos de preparar, le añadimos sal y la dejamos cocinar 25 minutos a fuego bajo.",
+    "En este punto, vamos a deshilachar la pechuga de pollo con la ayuda de dos tenedores o simplemente con las manos.",
+    "Ahora vamos a freír 6 tortillas de maíz. Para ello, ponemos una sartén a fuego fuerte con 2 cucharadas de aceite de girasol y, cuando el aceite esté caliente, freímos las tortillas de una en una durante 10 segundos por cada lado. Sacamos las tortillas de la sartén escurriendo bien el aceite y las vamos colocando sobre papel absorbente.",
+    "Ahora que ya tenemos todas las elaboraciones preparadas, vamos a empezar a montar las enchiladas de pollo. Primero sumergimos la tortilla de maíz en la salsa de manera que quede perfectamente impregnada por los dos lados.",
+    "Ponemos la tortilla en un plato y le colocamos en medio un poco del pollo deshilachado que cubrimos con una cucharada de la salsa.",
+    "Doblamos los dos extremos de la tortilla hacia el centro para que la enchilada se quede bien cerrada y repetimos la misma operación con el resto de las tortillas.",
+    "Emplatamos las enchiladas de pollo en el plato o la fuente donde las vayamos a servir y las cubrimos por encima con un poco de lechuga y cebolla cortadas en juliana fina, queso fresco desmigado y un chorrito de crema agria."
+  ]
+}

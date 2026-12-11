@@ -1,0 +1,34 @@
+{
+  "id": "jumbo-1",
+  "is_recipe": true,
+  "title": "Luchtige pannenkoek met bosvruchten en pistache",
+  "servings": 4,
+  "yield_text": "4 personen",
+  "prep_minutes": null,
+  "cook_minutes": 20,
+  "total_minutes": 20,
+  "ingredients": [
+    {"raw": "3 stuks eieren", "amount": 3, "amount_max": null, "unit": "piece", "name": "eieren", "note": "", "section": ""},
+    {"raw": "3 el suiker", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "suiker", "note": "", "section": ""},
+    {"raw": "150 ml volle melk", "amount": 150, "amount_max": null, "unit": "ml", "name": "volle melk", "note": "", "section": ""},
+    {"raw": "100 g bloem", "amount": 100, "amount_max": null, "unit": "g", "name": "bloem", "note": "", "section": ""},
+    {"raw": "1 snufje zout", "amount": 1, "amount_max": null, "unit": "pinch", "name": "zout", "note": "", "section": ""},
+    {"raw": "25 g roomboter", "amount": 25, "amount_max": null, "unit": "g", "name": "roomboter", "note": "", "section": ""},
+    {"raw": "150 g griekse yoghurt", "amount": 150, "amount_max": null, "unit": "g", "name": "griekse yoghurt", "note": "", "section": ""},
+    {"raw": "125 ml verse slagroom", "amount": 125, "amount_max": null, "unit": "ml", "name": "verse slagroom", "note": "", "section": ""},
+    {"raw": "4 el Jumbo's Bosvruchten Fruitspread", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "Jumbo's Bosvruchten Fruitspread", "note": "", "section": ""},
+    {"raw": "12.5 g pistache notenmelange ongezouten", "amount": 12.5, "amount_max": null, "unit": "g", "name": "pistache notenmelange ongezouten", "note": "", "section": ""},
+    {"raw": "1 bosbessen", "amount": 1, "amount_max": null, "unit": "", "name": "bosbessen", "note": "", "section": ""},
+    {"raw": "1 Bramen", "amount": 1, "amount_max": null, "unit": "", "name": "Bramen", "note": "", "section": ""},
+    {"raw": "1 Frambozen", "amount": 1, "amount_max": null, "unit": "", "name": "Frambozen", "note": "", "section": ""},
+    {"raw": "1 aardbeien", "amount": 1, "amount_max": null, "unit": "", "name": "aardbeien", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Verwarm de oven voor tot 220˚ C en zet de pan in de oven om op te warmen.",
+    "Doe de eieren, 1 el suiker, melk, bloem en een snufje zout in een mengkom en roer met een garde tot een glad beslag.",
+    "Haal de pan uit de oven en laat de boter in de pan smelten.",
+    "Giet het beslag in de pan. Bak de pannenkoek 20 min. in de oven.",
+    "Maak de room door de slagroom met de overige 2 el suiker lobbig te kloppen en er daarna de Griekse yoghurt doorheen te mengen.",
+    "Laat de pannenkoek iets afkoelen. Schep er de room op en garneer met de fruitspread en pistachenootjes."
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "cuisineactuelle-3",
+  "is_recipe": true,
+  "title": "Carpaccio de Saint-Jacques U Saveurs, carottes Filière U et herbes fraîches",
+  "servings": 4,
+  "yield_text": "4 pers.",
+  "prep_minutes": 15,
+  "cook_minutes": null,
+  "total_minutes": 15,
+  "ingredients": [
+    {"raw": "Noix de Saint-Jacques U Saveurs surgelées 300 g", "amount": 300, "amount_max": null, "unit": "g", "name": "Noix de Saint-Jacques U Saveurs surgelées", "note": "", "section": ""},
+    {"raw": "Carotte(s) Filière U 2", "amount": 2, "amount_max": null, "unit": "", "name": "Carotte(s) Filière U", "note": "", "section": ""},
+    {"raw": "Oignon rouge 1", "amount": 1, "amount_max": null, "unit": "", "name": "Oignon rouge", "note": "", "section": ""},
+    {"raw": "Citron vert 1", "amount": 1, "amount_max": null, "unit": "", "name": "Citron vert", "note": "", "section": ""},
+    {"raw": "Huile d'olive 2 cuil. à soupe", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "Huile d'olive", "note": "", "section": ""},
+    {"raw": "Aneth", "amount": null, "amount_max": null, "unit": "", "name": "Aneth", "note": "", "section": ""},
+    {"raw": "Ciboulette", "amount": null, "amount_max": null, "unit": "", "name": "Ciboulette", "note": "", "section": ""},
+    {"raw": "Sel", "amount": null, "amount_max": null, "unit": "", "name": "Sel", "note": "", "section": ""},
+    {"raw": "Poivre", "amount": null, "amount_max": null, "unit": "", "name": "Poivre", "note": "", "section": ""}
+  ],
+  "steps": [
+    "La veille, décongelez les noix de Saint-Jacques au réfrigérateur. Égouttez-les et séchez-les soigneusement.",
+    "Placez-les 15 minutes au congélateur pour les raffermir : elles se trancheront plus facilement.",
+    "Pendant ce temps, taillez les carottes en julienne très fine et émincez très finement l'oignon rouge.",
+    "Tranchez les noix en rondelles fines avec un couteau bien aiguisé et disposez-les en rosace sur les assiettes.",
+    "Au moment de servir seulement, arrosez de jus de citron vert et d'huile d'olive, répartissez la julienne de carottes et l'oignon, ajoutez l'aneth et la ciboulette ciselés, puis la fleur de sel et le poivre."
+  ]
+}

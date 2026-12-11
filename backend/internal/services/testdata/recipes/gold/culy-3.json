@@ -1,0 +1,22 @@
+{
+  "id": "culy-3",
+  "is_recipe": true,
+  "title": "Gnocchi van oud brood uit Bravoer van Tobias Camman",
+  "servings": 4,
+  "yield_text": "Voor 4 personen",
+  "prep_minutes": 60,
+  "cook_minutes": 20,
+  "total_minutes": null,
+  "ingredients": [
+    {"raw": "150 gram kruimige aardappels (2 grote stuks)", "amount": 150, "amount_max": null, "unit": "g", "name": "kruimige aardappels", "note": "2 grote stuks", "section": ""},
+    {"raw": "100 gram oud brood", "amount": 100, "amount_max": null, "unit": "g", "name": "oud brood", "note": "", "section": ""},
+    {"raw": "50 ml karnemelk", "amount": 50, "amount_max": null, "unit": "ml", "name": "karnemelk", "note": "", "section": ""},
+    {"raw": "1 ei", "amount": 1, "amount_max": null, "unit": "", "name": "ei", "note": "", "section": ""},
+    {"raw": "1 el boter", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "boter", "note": "", "section": ""},
+    {"raw": "4 gram tijm", "amount": 4, "amount_max": null, "unit": "g", "name": "tijm", "note": "", "section": ""},
+    {"raw": "50 gram paddenstoelenmix, in stukken gescheurd", "amount": 50, "amount_max": null, "unit": "g", "name": "paddenstoelenmix", "note": "in stukken gescheurd", "section": ""},
+    {"raw": "20 gram comtékaas, in krullen", "amount": 20, "amount_max": null, "unit": "g", "name": "comtékaas", "note": "in krullen", "section": ""},
+    {"raw": "Takje tuinkers of peterselie, voor de garnering", "amount": null, "amount_max": null, "unit": "sprig", "name": "tuinkers of peterselie", "note": "voor de garnering", "section": ""}
+  ],
+  "steps": []
+}

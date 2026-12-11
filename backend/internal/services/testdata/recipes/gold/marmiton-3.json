@@ -1,0 +1,22 @@
+{
+  "id": "marmiton-3",
+  "is_recipe": true,
+  "title": "Bruschetta (Italie)",
+  "servings": 4,
+  "yield_text": "4 personnes",
+  "prep_minutes": 15,
+  "cook_minutes": null,
+  "total_minutes": 15,
+  "ingredients": [
+    {"raw": "sel", "amount": null, "amount_max": null, "unit": "", "name": "sel", "note": "", "section": ""},
+    {"raw": "8 tomates de la variété 'Roma' (forme allongée)", "amount": 8, "amount_max": null, "unit": "", "name": "tomates de la variété 'Roma'", "note": "forme allongée", "section": ""},
+    {"raw": "2 cuillères à soupe d'huile d'olive", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "huile d'olive", "note": "", "section": ""},
+    {"raw": "8 tranches de pains de campagne un peu épaisses", "amount": 8, "amount_max": null, "unit": "slice", "name": "pains de campagne", "note": "un peu épaisses", "section": ""},
+    {"raw": "1 gousse d'ail", "amount": 1, "amount_max": null, "unit": "clove", "name": "ail", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Découper les tomates en petits dés après avoir retiré la partie verte en haut, les mettre dans un petit saladier avec une bonne huile d'olive et du sel.",
+    "Faire griller les tranches de pain de campagne, puis les frotter d'ail.",
+    "Disposer le mélange tomate/huile d'olive généreusement sur la tartine, à déguster aussitôt (tiède)."
+  ]
+}

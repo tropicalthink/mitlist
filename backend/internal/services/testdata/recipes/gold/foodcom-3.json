@@ -1,0 +1,28 @@
+{
+  "id": "foodcom-3",
+  "is_recipe": true,
+  "title": "Creme Brulee French Toast",
+  "servings": 4,
+  "yield_text": "9 slices, 4 serving(s)",
+  "prep_minutes": 15,
+  "cook_minutes": 45,
+  "total_minutes": 60,
+  "ingredients": [
+    {"raw": "1⁄2 cup butter", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "butter", "note": "", "section": ""},
+    {"raw": "2 cups brown sugar", "amount": 2, "amount_max": null, "unit": "cup", "name": "brown sugar", "note": "", "section": ""},
+    {"raw": "1⁄4 cup light Karo syrup", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "light Karo syrup", "note": "", "section": ""},
+    {"raw": "9 slices Italian bread (sliced 1-inch thick) or 9 slices challah (sliced 1-inch thick)", "amount": 9, "amount_max": null, "unit": "slice", "name": "Italian bread or challah", "note": "sliced 1-inch thick", "section": ""},
+    {"raw": "1 dozen egg", "amount": 1, "amount_max": null, "unit": "dozen", "name": "egg", "note": "", "section": ""},
+    {"raw": "1 pint heavy cream", "amount": 1, "amount_max": null, "unit": "pint", "name": "heavy cream", "note": "", "section": ""},
+    {"raw": "1 teaspoon vanilla", "amount": 1, "amount_max": null, "unit": "tsp", "name": "vanilla", "note": "", "section": ""},
+    {"raw": "cinnamon", "amount": null, "amount_max": null, "unit": "", "name": "cinnamon", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Cook butter, brown sugar and Karo syrup in small saucepan. Bring to a boil, then pour into a 9x13 pan.",
+    "Pack bread slices into mix.",
+    "Beat eggs, cream and vanilla. Pour over bread.",
+    "Sprinkle with cinnamon.",
+    "Cover and refrigerate overnight.",
+    "Bake uncovered for 45 minutes at 350 degrees."
+  ]
+}

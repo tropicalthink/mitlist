@@ -1,0 +1,255 @@
+{
+  "id": "24kitchen-3",
+  "is_recipe": true,
+  "title": "Hertenstoof",
+  "servings": 4,
+  "yield_text": "4 Personen",
+  "prep_minutes": 60,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1 wortel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "wortel",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "2 uien",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "uien",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "0.25 knolselderij",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "",
+      "name": "knolselderij",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "750 g poulet of hertsukade",
+      "amount": 750,
+      "amount_max": null,
+      "unit": "g",
+      "name": "poulet",
+      "note": "of hertsukade",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "2 el bloem",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "bloem",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "100 g roomboter",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "roomboter",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "4 jeneverbessen",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "jeneverbessen",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "7 takjes tijm",
+      "amount": 7,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "tijm",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "2 verse blaadjes laurier",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "laurier",
+      "note": "verse",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "1 kaneelstokje",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "kaneelstokje",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "200 ml rode port",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "rode port",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "2 el rode wijnazijn",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "rode wijnazijn",
+      "note": "",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "1 l krachtige wildfond",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "wildfond",
+      "note": "krachtige",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "2 sneetjes kruidkoek (ontbijtkoek)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "kruidkoek",
+      "note": "ontbijtkoek",
+      "section": "Hertenstoof"
+    },
+    {
+      "raw": "500 g kruimige aardappels",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kruimige aardappels",
+      "note": "",
+      "section": "Aardappelbolletjes"
+    },
+    {
+      "raw": "3 el wijnzuurkool",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "wijnzuurkool",
+      "note": "",
+      "section": "Aardappelbolletjes"
+    },
+    {
+      "raw": "4 eieren",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "eieren",
+      "note": "",
+      "section": "Aardappelbolletjes"
+    },
+    {
+      "raw": "2 el bloem",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "bloem",
+      "note": "",
+      "section": "Aardappelbolletjes"
+    },
+    {
+      "raw": "150 g geschaafde amandelen",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "geschaafde amandelen",
+      "note": "",
+      "section": "Aardappelbolletjes"
+    },
+    {
+      "raw": "300 g spruitjes",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "spruitjes",
+      "note": "",
+      "section": "Spruitjes"
+    },
+    {
+      "raw": "100 g macadamianoten",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "macadamianoten",
+      "note": "",
+      "section": "Spruitjes"
+    },
+    {
+      "raw": "2 el roomboter",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "roomboter",
+      "note": "",
+      "section": "Spruitjes"
+    },
+    {
+      "raw": "1 el water",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "water",
+      "note": "",
+      "section": "Spruitjes"
+    },
+    {
+      "raw": "500 g cantharellen",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cantharellen",
+      "note": "",
+      "section": "Cantharellen"
+    },
+    {
+      "raw": "2 el olijfolie",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olijfolie",
+      "note": "",
+      "section": "Cantharellen"
+    }
+  ],
+  "steps": [
+    "Schil en snijd de wortel in stukjes. Pel en halveer de ui en snijd in plakken van 5 millimeter dik. Haal de schil van de knolselderij en snijd de knolselderij in dobbelstenen van 1 centimeter.",
+    "Snijd de sukade in blokjes van 3 bij 3 centimeter. Bestrooi het vlees met zeezout en zwarte peper uit de molen en bestuif met bloem.",
+    "Smelt de boter in een stoof- of braadpan en laat uitbruisen. Voeg het vlees toe en bak in circa 4 minuten rondom bruin.",
+    "Voeg alle groente toe en laat circa 2 minuten op hoog vuur meebakken. Kneus de jeneverbessen en voeg de kruiden en specerijen toe.",
+    "Blus af met rode port en wijnazijn en breng aan de kook. Voeg de wildfond toe en laat de hertenstoof op laag vuur circa 3 uur stoven tot het vlees zacht is.",
+    "Voeg zodra het vlees gaar is, de kruidkoek toe om de saus te binden. Haal voor het serveren de laurier, jeneverbessen, kaneel en tijm uit de hertenstoof.",
+    "Schil en was de aardappels en snijd ze in gelijke stukken. Zet ze op met water en iets zeezout en kook ze gaar als voor puree.",
+    "Giet de aardappels af, stoom ze goed droog en draai ze door de passevite of pureer ze met een pureeknijper.",
+    "Knijp het vocht uit de zuurkool, hak de zuurkool fijn en roer door de puree. Breng op smaak met zeezout en peper uit de molen. Splits 2 eieren en roer de eidooiers los, meng met een spatel door de puree.",
+    "Vorm van het pureemengsel met iets bloem in de handen balletjes ter grootte van een walnoot. Kluts de eieren. Bestuif de bolletjes met bloem, wentel ze door geklutst ei en rol ze door de geschaafde amandelen. Bewaar ze in de koelkast.",
+    "Verwarm de frituur op 175 °C. Frituur de pommes amandes in de frituur in circa 3 minuten goudgeel.",
+    "Maak de spuitjes schoon. Snijd kleine exemplaren doormidden en grote in vier kwarten. Blancheer ze in ruim kokend water met zeezout in 3-5 minuten beetgaar.",
+    "Spoel ze direct af op een zeef met koud water. Laat ze uitlekken in de koelkast voor de eindbereiding. Hak de macadamianoten grof.",
+    "Veeg de cantharellen schoon en snijd eventuele harde stukjes van de steel.",
+    "Verwarm in een brede pan de boter met het water, voeg de spruitjes toe en glaceer ze in circa 3 minuten. Voeg de macadamianoten toe. Verhit de olijfolie in een koekenpan en bak de cantharellen circa 3 minuten.",
+    "Serveer de hertenstoof met de pommes amandes, spruiten en cantharellen."
+  ]
+}

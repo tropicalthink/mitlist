@@ -1,0 +1,110 @@
+{
+  "id": "bonviveur-4",
+  "is_recipe": true,
+  "title": "Pollo a la naranja de la abuela",
+  "servings": 2,
+  "yield_text": "Raciones: 2",
+  "prep_minutes": 10,
+  "cook_minutes": 60,
+  "total_minutes": 70,
+  "ingredients": [
+    {
+      "raw": "400 g de naranjas",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "naranjas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 cucharadas de aceite de oliva",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "aceite de oliva",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g de cebolla",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cebolla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 dientes de ajo",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 contramuslos de pollo (700 g)",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "contramuslos de pollo",
+      "note": "700 g",
+      "section": ""
+    },
+    {
+      "raw": "Sal",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pimienta negra molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pimienta negra molida",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada de orégano seco",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "orégano seco",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 ml de vino blanco o jerez",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "vino blanco",
+      "note": "o jerez",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada de mantequilla",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "mantequilla",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Lavamos 400 g de naranjas y exprimimos su zumo: necesitaremos 350 ml así que si no obtenemos suficiente, exprimiremos más naranjas. Reservamos.",
+    "Calentamos 2 cucharadas de aceite de oliva en una sartén y sofreímos 100 g de cebolla pelada y picada durante 5 minutos a fuego bajo. Agregamos 2 dientes de ajo prensados y cocinamos 1 minuto más.",
+    "Retiramos la cebolla a un lado de la sartén y doramos 4 contramuslos de pollo salpimentado durante 10 minutos a fuego medio-alto.",
+    "Condimentamos el pollo con 1 cucharada de orégano seco, vertemos 60 ml de vino blanco o jerez y lo dejamos reducir durante 3 minutos a fuego alto.",
+    "Vertemos el zumo de naranja y 1 cucharada de mantequilla y cocinamos el conjunto destapado durante 40 minutos, girándolo a mitad de cocción, hasta que el pollo esté completamente cocinado.",
+    "Servimos el pollo a la naranja recién hecho tal cual, o acompañado de una guarnición al gusto, por ejemplo, arroz blanco."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "bbcfood-3",
+  "is_recipe": true,
+  "title": "The Hairy Bikers' blinis",
+  "servings": 30,
+  "yield_text": "Makes approx 30",
+  "prep_minutes": 120,
+  "cook_minutes": 30,
+  "total_minutes": null,
+  "ingredients": [
+    {"raw": "55g/2oz buckwheat flour", "amount": 55, "amount_max": null, "unit": "g", "name": "buckwheat flour", "note": "2oz", "section": ""},
+    {"raw": "175g/6oz plain flour", "amount": 175, "amount_max": null, "unit": "g", "name": "plain flour", "note": "6oz", "section": ""},
+    {"raw": "1 tsp salt", "amount": 1, "amount_max": null, "unit": "tsp", "name": "salt", "note": "", "section": ""},
+    {"raw": "7g dried yeast (one sachet)", "amount": 7, "amount_max": null, "unit": "g", "name": "dried yeast", "note": "one sachet", "section": ""},
+    {"raw": "200g/7oz crème fraiche", "amount": 200, "amount_max": null, "unit": "g", "name": "crème fraiche", "note": "7oz", "section": ""},
+    {"raw": "225ml/8fl oz whole milk", "amount": 225, "amount_max": null, "unit": "ml", "name": "whole milk", "note": "8fl oz", "section": ""},
+    {"raw": "2 large free-range eggs, separated", "amount": 2, "amount_max": null, "unit": "", "name": "free-range eggs", "note": "large, separated", "section": ""},
+    {"raw": "knob of butter", "amount": null, "amount_max": null, "unit": "knob", "name": "butter", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Sift the flours in to a large bowl and add the salt and yeast. Heat the crème fraiche and the milk to lukewarm in a saucepan. Whisk in the egg yolks and then add to the flour mixture.",
+    "Mix thoroughly and cover with a tea towel. Leave to rise for one hour in a warm place.",
+    "Whisk the egg whites in a clean bowl until peaks form, fold into the dough and leave to rise for another hour.",
+    "When you are ready to cook the blinis, melt some of the butter in a small hot non-stick frying pan, place a tablepsoon of blini mix in the pan. Turn when firm and cook until golden-brown. Cool on rack before serving."
+  ]
+}

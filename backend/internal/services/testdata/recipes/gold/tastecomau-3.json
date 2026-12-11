@@ -1,0 +1,37 @@
+{
+  "id": "tastecomau-3",
+  "is_recipe": true,
+  "title": "Maple honey mustard sausage roll wreath",
+  "servings": 6,
+  "yield_text": "6",
+  "prep_minutes": 20,
+  "cook_minutes": 20,
+  "total_minutes": 40,
+  "ingredients": [
+    {"raw": "500g lean pork mince", "amount": 500, "amount_max": null, "unit": "g", "name": "lean pork mince", "note": "", "section": ""},
+    {"raw": "1 small brown onion, finely grated", "amount": 1, "amount_max": null, "unit": "", "name": "brown onion", "note": "small, finely grated", "section": ""},
+    {"raw": "1 garlic clove, finely grated", "amount": 1, "amount_max": null, "unit": "clove", "name": "garlic", "note": "finely grated", "section": ""},
+    {"raw": "70g (1 cup) fresh breadcrumbs (made from day-old bread)", "amount": 70, "amount_max": null, "unit": "g", "name": "fresh breadcrumbs", "note": "1 cup, made from day-old bread", "section": ""},
+    {"raw": "1 tbsp honey", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "honey", "note": "", "section": ""},
+    {"raw": "1 tbsp wholegrain mustard", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "wholegrain mustard", "note": "", "section": ""},
+    {"raw": "2 tsp Worcestershire sauce", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Worcestershire sauce", "note": "", "section": ""},
+    {"raw": "2 egg yolks", "amount": 2, "amount_max": null, "unit": "", "name": "egg yolks", "note": "", "section": ""},
+    {"raw": "2 puff pastry sheets, just thawed", "amount": 2, "amount_max": null, "unit": "sheet", "name": "puff pastry", "note": "just thawed", "section": ""},
+    {"raw": "Black sesame seeds, to sprinkle", "amount": null, "amount_max": null, "unit": "", "name": "black sesame seeds", "note": "to sprinkle", "section": ""},
+    {"raw": "White sesame seeds, to sprinkle", "amount": null, "amount_max": null, "unit": "", "name": "white sesame seeds", "note": "to sprinkle", "section": ""},
+    {"raw": "Fresh rosemary sprigs, to serve", "amount": null, "amount_max": null, "unit": "sprig", "name": "fresh rosemary", "note": "to serve", "section": ""},
+    {"raw": "45g (1/4 cup, lightly packed) brown sugar", "amount": 45, "amount_max": null, "unit": "g", "name": "brown sugar", "note": "1/4 cup, lightly packed", "section": "Maple honey mustard sauce"},
+    {"raw": "2 tbsp maple syrup", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "maple syrup", "note": "", "section": "Maple honey mustard sauce"},
+    {"raw": "2 tbsp wholegrain mustard", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "wholegrain mustard", "note": "", "section": "Maple honey mustard sauce"},
+    {"raw": "1 tbsp honey", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "honey", "note": "", "section": "Maple honey mustard sauce"}
+  ],
+  "steps": [
+    "Preheat oven to 200°C/180°C fan forced. Line a baking tray with baking paper.",
+    "Place pork, onion, garlic, breadcrumbs, honey, mustard, Worcestershire and half of egg yolks in a bowl. Season with pepper and mix until well combined.",
+    "Lightly whisk the remaining egg yolk in a bowl. Spoon half of the pork mixture along the centre of half of pastry sheets and shape it into a log. Slightly flatten with the back of a spoon. Brush about 3cm of the top edge of the pastry with some of the whisked yolk. Fold bottom edge of the pastry over the top of the log until both pastry edges meet. Use your hands to gently squeeze and tuck the pastry around the pork mince filling, leaving the excess pastry flat with both edges still touching. Remove plastic film from the pastry and discard. Press the tines of a fork along the flat pastry edge to seal. Repeat the process to make a second sausage roll.",
+    "Place a small bowl upside-down in the middle of the prepared tray. Curve 1 sausage roll into a half-moon shape around the bowl on the tray, ensuring the flat, sealed edge rests up against the side of the bowl. Repeat with the remaining sausage roll on the opposite side of the bowl (the edges will overlap at the ends). Use clean kitchen scissors to cut each roll into 8 even pieces, stopping at the sealed pastry edge. In the same direction, twist every second piece over onto its side so the filling is facing up. Remove the bowl from the middle. Press the tines of a fork around the inner edge of the centre circle to fuse the edges of both logs together, completing your wreath shape.",
+    "Brush tops and sides of the pastry with remaining whisked yolk. Combine black black sesame seeds and white sesame seeds in a bowl. Sprinkle the sesame seeds over the straight, untwisted pieces of the wreath. Bake for 18-20 minutes or until cooked through and golden.",
+    "Meanwhile, to make the sauce, place sugar, maple syrup, mustard and honey in a saucepan. Season with pepper. Cook over medium heat, stirring, for 5 minutes or until the sugar dissolves.",
+    "Transfer wreath to a large serving plate. Place a bowl in the centre of the wreath and pour in the maple honey mustard sauce. Decorate the outer edge with rosemary sprigs, to serve."
+  ]
+}

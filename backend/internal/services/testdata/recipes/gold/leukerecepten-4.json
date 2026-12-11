@@ -1,0 +1,30 @@
+{
+  "id": "leukerecepten-4",
+  "is_recipe": true,
+  "title": "Paddenstoelen ragout",
+  "servings": 8,
+  "yield_text": "8 pasteitjes",
+  "prep_minutes": 20,
+  "cook_minutes": null,
+  "total_minutes": 20,
+  "ingredients": [
+    {"raw": "2 sjalotten", "amount": 2, "amount_max": null, "unit": "", "name": "sjalotten", "note": "", "section": ""},
+    {"raw": "400 gr paddenstoelen (maak een lekkere mix)", "amount": 400, "amount_max": null, "unit": "g", "name": "paddenstoelen", "note": "maak een lekkere mix", "section": ""},
+    {"raw": "50 gr boter (plantaardig)", "amount": 50, "amount_max": null, "unit": "g", "name": "plantaardige boter", "note": "", "section": ""},
+    {"raw": "60 gr bloem", "amount": 60, "amount_max": null, "unit": "g", "name": "bloem", "note": "", "section": ""},
+    {"raw": "400 ml bouillon", "amount": 400, "amount_max": null, "unit": "ml", "name": "bouillon", "note": "", "section": ""},
+    {"raw": "1 snufje peper en zout", "amount": 1, "amount_max": null, "unit": "pinch", "name": "peper en zout", "note": "", "section": ""},
+    {"raw": "een paar takjes peterselie (vers)", "amount": null, "amount_max": null, "unit": "sprig", "name": "verse peterselie", "note": "een paar", "section": ""},
+    {"raw": "Snufje tijm (gedroogd)", "amount": null, "amount_max": null, "unit": "pinch", "name": "gedroogde tijm", "note": "", "section": ""},
+    {"raw": "50 ml kookroom (plantaardig)", "amount": 50, "amount_max": null, "unit": "ml", "name": "plantaardige kookroom", "note": "", "section": ""},
+    {"raw": "8 pasteibakjes", "amount": 8, "amount_max": null, "unit": "", "name": "pasteibakjes", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Snijd de sjalotten fijn en de paddenstoelen in plakjes.",
+    "Fruit de sjalotten aan in een klein beetje boter of olie. Voeg de paddenstoelen toe. Bak deze op middelhoog vuur een minuut of 8.",
+    "Verhit in een andere pan de 50 gr boter. Voeg de bloem toe zodra de boter gesmolten is. Roer met een garde door elkaar en laat de roux 2 à 3 minuutjes zachtjes garen. Let op dat je een garde gebruikt die de aanbaklaag van je pan niet beschadigd. Giet dan de bouillon er beetje bij beetje bij en blijf roeren met de garde.",
+    "Als de saus glad is roer je de room er door.",
+    "Schep dan de sjalotjes en de paddenstoelen er door.",
+    "Breng de ragout op smaak met wat tijm, verse peterselie en eventueel nog een snufje peper en zout."
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "id": "bbcfood-1",
+  "is_recipe": true,
+  "title": "Gingerbread tiramisu",
+  "servings": 12,
+  "yield_text": "Serves 12–16",
+  "prep_minutes": null,
+  "cook_minutes": 0,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "150g/5½oz dark soft brown sugar",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "dark soft brown sugar",
+      "note": "5½oz",
+      "section": ""
+    },
+    {
+      "raw": "3 large free-range egg yolks",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "free-range egg yolks",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "½ tsp salt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2½ tsp ground ginger",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground ginger",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp ground cinnamon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground cinnamon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ tsp ground nutmeg",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground nutmeg",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "600ml/20fl oz double cream, chilled",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "double cream",
+      "note": "20fl oz, chilled",
+      "section": ""
+    },
+    {
+      "raw": "250g/9oz mascarpone",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mascarpone",
+      "note": "9oz",
+      "section": ""
+    },
+    {
+      "raw": "1 tbsp vanilla extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "vanilla extract",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 tbsp instant espresso powder",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "instant espresso powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300ml/10fl oz boiling water",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "water",
+      "note": "10fl oz, boiling",
+      "section": ""
+    },
+    {
+      "raw": "300g/10½oz sponge fingers",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sponge fingers",
+      "note": "10½oz",
+      "section": ""
+    },
+    {
+      "raw": "4–5 mini gingerbread men, roughly crumbled, plus extra to decorate",
+      "amount": 4,
+      "amount_max": 5,
+      "unit": "",
+      "name": "mini gingerbread men",
+      "note": "roughly crumbled, plus extra to decorate",
+      "section": ""
+    },
+    {
+      "raw": "2 tbsp cocoa powder, for dusting",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "cocoa powder",
+      "note": "for dusting",
+      "section": ""
+    },
+    {
+      "raw": "Christmas sprinkles, to decorate (optional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Christmas sprinkles",
+      "note": "to decorate, optional",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Put the brown sugar, egg yolks, salt, ginger, cinnamon and nutmeg in a heatproof glass or metal bowl.",
+    "Set the bowl over a saucepan of gently simmering water, making sure the bottom of the bowl doesn’t touch the water. Whisk until the mixture is smooth and the sugar has dissolved. Remove from the heat and set aside to cool.",
+    "Put the chilled double cream, mascarpone, vanilla extract and egg yolk mixture in a large bowl. Whisk using an electric whisk for 3–4 minutes, or until the mixture forms soft peaks.",
+    "Dissolve the instant espresso in the boiling water and set aside to cool.",
+    "Spread a very thin layer of the mascarpone mixture over the base of a 20cm/8in square serving dish or cake tin. Briefly dip each sponge finger into the coffee for 2–3 seconds, then arrange in a single layer over the base of the dish.",
+    "Spread half of the remaining mascarpone mixture evenly over the sponge fingers. Scatter over the crumbled gingerbread men.",
+    "Add another layer of coffee-soaked sponge fingers, then spread over the remaining mascarpone mixture. Smooth the surface with a palette knife.",
+    "Sift the cocoa powder evenly over the top. Cover with cling film and refrigerate for at least 6 hours, or overnight, to allow the sponge fingers to soften.",
+    "Decorate with extra gingerbread men and Christmas sprinkles, if using, just before serving. Cut into portions and serve chilled."
+  ]
+}

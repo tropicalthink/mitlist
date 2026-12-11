@@ -1,0 +1,32 @@
+{
+  "id": "kingarthur-1",
+  "is_recipe": true,
+  "title": "Pumpkin Milk Bread",
+  "servings": 10,
+  "yield_text": "ten rolls or one loaf",
+  "prep_minutes": 30,
+  "cook_minutes": 35,
+  "total_minutes": 320,
+  "ingredients": [
+    {"raw": "1/4 cup plus 2 tablespoons (85g) whole milk", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "whole milk", "note": "plus 2 tablespoons, 85g", "section": "Tangzhong"},
+    {"raw": "1/4 cup (30g) King Arthur Unbleached Bread Flour", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "King Arthur Unbleached Bread Flour", "note": "30g", "section": "Tangzhong"},
+    {"raw": "3/4 cup (170g) pumpkin purée", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "pumpkin purée", "note": "170g", "section": "Dough"},
+    {"raw": "6 tablespoons (85g) unsalted butter, softened", "amount": 6, "amount_max": null, "unit": "tbsp", "name": "unsalted butter", "note": "85g, softened", "section": "Dough"},
+    {"raw": "1/4 cup (50g) granulated sugar", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "granulated sugar", "note": "50g", "section": "Dough"},
+    {"raw": "1 tablespoon (9g) instant yeast", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "instant yeast", "note": "9g", "section": "Dough"},
+    {"raw": "2 teaspoons (12g) table salt", "amount": 2, "amount_max": null, "unit": "tsp", "name": "table salt", "note": "12g", "section": "Dough"},
+    {"raw": "1 large egg", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large", "section": "Dough"},
+    {"raw": "2 3/4 cups plus 2 tablespoons (345g) King Arthur Unbleached Bread Flour", "amount": 2.75, "amount_max": null, "unit": "cup", "name": "King Arthur Unbleached Bread Flour", "note": "plus 2 tablespoons, 345g", "section": "Dough"},
+    {"raw": "milk, for brushing", "amount": null, "amount_max": null, "unit": "", "name": "milk", "note": "for brushing", "section": "Topping (optional)"},
+    {"raw": "pumpkin seeds, for sprinkling", "amount": null, "amount_max": null, "unit": "", "name": "pumpkin seeds", "note": "for sprinkling", "section": "Topping (optional)"},
+    {"raw": "flaky salt, for sprinkling", "amount": null, "amount_max": null, "unit": "", "name": "flaky salt", "note": "for sprinkling", "section": "Topping (optional)"}
+  ],
+  "steps": [
+    "To make the tangzhong: In a small saucepan, whisk the milk and bread flour until no lumps remain. Place the pan over low heat and cook, stirring constantly with a flexible spatula, until the mixture is thick enough that the spatula leaves lines on the bottom of the pan, 2 to 3 minutes. The mixture will be slightly lumpy and uneven — that is OK.",
+    "To make the dough: Scrape the tangzhong into the bowl of a stand mixer. Add the remaining ingredients in the order listed. Attach the dough hook. Mix on low speed to combine, about 2 minutes, then increase the speed to medium-high and continue to mix, scraping down the bowl once or twice during the process, for 8 to 12 minutes, until the dough is soft, smooth, and mostly clears the sides of the bowl (some stickiness is OK). Use a bowl scraper to gather the dough into a neat ball in the center of the bowl, then cover and let the dough rise in a warm place until doubled in size, 1 1/2 to 2 hours.",
+    "To make rolls: Transfer the dough to a lightly floured work surface. Use a bench knife or sharp knife to divide it into 10 equal pieces (about 82g each) and shape each into a tight ball. Place in a greased 8\" or 9\" round pan (with two balls in the center and eight around the edge). Alternatively, make a loaf: Divide the dough into five equal pieces (about 164g each). Roll each piece into a 5\" x 8\" rectangle with the short side facing you, then fold it like a business letter, bringing the bottom third of the dough up and the top third of the dough down and over the top. Flatten into a 3\" x 6\" rectangle and, starting with the short end, roll into a 4\" log. Place in a greased 9\" x 4\" Extra Tall Loaf Pan or a 9\" x 5\" loaf pan, seam-side down.",
+    "Cover the pan and let the dough rise until very puffy, 1 1/2 to 2 1/2 hours; the dough should hold an indentation when gently pressed with a floured fingertip. Toward the end of the rise time, preheat the oven to 375°F with a rack in the center position.",
+    "When ready to bake, uncover the dough and brush it gently with milk. Sprinkle all over with pumpkin seeds and flaky salt, if using.",
+    "Bake the Pumpkin Milk Bread for 35 to 40 minutes, tenting with foil after the first 25 minutes to prevent overbrowning, until the bread is well-browned and the internal temperature is at least 200°F when measured with a digital thermometer. Let cool slightly in the pan before turning out onto a rack to cool completely."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "marmiton-4",
+  "is_recipe": true,
+  "title": "Quiche lorraine maison",
+  "servings": 4,
+  "yield_text": "4 personnes",
+  "prep_minutes": 10,
+  "cook_minutes": 45,
+  "total_minutes": 55,
+  "ingredients": [
+    {"raw": "200 g de lardons", "amount": 200, "amount_max": null, "unit": "g", "name": "lardons", "note": "", "section": ""},
+    {"raw": "sel", "amount": null, "amount_max": null, "unit": "", "name": "sel", "note": "", "section": ""},
+    {"raw": "30 g de beurre", "amount": 30, "amount_max": null, "unit": "g", "name": "beurre", "note": "", "section": ""},
+    {"raw": "poivre", "amount": null, "amount_max": null, "unit": "", "name": "poivre", "note": "", "section": ""},
+    {"raw": "20 cl de crème fraîche", "amount": 20, "amount_max": null, "unit": "cl", "name": "crème fraîche", "note": "", "section": ""},
+    {"raw": "muscade", "amount": null, "amount_max": null, "unit": "", "name": "muscade", "note": "", "section": ""},
+    {"raw": "200 g de pâtes brisées", "amount": 200, "amount_max": null, "unit": "g", "name": "pâtes brisées", "note": "", "section": ""},
+    {"raw": "3 oeufs", "amount": 3, "amount_max": null, "unit": "", "name": "oeufs", "note": "", "section": ""},
+    {"raw": "20 cl de lait", "amount": 20, "amount_max": null, "unit": "cl", "name": "lait", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Préchauffer le four à 180°C (thermostat 6). Etaler la pâte dans un moule,",
+    "la piquer à la fourchette. Parsemer de copeaux de beurre.",
+    "Faire rissoler les lardons à la poêle puis les éponger avec une feuille d'essuie-tout.",
+    "Battre les oeufs, la crème fraîche et le lait.",
+    "Ajouter les lardons.",
+    "Assaisonner de sel, de poivre et de muscade.",
+    "Verser sur la pâte.",
+    "Cuire 45 à 50 min.",
+    "C'est prêt",
+    "Déguster"
+  ]
+}

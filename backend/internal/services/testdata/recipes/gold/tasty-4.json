@@ -1,0 +1,40 @@
+{
+  "id": "tasty-4",
+  "is_recipe": true,
+  "title": "Basil Lemongrass Curry",
+  "servings": 4,
+  "yield_text": "for 4 servings",
+  "prep_minutes": 15,
+  "cook_minutes": 23,
+  "total_minutes": 38,
+  "ingredients": [
+    {"raw": "4 stalks lemongrass", "amount": 4, "amount_max": null, "unit": "stalk", "name": "lemongrass", "note": "", "section": ""},
+    {"raw": "½ cup fresh basil (120 g)", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "fresh basil", "note": "120 g", "section": ""},
+    {"raw": "2 ½ shallots, divided", "amount": 2.5, "amount_max": null, "unit": "", "name": "shallots", "note": "divided", "section": ""},
+    {"raw": "1 ginger, roughly chopped - 1 inches (2.54 cm)", "amount": 1, "amount_max": null, "unit": "", "name": "ginger", "note": "roughly chopped, 1 inches, 2.54 cm", "section": ""},
+    {"raw": "3 cloves garlic", "amount": 3, "amount_max": null, "unit": "clove", "name": "garlic", "note": "", "section": ""},
+    {"raw": "2 teaspoons brown sugar", "amount": 2, "amount_max": null, "unit": "tsp", "name": "brown sugar", "note": "", "section": ""},
+    {"raw": "½ teaspoon turmeric", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "turmeric", "note": "", "section": ""},
+    {"raw": "½ teaspoon ground coriander", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "ground coriander", "note": "", "section": ""},
+    {"raw": "½ teaspoon cumin", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "cumin", "note": "", "section": ""},
+    {"raw": "½ teaspoon salt", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "salt", "note": "", "section": ""},
+    {"raw": "¼ teaspoon pepper", "amount": 0.25, "amount_max": null, "unit": "tsp", "name": "pepper", "note": "", "section": ""},
+    {"raw": "1 teaspoon red pepper flakes", "amount": 1, "amount_max": null, "unit": "tsp", "name": "red pepper flakes", "note": "", "section": ""},
+    {"raw": "2 cans reduced-fat coconut milk", "amount": 2, "amount_max": null, "unit": "can", "name": "reduced-fat coconut milk", "note": "", "section": ""},
+    {"raw": "1 tablespoon coconut oil", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "coconut oil", "note": "", "section": ""},
+    {"raw": "4 cups cooked rice (800 g)", "amount": 4, "amount_max": null, "unit": "cup", "name": "cooked rice", "note": "800 g", "section": ""},
+    {"raw": "1 lb shrimp (455 g), optional, shrimp, chicken", "amount": 1, "amount_max": null, "unit": "lb", "name": "shrimp", "note": "455 g, optional, shrimp, chicken", "section": ""},
+    {"raw": "bell pepper", "amount": null, "amount_max": null, "unit": "", "name": "bell pepper", "note": "", "section": "Any Vegetable toppings"},
+    {"raw": "green onion", "amount": null, "amount_max": null, "unit": "", "name": "green onion", "note": "", "section": "Any Vegetable toppings"},
+    {"raw": "broccoli", "amount": null, "amount_max": null, "unit": "", "name": "broccoli", "note": "", "section": "Any Vegetable toppings"}
+  ],
+  "steps": [
+    "Add chopped lemongrass, basil, 1 shallot, garlic, ginger, ground coriander, cumin, turmeric, salt, pepper, red pepper flakes, and brown sugar to a food processor. Blend until a paste forms. (If difficult to combine, add 1 tbsp water to the mix and blend again).",
+    "Dice the remaining shallots and set aside.",
+    "Over medium heat, melt coconut oil in a large pan (big enough to hold 2 cans of coconut milk). Once the oil is hot and melted, add the basil lemongrass curry paste in. Let the curry paste bloom for 1 minute. Then add in the remaining chopped shallots and sauté until softened (2 minutes, approximately).",
+    "Pour in both cans of coconut milk and stir until combined. Cover and let curry reduce over medium heat for 20 minutes. Stir every so often. Season with salt and pepper.",
+    "While the curry simmers, prepare the meat and vegetables you will be using as desired.",
+    "Once the coconut curry has reduced and become thicker, begin assembling your dish. Pour the curry over a bed of rice, and top with any proteins and vegetables.",
+    "Serve and enjoy!"
+  ]
+}

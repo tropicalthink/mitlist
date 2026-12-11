@@ -1,0 +1,31 @@
+{
+  "id": "chefkoch-1",
+  "is_recipe": true,
+  "title": "Ungarische Langos mit Knoblauchcreme und Käse",
+  "servings": 5,
+  "yield_text": "5 Portionen",
+  "prep_minutes": 40,
+  "cook_minutes": null,
+  "total_minutes": 40,
+  "ingredients": [
+    {"raw": "200 g saure Sahne", "amount": 200, "amount_max": null, "unit": "g", "name": "saure Sahne", "note": "", "section": ""},
+    {"raw": "200 g Schmand", "amount": 200, "amount_max": null, "unit": "g", "name": "Schmand", "note": "", "section": ""},
+    {"raw": "3 Knoblauchzehe(n)", "amount": 3, "amount_max": null, "unit": "clove", "name": "Knoblauch", "note": "", "section": ""},
+    {"raw": "Salz und Pfeffer", "amount": null, "amount_max": null, "unit": "", "name": "Salz und Pfeffer", "note": "", "section": ""},
+    {"raw": "250 ml Wasser, lauwarmes", "amount": 250, "amount_max": null, "unit": "ml", "name": "Wasser", "note": "lauwarmes", "section": ""},
+    {"raw": "100 ml Milch, lauwarme", "amount": 100, "amount_max": null, "unit": "ml", "name": "Milch", "note": "lauwarme", "section": ""},
+    {"raw": "1 Würfel Hefe", "amount": 1, "amount_max": null, "unit": "cube", "name": "Hefe", "note": "", "section": ""},
+    {"raw": "2 TL Zucker", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Zucker", "note": "", "section": ""},
+    {"raw": "500 g Weizenmehl bei Bedarf auch mehr", "amount": 500, "amount_max": null, "unit": "g", "name": "Weizenmehl", "note": "bei Bedarf auch mehr", "section": ""},
+    {"raw": "2 TL Salz", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Salz", "note": "", "section": ""},
+    {"raw": "Öl oder Fett zum Frittieren", "amount": null, "amount_max": null, "unit": "", "name": "Öl", "note": "oder Fett zum Frittieren", "section": ""},
+    {"raw": "200 g Käse, geriebener", "amount": 200, "amount_max": null, "unit": "g", "name": "Käse", "note": "geriebener", "section": ""}
+  ],
+  "steps": [
+    "Für die Creme saure Sahne und Schmand in eine Schüssel geben, den Knoblauch fein hacken oder durch eine Presse drücken und dazugeben. Gut verrühren, mit Salz und Pfeffer abschmecken und mindestens 1 Stunde durchziehen lassen.",
+    "Für die Langos Wasser und Milch leicht erwärmen. Die Hefe in eine kleine Schüssel bröckeln, die lauwarme Milch und den Zucker dazugeben und die Mischung glatt rühren.",
+    "In eine Schüssel das Mehl geben, die Hefemilch und das lauwarme Wasser dazu gießen. Alles vermischen und 2 TL Salz dazugeben. Jetzt den Teig kräftig kneten. Sollte der Teig noch an den Händen kleben, so lange vorsichtig Mehl unterkneten, bis der Teig sich gut verarbeiten lässt. Sobald er glatt und fest ist, die Schüssel mit einem Tuch abdecken und den Teig an einem warmen Ort 30–60 Minuten gehen lassen.",
+    "In einem großen Topf oder einer tiefen Pfanne das Öl erhitzen. Die Hände etwas einölen, vom Teig kleine Stücke abreißen und zu flachen Fladen ziehen. Die Ränder sollten etwas dicker bleiben. Die Fladen in das heiße Öl geben. Jedoch immer nur so viele Fladen, wie nebeneinander in der Pfanne Platz haben. Sobald eine Seite Farbe bekommen hat, umdrehen und fertig backen.",
+    "Aus dem Öl nehmen und auf Küchenkrepp abtropfen lassen. Mit der Creme bestreichen, den Käse darüber streuen und noch heiß servieren."
+  ]
+}

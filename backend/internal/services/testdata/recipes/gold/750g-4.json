@@ -1,0 +1,33 @@
+{
+  "id": "750g-4",
+  "is_recipe": true,
+  "title": "Tiramisu spéculoos rapide",
+  "servings": 4,
+  "yield_text": "4 personnes",
+  "prep_minutes": 10,
+  "cook_minutes": null,
+  "total_minutes": 10,
+  "ingredients": [
+    {"raw": "250 g de mascarpone", "amount": 250, "amount_max": null, "unit": "g", "name": "mascarpone", "note": "", "section": ""},
+    {"raw": "100 g de sucre", "amount": 100, "amount_max": null, "unit": "g", "name": "sucre", "note": "", "section": ""},
+    {"raw": "25 spéculoos", "amount": 25, "amount_max": null, "unit": "", "name": "spéculoos", "note": "", "section": ""},
+    {"raw": "2 oeufs", "amount": 2, "amount_max": null, "unit": "", "name": "oeufs", "note": "", "section": ""},
+    {"raw": "Café très fort ou Extrait de vanille liquide", "amount": null, "amount_max": null, "unit": "", "name": "Café très fort ou Extrait de vanille liquide", "note": "", "section": ""},
+    {"raw": "Cacao en poudre", "amount": null, "amount_max": null, "unit": "", "name": "Cacao en poudre", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Séparer les blancs des jaunes.",
+    "Dans un bol, mélanger les jaunes avec le sucre.",
+    "Ajouter le mascarpone.",
+    "Ajouter 3 cuillères à café de café.",
+    "Monter les blancs en neige.",
+    "Les incorporer délicatement au mélange précédent.",
+    "Écraser grossièrement les biscuits.",
+    "Dans chaque verrine, mettre une couche de biscuit.",
+    "Mettre une couche de mélange au mascarpone.",
+    "Mettre une couche de biscuit.",
+    "Terminer par le mélange au mascarpone.",
+    "Réserver au frais pendant une nuit.",
+    "Avant de servir, saupoudrer de cacao."
+  ]
+}

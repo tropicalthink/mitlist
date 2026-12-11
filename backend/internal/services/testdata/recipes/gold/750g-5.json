@@ -1,0 +1,25 @@
+{
+  "id": "750g-5",
+  "is_recipe": true,
+  "title": "Soupe à l'oignon",
+  "servings": 4,
+  "yield_text": "4 personnes",
+  "prep_minutes": 20,
+  "cook_minutes": 60,
+  "total_minutes": 80,
+  "ingredients": [
+    {"raw": "1 kg d'oignon", "amount": 1, "amount_max": null, "unit": "kg", "name": "oignon", "note": "", "section": ""},
+    {"raw": "1 l de bouillon de volaille ou bouillon de bœuf", "amount": 1, "amount_max": null, "unit": "l", "name": "bouillon de volaille ou bouillon de bœuf", "note": "", "section": ""},
+    {"raw": "50 g de beurre", "amount": 50, "amount_max": null, "unit": "g", "name": "beurre", "note": "", "section": ""},
+    {"raw": "10 cl de vin blanc sec ou 10 cl de bière", "amount": 10, "amount_max": null, "unit": "cl", "name": "vin blanc sec ou bière", "note": "", "section": ""},
+    {"raw": "1 feuille de laurier", "amount": 1, "amount_max": null, "unit": "leaf", "name": "laurier", "note": "", "section": ""},
+    {"raw": "1 branche de thym", "amount": 1, "amount_max": null, "unit": "sprig", "name": "thym", "note": "", "section": ""},
+    {"raw": "Sel ou sel fin", "amount": null, "amount_max": null, "unit": "", "name": "Sel ou sel fin", "note": "", "section": ""},
+    {"raw": "Poivre du moulin", "amount": null, "amount_max": null, "unit": "", "name": "Poivre", "note": "du moulin", "section": ""}
+  ],
+  "steps": [
+    "Épluchez et coupez finement les oignons. Puis, faites-les suer 10 minutes au beurre en évitant la coloration. Déglacez avec le vin blanc et réduisez de moitié.",
+    "Ajoutez le bouillon de volaille et salez légèrement. Ajoutez le thym, le laurier et la gousse d'ail.",
+    "Laissez frémir pendant 40 à 50 minutes. Poivrez en fin de cuisson. Servez aussitôt !"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "bonappetit-3",
+  "is_recipe": true,
+  "title": "Caramelized Cabbage Pasta",
+  "servings": 4,
+  "yield_text": "4 servings",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 45,
+  "ingredients": [
+    {"raw": "12 oz. spaghetti", "amount": 12, "amount_max": null, "unit": "oz", "name": "spaghetti", "note": "", "section": ""},
+    {"raw": "Kosher salt", "amount": null, "amount_max": null, "unit": "", "name": "Kosher salt", "note": "", "section": ""},
+    {"raw": "4 Tbsp. unsalted butter", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "unsalted butter", "note": "", "section": ""},
+    {"raw": "1 large head of green cabbage (about 3 lb.), cored, thinly sliced", "amount": 1, "amount_max": null, "unit": "head", "name": "green cabbage", "note": "large, about 3 lb., cored, thinly sliced", "section": ""},
+    {"raw": "6 garlic cloves, thinly sliced", "amount": 6, "amount_max": null, "unit": "clove", "name": "garlic", "note": "thinly sliced", "section": ""},
+    {"raw": "Zest of 1 lemon", "amount": 1, "amount_max": null, "unit": "", "name": "lemon", "note": "zest", "section": ""},
+    {"raw": "2 oz. Parmesan, finely grated (about 1 cup)", "amount": 2, "amount_max": null, "unit": "oz", "name": "Parmesan", "note": "finely grated, about 1 cup", "section": ""},
+    {"raw": "1½ cups heavy cream", "amount": 1.5, "amount_max": null, "unit": "cup", "name": "heavy cream", "note": "", "section": ""},
+    {"raw": "2 Tbsp. Dijon mustard", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "Dijon mustard", "note": "", "section": ""},
+    {"raw": "Freshly ground pepper", "amount": null, "amount_max": null, "unit": "", "name": "pepper", "note": "freshly ground", "section": ""},
+    {"raw": "Finely chopped dill (for serving; optional)", "amount": null, "amount_max": null, "unit": "", "name": "dill", "note": "finely chopped, for serving, optional", "section": ""}
+  ],
+  "steps": [
+    "Cook 12 oz. spaghetti in a large pot of boiling generously salted water, stirring occasionally, until very al dente, about 1 minute less than package directions. Drain, reserving 2 cups pasta cooking liquid. Set aside.",
+    "Melt 4 Tbsp. unsalted butter in same pot over high heat. Add 1 large head of green cabbage (about 3 lb.), cored, thinly sliced, and 6 garlic cloves, thinly sliced, and cook, stirring often, until cabbage is very tender and browned in spots, 18–25 minutes.",
+    "Add zest of 1 lemon, 2 oz. Parmesan, finely grated (about 1 cup), 1½ cups heavy cream, 2 Tbsp. Dijon mustard, and reserved pasta to cabbage and toss to coat. If sauce is too thick, add pasta cooking liquid a splash at a time, tossing constantly, until glossy. Taste pasta and season with kosher salt and freshly ground pepper.",
+    "Divide pasta among shallow bowls and top with finely chopped dill if desired."
+  ]
+}

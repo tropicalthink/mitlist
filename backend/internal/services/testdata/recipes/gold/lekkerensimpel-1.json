@@ -1,0 +1,21 @@
+{
+  "id": "lekkerensimpel-1",
+  "is_recipe": true,
+  "title": "Pita sandwich met avocado, tomaat en kip (+filmpje)",
+  "servings": 2,
+  "yield_text": "Recept voor 2 pitabroodjes",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 15,
+  "ingredients": [
+    {"raw": "2 pitabroodjes", "amount": 2, "amount_max": null, "unit": "", "name": "pitabroodjes", "note": "", "section": ""},
+    {"raw": "halve avocado", "amount": 0.5, "amount_max": null, "unit": "", "name": "avocado", "note": "", "section": ""},
+    {"raw": "halve tomaat", "amount": 0.5, "amount_max": null, "unit": "", "name": "tomaat", "note": "", "section": ""},
+    {"raw": "50 gram (gerookte) kip", "amount": 50, "amount_max": null, "unit": "g", "name": "gerookte kip", "note": "", "section": ""},
+    {"raw": "snufje peper", "amount": null, "amount_max": null, "unit": "pinch", "name": "peper", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Snijd de pitabroodjes doormidden zodat je een boven- en onderkant hebt. Snijd de avocado, tomaat en gerookte kip in plakjes. Beleg de onderkant van het pitabroodje met de avocado, tomaat en de gerookte kip. Maak het af met een snufje peper.",
+    "Leg de bovenkant er weer op en leg de broodjes voor circa 5 minuten onder/op de grill."
+  ]
+}

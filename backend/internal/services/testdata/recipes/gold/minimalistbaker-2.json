@@ -1,0 +1,158 @@
+{
+  "id": "minimalistbaker-2",
+  "is_recipe": true,
+  "title": "Crispy Tofu Lettuce Wraps with Peanut Sauce",
+  "servings": 10,
+  "yield_text": "10 (Lettuce Wraps)",
+  "prep_minutes": 55,
+  "cook_minutes": 20,
+  "total_minutes": 75,
+  "ingredients": [
+    {
+      "raw": "14 ounces extra-firm tofu, pressed (see instructions for pressing)",
+      "amount": 14,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "extra-firm tofu",
+      "note": "pressed, see instructions for pressing",
+      "section": "TOFU"
+    },
+    {
+      "raw": "3 Tbsp tamari or soy sauce (use tamari for gluten-free eaters)",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tamari",
+      "note": "or soy sauce, use tamari for gluten-free eaters",
+      "section": "TOFU"
+    },
+    {
+      "raw": "2 tsp chili garlic sauce (reduce or omit for less heat)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "chili garlic sauce",
+      "note": "reduce or omit for less heat",
+      "section": "TOFU"
+    },
+    {
+      "raw": "1 tsp toasted sesame oil (plus more for cooking)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "toasted sesame oil",
+      "note": "plus more for cooking",
+      "section": "TOFU"
+    },
+    {
+      "raw": "2 tsp maple syrup",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "maple syrup",
+      "note": "",
+      "section": "TOFU"
+    },
+    {
+      "raw": "5-6 Tbsp cornstarch",
+      "amount": 5,
+      "amount_max": 6,
+      "unit": "tbsp",
+      "name": "cornstarch",
+      "note": "",
+      "section": "TOFU"
+    },
+    {
+      "raw": "1/2 cup salted creamy peanut butter* (or almond butter or sunflower butter)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "salted creamy peanut butter",
+      "note": "or almond butter or sunflower butter",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "1-2 Tbsp tamari or soy sauce (or sub coconut aminos* but add slightly more as it’s less salty)",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tbsp",
+      "name": "tamari",
+      "note": "or soy sauce, or sub coconut aminos* but add slightly more as it’s less salty",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "1-2 Tbsp maple syrup (plus more to taste)",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tbsp",
+      "name": "maple syrup",
+      "note": "plus more to taste",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "1-2 tsp chili garlic sauce (or 1 red Thai chili, minced // or 1/4 tsp red pepper flake // adjust to preferred spice level)",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tsp",
+      "name": "chili garlic sauce",
+      "note": "or 1 red Thai chili, minced // or 1/4 tsp red pepper flake // adjust to preferred spice level",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "2-3 Tbsp lime juice",
+      "amount": 2,
+      "amount_max": 3,
+      "unit": "tbsp",
+      "name": "lime juice",
+      "note": "",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "3-4 Tbsp water (to thin)",
+      "amount": 3,
+      "amount_max": 4,
+      "unit": "tbsp",
+      "name": "water",
+      "note": "to thin",
+      "section": "PEANUT SAUCE"
+    },
+    {
+      "raw": "1 cup thinly sliced / shredded vegetables (e.g. carrots, radish, green onion, and/or bean sprouts)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "vegetables",
+      "note": "thinly sliced / shredded, e.g. carrots, radish, green onion, and/or bean sprouts",
+      "section": "FOR SERVING"
+    },
+    {
+      "raw": "1 small head green (non-bitter) lettuce or green or purple cabbage (as recipe is written, ~10 cup-size leaves of lettuce or cabbage // we prefer green cabbage or Bibb or Boston lettuce)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "head",
+      "name": "green lettuce",
+      "note": "small, non-bitter, or green or purple cabbage, as recipe is written, ~10 cup-size leaves of lettuce or cabbage // we prefer green cabbage or Bibb or Boston lettuce",
+      "section": "FOR SERVING"
+    },
+    {
+      "raw": "Fresh cilantro or Thai basil (optional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fresh cilantro",
+      "note": "or Thai basil, optional",
+      "section": "FOR SERVING"
+    }
+  ],
+  "steps": [
+    "Begin by pressing tofu: Either wrap in a clean towel and set something heavy on top or use a tofu press. Press for a total of ~30 minutes.",
+    "PEANUT SAUCE: In the meantime, prepare peanut sauce by adding all ingredients except water to a small mixing bowl (starting with the lesser quantity of each ingredient). Whisk to combine then add a little water at a time and whisk until creamy, smooth, and pourable. Taste and adjust flavor as needed, adding more tamari or coconut aminos for saltiness, maple syrup for sweetness, chili garlic for heat, or lime for acidity. Set aside for serving.",
+    "TOFU: Once pressed, slice tofu into ~3/4-inch cubes and add to a large mixing bowl or Tupperware with a lid. Add the tamari, chili garlic sauce, sesame oil, and maple syrup (reserve the cornstarch for later). Seal with the lid and toss gently to combine. Let marinate for 15 minutes.",
+    "At this time, heat your oven to 400 degrees F (204 C), and line a baking sheet with parchment paper.",
+    "After 15 minutes, add cornstarch (starting with the lesser quantity and working your way up), and cover again and toss gently to coat. You’ll know you’ve added enough cornstarch when the tofu no longer appears wet and the cornstarch is evenly coating each piece.",
+    "Heat a large cast iron or nonstick skillet over medium heat. Once hot, add a bit more sesame oil. Then add only as much tofu as will fit comfortably in the pan (be careful not to crowd). Cook until golden brown on all sides — ~2-3 minutes per side — flipping with a fork or small spatula. Then transfer to your prepared baking sheet and bake for 10-15 minutes (at 400 F / 204 C), or until crispy and firm. We find this step really elevates the tofu’s texture and gives the coating more crispiness.",
+    "VEGGIES: In the meantime, prepare veggies and herbs (optional) for serving. We recommend finely shredded carrots, thinly sliced radish and green onion, and fresh cilantro and/or Thai basil. Set aside.",
+    "Lastly, prepare lettuce or cabbage by washing and drying and gently separating ~10 cup-size lettuce or cabbage leaves. They should be slightly larger than the palm of your hand (big enough to accommodate ~5 cubes of tofu and veggie toppings).",
+    "TO SERVE: Arrange cups/leaves on a platter and top each with ~5 cubes tofu (as original recipe is written, you should have ~10 lettuce cups). Top with veggies and herbs of choice and serve with peanut sauce on the side."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "emmikocht-4",
+  "is_recipe": true,
+  "title": "Pellkartoffeln kochen – einfaches Grundrezept",
+  "servings": 4,
+  "yield_text": "4 Portionen",
+  "prep_minutes": null,
+  "cook_minutes": 35,
+  "total_minutes": 35,
+  "ingredients": [
+    {"raw": "1 kg Kartoffeln, vorwiegend festkochend oder festkochend - z. B. Laura, Annabelle, Linda, Sieglinde", "amount": 1, "amount_max": null, "unit": "kg", "name": "Kartoffeln", "note": "vorwiegend festkochend oder festkochend, z. B. Laura, Annabelle, Linda, Sieglinde", "section": ""},
+    {"raw": "1 TL Salz", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Salz", "note": "", "section": ""},
+    {"raw": "1 Lorbeerblatt - nach Belieben", "amount": 1, "amount_max": null, "unit": "", "name": "Lorbeerblatt", "note": "nach Belieben", "section": ""}
+  ],
+  "steps": [
+    "Solltest du viele Erdanhaftungen an den Kartoffeln haben, wasche die 1 kg Kartoffeln sehr gründlich mit einer Gemüsebürste.",
+    "Gib die Kartoffeln nun in einen Topf und fülle ihn mit kaltem Wasser auf. Achte dabei darauf, dass die Kartoffeln nur knapp mit Wasser bedeckt sind. Füge nach Belieben zusätzlich ein Lorbeerblatt hinzu. Die Kartoffeln mit Deckel zum Kochen bringen.",
+    "Sobald die Kartoffeln kochen, gibst du 1 guten TL Salz hinzu und verringerst die Hitze, sodass die Kartoffeln leicht sprudelnd kochen. Dann legst du den Deckel auf und lässt einen Spalt frei, sprich kochst mit halb geöffnetem Deckel, je nach Größe, Sorte und Lagerung (alles drei kann die Kochzeit beeinflussen) etwa 20 bis 30 Minuten.",
+    "Die Pellkartoffeln sind gar, wenn du mit einem kleinen spitzen Messer hineinstichst und sie von selbst wieder leicht herausrutschen. Teste immer die dickste Kartoffel.",
+    "Wenn sie gar sind, gießt du sie mithilfe von Deckel und Topflappen ab und lässt sie kurz ohne Deckel ausdampfen. Falls du damit nicht so geübt bist, gießt du sie mithilfe eines Siebs ab und gibst sie zurück in den Topf. Gegebenenfalls in beiden Fällen den Topf wieder auf die ausgeschaltete Herdplatte stellen und etwaiges Restwasser verdampfen lassen.",
+    "Für das Pellen nimmst du eine kleine Gabel (es gibt auch spezielles Schälbesteck für Pellkartoffeln) und stichst sie in die Mitte der Kartoffel. Schneide mit einem kleinen spitzen Messer quer oberflächlich eine Linie rundum in die Kartoffelschale. Das hilft beim Pellen. Dann ziehst du die Schale in großen Stücken an der geritzten Linie von oben nach unten ab. Sollten noch dunkle Stellen vorhanden sein (die Augen), dann diese wegschneiden.",
+    "Serviere die Kartoffeln als Beilage oder verarbeite sie weiter (z. B. Kartoffelsalat). Ich wünsche einen guten Appetit!"
+  ]
+}

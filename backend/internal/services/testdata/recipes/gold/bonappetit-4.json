@@ -1,0 +1,32 @@
+{
+  "id": "bonappetit-4",
+  "is_recipe": true,
+  "title": "Key Lime Pie Thumbprint Cookies",
+  "servings": 14,
+  "yield_text": "Makes about 14",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 45,
+  "ingredients": [
+    {"raw": "9 graham cracker sheets (about 5 oz.; 1 sleeve)", "amount": 9, "amount_max": null, "unit": "sheet", "name": "graham cracker", "note": "about 5 oz.; 1 sleeve", "section": "Cookies"},
+    {"raw": "¾ cup plus 1 Tbsp. (101 g) all-purpose flour", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "all-purpose flour", "note": "plus 1 Tbsp., 101 g", "section": "Cookies"},
+    {"raw": "1¼ tsp. Diamond Crystal or ¾ tsp. Morton kosher salt", "amount": 1.25, "amount_max": null, "unit": "tsp", "name": "kosher salt", "note": "Diamond Crystal or ¾ tsp. Morton", "section": "Cookies"},
+    {"raw": "½ cup (packed; 100 g) light brown sugar", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "light brown sugar", "note": "packed; 100 g", "section": "Cookies"},
+    {"raw": "½ cup (1 stick) unsalted butter, room temperature", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "unsalted butter", "note": "1 stick, room temperature", "section": "Cookies"},
+    {"raw": "1 large egg", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large", "section": "Cookies"},
+    {"raw": "½ tsp. vanilla extract", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "vanilla extract", "note": "", "section": "Cookies"},
+    {"raw": "¼ cup (50 g) granulated sugar", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "granulated sugar", "note": "50 g", "section": "Cookies"},
+    {"raw": "1 large egg yolk", "amount": 1, "amount_max": null, "unit": "", "name": "egg yolk", "note": "large", "section": "Filling and Assembly"},
+    {"raw": "⅓ cup sweetened condensed milk", "amount": 0.3333333333333333, "amount_max": null, "unit": "cup", "name": "sweetened condensed milk", "note": "", "section": "Filling and Assembly"},
+    {"raw": "4 tsp. finely grated lime zest, plus more for serving", "amount": 4, "amount_max": null, "unit": "tsp", "name": "lime zest", "note": "finely grated, plus more for serving", "section": "Filling and Assembly"},
+    {"raw": "2 Tbsp. plus 1½ tsp. fresh lime juice", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "fresh lime juice", "note": "plus 1½ tsp.", "section": "Filling and Assembly"}
+  ],
+  "steps": [
+    "Place racks in upper and lower thirds of oven and preheat to 350°. Pulse 9 graham cracker sheets (about 5 oz.; 1 sleeve) in a food processor until sandy crumbs form. Add ¾ cup plus 1 Tbsp. (101 g) all-purpose flour and 1¼ tsp. Diamond Crystal or ¾ tsp. Morton kosher salt; pulse to combine. Transfer to a small bowl.",
+    "Pulse ½ cup (packed; 100 g) light brown sugar and ½ cup (1 stick) unsalted butter, room temperature, in processor until creamy. Add 1 large egg and ½ tsp. vanilla extract and pulse just to combine. Add graham cracker mixture and process until dough comes together and forms a ball, about 45 seconds.",
+    "Place ¼ cup (50 g) granulated sugar in a clean small bowl. Using a #40 cookie scoop (about 2 Tbsp.), portion out dough; roll into smooth balls (dough will be sticky). Working one at a time, toss balls in granulated sugar to coat generously. Divide between 2 parchment-lined baking sheets, spacing at least 2\" apart (about 7 per sheet). Working one at a time, dip the bottom of a shot glass or ⅛-cup measuring cup into remaining granulated sugar (for the first cookie, press glass partially into cookie before dipping into sugar; sugar will easily adhere to glass thereafter), then press down firmly in the center of each ball, flattening the dough into a thick round with a wide, flat-bottomed well about ¼\" deep, large enough to hold 2 tsp. filling. Chill cookies in freezer 15 minutes.",
+    "While cookies are chilling, whisk 1 large egg yolk and ⅓ cup sweetened condensed milk in a small bowl to combine. Add 2 Tbsp. plus 1½ tsp. fresh lime juice and 4 tsp. finely grated lime zest; whisk until slightly thickened.",
+    "Remove cookies from freezer and spoon about 2 tsp. filling into each well (don’t overfill). Bake cookies, rotating baking sheets top to bottom and front to back halfway through, until filling is set and cookies are firm and golden brown around the edges, 12–14 minutes. Let cookies cool on baking sheets 5 minutes. Transfer to a wire rack and let cool completely.",
+    "Just before serving, finely grate a little lime zest over each cookie."
+  ]
+}

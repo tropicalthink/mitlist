@@ -1,0 +1,154 @@
+{
+  "id": "tasty-5",
+  "is_recipe": true,
+  "title": "Light Sweet Potato Cake",
+  "servings": 8,
+  "yield_text": "for 8 servings",
+  "prep_minutes": 15,
+  "cook_minutes": 60,
+  "total_minutes": 75,
+  "ingredients": [
+    {
+      "raw": "1 ½ cups flour (185 g)",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "flour",
+      "note": "185 g",
+      "section": ""
+    },
+    {
+      "raw": "½ cup whole wheat flour (65 g)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "whole wheat flour",
+      "note": "65 g",
+      "section": ""
+    },
+    {
+      "raw": "2 teaspoons baking powder",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ teaspoon baking soda",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking soda",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon cinnamon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cinnamon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "⅛ teaspoon salt",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "¼ teaspoon ginger",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ginger",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eggs",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "eggs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ teaspoon vanilla",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "vanilla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ cup milk (120 mL)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "milk",
+      "note": "120 mL",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup oil (60 mL)",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "oil",
+      "note": "60 mL",
+      "section": ""
+    },
+    {
+      "raw": "⅔ cup sugar (135 g)",
+      "amount": 0.667,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "sugar",
+      "note": "135 g",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons honey",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "honey",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup sweet potato puree (260 g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "sweet potato puree",
+      "note": "260 g",
+      "section": ""
+    },
+    {
+      "raw": "peanut butter, for serving (optional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "peanut butter",
+      "note": "for serving, optional",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Mix the dry ingredients then the wet ingredients separately.",
+    "Then mix them together.",
+    "Pour into a loaf pan",
+    "Bake in the oven on 350°F (180°C) for 50 minutes to 1 hour.",
+    "Optional : serve it with peanut butter."
+  ]
+}

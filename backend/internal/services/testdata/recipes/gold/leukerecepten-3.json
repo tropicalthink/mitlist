@@ -1,0 +1,32 @@
+{
+  "id": "leukerecepten-3",
+  "is_recipe": true,
+  "title": "Beef Wellington: klassiek recept",
+  "servings": 4,
+  "yield_text": "4 personen",
+  "prep_minutes": 40,
+  "cook_minutes": 25,
+  "total_minutes": 85,
+  "ingredients": [
+    {"raw": "600 gr ossenhaas (op kamertemperatuur)", "amount": 600, "amount_max": null, "unit": "g", "name": "ossenhaas", "note": "op kamertemperatuur", "section": ""},
+    {"raw": "1 rol bladerdeeg (vers)", "amount": 1, "amount_max": null, "unit": "roll", "name": "bladerdeeg", "note": "vers", "section": ""},
+    {"raw": "400 gr champignons", "amount": 400, "amount_max": null, "unit": "g", "name": "champignons", "note": "", "section": ""},
+    {"raw": "4 eetlepels paneermeel", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "paneermeel", "note": "", "section": ""},
+    {"raw": "1 theelepel tijm", "amount": 1, "amount_max": null, "unit": "tsp", "name": "tijm", "note": "", "section": ""},
+    {"raw": "2 eetlepels peterselie (fijngehakt)", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "peterselie", "note": "fijngehakt", "section": ""},
+    {"raw": "80 gr prosciutto", "amount": 80, "amount_max": null, "unit": "g", "name": "prosciutto", "note": "", "section": ""},
+    {"raw": "1 ei", "amount": 1, "amount_max": null, "unit": "", "name": "ei", "note": "", "section": ""},
+    {"raw": "peper en zout", "amount": null, "amount_max": null, "unit": "", "name": "peper en zout", "note": "", "section": ""},
+    {"raw": "Scheutje olie (om te bakken)", "amount": null, "amount_max": null, "unit": "splash", "name": "olie", "note": "om te bakken", "section": ""}
+  ],
+  "steps": [
+    "Dep het vlees droog en bestrooi lichtjes met peper en zout. Verhit een pan met wat olie en schroei de ossenhaas rondom dicht, dit duurt maar 1 à 2 minuten per kant. Laat afkoelen op een bord.",
+    "Snijd de champignons fijn of hak ze grof in een keukenmachine. Bak deze in een koekenpan tot het vocht grotendeels is verdampt. Voeg de tijm, peterselie, paneermeel en wat peper toe. Laat dit mengsel afkoelen.",
+    "Leg een vel vershoudfolie op het aanrecht. Verdeel de plakken prosciutto dakpansgewijs tot je een rechthoek hebt iets breder dan de ossenhaas. Verspreid de champignonmassa erover en druk goed aan met een lepel of platte kant van een mes.",
+    "Leg de ossenhaas in het midden en rol met behulp van de folie alles strak op. Draai de uiteinden dicht als een toffee. Leg dit pakketje minstens 20 minuten in de koelkast zodat het stevig wordt.",
+    "Verwarm de oven op 210 graden (boven onder warmte).",
+    "Rol het bladerdeeg uit. Haal de vleesrol uit de folie en leg op het deeg. Rol voorzichtig in het bladerdeeg. Het kan zijn dat je nog een strookje bladerdeeg overhoudt, deze kun je gebruiken voor decoratie bovenop. Druk de naad dicht en zorg dat deze aan de onderkant zit. Vouw ook de zijkanten goed dicht en druk de randen goed aan. Leg de wellington op een stuk bakpapier en bestrijk royaal met losgeklopt ei.",
+    "Steek de vleesmeter in het dikste stuk van het vlees. Bak de beef wellington in een voorverwarmde oven in ongeveer 25 minuten gaar (dit kan verschillen per dikte van het vlees). De kerntemperatuur moet rond de 48 graden zijn voor rosé.",
+    "Laat het vlees na het bakken minstens 10 minuten rusten voordat je het aansnijdt. Zo blijven de sappen goed in het vlees."
+  ]
+}

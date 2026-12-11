@@ -1,0 +1,30 @@
+{
+  "id": "epicurious-4",
+  "is_recipe": true,
+  "title": "Easy Banana Bread Recipe",
+  "servings": 8,
+  "yield_text": "Makes one 9x5\" loaf (8–10 servings)",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 80,
+  "ingredients": [
+    {"raw": "Nonstick vegetable oil spray (for pan)", "amount": null, "amount_max": null, "unit": "", "name": "nonstick vegetable oil spray", "note": "for pan", "section": ""},
+    {"raw": "½ cup raw walnuts", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "raw walnuts", "note": "", "section": ""},
+    {"raw": "3 medium very ripe bananas (about 13 oz.), peeled, flesh mashed", "amount": 3, "amount_max": null, "unit": "", "name": "bananas", "note": "medium, very ripe, about 13 oz., peeled, flesh mashed", "section": ""},
+    {"raw": "¼ cup sour cream", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "sour cream", "note": "", "section": ""},
+    {"raw": "1 tsp. vanilla extract", "amount": 1, "amount_max": null, "unit": "tsp", "name": "vanilla extract", "note": "", "section": ""},
+    {"raw": "1⅔ cups (208 g) all-purpose flour", "amount": 1.6667, "amount_max": null, "unit": "cup", "name": "all-purpose flour", "note": "208 g", "section": ""},
+    {"raw": "1 tsp. baking powder", "amount": 1, "amount_max": null, "unit": "tsp", "name": "baking powder", "note": "", "section": ""},
+    {"raw": "½ tsp. baking soda", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "baking soda", "note": "", "section": ""},
+    {"raw": "½ tsp. Diamond Crystal or ¼ tsp. Morton kosher salt", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "kosher salt", "note": "Diamond Crystal or ¼ tsp. Morton", "section": ""},
+    {"raw": "1 cup (packed; 200 g) dark brown sugar", "amount": 1, "amount_max": null, "unit": "cup", "name": "dark brown sugar", "note": "packed, 200 g", "section": ""},
+    {"raw": "½ cup (1 stick) unsalted butter, room temperature", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "unsalted butter", "note": "1 stick, room temperature", "section": ""},
+    {"raw": "2 large eggs, room temperature", "amount": 2, "amount_max": null, "unit": "", "name": "eggs", "note": "large, room temperature", "section": ""}
+  ],
+  "steps": [
+    "Preheat oven to 350°. Lightly coat a 9x5\" loaf pan with nonstick vegetable oil spray. Line with parchment paper, leaving overhang on long sides. Toast walnuts in a single layer on a small rimmed baking sheet, tossing halfway through, until golden brown, 8–10 minutes. Let cool, then chop and set aside.",
+    "Combine 3 medium very ripe bananas (about 13 oz.), peeled, flesh mashed, ¼ cup sour cream, and 1 tsp. vanilla extract in a medium bowl. Sift 1⅔ cups (208 g) all-purpose flour, 1 tsp. baking powder, ½ tsp. baking soda, and ½ tsp. Diamond Crystal or ¼ tsp. Morton kosher salt into a large bowl.",
+    "Using an electric mixer on medium speed, beat 1 cup (packed; 200 g) dark brown sugar and ½ cup (1 stick) unsalted butter, room temperature, in another large bowl until light and fluffy, 3–4 minutes. Add 2 large eggs, room temperature, one at a time, beating until combined after each addition, about 2 minutes total. Add banana mixture and beat until just combined, about 30 seconds. Reduce speed to low and add dry ingredients in 2 batches, beating until combined after each addition and scraping down sides of bowl with a rubber spatula as needed. Fold in reserved walnuts. Scrape batter into prepared pan and smooth surface. Lightly coat a paring knife with nonstick spray and run through center of batter to make a cut about ½\" deep. (This will create a weak spot where the bread will split while baking.)",
+    "Bake banana bread, rotating pan front to back halfway through, until a tester inserted into the center comes out clean, sides are starting to pull away from pan, and top is dark golden brown and starting to crack, 60–65 minutes. Transfer pan to a wire rack and let bread cool in pan at least 15 minutes. Run a butter knife or small offset spatula around edges of pan to loosen bread. Using parchment paper, lift loaf out of pan and transfer to a cutting board or plate and let cool completely before slicing."
+  ]
+}

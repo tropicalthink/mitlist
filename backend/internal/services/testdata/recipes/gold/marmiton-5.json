@@ -1,0 +1,118 @@
+{
+  "id": "marmiton-5",
+  "is_recipe": true,
+  "title": "Cake salé rapide et facile",
+  "servings": 4,
+  "yield_text": "4 personnes",
+  "prep_minutes": 15,
+  "cook_minutes": 40,
+  "total_minutes": 55,
+  "ingredients": [
+    {
+      "raw": "100 g de lardons en lamelles",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "lardons",
+      "note": "en lamelles",
+      "section": ""
+    },
+    {
+      "raw": "1 noisette de beurre pour le moule",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "knob",
+      "name": "beurre",
+      "note": "pour le moule",
+      "section": ""
+    },
+    {
+      "raw": "1 sachet de levure chimique",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "levure chimique",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g de farine",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tomate coupée en dés",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "tomate",
+      "note": "coupée en dés",
+      "section": ""
+    },
+    {
+      "raw": "7 cl d'huile d'olive",
+      "amount": 7,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "huile d'olive",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g de dés de jambon",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "dés de jambon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 oeufs",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeufs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "10 cl de lait",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "lait",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "basilic",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "basilic",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "olives vertes dénoyautées",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "olives vertes dénoyautées",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Préchauffer le four à 180°C (thermostat 6). Dans un saladier, mélanger la farine, les oeufs, la levure. Ajouter progressivement l'huile d'olive ainsi que le lait. Mélanger jusqu'à obtention d'une pâte lisse.",
+    "Dans une poêle, faire revenir les lardons, sans rajouter de gras, cela permet de les dégraisser un peu.",
+    "Verser dans la pâte, les lardons, les dés de jambon, les dés de tomates, le basilic ciselé et les olives coupées en morceaux. Mélanger le tout.",
+    "Avec la noix de beurre, graisser le moule à cake, puis versez-y la pâte.",
+    "Mettre au four (qui aura été préchauffé), sur 180°C pendant 40 mn (faire cuire davantage si besoin). Régalez vous!!!"
+  ]
+}

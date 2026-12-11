@@ -1,0 +1,142 @@
+{
+  "id": "marmiton-1",
+  "is_recipe": true,
+  "title": "Blanquette de veau",
+  "servings": 6,
+  "yield_text": "6 personnes",
+  "prep_minutes": 45,
+  "cook_minutes": 120,
+  "total_minutes": 165,
+  "ingredients": [
+    {
+      "raw": "70 g de beurre",
+      "amount": 70,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 poireaux",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "poireaux",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 oignons",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "oignons",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "10 cl de crème fraîche",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "crème fraîche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 carotte",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "carotte",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cuillère à soupe de farine",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 ½ kg de blanquette de veau",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "blanquette de veau",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 gousses d'ail",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ail",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 bouquet garni",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "bouquet garni",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "citron",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "citron",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 g de champignons de Paris",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "champignons de Paris",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "10 cl de vin blanc sec",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "vin blanc sec",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 jaunes d'oeuf",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "jaunes d'oeuf",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Faire bouillir une grande cocotte d'eau. Y plonger la viande découpées en morceaux.",
+    "Au bout d'une minute, retirer du feu et jeter l'eau de cuisson.",
+    "Remettre la cocotte sur le feu et y metre les carottes et les poireaux en rondelles, les oignons émincés, les gousses d'ail et le bouquet garni.",
+    "Mouiller avec le vin, saler, poivrer, remettre la viande.",
+    "Ajuster le niveau du liquide en ajoutant de l'eau : les ingrédients doivent être immergés. Laisser cuire 1 h 30 min à couvert.",
+    "Au bout de ce temps, laver les champignons et les faire sauter à la poêle avec 30 g de beurre.",
+    "Faire un roux avec le beurre restant : le faire fondre dans une casserole et ajouter la farine en fouettant.",
+    "Sortir les légumes et la viande de la cocotte. Jeter le bouquet garni.",
+    "Y ajouter le roux en remuant et les champignons.",
+    "Remettre tous les éléments dans la cocotte et réchauffer 15 min.",
+    "Délayer les jaunes d'oeufs dans la crème fraîche et l'ajouter à la cocotte avant de servir."
+  ]
+}

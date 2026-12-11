@@ -1,0 +1,99 @@
+{
+  "id": "oetker-1",
+  "is_recipe": true,
+  "title": "Philadelphia®-Torte",
+  "servings": 16,
+  "yield_text": "etwa 16 Stück",
+  "prep_minutes": 40,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "200 g Löffelbiskuits",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Löffelbiskuits",
+      "note": "",
+      "section": "Keksboden"
+    },
+    {
+      "raw": "125 g Butter",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "",
+      "section": "Keksboden"
+    },
+    {
+      "raw": "1 Btl. Dr. Oetker Götterspeise Zitronen-Geschmack",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bag",
+      "name": "Dr. Oetker Götterspeise Zitronen-Geschmack",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "200 ml Wasser",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Wasser",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "175 g Philadelphia®",
+      "amount": 175,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Philadelphia®",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "125 g Zucker",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "1 Pck. Dr. Oetker Vanillin-Zucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Dr. Oetker Vanillin-Zucker",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "2 EL Zitronensaft",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Zitronensaft",
+      "note": "",
+      "section": "Frischkäse-Füllung"
+    },
+    {
+      "raw": "500 g kalte Schlagsahne",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schlagsahne",
+      "note": "kalte",
+      "section": "Frischkäse-Füllung"
+    }
+  ],
+  "steps": [
+    "Backpapier auf eine Tortenplatte legen und den geschlossenen Springformrand daraufstellen.",
+    "Löffelbiskuits in einen Gefrierbeutel geben, ihn verschließen und die Löffelbiskuits mit einem Teigroller gut zerdrücken. Etwa 30 g der Brösel zum Verzieren beiseitelegen. Butter in einem kleinen Topf zerlassen. Die feinen Brösel dazugeben und gut verrühren. Die Masse in den Springformrand geben und mit einem Löffel gleichmäßig zu einem flachen Boden andrücken. Keksboden bis zur Weiterverarbeitung in den Kühlschrank stellen.",
+    "Götterspeise mit Wasser anrühren, dann unter Rühren erhitzen (nicht kochen lassen), bis die Götterspeise gelöst ist und etwas abkühlen lassen. Philadelphia® mit Zucker, Vanillin-Zucker und Zitronensaft mit einem Schneebesen verrühren und die lauwarme Götterspeise unterrühren. Wenn die Masse zu gelieren beginnt, Schlagsahne steif schlagen und unterheben. Die Frischkäsemasse auf dem Löffelbiskuitboden verteilen und glatt streichen. Die Torte etwa 3 Std. in den Kühlschrank stellen.",
+    "Das Backpapier mit Hilfe eines Tortenhebers vom Boden lösen und entfernen. Den Springformrand mit Hilfe eines Tafelmessers lösen und entfernen. Übrige Löffelbiskuitbrösel dekorativ auf die Philadelphia®-Torte streuen."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "recetasgratis-6",
+  "is_recipe": true,
+  "title": "Receta de Conejo en salsa de la abuela",
+  "servings": 4,
+  "yield_text": "4 comensales",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 45,
+  "ingredients": [
+    {"raw": "1 conejo", "amount": 1, "amount_max": null, "unit": "", "name": "conejo", "note": "", "section": ""},
+    {"raw": "1 cebolla", "amount": 1, "amount_max": null, "unit": "", "name": "cebolla", "note": "", "section": ""},
+    {"raw": "1 pimiento verde", "amount": 1, "amount_max": null, "unit": "", "name": "pimiento verde", "note": "", "section": ""},
+    {"raw": "150 gramos de tomate triturado", "amount": 150, "amount_max": null, "unit": "g", "name": "tomate triturado", "note": "", "section": ""},
+    {"raw": "1 cucharada postre de ñora o pimiento chorizero", "amount": 1, "amount_max": null, "unit": "dessertspoon", "name": "ñora o pimiento chorizero", "note": "", "section": ""},
+    {"raw": "200 mililitros de vino blanco", "amount": 200, "amount_max": null, "unit": "ml", "name": "vino blanco", "note": "", "section": ""},
+    {"raw": "1 pizca de pimienta", "amount": 1, "amount_max": null, "unit": "pinch", "name": "pimienta", "note": "", "section": ""},
+    {"raw": "1 pizca de sal", "amount": 1, "amount_max": null, "unit": "pinch", "name": "sal", "note": "", "section": ""},
+    {"raw": "1 chorro de aceite de oliva", "amount": 1, "amount_max": null, "unit": "splash", "name": "aceite de oliva", "note": "", "section": ""},
+    {"raw": "4 patatas", "amount": 4, "amount_max": null, "unit": "", "name": "patatas", "note": "", "section": ""},
+    {"raw": "2 dientes de ajo", "amount": 2, "amount_max": null, "unit": "clove", "name": "ajo", "note": "", "section": ""}
+  ],
+  "steps": [
+    "Para empezar con la receta de conejo en salsa de la abuela primero corta el conejo en trozos medianos y salpimienta al gusto. Reserva el hígado, ya que es uno de los secretos del conejo guisado de la abuela.",
+    "Pon una cazuela con un buen chorro de aceite a fuego fuerte, añade el conejo y dóralo por todos los lados. Agrega el hígado y cuando esté cocinado retíralo y resérvalo para seguir con la preparación del conejo en salsa siguiendo la receta de la abuela.",
+    "Mientras se cocina la carne, pela y pica la cebolla en trozos pequeños. Lava y pica también el pimiento verde.",
+    "Una vez que esté dorado el conejo, incorpora la cebolla y el pimiento verde. También se pueden añadir estos ingredientes mientras se va dorando.",
+    "Cuando las verduras estén pochadas y la carne lista, añade el tomate triturado. Deja cocinar la preparación a fuego medio hasta que esté el tomate sofrito.",
+    "Mientras se va haciendo el conejo en salsa de la abuela, pica los ajos, añádelos al mortero junto con el hígado reservado y machaca ambos ingredientes hasta conseguir una pasta. Agrega un poco de vino blanco y remueve bien en el mortero. Sin duda, esta es una de las claves del sabor de esta receta tan tradicional.",
+    "Incorpora el majado del mortero al conejo, la carne de ñora o pimiento chorizero, vierte el resto del vino y deja que se reduzca el alcohol. Añade un vaso de agua y deja que se cocine todo durante 20-30 minutos. Pasado este tiempo prueba de sal y rectifica si es necesario.",
+    "Para acompañar este plato, pela y corta unas patatas en cuadrados, fríelas en abundante aceite y añádelas a la cazuela junto al conejo. Dale un hervor para que las patatas cojan el sabor y ya estará listo.",
+    "Sirve la receta de conejo en salsa de la abuela de inmediato o al día siguiente. En caso de querer servir el plato un día después, puedes calentarlo en la misma cazuela unos minutos."
+  ]
+}

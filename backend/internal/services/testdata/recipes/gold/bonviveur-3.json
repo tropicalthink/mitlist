@@ -1,0 +1,30 @@
+{
+  "id": "bonviveur-3",
+  "is_recipe": true,
+  "title": "Tortitas caseras",
+  "servings": 3,
+  "yield_text": "3 (6 tortitas de 12 cm de diámetro)",
+  "prep_minutes": 10,
+  "cook_minutes": 10,
+  "total_minutes": 20,
+  "ingredients": [
+    {"raw": "150 ml de leche", "amount": 150, "amount_max": null, "unit": "ml", "name": "leche", "note": "", "section": ""},
+    {"raw": "1 huevo M", "amount": 1, "amount_max": null, "unit": "", "name": "huevo", "note": "M", "section": ""},
+    {"raw": "20 g de mantequilla", "amount": 20, "amount_max": null, "unit": "g", "name": "mantequilla", "note": "", "section": ""},
+    {"raw": "Media cucharadita de vainilla (en pasta o extracto)", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "vainilla", "note": "en pasta o extracto", "section": ""},
+    {"raw": "100 g de harina de trigo", "amount": 100, "amount_max": null, "unit": "g", "name": "harina de trigo", "note": "", "section": ""},
+    {"raw": "15 g de azúcar moreno", "amount": 15, "amount_max": null, "unit": "g", "name": "azúcar moreno", "note": "", "section": ""},
+    {"raw": "1 cucharadita de levadura química (tipo Royal)", "amount": 1, "amount_max": null, "unit": "tsp", "name": "levadura química", "note": "tipo Royal", "section": ""},
+    {"raw": "1 cucharadita de bicarbonato sódico (opcional)", "amount": 1, "amount_max": null, "unit": "tsp", "name": "bicarbonato sódico", "note": "opcional", "section": ""}
+  ],
+  "steps": [
+    "Juntamos en un bol 150 ml de leche con 1 huevo M. Mezclamos bien con unas varillas para integrar bien ambos ingredientes.",
+    "Derretimos 20 g de mantequilla durante unos segundos en el microondas y la incorporamos a la mezcla. Mezclamos de nuevo con unas varillas.",
+    "Añadimos media cucharadita de vainilla y la mezclamos con los demás ingredientes. Reservamos.",
+    "Por otra parte, mezclamos en otro bol 100 gramos de harina de trigo con 15 gramos de azúcar moreno, 1 cucharadita de levadura química y 1 cucharadita de bicarbonato sódico. Si no tenéis este ingrediente, se puede sustituir por la misma cantidad de levadura química.",
+    "Vertemos esta mezcla de ingredientes secos sobre la mezcla de leche y huevo, y mezclamos con unas varillas hasta conseguir una masa homogénea y sin grumos. La dejamos reposar media hora en la nevera.",
+    "Calentamos a fuego medio una sartén pequeña y la engrasamos con un poco de mantequilla o aceite. Vertemos 1 cucharada de masa y dejamos que se cocine alrededor de 1 minuto, hasta que veamos que la superficie se llena de burbujas. El tiempo concreto podrá ser inferior o superior en función de cada cocina.",
+    "Le damos la vuelta a la tortita, dejamos que se termine de cocinar por el otro lado alrededor de 1 minuto y la retiramos de la sartén. Si fuera necesario, engrasaríamos la sartén de nuevo para cocinar las siguientes.",
+    "Repetimos estos dos pasos hasta terminar con toda la masa. Con las cantidades indicadas en esta receta, nos han salido 6 tortitas de 12 cm de diámetro que valdrían para 2 o 3 raciones. Las servimos recién hechas solas o con un acompañamiento al gusto."
+  ]
+}

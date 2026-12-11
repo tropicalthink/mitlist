@@ -1,0 +1,146 @@
+{
+  "id": "tasty-1",
+  "is_recipe": true,
+  "title": "Creamy Lemon Chicken",
+  "servings": 4,
+  "yield_text": "for 4 servings",
+  "prep_minutes": 15,
+  "cook_minutes": 20,
+  "total_minutes": 35,
+  "ingredients": [
+    {
+      "raw": "2 boneless, skinless chicken breasts",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "boneless, skinless chicken breasts",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "salt, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "salt",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "pepper, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pepper",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "1 cup flour (125 g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "flour",
+      "note": "125 g",
+      "section": ""
+    },
+    {
+      "raw": "1 ½ tablespoons butter",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "butter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 ¼ cups chicken stock (295 mL)",
+      "amount": 1.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "chicken stock",
+      "note": "295 mL",
+      "section": ""
+    },
+    {
+      "raw": "1 cup heavy cream (235 mL)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "heavy cream",
+      "note": "235 mL",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon pepper",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 lemon, juiced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "juiced",
+      "section": ""
+    },
+    {
+      "raw": "1 lemon, sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "sliced",
+      "section": ""
+    },
+    {
+      "raw": "fresh parsley, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "fresh parsley",
+      "note": "for garnish",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "On a cutting board, cut the chicken breasts in half, widthwise.",
+    "Lay chicken flat and season both sides with salt and pepper.",
+    "Gently coat the chicken pieces in the flour, shaking off any excess.",
+    "Heat a skillet on medium-high heat and add the butter and oil, swirling together to coat the pan.",
+    "Place the chicken breasts into the pan and cook for 3-5 minutes or until golden brown.",
+    "Flip the chicken and cook the other side, another 3-5 minutes, or until chicken is cooked through.",
+    "Remove the chicken from the skillet and set aside.",
+    "Pour ¼ cup (60 ml) of the chicken stock in the pan and scrape up any bits that may have stuck to the bottom of the pan.",
+    "Add the rest of the stock and the cream and stir.",
+    "Season with salt and pepper, and add the lemon juice.",
+    "Simmer for 5 minutes. Add the chicken back to the pan and top with sliced lemons.",
+    "Spoon the sauce over the chicken.",
+    "Remove from heat. Sauce will thicken as it cools.",
+    "Serve with parsley and extra sauce.",
+    "Enjoy!"
+  ]
+}

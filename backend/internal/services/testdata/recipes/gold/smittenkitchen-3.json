@@ -1,0 +1,33 @@
+{
+  "id": "smittenkitchen-3",
+  "is_recipe": true,
+  "title": "checkerboard cookies",
+  "servings": 30,
+  "yield_text": "30 to 36 cookies",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 75,
+  "ingredients": [
+    {"raw": "1 3/4 cups (230 grams) all-purpose flour, divided", "amount": 1.75, "amount_max": null, "unit": "cup", "name": "all-purpose flour", "note": "230 grams, divided", "section": ""},
+    {"raw": "1/2 teaspoon (3 grams) fine sea or table salt", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "fine sea or table salt", "note": "3 grams", "section": ""},
+    {"raw": "1/3 cup (65 grams) granulated sugar", "amount": 0.3333, "amount_max": null, "unit": "cup", "name": "granulated sugar", "note": "65 grams", "section": ""},
+    {"raw": "1/3 cup (40 grams) powdered sugar", "amount": 0.3333, "amount_max": null, "unit": "cup", "name": "powdered sugar", "note": "40 grams", "section": ""},
+    {"raw": "1 cup (8 ounces or 225 grams) unsalted butter, see Note", "amount": 1, "amount_max": null, "unit": "cup", "name": "unsalted butter", "note": "8 ounces or 225 grams, see Note", "section": ""},
+    {"raw": "1 teaspoon (5 grams) vanilla extract", "amount": 1, "amount_max": null, "unit": "tsp", "name": "vanilla extract", "note": "5 grams", "section": ""},
+    {"raw": "1 large egg, separated", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large, separated", "section": ""},
+    {"raw": "1/4 cup (20 grams) unsweetened cocoa powder, any variety", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "unsweetened cocoa powder", "note": "20 grams, any variety", "section": ""},
+    {"raw": "Colored sanding sugar, to finish", "amount": null, "amount_max": null, "unit": "", "name": "colored sanding sugar", "note": "to finish", "section": ""}
+  ],
+  "steps": [
+    "Make dough in a food processor: Combine the sugars, salt, and 1 1/2 cups (195 grams) of the flour in the work bowl. Add cold, diced butter and mix or pulse until it disappears, then keep running the machine until it just begins to clump. Add egg yolk (save the egg white for later) and vanilla and pulse until combined, then keep running the machine until one large or a few smaller smooth masses form.",
+    "Make dough in a stand mixer or with a hand mixer: Combine butter, sugars, and salt in the bowl of your stand mixer and beat until creamy. If you began with cold butter in a stand mixer, this will take a couple minutes and require you to scrape down the bowl a few times. Once mixture is thoroughly combined, add egg yolk (save the egg white for later) and vanilla and beat until combined. Add 1 1/2 cups (195 grams) of the flour and beat until it disappears into a smooth dough.",
+    "Both methods: Divide dough in half. [Each half will weigh 270 to 275 grams.] Leave one half in the mixing bowl or food processor. Add 1/4 cup (35 grams) remaining flour to it and pulse/mix until just combined. Scrape out the mixing bowl or food processor and scoop out this vanilla dough, setting it aside. Add the second half of the dough to the mixing bowl or food process and add the cocoa powder. Mix until evenly combined. This is now your chocolate dough.",
+    "Heat oven: To 350°F (176°C)",
+    "Place each dough half between two pieces of parchment paper and roll each into (approximately) 4 to 5×10-inch (10 to 13×25-cm) rectangles that are 1/4-inch (6mm) thick. Slide both slabs of dough onto a cutting board or tray and freeze for 10 to 15 minutes, until firm like cold butter but not quite frozen solid.",
+    "Remove the top piece of parchment from each slab (you can use these to line your baking sheet) and stack the chocolate and vanilla dough layers, pressing them gently together. Cut the slab in half the long way (i.e. forming two approximately 2×10-inch rectangles) and stack the halves, forming one long, striped slab. Press the layers gently, to adhere them, and return this to the freezer for another 10 to 15 minutes, or until it’s very firm but not fully frozen.",
+    "Remove this long slab from the freezer and, using your sharpest knife and steadiest hand, cut it the long way into eight 1/4-inch-wide slices. Arrange the first four into a checkerboarded log, flipping two of the slices over so the opposite flavor is on top. Repeat with second four into a second checkerboarded log. Wrap each in a piece of parchment paper and press it firmly into a long, squared-off log, adhering the layers. Return to the freezer for one last 10-minute stint, until solid to the touch.",
+    "To finish cookies: Line a large baking sheet with parchment paper, or discarded parchment from your cookie slabs. Beat reserved egg white until just loosened. Gather your sanding sugar(s).",
+    "Unwrap first checkerboarded log. Brush log with a thin coat of egg white and roll or sprinkle in sanding sugar. [Normal people choose one color per log. I cut each log into quarters and did each quarter in a different color.] Slice sugar-coated log into 1/4-inch-thick cookies, and arrange on prepared baking sheet with 1-inch space between them (they expand slightly). Repeat with second log, creating more cookies.",
+    "Bake cookies: For 10 to 12 minutes, or until golden brown underneath. Let cookies rest on tray for 5 minutes, so they firm up a little, before transfer to a cooling rack to finish cooling and crisping up."
+  ]
+}

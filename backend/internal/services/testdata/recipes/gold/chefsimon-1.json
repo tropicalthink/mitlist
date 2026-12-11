@@ -1,0 +1,59 @@
+{
+  "id": "chefsimon-1",
+  "is_recipe": true,
+  "title": "Gelée de pommes au cidre",
+  "servings": 3,
+  "yield_text": "Pour 3 pots environ",
+  "prep_minutes": 30,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "5 à 6 pommes selon la taille",
+      "amount": 5,
+      "amount_max": 6,
+      "unit": "",
+      "name": "pommes",
+      "note": "selon la taille",
+      "section": ""
+    },
+    {
+      "raw": "1 litre de cidre brut",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "cidre brut",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "700 g de sucre à confiture (avec pectine) pour 700 g de jus obtenu",
+      "amount": 700,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sucre à confiture",
+      "note": "avec pectine, pour 700 g de jus obtenu",
+      "section": ""
+    },
+    {
+      "raw": "1 filet de jus de citron",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "splash",
+      "name": "jus de citron",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Choisir des belles pommes bio. Laver et couper les pommes en quartiers sans les éplucher ni ôter le trognon.",
+    "J'ai choisi un cidre brut local et bio mais tout autre conviendra également. Attention le cidre doux est plus sucré.",
+    "Verser le cidre dans la cocotte inox et ajouter les quartiers de pommes.",
+    "Porter à ébullition et laisser cuire quelques minutes à frémissement jusqu'a ce que les pommes deviennent légèrement translucides.",
+    "Passer au chinois sans fouler pour une gelée transparente.",
+    "Ajouter le sucre, vanner et reporter à ébullition douce. Maintenir l'ébullition modérée pendant une dizaine de minutes.",
+    "Ecumer si nécessaire.",
+    "Verser la gelée à chaud dans des pots propres et préalablement ébouillantés jusqu'au plus près du bord. Visser les couvercles.",
+    "La gelée a une texture parfaite. Déguster avec les crêpes, pancakes, gaufres, toasts etc."
+  ]
+}

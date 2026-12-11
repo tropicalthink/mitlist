@@ -1,0 +1,99 @@
+{
+  "id": "cuisineactuelle-1",
+  "is_recipe": true,
+  "title": "Saucisse lentilles Cookeo",
+  "servings": 4,
+  "yield_text": "4 pers.",
+  "prep_minutes": 15,
+  "cook_minutes": 30,
+  "total_minutes": 45,
+  "ingredients": [
+    {
+      "raw": "Lentilles 500 g",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Lentilles",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lardons 125 g",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Lardons",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Saucisses 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Saucisses",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Carottes 2",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Carottes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Oignon 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Oignon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Feuille de laurier 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "laurier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Brins de persil",
+      "amount": null,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "persil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sel",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poivre",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Poivre",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Mettez à revenir les saucisses (coupées si nécessaire), les lardons, et l'oignon épluché et émincé en mode \"Dorer\".",
+    "Lorsqu'elles sont dorées, ajoutez les lentilles et les carottes épluchées et coupées en morceaux.",
+    "Versez 3 fois le volume des lentilles en eau. Ajoutez le laurier, le persil effeuillé, salez et poivrez.",
+    "Mettez en mode cuisson rapide pour 20 min."
+  ]
+}

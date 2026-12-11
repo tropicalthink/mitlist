@@ -1,0 +1,275 @@
+{
+  "id": "recetasgratis-4",
+  "is_recipe": true,
+  "title": "Receta de Hallacas venezolanas",
+  "servings": 100,
+  "yield_text": "100 comensales",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 240,
+  "ingredients": [
+    {
+      "raw": "4 kilogramos de de carne",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "carne",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "4 kilogramos de cochino",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "cochino",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "1 botella de vino",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bottle",
+      "name": "vino",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "1½ kilogramos de papelón",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "papelón",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "150 gramos de alcaparras",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "alcaparras",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "1 taza de harina de maíz (120 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "harina de maíz",
+      "note": "120 gramos",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "3 tazas de aceite de onoto",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "aceite de onoto",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "2½ kilogramos de cebolla",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "cebolla",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "1.8 kilogramos de ajoporro",
+      "amount": 1.8,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "ajoporro",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "900 gramos de cebollín",
+      "amount": 900,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cebollín",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "300 gramos de pimentón rojo",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pimentón rojo",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "300 gramos de pimentón verde",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pimentón verde",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "12 ajíes dulces",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "",
+      "name": "ajíes dulces",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "Vinagre al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Vinagre",
+      "note": "al gusto",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "4 pastillas de caldo",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "cube",
+      "name": "caldo",
+      "note": "",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "condimentos al gusto (sal, pimienta, cilantro, perejil, entre otros)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "condimentos",
+      "note": "al gusto, sal, pimienta, cilantro, perejil, entre otros",
+      "section": "Para el guiso de las hallacas"
+    },
+    {
+      "raw": "3 tazas de aceite",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "aceite",
+      "note": "",
+      "section": "Para la masa"
+    },
+    {
+      "raw": "9 cucharadas soperas de semillas de onoto",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "semillas de onoto",
+      "note": "",
+      "section": "Para la masa"
+    },
+    {
+      "raw": "9 kilogramos de harina de maíz precocida",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "harina de maíz precocida",
+      "note": "",
+      "section": "Para la masa"
+    },
+    {
+      "raw": "12 litros de agua",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "l",
+      "name": "agua",
+      "note": "",
+      "section": "Para la masa"
+    },
+    {
+      "raw": "24 pimentones cortados en tiritas",
+      "amount": 24,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimentones",
+      "note": "cortados en tiritas",
+      "section": "Para adornar"
+    },
+    {
+      "raw": "100 aceitunas rellenas",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "",
+      "name": "aceitunas rellenas",
+      "note": "",
+      "section": "Para adornar"
+    },
+    {
+      "raw": "12 cebollas en ruedas (opcional)",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebollas",
+      "note": "en ruedas, opcional",
+      "section": "Para adornar"
+    },
+    {
+      "raw": "400 uvas pasas",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "",
+      "name": "uvas pasas",
+      "note": "",
+      "section": "Para adornar"
+    },
+    {
+      "raw": "4½ kilogramos de pollo hervido y desmechado",
+      "amount": 4.5,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "pollo",
+      "note": "hervido y desmechado",
+      "section": "Para adornar"
+    },
+    {
+      "raw": "6 tazas de aceite",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "aceite",
+      "note": "",
+      "section": "Para armar las hallacas"
+    },
+    {
+      "raw": "9 cucharadas soperas de semillas de onoto",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "semillas de onoto",
+      "note": "",
+      "section": "Para armar las hallacas"
+    },
+    {
+      "raw": "9 kilogramos de hojas de plátano asadas y limpias",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "hojas de plátano",
+      "note": "asadas y limpias",
+      "section": "Para armar las hallacas"
+    }
+  ],
+  "steps": [
+    "Toda hallaca comienza por la preparación del guiso. Para ello, corta la carne de res y la de cerdo en porciones grandes.",
+    "Pica el ají dulce, los pimentones, los ajoporros y las cebollas del guiso en pequeños cubitos. Aprovecha también para picar las hierbas que utilices opcionalmente, como el perejil y el cilantro.",
+    "Pon a sofreír la cebolla, las alcaparras, el ají dulce, el pimentón y el ajoporro en una olla muy grande. Agrega las carnes del guiso, así como el papelón, el vinagre y el vino, y pon todo a hervir en agua durante al menos unas 2 horas para que los sabores se concentren bien. Salpimienta al gusto. Cuando la cocción esté acabando, mezcla la harina de maíz con agua y viértela en la preparación para que espese.",
+    "Mientras se termina de cocinar el guiso, prepara la masa de las hallacas con harina de maíz. Mezcla el aceite y las semillas de onoto (achote) en una olla, calienta, cuela y reserva. Vierte el agua en una olla y añade la harina de maíz, así como el aceite con el onoto. Amasa muy bien hasta que la masa quede uniforme, suave y con buen color.",
+    "Una vez tengas listos el guiso y la masa, ¡es hora de armar las hallacas! Toma una hoja de plátano grande y esparce en ella una cucharadita de aceite de onoto. Ahora, extiende una bolita de la masa de la hallaca hasta que te quede delgada. El grosor de la hallaca depende del gusto de cada persona, pero te recomendamos que no queden tan gruesas o el sabor del relleno se perderá.",
+    "Agrega los ingredientes. Primero, añade el guiso y, luego, decora tu hallaca con las aceitunas, las pasas, la cebolla, el pimentón y la gallina ya hervida y desmechada.",
+    "Cierra cada hallaca doblando la hoja de plátano por la mitad de forma horizontal y, posteriormente, dobla una segunda vez con la hoja que sobre. Toma los extremos verticales de la hoja y dóblalos sobre la hallaca. Envuelve la hallaca con otras hojas de plátano más pequeñas para reforzarla.",
+    "Amarra las hallacas haciendo un nudo con forma de cuadrícula tal y como puedes observar en la fotografía.",
+    "En una olla grande, pon a cocinar las hallacas venezolanas por unos 40 minutos aproximadamente. Sácalas, déjalas reposar unos 10 minutos y disfruta. ¡No te pierdas las mejores hallacas venezolanas!"
+  ]
+}

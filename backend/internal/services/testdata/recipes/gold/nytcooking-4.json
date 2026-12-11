@@ -1,0 +1,34 @@
+{
+  "id": "nytcooking-4",
+  "is_recipe": true,
+  "title": "Honeynut Squash and Tomato Soup",
+  "servings": 4,
+  "yield_text": "4 to 6 servings",
+  "prep_minutes": 15,
+  "cook_minutes": 45,
+  "total_minutes": 60,
+  "ingredients": [
+    {"raw": "1 medium honeynut squash (about 1 pound), peeled, seeded and cut into 1-inch chunks (or use 1 pound butternut squash)", "amount": 1, "amount_max": null, "unit": "", "name": "honeynut squash", "note": "medium, about 1 pound, peeled, seeded and cut into 1-inch chunks, or use 1 pound butternut squash", "section": ""},
+    {"raw": "5 tablespoons extra-virgin olive oil, divided, plus more as needed", "amount": 5, "amount_max": null, "unit": "tbsp", "name": "extra-virgin olive oil", "note": "divided, plus more as needed", "section": ""},
+    {"raw": "Salt and pepper", "amount": null, "amount_max": null, "unit": "", "name": "Salt and pepper", "note": "", "section": ""},
+    {"raw": "2 celery ribs, with leaves if possible", "amount": 2, "amount_max": null, "unit": "stalk", "name": "celery", "note": "with leaves if possible", "section": ""},
+    {"raw": "1 fennel bulb, with fronds if possible", "amount": 1, "amount_max": null, "unit": "bulb", "name": "fennel", "note": "with fronds if possible", "section": ""},
+    {"raw": "3 large leeks, white and light green parts only, or 2 large onions, thinly sliced", "amount": 3, "amount_max": null, "unit": "", "name": "leeks", "note": "large, white and light green parts only, or 2 large onions, thinly sliced", "section": ""},
+    {"raw": "7 garlic cloves, 6 smashed and peeled, 1 finely grated", "amount": 7, "amount_max": null, "unit": "clove", "name": "garlic", "note": "6 smashed and peeled, 1 finely grated", "section": ""},
+    {"raw": "1 teaspoon ground coriander", "amount": 1, "amount_max": null, "unit": "tsp", "name": "ground coriander", "note": "", "section": ""},
+    {"raw": "¼ teaspoon crushed red pepper, more for serving", "amount": 0.25, "amount_max": null, "unit": "tsp", "name": "crushed red pepper", "note": "more for serving", "section": ""},
+    {"raw": "1 quart vegetable or chicken broth", "amount": 1, "amount_max": null, "unit": "quart", "name": "vegetable or chicken broth", "note": "", "section": ""},
+    {"raw": "1 (28-ounce) can whole plum tomatoes", "amount": 1, "amount_max": null, "unit": "can", "name": "whole plum tomatoes", "note": "28-ounce", "section": ""},
+    {"raw": "1 lemon or lime, halved", "amount": 1, "amount_max": null, "unit": "", "name": "lemon or lime", "note": "halved", "section": ""},
+    {"raw": "½ cup chopped fresh dill, cilantro or parsley, for serving", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "fresh dill, cilantro or parsley", "note": "chopped, for serving", "section": ""}
+  ],
+  "steps": [
+    "Heat oven to 425 degrees. Put the squash on a sheet pan; toss with a tablespoon of the oil and season with salt and pepper. Roast, tossing once or twice, until tender and browned at the edges, about 30 minutes.",
+    "Meanwhile, if you have celery leaves and fennel fronds, finely chop them and set them aside for serving. Coarsely chop the celery and fennel.",
+    "Heat a soup pot over medium-high heat, then add the remaining 4 tablespoons oil. When the oil is shimmering, add leeks, celery, fennel and a big pinch of salt. Cook vegetables, stirring occasionally, until soft and golden at the edges, 10 to 15 minutes.",
+    "Add the smashed, peeled garlic cloves (save the grated one for later) and, if the pot looks dry, a drizzle of oil. Cook until the garlic turns golden brown in spots, 2 to 4 minutes. Add the coriander and crushed red pepper, and cook until fragrant, about 1 minute longer.",
+    "Add the vegetable broth, tomatoes and ½ teaspoon salt to the pot and bring to a simmer. Simmer for about 10 minutes (or until the squash is done roasting). Add the squash to the pot and continue to simmer for 15 minutes longer, until the tomatoes have fallen apart. Squeeze the juice of half a lemon or lime into the pot and stir in the grated garlic.",
+    "Using an immersion blender or food processor, purée the soup, adding splashes of water to reach the level of brothiness you like. You can also use a regular blender, but be careful not to fill it more than halfway. (Work in batches, if needed.) Once the texture is right, taste and add more salt and more lemon or lime juice if needed. Stir in the herbs and any reserved fennel fronds and celery leaves.",
+    "Serve soup drizzled with more olive oil and crushed red pepper, if you like."
+  ]
+}

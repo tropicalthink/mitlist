@@ -1,0 +1,31 @@
+{
+  "id": "recipetineats-1",
+  "is_recipe": true,
+  "title": "Chickpea Rice Pilaf",
+  "servings": 6,
+  "yield_text": "6",
+  "prep_minutes": 5,
+  "cook_minutes": 10,
+  "total_minutes": 15,
+  "ingredients": [
+    {"raw": "1 cup uncooked basmati rice (or long grain or wild rice)", "amount": 1, "amount_max": null, "unit": "cup", "name": "basmati rice", "note": "uncooked, or long grain or wild rice", "section": "Basmati rice"},
+    {"raw": "1 1/2 cups water (Note 2)", "amount": 1.5, "amount_max": null, "unit": "cup", "name": "water", "note": "Note 2", "section": "Basmati rice"},
+    {"raw": "1/2 tsp cooking salt / kosher salt", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "cooking salt / kosher salt", "note": "", "section": "Basmati rice"},
+    {"raw": "1 1/2 tins (21 oz / 600g) chickpeas , drained, but still wet", "amount": 1.5, "amount_max": null, "unit": "can", "name": "chickpeas", "note": "21 oz / 600g, drained, but still wet", "section": "Spiced chickpeas"},
+    {"raw": "1/4 tsp cooking salt / kosher salt", "amount": 0.25, "amount_max": null, "unit": "tsp", "name": "cooking salt / kosher salt", "note": "", "section": "Spiced chickpeas"},
+    {"raw": "1 tsp ground cumin", "amount": 1, "amount_max": null, "unit": "tsp", "name": "ground cumin", "note": "", "section": "Spiced chickpeas"},
+    {"raw": "1 tsp garam masala (Note 1 for substitutions)", "amount": 1, "amount_max": null, "unit": "tsp", "name": "garam masala", "note": "Note 1 for substitutions", "section": "Spiced chickpeas"},
+    {"raw": "1 tbsp olive oil", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "olive oil", "note": "", "section": "Spiced chickpeas"},
+    {"raw": "1/4 cup parsley leaves", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "parsley leaves", "note": "", "section": "Spiced chickpeas"},
+    {"raw": "1/4 cup coriander / cilantro leaves", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "coriander / cilantro leaves", "note": "", "section": "Add-ins"},
+    {"raw": "1/4 cup sultanas or currents", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "sultanas or currents", "note": "", "section": "Add-ins"},
+    {"raw": "Black pepper", "amount": null, "amount_max": null, "unit": "", "name": "Black pepper", "note": "", "section": "Add-ins"},
+    {"raw": "1/2 cup fried shallots , store bought (Note 3)", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "fried shallots", "note": "store bought, Note 3", "section": "Add-ins"}
+  ],
+  "steps": [
+    "Steam rice – Combine rice, water and 1/2 tsp salt in a medium saucepan over high heat. Bring to the boil (without the lid), then put the lid on and immediately turn the heat down to medium low (or low, for large burners). Simmer with the lid on for 12 minutes or until the water is absorbed. No stirring, no peeking! Remove from the heat (lid still on) and let it rest for 10 minutes – it will absorb the remaining water.",
+    "Spiced chickpeas – While rice is cooking, combine chickpeas, 1/4 tsp salt, cumin and garam masala in a bowl, toss to coat. Heat 1 tbsp olive oil in large pan over high heat, add the chick peas and shake the pan every now and then for 1 minute. Alternatively, you can roast them in the oven at 350F/180C for 5 minutes. Set aside – you can leave them in the pan if you want.",
+    "Toss – After the rice has rested, combine with the chickpeas, parsley, coriander and sultanas, and a grind of black pepper. Some of the spice on the chickpeas will come off and disperse throughout the rice – this is supposed to happen. Adjust salt if necessary.",
+    "Lastly, toss through the crispy shallots. Serve warm or at room temperature."
+  ]
+}

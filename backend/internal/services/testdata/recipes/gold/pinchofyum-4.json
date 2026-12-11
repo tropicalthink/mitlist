@@ -1,0 +1,27 @@
+{
+  "id": "pinchofyum-4",
+  "is_recipe": true,
+  "title": "Thai Basil Coconut Lentils",
+  "servings": 4,
+  "yield_text": "4-6",
+  "prep_minutes": 10,
+  "cook_minutes": 75,
+  "total_minutes": 85,
+  "ingredients": [
+    {"raw": "1 cup dried green or brown lentils, or monggo beans", "amount": 1, "amount_max": null, "unit": "cup", "name": "dried green or brown lentils", "note": "or monggo beans", "section": ""},
+    {"raw": "3 cloves garlic, minced", "amount": 3, "amount_max": null, "unit": "clove", "name": "garlic", "note": "minced", "section": ""},
+    {"raw": "1 tablespoon olive oil", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "olive oil", "note": "", "section": ""},
+    {"raw": "1/2 head green cabbage, shredded", "amount": 0.5, "amount_max": null, "unit": "head", "name": "green cabbage", "note": "shredded", "section": ""},
+    {"raw": "1/2 large kabocha squash (about 3–4 cups cubed)", "amount": 0.5, "amount_max": null, "unit": "", "name": "kabocha squash", "note": "large, about 3–4 cups cubed", "section": ""},
+    {"raw": "1 can coconut milk", "amount": 1, "amount_max": null, "unit": "can", "name": "coconut milk", "note": "", "section": ""},
+    {"raw": "1 1/2 tablespoons tom kha paste", "amount": 1.5, "amount_max": null, "unit": "tbsp", "name": "tom kha paste", "note": "", "section": ""},
+    {"raw": "cayenne pepper, chili powder and salt", "amount": null, "amount_max": null, "unit": "", "name": "cayenne pepper, chili powder and salt", "note": "", "section": ""},
+    {"raw": "fresh basil and chopped peanuts for topping", "amount": null, "amount_max": null, "unit": "", "name": "fresh basil and chopped peanuts", "note": "for topping", "section": ""}
+  ],
+  "steps": [
+    "Cook the lentils in a pot of boiling water for about 45 minutes or until soft. Drain the water and set aside.",
+    "While lentils are cooking, saute the garlic in the olive oil over medium high heat. Add the cabbage, season with salt, and stir fry until the cabbage begins to soften. Remove from heat and set aside.",
+    "Add a little more oil to the pan and add the squash. Season with chili powder, cayenne, and salt – or any seasonings you like. Add the coconut milk and simmer the squash for 8-10 minutes or until soft but not mushy. Add the tom kha paste and stir until mixed in with the coconut milk.",
+    "Add the cooked cabbage and lentils to the squash and gently stir to combine. Top each bowl with fresh basil and chopped peanuts."
+  ]
+}

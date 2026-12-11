@@ -1,0 +1,80 @@
+{
+  "id": "nytcooking-2",
+  "is_recipe": true,
+  "title": "Andrica Calmer Cocktail",
+  "servings": 2,
+  "yield_text": "2 servings",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1 (1-inch) knob fresh ginger, sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "knob",
+      "name": "fresh ginger",
+      "note": "1-inch, sliced",
+      "section": ""
+    },
+    {
+      "raw": "2 tea bags or 1 tablespoon loose-leaf chamomile or valerian root tea",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "bag",
+      "name": "chamomile or valerian root tea",
+      "note": "or 1 tablespoon loose-leaf",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon honey or sweetener of choice, plus more as needed",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "honey",
+      "note": "or sweetener of choice, plus more as needed",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon lemon juice",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "lemon juice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "A handful of ice cubes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "ice cubes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 to 2 ounces dry red wine or tart cherry juice",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "oz",
+      "name": "dry red wine",
+      "note": "or tart cherry juice",
+      "section": ""
+    },
+    {
+      "raw": "2 fresh rosemary sprigs (optional)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "fresh rosemary",
+      "note": "optional",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Steep the tea: In a small saucepan, bring 1 ½ cups water and the ginger slices to a boil. Remove the pan from the heat and add the chamomile tea (remove any paper tabs if using tea bags). Allow it to steep for 15 to 20 minutes, until the water is at room temperature. Strain the tea, discarding the ginger, then stir in the honey and lemon juice. Add more honey to taste, if desired.",
+    "Make the drink: Fill two wine glasses halfway with ice cubes. Pour over the tea mixture. Hover a teaspoon directly over the top of the tea, positioning the spoon upside down, and slowly pour the wine into the center of the spoon to prevent the juice from sinking to the bottom of the glass with force. This will create that lovely layered ombre look.",
+    "Make it fancy (optional): Grab a rosemary sprig at the base and, using a kitchen torch or match, carefully light the tip of the rosemary until it catches fire. Immediately blow out the fire and watch as the smoke drifts and swirls. Add the sprig to your drink. This should help you feel calm."
+  ]
+}

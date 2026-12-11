@@ -1,0 +1,28 @@
+{
+  "id": "pinchofyum-3",
+  "is_recipe": true,
+  "title": "Sheet Pan Garlic Ginger Chicken & Broccoli",
+  "servings": 4,
+  "yield_text": "4",
+  "prep_minutes": 15,
+  "cook_minutes": 15,
+  "total_minutes": 30,
+  "ingredients": [
+    {"raw": "3/4 cup low sodium soy sauce", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "low sodium soy sauce", "note": "", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "1/2 cup water", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "water", "note": "", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "1/4 cup white vinegar", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "white vinegar", "note": "", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "1/4 cup oil (olive oil is fine)", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "oil", "note": "olive oil is fine", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "a 2-inch knob of fresh ginger (peeled)", "amount": 1, "amount_max": null, "unit": "knob", "name": "fresh ginger", "note": "2-inch, peeled", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "4 cloves garlic", "amount": 4, "amount_max": null, "unit": "clove", "name": "garlic", "note": "", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "4 medjool dates (you can also use 1/4 cup honey or sugar)", "amount": 4, "amount_max": null, "unit": "", "name": "medjool dates", "note": "you can also use 1/4 cup honey or sugar", "section": "For the Garlic Ginger Sauce"},
+    {"raw": "1 pound boneless skinless chicken breasts or thighs, cut into strips", "amount": 1, "amount_max": null, "unit": "lb", "name": "boneless skinless chicken breasts or thighs", "note": "cut into strips", "section": "For the Chicken and Broccoli"},
+    {"raw": "1 head broccoli, cut into florets (about 5 cups)", "amount": 1, "amount_max": null, "unit": "head", "name": "broccoli", "note": "cut into florets, about 5 cups", "section": "For the Chicken and Broccoli"},
+    {"raw": "1 red pepper, cut into strips", "amount": 1, "amount_max": null, "unit": "", "name": "red pepper", "note": "cut into strips", "section": "For the Chicken and Broccoli"},
+    {"raw": "sesame oil, sesame seeds, and/or green onions for topping", "amount": null, "amount_max": null, "unit": "", "name": "sesame oil, sesame seeds, and/or green onions", "note": "for topping", "section": "For the Chicken and Broccoli"}
+  ],
+  "steps": [
+    "Preheat the oven to 425 degrees. Blend all sauce ingredients together until smooth.",
+    "Place chicken, broccoli, and red pepper on a sheet pan. Pour about 1/2 cup sauce over top of the chicken and just a few tablespoons over the veggies. Bake for 10-15 minutes.",
+    "While the broccoli and chicken are roasting, simmer another 1/2 cup or so of sauce in a small saucepan over medium low heat until it’s thickened. Drizzle it over the finished chicken and broccoli. Finish with sesame oil, sesame seeds, or scallions. Voila! Happy bowls and meal prep lunches."
+  ]
+}

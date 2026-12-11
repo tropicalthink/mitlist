@@ -1,0 +1,27 @@
+{
+  "id": "emmikocht-3",
+  "is_recipe": true,
+  "title": "Forelle im Backofen gegart",
+  "servings": 4,
+  "yield_text": "4 Personen",
+  "prep_minutes": 15,
+  "cook_minutes": 20,
+  "total_minutes": 35,
+  "ingredients": [
+    {"raw": "4 Forellen - küchenfertig", "amount": 4, "amount_max": null, "unit": "", "name": "Forellen", "note": "küchenfertig", "section": ""},
+    {"raw": "1 Zitrone", "amount": 1, "amount_max": null, "unit": "", "name": "Zitrone", "note": "", "section": ""},
+    {"raw": "1 Knoblauchzehe", "amount": 1, "amount_max": null, "unit": "clove", "name": "Knoblauch", "note": "", "section": ""},
+    {"raw": "15 g Petersilie", "amount": 15, "amount_max": null, "unit": "g", "name": "Petersilie", "note": "", "section": ""},
+    {"raw": "60 g Butter, zimmerwarm", "amount": 60, "amount_max": null, "unit": "g", "name": "Butter", "note": "zimmerwarm", "section": ""},
+    {"raw": "Salz", "amount": null, "amount_max": null, "unit": "", "name": "Salz", "note": "", "section": ""},
+    {"raw": "Pfeffer aus der Mühle", "amount": null, "amount_max": null, "unit": "", "name": "Pfeffer", "note": "aus der Mühle", "section": ""}
+  ],
+  "steps": [
+    "Den Backofen heizt du rechtzeitig auf 200° C Ober / Unterhitze auf.",
+    "Die 4 Forellen spülst du unter fließendem, kalten Wasser ab und tupfst sie mit einem Küchentuch trocken.",
+    "Die 1 Zitrone wäschst du heiß ab, schneidest davon 4 Scheiben ab und halbierst diese. Die 15 g Petersilie waschen, trocknen, Blätter abzupfen und fein hacken. Die 1 Knoblauchzehe schälst du und schneidest sie in feine Würfel.",
+    "Die 60 g zimmerwarme Butter verknetest du mit der gehackten Petersilie und den Knoblauchwürfeln.",
+    "Die Forellen würzt du von innen und außen mit Salz sowie schwarzem Pfeffer aus der Mühle und legst sie auf ein mit Backpapier ausgelegtes Backblech. In jeden Bauch der Forellen gibst du je ein Viertel der Butter und je 2 halbe Scheiben Zitrone.",
+    "Die Forellen für 15 Minuten bei 200° Ober / Unterhitze auf der mittleren Schiene im Backofen braten und zwischendurch einmal mit Butter vom Blech bepinseln. Nach den 15 Minuten erhöhst du die Temperatur auf 240° C und lässt die Forellen für weitere 5 Minuten zu Ende braten."
+  ]
+}
