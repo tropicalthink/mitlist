@@ -784,7 +784,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String choreCreationEverySingular(String unit) {
-    return 'Jede $unit';
+    String _temp0 = intl.Intl.selectLogic(
+      unit,
+      {
+        'Tag': 'Jeden Tag',
+        'Monat': 'Jeden Monat',
+        'Jahr': 'Jedes Jahr',
+        'other': 'Jede $unit',
+      },
+    );
+    return '$_temp0';
   }
 
   @override
@@ -7755,7 +7764,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreStarterOpen => 'Aus üblichen Aufgaben wählen';
 
   @override
-  String get choreStarterTitle => 'Aufgaben für euer Zuhause';
+  String get choreStarterTitle => 'Haushaltsaufgaben';
 
   @override
   String get choreStarterIntro =>

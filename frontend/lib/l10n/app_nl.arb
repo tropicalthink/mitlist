@@ -5878,7 +5878,7 @@
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
   "notificationsRemoved": "Melding verwijderd",
   "choreStarterOpen": "Kies uit veelvoorkomende klusjes",
-  "choreStarterTitle": "Klusjes voor jullie huis",
+  "choreStarterTitle": "Klusjes in huis",
   "choreStarterIntro": "Vink aan wat jullie huis nodig heeft. Iedereen is om de beurt, verspreid over de week, en je kunt alles later aanpassen.",
   "choreStarterAdd": "{count, plural, =1{1 klus toevoegen} other{{count} klusjes toevoegen}}",
   "choreStarterAdded": "{count, plural, =1{1 klus toegevoegd} other{{count} klusjes toegevoegd}}",

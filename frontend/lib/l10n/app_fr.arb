@@ -5878,7 +5878,7 @@
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
   "notificationsRemoved": "Notification supprimée",
   "choreStarterOpen": "Choisir parmi les tâches courantes",
-  "choreStarterTitle": "Les tâches de la maison",
+  "choreStarterTitle": "Tâches ménagères",
   "choreStarterIntro": "Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.",
   "choreStarterAdd": "{count, plural, =1{Ajouter 1 tâche} other{Ajouter {count} tâches}}",
   "choreStarterAdded": "{count, plural, =1{1 tâche ajoutée} other{{count} tâches ajoutées}}",

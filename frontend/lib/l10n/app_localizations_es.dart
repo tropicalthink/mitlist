@@ -7701,7 +7701,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreStarterOpen => 'Elegir entre tareas comunes';
 
   @override
-  String get choreStarterTitle => 'Las tareas de casa';
+  String get choreStarterTitle => 'Tareas de casa';
 
   @override
   String get choreStarterIntro =>

@@ -5878,7 +5878,7 @@
   "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
   "notificationsRemoved": "Notificación eliminada",
   "choreStarterOpen": "Elegir entre tareas comunes",
-  "choreStarterTitle": "Las tareas de casa",
+  "choreStarterTitle": "Tareas de casa",
   "choreStarterIntro": "Marca lo que necesita tu casa. Os turnáis entre todos, repartido en la semana, y puedes cambiarlo todo después.",
   "choreStarterAdd": "{count, plural, =1{Añadir 1 tarea} other{Añadir {count} tareas}}",
   "choreStarterAdded": "{count, plural, =1{1 tarea añadida} other{{count} tareas añadidas}}",

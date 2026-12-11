@@ -7721,7 +7721,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreStarterOpen => 'Kies uit veelvoorkomende klusjes';
 
   @override
-  String get choreStarterTitle => 'Klusjes voor jullie huis';
+  String get choreStarterTitle => 'Klusjes in huis';
 
   @override
   String get choreStarterIntro =>
