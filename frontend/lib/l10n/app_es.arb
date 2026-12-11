@@ -1508,10 +1508,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Raciones",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Reducir raciones",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2453,10 +2449,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Generar lista de compras",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Semana anterior",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -2493,19 +2485,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Lista de compras creada con {count} artículos",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Controlar gastos",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "No se pudo añadir la comida.",
   "@mealPlanCouldNotAdd": {
@@ -4954,15 +4933,6 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 artículo añadido} other{{count} artículos añadidos}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetRecipeAddToListTitle": "Añadir a la lista",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5915,5 +5885,10 @@
   "commonOpen": "Abrir",
   "listPlanAddAnyway": "Añadir {item} de todos modos",
   "listPlanLeaveOff": "Dejar fuera {item}",
-  "recipeAddToListFromRecipe": "De la receta: {title}"
+  "recipeAddToListFromRecipe": "De la receta: {title}",
+  "recipePlanForDinner": "Planificar para la cena",
+  "recipePlanOn": "Planificar para {day}",
+  "recipePlanDinnerPlanned": "Cena planificada",
+  "recipePlannedFor": "Planificado para {day}",
+  "cookModeTimerDoneStep": "Paso {step}: temporizador de {time} terminado"
 }

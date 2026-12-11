@@ -1597,9 +1597,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeClose => 'Schließen';
 
   @override
-  String get cookModeServings => 'Portionen';
-
-  @override
   String get cookModeDecreaseServings => 'Portionen verringern';
 
   @override
@@ -2458,9 +2455,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Essensplan';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Einkaufsliste erstellen';
-
-  @override
   String get mealPlanPreviousWeek => 'Vorherige Woche';
 
   @override
@@ -2491,14 +2485,6 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Einkaufsliste mit $count Einträgen erstellt';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Kosten verfolgen';
 
   @override
   String get mealPlanCouldNotAdd => 'Mahlzeit konnte nicht hinzugefügt werden.';
@@ -4402,17 +4388,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Zur Liste hinzufügen';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Einträge hinzugefügt',
-      one: '1 Eintrag hinzugefügt',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Haushalt beitreten';
@@ -7950,5 +7925,26 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String recipeAddToListFromRecipe(String title) {
     return 'Aus Rezept: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Zum Abendessen planen';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Für $day planen';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Abendessen geplant';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Geplant für $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Schritt $step: Timer für $time ist abgelaufen';
   }
 }

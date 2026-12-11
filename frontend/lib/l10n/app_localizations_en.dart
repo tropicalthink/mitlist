@@ -1570,9 +1570,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeClose => 'Close';
 
   @override
-  String get cookModeServings => 'Servings';
-
-  @override
   String get cookModeDecreaseServings => 'Decrease servings';
 
   @override
@@ -2421,9 +2418,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Meal plan';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Generate shopping list';
-
-  @override
   String get mealPlanPreviousWeek => 'Previous week';
 
   @override
@@ -2454,14 +2448,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Shopping list created with $count items';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Track costs';
 
   @override
   String get mealPlanCouldNotAdd => 'Couldn\'t add meal.';
@@ -4334,17 +4320,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Add to list';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items added',
-      one: '1 item added',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Join household';
@@ -7843,5 +7818,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recipeAddToListFromRecipe(String title) {
     return 'From recipe: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Plan for dinner';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Plan for $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Dinner planned';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Planned for $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Step $step: $time timer done';
   }
 }

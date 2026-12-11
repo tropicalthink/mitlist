@@ -1581,9 +1581,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeClose => 'Cerrar';
 
   @override
-  String get cookModeServings => 'Raciones';
-
-  @override
   String get cookModeDecreaseServings => 'Reducir raciones';
 
   @override
@@ -2437,9 +2434,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Plan de comidas';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Generar lista de compras';
-
-  @override
   String get mealPlanPreviousWeek => 'Semana anterior';
 
   @override
@@ -2470,14 +2464,6 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Lista de compras creada con $count artículos';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Controlar gastos';
 
   @override
   String get mealPlanCouldNotAdd => 'No se pudo añadir la comida.';
@@ -4358,17 +4344,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Añadir a la lista';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count artículos añadidos',
-      one: '1 artículo añadido',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Unirse al hogar';
@@ -7898,5 +7873,26 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String recipeAddToListFromRecipe(String title) {
     return 'De la receta: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Planificar para la cena';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Planificar para $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Cena planificada';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Planificado para $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Paso $step: temporizador de $time terminado';
   }
 }

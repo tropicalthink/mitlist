@@ -2672,12 +2672,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get cookModeClose;
 
-  /// Servings label in cook mode
-  ///
-  /// In en, this message translates to:
-  /// **'Servings'**
-  String get cookModeServings;
-
   /// Semantics: decrease servings
   ///
   /// In en, this message translates to:
@@ -4064,12 +4058,6 @@ abstract class AppLocalizations {
   /// **'Meal plan'**
   String get mealPlanAppBarTitle;
 
-  /// Tooltip for generating shopping list
-  ///
-  /// In en, this message translates to:
-  /// **'Generate shopping list'**
-  String get mealPlanGenerateShoppingList;
-
   /// Tooltip for previous week
   ///
   /// In en, this message translates to:
@@ -4117,18 +4105,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
-
-  /// Snackbar when shopping list is created
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping list created with {count} items'**
-  String mealPlanShoppingListCreated(num count);
-
-  /// Snackbar action to navigate to money
-  ///
-  /// In en, this message translates to:
-  /// **'Track costs'**
-  String get mealPlanTrackCosts;
 
   /// Snackbar when adding meal fails
   ///
@@ -7447,12 +7423,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to list'**
   String get sheetRecipeAddToListTitle;
-
-  /// Snackbar when ingredients are added
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item added} other{{count} items added}}'**
-  String sheetRecipeAddToListAdded(num count);
 
   /// Sheet title for joining a household
   ///
@@ -12986,6 +12956,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From recipe: {title}'**
   String recipeAddToListFromRecipe(String title);
+
+  /// Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for dinner'**
+  String get recipePlanForDinner;
+
+  /// Plan-for-dinner sheet: what tapping a free day does, read out by screen readers
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for {day}'**
+  String recipePlanOn(String day);
+
+  /// Plan-for-dinner sheet: a day whose dinner is planned, when the planned recipe's name is not known
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner planned'**
+  String get recipePlanDinnerPlanned;
+
+  /// Toast after planning a recipe for dinner from its page; day is a short date such as "Tue, Dec 15"
+  ///
+  /// In en, this message translates to:
+  /// **'Planned for {day}'**
+  String recipePlannedFor(String day);
+
+  /// Cook mode: toast when one step's timer has run out; time is the timer's length such as "10 min"
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {time} timer done'**
+  String cookModeTimerDoneStep(int step, String time);
 }
 
 class _AppLocalizationsDelegate

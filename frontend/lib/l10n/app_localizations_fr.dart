@@ -1590,9 +1590,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cookModeClose => 'Fermer';
 
   @override
-  String get cookModeServings => 'Portions';
-
-  @override
   String get cookModeDecreaseServings => 'Diminuer les portions';
 
   @override
@@ -2448,9 +2445,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Plan de repas';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Générer une liste de courses';
-
-  @override
   String get mealPlanPreviousWeek => 'Semaine précédente';
 
   @override
@@ -2481,14 +2475,6 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Liste de courses créée avec $count éléments';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Suivre les coûts';
 
   @override
   String get mealPlanCouldNotAdd => 'Impossible d\'ajouter le repas.';
@@ -4386,17 +4372,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Ajouter à la liste';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count éléments ajoutés',
-      one: '1 élément ajouté',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Rejoindre un foyer';
@@ -7933,5 +7908,26 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String recipeAddToListFromRecipe(String title) {
     return 'De la recette : $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Prévoir pour le dîner';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Prévoir pour $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Dîner prévu';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Prévu pour $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Étape $step : minuteur de $time terminé';
   }
 }

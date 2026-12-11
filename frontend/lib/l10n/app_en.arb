@@ -2041,10 +2041,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Servings",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Decrease servings",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -3163,10 +3159,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Generate shopping list",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Previous week",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -3203,19 +3195,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Shopping list created with {count} items",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Track costs",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
@@ -5626,15 +5605,6 @@
   "sheetRecipeAddToListTitle": "Add to list",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
-  },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item added} other{{count} items added}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "sheetJoinTitle": "Join household",
   "@sheetJoinTitle": {
@@ -10017,6 +9987,44 @@
     "description": "Note on a list item added from a recipe",
     "placeholders": {
       "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanForDinner": "Plan for dinner",
+  "@recipePlanForDinner": {
+    "description": "Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title"
+  },
+  "recipePlanOn": "Plan for {day}",
+  "@recipePlanOn": {
+    "description": "Plan-for-dinner sheet: what tapping a free day does, read out by screen readers",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanDinnerPlanned": "Dinner planned",
+  "@recipePlanDinnerPlanned": {
+    "description": "Plan-for-dinner sheet: a day whose dinner is planned, when the planned recipe's name is not known"
+  },
+  "recipePlannedFor": "Planned for {day}",
+  "@recipePlannedFor": {
+    "description": "Toast after planning a recipe for dinner from its page; day is a short date such as \"Tue, Dec 15\"",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerDoneStep": "Step {step}: {time} timer done",
+  "@cookModeTimerDoneStep": {
+    "description": "Cook mode: toast when one step's timer has run out; time is the timer's length such as \"10 min\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
         "type": "String"
       }
     }

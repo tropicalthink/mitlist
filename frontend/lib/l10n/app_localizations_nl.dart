@@ -1591,9 +1591,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeClose => 'Sluiten';
 
   @override
-  String get cookModeServings => 'Porties';
-
-  @override
   String get cookModeDecreaseServings => 'Porties verminderen';
 
   @override
@@ -2448,9 +2445,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Maaltijdplanning';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Boodschappenlijst genereren';
-
-  @override
   String get mealPlanPreviousWeek => 'Vorige week';
 
   @override
@@ -2481,14 +2475,6 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Boodschappenlijst aangemaakt met $count items';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Kosten bijhouden';
 
   @override
   String get mealPlanCouldNotAdd => 'Kon maaltijd niet toevoegen.';
@@ -4376,17 +4362,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Toevoegen aan lijst';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items toegevoegd',
-      one: '1 item toegevoegd',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Deelnemen aan huishouden';
@@ -7917,5 +7892,26 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String recipeAddToListFromRecipe(String title) {
     return 'Uit recept: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Inplannen als avondeten';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Inplannen voor $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Avondeten gepland';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Gepland voor $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Stap $step: timer van $time is klaar';
   }
 }
