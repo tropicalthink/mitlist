@@ -5076,6 +5076,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorAlreadyMember => 'Ya estás en este hogar.';
 
   @override
+  String get errorHouseholdFull =>
+      'Este hogar está completo. Cuando alguien del hogar tenga Premium, podrán unirse más personas.';
+
+  @override
   String get householdRoleAdmin => 'Administrador';
 
   @override

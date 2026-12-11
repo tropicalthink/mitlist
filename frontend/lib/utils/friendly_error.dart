@@ -71,6 +71,10 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
       if (statusCode == 409) {
         return l10n.errorConflict;
       }
+      // The only 402: a household at its free member limit refused a join.
+      if (statusCode == 402) {
+        return l10n.errorHouseholdFull;
+      }
       if (statusCode == 404) {
         return l10n.errorNotFound;
       }

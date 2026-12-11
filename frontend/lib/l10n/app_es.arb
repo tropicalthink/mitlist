@@ -4327,6 +4327,7 @@
   },
   "errorInviteCodeInvalid": "Ese código de invitación no funciona. Revísalo y vuelve a intentarlo.",
   "errorAlreadyMember": "Ya estás en este hogar.",
+  "errorHouseholdFull": "Este hogar está completo. Cuando alguien del hogar tenga Premium, podrán unirse más personas.",
   "householdRoleAdmin": "Administrador",
   "householdRoleMember": "Miembro",
   "errorNotFound": "No encontrado. Puede que se haya eliminado.",

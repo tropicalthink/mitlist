@@ -5101,6 +5101,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorAlreadyMember => 'Tu fais déjà partie de ce foyer.';
 
   @override
+  String get errorHouseholdFull =>
+      'Ce foyer est complet. D\'autres personnes pourront le rejoindre quand l\'un de ses membres aura Premium.';
+
+  @override
   String get householdRoleAdmin => 'Administrateur';
 
   @override

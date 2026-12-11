@@ -6766,6 +6766,10 @@
   "@errorAlreadyMember": {
     "description": "The server refused a join: the person is already in that household"
   },
+  "errorHouseholdFull": "This household is full. Once someone in it has Premium, more people can join.",
+  "@errorHouseholdFull": {
+    "description": "The server refused a join (402): the household is at its free member limit and nobody in it has Premium"
+  },
   "householdRoleAdmin": "Admin",
   "@householdRoleAdmin": {
     "description": "A household member's role, under their name in household settings: may change and delete the household"

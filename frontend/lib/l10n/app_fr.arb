@@ -4327,6 +4327,7 @@
   },
   "errorInviteCodeInvalid": "Ce code d'invitation ne fonctionne pas. Vérifie-le et réessaie.",
   "errorAlreadyMember": "Tu fais déjà partie de ce foyer.",
+  "errorHouseholdFull": "Ce foyer est complet. D'autres personnes pourront le rejoindre quand l'un de ses membres aura Premium.",
   "householdRoleAdmin": "Administrateur",
   "householdRoleMember": "Membre",
   "errorNotFound": "Introuvable. Il a peut-être été supprimé.",

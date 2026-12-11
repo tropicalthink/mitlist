@@ -5093,6 +5093,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get errorAlreadyMember => 'Je zit al in dit huishouden.';
 
   @override
+  String get errorHouseholdFull =>
+      'Dit huishouden is vol. Zodra iemand erin Premium heeft, kunnen er meer mensen bij.';
+
+  @override
   String get householdRoleAdmin => 'Beheerder';
 
   @override

@@ -5044,6 +5044,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorAlreadyMember => 'You\'re already in this household.';
 
   @override
+  String get errorHouseholdFull =>
+      'This household is full. Once someone in it has Premium, more people can join.';
+
+  @override
   String get householdRoleAdmin => 'Admin';
 
   @override

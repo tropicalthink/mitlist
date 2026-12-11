@@ -8711,6 +8711,12 @@ abstract class AppLocalizations {
   /// **'You\'re already in this household.'**
   String get errorAlreadyMember;
 
+  /// The server refused a join (402): the household is at its free member limit and nobody in it has Premium
+  ///
+  /// In en, this message translates to:
+  /// **'This household is full. Once someone in it has Premium, more people can join.'**
+  String get errorHouseholdFull;
+
   /// A household member's role, under their name in household settings: may change and delete the household
   ///
   /// In en, this message translates to:

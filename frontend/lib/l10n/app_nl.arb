@@ -4327,6 +4327,7 @@
   },
   "errorInviteCodeInvalid": "Deze uitnodigingscode werkt niet. Controleer hem en probeer het opnieuw.",
   "errorAlreadyMember": "Je zit al in dit huishouden.",
+  "errorHouseholdFull": "Dit huishouden is vol. Zodra iemand erin Premium heeft, kunnen er meer mensen bij.",
   "householdRoleAdmin": "Beheerder",
   "householdRoleMember": "Lid",
   "errorNotFound": "Niet gevonden. Het is mogelijk verwijderd.",

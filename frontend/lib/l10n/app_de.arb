@@ -1468,6 +1468,7 @@
   },
   "errorInviteCodeInvalid": "Dieser Einladungscode funktioniert nicht. Prüfe ihn und versuche es erneut.",
   "errorAlreadyMember": "Du bist schon in diesem Haushalt.",
+  "errorHouseholdFull": "Dieser Haushalt ist voll. Erst wenn jemand darin Premium hat, können weitere Personen beitreten.",
   "householdRoleAdmin": "Admin",
   "householdRoleMember": "Mitglied",
   "errorNotFound": "Nicht gefunden. Es wurde möglicherweise gelöscht.",
