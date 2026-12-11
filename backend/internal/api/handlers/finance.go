@@ -72,24 +72,19 @@ func (h *FinanceHandler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		GroupID      uuid.UUID   `json:"group_id"`
-		PayerID      uuid.UUID   `json:"payer_id"`
-		Amount       int64       `json:"amount"`
-		BaseAmount   int64       `json:"base_amount"`
-		FxRate       float64     `json:"fx_rate"`
-		Description  string      `json:"description"`
-		Category     string      `json:"category"`
-		Currency     string      `json:"currency"`
-		Notes        string      `json:"notes"`
-		Date         time.Time   `json:"date"`
-		SplitUserIDs []uuid.UUID `json:"split_user_ids"`
-		SplitMode    string      `json:"split_mode"`
-		Splits       []struct {
-			UserID     uuid.UUID `json:"user_id"`
-			Amount     int64     `json:"amount"`
-			Shares     int64     `json:"shares"`
-			Percentage int64     `json:"percentage"`
-		} `json:"splits"`
+		GroupID      uuid.UUID          `json:"group_id"`
+		PayerID      uuid.UUID          `json:"payer_id"`
+		Amount       int64              `json:"amount"`
+		BaseAmount   int64              `json:"base_amount"`
+		FxRate       float64            `json:"fx_rate"`
+		Description  string             `json:"description"`
+		Category     string             `json:"category"`
+		Currency     string             `json:"currency"`
+		Notes        string             `json:"notes"`
+		Date         time.Time          `json:"date"`
+		SplitUserIDs []uuid.UUID        `json:"split_user_ids"`
+		SplitMode    string             `json:"split_mode"`
+		Splits       []expenseSplitBody `json:"splits"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -108,15 +103,7 @@ func (h *FinanceHandler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 		Notes:       req.Notes,
 		Date:        req.Date,
 	}
-	splits := make([]services.ExpenseSplitInput, 0, len(req.Splits)+len(req.SplitUserIDs))
-	for _, split := range req.Splits {
-		splits = append(splits, services.ExpenseSplitInput{
-			UserID:     split.UserID,
-			Amount:     split.Amount,
-			Shares:     split.Shares,
-			Percentage: split.Percentage,
-		})
-	}
+	splits := splitInputs(req.Splits)
 	if len(splits) == 0 {
 		for _, splitUserID := range req.SplitUserIDs {
 			splits = append(splits, services.ExpenseSplitInput{UserID: splitUserID})
@@ -131,6 +118,29 @@ func (h *FinanceHandler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusCreated, expense)
+}
+
+// expenseSplitBody is one person's part of a split as the app sends it:
+// the field the split mode reads (amount, shares or percentage in basis
+// points), or none for an equal split.
+type expenseSplitBody struct {
+	UserID     uuid.UUID `json:"user_id"`
+	Amount     int64     `json:"amount"`
+	Shares     int64     `json:"shares"`
+	Percentage int64     `json:"percentage"`
+}
+
+func splitInputs(body []expenseSplitBody) []services.ExpenseSplitInput {
+	out := make([]services.ExpenseSplitInput, 0, len(body))
+	for _, split := range body {
+		out = append(out, services.ExpenseSplitInput{
+			UserID:     split.UserID,
+			Amount:     split.Amount,
+			Shares:     split.Shares,
+			Percentage: split.Percentage,
+		})
+	}
+	return out
 }
 
 // ListExpenses GET /api/v1/expenses
@@ -234,6 +244,11 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		// contract in list.go — an expense is the one entity where a silent
 		// last-write-wins clobber costs somebody money.
 		ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+		// SplitMode and Splits, when sent, replace who shares the expense and
+		// how, worked out like a new expense's. Without them the splits stay
+		// (rescaled to a new amount).
+		SplitMode string              `json:"split_mode,omitempty"`
+		Splits    *[]expenseSplitBody `json:"splits,omitempty"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -288,7 +303,16 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		existing.Date = *req.Date
 	}
 
-	if err := h.service.UpdateExpense(r.Context(), userID, existing); err != nil {
+	var newSplits []services.ExpenseSplitInput
+	if req.Splits != nil {
+		if len(*req.Splits) == 0 {
+			api.RespondError(w, &api.ValidationError{Field: "splits", Message: "at least one split participant is required"})
+			return
+		}
+		newSplits = splitInputs(*req.Splits)
+	}
+
+	if err := h.service.UpdateExpenseWithSplitMode(r.Context(), userID, existing, req.SplitMode, newSplits); err != nil {
 		api.RespondError(w, err)
 		return
 	}
