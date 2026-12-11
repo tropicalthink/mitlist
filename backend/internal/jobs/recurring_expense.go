@@ -157,8 +157,11 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 	return nil
 }
 
-// notify tells the household a recurring expense was written.
+// notify tells the household a recurring expense was written. The email
+// says what the app says for the same template: a charge was added, not a
+// new rule.
 func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense) {
+	title, body := "Recurring expense added", re.Description+" was added."
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenRecurringExpenses,
 		EntityType: models.EntityTypeRecurringExpense,
@@ -171,13 +174,13 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 
 	if j.dispatcher != nil {
 		if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpenseCreated,
-			"New recurring expense", re.Description+" has been added", notifPayload); err != nil {
+			title, body, notifPayload); err != nil {
 			j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense notification")
 		}
 	} else if j.push != nil {
 		recurringPushPayload := recurringPushPayload{
-			Title: "New recurring expense",
-			Body:  re.Description + " has been added",
+			Title: title,
+			Body:  body,
 			Data:  notifPayload,
 		}
 		data, _ := json.Marshal(recurringPushPayload)
