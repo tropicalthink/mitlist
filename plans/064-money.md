@@ -48,7 +48,7 @@ leaders' help centres, so prices and caps are "as reported").
 |---|---|---|---|
 | T1 | Fix a wrong amount or split on a saved expense | impossible; workaround 3 taps to delete + a full re-entry (6+ taps and typing), receipt and feed history lost | 2 taps to the form (row, Edit), Save; feed shows the change |
 | T2 | See why my balance is what it is | 0 surfaces | 1 tap on the balance; the lines add up to the shown balance to the cent (test) |
-| T3 | Category right without choosing (gold set) | measured below | measured below |
+| T3 | Category right without choosing (gold set, 235 descriptions in en/de/nl/fr/es, words alone without the grocery model) | tune rows 14.9%, holdout 14.8%, 0 confident wrong (only groceries ever guessed) | tune 100%, holdout 53.1%, 0 confident wrong in both |
 | T4 | Same split as last time for a repeat expense ("Rent" by shares) | re-pick mode and weights every time | 0 taps when the description matches this household's history |
 | T5 | This month's spending by category | 0 surfaces | 1 tap |
 
@@ -57,13 +57,31 @@ leaders' help centres, so prices and caps are "as reported").
 | Item | State | Evidence |
 |---|---|---|
 | Plan and teardown | done | this file |
-| T1 edit an expense (server PATCH splits + app) | in progress | |
-| T2 explain my balance | todo | |
-| T3 category guesser + gold set | todo | |
-| T4 split from household history | todo | |
-| Delight: category icons, balance rolls to zero | todo | |
-| T5 month overview | todo | |
-| Itemised receipt split | later / call | |
+| T1 edit an expense (server PATCH splits + app) | done: 2 taps to the form (row, Edit), Save; only what changed is sent, the split only when it changed; offline-first | `finance_expense_split_edit_test.go`, `expense_edit_sheet_test.dart`, `finance_repository_test.dart` |
+| T2 explain my balance | done: 1 tap on the link under the balance; lines add up to the balance to the cent, pending payments shown apart, the pooled "fewest payments" case explained | `balance_explanation_test.dart`, `balance_explainer_sheet_test.dart` |
+| T3 category guesser + gold set | done: right 14.9% -> 100% (tune), 14.8% -> 53.1% (holdout), 0 confident wrong; a guessed non-grocery category saves 2 taps (open the line, pick) | `expense_category_gold_test.dart` |
+| T4 split from household history | done: "Rent" split 3:2 last time comes back 3:2: 0 taps instead of 4+ (open split, Shares, two numbers); the person's own split always wins; a correction is what the next one reads | `expense_history_guess_test.dart`, `expense_history_split_test.dart` |
+| Delight: category icons, balance counts to zero | done: icons on rows, chips and the sheet's category line (fades in as guessed); the balance counts to its new value, reduced motion instant | `expense_row_share_test.dart`, `expense_balance_card_count_test.dart` |
+| Discoverability: receipt scan | done: "Scan receipt" in the add expense sheet (Money, Home, calendar) | `expense_history_split_test.dart` |
+| T5 month overview | not built (next) | |
+| Itemised receipt split | call | |
+
+## Discoverability audit (first-time person, steps to the job)
+
+| Job | Before | After | Note |
+|---|---|---|---|
+| Scan a receipt | unlabelled camera icon in the app bar, not shown before the first expense; found only by poking | Add expense, Scan receipt (2 labelled taps) from Money, Home and the calendar | The icon stays for people who know it |
+| Fix a saved expense | impossible | expense row, Edit | |
+| Why do I owe this | impossible | the link under the balance | |
+| Settle up | "Settle up" on the balance card when you owe or are owed | unchanged | Already labelled in context |
+| Split by shares | the "Paid by you · split equally" line (a sentence with a caret), then the mode | unchanged; repeats need 0 taps | Fine as it is |
+| Recurring | "Repeat" in the add sheet (labelled); the list of rules only behind an unlabelled repeat icon | unchanged | Call 5 |
+| Confirm a payment | a "Needs you" row on Settlements plus a notification | unchanged | Already in context |
+| Export | You > Data | unchanged | Rare; fine where it is |
+
+Found on the way: the Settlements tab plays confetti when everyone is
+settled (against D-20). fix/060-real-bugs already removes it (d20522c93),
+so it is left alone here.
 
 ## Delight candidates, ranked by how often a person meets them
 
@@ -77,4 +95,22 @@ leaders' help centres, so prices and caps are "as reported").
 
 ## Calls for the user
 
-(filled in as the work goes)
+1. Itemised receipt split (assign the receipt's lines to people, guessed
+   from what each usually buys). The OCR already reads priced lines and
+   links them to household items. Recommendation: build it next; it is the
+   biggest remaining gap and the leader charges for it.
+2. Trips as separate ledgers (a weekend away apart from the household
+   balance). A new feature area. Recommendation: not now; the per-expense
+   currency covers most trips.
+3. Recurring bills spotted from repeats ("Netflix" three months running:
+   make it repeat?). Recommendation: yes, as a quiet line in the add sheet
+   when the description matches, not a prompt, so it needs no slot in the
+   prompt budget.
+4. Payment details on Settle up (an IBAN or a payment link to copy).
+   Recommendation: later, opt-in per person; it touches what the server
+   stores about people.
+5. The recurring rules list sits behind an unlabelled icon. Recommendation:
+   a labelled "Repeating" row at the top of the Money timeline when the
+   household has a rule, and drop the icon.
+6. T5 month overview by category. Recommendation: build next to item 1;
+   categories are now filled in often enough to make it worth reading.
