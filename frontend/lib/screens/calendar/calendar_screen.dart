@@ -1394,10 +1394,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             onDelete: () => _deleteChore(event.chore!.choreId, event.groupId),
           );
         }
+      // Routes inside the shell: the calendar sits over it, and a push from
+      // here would build a second shell (test/structure/no_push_tab_roots).
       case CalendarEventType.mealPlan:
-        context.pushNamed('mealPlan');
+        context.goNamed('mealPlan');
       case CalendarEventType.recurringExpense:
-        context.pushNamed('recurringExpenses');
+        context.goNamed('recurringExpenses');
       case CalendarEventType.expense:
         context.goNamed('money');
       case CalendarEventType.pinwallReminder:
@@ -1412,7 +1414,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       case CalendarEventType.listReminder:
         final listId = event.listReminder?.listId;
         if (listId != null && listId.isNotEmpty) {
-          context.pushNamed('listDetail', pathParameters: {'listId': listId});
+          context.goNamed('listDetail', pathParameters: {'listId': listId});
         }
       case CalendarEventType.externalEvent:
         // Only the owner can do anything with it: open their settings.
