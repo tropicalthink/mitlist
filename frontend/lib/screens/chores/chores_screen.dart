@@ -331,9 +331,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           periodInterval: entry.chore.periodInterval,
           category: entry.chore.category,
           isMine: entry.assignedToMe,
-          lastActionLabel: entry.lastAssignment != null
-              ? _formatLastAction(_l10n, entry.lastAssignment!)
-              : null,
           supplies: entry.chore.supplies,
           nextTurnName: entry.nextAssigneeUserId != null
               ? _memberNames[entry.nextAssigneeUserId]
@@ -1674,7 +1671,6 @@ class _Chore {
   final String? category;
   final bool isMine;
   bool completed;
-  final String? lastActionLabel;
   final List<String> supplies;
 
   /// Display name of who the turn passes to next, when the rotation is
@@ -1700,7 +1696,6 @@ class _Chore {
     this.category,
     this.isMine = true,
     this.completed = false,
-    this.lastActionLabel,
     this.supplies = const [],
     this.nextTurnName,
     this.nextTurnIsMine = false,
@@ -2468,19 +2463,6 @@ String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {
     'adaptive' => l10n.choreFrequencyAsNeeded,
     _ => l10n.choreFrequencyOneOff,
   };
-}
-
-String _formatLastAction(AppLocalizations l10n, ChoreAssignment assignment) {
-  if (assignment.completedAt != null) {
-    final diff = DateTime.now().difference(assignment.completedAt!);
-    if (diff.inDays == 0) return l10n.choreDoneToday;
-    if (diff.inDays == 1) return l10n.choreDoneYesterday;
-    return l10n.choreDoneDaysAgo(diff.inDays);
-  }
-  if (assignment.skipReason != null && assignment.skipReason!.isNotEmpty) {
-    return l10n.choreSkipped;
-  }
-  return '';
 }
 
 String _initialsFor(String? userId, Map<String, String> names) {
