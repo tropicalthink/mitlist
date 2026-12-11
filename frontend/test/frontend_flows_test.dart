@@ -441,6 +441,50 @@ void main() {
     expect(find.text('Rename'), findsOneWidget);
   });
 
+  // The server takes a list name of at most 100 runes. A thumbs-up with a
+  // skin tone is one letter on screen and two runes, so a field that counts
+  // letters let 120 runes through and the rename was refused.
+  testWidgets('renaming a list from its card stops at 100 runes',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: [
+      ItemList(
+        id: 'list-weekly',
+        groupId: groupId,
+        name: 'Weekly groceries',
+        type: 'shopping',
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    await tester.longPress(find.text('Weekly groceries'));
+    await _pumpAfter(tester);
+    await tester.tap(find.text('Rename'));
+    await _pumpAfter(tester);
+    final field = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == 'Weekly groceries');
+    final controller = tester.widget<TextField>(field).controller!;
+
+    await tester.enterText(field, '\u{1F44D}\u{1F3FD}' * 60);
+
+    expect(controller.text, '\u{1F44D}\u{1F3FD}' * 50);
+  });
+
   testWidgets(
       'my households offers create and join as rows under the list, '
       'not as floating buttons over it', (tester) async {
