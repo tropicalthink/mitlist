@@ -51,7 +51,7 @@ DateTime _today(int hour) {
 }
 
 CurrentChore _chore(String id, String name,
-    {int daysLate = 0, bool mine = true}) {
+    {int daysLate = 0, bool mine = true, String status = 'pending'}) {
   final due = _today(9).subtract(Duration(days: daysLate));
   return CurrentChore(
     chore: Chore(
@@ -70,7 +70,7 @@ CurrentChore _chore(String id, String name,
       choreId: id,
       userId: mine ? _meId : 'user-2',
       dueDate: due,
-      status: 'pending',
+      status: status,
       assignedAt: _created,
       completedAt: null,
     ),
@@ -307,6 +307,19 @@ Finder _rows(String kind) => find.byWidgetPredicate((w) {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  // Skipped offline (or within the sync session): the turn is no longer the
+  // caller's, so Needs you drops it like the Chores badge does, and offers
+  // no Done that would complete the next person's turn.
+  testWidgets('a chore the caller just skipped is not on them', (tester) async {
+    await _pump(tester, chores: [
+      _chore('c1', 'Take out bins', daysLate: 1, status: 'skipped'),
+      _chore('c2', 'Vacuum'),
+    ]);
+
+    expect(find.text('Take out bins'), findsNothing);
+    expect(find.text('Vacuum'), findsOneWidget);
   });
 
   testWidgets('shows what is on the caller, then what the house has open',

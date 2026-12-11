@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
@@ -18,15 +17,17 @@ import (
 )
 
 type digestRecorder struct {
+	titles map[uuid.UUID]string
 	bodies map[uuid.UUID]string
 	pushed map[uuid.UUID]bool
 }
 
 func newDigestRecorder() *digestRecorder {
-	return &digestRecorder{bodies: map[uuid.UUID]string{}, pushed: map[uuid.UUID]bool{}}
+	return &digestRecorder{titles: map[uuid.UUID]string{}, bodies: map[uuid.UUID]string{}, pushed: map[uuid.UUID]bool{}}
 }
 
-func (d *digestRecorder) DispatchToGroup(_ context.Context, groupID, _ uuid.UUID, _, _, body string, _ models.NotificationPayload) error {
+func (d *digestRecorder) DispatchToGroup(_ context.Context, groupID, _ uuid.UUID, _, title, body string, _ models.NotificationPayload) error {
+	d.titles[groupID] = title
 	d.bodies[groupID] = body
 	return nil
 }
@@ -87,7 +88,9 @@ func TestWeeklyDigest_CountsWhatTheSummaryScreenShows(t *testing.T) {
 		GetWeeklySummary(context.Background(), w.alice, w.flat1.ID, "")
 	require.NoError(t, err)
 	require.Equal(t, 1, summary.Total)
-	assert.Equal(t, fmt.Sprintf("Your household had %d activities this week", summary.Total), digest.bodies[w.flat1.ID])
+	// The email subject and body (the app redraws its own copy).
+	assert.Equal(t, "Weekly summary", digest.titles[w.flat1.ID])
+	assert.Equal(t, "Your household had 1 activity this week", digest.bodies[w.flat1.ID])
 }
 
 // Without the dispatcher the job pushes member by member; someone who has

@@ -481,3 +481,19 @@ func TestListReminder_ResetToNowDuringItsSendIsNotLost(t *testing.T) {
 
 	require.True(t, listReminderPending(t, listID), "the next run sends the new one")
 }
+
+// A reminder whose time passed while its list was archived does not go off
+// when the list is restored.
+func TestListReminder_PassedWhileArchivedStaysQuietOnRestore(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-restore@example.com", "Password123!")
+	listID := listDueAgo(t, time.Hour, ana.ID)
+	_, err := testDB.Exec(context.Background(), `UPDATE lists SET archived_at = now() - interval '2 hours' WHERE id = $1`, listID)
+	require.NoError(t, err)
+
+	require.NoError(t, newTestListRepo().SetListArchived(context.Background(), listID, ana.ID, false))
+	reminders := &reminderHook{}
+	jobs.NewListReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+
+	require.Zero(t, reminders.sent, "no reminder for a time that passed while archived")
+}

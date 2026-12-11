@@ -66,3 +66,10 @@ func TestHeuristicParser_AlwaysReturnsCandidate(t *testing.T) {
 	require.Len(t, out, 1)
 	assert.False(t, isUsable(out[0]))
 }
+
+// A page with no title is saved as "Untitled recipe": sentence case, like
+// every other label.
+func TestExtractTitleHeuristic_NoTitle(t *testing.T) {
+	doc := mustParseDoc(t, `<html><body><ul><li>1 egg</li></ul></body></html>`)
+	assert.Equal(t, "Untitled recipe", extractTitleHeuristic(doc))
+}

@@ -32,7 +32,10 @@ final _group = Group(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-CurrentChore _chore(String id, String name, {bool mine = false}) {
+CurrentChore _chore(String id, String name,
+    {bool mine = false,
+    int periodInterval = 1,
+    List<String> weekdays = const []}) {
   final now = DateTime.now();
   return CurrentChore(
     chore: Chore(
@@ -41,6 +44,8 @@ CurrentChore _chore(String id, String name, {bool mine = false}) {
       name: name,
       rotationType: 'sequential',
       frequency: 'weekly',
+      periodInterval: periodInterval,
+      periodConfig: weekdays,
       isActive: true,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -342,6 +347,47 @@ void main() {
     // The ledger row shows the turn has moved on before the server answers.
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
   });
+
+  // The server's own rule (choreschedule.NextDueForRule) picks the next
+  // turn; the toast names that day, not a plain week out.
+  for (final (name, interval, weekdays, days) in [
+    ('every 2 weeks', 2, const <String>[], 14),
+    (
+      'weekly on every day',
+      1,
+      const [
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+        'sunday'
+      ],
+      1
+    ),
+  ]) {
+    testWidgets('done on a chore $name names its real next day', (
+      tester,
+    ) async {
+      await pump(tester, chores: [
+        _chore('c1', 'Clean the bathroom',
+            periodInterval: interval, weekdays: weekdays),
+      ]);
+
+      await tester.tap(find.byType(AnimatedCheckToggle));
+      await settle(tester);
+
+      final now = DateTime.now();
+      final back = DateFormat.MMMd()
+          .format(DateTime(now.year, now.month, now.day + days));
+      expect(
+        find.text(
+            l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('skipping says who is next and can be undone', (tester) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
