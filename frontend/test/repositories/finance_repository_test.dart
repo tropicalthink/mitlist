@@ -519,6 +519,20 @@ void main() {
           reason: 'the conflicting op stops retrying');
     });
 
+    test('an edit of an expense a housemate deleted is dropped, not failed',
+        () async {
+      await repo.updateExpenseOfflineFirst(
+          expenseId, const UpdateExpenseRequest(amount: 3000));
+      remote.throwOnUpdate = fakeDioException(statusCode: 404);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await db.conflictCount(), 0);
+      expect(await db.getExpensesByGroupOnce('group-1'), isEmpty);
+    });
+
     test('"use theirs" replaces the local row with the server version',
         () async {
       await repo.updateExpenseOfflineFirst(
@@ -1018,6 +1032,22 @@ void _offlineGroups() {
       expect(remote.recurringDeletes, isEmpty);
     });
 
+    test('an edit of a rule a housemate deleted is dropped, not failed',
+        () async {
+      remote.recurring = [rule('r1'), rule('r2')];
+      await repo.loadRecurringExpenses(groupId);
+      remote.updateRecurringNotFound = true;
+
+      await repo.updateRecurringExpenseOfflineFirst(
+          groupId, 'r1', const UpdateRecurringExpenseRequest(isActive: false));
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect((await repo.getRecurringExpensesOnce(groupId))!.map((r) => r.id),
+          ['r2']);
+    });
+
     test('a queued delete drains, and "already gone" counts as done', () async {
       remote.recurring = [rule('r1')];
       await repo.loadRecurringExpenses(groupId);
@@ -1104,6 +1134,20 @@ void _offlineGroups() {
       expect(await db.outboxCount(), 0);
     });
 
+    test('answering a payment its sender cancelled drops it, not fails',
+        () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      remote.respondError = fakeDioException(statusCode: 404);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await repo.getSettlementsOnce(groupId), isEmpty);
+    });
+
     test(
         'a refused answer puts the payment back and stays as a failed '
         'change to retry', () async {
@@ -1136,6 +1180,7 @@ class _OfflineFinanceService extends FakeFinanceService {
   List<Expense> expenses = [];
   List<RecurringExpense> recurring = [];
   bool deleteRecurringNotFound = false;
+  bool updateRecurringNotFound = false;
   Future<void> Function()? onCreate;
 
   /// Runs once after the next [listExpenses] has read the server's rows and
@@ -1244,6 +1289,7 @@ class _OfflineFinanceService extends FakeFinanceService {
       {String? idempotencyKey}) async {
     _check();
     recurringUpdates.add((id, req));
+    if (updateRecurringNotFound) throw fakeDioException(statusCode: 404);
     return RecurringExpense(
       id: id,
       groupId: 'group-1',
