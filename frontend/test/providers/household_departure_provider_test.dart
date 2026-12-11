@@ -127,6 +127,19 @@ void main() {
     expect(await _settled(container), _office);
   });
 
+  // Leaving or deleting on this device: the settings sheet moves the app
+  // and says "You left Flat"; the stream's echo must not say it again.
+  test('leaving on this device is left to the sheet', () async {
+    final (container, sse, households) = await _app();
+    container.read(householdsEndingHereProvider).add(_flat);
+
+    households.ids.remove(_flat);
+    sse.emit('member:left', payload: {'user_id': _me});
+
+    expect(await _settled(container), _flat);
+    expect(container.read(householdGoneNoticeProvider), isNull);
+  });
+
   test('a stream refused for not being a member moves the app off it',
       () async {
     final (container, sse, households) = await _app();

@@ -178,6 +178,32 @@ func TestChore_UpdateChore(t *testing.T) {
 	assert.Equal(t, "New", resp["name"])
 }
 
+// Emptying a chore's note or zone clears it: an empty value is the app's
+// "cleared", while a missing field keeps what is there.
+func TestChore_EmptyingTheNoteAndZoneClearsThem(t *testing.T) {
+	clearTables(t)
+	router, _ := newChoreRouter(t)
+	user := createTestUser(t, "clearchore@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "G", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	note, zone := "Balcony too", "Plants"
+	chore := &models.Chore{ID: uuid.New(), GroupID: group.ID, Name: "Water plants", Description: &note, Category: &zone, RotationType: "round_robin", Frequency: "weekly", IsActive: true, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestChoreRepo().CreateChore(context.Background(), chore))
+
+	rec := execRequest(t, router, "PATCH", "/api/v1/chores/"+chore.ID.String(), map[string]any{"name": "Water plants", "description": "", "category": ""}, token)
+	requireStatus(t, rec, http.StatusOK)
+
+	got, err := newTestChoreRepo().GetChoreByID(context.Background(), chore.ID)
+	require.NoError(t, err)
+	assert.Nil(t, got.Description)
+	assert.Nil(t, got.Category)
+
+	rec = execRequest(t, router, "PATCH", "/api/v1/chores/"+chore.ID.String(), map[string]any{"name": "Water all plants"}, token)
+	requireStatus(t, rec, http.StatusOK)
+}
+
 func TestChore_DeleteChore(t *testing.T) {
 	clearTables(t)
 	router, _ := newChoreRouter(t)
