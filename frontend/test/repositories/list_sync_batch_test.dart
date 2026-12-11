@@ -32,6 +32,9 @@ class _Server implements HttpClientAdapter {
   /// Item names the server refuses to create (400).
   final Set<String> refusedNames = {};
 
+  /// While set, every request waits for it (a slow network mid-drain).
+  Completer<void>? gate;
+
   /// The idempotency key of each op sent through `POST /lists/ops`.
   final List<String?> batchKeys = [];
   final Map<String, Map<String, dynamic>> items = {};
@@ -45,6 +48,7 @@ class _Server implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     requests.add(options);
+    await gate?.future;
     final path = options.uri.path.replaceFirst('/api/v1', '');
     if (path == '/lists/ops') {
       if (!batchRoute) return _json(405, {'error': 'method_not_allowed'});
@@ -443,6 +447,30 @@ void main() {
     final made = server.items.values.firstWhere((i) => i['name'] == 'bad');
     expect(made['checked'], isTrue);
     expect(await f.db.getFailedOutboxOps(), isEmpty);
+    await f.dispose();
+  });
+
+  test('sending a list now waits for a drain already under way', () async {
+    final server = _Server();
+    final f = await _open(server);
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-1', const UpdateListItemRequest(checked: true));
+    server.gate = Completer<void>();
+    final earlier = f.repo.drainOutboxOnce();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Made while that drain is on the wire (a price, before Generate expense).
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-2', const UpdateListItemRequest(checked: true));
+
+    final sending = f.repo.sendListOpsNow(_listId);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    server.gate!.complete();
+    server.gate = null;
+    await sending;
+
+    expect(server.items['old-2']!['checked'], isTrue,
+        reason: 'what the server sums must include it');
+    await earlier;
     await f.dispose();
   });
 
