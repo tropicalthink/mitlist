@@ -13094,6 +13094,44 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing planned yet.'**
   String get weekStoryNothingAhead;
+
+  /// List menu switch in a household of more than eight: whether the reader is told when someone adds to this list
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me'**
+  String get listNotifyMe;
+
+  /// Toast after turning Notify me on
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll hear when someone adds to {listName}'**
+  String listNotifyMeOn(String listName);
+
+  /// Toast after turning Notify me off
+  ///
+  /// In en, this message translates to:
+  /// **'No more notifications from {listName}'**
+  String listNotifyMeOff(String listName);
+
+  /// Toast when Notify me could not be changed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change that. Try again.'**
+  String get listNotifyMeFailed;
+
+  /// A big household's hourly list digest: several people added items
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.'**
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName);
+
+  /// As notificationListUpdatedSeveralBody, with the first item names
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames);
 }
 
 class _AppLocalizationsDelegate

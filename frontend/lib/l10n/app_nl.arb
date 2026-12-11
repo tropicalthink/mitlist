@@ -5905,5 +5905,11 @@
   "weekStoryLastWeekHeader": "Vorige week",
   "weekStoryThisWeekHeader": "Deze week",
   "weekStoryQuietWeek": "Een rustige week.",
-  "weekStoryNothingAhead": "Nog niets gepland."
+  "weekStoryNothingAhead": "Nog niets gepland.",
+  "listNotifyMe": "Laat het me weten",
+  "listNotifyMeOn": "Je hoort het als iemand iets toevoegt aan {listName}",
+  "listNotifyMeOff": "Geen meldingen meer van {listName}",
+  "listNotifyMeFailed": "Dat lukte niet. Probeer het opnieuw.",
+  "notificationListUpdatedSeveralBody": "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}.",
+  "notificationListUpdatedSeveralNamesBody": "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}: {itemNames}"
 }

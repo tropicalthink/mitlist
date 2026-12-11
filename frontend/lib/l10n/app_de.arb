@@ -2655,5 +2655,11 @@
   "weekStoryLastWeekHeader": "Letzte Woche",
   "weekStoryThisWeekHeader": "Diese Woche",
   "weekStoryQuietWeek": "Eine ruhige Woche.",
-  "weekStoryNothingAhead": "Noch nichts geplant."
+  "weekStoryNothingAhead": "Noch nichts geplant.",
+  "listNotifyMe": "Mich benachrichtigen",
+  "listNotifyMeOn": "Du erfährst, wenn jemand etwas zu {listName} hinzufügt",
+  "listNotifyMeOff": "Keine Benachrichtigungen mehr von {listName}",
+  "listNotifyMeFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
+  "notificationListUpdatedSeveralBody": "{actorName} und {others, plural, =1{eine weitere Person} other{{others} weitere}} haben {count} Einträge zu {listName} in {groupName} hinzugefügt.",
+  "notificationListUpdatedSeveralNamesBody": "{actorName} und {others, plural, =1{eine weitere Person} other{{others} weitere}} haben {count} Einträge zu {listName} in {groupName} hinzugefügt: {itemNames}"
 }

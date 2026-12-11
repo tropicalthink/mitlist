@@ -5905,5 +5905,11 @@
   "weekStoryLastWeekHeader": "La semaine dernière",
   "weekStoryThisWeekHeader": "Cette semaine",
   "weekStoryQuietWeek": "Une semaine calme.",
-  "weekStoryNothingAhead": "Rien de prévu pour l’instant."
+  "weekStoryNothingAhead": "Rien de prévu pour l’instant.",
+  "listNotifyMe": "Me prévenir",
+  "listNotifyMeOn": "Tu seras prévenu quand quelqu’un ajoute quelque chose à {listName}",
+  "listNotifyMeOff": "Plus de notifications pour {listName}",
+  "listNotifyMeFailed": "Impossible de modifier. Réessaie.",
+  "notificationListUpdatedSeveralBody": "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName}.",
+  "notificationListUpdatedSeveralNamesBody": "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName} : {itemNames}"
 }

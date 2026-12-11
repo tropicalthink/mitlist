@@ -8032,4 +8032,44 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get weekStoryNothingAhead => 'Rien de prévu pour l’instant.';
+
+  @override
+  String get listNotifyMe => 'Me prévenir';
+
+  @override
+  String listNotifyMeOn(String listName) {
+    return 'Tu seras prévenu quand quelqu’un ajoute quelque chose à $listName';
+  }
+
+  @override
+  String listNotifyMeOff(String listName) {
+    return 'Plus de notifications pour $listName';
+  }
+
+  @override
+  String get listNotifyMeFailed => 'Impossible de modifier. Réessaie.';
+
+  @override
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others autres personnes',
+      one: 'une autre personne',
+    );
+    return '$actorName et $_temp0 ont ajouté $count éléments à $listName dans $groupName.';
+  }
+
+  @override
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others autres personnes',
+      one: 'une autre personne',
+    );
+    return '$actorName et $_temp0 ont ajouté $count éléments à $listName dans $groupName : $itemNames';
+  }
 }

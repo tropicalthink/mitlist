@@ -7997,4 +7997,44 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get weekStoryNothingAhead => 'Aún no hay nada planeado.';
+
+  @override
+  String get listNotifyMe => 'Avisarme';
+
+  @override
+  String listNotifyMeOn(String listName) {
+    return 'Te avisaremos cuando alguien añada algo a $listName';
+  }
+
+  @override
+  String listNotifyMeOff(String listName) {
+    return 'Ya no recibirás avisos de $listName';
+  }
+
+  @override
+  String get listNotifyMeFailed => 'No se pudo cambiar. Inténtalo de nuevo.';
+
+  @override
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others personas más',
+      one: 'otra persona',
+    );
+    return '$actorName y $_temp0 añadieron $count artículos a $listName en $groupName.';
+  }
+
+  @override
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others personas más',
+      one: 'otra persona',
+    );
+    return '$actorName y $_temp0 añadieron $count artículos a $listName en $groupName: $itemNames';
+  }
 }

@@ -10128,5 +10128,76 @@
   "weekStoryNothingAhead": "Nothing planned yet.",
   "@weekStoryNothingAhead": {
     "description": "Weekly summary in words (plans/067)"
+  },
+  "listNotifyMe": "Notify me",
+  "@listNotifyMe": {
+    "description": "List menu switch in a household of more than eight: whether the reader is told when someone adds to this list"
+  },
+  "listNotifyMeOn": "You'll hear when someone adds to {listName}",
+  "@listNotifyMeOn": {
+    "description": "Toast after turning Notify me on",
+    "placeholders": {
+      "listName": {
+        "type": "String"
+      }
+    }
+  },
+  "listNotifyMeOff": "No more notifications from {listName}",
+  "@listNotifyMeOff": {
+    "description": "Toast after turning Notify me off",
+    "placeholders": {
+      "listName": {
+        "type": "String"
+      }
+    }
+  },
+  "listNotifyMeFailed": "Couldn't change that. Try again.",
+  "@listNotifyMeFailed": {
+    "description": "Toast when Notify me could not be changed"
+  },
+  "notificationListUpdatedSeveralBody": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.",
+  "@notificationListUpdatedSeveralBody": {
+    "description": "A big household's hourly list digest: several people added items",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "others": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "listName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationListUpdatedSeveralNamesBody": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}",
+  "@notificationListUpdatedSeveralNamesBody": {
+    "description": "As notificationListUpdatedSeveralBody, with the first item names",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "others": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "listName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      },
+      "itemNames": {
+        "type": "String"
+      }
+    }
   }
 }

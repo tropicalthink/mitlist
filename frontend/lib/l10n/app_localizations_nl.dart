@@ -8018,4 +8018,44 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get weekStoryNothingAhead => 'Nog niets gepland.';
+
+  @override
+  String get listNotifyMe => 'Laat het me weten';
+
+  @override
+  String listNotifyMeOn(String listName) {
+    return 'Je hoort het als iemand iets toevoegt aan $listName';
+  }
+
+  @override
+  String listNotifyMeOff(String listName) {
+    return 'Geen meldingen meer van $listName';
+  }
+
+  @override
+  String get listNotifyMeFailed => 'Dat lukte niet. Probeer het opnieuw.';
+
+  @override
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others anderen',
+      one: 'nog iemand',
+    );
+    return '$actorName en $_temp0 voegden $count items toe aan $listName in $groupName.';
+  }
+
+  @override
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others anderen',
+      one: 'nog iemand',
+    );
+    return '$actorName en $_temp0 voegden $count items toe aan $listName in $groupName: $itemNames';
+  }
 }
