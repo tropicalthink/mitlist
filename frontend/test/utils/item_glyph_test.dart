@@ -104,7 +104,7 @@ void main() {
         'catalog item ${pct(catalogItem, catalog)}, '
         'any ${pct(catalogAny, catalog)} of $catalog');
     expect(linked / rows, greaterThanOrEqualTo(0.94));
-    expect(typed / rows, greaterThanOrEqualTo(0.86));
+    expect(typed / rows, greaterThanOrEqualTo(0.865));
     expect(falseItem, 0, reason: 'a word that is not groceries gets no item');
     expect(catalogItem / catalog, greaterThanOrEqualTo(0.68));
     expect(catalogAny / catalog, greaterThanOrEqualTo(0.99));
