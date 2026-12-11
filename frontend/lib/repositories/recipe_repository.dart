@@ -11,7 +11,12 @@ import '../services/recipe_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
-import '../utils/recipe_inference.dart' show foldRecipeText;
+import '../utils/recipe_inference.dart'
+    show
+        foldRecipeText,
+        mostlySameIngredients,
+        recipeLinkSearch,
+        sameRecipeLink;
 import 'outbox_drainer.dart';
 
 /// What [RecipeRepository.loadSavedDetail] found on the device.
@@ -1079,6 +1084,54 @@ class RecipeRepository {
     }
   }
 
+  /// A recipe already in the library that a new one most likely repeats:
+  /// one saved from the same link, or with the same name and mostly the same
+  /// ingredients. Asks the server by link and by name, and answers from the
+  /// saved recipes when it cannot be reached; null when nothing matches.
+  Future<api.Recipe?> findLikelyDuplicate({
+    required String title,
+    String sourceUrl = '',
+    Iterable<String> ingredients = const [],
+    String? groupId,
+  }) async {
+    final candidates = <String, api.Recipe>{};
+    // The link without its scheme, "www." and parameters, which a saved copy
+    // may write differently; the name with its spaces collapsed.
+    final queries = {
+      recipeLinkSearch(sourceUrl),
+      title.trim().split(RegExp(r'\s+')).join(' '),
+    };
+    for (final query in queries) {
+      if (query.isEmpty) continue;
+      try {
+        final page =
+            await loadRecipesPage(limit: 20, groupId: groupId, search: query);
+        for (final recipe in page.recipes) {
+          candidates[recipe.id] = recipe;
+        }
+      } catch (_) {
+        // Nothing saved and no server: nothing to compare with.
+      }
+    }
+    for (final recipe in candidates.values) {
+      if (sameRecipeLink(recipe.sourceUrl, sourceUrl)) return recipe;
+    }
+    final name = foldRecipeText(title);
+    if (name.isEmpty) return null;
+    for (final recipe in candidates.values) {
+      if (foldRecipeText(recipe.title) != name) continue;
+      final theirs = await loadIngredients(recipe.id)
+          .catchError((Object _) => <api.RecipeIngredient>[]);
+      if (mostlySameIngredients(
+        ingredients,
+        theirs.map((ingredient) => ingredient.name),
+      )) {
+        return recipe;
+      }
+    }
+    return null;
+  }
+
   /// Whether [recipe] answers [search] the way the server's `q` does: by its
   /// title, description, tags or link, or an ingredient this device has
   /// saved (a recipe made here, or one whose page was opened before).
@@ -1093,9 +1146,9 @@ class RecipeRepository {
         recipe.tags.any(has)) {
       return true;
     }
-    final ingredients =
-        await ResponseCacheInterceptor.savedOnly(() => loadIngredients(recipe.id))
-            .catchError((Object _) => <api.RecipeIngredient>[]);
+    final ingredients = await ResponseCacheInterceptor.savedOnly(
+            () => loadIngredients(recipe.id))
+        .catchError((Object _) => <api.RecipeIngredient>[]);
     return ingredients.any((ingredient) => has(ingredient.name));
   }
 
