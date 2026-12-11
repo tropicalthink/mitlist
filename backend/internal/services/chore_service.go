@@ -104,7 +104,7 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 	state := &models.ChoreRotationState{
 		ChoreID:      chore.ID,
 		MemberOrder:  memberOrder,
-		CurrentIndex: 0,
+		CurrentIndex: s.lightestStart(ctx, chore.GroupID, memberOrder),
 	}
 	if err := s.choreRepo.CreateRotationState(ctx, state); err != nil {
 		return fmt.Errorf("failed to create rotation state: %w", err)
@@ -114,7 +114,7 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 		if err := s.createAssignmentForCurrentIndex(ctx, chore, state); err != nil {
 			return fmt.Errorf("failed to create initial assignment: %w", err)
 		}
-		state.CurrentIndex = 1 % len(memberOrder)
+		state.CurrentIndex = (state.CurrentIndex + 1) % len(memberOrder)
 		if err := s.choreRepo.UpdateRotationState(ctx, state); err != nil {
 			return fmt.Errorf("failed to advance initial rotation state: %w", err)
 		}
@@ -122,6 +122,27 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 	s.publishChore("chore:created", chore.GroupID, chore.ID)
 
 	return nil
+}
+
+// lightestStart is where a new chore's rotation starts: with whoever holds
+// the fewest open turns in the household, the earlier in [order] on a tie,
+// so chores set up together are shared out rather than all starting with the
+// first member. Best-effort: a failed count starts at the beginning.
+func (s *ChoreService) lightestStart(ctx context.Context, groupID uuid.UUID, order []uuid.UUID) int {
+	if len(order) < 2 {
+		return 0
+	}
+	open, err := s.choreRepo.CountPendingTurnsByMember(ctx, groupID)
+	if err != nil {
+		return 0
+	}
+	start := 0
+	for i, id := range order {
+		if open[id] < open[order[start]] {
+			start = i
+		}
+	}
+	return start
 }
 
 // GetChore retrieves a chore by ID.
@@ -519,7 +540,7 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 		return fmt.Errorf("failed to get rotation state: %w", err)
 	}
 
-	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, &assignment.UserID)
+	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, &user.ID)
 	if err != nil {
 		return err
 	}
@@ -842,10 +863,16 @@ func (s *ChoreService) pickAssignee(ctx context.Context, chore *models.Chore, st
 		if err != nil {
 			return nil, state.CurrentIndex, fmt.Errorf("failed to list assignments for least-done policy: %w", err)
 		}
+		// A turn counts for whoever did it, so covering for someone does
+		// not count as their turn.
 		done = map[uuid.UUID]int{}
 		for _, assignment := range assignments {
 			if assignment.Status == "completed" {
-				done[assignment.UserID]++
+				doer := assignment.UserID
+				if assignment.CompletedBy != nil {
+					doer = *assignment.CompletedBy
+				}
+				done[doer]++
 			}
 		}
 		if completedUserID != nil {

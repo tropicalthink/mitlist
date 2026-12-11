@@ -48,6 +48,10 @@ type ChoreAssignment struct {
 	ReminderSentAt *time.Time `json:"reminder_sent_at,omitempty"`
 	SkipReason     *string    `json:"skip_reason,omitempty"`
 	ChoreName      string     `json:"chore_name,omitempty"`
+
+	// CompletedBy is who did a completed turn: the assignee, or a housemate
+	// who covered for them. Absent on turns that are not done.
+	CompletedBy *uuid.UUID `json:"completed_by,omitempty"`
 }
 
 // ChoreCompletion records the completion of a chore assignment.

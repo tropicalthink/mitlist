@@ -276,8 +276,8 @@ func TestChoreRepository_ListAssignments(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	choreID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason"}).
-		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason", "completed_by"}).
+		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil, nil)
 
 	mock.ExpectQuery("SELECT .* FROM chore_assignments WHERE chore_id = .*").
 		WithArgs(choreID, 50, 0).

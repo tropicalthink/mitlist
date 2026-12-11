@@ -170,12 +170,18 @@ func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) 
 	return chores, nil
 }
 
-// CompletedTurns counts the turns of a chore each member has completed.
+// CompletedTurns counts the turns of a chore each member has completed,
+// credited to whoever did them (a housemate who covered, not the assignee).
 func (r *choreSchedulerRepoImpl) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT user_id, count(*)::int FROM chore_assignments
-		WHERE chore_id = $1 AND status = 'completed'
-		GROUP BY user_id
+		SELECT COALESCE(
+			(SELECT cc.completed_by FROM chore_completions cc
+			 WHERE cc.assignment_id = ca.id
+			 ORDER BY cc.completed_at DESC LIMIT 1),
+			ca.user_id) AS doer, count(*)::int
+		FROM chore_assignments ca
+		WHERE ca.chore_id = $1 AND ca.status = 'completed'
+		GROUP BY doer
 	`, choreID)
 	if err != nil {
 		return nil, err

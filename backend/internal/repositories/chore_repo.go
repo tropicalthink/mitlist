@@ -127,6 +127,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			p.assignment_type, p.assignment_config, p.is_active, p.category, p.created_at, p.updated_at,
 			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
 			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
+			la.completed_by,
 			(SELECT household_time_zone($1))
 		FROM (
 			SELECT
@@ -149,7 +150,10 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			LIMIT $2 OFFSET $3
 		) p
 		LEFT JOIN LATERAL (
-			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
+			SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason,
+				(SELECT cc.completed_by FROM chore_completions cc
+				 WHERE cc.assignment_id = chore_assignments.id
+				 ORDER BY cc.completed_at DESC LIMIT 1) AS completed_by
 			FROM chore_assignments
 			WHERE chore_id = p.id AND status <> 'pending'
 			ORDER BY completed_at DESC NULLS LAST, assigned_at DESC, id DESC
@@ -179,6 +183,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			&item.Chore.CreatedAt, &item.Chore.UpdatedAt,
 			&pending.ID, &pending.ChoreID, &pending.UserID, &pending.Status, &pending.DueDate, &pending.AssignedAt, &pending.CompletedAt, &pending.SkipReason,
 			&last.ID, &last.ChoreID, &last.UserID, &last.Status, &last.DueDate, &last.AssignedAt, &last.CompletedAt, &last.SkipReason,
+			&last.CompletedBy,
 			&zone,
 		); err != nil {
 			return nil, "", fmt.Errorf("failed to scan current chore: %w", err)
@@ -191,6 +196,32 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 		return nil, "", fmt.Errorf("current chore rows error: %w", err)
 	}
 	return current, zone, nil
+}
+
+// CountPendingTurnsByMember counts the open turns each member holds across
+// a group's active chores.
+func (r *ChoreRepository) CountPendingTurnsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT ca.user_id, COUNT(*)::INTEGER
+		FROM chore_assignments ca
+		INNER JOIN chores c ON c.id = ca.chore_id
+		WHERE c.group_id = $1 AND c.is_active AND ca.status = 'pending'
+		GROUP BY ca.user_id
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count pending turns: %w", err)
+	}
+	defer rows.Close()
+	counts := map[uuid.UUID]int{}
+	for rows.Next() {
+		var id uuid.UUID
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("failed to scan pending turns: %w", err)
+		}
+		counts[id] = n
+	}
+	return counts, rows.Err()
 }
 
 // GetChoreLoadByGroup returns the number of chore completions per member for a
@@ -283,6 +314,7 @@ type nullableAssignment struct {
 	AssignedAt  *time.Time
 	CompletedAt *time.Time
 	SkipReason  *string
+	CompletedBy *uuid.UUID
 }
 
 func (a nullableAssignment) assignment() *models.ChoreAssignment {
@@ -298,6 +330,7 @@ func (a nullableAssignment) assignment() *models.ChoreAssignment {
 		AssignedAt:  *a.AssignedAt,
 		CompletedAt: a.CompletedAt,
 		SkipReason:  a.SkipReason,
+		CompletedBy: a.CompletedBy,
 	}
 }
 
@@ -468,7 +501,10 @@ func (r *ChoreRepository) CreateAssignment(ctx context.Context, assignment *mode
 // ListAssignments retrieves assignments for a chore with pagination.
 func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error) {
 	query := `
-		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
+		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason,
+			(SELECT cc.completed_by FROM chore_completions cc
+			 WHERE cc.assignment_id = chore_assignments.id
+			 ORDER BY cc.completed_at DESC LIMIT 1)
 		FROM chore_assignments
 		WHERE chore_id = $1
 		ORDER BY assigned_at DESC
@@ -486,7 +522,7 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 		var a models.ChoreAssignment
 		if err := rows.Scan(
 			&a.ID, &a.ChoreID, &a.UserID, &a.Status,
-			&a.DueDate, &a.AssignedAt, &a.CompletedAt, &a.SkipReason,
+			&a.DueDate, &a.AssignedAt, &a.CompletedAt, &a.SkipReason, &a.CompletedBy,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan assignment: %w", err)
 		}
