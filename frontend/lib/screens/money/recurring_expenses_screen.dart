@@ -12,6 +12,7 @@ import '../../sheets/expense_creation_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
@@ -509,7 +510,7 @@ class _RecurringRow extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(date.year, date.month, date.day);
-    final diff = d.difference(today).inDays;
+    final diff = daysBetween(today, d);
     if (diff == 0) return l10n.expenseToday;
     if (diff == 1) return l10n.recurringTomorrow;
     if (diff == -1) return l10n.expenseYesterday;

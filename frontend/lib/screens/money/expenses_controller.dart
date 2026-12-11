@@ -21,6 +21,7 @@ import '../../services/group_id_validator.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/member_names.dart';
 
@@ -760,7 +761,7 @@ class ExpensesController extends ChangeNotifier {
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(date.year, date.month, date.day);
     if (d == today) return l10n.expenseToday;
-    if (d == today.subtract(const Duration(days: 1))) {
+    if (d == addDays(today, -1)) {
       return l10n.expenseYesterday;
     }
     // The skeleton, not a pattern: German writes "8. Dezember".

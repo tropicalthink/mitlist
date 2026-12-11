@@ -19,6 +19,7 @@ import '../../services/notification_service.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
@@ -376,10 +377,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   String _sectionFor(DateTime t, AppLocalizations l10n) {
     t = t.toLocal();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(t.year, t.month, t.day);
-    final diff = today.difference(day).inDays;
+    final diff = daysBetween(t, DateTime.now());
     if (diff <= 0) return l10n.notificationsSectionToday;
     if (diff == 1) return l10n.notificationsSectionYesterday;
     return l10n.notificationsSectionEarlier;

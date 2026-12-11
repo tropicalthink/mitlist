@@ -145,8 +145,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final mine = choresOnMe(chores.value!, now);
     for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
       final due = c.pendingAssignment!.dueDate!.toLocal();
-      final daysLate =
-          today.difference(DateTime(due.year, due.month, due.day)).inDays;
+      final daysLate = daysBetween(due, today);
       rows.add(_RowData(
         id: 'chore:${c.chore.id}',
         kind: l10n.needsYouKindChore,
@@ -256,8 +255,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
           .compareTo(b.pendingAssignment!.dueDate!));
       for (final c in houseChores.take(2)) {
         final due = c.pendingAssignment!.dueDate!.toLocal();
-        final daysLate =
-            today.difference(DateTime(due.year, due.month, due.day)).inDays;
+        final daysLate = daysBetween(due, today);
         rows.add(_RowData(
           id: 'house-chore:${c.chore.id}',
           kind: l10n.needsYouKindChore,

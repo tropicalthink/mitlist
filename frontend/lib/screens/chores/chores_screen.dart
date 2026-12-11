@@ -30,6 +30,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/hub_helpers.dart' show choreLedgerWhen;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
@@ -2077,7 +2078,7 @@ class _DoneEntryRow extends StatelessWidget {
     final who = entry.byIsMe
         ? l10n.choreLedgerYou
         : (entry.byLabel ?? l10n.choreLedgerSomeone);
-    final when = _formatRelativeTime(l10n, entry.completedAt);
+    final when = choreLedgerWhen(l10n, entry.completedAt);
 
     final String? nextTurn;
     if (entry.nextTurnIsMine) {
@@ -2388,16 +2389,6 @@ String? _firstName(String? name) {
 
 String _formatDate(DateTime date) {
   return DateFormat.MMMd().format(date);
-}
-
-/// Compact "when did this happen" for ledger rows: just now → 5h ago →
-/// yesterday → Jul 4.
-String _formatRelativeTime(AppLocalizations l10n, DateTime at) {
-  final diff = DateTime.now().difference(at);
-  if (diff.inMinutes < 60) return l10n.choreLedgerJustNow;
-  if (diff.inHours < 24) return l10n.choreLedgerHoursAgo(diff.inHours);
-  if (diff.inHours < 48) return l10n.choreLedgerYesterday;
-  return _formatDate(at);
 }
 
 String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {

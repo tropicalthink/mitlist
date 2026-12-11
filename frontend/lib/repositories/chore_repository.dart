@@ -12,6 +12,7 @@ import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../utils/calendar_days.dart';
 import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
@@ -611,10 +612,7 @@ class ChoreRepository {
 
   /// Mirrors the server's `due_status` buckets for an optimistic reschedule.
   static String _deriveDueStatus(DateTime dueDate) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
-    final days = due.difference(today).inDays;
+    final days = daysBetween(DateTime.now(), dueDate);
     if (days < 0) return 'overdue';
     if (days == 0) return 'due_today';
     if (days <= 2) return 'due_soon';
