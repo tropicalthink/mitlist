@@ -48,11 +48,13 @@ void main() {
     };
 
     // A recipe made on this phone that the server refused.
-    final local = RecipeRepository(db: app.db, remote: _NoServer(), autoSync: false);
-    await local
-        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Failed stew'));
+    final local =
+        RecipeRepository(db: app.db, remote: _NoServer(), autoSync: false);
+    await local.createRecipeOfflineFirst(
+        const CreateRecipeRequest(title: 'Failed stew'));
     final op = (await app.db.getOutboxOpsByType('createRecipe')).single;
-    await app.db.markOutboxPermanentFailure(op.id, threshold: kOutboxMaxAttempts);
+    await app.db
+        .markOutboxPermanentFailure(op.id, threshold: kOutboxMaxAttempts);
 
     await app.open(tester, const RecipesScreen(), initialSync: false);
     for (var i = 0; i < 10; i++) {
@@ -61,7 +63,8 @@ void main() {
     expect(find.text('Recipe 1'), findsWidgets);
 
     final list = find.byWidgetPredicate((w) =>
-        w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical);
+        w is Scrollable &&
+        axisDirectionToAxis(w.axisDirection) == Axis.vertical);
     for (var i = 0; i < 12; i++) {
       await tester.drag(list.first, const Offset(0, -2500));
       await tester.pump(const Duration(milliseconds: 300));

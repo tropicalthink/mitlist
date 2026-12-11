@@ -33,10 +33,16 @@ class RecipePage {
   /// Drift cache instead.
   final bool fromCache;
 
+  /// How many rows the server sent, before this device's queued creates and
+  /// deletes were laid over them: what the next page's offset counts. Zero
+  /// for a page from the cache.
+  final int serverCount;
+
   const RecipePage({
     required this.recipes,
     required this.hasMore,
     this.fromCache = false,
+    this.serverCount = 0,
   });
 }
 
@@ -195,7 +201,11 @@ class RecipeRepository {
           merged.add(r);
         }
       }
-      return RecipePage(recipes: merged, hasMore: remote.length == limit);
+      return RecipePage(
+        recipes: merged,
+        hasMore: remote.length == limit,
+        serverCount: remote.length,
+      );
     } catch (_) {
       if (offset > 0) rethrow;
       // Never fetched and nothing made here: an error, not an empty kitchen.

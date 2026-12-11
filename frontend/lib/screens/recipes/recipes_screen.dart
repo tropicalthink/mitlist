@@ -104,6 +104,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
   bool _hasMore = true;
+
+  /// Recipes the server has sent so far, where the next page starts. Not
+  /// [_recipes]' length: that adds recipes made here and drops ones deleted
+  /// here that the server has not heard of yet.
+  int _serverOffset = 0;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
@@ -304,6 +309,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           _recipes
             ..clear()
             ..addAll(page.recipes.map(_fromApi));
+          _serverOffset = page.serverCount;
           _hasMore = page.hasMore;
           // With a tag filter active an empty page means "no matches", not an
           // empty kitchen; the loaded body renders that with a way out.
@@ -424,7 +430,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       // silently mix in rows the bar says are filtered out.
       final page = await repo.loadRecipesPage(
         limit: _pageLimit,
-        offset: _recipes.length,
+        offset: _serverOffset,
         groupId: _groupId,
         tags: _selectedTags.toList(),
       );
@@ -435,6 +441,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         final seen = _recipes.map((r) => r.id).toSet();
         _recipes.addAll(
             page.recipes.where((r) => !seen.contains(r.id)).map(_fromApi));
+        _serverOffset += page.serverCount;
         _hasMore = page.hasMore;
         _isLoadingMore = false;
       });
@@ -497,6 +504,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         _recipes
           ..clear()
           ..addAll(page.recipes.map(_fromApi));
+        _serverOffset = page.serverCount;
         _hasMore = page.hasMore;
         _loadMoreErrorMessage = null;
         _viewState = _recipes.isEmpty && _selectedTags.isEmpty
