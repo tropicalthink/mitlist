@@ -10,6 +10,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart' show MitlistTones;
 import '../../../theme/typography.dart';
 import '../../../utils/expense_categories.dart';
+import '../../../widgets/app_divider.dart';
 import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/empty_state.dart';
@@ -47,7 +48,12 @@ class ExpenseTimelineBody extends StatelessWidget {
     required this.onOpenExpense,
     this.initials = const {},
     this.roster = const [],
+    this.header = const [],
   });
+
+  /// Quiet rows above the days ("Spent this month", "Repeating"), each
+  /// opening its own page.
+  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +71,13 @@ class ExpenseTimelineBody extends StatelessWidget {
       child: CustomScrollView(
         controller: controller,
         slivers: [
+          if (header.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [...header, const AppDivider()],
+              ),
+            ),
           // One group per day: its header pins only while the day's rows are on
           // screen, then scrolls away with them instead of stacking up.
           for (final group in groups)
