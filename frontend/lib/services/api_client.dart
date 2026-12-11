@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/api_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/list_provider.dart' show appDatabaseProvider;
+import '../providers/locale_provider.dart';
 import '../providers/outbox_provider.dart' show connectivityServiceProvider;
 import 'api_error_mapper.dart';
 import 'response_cache_interceptor.dart';
+import 'server_language_sync.dart' show effectiveLanguageCode;
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
 import 'dio_platform.dart';
@@ -81,6 +83,21 @@ class AuthInterceptor extends Interceptor {
       _logger.e(_redactedDioError(err));
     }
     handler.next(err);
+  }
+}
+
+/// Sends the language the app shows as `Accept-Language` on every request,
+/// so what the server writes before it knows the account's language (a
+/// sign-up code, a guest's upgrade) is in it. An older server ignores it.
+class AcceptLanguageInterceptor extends Interceptor {
+  AcceptLanguageInterceptor(this._language);
+
+  final String Function() _language;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.headers['Accept-Language'] = _language();
+    handler.next(options);
   }
 }
 
@@ -367,6 +384,14 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   }
   dio.interceptors.add(TokenRefreshInterceptor(dio, ref, store));
   dio.interceptors.add(AuthInterceptor(store));
+  // The language picked under You once the app has loaded it, else the
+  // device's. Never starts the setting itself: a client used without the
+  // app (a background isolate, a test) goes by the device.
+  dio.interceptors.add(AcceptLanguageInterceptor(() => effectiveLanguageCode(
+      ref != null && ref.exists(localeProvider)
+          ? ref.read(localeProvider)
+          : null,
+      PlatformDispatcher.instance.locales)));
 
   return dio;
 }
