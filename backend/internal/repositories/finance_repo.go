@@ -76,7 +76,7 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
 		FROM expenses
 		WHERE group_id = $1
-		ORDER BY date DESC, created_at DESC
+		ORDER BY date DESC, created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -378,7 +378,7 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
 		FROM settlements
 		WHERE group_id = $1
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -484,7 +484,7 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text
 		FROM recurring_expenses
 		WHERE group_id = $1
-		ORDER BY next_due ASC, created_at ASC
+		ORDER BY next_due ASC, created_at ASC, id ASC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {

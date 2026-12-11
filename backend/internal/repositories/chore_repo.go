@@ -471,7 +471,7 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
 		FROM chore_assignments
 		WHERE chore_id = $1
-		ORDER BY assigned_at DESC
+		ORDER BY assigned_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`
 	limit = clampLimit(limit)
