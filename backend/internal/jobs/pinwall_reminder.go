@@ -42,6 +42,7 @@ type pinwallReminderRepo interface {
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
 	MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error)
+	RenewClaim(ctx context.Context, postID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
 type groupReminderCache struct {
@@ -51,7 +52,8 @@ type groupReminderCache struct {
 
 func (r *PinwallReminder) Run() {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	// Microseconds, as Postgres keeps it: this run's claim is this time.
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("pinwall reminder job started")
 
 	posts, err := r.repo.ListDueReminders(ctx, now, 200)
@@ -79,6 +81,11 @@ func (r *PinwallReminder) Run() {
 			}
 			cache = &groupReminderCache{members: members, prefs: prefs}
 			groupCache[p.GroupID] = cache
+		}
+		// A slow batch can outlast its lease and another server claim the
+		// rest: send only what is still this run's.
+		if mine, err := r.repo.RenewClaim(ctx, p.ID, now, time.Now().UTC().Truncate(time.Microsecond)); err != nil || !mine {
+			continue
 		}
 		if err := r.sendForPost(ctx, p, cache); err != nil {
 			r.log.Warn().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
@@ -247,7 +254,7 @@ func (r *pinwallReminderRepoImpl) ListDueReminders(ctx context.Context, before t
 			LIMIT $2
 		), claimed AS (
 			UPDATE pinwall_posts AS post
-			SET reminder_claimed_at = NOW()
+			SET reminder_claimed_at = $1
 			FROM due
 			WHERE post.id = due.id
 			RETURNING post.id, post.group_id, post.user_id, post.content,
@@ -325,6 +332,19 @@ func (r *pinwallReminderRepoImpl) CreateNotificationsBatch(ctx context.Context, 
 func (r *pinwallReminderRepoImpl) CreateNotificationsBatchIdempotent(ctx context.Context, notifications []models.Notification) error {
 	repo := repositories.NewNotificationRepository(r.db)
 	return repo.CreateNotificationsBatchIdempotent(ctx, notifications)
+}
+
+// RenewClaim keeps a claimed reminder for the run that claimed it at
+// claimedAt, and reports false when another run has claimed it since.
+func (r *pinwallReminderRepoImpl) RenewClaim(ctx context.Context, postID uuid.UUID, claimedAt, now time.Time) (bool, error) {
+	ct, err := r.db.Exec(ctx, `
+		UPDATE pinwall_posts SET reminder_claimed_at = $3
+		WHERE id = $1 AND reminder_claimed_at = $2 AND reminder_sent_at IS NULL
+	`, postID, claimedAt, now)
+	if err != nil {
+		return false, err
+	}
+	return ct.RowsAffected() == 1, nil
 }
 
 func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error) {

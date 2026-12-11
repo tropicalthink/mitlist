@@ -38,6 +38,7 @@ type listReminderRepo interface {
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
 	MarkReminderSent(ctx context.Context, listID uuid.UUID, sentAt time.Time) (bool, error)
+	RenewClaim(ctx context.Context, listID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
 func NewListReminder(db repositories.DBTX, push Pusher, log *logger.Logger) *ListReminder {
@@ -51,7 +52,8 @@ func NewListReminderWithDispatcher(db repositories.DBTX, dispatcher Notification
 
 func (r *ListReminder) Run() {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	// Microseconds, as Postgres keeps it: this run's claim is this time.
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("list reminder job started")
 
 	due, err := r.repo.ListDueReminders(ctx, now, 200)
@@ -79,6 +81,11 @@ func (r *ListReminder) Run() {
 			}
 			cache = &groupReminderCache{members: members, prefs: prefs}
 			groupCache[d.List.GroupID] = cache
+		}
+		// A slow batch can outlast its lease and another server claim the
+		// rest: send only what is still this run's.
+		if mine, err := r.repo.RenewClaim(ctx, d.List.ID, now, time.Now().UTC().Truncate(time.Microsecond)); err != nil || !mine {
+			continue
 		}
 		if err := r.sendForList(ctx, d, cache); err != nil {
 			r.log.Warn().Err(err).Str("list_id", d.List.ID.String()).Msg("failed to process list reminder")
@@ -268,7 +275,7 @@ func (r *listReminderRepoImpl) ListDueReminders(ctx context.Context, before time
 			LIMIT $2
 		), claimed AS (
 			UPDATE lists AS l
-			SET reminder_claimed_at = NOW()
+			SET reminder_claimed_at = $1
 			FROM due
 			WHERE l.id = due.id
 			RETURNING l.id, l.group_id, l.name, l.type, l.remind_at, l.reminder_sent_at
@@ -293,6 +300,19 @@ func (r *listReminderRepoImpl) ListDueReminders(ctx context.Context, before time
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+// RenewClaim keeps a claimed reminder for the run that claimed it at
+// claimedAt, and reports false when another run has claimed it since.
+func (r *listReminderRepoImpl) RenewClaim(ctx context.Context, listID uuid.UUID, claimedAt, now time.Time) (bool, error) {
+	ct, err := r.db.Exec(ctx, `
+		UPDATE lists SET reminder_claimed_at = $3
+		WHERE id = $1 AND reminder_claimed_at = $2 AND reminder_sent_at IS NULL
+	`, listID, claimedAt, now)
+	if err != nil {
+		return false, err
+	}
+	return ct.RowsAffected() == 1, nil
 }
 
 func (r *listReminderRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
