@@ -79,9 +79,9 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
 }
 
 /// Whether [op] must wait for a queued [createType] op of [entityId]: true
-/// while one is queued. [op] stays queued without spending an attempt; when
-/// that create has failed for good, [op] is parked with it, so "Retry" sends
-/// both in order.
+/// while one is queued. [op] stays queued without spending an attempt, and
+/// as unsent as it was; when that create has failed for good, [op] is parked
+/// with it, so "Retry" sends both in order.
 Future<bool> waitsForQueuedCreate(
   AppDatabase db,
   OutboxOp op, {
@@ -92,6 +92,7 @@ Future<bool> waitsForQueuedCreate(
       .where((c) => c.entityId == entityId)
       .toList();
   if (creates.isEmpty) return false;
+  if (!op.sent) await db.setOutboxSent([op.id], sent: false);
   if (creates.every((c) => c.attemptCount >= kOutboxMaxAttempts)) {
     await db.markOutboxPermanentFailure(
       op.id,
@@ -158,18 +159,28 @@ class OutboxDrainer {
       final requests = List.of(gathered);
       gatheredOps.clear();
       gathered.clear();
+      // Sent from here on: the request may land even if no answer comes.
+      final unsent = [
+        for (final op in ops)
+          if (!op.sent) op.id
+      ];
+      await _db.setOutboxSent(unsent, sent: true);
       final List<Object?> errors;
       try {
         errors = await batch!.send(requests);
       } catch (e) {
-        // The first op stands for the request. Unless the server refused
-        // it, every op in it may have landed.
-        if (!_isRefusal(OutboxErrorCode.of(e))) {
-          await _db.markOutboxSent([for (final op in ops) op.id]);
+        // The first op stands for the request. Refused, none of it landed.
+        if (_isRefusal(OutboxErrorCode.of(e))) {
+          await _db.setOutboxSent(unsent, sent: false);
         }
         await _settle(ops.first, e);
         return false;
       }
+      // The server stops at an op to retry: the ops after it did not run.
+      await _db.setOutboxSent([
+        for (final op in ops.skip(errors.length))
+          if (!op.sent) op.id
+      ], sent: false);
       for (var i = 0; i < errors.length; i++) {
         final error = errors[i];
         if (error != null && !await _settle(ops[i], error)) return false;
@@ -203,6 +214,9 @@ class OutboxDrainer {
           continue;
         }
       }
+      // Sent from here on: the request may land even if no answer comes. A
+      // handler that holds the op back says so (see [waitsForQueuedCreate]).
+      if (!read.op.sent) await _db.setOutboxSent([read.op.id], sent: true);
       try {
         await handler(read.op, read.payload);
       } catch (e) {

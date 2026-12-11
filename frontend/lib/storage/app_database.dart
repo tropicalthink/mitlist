@@ -1185,11 +1185,21 @@ FROM recipes_table;
     );
   }
 
-  /// Notes that the ops [ids] went out in a request whose answer never
-  /// came: the server may hold what they wrote.
-  Future<void> markOutboxSent(List<String> ids) async {
-    await (update(outboxOps)..where((t) => t.id.isIn(ids)))
-        .write(const OutboxOpsCompanion(sent: Value(true)));
+  /// Notes whether the ops [ids] have gone out: set as their request
+  /// leaves, so one still in flight counts as one the server may hold.
+  ///
+  /// Tells no stream: nothing on screen shows it, and a sync must redraw
+  /// once per request, not once more as it leaves.
+  Future<void> setOutboxSent(List<String> ids, {required bool sent}) async {
+    if (ids.isEmpty) return;
+    await customUpdate(
+      'UPDATE outbox_ops SET sent = ? '
+      'WHERE id IN (${List.filled(ids.length, '?').join(', ')})',
+      variables: [
+        Variable<bool>(sent),
+        for (final id in ids) Variable<String>(id),
+      ],
+    );
   }
 
   Future<void> deleteOutboxOp(String id) async {

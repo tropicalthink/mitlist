@@ -1185,7 +1185,11 @@ class ChoreRepository {
     final mapped = _idRemap[id];
     if (mapped != null) return mapped;
     final creates = await _db.getOutboxOpsByType(createType);
-    if (creates.any((c) => c.entityId == id)) return null;
+    if (creates.any((c) => c.entityId == id)) {
+      // Held back, not sent.
+      if (!op.sent) await _db.setOutboxSent([op.id], sent: false);
+      return null;
+    }
     await _db.deleteOutboxOp(op.id);
     return null;
   }
