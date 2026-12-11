@@ -134,10 +134,6 @@ class ListDetailController extends ChangeNotifier {
   /// tick back takes back the purchase it recorded.
   final Map<String, DateTime> _tickedAt = {};
 
-  /// Items whose last untick here took back this visit's purchase: undoing
-  /// that untick says they were bought after all.
-  final Set<String> _purchaseTakenBack = {};
-
   /// The id [itemId] has now: the server's when it was created on this
   /// device and its create has synced during this visit.
   String currentItemId(String itemId) {
@@ -492,9 +488,6 @@ class ListDetailController extends ChangeNotifier {
         _adoptedItemIds[change.from] = change.to;
         final tickedAt = _tickedAt.remove(change.from);
         if (tickedAt != null) _tickedAt[change.to] = tickedAt;
-        if (_purchaseTakenBack.remove(change.from)) {
-          _purchaseTakenBack.add(change.to);
-        }
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
         // Created just now: the server has no photos for it that this
@@ -926,11 +919,17 @@ class ListDetailController extends ChangeNotifier {
         item.id,
         UpdateListItemRequest(checked: value),
       );
+      final takenBack =
+          value ? const <String>[] : await _takeBackTicks(repo, [item.id]);
       if (item.checked != value) {
-        _record(ItemsCheckedStep(itemIds: [item.id], checked: value, at: at));
+        _record(ItemsCheckedStep(
+          itemIds: [item.id],
+          checked: value,
+          at: at,
+          purchasesTakenBack: takenBack,
+        ));
         if (value) _noteTicked([item.id], at);
       }
-      if (!value) await _takeBackTicks(repo, [item.id]);
       final groupId = _groupId;
       if (value && groupId != null) _markStep(groupId, HubQuickStartStep.tick);
       if (_disposed) return;
@@ -984,12 +983,15 @@ class ListDetailController extends ChangeNotifier {
       checked: checked,
     );
     if (changed.isNotEmpty) {
-      _record(ItemsCheckedStep(itemIds: changed, checked: checked, at: at));
-      if (checked) {
-        _noteTicked(changed, at);
-      } else {
-        await _takeBackTicks(repo, changed);
-      }
+      final takenBack =
+          checked ? const <String>[] : await _takeBackTicks(repo, changed);
+      _record(ItemsCheckedStep(
+        itemIds: changed,
+        checked: checked,
+        at: at,
+        purchasesTakenBack: takenBack,
+      ));
+      if (checked) _noteTicked(changed, at);
     }
     if (_disposed) return;
     _dirty = true;
@@ -998,24 +1000,25 @@ class ListDetailController extends ChangeNotifier {
   void _noteTicked(Iterable<String> itemIds, DateTime at) {
     for (final id in itemIds) {
       _tickedAt[id] = at;
-      _purchaseTakenBack.remove(id);
     }
   }
 
   /// An untick says the thing was not bought after all: takes back the
   /// purchases this visit's ticks of [itemIds] recorded. One already sent
-  /// stays, as with undo.
-  Future<void> _takeBackTicks(
+  /// stays, as with undo. Returns the items whose purchase it took back.
+  Future<List<String>> _takeBackTicks(
     ListRepository repo,
     Iterable<String> itemIds,
   ) async {
+    final takenBack = <String>[];
     for (final id in itemIds) {
       final at = _tickedAt.remove(id);
       if (at == null) continue;
       if (await repo.withdrawQueuedPurchases([id], since: at) > 0) {
-        _purchaseTakenBack.add(id);
+        takenBack.add(id);
       }
     }
+    return takenBack;
   }
 
   /// Adds an item parsed from the composer text. A bare name takes the plain
@@ -1086,9 +1089,7 @@ class ListDetailController extends ChangeNotifier {
       } else {
         created = await repo.addItemAmountOfflineFirst(
           listId,
-          // The repository merges on an exact name; hand it the row's own
-          // spelling so "2 MILK" tops up the existing "Milk" instead of
-          // opening a second row beside it.
+          // The row the composer matched, under its own spelling.
           name: match?.name ?? parsed.name,
           amount: parsed.quantity,
           unit: parsed.unit,
@@ -1907,7 +1908,12 @@ class ListDetailController extends ChangeNotifier {
         }
         return (step: step, restored: 0);
 
-      case ItemsCheckedStep(:final itemIds, :final checked, :final at):
+      case ItemsCheckedStep(
+          :final itemIds,
+          :final checked,
+          :final at,
+          :final purchasesTakenBack,
+        ):
         final target = undo ? !checked : checked;
         final eligible = [
           for (final id in itemIds)
@@ -1920,6 +1926,7 @@ class ListDetailController extends ChangeNotifier {
           eligible,
           checked: target,
         );
+        var takenBack = purchasesTakenBack;
         if (undo && checked) {
           // An undone tick was not a purchase.
           await repo.withdrawQueuedPurchases(eligible, since: at);
@@ -1927,7 +1934,7 @@ class ListDetailController extends ChangeNotifier {
         } else if (undo) {
           // Re-ticking an undone untick is a purchase only when the untick
           // took this visit's purchase back.
-          final bought = eligible.where(_purchaseTakenBack.contains).toList();
+          final bought = eligible.where(purchasesTakenBack.contains).toList();
           final counted = [
             for (final id in eligible)
               if (!bought.contains(id)) id,
@@ -1940,13 +1947,14 @@ class ListDetailController extends ChangeNotifier {
           // A redone tick records its purchase again.
           _noteTicked(eligible, startedAt);
         } else {
-          await _takeBackTicks(repo, eligible);
+          takenBack = await _takeBackTicks(repo, eligible);
         }
         return (
           step: ItemsCheckedStep(
             itemIds: eligible,
             checked: checked,
             at: undo ? at : startedAt,
+            purchasesTakenBack: takenBack,
           ),
           restored: 0,
         );
