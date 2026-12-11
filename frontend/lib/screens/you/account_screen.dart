@@ -32,7 +32,9 @@ import '../../repositories/account_repository.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
-import '../../services/auth_service.dart' show AuthService;
+import '../../services/api_error_mapper.dart' show ApiException;
+import '../../services/auth_service.dart'
+    show AuthService, DataExportUnsupported;
 import '../../services/pending_guest_conversion.dart';
 import '../../services/product_events.dart';
 import '../../services/scan/ocr_training_data_service.dart';
@@ -1484,6 +1486,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       final authService = await ref.read(authServiceProviderAsync.future);
       final json = await authService.exportMyData();
       await _shareTextFile(json, 'mitlist_export.json', 'application/json');
+    } on DataExportUnsupported {
+      if (!mounted) return;
+      AppToast.info(
+          context, AppLocalizations.of(context)!.accountExportUnsupported);
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1543,17 +1549,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       body: const _ConvertGuestBody(),
     );
     if (conversion == null || !mounted) return;
-    // The server mailed a code and keeps the account a guest until it is
-    // entered; the conversion is not real before that. The code proves this
-    // conversion only, so the sheet names it, and the page keeps both until
-    // the code is in, so it can ask for it again later.
-    final claim = conversion.claim;
-    if (claim == null) {
-      // A server with no email provider sends no code: it upgraded the
-      // guest at once.
+    // A server with no email provider sends no code: it upgraded the guest
+    // at once.
+    if (conversion.upgraded) {
       await _welcomeFullAccount();
       return;
     }
+    // Otherwise the server mailed a code and keeps the account a guest until
+    // it is entered; the conversion is not real before that. The code proves
+    // this conversion only, so the sheet names its claim (a v1.0.5 server
+    // answers none), and the page keeps both until the code is in, so it can
+    // ask for it again later.
+    final claim = conversion.claim;
     if (_userId != null) {
       final pending =
           PendingGuestConversion(email: conversion.email, claim: claim);
@@ -1645,6 +1652,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     _finishVerification(pending.email, claim: pending.claim),
               ),
             ),
+            const SizedBox(height: MitlistSpacing.sm),
+            // The code may never come: a typo, or someone else proved the
+            // address first. A new conversion replaces the old claim.
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                text: l10n.accountVerifyUseDifferentAddress,
+                variant: AppButtonVariant.ghost,
+                color: AppButtonColor.neutral,
+                onPressed: _showConvertGuestSheet,
+              ),
+            ),
           ],
         ),
       ),
@@ -1689,12 +1708,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   /// Google and Apple first: one tap, no code to type, no password to
   /// remember. Email and password stays as the fallback for people without
-  /// either, or on a server that offers nothing else.
+  /// either, or on a server that offers nothing else. While an email upgrade
+  /// waits for its code, the pending card offers the email path and this one
+  /// only Google and Apple.
   Widget _buildGuestUpgradeCard() {
     final l10n = AppLocalizations.of(context)!;
-    if (!_isGuest || _pendingConversion != null) {
-      return const SizedBox.shrink();
-    }
+    if (!_isGuest) return const SizedBox.shrink();
+    final offerEmail = _pendingConversion == null;
     final providers = ref.watch(oauthProvidersProvider).valueOrNull ??
         (
           google: false,
@@ -1705,7 +1725,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           signup: SignupMode.open,
         );
     final hasOAuth = providers.google || providers.apple;
-    if (!hasOAuth && !providers.password) return const SizedBox.shrink();
+    if (!hasOAuth && !(providers.password && offerEmail)) {
+      return const SizedBox.shrink();
+    }
     final busy = _linkingProvider != null;
 
     return Padding(
@@ -1761,7 +1783,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
               const SizedBox(height: MitlistSpacing.sm),
             ],
-            if (providers.password)
+            if (providers.password && offerEmail)
               AppButton(
                 text: hasOAuth
                     ? l10n.accountUpgradeWithEmail
@@ -2140,9 +2162,10 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// What the email upgrade sheet answers: the address the guest gave and the
-/// claim its emailed code proves.
-typedef _GuestConversion = ({String email, String? claim});
+/// What the email upgrade sheet answers: the address the guest gave, the
+/// claim its emailed code proves, and whether the server made the guest a
+/// full account at once (no email provider, so no code).
+typedef _GuestConversion = ({String email, String? claim, bool upgraded});
 
 /// The email upgrade form. Owns its fields so they live exactly as long as
 /// the sheet does, closing animation included; pops with the conversion the
@@ -2192,14 +2215,23 @@ class _ConvertGuestBodyState extends ConsumerState<_ConvertGuestBody> {
         lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
       ));
       if (!mounted) return;
+      // Decided by the account the server answered with: a v1.0.5 server
+      // answers no claim either, but keeps the guest until the code is in.
       Navigator.of(context).pop<_GuestConversion>(
-        (email: email, claim: pair.claim),
+        (
+          email: email,
+          claim: pair.claim,
+          upgraded: pair.user?.isGuest == false
+        ),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isConverting = false;
-        _error = friendlyErrorMessage(e, l10n);
+        // 409: the address already belongs to an account.
+        _error = e is ApiException && e.code == 'conflict'
+            ? l10n.authSignupEmailTaken
+            : friendlyErrorMessage(e, l10n);
       });
     }
   }

@@ -4461,6 +4461,12 @@ abstract class AppLocalizations {
   /// **'All my data (JSON)'**
   String get accountExportEverything;
 
+  /// Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t offer exporting all your data yet.'**
+  String get accountExportUnsupported;
+
   /// Menu row: export expenses as CSV
   ///
   /// In en, this message translates to:
@@ -6602,6 +6608,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter code'**
   String get accountVerifyEnterCode;
+
+  /// Account page, guest waiting on an email code: start the email upgrade again with another address (the old code may never arrive)
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different address'**
+  String get accountVerifyUseDifferentAddress;
 
   /// Toast when the verification sheet is dismissed after guest conversion
   ///

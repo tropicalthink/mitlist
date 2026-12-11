@@ -2703,6 +2703,7 @@
     "description": "Button to upgrade from guest"
   },
   "accountExportEverything": "Todos mis datos (JSON)",
+  "accountExportUnsupported": "Este servidor aún no ofrece exportar todos tus datos.",
   "accountExportCSV": "Exportar gastos (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -3785,6 +3786,7 @@
   "accountVerifyPendingTitle": "Termina de configurar tu cuenta",
   "accountVerifyPendingBody": "Enviamos un código a {email}. Introdúcelo para terminar de crear tu cuenta.",
   "accountVerifyEnterCode": "Introducir código",
+  "accountVerifyUseDifferentAddress": "Usar otra dirección",
   "accountVerifyLater": "Puedes introducir el código en cualquier momento desde tu página de cuenta.",
   "accountUpgradeWithEmail": "Usar correo y contraseña",
   "oauthBackToAccount": "Volver a la cuenta",

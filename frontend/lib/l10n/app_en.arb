@@ -3390,6 +3390,10 @@
   "@accountExportEverything": {
     "description": "Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file"
   },
+  "accountExportUnsupported": "This server doesn't offer exporting all your data yet.",
+  "@accountExportUnsupported": {
+    "description": "Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)"
+  },
   "accountExportCSV": "Export expenses (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -4985,6 +4989,10 @@
   "accountVerifyEnterCode": "Enter code",
   "@accountVerifyEnterCode": {
     "description": "Opens the verification sheet from the account page"
+  },
+  "accountVerifyUseDifferentAddress": "Use a different address",
+  "@accountVerifyUseDifferentAddress": {
+    "description": "Account page, guest waiting on an email code: start the email upgrade again with another address (the old code may never arrive)"
   },
   "accountVerifyLater": "You can enter the code any time from your account page.",
   "@accountVerifyLater": {

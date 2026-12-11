@@ -2637,6 +2637,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountExportEverything => 'Alle meine Daten (JSON)';
 
   @override
+  String get accountExportUnsupported =>
+      'Dieser Server bietet den Export all deiner Daten noch nicht an.';
+
+  @override
   String get accountExportCSV => 'Ausgaben exportieren (CSV)';
 
   @override
@@ -3879,6 +3883,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountVerifyEnterCode => 'Code eingeben';
+
+  @override
+  String get accountVerifyUseDifferentAddress => 'Andere Adresse verwenden';
 
   @override
   String get accountVerifyLater =>

@@ -40,6 +40,12 @@ bool refusedUnknownField(DioException e) {
           data['message'] == 'invalid JSON body');
 }
 
+/// The server predates GET /auth/me/export (v1.0.5 and older): it cannot
+/// export everything yet, which is not something the person did wrong.
+class DataExportUnsupported implements Exception {
+  const DataExportUnsupported();
+}
+
 /// Authentication service for managing user authentication.
 ///
 /// This service handles:
@@ -639,6 +645,8 @@ class AuthService {
       return response.data ?? '';
     } on DioException catch (e) {
       _logFailure('Export data', e);
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) throw const DataExportUnsupported();
       throw apiException(e);
     }
   }

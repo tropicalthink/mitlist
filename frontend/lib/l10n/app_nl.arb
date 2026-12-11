@@ -2703,6 +2703,7 @@
     "description": "Button to upgrade from guest"
   },
   "accountExportEverything": "Al mijn gegevens (JSON)",
+  "accountExportUnsupported": "Deze server biedt nog geen export van al je gegevens.",
   "accountExportCSV": "Uitgaven exporteren (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -3785,6 +3786,7 @@
   "accountVerifyPendingTitle": "Maak je account af",
   "accountVerifyPendingBody": "We hebben een code naar {email} gestuurd. Voer hem in om je account af te maken.",
   "accountVerifyEnterCode": "Code invoeren",
+  "accountVerifyUseDifferentAddress": "Ander adres gebruiken",
   "accountVerifyLater": "Je kunt de code op elk moment invoeren via je accountpagina.",
   "accountUpgradeWithEmail": "E-mail en wachtwoord gebruiken",
   "oauthBackToAccount": "Terug naar account",

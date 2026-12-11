@@ -2626,6 +2626,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountExportEverything => 'Al mijn gegevens (JSON)';
 
   @override
+  String get accountExportUnsupported =>
+      'Deze server biedt nog geen export van al je gegevens.';
+
+  @override
   String get accountExportCSV => 'Uitgaven exporteren (CSV)';
 
   @override
@@ -3851,6 +3855,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountVerifyEnterCode => 'Code invoeren';
+
+  @override
+  String get accountVerifyUseDifferentAddress => 'Ander adres gebruiken';
 
   @override
   String get accountVerifyLater =>
