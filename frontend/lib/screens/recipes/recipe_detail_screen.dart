@@ -275,7 +275,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       context,
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      defaultServings: widget.plannedServings ?? recipe.servings,
+      recipeServings: recipe.servings,
+      servings: widget.plannedServings,
       ingredients: _ingredients,
     );
   }

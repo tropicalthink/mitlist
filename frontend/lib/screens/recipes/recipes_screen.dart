@@ -704,7 +704,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         context,
                         recipeId: recipe.id,
                         recipeTitle: recipe.title,
-                        defaultServings: recipe.servings,
+                        recipeServings: recipe.servings,
                       ),
                     ),
                   );

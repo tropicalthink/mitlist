@@ -30,7 +30,13 @@ import '../widgets/app_toast.dart';
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
   final String recipeTitle;
-  final int defaultServings;
+
+  /// How many the recipe is written for: what its amounts are scaled from.
+  final int recipeServings;
+
+  /// How many the sheet starts at (a planned meal's servings); the recipe's
+  /// own when null.
+  final int? servings;
 
   /// The ingredients the opener already shows (the recipe screen); fetched
   /// when null or empty.
@@ -40,7 +46,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     super.key,
     required this.recipeId,
     required this.recipeTitle,
-    required this.defaultServings,
+    required this.recipeServings,
+    this.servings,
     this.ingredients,
   });
 
@@ -48,7 +55,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required String recipeId,
     required String recipeTitle,
-    required int defaultServings,
+    required int recipeServings,
+    int? servings,
     List<RecipeIngredient>? ingredients,
   }) async {
     final l10n = AppLocalizations.of(context)!;
@@ -58,7 +66,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
       body: RecipeAddToListSheet(
         recipeId: recipeId,
         recipeTitle: recipeTitle,
-        defaultServings: defaultServings,
+        recipeServings: recipeServings,
+        servings: servings,
         ingredients: ingredients,
       ),
     );
@@ -99,10 +108,12 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
   bool get _isBusy => _isSubmitting || _isSubmittingMissing;
 
+  double get _scale => cookScale(widget.recipeServings, _servings);
+
   @override
   void initState() {
     super.initState();
-    _servings = widget.defaultServings;
+    _servings = widget.servings ?? widget.recipeServings;
     _load();
   }
 
@@ -210,8 +221,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // scaling and note as the server's add-to-list, and amounts merge into
       // an item already on the list.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final scale =
-          widget.defaultServings > 0 ? _servings / widget.defaultServings : 1.0;
+      final scale = _scale;
       for (final ing in _ingredients) {
         if (!_selectedIngredientIds.contains(ing.id)) continue;
         await _addIngredient(listRepo, ing, scale);
@@ -403,11 +413,8 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         else
           ..._ingredients.map((ing) {
             final isSelected = _selectedIngredientIds.contains(ing.id);
-            final scaleFactor = widget.defaultServings > 0
-                ? _servings / widget.defaultServings
-                : 1.0;
             final qtyText = ing.quantity > 0
-                ? '${formatScaledQuantity(ing.quantity, scaleFactor)} ${ing.unit}'
+                ? '${formatScaledQuantity(ing.quantity, _scale)} ${ing.unit}'
                     .trim()
                 : ing.unit.isNotEmpty
                     ? ing.unit
