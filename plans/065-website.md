@@ -105,3 +105,60 @@ Keyboard (scripted Tab walk on /en/): every link, the language picker, the three
   - It links to the store listing (`site.playStoreUrl`).
 - **Attribution:** the hub page asks for none. Google's earlier badge terms asked for "Google Play and the Google Play logo are trademarks of Google LLC." where possible, so the footer carries that line in each language.
 - **Where it appears:** under the hero's button on the home page, and on /mobile-beta in place of the old "Get it on Google Play" button.
+
+## SEO (2026-12-11)
+
+### What people search for
+Source: Google Autocomplete (`suggestqueries.google.com/complete/search?client=firefox&hl=<lang>&gl=<country>&q=<seed>`, fetched 2026-12-11, gl us/de/es/fr/nl). Autocomplete shows what people type, not volumes; it is the free, checkable signal. Full answers are in the session scratchpad, not the repo.
+
+| Language | Phrases that complete (seed → completions) |
+|---|---|
+| en | shared shopping list app (free, android and iphone); split bills app (free); splitwise alternative (free, open source); chore app for roommates (best, free); meal planner app (with recipes and grocery list); family organizer app (free); self hosted shopping list (app, reddit); self hosted family calendar app |
+| de | gemeinsame einkaufsliste (app, iphone, online); einkaufsliste app teilen; putzplan app (kostenlos, für paare, wg); wg app (kostenlos, putzplan, haushalt); kosten teilen app (wg kosten teilen app); essensplaner app (familie, mit einkaufsliste); familienplaner app (für mehrere personen); haushalts app (für paare); splitwise alternative (kostenlos, ohne anmeldung) |
+| es | lista de la compra compartida (app, iphone); app lista de la compra compartida gratis; app tareas del hogar (compartidas, en familia); reparto de tareas (domésticas, en casa); gastos compartidos app (pareja, gratis); dividir gastos app; planificador de comidas (semanal, app gratis); app piso compartido; alternativa a splitwise |
+| fr | liste de courses partagée (en ligne, iphone, gratuite); application liste de courses partagée; partage tâches ménagères application; répartition des tâches ménagères (couple, famille); application dépenses partagées / communes; alternative tricount (libre, open source); alternative splitwise; application colocation; planning repas semaine (famille) |
+| nl | gedeelde boodschappenlijst (app, maken, iphone); boodschappenlijst app delen / zonder reclame; schoonmaakrooster (studentenhuis app, huis app); taakverdeling huishouden (schema); kosten delen app; weekmenu app (boodschappenlijst); gezinsplanner app (gratis); huishoud app gezin; splitwise / tricount alternatief |
+
+"Household app" in English completes to appliances; nobody types it. German "WG" and Dutch "studentenhuis" are the flatshare words; "Haushaltsbuch" is budgeting, not us.
+
+### Target phrases per page
+The words are used where they describe the page honestly; no lists of keywords, no claims we can't back (no ratings, no user counts, no "best").
+
+| Page | en | de | es | fr | nl |
+|---|---|---|---|---|---|
+| Home (title) | shared shopping list, chores, bills app | gemeinsame Einkaufsliste, Putzplan, Kosten teilen | lista de la compra compartida, tareas, gastos | liste de courses partagée, tâches, dépenses | gedeelde boodschappenlijst, taken, kosten |
+| Home (description, features) | flatmates, couples, families; chore rotation; split bills; meal planner; household calendar | WG, Paare, Familien; Putzplan im Wechsel; Essensplaner; Haushaltskalender | pisos compartidos, parejas, familias; reparto de tareas; gastos compartidos; planificador de comidas | colocation, couple, famille; tâches ménagères en rotation; planning repas | studentenhuis, stel, gezin; schoonmaakrooster; kosten delen; weekmenu |
+| Mobile beta | app for Android and iPhone | App für Android und iPhone, Haushalts-App | app para Android y iPhone | application pour Android et iPhone | app voor Android en iPhone, huishoud-app |
+| Hosting (en only) | hosted or self-hosted household app, self-host, open source | | | | |
+| Transparency, security, legal | the page's own name (privacy policy, Datenschutzerklärung, Impressum, AGB) | | | | |
+
+Not targeted on purpose: "splitwise/tricount alternative" (a comparison page would need a fair, checked comparison; a call below).
+
+### What the site does now
+- Every page: one title and description (unique, 20–65 / 50–165 characters), one h1, no skipped heading levels, alt text on every image, `html lang`, a canonical to itself.
+- URLs end in a slash (`trailingSlash: 'always'`): Cloudflare Pages answers `/hosting` with a 308 to `/hosting/`, so the old canonicals, hreflang and sitemap all pointed at redirects.
+- Languages: hreflang for all five plus x-default on home and mobile beta; Terms/AGB and Privacy/Datenschutz are paired; the footer links each language as a plain link (it was a select box crawlers can't follow).
+- `/` and `/mobile-beta/` are the x-default pages: English content, canonical to themselves, and a small script sends a visitor whose browser or saved choice is another language to that page. Crawlers get a 200 page with links to every language, not a redirect.
+- `sitemap.xml` lists the 21 indexable pages with their alternates; `robots.txt` points to it; unknown paths get a 404 page (noindex, links to each language's home) with status 404 (they returned the home page with 200); `/testing` 301s to `/mobile-beta/`.
+- Structured data on the home pages: one `@graph` with Organization, WebSite, SoftwareApplication (free offer, AGPL licence, Play download) and FAQPage from the visible questions. validator.schema.org: 0 errors, 0 warnings (en, de, nl). Google shows neither as a rich result for us: software rich results need ratings or reviews (we have none and won't invent them), and FAQ results are limited to government and health sites since 2023. The data still describes the site to search engines.
+- Open Graph and X cards per language: title, description, canonical url, 1200x630 card in the page's language, image alt, og:locale with alternates.
+- Internal links: the scanner note links privacy; pricing links hosting and transparency; the self-host row links hosting.
+- `_headers` (written by `scripts/headers.mjs` after each build): CSP with the inline scripts by hash plus Cloudflare analytics, Turnstile and the signup endpoint; HSTS (no preload), nosniff, X-Frame-Options DENY, Referrer-Policy, COOP, Permissions-Policy; immutable caching for `/_astro/*`. Checked under `wrangler pages dev`: no CSP violations on any page type, the tester signup posts with its Turnstile token and shows its success line, `/nope` is 404.
+- `npm run check:seo` checks all of the above on `dist/` (titles, descriptions, headings, alt, canonicals, reciprocal hreflang, OG/X tags and card sizes, JSON-LD parses, internal links answer 200, sitemap matches the pages).
+
+### Lighthouse before and after
+Lighthouse 12 on ada (`mitlist-build-web-065-seo`, 2 CPUs), local static server without compression, mobile emulation unless marked; 23 runs each.
+
+| | Performance | Accessibility | Best practices | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|
+| Before (e4dd05b3b) | 83–99 (`/` 83, `/fr/` 83) | 100 | 96 | 100 | 1.7–3.0 s | 0, en desktop 0.063 |
+| After | 94–100 (`/` 98, `/fr/` 98) | 100 | 96 | 100 | 1.7–2.9 s | 0 everywhere |
+
+Best practices stays 96 only because the analytics beacon refuses a localhost origin. The 404 page is not scored (Lighthouse refuses non-200 pages), which is right. A full-page scroll on a phone viewport measured CLS 0.012 on /en/ with the moments animating, 0 on /de/ and the beta page. Lighthouse SEO was already 100; what it doesn't check (redirecting canonicals, hreflang, the 200 on unknown paths, the sitemap) was the real gap.
+
+### Calls (only the user can do these)
+1. **Google Search Console**: https://search.google.com/search-console → Add property → Domain → `mitlist.me` → copy the TXT record → Cloudflare dashboard → mitlist.me → DNS → Add record, type TXT, name `@`, content the copied value → back in Search Console, Verify. Then Sitemaps → enter `sitemap.xml` → Submit. After the redeploy, URL inspection → `https://mitlist.me/de/` → Request indexing (repeat for es, fr, nl).
+2. **Bing Webmaster Tools**: https://www.bing.com/webmasters → sign in → Import from Google Search Console (after step 1; brings the site and sitemap), or Add site `https://mitlist.me/` → verify with the DNS CNAME it shows, added in Cloudflare DNS the same way → Sitemaps → `https://mitlist.me/sitemap.xml`. Bing also feeds DuckDuckGo and Ecosia.
+3. **Google Business Profile**: only for a business with a location or service area people visit; an online app does not qualify and Google may suspend such a profile. Recommendation: skip it. If the studio wants one anyway: https://business.google.com → Add business → name "tropicalthink" (the studio, not the app) → category "Software company" → no location customers visit → service area your country → verify by the method Google offers.
+4. **Translate hosting, transparency and security** (English-only now): yes/no. With yes they get the same hreflang treatment.
+5. **A "Splitwise / Tricount alternative" page**: people search for it in all five languages; it would need a fair, checked feature comparison. Yes/no.
