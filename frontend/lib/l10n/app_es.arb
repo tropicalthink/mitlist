@@ -5149,6 +5149,7 @@
   "expenseCreationDatePrefix": "Fecha",
   "listDetailItemRestored": "{name} vuelve a la lista",
   "listDetailItemAlreadyOnList": "{name} ya está en la lista",
+  "scanAllAlreadyOnList": "{count, plural, =1{Ese artículo ya está en la lista} other{Los {count} artículos ya están en la lista}}",
   "composerSuggestionCheckedOff": "Marcado",
   "composerSuggestionOnList": "En la lista",
   "featureBoardTitle": "Tablero de funciones",

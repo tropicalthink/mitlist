@@ -9479,6 +9479,12 @@ abstract class AppLocalizations {
   /// **'{name} is already on the list'**
   String listDetailItemAlreadyOnList(String name);
 
+  /// Toast after adding a scanned list when every line the scan read was already open on the list, so nothing was added
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{That item is already on the list} other{All {count} items are already on the list}}'**
+  String scanAllAlreadyOnList(int count);
+
   /// Composer suggestion detail: the row is on the list but checked off
   ///
   /// In en, this message translates to:

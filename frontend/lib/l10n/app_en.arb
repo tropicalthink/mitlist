@@ -7436,6 +7436,15 @@
       }
     }
   },
+  "scanAllAlreadyOnList": "{count, plural, =1{That item is already on the list} other{All {count} items are already on the list}}",
+  "@scanAllAlreadyOnList": {
+    "description": "Toast after adding a scanned list when every line the scan read was already open on the list, so nothing was added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "composerSuggestionCheckedOff": "Checked off",
   "@composerSuggestionCheckedOff": {
     "description": "Composer suggestion detail: the row is on the list but checked off"

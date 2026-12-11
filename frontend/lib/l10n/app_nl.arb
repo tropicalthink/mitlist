@@ -5149,6 +5149,7 @@
   "expenseCreationDatePrefix": "Datum",
   "listDetailItemRestored": "{name} staat weer op de lijst",
   "listDetailItemAlreadyOnList": "{name} staat al op de lijst",
+  "scanAllAlreadyOnList": "{count, plural, =1{Dat item staat al op de lijst} other{Alle {count} items staan al op de lijst}}",
   "composerSuggestionCheckedOff": "Afgevinkt",
   "composerSuggestionOnList": "Op de lijst",
   "featureBoardTitle": "Functiebord",

@@ -329,6 +329,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
     final targetListId = listId;
     var added = 0;
+    // Lines the scan read that are already open on the list, as it spells
+    // them.
+    final alreadyOnList = <String>[];
 
     try {
       final correctionSvc = ref.read(correctionMemoryProvider);
@@ -369,7 +372,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             matchingLine(lines, p.listName, unit: bare ? null : p.unit);
         final ListItem written;
         if (bare && match != null) {
-          if (!match.checked) continue;
+          if (!match.checked) {
+            alreadyOnList.add(match.name);
+            continue;
+          }
           final last = lines.fold<int>(
               -1, (max, line) => line.position > max ? line.position : max);
           written = await repo.updateItemOfflineFirst(
@@ -431,7 +437,18 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
     if (mounted) {
       setState(() => _isAdding = false);
-      Navigator.of(context).pop(added);
+      final l10n = AppLocalizations.of(context)!;
+      // Shown here, where every scan ends, and kept by the messenger on the
+      // screen underneath. Nothing new is no silence: it says why.
+      if (added > 0) {
+        AppToast.success(context, l10n.listDetailItemsAdded(added));
+      } else if (alreadyOnList.length == 1) {
+        AppToast.info(
+            context, l10n.listDetailItemAlreadyOnList(alreadyOnList.single));
+      } else if (alreadyOnList.isNotEmpty) {
+        AppToast.info(context, l10n.scanAllAlreadyOnList(alreadyOnList.length));
+      }
+      Navigator.of(context).pop();
     }
   }
 

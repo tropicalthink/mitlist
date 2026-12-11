@@ -5627,6 +5627,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String scanAllAlreadyOnList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count items staan al op de lijst',
+      one: 'Dat item staat al op de lijst',
+    );
+    return '$_temp0';
+  }
+  @override
   String get composerSuggestionCheckedOff => 'Afgevinkt';
 
   @override

@@ -1881,6 +1881,7 @@
   "expenseCreationDatePrefix": "Datum",
   "listDetailItemRestored": "{name} wieder auf die Liste gesetzt",
   "listDetailItemAlreadyOnList": "{name} steht schon auf der Liste",
+  "scanAllAlreadyOnList": "{count, plural, =1{Der Eintrag steht schon auf der Liste} other{Alle {count} Einträge stehen schon auf der Liste}}",
   "composerSuggestionCheckedOff": "Abgehakt",
   "composerSuggestionOnList": "Auf der Liste",
   "featureBoardTitle": "Feature-Board",

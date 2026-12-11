@@ -18,9 +18,8 @@ import '../app_toast.dart';
 /// Picks an image, runs the on-device grocery scan pipeline, and opens
 /// [ScanReviewScreen] with [listId] as the target list (skips list picker).
 ///
-/// Returns the number of items added when [ScanReviewScreen] completes
-/// successfully, or `null` if the user cancelled or no items were added.
-Future<int?> launchListScan(
+/// The review says what the scan added; this completes when it closes.
+Future<void> launchListScan(
   BuildContext context,
   WidgetRef ref, {
   required String groupId,
@@ -32,16 +31,16 @@ Future<int?> launchListScan(
   final l10n = AppLocalizations.of(context)!;
   final pickedSource =
       source ?? await pickCaptureSource(context, title: l10n.scanSnapYourList);
-  if (pickedSource == null || !context.mounted) return null;
+  if (pickedSource == null || !context.mounted) return;
 
   final capture = await pickSmartCapture(
     context,
     source: pickedSource,
     title: l10n.scanCheckListPhoto,
   );
-  if (capture == null || !context.mounted) return null;
+  if (capture == null || !context.mounted) return;
 
-  if (!context.mounted) return null;
+  if (!context.mounted) return;
   // Closed through the navigator that opened it, even if the person has
   // left the list meanwhile (the panel would otherwise stay up for good).
   final closeProgress = showScanProgress(context, l10n.scanReadingList);
@@ -75,17 +74,17 @@ Future<int?> launchListScan(
     // Keep the user-facing copy generic, but never lose the real cause.
     debugPrint('list scan failed: $e\n$stack');
     closeProgress();
-    if (!context.mounted) return null;
+    if (!context.mounted) return;
     AppToast.error(context, l10n.scanCouldNotProcess);
-    return null;
+    return;
   }
 
   closeProgress();
-  if (!context.mounted) return null;
+  if (!context.mounted) return;
 
   // Outside the try: the loading route is gone by now, so a failure from the
   // review must not run the handler above, which pops a route of its own.
-  return Navigator.of(context).push<int>(
+  await Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => ScanReviewScreen(
         scanResult: result,

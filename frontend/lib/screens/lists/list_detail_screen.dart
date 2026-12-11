@@ -1079,7 +1079,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return;
     }
     if (!mounted) return;
-    final addedCount = await launchListScan(
+    await launchListScan(
       context,
       ref,
       groupId: groupId,
@@ -1088,10 +1088,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       listName: _controller.listName.isNotEmpty ? _controller.listName : null,
       source: source,
     );
-    if (!mounted || addedCount == null || addedCount <= 0) return;
-    final l10n2 = AppLocalizations.of(context)!;
-    final message = l10n2.listDetailItemsAdded(addedCount);
-    AppToast.success(context, message);
   }
 
   @override
