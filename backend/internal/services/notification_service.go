@@ -370,6 +370,20 @@ func (s *NotificationService) persistNotificationRows(ctx context.Context, rows 
 	return idempotent.CreateNotificationsBatchIdempotent(ctx, rows)
 }
 
+// sendToUser pushes to one person and says how many devices took it. A push
+// service that cannot tell counts a send without error as one.
+func (s *NotificationService) sendToUser(userID uuid.UUID, payload string) (int, error) {
+	if reach, ok := s.pushService.(interface {
+		SendToUserReach(uuid.UUID, string) (int, error)
+	}); ok {
+		return reach.SendToUserReach(userID, payload)
+	}
+	if err := s.pushService.SendToUser(userID, payload); err != nil {
+		return 0, err
+	}
+	return 1, nil
+}
+
 func canonicalizePushTargetIDs(targets []notificationPushTarget, rows []models.Notification) {
 	ids := make(map[uuid.UUID]uuid.UUID, len(rows))
 	for _, row := range rows {
@@ -407,6 +421,7 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 		return nil
 	}
 	var deliveryErrors []error
+	reached := 0
 	for _, target := range targets {
 		pushData := map[string]string{
 			"screen":          payload.Screen,
@@ -425,7 +440,9 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 			"body":  body,
 			"data":  pushData,
 		})
-		if err := s.pushService.SendToUser(target.userID, string(pushPayload)); err != nil {
+		devices, err := s.sendToUser(target.userID, string(pushPayload))
+		reached += devices
+		if err != nil {
 			deliveryErrors = append(deliveryErrors, fmt.Errorf("user %s: %w", target.userID, err))
 			if s.log != nil {
 				s.log.Error().Err(err).
@@ -439,8 +456,9 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	}
 	// Reached someone: delivered. One person's phone that never takes a push
 	// must not have it sent again to everyone; only a send that reached
-	// nobody (the push service down) is worth trying again.
-	if len(deliveryErrors) < len(targets) {
+	// nobody (the push service down) is worth trying again. Someone with no
+	// device was neither reached nor failed.
+	if reached > 0 || len(deliveryErrors) == 0 {
 		return nil
 	}
 	return fmt.Errorf("%w: %w", models.ErrPushUndelivered, errors.Join(deliveryErrors...))

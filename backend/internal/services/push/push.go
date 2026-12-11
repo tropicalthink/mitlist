@@ -52,6 +52,13 @@ func New(cfg *config.Config, log *logger.Logger, authRepo repositories.AuthRepo,
 
 // SendToUser sends a push notification to all subscriptions/devices for a user.
 func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
+	_, err := s.SendToUserReach(userID, payload)
+	return err
+}
+
+// SendToUserReach is SendToUser that also says how many of the person's
+// devices took it: 0 with no error means they have none.
+func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error) {
 	ctx := context.Background()
 	var deliveryErrors []error
 	delivered := 0
@@ -60,7 +67,7 @@ func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
 	subs, err := s.authRepo.ListPushSubscriptionsByUser(ctx, userID)
 	if err != nil {
 		s.log.Error().Err(err).Str("user_id", userID.String()).Msg("failed to list push subscriptions")
-		return err
+		return 0, err
 	}
 	for _, sub := range subs {
 		if err := s.sendWebPush(ctx, sub, payload); err != nil {
@@ -89,9 +96,9 @@ func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
 	}
 
 	if delivered > 0 || len(deliveryErrors) == 0 {
-		return nil
+		return delivered, nil
 	}
-	return errors.Join(deliveryErrors...)
+	return 0, errors.Join(deliveryErrors...)
 }
 
 // BroadcastToGroup broadcasts a push notification to all members of a group.
