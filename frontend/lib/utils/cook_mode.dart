@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../models/recipe_models.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
@@ -30,9 +32,10 @@ double cookScale(int baseServings, int selectedServings) {
 ///
 /// Rules:
 ///  - Multiply [quantity] by [scale].
-///  - Round to 2 decimal places, strip trailing zeros.
+///  - Round to 2 decimal places, strip trailing zeros, with [locale]'s
+///    decimal separator ("0,33" in German; English when null).
 ///  - Exact fractional parts of .5 → ½, .25 → ¼, .75 → ¾.
-String formatScaledQuantity(double quantity, double scale) {
+String formatScaledQuantity(double quantity, double scale, {String? locale}) {
   final scaled = quantity * scale;
 
   final intPart = scaled.truncate();
@@ -54,14 +57,7 @@ String formatScaledQuantity(double quantity, double scale) {
     return '$intPart$fracSymbol';
   }
 
-  // Round to 2dp, strip trailing zeros.
-  String s = scaled.toStringAsFixed(2);
-  // Strip trailing zeros after decimal point.
-  if (s.contains('.')) {
-    s = s.replaceAll(RegExp(r'0+$'), '');
-    s = s.replaceAll(RegExp(r'\.$'), '');
-  }
-  return s;
+  return NumberFormat('0.##', locale ?? 'en').format(scaled);
 }
 
 /// Parses time durations from step text.

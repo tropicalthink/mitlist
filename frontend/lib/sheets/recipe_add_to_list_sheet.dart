@@ -318,6 +318,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final locale = Localizations.localeOf(context).toString();
 
     if (_isLoading) {
       return const SizedBox(
@@ -414,7 +415,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
           ..._ingredients.map((ing) {
             final isSelected = _selectedIngredientIds.contains(ing.id);
             final qtyText = ing.quantity > 0
-                ? '${formatScaledQuantity(ing.quantity, _scale)} ${ing.unit}'
+                ? '${formatScaledQuantity(ing.quantity, _scale, locale: locale)} ${ing.unit}'
                     .trim()
                 : ing.unit.isNotEmpty
                     ? ing.unit

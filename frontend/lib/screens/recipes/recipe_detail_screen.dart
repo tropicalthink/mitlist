@@ -16,6 +16,7 @@ import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/cook_mode.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
@@ -568,8 +569,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   final idx = entry.key;
                   final ing = entry.value;
                   final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
-                  final qty =
-                      ing.quantity > 0 ? _formatQuantity(ing.quantity) : '';
+                  final qty = ing.quantity > 0
+                      ? formatScaledQuantity(ing.quantity, 1,
+                          locale: Localizations.localeOf(context).toString())
+                      : '';
                   final unit = ing.unit.isNotEmpty ? ing.unit : '';
                   final amount =
                       [qty, unit].where((s) => s.isNotEmpty).join(' ');
@@ -694,15 +697,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         const SizedBox(height: MitlistSpacing.lg),
       ],
     );
-  }
-
-  static String _formatQuantity(double qty) {
-    if (qty == qty.roundToDouble()) {
-      return qty.toInt().toString();
-    }
-    final s = qty.toStringAsFixed(2);
-    if (s.endsWith('0')) return s.substring(0, s.length - 1);
-    return s;
   }
 
   static String _formatMinutes(int minutes, AppLocalizations l10n) {

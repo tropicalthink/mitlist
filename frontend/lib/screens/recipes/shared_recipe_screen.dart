@@ -193,19 +193,16 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
       padding: const EdgeInsets.all(MitlistSpacing.md),
       children: [
         if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(MitlistSpacing.sm),
-            child: Image.network(
-              recipe.imageUrl!,
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              cacheWidth: (MediaQuery.sizeOf(context).width *
-                      MediaQuery.devicePixelRatioOf(context) *
-                      1.5)
-                  .round(),
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
+          Image.network(
+            recipe.imageUrl!,
+            height: 200,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            cacheWidth: (MediaQuery.sizeOf(context).width *
+                    MediaQuery.devicePixelRatioOf(context) *
+                    1.5)
+                .round(),
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         const SizedBox(height: MitlistSpacing.md),
         Text(recipe.title, style: theme.textTheme.headlineSmall),

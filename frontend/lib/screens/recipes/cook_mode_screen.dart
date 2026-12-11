@@ -202,7 +202,8 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
   String _scaledLabel(RecipeIngredient ing) {
     if (ing.quantity > 0) {
-      final qty = formatScaledQuantity(ing.quantity, _scale);
+      final qty = formatScaledQuantity(ing.quantity, _scale,
+          locale: Localizations.localeOf(context).toString());
       final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
       return '$qty$unit ${ing.name}'.trim();
     } else {
@@ -1287,7 +1288,8 @@ class _StepRow extends StatelessWidget {
       // How much, in brackets after the name: "the onion (1)" reads as a
       // note, where " · 1" in orange read like a stray mark.
       if (ing.quantity > 0) {
-        final qty = formatScaledQuantity(ing.quantity, scale);
+        final qty = formatScaledQuantity(ing.quantity, scale,
+            locale: Localizations.localeOf(context).toString());
         final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
         spans.add(TextSpan(
           text: ' ($qty$unit)',
