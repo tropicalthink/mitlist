@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -1235,15 +1236,23 @@ func (s *ChoreService) CreateSubtask(ctx context.Context, user *models.User, sub
 	return subtask, nil
 }
 
-// UpdateSubtask updates a subtask.
-func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, subtask *models.ChoreSubtask) (*models.ChoreSubtask, error) {
+// SubtaskChanges are the fields a subtask edit sends; nil leaves a field as
+// it is. Ticking sends only Completed, a rename only Title.
+type SubtaskChanges struct {
+	Title     *string
+	Completed *bool
+	Position  *int
+}
+
+// UpdateSubtask applies the fields set in changes to a subtask.
+func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, subtaskID uuid.UUID, changes SubtaskChanges) (*models.ChoreSubtask, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	existing, err := s.choreRepo.GetSubtaskByID(ctx, subtask.ID)
+	existing, err := s.choreRepo.GetSubtaskByID(ctx, subtaskID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "subtask", ID: subtask.ID.String()}
+			return nil, &api.NotFoundError{Resource: "subtask", ID: subtaskID.String()}
 		}
 		return nil, fmt.Errorf("failed to get subtask: %w", err)
 	}
@@ -1254,12 +1263,20 @@ func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, sub
 	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return nil, err
 	}
-	if subtask.Title != "" {
-		existing.Title = subtask.Title
+	if changes.Title != nil {
+		if *changes.Title == "" {
+			return nil, &api.ValidationError{Field: "title", Message: "subtask title is required"}
+		}
+		existing.Title = *changes.Title
 	}
-	existing.Completed = subtask.Completed
-	if subtask.Position >= 0 {
-		existing.Position = subtask.Position
+	if changes.Completed != nil {
+		existing.Completed = *changes.Completed
+	}
+	if p := changes.Position; p != nil {
+		if *p < 0 || *p > math.MaxInt32 {
+			return nil, &api.ValidationError{Field: "position", Message: "position is out of range"}
+		}
+		existing.Position = *p
 	}
 	if err := s.choreRepo.UpdateSubtask(ctx, existing); err != nil {
 		return nil, fmt.Errorf("failed to update subtask: %w", err)

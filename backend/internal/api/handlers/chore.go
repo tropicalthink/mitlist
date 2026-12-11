@@ -617,20 +617,9 @@ func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	subtask := &models.ChoreSubtask{
-		ID: subtaskID,
-	}
-	if req.Title != nil {
-		subtask.Title = *req.Title
-	}
-	if req.Completed != nil {
-		subtask.Completed = *req.Completed
-	}
-	if req.Position != nil {
-		subtask.Position = *req.Position
-	}
-
-	subtask, err = h.service.UpdateSubtask(r.Context(), user, subtask)
+	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, services.SubtaskChanges{
+		Title: req.Title, Completed: req.Completed, Position: req.Position,
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
