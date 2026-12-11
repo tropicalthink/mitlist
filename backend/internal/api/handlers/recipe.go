@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -17,13 +18,14 @@ import (
 type RecipeHandler struct {
 	service    *services.RecipeService
 	scrapeSvc  *services.RecipeScrapingService
+	clipCache  *services.RecipeClipCache
 	listSvc    *services.ListService
 	grocerySvc *services.GroceryService
 }
 
 // NewRecipeHandler creates a new RecipeHandler.
 func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.RecipeScrapingService, listSvc ...*services.ListService) *RecipeHandler {
-	h := &RecipeHandler{service: service, scrapeSvc: scrapeSvc}
+	h := &RecipeHandler{service: service, scrapeSvc: scrapeSvc, clipCache: services.NewRecipeClipCache(6*time.Hour, 500)}
 	if len(listSvc) > 0 {
 		h.listSvc = listSvc[0]
 	}
@@ -711,7 +713,7 @@ func (h *RecipeHandler) ClipRecipe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	clip, err := h.scrapeSvc.ScrapeRecipe(r.Context(), req.URL)
+	clip, err := h.clipCache.Clip(r.Context(), req.URL, h.scrapeSvc.ScrapeRecipe)
 	if err != nil {
 		api.RespondError(w, &api.ValidationError{Field: "url", Message: err.Error()})
 		return
