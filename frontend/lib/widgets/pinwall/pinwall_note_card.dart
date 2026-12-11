@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -17,7 +16,6 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
-import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../utils/hub_helpers.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
@@ -218,49 +216,6 @@ class PinwallNoteCard extends ConsumerWidget {
         // The next refresh brings them.
       }
     }());
-  }
-
-  Future<void> _addMediaToPost(BuildContext context, WidgetRef ref) async {
-    unawaited(Haptics.light());
-    final l10n = AppLocalizations.of(context)!;
-    // A note pinned offline has no server row to attach to until it syncs,
-    // which in practice means until the device is back online.
-    if (post.id.startsWith('local-')) {
-      _showErrorSnack(context, l10n.commonCheckConnection);
-      return;
-    }
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage();
-    if (files.isEmpty) return;
-
-    try {
-      final attachmentRepo =
-          await ref.read(attachmentRepositoryProvider.future);
-      final svc = await ref.read(pinwallServiceProviderAsync.future);
-
-      for (final f in files) {
-        final bytes = await f.readAsBytes();
-        final a = await attachmentRepo.uploadAttachment(
-          groupId: groupId,
-          purpose: 'pinwall_media',
-          filename: f.name,
-          contentType: f.mimeType ?? '',
-          bytes: bytes,
-        );
-        await svc.attachPostAttachment(
-          groupId: groupId,
-          postId: post.id,
-          attachmentId: a.id,
-        );
-      }
-
-      _photosChanged(ref);
-    } catch (e) {
-      if (context.mounted) {
-        _showErrorSnack(
-            context, _photoError(e, l10n, l10n.pinwallCouldNotAddPhoto));
-      }
-    }
   }
 
   @override
@@ -642,60 +597,14 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // Who pinned it and when. A note has no menu of its own: a tap opens
+    // its editor, which also adds photos and deletes.
     Widget footerRow() {
-      if (!_isHub) {
-        return Text(
-          '$userLabel · $when',
-          style: textTheme.labelSmall?.copyWith(color: mutedColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        );
-      }
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              '$userLabel · $when',
-              style: textTheme.labelSmall?.copyWith(color: mutedColor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: l10n.pinwallPostOptions,
-            onSelected: (v) async {
-              if (v == 'edit') {
-                onEdit?.call();
-                return;
-              }
-              if (v == 'photo') {
-                await _addMediaToPost(context, ref);
-                return;
-              }
-              if (v == 'delete') {
-                if (!context.mounted) return;
-                await confirmDeletePinwallNote(
-                  context,
-                  ref,
-                  groupId: groupId,
-                  postId: post.id,
-                );
-              }
-            },
-            itemBuilder: (_) => [
-              if (onEdit != null)
-                PopupMenuItem(value: 'edit', child: Text(l10n.pinwallEditNote)),
-              PopupMenuItem(
-                  value: 'photo', child: Text(l10n.pinwallAddPhotoMenu)),
-              PopupMenuItem(value: 'delete', child: Text(l10n.commonDelete)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.sm),
-              child: Icon(Icons.more_horiz,
-                  size: MitlistSpacing.space5, color: mutedColor),
-            ),
-          ),
-        ],
+      return Text(
+        '$userLabel · $when',
+        style: textTheme.labelSmall?.copyWith(color: mutedColor),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       );
     }
 

@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
-import '../../providers/attachment_provider.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
@@ -23,6 +22,7 @@ import '../app_bottom_sheet.dart';
 import '../app_button.dart';
 import '../app_toast.dart';
 import 'pinwall_note_card.dart' show pinwallReminderLabel;
+import 'pinwall_photo_upload.dart';
 
 /// The full pinwall note composer: text, reminder, linked entity
 /// (chore/list/expense), and photo attachments. Shared between the hub's
@@ -257,37 +257,14 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
         linkedEntityType: hasLink ? restoreLink.type : null,
         linkedEntityId: hasLink ? restoreLink.id : null,
       );
-      for (final photo in photos) {
-        uploads.add(
-          ownerId: postId,
-          bytes: photo.bytes,
-          resolveOwnerId: repo.resolveId,
-          upload: () async {
-            final attachments =
-                await container.read(attachmentRepositoryProvider.future);
-            final a = await attachments.uploadAttachment(
-              groupId: groupId,
-              purpose: 'pinwall_media',
-              filename: photo.file.name,
-              contentType: photo.file.mimeType ?? '',
-              bytes: photo.bytes,
-            );
-            return a.id;
-          },
-          attach: (attachmentId) async {
-            final serverId = await repo.syncPostNow(postId);
-            if (serverId == null) throw StateError('note not synced yet');
-            final svc =
-                await container.read(pinwallServiceProviderAsync.future);
-            await svc.attachPostAttachment(
-              groupId: groupId,
-              postId: serverId,
-              attachmentId: attachmentId,
-            );
-            await repo.refreshPosts(groupId).catchError((_) {});
-          },
-        );
-      }
+      uploadPinwallPhotos(
+        container: container,
+        uploads: uploads,
+        repo: repo,
+        groupId: groupId,
+        postId: postId,
+        photos: photos,
+      );
       // Queued for the sync session; offline leaves the queued + synthetic
       // post in place until connectivity returns.
       repo.noteLocalWrite();
