@@ -241,7 +241,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   void _onCreateHousehold() {
     unawaited(Haptics.light());
-    _currency ??= deviceCurrency();
+    _currency ??= deviceCurrency(Localizations.localeOf(context).languageCode);
     _toStage(_Stage.name);
   }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_dropdown.dart';
@@ -21,24 +20,62 @@ const supportedCurrencies = {
   'HUF',
 };
 
-/// The currency a new household starts in: the one of the device's region,
-/// read from the first of its locales that names a country (the app's
-/// language alone, "en", says nothing about money), when the dropdown offers
-/// it; else US dollars.
-String deviceCurrency() {
-  final region = WidgetsBinding.instance.platformDispatcher.locales
-      .where((l) => (l.countryCode ?? '').isNotEmpty)
-      .firstOrNull;
-  if (region == null) return 'USD';
-  try {
-    final code =
-        NumberFormat.simpleCurrency(locale: region.toString()).currencyName;
-    if (code != null && supportedCurrencies.contains(code)) return code;
-  } catch (_) {
-    // A locale intl does not know.
+/// The currency a new household starts in, for an app shown in
+/// [appLanguage]: the money of the country of the device's first locale in
+/// that language ("en_DE" is euros). A locale in that language without a
+/// country ("de" in a German browser) is the language's money, where it has
+/// one; else the first locale that names a country decides. A country whose
+/// money the dropdown does not offer, and English alone, start in US dollars.
+String deviceCurrency(String appLanguage) {
+  final locales = WidgetsBinding.instance.platformDispatcher.locales;
+  String? countryOf(Locale locale) {
+    final country = locale.countryCode ?? '';
+    return country.isEmpty ? null : country.toUpperCase();
   }
-  return 'USD';
+
+  final own = locales.where((l) => l.languageCode == appLanguage).firstOrNull;
+  final ownCountry = own == null ? null : countryOf(own);
+  if (ownCountry != null) return _countryCurrency[ownCountry] ?? 'USD';
+  final languageMoney = _languageCurrency[appLanguage];
+  if (own != null && languageMoney != null) return languageMoney;
+  final country = locales.map(countryOf).nonNulls.firstOrNull;
+  if (country != null) return _countryCurrency[country] ?? 'USD';
+  return languageMoney ?? 'USD';
 }
+
+/// The countries that pay in each currency the dropdown offers.
+const _currencyCountries = {
+  // The euro area, and the places that use the euro without being in it.
+  'EUR': 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK '
+      'AD MC SM VA ME XK GF GP MQ RE YT PM BL MF AX',
+  'GBP': 'GB IM JE GG',
+  'CHF': 'CH LI',
+  'SEK': 'SE',
+  'NOK': 'NO SJ',
+  'DKK': 'DK FO GL',
+  'PLN': 'PL',
+  'CZK': 'CZ',
+  'HUF': 'HU',
+  'JPY': 'JP',
+  'CAD': 'CA',
+  'AUD': 'AU NR KI TV CX CC NF',
+  'USD': 'US PR GU VI AS MP UM EC SV PA TL MH FM PW',
+};
+
+final _countryCurrency = {
+  for (final MapEntry(key: currency, value: countries)
+      in _currencyCountries.entries)
+    for (final country in countries.split(' ')) country: currency,
+};
+
+/// The money of an app language spoken mostly in one currency, for a device
+/// that names no country in it.
+const _languageCurrency = {
+  'de': 'EUR',
+  'fr': 'EUR',
+  'es': 'EUR',
+  'nl': 'EUR',
+};
 
 List<DropdownMenuItem<String>> currencyDropdownItems(AppLocalizations l10n) =>
     <DropdownMenuItem<String>>[
