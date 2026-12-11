@@ -1,0 +1,129 @@
+{
+  "id": "cap-nl-3",
+  "is_recipe": true,
+  "title": "Gebakken rijst",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "100 gram zilvervliesrijst",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "zilvervliesrijst",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 ui",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "ui",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eetlepels grasboter",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "grasboter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 wortel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "wortel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 teentjes knoflook",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "5 gram gember",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gember",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 gram champignons",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "champignons",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel gemalen venkelzaad",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "gemalen venkelzaad",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 appel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "appel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eetlepels biologische sojasaus",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "biologische sojasaus",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "5 eieren",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "",
+      "name": "eieren",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Klein handje koriander of Thaise basilicum ter garnering",
+      "amount": null,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "koriander of Thaise basilicum",
+      "note": "Klein, ter garnering",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Kook de rijst af.",
+    "Snipper de ui en fruit deze zachtjes aan in de helft van de boter. Roer af en toe even door.",
+    "Snijd ondertussen de wortel in mini blokjes, hak de knoflook en gember fijn en snijd de champignons in tweeën of vieren.",
+    "Voeg alle gesneden producten nu ook toe aan de ui en verhoog het vuur. Voeg ook de gemalen venkelzaad toe en wok dit dan allemaal voor 5 minuten, tot de champignons gaar zijn.",
+    "Snijd ondertussen de appel in klein blokjes. Voeg deze dan, samen met de gekookte rijst en de sojasaus, toe aan de groentes en roer alles goed door.",
+    "Schuif alles naar 1 kant van de pan en tik de eieren in de lege kant van de pan. Roerbak deze tot ze gestold zijn en roer dan alles door elkaar.",
+    "Proef alles met elkaar en voeg eventueel wat extra sojasaus toe. Serveer met wat gehakte kruiden, smullen maar!"
+  ]
+}

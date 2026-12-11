@@ -1,0 +1,67 @@
+{
+  "id": "cap-fr-2",
+  "is_recipe": true,
+  "title": "Recette express et gourmande à réaliser en moins de 10 min",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "des tranches de pain de mie",
+      "amount": null,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "pain de mie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "des saucisses",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "saucisses",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "du fromage à mozzarella",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "fromage à mozzarella",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "du fromage à croque monsieur",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "fromage à croque monsieur",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "des œufs",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "œufs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "de la chapelure et de l’huile neutre",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "chapelure et de l’huile neutre",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": []
+}

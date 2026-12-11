@@ -1,0 +1,73 @@
+{
+  "id": "cap-de-4",
+  "is_recipe": true,
+  "title": "",
+  "servings": 8,
+  "yield_text": "für ca. 8 Stück",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "500 g Magerquark",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Magerquark",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 g Mehl (z. B. Weizen- oder Dinkelmehl)",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "z. B. Weizen- oder Dinkelmehl",
+      "section": ""
+    },
+    {
+      "raw": "1 Päckchen Backpulver",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Backpulver",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 to Salz",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Körnermix zum Wälzen (z. B. Sonnenblumenkerne, Leinsamen, Sesam oder Mohn)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Körnermix",
+      "note": "zum Wälzen, z. B. Sonnenblumenkerne, Leinsamen, Sesam oder Mohn",
+      "section": ""
+    },
+    {
+      "raw": "Etwas Wasser zum Befeuchten",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Wasser",
+      "note": "Etwas, zum Befeuchten",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Teig herstellen: Magerquark, Mehl, Backpulver und Salz in eine Schüssel geben und zu einem glatten Teig verkneten. Wenn der Teig zu klebrig ist, eventuell etwas mehr Mehl hinzugeben.",
+    "Teig portionieren: Den Teig in 8 gleich große Stücke teilen und zu kleinen Brötchen formen.",
+    "Befeuchten und wälzen: Die Teiglinge kurz mit Wasser befeuchten (z. B. mit nassen Händen oder durch leichtes Eintauchen) und anschließend in einem Körnermix nach Wahl wälzen.",
+    "Backen: Die Brötchen auf ein mit Backpapier belegtes Blech setzen und im vorgeheizten Ofen bei 180 °C Ober-/Unterhitze für 20–30 Minuten backen, bis sie leicht goldbraun sind.",
+    "Abkühlen lassen und genießen: Die Brötchen kurz auskühlen lassen"
+  ]
+}

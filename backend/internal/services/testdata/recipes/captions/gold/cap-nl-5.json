@@ -1,0 +1,100 @@
+{
+  "id": "cap-nl-5",
+  "is_recipe": true,
+  "title": "Romige pasta met spinazie en zalm",
+  "servings": 4,
+  "yield_text": "Voor 4 personen",
+  "prep_minutes": 25,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "400 g penne",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "penne",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 teentjes knoflook",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 el olijfolie",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olijfolie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 g zalmfilet, in blokjes",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "zalmfilet",
+      "note": "in blokjes",
+      "section": ""
+    },
+    {
+      "raw": "200 ml kookroom",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "kookroom",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g verse spinazie",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "verse spinazie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 citroen (rasp en sap)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "citroen",
+      "note": "rasp en sap",
+      "section": ""
+    },
+    {
+      "raw": "25 g Parmezaanse kaas, geraspt",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Parmezaanse kaas",
+      "note": "geraspt",
+      "section": ""
+    },
+    {
+      "raw": "peper en zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "peper en zout",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Kook de penne volgens de aanwijzingen op de verpakking.",
+    "Verhit de olie in een hapjespan en bak de knoflook 1 min.",
+    "Voeg de zalm toe en bak 3 min. Schenk de kookroom erbij en laat 2 min. zachtjes koken.",
+    "Roer de spinazie erdoor tot hij geslonken is en breng op smaak met citroenrasp, citroensap, peper en zout.",
+    "Schep de pasta door de saus en bestrooi met de Parmezaanse kaas."
+  ]
+}

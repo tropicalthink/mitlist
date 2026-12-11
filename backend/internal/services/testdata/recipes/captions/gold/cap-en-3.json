@@ -1,0 +1,158 @@
+{
+  "id": "cap-en-3",
+  "is_recipe": true,
+  "title": "One Pot Creamy Sausage & Peppers Pasta",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1 lb sweet Italian sausage, casings removed",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "sweet Italian sausage",
+      "note": "casings removed",
+      "section": ""
+    },
+    {
+      "raw": "2 bell peppers, sliced (I used red + orange)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "bell peppers",
+      "note": "sliced, I used red + orange",
+      "section": ""
+    },
+    {
+      "raw": "1 medium yellow onion, sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "yellow onion",
+      "note": "medium, sliced",
+      "section": ""
+    },
+    {
+      "raw": "1 tbsp minced garlic",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "minced garlic",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 box Barilla Protein Penne",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "box",
+      "name": "Barilla Protein Penne",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 cups low-sodium chicken broth",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "low-sodium chicken broth",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1½ cups half-and-half",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "half-and-half",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup grated Parmesan cheese",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Parmesan cheese",
+      "note": "grated",
+      "section": ""
+    },
+    {
+      "raw": "1–2 tbsp olive oil",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Salt, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Salt",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "Black pepper, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Black pepper",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "Garlic powder, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Garlic powder",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "Italian seasoning, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Italian seasoning",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "Paprika, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Paprika",
+      "note": "to taste",
+      "section": ""
+    },
+    {
+      "raw": "Red pepper flakes, optional",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Red pepper flakes",
+      "note": "optional",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Heat a large pan over medium heat and add 1–2 tbsp olive oil. Add the sausage and cook for about 5 minutes, breaking it into small pieces as it browns.",
+    "Push the sausage to one side of the pan and add the sliced bell peppers and onion. Cook for 7–10 minutes, stirring occasionally, until the vegetables begin to soften.",
+    "Make a little space in the pan and add the minced garlic. Cook for about 30 seconds, then mix everything together.",
+    "Season with salt, pepper, garlic powder, Italian seasoning, paprika and optional red pepper flakes.",
+    "Add the entire box of penne, 4 cups chicken broth and 1½ cups half-and-half. Stir everything together and make sure all of the pasta is pushed underneath the liquid.",
+    "Bring to a simmer over medium heat, then cover, reduce the heat to low-medium and cook for about 15 minutes, or until the pasta is tender.",
+    "Remove the lid and stir everything together. Add 1 cup Parmesan cheese and mix until melted and the sauce is creamy.",
+    "Serve with extra Parmesan and black pepper if desired!",
+    "Serve and enjoy!"
+  ]
+}

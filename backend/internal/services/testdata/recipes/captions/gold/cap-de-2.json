@@ -1,0 +1,40 @@
+{
+  "id": "cap-de-2",
+  "is_recipe": true,
+  "title": "Das letzte Rezept aus meiner Heimat",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "500 g Mehl",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "350 ml Wasser",
+      "amount": 350,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Wasser",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 EL Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": []
+}

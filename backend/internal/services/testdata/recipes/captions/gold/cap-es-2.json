@@ -1,0 +1,114 @@
+{
+  "id": "cap-es-2",
+  "is_recipe": true,
+  "title": "Fideuá de pollo",
+  "servings": 3,
+  "yield_text": "para 3 raciones",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "300g Pollo (yo utilizo cuartos traceros sin hueso ni piel)",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pollo",
+      "note": "yo utilizo cuartos traceros sin hueso ni piel",
+      "section": ""
+    },
+    {
+      "raw": "180g Fideos N 3 o N 4",
+      "amount": 180,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Fideos",
+      "note": "N 3 o N 4",
+      "section": ""
+    },
+    {
+      "raw": "600ml Caldo de pollo o verduras",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Caldo de pollo o verduras",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "40ml Vino blanco",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Vino blanco",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Tomate pequeño maduro",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Tomate",
+      "note": "pequeño, maduro",
+      "section": ""
+    },
+    {
+      "raw": "1 Trozo de pimiento rojo (40g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "pimiento rojo",
+      "note": "40g",
+      "section": ""
+    },
+    {
+      "raw": "1 Trozo de pimiento verde (40g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "pimiento verde",
+      "note": "40g",
+      "section": ""
+    },
+    {
+      "raw": "2 o 3 Dientes de ajo",
+      "amount": 2,
+      "amount_max": 3,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1cda pequeña de pimentón dulce (paprika)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "pimentón dulce",
+      "note": "pequeña, paprika",
+      "section": ""
+    },
+    {
+      "raw": "0,1g Azafrán",
+      "amount": 0.1,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Azafrán",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sal, pimienta y aceite de oliva",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal, pimienta y aceite de oliva",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "El horno ya caliente a 240 de temperatura, 10 minutos pero controlando que hay veces que tarda un poco más o menos"
+  ]
+}
