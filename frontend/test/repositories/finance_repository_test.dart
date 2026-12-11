@@ -1230,6 +1230,23 @@ void _offlineGroups() {
     });
 
     test(
+        'an answer already given on another device is dropped and the '
+        'payment shows as answered', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: false);
+      // The person's other phone confirmed it before this answer went out.
+      remote.settlements = [server('s1', status: SettlementStatus.confirmed)];
+      remote.respondError = fakeDioException(statusCode: 409);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test(
         'a cancel the other person answered first is dropped and the answer '
         'shows', () async {
       remote.settlements = [server('s1')];
@@ -1264,8 +1281,8 @@ void _offlineGroups() {
         'change to retry', () async {
       remote.settlements = [server('s1')];
       await repo.loadSettlements(groupId);
-      // Someone cancelled the payment meanwhile.
-      remote.respondError = fakeDioException(statusCode: 409);
+      // The server refuses the answer.
+      remote.respondError = fakeDioException(statusCode: 403);
 
       await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
       await repo.drainOutboxOnce();
