@@ -24,6 +24,7 @@ import '../../utils/coalesced_refresh.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/member_names.dart';
+import 'settlement_response.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -199,6 +200,7 @@ class ExpensesController extends ChangeNotifier {
   Map<String, String> _userLabels = {};
   Map<String, String> _memberNames = {};
   Map<String, String> _memberFullNames = {};
+  List<GroupMemberProfile> _members = const [];
   final List<ExpenseDisplay> _timelineExpenses = [];
   List<ExpenseGroupDisplay> _timelineGroups = [];
   List<SettlementSuggestionDisplay> _suggestions = [];
@@ -277,7 +279,10 @@ class ExpensesController extends ChangeNotifier {
 
   /// Pending settlements the current user recorded, awaiting the other party.
   List<SettlementDisplay> get settlementsAwaitingOthers => _settlementDisplays()
-      .where((s) => s.status == SettlementStatus.pending && s.isMine)
+      .where((s) =>
+          s.status == SettlementStatus.pending &&
+          s.isMine &&
+          !s.needsMyResponse)
       .toList();
 
   /// Recently resolved settlements (confirmed or declined), newest first.
@@ -298,9 +303,7 @@ class ExpensesController extends ChangeNotifier {
             toIsMe: me != null && s.toUserId == me,
             amount: s.amount / 100.0,
             status: s.status,
-            // An unsynced settlement can never need my response: I recorded
-            // it, and the counterparty cannot see it until it syncs.
-            needsMyResponse: !s.isLocal && me != null && s.counterpartyId == me,
+            needsMyResponse: canAnswerSettlement(s, me, _members),
             isMine: me != null && s.createdBy == me,
             createdAt: s.createdAt,
             isPendingSync: s.isLocal,
@@ -518,6 +521,7 @@ class ExpensesController extends ChangeNotifier {
     if (resolvedMe != null) _currentUserId = resolvedMe.id;
     final fetched = members;
     if (fetched != null) {
+      _members = fetched;
       _memberFullNames = {for (final m in fetched) m.userId: m.displayName};
       final short = shortMemberNames(_memberFullNames);
       _memberNames = {

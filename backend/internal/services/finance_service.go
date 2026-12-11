@@ -718,8 +718,34 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
 	}
+	if s.dispatcher != nil && counterpartyLeft && settlement.Status == models.SettlementStatusPending {
+		s.notifyAdminsInPlaceOfFormerMember(ctx, settlement)
+	}
 	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
 	return nil
+}
+
+// notifyAdminsInPlaceOfFormerMember tells the household's admins about a
+// pending settlement whose counterparty has left: they are the ones left
+// who may confirm it (confirmsForFormerMember), and nobody else is told.
+func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, settlement *models.Settlement) {
+	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, settlement.GroupID)
+	if err != nil {
+		return
+	}
+	fromName := s.memberDisplayName(ctx, settlement.GroupID, settlement.FromUserID)
+	toName := s.memberDisplayName(ctx, settlement.GroupID, settlement.ToUserID)
+	householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
+	for _, p := range profiles {
+		if p.Role != "admin" || p.LeftAt != nil || p.UserID == settlement.CreatedBy {
+			continue
+		}
+		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, p.UserID))
+		body := fromName + " says they paid " + toName + " " + amount + " in " + householdName + ". " +
+			toName + " has left, so an admin confirms it."
+		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{p.UserID}, settlement.GroupID,
+			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, s.settlementPayload(settlement))
+	}
 }
 
 // ListSettlements returns paginated settlements for a group.
