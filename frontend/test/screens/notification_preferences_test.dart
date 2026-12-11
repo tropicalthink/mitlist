@@ -125,7 +125,8 @@ void main() {
     // Chores are pushed once, the morning they are due (plans/067): there is
     // no day-before reminder to turn off.
     expect(find.text('Chore due reminders'), findsNothing);
-    expect(find.text("My chores, on the morning they're due"), findsNWidgets(2));
+    expect(
+        find.text("My chores, on the morning they're due"), findsNWidgets(2));
 
     // Each card has eight toggles, push and email first; index ten is the
     // first event toggle (my chores) in house two.

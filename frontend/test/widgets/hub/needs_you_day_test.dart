@@ -274,15 +274,17 @@ void main() {
     expect(find.text('Tonight · 3 of 4 home · Jonas away'), findsOneWidget);
   });
 
-  _at('a house where everyone is home, or nobody shares, says only tonight',
-      17, 0, (t) async {
+  _at('a house where everyone is home, or nobody shares, says only tonight', 17,
+      0, (t) async {
     await _pump(t,
         today: [pasta], members: house, calendar: [_busy('lea', 7, 9)]);
     expect(find.text('Tonight'), findsOneWidget);
   });
 
   _at('a house of 40 says how many are home, not who', 17, 0, (t) async {
-    await _pump(t, today: [pasta], members: [
+    await _pump(t, today: [
+      pasta
+    ], members: [
       for (var i = 0; i < 40; i++) _member('m$i', 'Member $i'),
     ], calendar: [
       _busy('m1', 17, 23),
