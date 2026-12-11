@@ -420,6 +420,29 @@ void main() {
     expect(position().pixels, onToday);
   });
 
+  // Run under TZ=America/New_York (or any zone that changes its clocks on
+  // a Sunday) to see it; in UTC it passes either way.
+  testWidgets('a week the clocks change in shows every day', (tester) async {
+    await pumpCalendar(tester, events: [
+      CalendarEvent(
+        id: 'dst',
+        type: CalendarEventType.chore,
+        title: 'Monday after the clock change',
+        date: DateTime(2027, 3, 15, 12),
+        groupId: groupId,
+      ),
+    ]);
+    for (var i = 0; i < 80 && find.textContaining('Mar 14').evaluate().isEmpty; i++) {
+      await tester.tap(find.byTooltip('Next week'));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.textContaining('Mar 14'), findsWidgets);
+    expect(find.text('Monday after the clock change'), findsOneWidget);
+  });
+
   testWidgets('another week opens at its first day; back, on today again',
       (tester) async {
     await pumpCalendar(tester,
