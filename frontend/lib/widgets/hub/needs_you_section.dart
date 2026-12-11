@@ -27,6 +27,7 @@ import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
@@ -224,7 +225,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'reminder:${reminder.id}',
         kind: l10n.needsYouKindReminder,
-        accent: scheme.primary,
+        accent: MitlistTones.of(context).primaryText,
         // A note can be just a photo.
         title: reminder.content.trim().isEmpty
             ? l10n.pinwallPhotoNote
@@ -294,7 +295,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'list:${busiest.id}',
         kind: l10n.needsYouKindList,
-        accent: scheme.primary,
+        accent: MitlistTones.of(context).primaryText,
         title: busiest.name,
         detail: l10n.hubStatsItemsLeft(items.busiestOpen),
         action: l10n.needsYouOpen,

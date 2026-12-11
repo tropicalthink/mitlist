@@ -8,6 +8,7 @@ import '../../models/weekly_summary_models.dart';
 import '../../providers/weekly_summary_provider.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
@@ -158,7 +159,7 @@ class _HeadlineCard extends StatelessWidget {
                 value: summary.total,
                 textStyle: theme.textTheme.displaySmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
+                      color: MitlistTones.of(context).primaryText,
                     ) ??
                     const TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
               ),
@@ -303,7 +304,9 @@ class _YourShareCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AppIcon(name: 'userCircle', color: theme.colorScheme.primary),
+              AppIcon(
+                  name: 'userCircle',
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(
                 child: Text(
@@ -315,7 +318,7 @@ class _YourShareCard extends StatelessWidget {
                 '$percent%',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
               ),
             ],
@@ -484,7 +487,7 @@ class _CategoryRow extends StatelessWidget {
             size: 20,
             color: quiet
                 ? theme.colorScheme.onSurfaceVariant
-                : theme.colorScheme.primary,
+                : MitlistTones.of(context).primaryText,
           ),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(

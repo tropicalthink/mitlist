@@ -15,6 +15,7 @@ import '../../services/device_calendar/device_calendar_source.dart';
 import '../../services/device_calendar/device_calendar_sync.dart';
 import '../../sheets/add_calendar_link_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/external_calendar_visibility.dart';
 import '../../utils/friendly_error.dart';
@@ -1671,8 +1672,8 @@ class _UpcomingRow extends StatelessWidget {
                               l10n.sharedCalendarsEventChoice(choice),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium
-                                  ?.copyWith(color: cs.primary),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                  color: MitlistTones.of(context).primaryText),
                             ),
                           ],
                         ),
@@ -1761,7 +1762,7 @@ class _OverridePicker extends StatelessWidget {
                         child: value == current
                             ? AppIcon(
                                 name: 'check',
-                                color: theme.colorScheme.primary,
+                                color: MitlistTones.of(context).primaryText,
                               )
                             : null,
                       ),

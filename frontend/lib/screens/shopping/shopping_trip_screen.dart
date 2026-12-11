@@ -790,7 +790,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
                       AppIcon(
                         name: 'storeOutline',
                         size: 18,
-                        color: colorScheme.primary,
+                        color: MitlistTones.of(context).primaryText,
                       ),
                       const SizedBox(width: MitlistSpacing.sm),
                       Expanded(
@@ -808,7 +808,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
                         l10n.commonChange,
                         style:
                             Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.primary,
+                                  color: MitlistTones.of(context).primaryText,
                                   fontWeight: FontWeight.w700,
                                 ),
                       ),
@@ -887,8 +887,9 @@ class _BasketBar extends StatelessWidget {
       fontSize: 20,
       fontWeight: FontWeight.w700,
       height: 1.0,
-      color:
-          checkedCount > 0 ? colorScheme.primary : colorScheme.onSurfaceVariant,
+      color: checkedCount > 0
+          ? MitlistTones.of(context).primaryText
+          : colorScheme.onSurfaceVariant,
     );
     final priceSuffix =
         totalCents > 0 ? '  ·  ${formatCurrency(totalCents, currency)}' : '';

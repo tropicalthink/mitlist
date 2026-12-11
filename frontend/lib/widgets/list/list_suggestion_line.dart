@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../app_icon.dart';
 
 /// A suggested item drawn as a faint line of the list itself: an icon where
@@ -50,7 +51,7 @@ class ListSuggestionLine extends StatelessWidget {
                     child: AppIcon(
                       name: icon,
                       size: 20,
-                      color: scheme.primary,
+                      color: MitlistTones.of(context).primaryText,
                     ),
                   ),
                 ),
