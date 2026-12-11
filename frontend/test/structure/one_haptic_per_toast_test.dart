@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// Haptics.success() or Haptics.failure() right before a toast makes one
 /// event buzz twice, which reads as two things happening.
 void main() {
-  test('no Haptics.success/failure directly before an AppToast', () {
-    final haptic = RegExp(r'Haptics\.(success|failure)\(\)');
+  test('no haptic directly before an AppToast that plays one', () {
+    final haptic = RegExp(r'Haptics\.(success|failure|light|medium)\(\)');
     final toast = RegExp(r'AppToast\.(success|error|show)\(');
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
@@ -18,6 +18,8 @@ void main() {
         // The toast follows within a few lines (an "if (!mounted) return;"
         // may sit between them).
         for (var j = i + 1; j < lines.length && j <= i + 4; j++) {
+          // A toast in the catch below answers a different outcome.
+          if (lines[j].contains('catch')) break;
           if (toast.hasMatch(lines[j])) {
             offenders.add('${entity.path}:${i + 1}');
             break;

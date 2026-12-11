@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'dart:math' show min;
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +12,7 @@ import '../models/group_models.dart';
 import '../screens/scanner/invite_qr_scan_screen.dart';
 import '../providers/group_provider.dart';
 import '../providers/onboarding_provider.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
@@ -52,7 +52,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   String? _error;
   Group? _joinedGroup;
 
-  late final ConfettiController _confetti;
   late final AnimationController _lottie;
   late final AnimationController _reveal;
   late final Animation<double> _nameFade;
@@ -67,43 +66,41 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   void initState() {
     super.initState();
-    _confetti = ConfettiController(duration: const Duration(seconds: 3));
     _lottie = AnimationController(
         vsync: this,
         duration: Duration.zero); // duration overridden by Lottie.onLoaded
     _reveal = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: MitlistAnimations.medium,
     );
     _nameFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.15, 0.65, curve: Curves.easeOut),
+      curve: const Interval(0.15, 0.65, curve: MitlistAnimations.easeEnter),
     );
     _nameSlide = Tween<Offset>(
       begin: const Offset(0, 0.35),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.10, 0.60, curve: Curves.easeOutCubic),
+      curve: const Interval(0.10, 0.60, curve: MitlistAnimations.easeEnter),
     ));
     _subtitleFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.30, 0.80, curve: Curves.easeOut),
+      curve: const Interval(0.30, 0.80, curve: MitlistAnimations.easeEnter),
     );
     _membersFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.42, 0.88, curve: Curves.easeOut),
+      curve: const Interval(0.42, 0.88, curve: MitlistAnimations.easeEnter),
     );
     _buttonFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.56, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.56, 1.0, curve: MitlistAnimations.easeEnter),
     );
   }
 
   @override
   void dispose() {
     _codeController.dispose();
-    _confetti.dispose();
     _lottie.dispose();
     _reveal.dispose();
     super.dispose();
@@ -146,7 +143,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       });
 
       unawaited(Haptics.success());
-      _confetti.play();
 
       final disableAnimations = MediaQuery.of(context).disableAnimations;
       if (disableAnimations) {
@@ -173,9 +169,9 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 350),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeIn,
+      duration: MitlistAnimations.resolve(context, MitlistAnimations.medium),
+      switchInCurve: MitlistAnimations.easeEnter,
+      switchOutCurve: MitlistAnimations.easeExit,
       transitionBuilder: (child, anim) =>
           FadeTransition(opacity: anim, child: child),
       child: _phase == _Phase.success ? _buildSuccess() : _buildEntry(),
@@ -201,7 +197,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       text: code,
       selection: TextSelection.collapsed(offset: code.length),
     );
-    unawaited(Haptics.light());
     setState(() => _error = null);
     AppToast.success(context, l10n.joinPasteFilled);
   }
@@ -331,21 +326,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
-          ConfettiWidget(
-            confettiController: _confetti,
-            blastDirectionality: BlastDirectionality.explosive,
-            numberOfParticles: 48,
-            maxBlastForce: 34,
-            minBlastForce: 14,
-            gravity: 0.22,
-            colors: [
-              colorScheme.primary,
-              colorScheme.tertiary,
-              colorScheme.secondary,
-              colorScheme.primaryContainer,
-            ],
-            shouldLoop: false,
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               MitlistSpacing.md,
