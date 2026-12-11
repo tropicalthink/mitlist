@@ -137,6 +137,10 @@ class _Server implements HttpClientAdapter {
       }
       return (status: 204, body: null);
     }
+    if (method == 'POST' && seg.length == 4 && seg[3] == 'reorder') {
+      // Ids that are not live items of the list are skipped.
+      return (status: 204, body: null);
+    }
     if (method == 'PATCH' && seg.length == 5) {
       final item = items[seg[4]];
       if (item == null) return (status: 404, body: {'error': 'not_found'});
@@ -394,7 +398,7 @@ void main() {
     await f.dispose();
   });
 
-  test('a change to an item whose add failed waits for it; the item stays',
+  test('a change to an item whose add failed waits with it; the item stays',
       () async {
     final f = await _open(_Server()..refusedNames.add('bad'));
     final item = await f.repo.createItemOfflineFirst(
@@ -407,11 +411,34 @@ void main() {
 
     final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
     expect(left, contains(item.id), reason: 'Retry on the add still has it');
-    final queued = await f.db.select(f.db.outboxOps).get();
-    expect(
-        queued.map((op) => op.type), containsAll(['createItem', 'updateItem']));
-    expect(queued.firstWhere((op) => op.type == 'updateItem').attemptCount, 0,
-        reason: 'the tick waits for the add and is never sent on its own');
+    expect(f.server.count('PATCH', item.id), 0,
+        reason: 'never sent under an id the server does not know');
+    // Both wait in the sync sheet, for Retry or Discard; nothing keeps the
+    // app draining in the meantime.
+    final failed = await f.db.getFailedOutboxOps();
+    expect(failed.map((op) => op.type),
+        containsAll(['createItem', 'updateItem']));
+    expect(await f.db.outboxPendingIds(), isEmpty);
+    await f.dispose();
+  });
+
+  test('a failed add holds up nothing else on the list', () async {
+    final f = await _open(_Server()..refusedNames.add('bad'));
+    final bad = await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'bad'));
+    await f.repo.drainOutboxOnce();
+    // Every reorder names it; the server skips ids it does not know.
+    for (var i = 0; i < 30; i++) {
+      await f.repo.reorderItemsOfflineFirst(_listId, [bad.id, 'old-1']);
+    }
+    await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'milk'));
+
+    await f.repo.drainOutboxOnce();
+    await f.repo.drainOutboxOnce();
+
+    expect(f.server.items.values.map((i) => i['name']), contains('milk'));
+    expect(await f.db.outboxPendingIds(), isEmpty);
     await f.dispose();
   });
 
