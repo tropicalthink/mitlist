@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/jobs"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -72,9 +73,21 @@ func TestChoreReminder_RescheduledTurnIsRemindedAgain(t *testing.T) {
 	require.Equal(t, 2, householdNotifications(t, admin.ID, gid), "nothing more for whoever handed it on")
 }
 
+// reminderCounter counts the reminders the job sends.
+type reminderCounter struct{ sent int }
+
+func (r *reminderCounter) DispatchToGroup(context.Context, uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	return nil
+}
+
+func (r *reminderCounter) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	r.sent++
+	return nil
+}
+
 // Undoing a completion puts the turn back as it was, already reminded: no
-// second push for it (the push would also say "due today" for a turn that
-// may be days late, and refresh an old inbox entry instead of a new one).
+// second push for it (it would say "due today" for a turn that may be days
+// late, and only refresh the old inbox entry).
 func TestChoreReminder_UndoneTurnIsNotRemindedAgain(t *testing.T) {
 	clearTables(t)
 	router, _ := newGroupRouter(t)
@@ -85,12 +98,12 @@ func TestChoreReminder_UndoneTurnIsNotRemindedAgain(t *testing.T) {
 	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
 	householdAtNine(t, gid)
 
-	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	reminders := &reminderCounter{}
 	remind := func() {
-		jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+		jobs.NewChoreReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
 	}
 	remind()
-	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the turn is reminded once")
+	require.Equal(t, 1, reminders.sent, "the turn is reminded once")
 
 	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete", map[string]any{}, tok)
 	require.Less(t, rec.Code, 300, rec.Body.String())
@@ -98,5 +111,5 @@ func TestChoreReminder_UndoneTurnIsNotRemindedAgain(t *testing.T) {
 	require.Less(t, rec.Code, 300, rec.Body.String())
 	remind()
 
-	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the undone turn was reminded already")
+	require.Equal(t, 1, reminders.sent, "the undone turn was reminded already")
 }
