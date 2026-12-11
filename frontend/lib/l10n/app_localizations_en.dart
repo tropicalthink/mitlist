@@ -7655,4 +7655,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get listDetailStartShopping => 'Start shopping';
 }

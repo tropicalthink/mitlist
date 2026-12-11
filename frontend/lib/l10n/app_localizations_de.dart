@@ -7762,4 +7762,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Benachrichtigung entfernt';
+
+  @override
+  String get listDetailStartShopping => 'Einkauf starten';
 }

@@ -5880,5 +5880,6 @@
   "listDetailProgressShort": "{done} de {total}",
   "pinwallLinkExpenses": "Gastos",
   "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
-  "notificationsRemoved": "Notificación eliminada"
+  "notificationsRemoved": "Notificación eliminada",
+  "listDetailStartShopping": "Ir a comprar"
 }

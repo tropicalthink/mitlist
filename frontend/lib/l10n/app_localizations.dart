@@ -12776,6 +12776,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Solid button at the foot of a shopping list with open items; opens the shopping trip
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get listDetailStartShopping;
 }
 
 class _AppLocalizationsDelegate

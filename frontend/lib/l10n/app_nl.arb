@@ -5880,5 +5880,6 @@
   "listDetailProgressShort": "{done} van {total}",
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
-  "notificationsRemoved": "Melding verwijderd"
+  "notificationsRemoved": "Melding verwijderd",
+  "listDetailStartShopping": "Boodschappen doen"
 }

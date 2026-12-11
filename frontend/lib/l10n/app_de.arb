@@ -2602,5 +2602,6 @@
   "listDetailProgressShort": "{done} von {total}",
   "pinwallLinkExpenses": "Ausgaben",
   "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
-  "notificationsRemoved": "Benachrichtigung entfernt"
+  "notificationsRemoved": "Benachrichtigung entfernt",
+  "listDetailStartShopping": "Einkauf starten"
 }

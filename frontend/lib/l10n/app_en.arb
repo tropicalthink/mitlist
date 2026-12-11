@@ -9754,5 +9754,9 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "listDetailStartShopping": "Start shopping",
+  "@listDetailStartShopping": {
+    "description": "Solid button at the foot of a shopping list with open items; opens the shopping trip"
   }
 }

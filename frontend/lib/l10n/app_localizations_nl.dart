@@ -7728,4 +7728,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get listDetailStartShopping => 'Boodschappen doen';
 }
