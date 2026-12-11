@@ -2650,6 +2650,7 @@
   "recipePlanOn": "Für {day} planen",
   "recipePlanDinnerPlanned": "Abendessen geplant",
   "recipePlannedFor": "Geplant für {day}",
+  "cookModeTimerAlarmChannel": "Kochmodus-Timer",
   "cookModeTimerDoneStep": "Schritt {step}: Timer für {time} ist abgelaufen",
   "recipeSuggestedTagsFrom": "Vorgeschlagen aus {words}",
   "recipeSuggestedTagSemantics": "Vorgeschlagener Tag {tag}, aus {words}",

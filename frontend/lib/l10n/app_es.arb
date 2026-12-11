@@ -5903,6 +5903,7 @@
   "recipePlanOn": "Planificar para {day}",
   "recipePlanDinnerPlanned": "Cena planificada",
   "recipePlannedFor": "Planificado para {day}",
+  "cookModeTimerAlarmChannel": "Temporizadores del modo cocina",
   "cookModeTimerDoneStep": "Paso {step}: temporizador de {time} terminado",
   "recipeSuggestedTagsFrom": "Sugeridas a partir de {words}",
   "recipeSuggestedTagSemantics": "Etiqueta sugerida {tag}, a partir de {words}",

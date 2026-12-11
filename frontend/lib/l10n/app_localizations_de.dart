@@ -7990,6 +7990,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get cookModeTimerAlarmChannel => 'Kochmodus-Timer';
+
+  @override
   String cookModeTimerDoneStep(int step, String time) {
     return 'Schritt $step: Timer für $time ist abgelaufen';
   }

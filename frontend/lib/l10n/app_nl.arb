@@ -5903,6 +5903,7 @@
   "recipePlanOn": "Inplannen voor {day}",
   "recipePlanDinnerPlanned": "Avondeten gepland",
   "recipePlannedFor": "Gepland voor {day}",
+  "cookModeTimerAlarmChannel": "Kookmodus-timers",
   "cookModeTimerDoneStep": "Stap {step}: timer van {time} is klaar",
   "recipeSuggestedTagsFrom": "Voorgesteld op basis van {words}",
   "recipeSuggestedTagSemantics": "Voorgestelde tag {tag}, op basis van {words}",

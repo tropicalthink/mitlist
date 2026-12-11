@@ -13059,6 +13059,12 @@ abstract class AppLocalizations {
   /// **'Planned for {day}'**
   String recipePlannedFor(String day);
 
+  /// Name of the phone's notification channel for cook mode timers that end while the app is in the background, shown in the system's notification settings
+  ///
+  /// In en, this message translates to:
+  /// **'Cook mode timers'**
+  String get cookModeTimerAlarmChannel;
+
   /// Cook mode: toast when one step's timer has run out; time is the timer's length such as "10 min"
   ///
   /// In en, this message translates to:

@@ -10079,6 +10079,10 @@
       }
     }
   },
+  "cookModeTimerAlarmChannel": "Cook mode timers",
+  "@cookModeTimerAlarmChannel": {
+    "description": "Name of the phone's notification channel for cook mode timers that end while the app is in the background, shown in the system's notification settings"
+  },
   "cookModeTimerDoneStep": "Step {step}: {time} timer done",
   "@cookModeTimerDoneStep": {
     "description": "Cook mode: toast when one step's timer has run out; time is the timer's length such as \"10 min\"",

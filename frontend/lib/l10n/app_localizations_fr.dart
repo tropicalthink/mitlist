@@ -7973,6 +7973,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get cookModeTimerAlarmChannel => 'Minuteurs du mode cuisine';
+
+  @override
   String cookModeTimerDoneStep(int step, String time) {
     return 'Étape $step : minuteur de $time terminé';
   }
