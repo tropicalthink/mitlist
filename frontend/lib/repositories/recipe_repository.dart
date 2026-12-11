@@ -305,7 +305,8 @@ class RecipeRepository {
   /// cache answers offline when it was seen before.
   Future<List<api.RecipeIngredient>> loadIngredients(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
-    final request = await _pendingCreateRequest(recipeId);
+    final request = await _pendingCreateRequest(recipeId) ??
+        await _pendingEditWith(recipeId, 'ingredients');
     if (request != null) {
       final raw = request['ingredients'];
       if (raw is! List) return const [];
@@ -347,7 +348,8 @@ class RecipeRepository {
   /// Steps for [recipeId]; same sourcing as [loadIngredients].
   Future<List<api.RecipeStep>> loadSteps(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
-    final request = await _pendingCreateRequest(recipeId);
+    final request = await _pendingCreateRequest(recipeId) ??
+        await _pendingEditWith(recipeId, 'steps');
     if (request != null) {
       final raw = request['steps'];
       if (raw is! List) return const [];
@@ -420,6 +422,64 @@ class RecipeRepository {
 
     _afterLocalWrite();
     return local;
+  }
+
+  /// Saves an edit of [current] on this device and queues it, like
+  /// [createRecipeOfflineFirst]: it shows at once and syncs when it can.
+  /// Only what [edit] carries changes; its ingredients and steps, when set,
+  /// replace the recipe's own. A recipe made offline that has not synced
+  /// takes the edit into its queued create, so it goes out once, edited.
+  /// Returns the recipe as it now reads.
+  Future<api.Recipe> updateRecipeOfflineFirst(
+    api.Recipe current,
+    api.UpdateRecipeRequest edit,
+  ) async {
+    final recipeId = resolveRecipeId(current.id);
+    final patch = edit.toJson();
+    if (patch.isEmpty) return current;
+    final fields = {
+      ...patch,
+      // Private clears the household, as the server does.
+      if (patch['visibility'] == api.RecipeVisibility.private) 'group_id': null,
+    };
+    final updated = api.Recipe.fromJson({
+      ...current.toJson(),
+      ...fields,
+      'id': recipeId,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+
+    final createOp = await _pendingCreateOp(recipeId);
+    await _db.transaction(() async {
+      await _db.upsertRecipesRows([_toRow(updated)]);
+      if (createOp != null) {
+        final payload = _decode(createOp.payloadJson)!;
+        final request = (payload['request'] as Map).cast<String, dynamic>();
+        await (_db.update(_db.outboxOps)
+              ..where((t) => t.id.equals(createOp.id)))
+            .write(OutboxOpsCompanion(
+          payloadJson: Value(jsonEncode({
+            ...payload,
+            'request': {...request, ...fields},
+          })),
+        ));
+        return;
+      }
+      final opId = _uuid.v4();
+      await _db.enqueueOutbox(
+        id: opId,
+        type: 'updateRecipe',
+        // Replayed verbatim by the drain: exactly the fields the person
+        // changed, ingredients and steps included.
+        payload: {'recipeId': recipeId, 'patch': patch},
+        idempotencyKey: 'updateRecipe:$opId',
+        entityType: 'recipe',
+        entityId: recipeId,
+      );
+    });
+
+    _afterLocalWrite();
+    return updated;
   }
 
   Future<void> deleteRecipeOfflineFirst(String recipeId) async {
@@ -855,24 +915,18 @@ class RecipeRepository {
       return;
     }
 
-    final req = api.UpdateRecipeRequest(
-      title: patch['title'] as String?,
-      description: patch['description'] as String?,
-      prepTime: patch['prep_time'] as int?,
-      cookTime: patch['cook_time'] as int?,
-      servings: patch['servings'] as int?,
-      imageUrl: patch['image_url'] as String?,
-      tags: (patch['tags'] is List)
-          ? (patch['tags'] as List).whereType<String>().toList()
-          : null,
-      visibility: patch['visibility'] as String?,
-      groupId: patch['group_id'] as String?,
+    // Replay the stored body verbatim, like a create: rebuilding it from a
+    // subset of its fields dropped the ingredients, steps and notes.
+    final updated = await _remote.updateRecipeRaw(
+      recipeId,
+      patch.cast<String, dynamic>(),
+      idempotencyKey: idempotencyKey,
     );
-
-    final updated = await _remote.updateRecipe(recipeId, req,
-        idempotencyKey: idempotencyKey);
-    await _db.upsertRecipesRows([_toRow(updated)]);
     await _db.deleteOutboxOp(opId);
+    // A later edit still queued holds the newer row; keep it.
+    if (!(await _pending()).touched.contains(recipeId)) {
+      await _db.upsertRecipesRows([_toRow(updated)]);
+    }
   }
 
   Future<void> _syncDelete(
@@ -960,13 +1014,36 @@ class RecipeRepository {
   }
 
   Future<Map<String, dynamic>?> _pendingCreateRequest(String recipeId) async {
+    final op = await _pendingCreateOp(recipeId);
+    final request = op == null ? null : _decode(op.payloadJson)?['request'];
+    return request is Map ? request.cast<String, dynamic>() : null;
+  }
+
+  Future<OutboxOp?> _pendingCreateOp(String recipeId) async {
     for (final op in await _db.getOutboxOpsByType('createRecipe')) {
       final payload = _decode(op.payloadJson);
-      if (payload?['tempId'] != recipeId) continue;
-      final request = payload!['request'];
-      if (request is Map) return request.cast<String, dynamic>();
+      if (payload?['tempId'] == recipeId && payload!['request'] is Map) {
+        return op;
+      }
     }
     return null;
+  }
+
+  /// The newest queued edit of [recipeId] that sets [key] (`ingredients` or
+  /// `steps`): until it syncs, it is what the recipe holds.
+  Future<Map<String, dynamic>?> _pendingEditWith(
+      String recipeId, String key) async {
+    Map<String, dynamic>? newest;
+    for (final op in await _db.getOutboxOpsByType('updateRecipe')) {
+      final payload = _decode(op.payloadJson);
+      final patch = payload?['patch'];
+      if (payload?['recipeId'] == recipeId &&
+          patch is Map &&
+          patch[key] is List) {
+        newest = patch.cast<String, dynamic>();
+      }
+    }
+    return newest;
   }
 
   static Map<String, dynamic>? _decode(String json) {
@@ -1021,6 +1098,7 @@ class RecipeRepository {
       tags: local.tags,
       visibility: local.visibility,
       groupId: local.groupId,
+      userId: remote.userId,
       createdAt: remote.createdAt,
       updatedAt: local.updatedAt,
     );
