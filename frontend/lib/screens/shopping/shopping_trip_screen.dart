@@ -558,7 +558,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         context,
         initialDescription: description,
         initialAmount:
-            totalCents > 0 ? (totalCents / 100).toStringAsFixed(2) : null,
+            totalCents > 0 ? deviceDecimalText(totalCents / 100, 2) : null,
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../sheets/expense_creation_sheet.dart' show deviceDecimalText;
 import 'uuid_validation.dart';
 
 /// What a link from outside the app asks for besides its route (plans/047,
@@ -25,9 +26,10 @@ class AppLinkIntent {
   final bool openExpenseSheet;
   final int? amountCents;
 
-  /// The amount as the expense sheet's text field expects it ("12.34").
+  /// The amount as the expense sheet's text field expects it, with the
+  /// device's decimal point ("12.34", "12,34").
   String? get initialAmount =>
-      amountCents == null ? null : (amountCents! / 100).toStringAsFixed(2);
+      amountCents == null ? null : deviceDecimalText(amountCents! / 100, 2);
 
   /// Null when [uri] carries nothing to act on.
   static AppLinkIntent? parse(Uri uri) {
