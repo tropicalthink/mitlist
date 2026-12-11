@@ -8,6 +8,51 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  // Someone in two households got two identical "Your household had ..."
+  // digests in every language but English: the copy did not name it.
+  test('the weekly digest names its household in every supported locale', () {
+    Map<String, dynamic> digest(Map<String, String> params) => {
+          'copy': {
+            'version': 1,
+            'template': 'weekly_digest',
+            'params': params,
+          },
+        };
+    for (final l10n in <AppLocalizations>[
+      AppLocalizationsEn(),
+      AppLocalizationsDe(),
+      AppLocalizationsEs(),
+      AppLocalizationsFr(),
+      AppLocalizationsNl(),
+    ]) {
+      final body = resolveNotificationText(
+        l10n: l10n,
+        fallbackTitle: 'server title',
+        fallbackBody: 'server body',
+        data: digest({'activity_count': '5', 'group_name': 'Flat 1'}),
+      ).body;
+      expect(body, contains('Flat 1'), reason: l10n.localeName);
+      expect(body, contains('5'), reason: l10n.localeName);
+    }
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsDe(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: digest({'activity_count': '1', 'group_name': 'Flat 1'}),
+        ).body,
+        'Flat 1 hatte diese Woche 1 Aktivität');
+    // An older server named no household: the digest still reads.
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsDe(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: digest({'activity_count': '5'}),
+        ).body,
+        'Dein Haushalt hatte diese Woche 5 Aktivitäten');
+  });
+
   test('a paused recurring expense says why, in the app language', () {
     final de = AppLocalizationsDe();
     final result = resolveNotificationText(

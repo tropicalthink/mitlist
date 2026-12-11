@@ -113,6 +113,27 @@ func TestWeeklyDigest_NamesTheHousehold(t *testing.T) {
 	assert.NotEqual(t, digest.bodies[w.flat1.ID], digest.bodies[w.flat2.ID])
 }
 
+// A housemate whose app is in German gets the digest email in German, and
+// it still says which household it is about: the German copy said only "Dein
+// Haushalt", so someone in two households got two identical emails again.
+func TestWeeklyDigest_GermanEmailNamesTheHousehold(t *testing.T) {
+	w, _ := newDigestWorld(t)
+	setUserLanguage(t, w.bob.ID, "de")
+	pref := models.DefaultNotificationPreference(w.bob.ID, w.flat1.ID)
+	pref.EmailEnabled = true
+	require.NoError(t, newTestNotificationRepo().UpsertPreference(context.Background(), pref))
+
+	mail := &lockedMailbox{}
+	notif := services.NewNotificationServiceWithMail(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), nil, mail)
+	jobs.NewWeeklySummaryWithDispatcher(testDB, notif, logger.New("test")).WithClock(digestMorning).Run()
+
+	require.Eventually(t, func() bool { return len(mail.sent()) > 0 }, 5*time.Second, 20*time.Millisecond)
+	got := mail.sent()[0]
+	assert.Equal(t, w.bob.Email, got.to)
+	assert.Equal(t, "Wochenübersicht", got.subject)
+	assert.Equal(t, "Flat 1 hatte diese Woche 1 Aktivität", got.body)
+}
+
 // Without the dispatcher the job pushes member by member; someone who has
 // left the household gets nothing.
 func TestWeeklyDigest_PushesOnlyCurrentMembers(t *testing.T) {
