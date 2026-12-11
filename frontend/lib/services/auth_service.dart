@@ -14,6 +14,7 @@ import 'api_error_mapper.dart';
 import 'app_check_service.dart';
 import 'turnstile_service.dart';
 import 'fcm_service.dart';
+import 'pending_guest_conversion.dart';
 import 'push_subscription_service.dart';
 import 'token_store.dart';
 import 'widgets/widget_credential_provisioner.dart';
@@ -831,7 +832,10 @@ class AuthService {
     // The quick start's per-household state and the old global dismiss
     // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
     for (final key in _prefs.getKeys()) {
-      if (key.startsWith('hub_quick_start_')) await _prefs.remove(key);
+      if (key.startsWith('hub_quick_start_') ||
+          key.startsWith(PendingGuestConversion.keyPrefix)) {
+        await _prefs.remove(key);
+      }
     }
     await _prefs.remove('chores_filter_me');
     await _prefs.remove('calendar_view_mode');

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/api_config.dart';
@@ -32,6 +33,7 @@ import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/auth_service.dart' show AuthService;
+import '../../services/pending_guest_conversion.dart';
 import '../../services/product_events.dart';
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../providers/billing_provider.dart';
@@ -85,9 +87,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   String? _userId;
   bool _isGuest = false;
 
-  /// False only for a guest who gave an email but has not entered the code
-  /// yet: the account exists on the server, half-made.
-  bool _isVerified = true;
+  /// A guest's email upgrade still waiting for its code, or null.
+  PendingGuestConversion? _pendingConversion;
 
   /// False for an account a Google or Apple sign-in made: no password to
   /// change.
@@ -209,13 +210,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       // Local training collection is optional and must not block the profile.
     }
 
+    final pendingConversion = user.isGuest
+        ? PendingGuestConversion.read(
+            await SharedPreferences.getInstance(), user.id)
+        : null;
+
     if (!mounted) return;
     setState(() {
       _name = user!.fullName;
       _email = user.email;
       _userId = user.id;
       _isGuest = user.isGuest;
-      _isVerified = user.isVerified;
+      _pendingConversion = pendingConversion;
       _hasPassword = user.hasPassword;
       _tipsEmailsEnabled = user.tipsEmailsEnabled;
       _households = households;
@@ -245,7 +251,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _email = fresh.email;
       _userId = fresh.id;
       _isGuest = fresh.isGuest;
-      _isVerified = fresh.isVerified;
       _hasPassword = fresh.hasPassword;
       _tipsEmailsEnabled = fresh.tipsEmailsEnabled;
     });
@@ -1532,104 +1537,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Future<void> _showConvertGuestSheet() async {
     final l10n = AppLocalizations.of(context)!;
-    final nameCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    String? sheetError;
-    bool isConverting = false;
-
-    await showAppBottomSheet<void>(
+    final conversion = await showAppBottomSheet<_GuestConversion>(
       context: context,
       title: l10n.accountCreateAccountTitle,
-      body: StatefulBuilder(builder: (ctx, setLocal) {
-        Future<void> submit() async {
-          final name = nameCtrl.text.trim();
-          final email = emailCtrl.text.trim();
-          final password = passCtrl.text;
-          if (name.isEmpty || email.isEmpty || password.isEmpty) {
-            setLocal(() => sheetError = l10n.accountFillAllFields);
-            return;
-          }
-          setLocal(() {
-            isConverting = true;
-            sheetError = null;
-          });
-          try {
-            final authSvc = await ref.read(authServiceProviderAsync.future);
-            final parts = name.split(' ');
-            final pair = await authSvc.convertGuest(ConvertGuestRequest(
-              email: email,
-              password: password,
-              firstName: parts.first,
-              lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
-            ));
-            if (ctx.mounted) Navigator.of(ctx).pop();
-            if (!mounted) return;
-            // The server mailed a code and keeps the account a guest until
-            // it is entered; the conversion is not real before that. The
-            // code proves this conversion only, so the sheet names it.
-            await _finishVerification(email, claim: pair.claim);
-          } catch (e) {
-            setLocal(() {
-              isConverting = false;
-              sheetError =
-                  friendlyErrorMessage(e, AppLocalizations.of(context)!);
-            });
-          }
-        }
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppInput(
-              label: l10n.accountYourName,
-              hint: l10n.accountYourNameHint,
-              controller: nameCtrl,
-              textInputAction: TextInputAction.next,
-              maxLength: 100,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppInput(
-              label: l10n.accountEmail,
-              hint: l10n.accountEmailHint,
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              maxLength: 200,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppInput(
-              label: l10n.accountPassword,
-              controller: passCtrl,
-              obscureText: true,
-              textInputAction: TextInputAction.done,
-              maxLength: 128,
-              onChanged: (_) => setLocal(() {}),
-            ),
-            if (sheetError != null) ...[
-              const SizedBox(height: MitlistSpacing.sm),
-              AppAlert(type: AppAlertType.error, message: sheetError!),
-            ],
-            const SizedBox(height: MitlistSpacing.lg),
-            AppButton(
-              text: isConverting
-                  ? l10n.accountCreatingAccount
-                  : l10n.accountCreateAccount,
-              variant: AppButtonVariant.solid,
-              color: AppButtonColor.primary,
-              size: AppButtonSize.lg,
-              isLoading: isConverting,
-              onPressed: isConverting ? null : submit,
-            ),
-          ],
-        );
-      }),
+      body: const _ConvertGuestBody(),
     );
-
-    nameCtrl.dispose();
-    emailCtrl.dispose();
-    passCtrl.dispose();
+    if (conversion == null || !mounted) return;
+    // The server mailed a code and keeps the account a guest until it is
+    // entered; the conversion is not real before that. The code proves this
+    // conversion only, so the sheet names it, and the page keeps both until
+    // the code is in, so it can ask for it again later.
+    final claim = conversion.claim;
+    if (claim != null && _userId != null) {
+      final pending =
+          PendingGuestConversion(email: conversion.email, claim: claim);
+      await pending.save(await SharedPreferences.getInstance(), _userId!);
+    }
+    if (!mounted) return;
+    await _finishVerification(conversion.email, claim: claim);
   }
 
   /// Runs the verification sheet for [email] and, on success, turns the
@@ -1643,13 +1568,26 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       claim: claim,
     );
     if (!mounted) return;
-    if (verified) {
-      ref.read(isGuestProvider.notifier).state = false;
-      ref.read(authStateProvider.notifier).state = true;
-      AppToast.success(context, l10n.accountCreatedWelcome);
-    } else {
+    if (!verified) {
       AppToast.info(context, l10n.accountVerifyLater);
+      await _loadData();
+      return;
     }
+    final userId = _userId;
+    if (userId != null) {
+      await PendingGuestConversion.clear(
+          await SharedPreferences.getInstance(), userId);
+    }
+    if (!mounted) return;
+    await _welcomeFullAccount();
+  }
+
+  /// The guest is a full account now: the app stops treating it as a guest.
+  Future<void> _welcomeFullAccount() async {
+    ref.read(isGuestProvider.notifier).state = false;
+    ref.read(authStateProvider.notifier).state = true;
+    AppToast.success(
+        context, AppLocalizations.of(context)!.accountCreatedWelcome);
     await _loadData();
   }
 
@@ -1657,7 +1595,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// of the upgrade card until the address is proven.
   Widget _buildPendingVerificationCard() {
     final l10n = AppLocalizations.of(context)!;
-    if (!_isGuest || _isVerified) return const SizedBox.shrink();
+    final pending = _pendingConversion;
+    if (!_isGuest || pending == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
@@ -1684,7 +1623,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.accountVerifyPendingBody(_email),
+              l10n.accountVerifyPendingBody(pending.email),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -1696,7 +1635,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 text: l10n.accountVerifyEnterCode,
                 variant: AppButtonVariant.solid,
                 color: AppButtonColor.primary,
-                onPressed: () => _finishVerification(_email),
+                onPressed: () =>
+                    _finishVerification(pending.email, claim: pending.claim),
               ),
             ),
           ],
@@ -1746,7 +1686,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// either, or on a server that offers nothing else.
   Widget _buildGuestUpgradeCard() {
     final l10n = AppLocalizations.of(context)!;
-    if (!_isGuest || !_isVerified) return const SizedBox.shrink();
+    if (!_isGuest || _pendingConversion != null) {
+      return const SizedBox.shrink();
+    }
     final providers = ref.watch(oauthProvidersProvider).valueOrNull ??
         (
           google: false,
@@ -2188,6 +2130,121 @@ class _MenuRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What the email upgrade sheet answers: the address the guest gave and the
+/// claim its emailed code proves.
+typedef _GuestConversion = ({String email, String? claim});
+
+/// The email upgrade form. Owns its fields so they live exactly as long as
+/// the sheet does, closing animation included; pops with the conversion the
+/// server answered.
+class _ConvertGuestBody extends ConsumerStatefulWidget {
+  const _ConvertGuestBody();
+
+  @override
+  ConsumerState<_ConvertGuestBody> createState() => _ConvertGuestBodyState();
+}
+
+class _ConvertGuestBodyState extends ConsumerState<_ConvertGuestBody> {
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  String? _error;
+  bool _isConverting = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = _nameCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    final password = _passCtrl.text;
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      setState(() => _error = l10n.accountFillAllFields);
+      return;
+    }
+    setState(() {
+      _isConverting = true;
+      _error = null;
+    });
+    try {
+      final authSvc = await ref.read(authServiceProviderAsync.future);
+      final parts = name.split(' ');
+      final pair = await authSvc.convertGuest(ConvertGuestRequest(
+        email: email,
+        password: password,
+        firstName: parts.first,
+        lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+      ));
+      if (!mounted) return;
+      Navigator.of(context).pop<_GuestConversion>(
+        (email: email, claim: pair.claim),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isConverting = false;
+        _error = friendlyErrorMessage(e, l10n);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInput(
+          label: l10n.accountYourName,
+          hint: l10n.accountYourNameHint,
+          controller: _nameCtrl,
+          textInputAction: TextInputAction.next,
+          maxLength: 100,
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        AppInput(
+          label: l10n.accountEmail,
+          hint: l10n.accountEmailHint,
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          maxLength: 200,
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        AppInput(
+          label: l10n.accountPassword,
+          controller: _passCtrl,
+          obscureText: true,
+          textInputAction: TextInputAction.done,
+          maxLength: 128,
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          AppAlert(type: AppAlertType.error, message: _error!),
+        ],
+        const SizedBox(height: MitlistSpacing.lg),
+        AppButton(
+          text: _isConverting
+              ? l10n.accountCreatingAccount
+              : l10n.accountCreateAccount,
+          variant: AppButtonVariant.solid,
+          color: AppButtonColor.primary,
+          size: AppButtonSize.lg,
+          isLoading: _isConverting,
+          onPressed: _isConverting ? null : _submit,
+        ),
+      ],
     );
   }
 }
