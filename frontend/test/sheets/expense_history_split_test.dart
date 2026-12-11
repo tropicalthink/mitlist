@@ -200,6 +200,103 @@ void main() {
     expect(find.byType(ExpenseCreationSheet), findsNothing);
   });
 
+  {
+    Expense netflix(DateTime date) => Expense(
+          id: 'n${date.month}',
+          groupId: _groupId,
+          payerId: _me,
+          amount: 1299,
+          baseAmount: 1299,
+          fxRate: 1,
+          description: 'Netflix',
+          category: 'entertainment',
+          currency: 'USD',
+          notes: '',
+          date: date,
+          createdAt: date,
+          splits: [
+            Split(
+                id: 's1',
+                expenseId: 'n',
+                userId: _me,
+                amount: 650,
+                isSettled: false,
+                createdAt: date),
+            Split(
+                id: 's2',
+                expenseId: 'n',
+                userId: _sam,
+                amount: 649,
+                isSettled: false,
+                createdAt: date),
+          ],
+        );
+
+    Future<_FakeFinance> pumpNetflix(WidgetTester tester) async {
+      final now = DateTime.now();
+      final finance = _FakeFinance([
+        netflix(DateTime(now.year, now.month - 2, now.day)),
+        netflix(DateTime(now.year, now.month - 1, now.day)),
+      ]);
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => _FakeGroups(group, members)),
+          authServiceProviderAsync.overrideWith((ref) async => _FakeAuth(user)),
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(child: ExpenseCreationSheet()),
+          ),
+        ),
+      ));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).at(0), '12.99');
+      await tester.enterText(find.byType(TextField).at(1), 'Netflix');
+      await settle(tester);
+      return finance;
+    }
+
+    testWidgets('one tap makes the repeating expense', (tester) async {
+      final finance = await pumpNetflix(tester);
+
+      expect(find.text('Added every month lately'), findsOneWidget);
+      await tester.tap(find.text('Make it repeat'));
+      await settle(tester);
+
+      final rule = finance.createdRule!;
+      expect(rule.frequency, 'monthly');
+      expect(rule.amount, 1299);
+      expect(rule.description, 'Netflix');
+      final now = DateTime.now();
+      expect(rule.nextDue.month, DateTime(now.year, now.month + 1).month);
+      expect(find.text('Added every month lately'), findsNothing);
+      // Today's Netflix is still added as usual.
+      await add(tester);
+      expect(finance.created!.description, 'Netflix');
+    });
+
+    testWidgets('dismissed, it is never offered again for that bill',
+        (tester) async {
+      await pumpNetflix(tester);
+      await tester.tap(find.byTooltip("Don't suggest for this"));
+      await settle(tester);
+      expect(find.text('Added every month lately'), findsNothing);
+
+      // A new sheet, the same bill.
+      await tester.pumpWidget(const SizedBox());
+      await pumpNetflix(tester);
+      expect(find.text('Added every month lately'), findsNothing);
+    });
+  }
+
   testWidgets('another description goes back to everyone equally',
       (tester) async {
     final finance = await pump(tester);
@@ -224,9 +321,35 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 class _FakeFinance implements FinanceRepository {
-  _FakeFinance(this.history);
+  _FakeFinance(this.history, {this.rules = const []});
   final List<Expense> history;
+  final List<RecurringExpense> rules;
   CreateExpenseRequest? created;
+  CreateRecurringExpenseRequest? createdRule;
+
+  @override
+  Future<List<RecurringExpense>?> getRecurringExpensesOnce(
+          String groupId) async =>
+      rules;
+
+  @override
+  Future<RecurringExpense> createRecurringExpenseOfflineFirst(
+      CreateRecurringExpenseRequest req) async {
+    createdRule = req;
+    return RecurringExpense(
+      id: 'rule',
+      groupId: req.groupId,
+      payerId: req.payerId,
+      amount: req.amount,
+      description: req.description,
+      category: req.category,
+      currency: req.currency ?? 'USD',
+      frequency: req.frequency,
+      nextDue: req.nextDue,
+      isActive: true,
+      createdAt: DateTime.utc(2026, 12, 1),
+    );
+  }
 
   @override
   Future<List<Expense>> getExpensesByGroupOnce(String groupId) async => history;

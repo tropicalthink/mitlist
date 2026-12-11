@@ -8,7 +8,8 @@ import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show NumberFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/number_symbols.dart' show NumberSymbols;
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
@@ -28,6 +29,7 @@ import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
 import '../utils/expense_history_guess.dart';
 import '../utils/line_split.dart';
+import '../utils/repeat_offer.dart';
 import '../services/line_split_source.dart';
 import '../screens/money/split_by_item_screen.dart';
 import '../utils/format_currency.dart';
@@ -225,6 +227,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// The household's past expenses, for "like last time" (empty while
   /// editing, where the expense's own split stands).
   List<Expense> _history = const [];
+
+  /// The household's past expenses by [expenseKey], for "Make it repeat?".
+  Map<String, List<Expense>> _historyByKey = const {};
+
+  /// Description keys of the household's repeating expenses, and those this
+  /// household said not to suggest repeating.
+  Set<String> _ruleKeys = const {};
+  Set<String> _dismissedRepeat = const {};
+  bool _repeatOfferTaken = false;
 
   /// The person chose the split themselves; history never overrides it.
   bool _splitTouched = false;
@@ -562,8 +573,27 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
       final history = await repo.getExpensesByGroupOnce(groupId);
+      final byKey = <String, List<Expense>>{};
+      for (final e in history) {
+        (byKey[expenseKey(e.description)] ??= []).add(e);
+      }
+      Set<String> ruleKeys = const {};
+      try {
+        final rules = await repo.getRecurringExpensesOnce(groupId);
+        ruleKeys = {
+          for (final r in rules ?? const []) expenseKey(r.description)
+        };
+      } catch (_) {}
+      final prefs = await SharedPreferences.getInstance();
+      final dismissed =
+          prefs.getStringList(_repeatDismissedPref(groupId)) ?? const [];
       if (!mounted) return;
       _history = history;
+      setState(() {
+        _historyByKey = byKey;
+        _ruleKeys = ruleKeys;
+        _dismissedRepeat = dismissed.toSet();
+      });
       _scheduleCategorySuggestion(_descriptionController.text);
     } catch (_) {
       // No history: the word list and the grocery model still guess.
@@ -945,6 +975,85 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         if (inSplit.contains(m.userId)) m,
     ];
     return chosen.length >= 2 ? chosen : _members;
+  }
+
+  static String _repeatDismissedPref(String groupId) =>
+      'repeat_offer_dismissed:$groupId';
+
+  /// 'monthly' or 'weekly' when this new expense looks like a bill the
+  /// household adds on that rhythm and has no repeating expense for yet.
+  String? get _repeatOffer {
+    if (!_canOfferRepeat ||
+        _isRecurring ||
+        widget.recurringOnly ||
+        _repeatOfferTaken) {
+      return null;
+    }
+    final key = expenseKey(_descriptionController.text);
+    if (key.length < 2 ||
+        _ruleKeys.contains(key) ||
+        _dismissedRepeat.contains(key)) {
+      return null;
+    }
+    return repeatRhythm(
+      _descriptionController.text,
+      _date,
+      _historyByKey[key] ?? const [],
+      amountCents: _parseAmountToCents(_amountController.text),
+    );
+  }
+
+  /// One tap: the repeating expense is made now (offline-first), starting a
+  /// month or a week after this one, with this one's amount and split. The
+  /// expense being added is still saved as usual.
+  Future<void> _makeItRepeat(String rhythm) async {
+    final l10n = AppLocalizations.of(context)!;
+    final groupId = _groupId;
+    final amount = _splitTotalCents;
+    if (groupId == null || amount == null || amount <= 0) return;
+    final firstDue = firstRepeatAfter(_date, rhythm);
+    try {
+      final repo = await ref.read(financeRepositoryProvider.future);
+      await repo.createRecurringExpenseOfflineFirst(
+        CreateRecurringExpenseRequest(
+          groupId: groupId,
+          payerId: await _resolvePayerId(),
+          amount: amount,
+          description: _descriptionController.text.trim(),
+          category: _category,
+          currency: _groupCurrency,
+          frequency: rhythm,
+          nextDue: firstDue,
+          isActive: true,
+          splitMode: _splitMode,
+          splitInputs: _buildRecurringSplitInputs(),
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _repeatOfferTaken = true);
+      final date = DateFormat.MMMd(l10n.localeName).format(firstDue);
+      AppToast.success(
+        context,
+        rhythm == 'weekly'
+            ? l10n.repeatOfferDoneWeekly(date)
+            : l10n.repeatOfferDoneMonthly(date),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// Never suggested again for this bill in this household.
+  Future<void> _dismissRepeatOffer() async {
+    final groupId = _groupId;
+    final key = expenseKey(_descriptionController.text);
+    if (groupId == null) return;
+    unawaited(Haptics.light());
+    setState(() => _dismissedRepeat = {..._dismissedRepeat, key});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+        _repeatDismissedPref(groupId), _dismissedRepeat.toList());
   }
 
   /// A saved split by item teaches the household who these lines are for.
@@ -1878,6 +1987,40 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           expandable: false,
           onTap: _isRecurring ? _pickNextDue : _pickDate,
         ),
+        // A bill the household adds on a rhythm: offered here, once, quietly.
+        if (_repeatOffer case final rhythm?) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Row(
+            key: const ValueKey('repeat-offer'),
+            children: [
+              const SizedBox(width: MitlistSpacing.md),
+              Expanded(
+                child: Text(
+                  rhythm == 'weekly'
+                      ? l10n.repeatOfferWeekly
+                      : l10n.repeatOfferMonthly,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+              AppButton(
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.sm,
+                icon: const AppIcon(name: 'repeat'),
+                text: l10n.repeatOfferAction,
+                onPressed: () => _makeItRepeat(rhythm),
+              ),
+              IconButton(
+                tooltip: l10n.repeatOfferDismiss,
+                icon: const AppIcon(name: 'xMark', size: 18),
+                onPressed: _dismissRepeatOffer,
+              ),
+            ],
+          ),
+        ],
         // ── Repeat (folded to one line, like the split summary) ───────
         if (_canOfferRepeat) ...[
           const SizedBox(height: MitlistSpacing.sm),
@@ -2415,7 +2558,7 @@ class _SplitOptions extends StatelessWidget {
                 SizedBox(
                   width: splitMode == 'amount' ? 116 : 96,
                   child: Text(
-                    _valueLabel(splitMode, context).toUpperCase(),
+                    _valueLabel(splitMode, context),
                     textAlign: TextAlign.end,
                     style: textTheme.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
