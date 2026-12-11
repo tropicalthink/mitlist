@@ -21,6 +21,8 @@ class ParsedComposerItem {
 ///   languages (`"2 kg flour"`, `"2 Dosen Tomaten"`); otherwise it starts
 ///   the name (`"2 oat milk"` → 2 × oat milk). A multiplying "x" is dropped
 ///   (`"2 x milk"` → 2 × milk).
+/// - A word joining the unit to the thing is dropped: `"2 cans of beans"` →
+///   2 cans × beans, `"200 g de farine"`, `"100 g d'amandes"`.
 /// - Anything that doesn't fit (no quantity, non-positive quantity, empty name)
 ///   falls back to the whole trimmed string as the item name with quantity 1.
 ParsedComposerItem parseComposerItem(String text) {
@@ -31,52 +33,116 @@ ParsedComposerItem parseComposerItem(String text) {
     return ParsedComposerItem(name: text.trim());
   }
   var unit = '';
-  var nameStart = 1;
+  var words = parts.skip(1).toList();
   if (parts.length >= 3) {
     final word = parts[1].toLowerCase();
+    final unitWords = _unitWords(words);
     if (word == 'x' || word == '×') {
-      nameStart = 2;
-    } else if (_units.contains(word) ||
-        _units.contains(word.replaceFirst(RegExp(r'\.$'), ''))) {
-      unit = parts[1];
-      nameStart = 2;
+      words = words.skip(1).toList();
+    } else if (unitWords > 0 && unitWords < words.length) {
+      unit = words.take(unitWords).join(' ');
+      words = _withoutConnector(words.skip(unitWords).toList());
     }
   }
-  final name = parts.skip(nameStart).join(' ').trim();
+  final name = words.join(' ').trim();
   if (name.isEmpty) return ParsedComposerItem(name: text.trim());
   return ParsedComposerItem(name: name, quantity: quantity, unit: unit);
 }
+
+/// How many of [words] make the unit they start with: one for "kg", three
+/// for "c. à soupe"; none when they do not start with a unit.
+int _unitWords(List<String> words) {
+  for (final phrase in _unitPhrases) {
+    if (phrase.length > words.length) continue;
+    var i = 0;
+    while (i < phrase.length && _bare(words[i]) == phrase[i]) {
+      i++;
+    }
+    if (i == phrase.length) return phrase.length;
+  }
+  return _units.contains(_bare(words.first)) ? 1 : 0;
+}
+
+/// A word lower case and without a trailing full stop ("Pck." is "pck").
+String _bare(String word) =>
+    word.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
+
+/// The name after a unit without the word joining them: "of beans" is beans,
+/// "de la confiture" confiture, "d'amandes" amandes.
+List<String> _withoutConnector(List<String> words) {
+  final elided = _elision.firstMatch(words.first);
+  if (elided != null) return [elided.group(1)!, ...words.skip(1)];
+  if (words.length < 2) return words;
+  final first = words.first.toLowerCase();
+  if (first == 'de') {
+    if (words[1].toLowerCase() == 'la' && words.length > 2) {
+      return words.sublist(2);
+    }
+    final article = _elidedArticle.firstMatch(words[1]);
+    if (article != null) return [article.group(1)!, ...words.skip(2)];
+  }
+  return _connectors.contains(first) ? words.sublist(1) : words;
+}
+
+final _elision = RegExp(r"^[dD]['’](.+)$");
+final _elidedArticle = RegExp(r"^[lL]['’](.+)$");
+
+/// Words that join a unit to its thing: "2 cans of beans", "200 g de
+/// farine", "100 g del queso", "2 pakken van melk", "2 Dosen von Tomaten".
+const _connectors = {'of', 'de', 'del', 'van', 'von'};
+
+/// Units written as more than one word, as [_bare] reads each of them.
+const _unitPhrases = [
+  ['cuillère', 'à', 'soupe'],
+  ['cuillères', 'à', 'soupe'],
+  ['cuillère', 'à', 'café'],
+  ['cuillères', 'à', 'café'],
+  ['c', 'à', 'soupe'],
+  ['c', 'à', 'café'],
+  ['c', 'à', 's'],
+  ['c', 'à', 'c'],
+];
 
 /// Units of a shopping or recipe line in English, German, French, Spanish and
 /// Dutch, lower case and without a trailing full stop.
 const _units = {
   // Weight and volume.
   'g', 'gr', 'gram', 'grams', 'gramm', 'gramme', 'grammes', 'gramo', 'gramos',
-  'kg', 'kilo', 'kilos', 'mg', 'pfund', 'lb', 'lbs', 'oz',
+  'kg', 'kilo', 'kilos', 'kilogram', 'kilograms', 'kilogramme',
+  'kilogrammes', 'kilogramm', 'mg', 'pfund', 'lb', 'lbs', 'oz', 'pound',
+  'pounds', 'ounce', 'ounces',
   'l', 'liter', 'liters', 'litre', 'litres', 'litro', 'litros', 'ltr',
-  'ml', 'cl', 'dl',
+  'ml', 'cl', 'dl', 'milliliter', 'milliliters', 'millilitre', 'millilitres',
+  'gallon', 'gallons', 'pint', 'pints', 'quart', 'quarts',
   // Containers and counts.
   'can', 'cans', 'tin', 'tins', 'pack', 'packs', 'packet', 'packets',
   'bottle', 'bottles', 'box', 'boxes', 'bag', 'bags', 'jar', 'jars',
-  'bunch', 'bunches', 'piece', 'pieces', 'pc', 'pcs',
+  'bunch', 'bunches', 'piece', 'pieces', 'pc', 'pcs', 'carton', 'cartons',
+  'loaf', 'loaves', 'head', 'heads', 'stick', 'sticks', 'tub', 'tubs', 'roll',
+  'rolls',
   'stück', 'stk', 'st', 'dose', 'dosen', 'pck', 'pkg', 'pckg', 'packung',
   'packungen', 'flasche', 'flaschen', 'fl', 'bund', 'glas', 'gläser',
-  'becher', 'beutel', 'tüte', 'tüten',
+  'becher', 'beutel', 'tüte', 'tüten', 'päckchen', 'kasten', 'kästen', 'netz',
+  'rolle', 'rollen', 'tafel', 'tafeln',
   'boîte', 'boîtes', 'paquet', 'paquets', 'bouteille', 'bouteilles',
-  'sachet', 'sachets', 'botte', 'bottes', 'pièce', 'pièces',
+  'sachet', 'sachets', 'botte', 'bottes', 'pièce', 'pièces', 'brique',
+  'briques', 'pot', 'pots', 'barquette', 'barquettes',
   'lata', 'latas', 'paquete', 'paquetes', 'botella', 'botellas', 'bolsa',
   'bolsas', 'caja', 'cajas', 'bote', 'botes', 'ud', 'uds', 'unidad',
-  'unidades', 'manojo', 'manojos',
+  'unidades', 'manojo', 'manojos', 'docena', 'docenas', 'cartón', 'cartones',
   'blik', 'blikken', 'pak', 'pakken', 'pakje', 'pakjes', 'fles', 'flessen',
   'stuk', 'stuks', 'zak', 'zakken', 'zakje', 'zakjes', 'doos', 'dozen',
-  'bos', 'bossen',
+  'bos', 'bossen', 'krat', 'kratten', 'potten', 'rol',
   // Recipe measures.
   'cup', 'cups', 'tbsp', 'tsp', 'tablespoon', 'tablespoons', 'teaspoon',
   'teaspoons', 'pinch', 'clove', 'cloves', 'slice', 'slices',
-  'el', 'tl', 'prise', 'zehe', 'zehen', 'scheibe', 'scheiben',
-  'gousse', 'gousses', 'tranche', 'tranches', 'pincée', 'pincées',
+  'el', 'tl', 'esslöffel', 'teelöffel', 'tasse', 'tassen', 'prise', 'zehe',
+  'zehen', 'scheibe', 'scheiben',
+  'gousse', 'gousses', 'tranche', 'tranches', 'pincée', 'pincées', 'cuillère',
+  'cuillères',
   'cs', 'cc', 'cda', 'cdas', 'cdta', 'cdtas', 'cucharada', 'cucharadas',
-  'cucharadita', 'cucharaditas', 'diente', 'dientes', 'pizca',
+  'cucharadita', 'cucharaditas', 'diente', 'dientes', 'pizca', 'taza', 'tazas',
+  'rebanada', 'rebanadas',
   'eetlepel', 'eetlepels', 'theelepel', 'theelepels', 'teen', 'teentjes',
-  'snufje', 'plak', 'plakken',
+  'snufje', 'plak', 'plakken', 'kopje', 'kopjes',
 };
