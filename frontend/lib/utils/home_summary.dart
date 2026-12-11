@@ -56,15 +56,15 @@ import 'calendar_days.dart';
   );
 }
 
-/// The largest payment the caller should make, skipping any pair that
-/// already has a settlement waiting for confirmation (the Money tab hides
-/// those too, so nobody settles twice).
-ReimbursementSuggestion? largestDebt(
+/// The payments the caller should make, skipping any pair that already has a
+/// settlement waiting for confirmation (the Money tab hides those too, so
+/// nobody settles twice). Other members' debts are theirs, not the caller's.
+List<ReimbursementSuggestion> debtsToSettle(
   FinanceSummary? summary,
   Iterable<Settlement> settlements,
   String? userId,
 ) {
-  if (summary == null || userId == null) return null;
+  if (summary == null || userId == null) return const [];
   final pending = {
     for (final s in settlements)
       if (s.status == SettlementStatus.pending) '${s.fromUserId}>${s.toUserId}',
@@ -72,9 +72,18 @@ ReimbursementSuggestion? largestDebt(
   return summary.reimbursements
       .where((r) => r.fromUserId == userId)
       .where((r) => !pending.contains('${r.fromUserId}>${r.toUserId}'))
-      .sorted((a, b) => b.amount.compareTo(a.amount))
-      .firstOrNull;
+      .toList();
 }
+
+/// The largest of the caller's [debtsToSettle].
+ReimbursementSuggestion? largestDebt(
+  FinanceSummary? summary,
+  Iterable<Settlement> settlements,
+  String? userId,
+) =>
+    debtsToSettle(summary, settlements, userId)
+        .sorted((a, b) => b.amount.compareTo(a.amount))
+        .firstOrNull;
 
 /// Unchecked items across the household's active lists, and the list with
 /// the most of them. Counts come from the local item cache (the same source
