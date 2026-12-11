@@ -122,17 +122,22 @@ type reminderHook struct {
 }
 
 func (r *reminderHook) DispatchToGroup(context.Context, uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	r.send()
 	return nil
 }
 
 func (r *reminderHook) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	r.send()
+	return nil
+}
+
+func (r *reminderHook) send() {
 	r.sent++
 	if r.during != nil {
 		during := r.during
 		r.during = nil
 		during()
 	}
-	return nil
 }
 
 // A turn handed on while its reminder is going out is reminded again, to
@@ -221,4 +226,33 @@ func TestChoreReminder_RemindedAgainIsUnread(t *testing.T) {
 	require.NoError(t, testDB.QueryRow(context.Background(),
 		`SELECT count(*) FROM notifications WHERE user_id = $1 AND group_id = $2 AND NOT is_read`, admin.ID, gid).Scan(&unread))
 	require.Equal(t, 1, unread, "the reminder sent again is new")
+}
+
+// A list reminder set to a new time while the old one is going out still
+// goes off at the new time.
+func TestListReminder_ResetDuringItsSendStillGoesOff(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "list-race@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "G", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Groceries", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestListRepo().CreateList(context.Background(), list))
+	_, err := testDB.Exec(context.Background(), `UPDATE lists SET remind_at = now() - interval '1 minute' WHERE id = $1`, list.ID)
+	require.NoError(t, err)
+
+	reminders := &reminderHook{during: func() {
+		rec := execRequest(t, router, "PUT", "/api/v1/lists/"+list.ID.String()+"/reminder",
+			map[string]any{"remind_at": time.Now().UTC().Add(time.Hour).Format(time.RFC3339)}, token)
+		requireStatus(t, rec, http.StatusOK)
+	}}
+	jobs.NewListReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+	require.Equal(t, 1, reminders.sent, "the old reminder went out")
+
+	var pending bool
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT reminder_sent_at IS NULL FROM lists WHERE id = $1`, list.ID).Scan(&pending))
+	require.True(t, pending, "the new time is still to come")
 }
