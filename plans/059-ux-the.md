@@ -12,7 +12,7 @@ Fix: each row enters over `listItemEnter` (200 ms), the next `listStagger` (30 m
 
 ### 2. Reduced motion is ignored by every page push, sheet and dialog (code, test)
 Only the auth crossfade checks `disableAnimations`. `mitlistPageTransitions` (all platforms), `showAppDialog` (fade + scale, 300 ms) and `showAppBottomSheet` (300 ms slide) animate regardless. PRODUCT.md claims reduced motion "is already supported in the animation system", which is true for widgets but not for navigation, the most frequent motion in the app.
-Fix: the transitions, the dialog and the sheet show their content at once when the person turned animations off. The dialog also leaves faster than it arrives (`easeExit`, `fast`), like the rest of the tokens say exits should.
+Fix: the transitions, the dialog and the sheet show their content at once when the person turned animations off. The dialog leaves on the exit curve and the sheet leaves in `fast` (200 ms) instead of its 300 ms entrance.
 
 ### 3. AppButton is not a button to a keyboard or a screen reader (code, test)
 `AppButton` is a `GestureDetector` over a box. Text buttons carry no button role and no enabled state, so TalkBack/VoiceOver read "Sign in" as plain text and a disabled "Create" sounds the same as an enabled one. It cannot take focus, so on the web build Tab skips every primary button (sign in, sign up, join) and a keyboard user cannot press one. Every screen uses it.
@@ -51,5 +51,39 @@ Fix: `MitlistAnimations.resolve(context, d)` for the reduced-motion rule; the en
 - **AGENTS.md had no motion or haptics rule at all.** Added: durations and curves only from `theme/animations.dart`, exits faster than entrances, reduced motion through `resolve`, one haptic per moment from `utils/haptics.dart`, no celebrations (confetti) in calm screens.
 - **AppButton was a picture of a button.** The design system's own component missed the platform's button contract (role, focus, keys). Material's buttons give that for free; ours must too.
 
+## Overwhelm and first use (added after user feedback)
+
+People find the app overwhelming, worst on first use. Rule applied: on first use a screen shows the one thing to do next; offers wait until the app is useful.
+
+### First session, counted (code, test)
+| Path | Before | After |
+|---|---|---|
+| (a) Create a household alone, mobile: unasked prompts in session 1 | 2 (widget promo sheet on the first Home visit, notifications ask after the first item) | 0 |
+| (b) Join by invite into a household with content: unasked prompts in session 1 | 2 (same two) + 3 s confetti and a 700 ms staged reveal on the join sheet | 0, a check and the household over 300 ms |
+| Any later session | up to 3 (widget promo, calendar tour, notifications ask, each with its own timer) | at most 1 |
+| Onboarding first beat (choose): elements | 11 (title, subtitle, join heading, a sentence repeating it, field, Scan, Paste, Join, create card title + sentence) | 10 |
+
+`services/prompt_budget.dart` (`promptBudgetProvider`) is the shared budget: every unasked prompt claims the session's one slot (`tryClaim(AppPrompt.x)`) right before it shows; sign-up, guest start, household setup and a join by link mark the run as a first run (`markFirstRun`), which refuses every claim. Other areas adding a prompt add an `AppPrompt` kind and claim.
+
+### You and household settings (German, 360 wide)
+"The settings page is all over the place and group settings is hard to get to." Screens: `/tmp/claude-1000/s/338431829971/scratchpad/ux-059/motion-entry/you_de_before_after.png`, `household_de_before_after.png` (en versions in `before/` and `after/`).
+
+| You, a typical member | Before | After |
+|---|---|---|
+| Rows + buttons | 24 (5 household, 10 preferences, 2 data, 5 about, log out, delete) | 17 (5, 6, 2, 2, log out, delete) |
+| Cards above the household | up to 4 (finish sign-up, premium, supporter, feedback) | at most 1 (finish sign-up) |
+| Household row | "Household settings" with the name under it | the household's name, "Household settings · 4 members" under it |
+| Household settings | a bottom sheet (more than the sheet-vs-page rule allows) | a page, `/you/household` |
+
+Display (appearance, text size, bold text, accent, language) is one row with a sheet; version, server, terms and open data are one "About mitlist" row; premium, supporter and feedback moved to About. Home's household menu opens the same page.
+
 ## Done in this pass
-See the report in the commit log of branch `ux/059-motion-entry` and the frame strips in `/tmp/claude-1000/s/338431829971/scratchpad/ux-059/motion-entry/`.
+Findings 1, 2, 3, 6, 7, part of 8 (entry flows and the shared widgets), the prompt budget, You and household settings. Commits on `ux/059-motion-entry`; each behaviour change has a test that failed on `872fbb48` (`/tmp/claude-1000/s/338431829971/scratchpad/ux-059/motion-entry/before-tests.txt`).
+
+## Left, with a recommendation
+- Finding 4 (crossfade skeleton to content): not built. Subtract first: it adds motion, and the hard cut is honest. Revisit after the overwhelm pass.
+- Finding 5 (Home's second error design): Home's owner; use `LoadErrorState`.
+- Home's quick-start "Later" rows show several steps to a brand-new person; first use should show only the next one (Home's owner).
+- You still has two notification rows (inbox, preferences); one "Notifications" row opening the inbox, with preferences in its app bar, would cut one more.
+- Settle-up confetti on Money (Money's owner): same call as the join sheet.
+- The household settings screenshots show the loading state: the recorded fake service does not answer the sheet's member call, so the shot proves the page, not its contents.
