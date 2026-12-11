@@ -61,6 +61,30 @@ mid-day and while the next day pushes the pinned header:
 `/tmp/claude-1000/s/338431829971/scratchpad/perf-064-scale/money-{before,after}-{light,dark}-{top,mid-day,push}.png`.
 They match pixel for pixel by eye.
 
+## Server (perf/064-scale-server, cherry-picked here)
+
+Harness: `backend/internal/api/handlers/scale_harness_test.go` (`MITLIST_SCALE=1`, subset with
+`MITLIST_SCALE_ONLY`): one two-year household among 300 small ones, 21 endpoints through the real
+handlers; p50/p95, statements, bytes, and the plan of each endpoint's slowest query. Median of 7,
+old and new builds alternating, ada at load 70-115 (counts are firm, times rough).
+
+| endpoint | p50/p95 ms before | after | statements |
+|---|---|---|---|
+| POST /lists/ops, 100 ops | 4201 / 5649 | 2785 / 3183 | 802 -> 404 |
+| GET /widget/snapshot | 41 / 51 | 42 / 51 | 26 |
+| GET /groups/{id}/home | 21 / 29 | 22 / 37 | 6 |
+| GET /calendar, 366 days | 14 / 21 | 13 / 18 | 10 |
+| GET /lists/{id}/items, 300 live of 5,160 | 4.5 / 7.2 | 6.6 / 7.7 | 4 |
+| GET /expenses, offset 700 | 4.6 / 9.0 | 5.6 / 6.9 | 4 |
+
+Reads were already fast at two years and are byte-identical. Fixed: offset pages over expenses,
+settlements, recurring expenses, recipes and chore turns repeated and skipped rows that tie on the
+sort key (6 repeats per endpoint before, 0 after; `TestOffsetPages_TiesComeOnce`); a list ops batch
+writes its events once and reads each list and item once; a server no longer reads back its own
+SSE events; held events go out even if an op panics. Left: list ops still pay about 4 commits per
+op (idempotency guard twice, the write, the digest), deep expense offsets sort the whole history
+(keyset paging needs the app). No migration, no API change, no deploy order.
+
 ## Correctness under stress
 
 `test/offline/two_phones_stress_test.dart`: two phones, one list, one server that answers each
