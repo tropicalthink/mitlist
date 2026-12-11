@@ -7,7 +7,7 @@ export interface HomeCopy {
   headline: string;
   intro: string;
   openApp: string;
-  mobileBeta: string;
+  iphoneBeta: string;
   availability: string;
   overviewTitle: string;
   overviewIntro: string;
@@ -57,7 +57,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro:
       "Plan meals, share lists, split expenses, rotate chores, and keep everyone’s week together—without chasing each other through the group chat.",
     openApp: "Open mitlist",
-    mobileBeta: "Get the mobile beta",
+    iphoneBeta: "iPhone? Join the beta",
     availability:
       "Free on the web for households of up to four. iOS and Android testing is open.",
     overviewTitle: "The everyday things, finally connected.",
@@ -218,7 +218,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro:
       "Plant Mahlzeiten, teilt Listen und Ausgaben, verteilt Aufgaben und behaltet eure Woche im Blick—ohne einander im Gruppenchat hinterherzulaufen.",
     openApp: "mitlist öffnen",
-    mobileBeta: "Mobile-Beta holen",
+    iphoneBeta: "iPhone? Zur Beta",
     availability:
       "Im Web kostenlos für Haushalte mit bis zu vier Personen. Die iOS- und Android-Tests sind offen.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
@@ -387,7 +387,7 @@ derived("es", {
   intro:
     "Planificad comidas, compartid listas, repartid gastos y tareas y mantened la semana en orden, sin perseguiros por el chat del grupo.",
   openApp: "Abrir mitlist",
-  mobileBeta: "Obtener la beta móvil",
+  iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
     "Gratis en la web para hogares de hasta cuatro personas. Las pruebas de iOS y Android están abiertas.",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
@@ -546,7 +546,7 @@ derived("fr", {
   intro:
     "Planifiez les repas, partagez les listes et les dépenses, faites tourner les tâches et gardez la semaine en ordre—sans vous courir après dans la conversation de groupe.",
   openApp: "Ouvrir mitlist",
-  mobileBeta: "Obtenir la bêta mobile",
+  iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
     "Gratuit sur le Web pour les foyers de quatre personnes maximum. Les tests iOS et Android sont ouverts.",
   overviewTitle: "Le quotidien, enfin relié.",
@@ -706,7 +706,7 @@ derived("nl", {
   intro:
     "Plan maaltijden, deel lijsten en uitgaven, verdeel klussen en houd ieders week bij—zonder elkaar in de groepschat achterna te zitten.",
   openApp: "Open mitlist",
-  mobileBeta: "Download de mobiele bèta",
+  iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
     "Gratis op het web voor huishoudens tot vier personen. De iOS- en Android-tests zijn geopend.",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",

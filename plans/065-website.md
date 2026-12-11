@@ -50,7 +50,7 @@ Every one leads with a plain benefit and real screens; their proof is numbers, r
 Calm: the app's tokens (`frontend/lib/theme/`): surface `#FFFCF7` / `#1A1714`, text `#1A1714` / `#FFFCF7`, secondary text `#5A5147` / `#DCD6C7`, hairlines `#DCD6C7` / `#453D36`, controls `#766C60` / `#988F80`, accent text `#C2410C` / `#FB923C`, one solid orange `#F97316` button with an ink label and the 2px ink border per view. Space Grotesk for titles, Inter for reading, both WOFF2 and subset. Square containers, no offset shadows, no colour bands, sentence case. Motion from `theme/animations.dart` (200 ms enter, 30 ms stagger, ease-enter `cubic-bezier(.25,1,.5,1)`), off under `prefers-reduced-motion`.
 
 1. **Header**: wordmark, three anchors, language, "Open mitlist" as an outline button (the hero owns the solid one). Phones keep the outline button.
-2. **Hero**: the headline the site has, the intro, one solid "Open mitlist", the Google Play and iPhone-beta links as text, the availability line. Beside it a real list screen: an item typed in the add line becomes a row under its aisle with its icon, once, when the page settles; a "Play again" button replays it.
+2. **Hero**: the headline the site has, the intro, one solid "Open mitlist", the official Google Play badge and an "iPhone? Join the beta" text link, the availability line. Beside it a real list screen: an item typed in the add line becomes a row under its aisle with its icon, once, when the page settles; a "Play again" button replays it.
 3. **It works things out (smart)**: three real before/after moments, each played once in view: an item finds its aisle and icon; a receipt fills an expense and splits it; a ticked chore passes its turn to the next person.
 4. **One household (connected)**: the three workflows the site has (meals to the list, the shop to an expense, the week in one calendar) beside the real meal plan, money and calendar screens.
 5. **Everything in one place**: the six features as plain rows in one surface.
@@ -79,12 +79,29 @@ Transfer per home view with every image scrolled in: 476 → 351 KB (fonts 133 �
 
 Keyboard (scripted Tab walk on /en/): every link, the language picker, the three "Play again" buttons, the scrollable workflow row and the FAQ items take focus in reading order, each with a 2 px outline. The moments start on the before screen and end on the after screen 1.2 s after they come into view; under reduced motion they stay on the after screen.
 
-## Calls
+## Calls (answered 2026-12-11)
 
-1. **The app's suggestions show English aisle keys and odd matches in de, es and fr.** The hero on those pages shows "dairy" next to "Hafermilch", and "Perch" and "Kinderpunsch" (de) or "Lychee Nectar" (es) as weaker suggestions. Money and Chores dates stay English ("December 14", "Dec 23") and the French total reads "€44.16". These are app bugs the real screens show; fix them in the app, or pick other typed words in `site_shots_test.dart`, then rerun the harness.
-2. **Dutch pages show the English app**, because the app has no Dutch yet.
-3. **Store badges.** Google Play and the iPhone beta are text links, as the official badges need their artwork and brand rules. Say if you want the badges.
-4. **Removed on purpose:** the console easter egg and the drawn cork board hero. Say if you want either back.
-5. **Claims written for the moments** (all five languages): list suggestions are "recognised on your device", receipts are "read on your phone" and the expense is "ready to split equally or any way you like". They follow AGENTS.md and what the screens show; confirm the wording.
-6. **The screenshot harness stays in the repo** (`frontend/test/zz_site_shots`, skipped unless `SITE_SHOTS=1`) so the site's screens can be redrawn when the app changes. The 062 harness was dropped after use; say if this one should go too.
-7. "Now in public beta" and the pricing facts are unchanged.
+1. **The app first, then a redraw.** Two things were wrong, and they had different causes:
+   - The English dates and "€44.16" came from the harness, not the app: it skipped `IntlLocaleScope`, which the app puts in `MaterialApp.builder`. The harness now wraps its screens the same way and sets the phone's locale to the page's language.
+   - The app's own number bugs (list prices and amounts, expense prefills, ratings, storage sizes) went to feat/068-languages (Heed T-29). The grocery side (English aisle keys, odd matches like Hafermilch → Perch) went to the lists agent.
+   - The site's screens are redrawn once both are in.
+2. **Dutch:** the app speaks Dutch (`app_nl.arb`). The harness simply had no Dutch household, so it now has one ("havermelk" typed in the list), and Dutch pages use the Dutch screens.
+3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta").
+4. The cork-board hero and the console easter egg stay out.
+5. The moment wording is confirmed.
+6. The harness stays, gated by `SITE_SHOTS=1`. Its header says how to pin the clock.
+
+## Google Play badge
+
+- **Source:** Google's badge files at `https://play.google.com/intl/en_us/badges/static/images/badges/<lang>_badge_web_generic.png`, for en, de, es, fr and nl, downloaded 2026-12-11. `https://play.google.com/intl/en_us/badges/` now redirects to the Partner Marketing Hub's "Lockups, icons & badges" page (`https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/#badges`), which carries the rules.
+- **Stored as:** `landing/public/badges/google-play/<lang>.png`. The artwork is unchanged; only the English file's transparent margin was trimmed (`magick -trim`), so all five sit at the same height.
+- **Rules followed:**
+  - The "Get it on Google Play" badge is used to drive downloads, not a lockup.
+  - It is in the page's language.
+  - It is shown 48px tall (the minimum is 28px).
+  - Clear space is a quarter of its height (12px) on every side but the column edge.
+  - It sits on a solid background, with no recolouring or rearranging.
+  - There is no App Store badge, so size parity does not come up.
+  - It links to the store listing (`site.playStoreUrl`).
+- **Attribution:** the hub page asks for none. Google's earlier badge terms asked for "Google Play and the Google Play logo are trademarks of Google LLC." where possible, so the footer carries that line in each language.
+- **Where it appears:** under the hero's button on the home page, and on /mobile-beta in place of the old "Get it on Google Play" button.
