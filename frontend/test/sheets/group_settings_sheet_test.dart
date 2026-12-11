@@ -23,6 +23,7 @@ import '../support/grocery_seed_test_helper.dart';
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _adminId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const _memberId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const _otherGroupId = '22222222-2222-2222-2222-222222222222';
 
 class _FakeGroupService implements GroupService {
   final List<GroupMemberProfile> members = [
@@ -34,6 +35,8 @@ class _FakeGroupService implements GroupService {
   final List<(String, String)> removeCalls = [];
   int listGroupsCalls = 0;
   Exception? updateError;
+  bool deleted = false;
+  final List<Group> otherHouseholds = [];
 
   Group _group(String groupId) => Group(
         id: groupId,
@@ -49,11 +52,15 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
     listGroupsCalls++;
-    // Someone who left a household no longer sees it.
+    // Someone who left a household no longer sees it, nor anyone a deleted
+    // one.
     final me = members.where((m) => m.userId == _adminId);
-    if (me.isNotEmpty && !me.single.isActive) return [];
-    return [_group(_groupId)];
+    final left = me.isNotEmpty && !me.single.isActive;
+    return [if (!left && !deleted) _group(_groupId), ...otherHouseholds];
   }
+
+  @override
+  Future<void> deleteGroup(String groupId) async => deleted = true;
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
@@ -195,6 +202,53 @@ void main() {
     expect(groups.removeCalls, [(_groupId, _adminId)]);
     expect(find.byType(GroupSettingsSheet), findsNothing);
     // The household is gone from this person's app.
+    expect(container.read(currentGroupIdProvider), isNull);
+  });
+
+  Future<ProviderContainer> deleteHousehold(
+      WidgetTester tester, _FakeGroupService groups) async {
+    final container = await _openSheetAsAdmin(tester, groups);
+    await tester.ensureVisible(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets(
+      'deleting a household moves the app to another one and closes only the sheet',
+      (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId)
+      ..otherHouseholds.add(Group(
+        id: _otherGroupId,
+        name: 'Holiday flat',
+        memberCount: 1,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ));
+    final container = await deleteHousehold(tester, groups);
+
+    expect(tester.takeException(), isNull);
+    expect(groups.deleted, isTrue);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // The screen the sheet was opened from is still there.
+    expect(find.text('open'), findsOneWidget);
+    expect(container.read(currentGroupIdProvider), _otherGroupId);
+    final cached = await container.read(cachedGroupsProvider.future);
+    expect(cached.map((g) => g.id), [_otherGroupId]);
+  });
+
+  testWidgets('deleting the only household leaves the app on none',
+      (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId);
+    final container = await deleteHousehold(tester, groups);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
     expect(container.read(currentGroupIdProvider), isNull);
   });
 
