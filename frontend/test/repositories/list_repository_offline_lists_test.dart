@@ -26,6 +26,13 @@ DioException _offline(String path) => DioException(
       type: DioExceptionType.connectionError,
     );
 
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response: Response(
+          requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 /// [FakeListService] plus the list-level endpoints, recording every call.
 class _ListsFake extends FakeListService {
   final List<CreateListRequest> createListCalls = [];
@@ -71,6 +78,7 @@ class _ListsFake extends FakeListService {
   Future<ItemList> updateList(String id, UpdateListRequest req,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id');
+    _checkExists(id);
     updateListCalls.add((id: id, req: req));
     return serverLists.firstWhere((l) => l.id == id);
   }
@@ -85,13 +93,27 @@ class _ListsFake extends FakeListService {
   @override
   Future<void> archiveList(String id, {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id/archive');
+    _checkExists(id);
     archiveListCalls.add(id);
+  }
+
+  @override
+  Future<ItemList> getList(String id) async {
+    if (offline) throw _offline('/lists/$id');
+    _checkExists(id);
+    return serverLists.firstWhere((l) => l.id == id);
+  }
+
+  /// A list a housemate deleted answers 404, as the server does.
+  void _checkExists(String id) {
+    if (!serverLists.any((l) => l.id == id)) throw _notFound('/lists/$id');
   }
 
   @override
   Future<ItemList> setListReminder(String id, DateTime? remindAt,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id/reminder');
+    _checkExists(id);
     reminderCalls.add((id: id, remindAt: remindAt));
     return serverLists.firstWhere((l) => l.id == id);
   }
@@ -345,6 +367,24 @@ void main() {
     expect(remote.updateListCalls.single.req.name, 'Food');
     expect(remote.deleteListCalls, ['list-b']);
     expect(await db.outboxCount(), 0);
+  });
+
+  test(
+      'a rename, reminder or archive of a list a housemate deleted is '
+      'dropped, not failed', () async {
+    await _insertServerList(db, remote, 'list-a', 'Groceries');
+    await _insertServerList(db, remote, 'list-b', 'Hardware');
+    await repo.updateListOfflineFirst(
+        'list-a', const UpdateListRequest(name: 'Food'));
+    await repo.setListReminderOfflineFirst('list-a', DateTime(2030));
+    await repo.archiveListOfflineFirst('list-b');
+
+    // A housemate deletes both lists before this device syncs.
+    remote.serverLists.clear();
+    await repo.drainOutboxOnce();
+
+    expect(await db.outboxCount(), 0);
+    expect(await repo.getListsByGroupOnce(_groupId), isEmpty);
   });
 
   test('consecutive renames sync as one edit', () async {

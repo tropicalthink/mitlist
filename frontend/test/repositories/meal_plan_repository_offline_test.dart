@@ -45,8 +45,18 @@ Map<String, dynamic> _planJson(String id, String date,
 
 /// Answers like the API while [offline] is false; throws a connection error
 /// for every call once it is true.
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response: Response(
+          requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 class _FakeMealPlanService implements MealPlanService {
   bool offline = false;
+
+  /// Meals a housemate removed: the server answers 404.
+  final Set<String> gone = {};
   List<dynamic> plans = [];
   final List<({Map<String, dynamic> body, String? key})> creates = [];
   final List<({String id, Map<String, dynamic> body})> updates = [];
@@ -78,6 +88,7 @@ class _FakeMealPlanService implements MealPlanService {
   Future<MealPlan> updateMealPlanRaw(String id, Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     if (offline) throw _offline();
+    if (gone.contains(id)) throw _notFound('/meal-plans/$id');
     updates.add((id: id, body: body));
     return MealPlan.fromJson(
         _planJson(id, '2026-10-14', servings: body['servings'] as int? ?? 2));
@@ -198,6 +209,23 @@ void main() {
           await repo.load(_groupId, from: '2026-10-19', to: '2026-10-25');
       expect(next.map((p) => p.id), ['server-b']);
       expect(MealPlanRepository.day(next.single.date), '2026-10-20');
+    });
+
+    test('an edit of a meal a housemate removed is dropped, not failed',
+        () async {
+      remote.plans = [_planJson('server-a', '2026-10-13')];
+      final week = await repo.load(_groupId, from: from, to: to);
+      await repo.updateOfflineFirst(
+          week.single, const UpdateMealPlanRequest(servings: 5));
+
+      // A housemate removes the meal before this device syncs.
+      remote.plans = [];
+      remote.gone.add('server-a');
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0);
+      remote.offline = true;
+      expect(await repo.load(_groupId, from: from, to: to), isEmpty);
     });
 
     test('drain replays in order and points later ops at the server id',

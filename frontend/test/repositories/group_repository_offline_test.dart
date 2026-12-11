@@ -241,6 +241,25 @@ void main() {
     expect((await repo.getGroupsOnce()).single.choreZones, ['Kitchen']);
   });
 
+  test('an edit of a household that was deleted meanwhile is dropped',
+      () async {
+    offline = true;
+    await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+
+    service.updateError = ApiException('not found',
+        cause: DioException(
+          requestOptions: RequestOptions(path: '/groups/g1'),
+          response: Response(
+              requestOptions: RequestOptions(path: '/groups/g1'),
+              statusCode: 404),
+          type: DioExceptionType.badResponse,
+        ));
+    await repo.drainOutboxOnce();
+
+    expect(await db.outboxCount(), 0);
+  });
+
   test('the drain sends the queued patch and caches the answer', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(
