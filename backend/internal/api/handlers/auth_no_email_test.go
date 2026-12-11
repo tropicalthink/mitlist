@@ -16,7 +16,53 @@ func newAuthRouterWithoutEmail(t *testing.T) (chi.Router, *AuthHandler, *capture
 	t.Helper()
 	r, h, ms := newAuthRouterWithConfig(t, testCfg)
 	h.userService.SetEmailConfigured(false)
+	if g, ok := any(h.guestService).(interface{ SetEmailConfigured(bool) }); ok {
+		g.SetEmailConfigured(false)
+	}
 	return r, h, ms
+}
+
+// A guest on such a server cannot be mailed a code either, so the upgrade
+// happens at once, like a sign-up there: a full account whose address is
+// claimed, not proven, and no claim left waiting for a code.
+func TestAuth_ConvertGuest_NoEmailProvider_UpgradesAtOnce(t *testing.T) {
+	clearTables(t)
+	router, _, mail := newAuthRouterWithoutEmail(t)
+
+	rec := execRequest(t, router, "POST", "/api/v1/auth/guest", nil, "")
+	requireStatus(t, rec, http.StatusCreated)
+	var guest map[string]any
+	parseJSONResponse(t, rec, &guest)
+	guestID := guest["user"].(map[string]any)["id"].(string)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/guest/convert", map[string]any{
+		"email": "Guest@Example.com", "password": "Password123!", "first_name": "Sam", "last_name": "Otter",
+	}, guest["access_token"].(string))
+	requireStatus(t, rec, http.StatusOK)
+
+	var resp map[string]any
+	parseJSONResponse(t, rec, &resp)
+	require.Nil(t, resp["claim"], "no code is coming, so there is no claim to prove")
+	require.NotEmpty(t, resp["access_token"])
+	user := resp["user"].(map[string]any)
+	require.Equal(t, guestID, user["id"], "the guest keeps its account and data")
+	require.Equal(t, false, user["is_guest"])
+	require.Equal(t, "guest@example.com", user["email"])
+	require.Empty(t, mail.messages, "nothing can be emailed without a provider")
+
+	// The new session works as the full account.
+	rec = execRequest(t, router, "GET", "/api/v1/auth/me", nil, resp["access_token"].(string))
+	requireStatus(t, rec, http.StatusOK)
+
+	rec = execRequest(t, router, "POST", "/api/v1/auth/login", map[string]any{
+		"email": "guest@example.com", "password": "Password123!",
+	}, "")
+	requireStatus(t, rec, http.StatusOK)
+
+	var unproven bool
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT email_unproven FROM users WHERE id = $1`, guestID).Scan(&unproven))
+	require.True(t, unproven)
 }
 
 func TestAuth_Register_NoEmailProvider_SignsInLikeLogin(t *testing.T) {
