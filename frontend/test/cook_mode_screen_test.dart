@@ -1,9 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/screens/recipes/cook_mode_screen.dart';
+import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_icon.dart';
+import 'package:mitlist/widgets/item_icon.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -65,9 +72,13 @@ Widget _buildScreen({
   List<RecipeIngredient>? ingredients,
   List<RecipeStep>? steps,
   int? servings,
+  Locale? locale,
+  ThemeData? theme,
 }) {
   return ProviderScope(
     child: MaterialApp(
+      locale: locale,
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: CookModeScreen(
@@ -145,8 +156,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(recipe: _fakeRecipe(servings: 4)));
       await tester.pump();
       // Find plus button via Semantics widget wrapping it.
-      final plusWidgets = find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Increase servings');
+      final plusWidgets = find.byTooltip('More servings');
       expect(plusWidgets, findsOneWidget);
       await tester.tap(plusWidgets);
       await tester.pump();
@@ -160,8 +170,7 @@ void main() {
       // At 4 servings, flour is 300g.
       expect(find.textContaining('300'), findsAtLeastNWidgets(1));
       // Tap + to 5 servings: 300 * (5/4) = 375.
-      final plusWidgets = find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Increase servings');
+      final plusWidgets = find.byTooltip('More servings');
       await tester.tap(plusWidgets);
       await tester.pump();
       expect(find.textContaining('375'), findsAtLeastNWidgets(1));
@@ -301,6 +310,214 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('recipe page'), findsOneWidget);
+    });
+  });
+
+  // Amounts, text size, timers and motion: cook mode with messy hands.
+  group('reads well at the stove', () {
+    testWidgets('amounts follow the reader\'s language', (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        recipe: _fakeRecipe(servings: 4),
+        servings: 5,
+        locale: const Locale('de'),
+      ));
+      await tester.pump();
+      // 50 g butter for 4 is 62.5 g for 5, written the German way.
+      expect(find.textContaining('62,5 g'), findsOneWidget);
+    });
+
+    testWidgets('a line without an amount reads as written when scaled',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        recipe: _fakeRecipe(servings: 4),
+        servings: 8,
+        ingredients: [
+          ..._ingredients,
+          _fakeIngredient('i4', 'salt', qty: 0, unit: ''),
+        ],
+      ));
+      await tester.pump();
+      expect(
+        find.textContaining(RegExp(r'^salt$', caseSensitive: false),
+            findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('unscaled'), findsNothing);
+    });
+
+    testWidgets('a step naming ingredients follows the system text size',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+
+      // "Mix the flour and sugar together." names two ingredients.
+      final step = find.byWidgetPredicate((w) =>
+          w is RichText && w.text.toPlainText().startsWith('Mix the flour'));
+      expect(step, findsOneWidget);
+      expect(
+          tester.renderObject<RenderParagraph>(step).textScaler.scale(10), 20);
+    });
+
+    testWidgets('two timers ending together buzz once and both chips show done',
+        (tester) async {
+      var buzzes = 0;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') buzzes++;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(_buildScreen(steps: [
+        _fakeStep('s1', 'Simmer 1 min, then rest 1 min.', 0),
+      ]));
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+
+      expect(find.text('1 min'), findsNWidgets(2));
+      final chip = find.ancestor(
+        of: find.text('1 min').first,
+        matching: find.byType(GestureDetector),
+      );
+      expect(tester.getSize(chip.first).height, greaterThanOrEqualTo(44));
+      await tester.tap(find.text('1 min').first);
+      await tester.pump();
+      await tester.tap(find.text('1 min'));
+      await tester.pump();
+      buzzes = 0;
+
+      await tester.pump(const Duration(seconds: 62));
+      await tester.pump(const Duration(seconds: 1));
+      expect(buzzes, 1);
+      expect(
+        find.byWidgetPredicate((w) =>
+            w is Semantics && w.properties.label == l10n.cookModeTimerDone),
+        findsNWidgets(2),
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    test('cook mode times its motion with the motion tokens', () {
+      final source =
+          File('lib/screens/recipes/cook_mode_screen.dart').readAsStringSync();
+      expect(RegExp(r'Duration\(milliseconds').hasMatch(source), isFalse);
+    });
+  });
+  // -------------------------------------------------------------------------
+  // Calm finish and ingredient pictures (plans/064)
+  // -------------------------------------------------------------------------
+  group('calm', () {
+    testWidgets(
+        'a timer running out names its step in one toast, with no flash over '
+        'the screen', (tester) async {
+      var buzzes = 0;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') buzzes++;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(_buildScreen(steps: [
+        _fakeStep('s1', 'Mix the flour and sugar together.', 0),
+        _fakeStep('s2', 'Rest the dough 1 min.', 1),
+      ]));
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      await tester.tap(find.text('Next step'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('1 min'));
+      await tester.pump();
+      buzzes = 0;
+
+      await tester.pump(const Duration(seconds: 62));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text(l10n.cookModeTimerDoneStep(2, '1 min')), findsOneWidget);
+      // Good news, not a warning: the toast carries the circled tick.
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.byWidgetPredicate(
+              (w) => w is AppIcon && w.name == 'checkCircle'),
+        ),
+        findsOneWidget,
+      );
+      expect(buzzes, 1);
+      final primary = Theme.of(tester.element(find.byType(CookModeScreen)))
+          .colorScheme
+          .primary;
+      final screen = tester.getSize(find.byType(CookModeScreen));
+      final flashes = find.byType(ColoredBox).evaluate().where((e) {
+        final color = (e.widget as ColoredBox).color;
+        return color.a > 0 &&
+            (color.toARGB32() & 0xFFFFFF) == (primary.toARGB32() & 0xFFFFFF) &&
+            e.size == screen;
+      });
+      expect(flashes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets(
+        'a running timer is not a second solid orange beside Next step, and '
+        'the step label is the accent as text', (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        theme: MitlistTheme.light,
+        steps: [_fakeStep('s1', 'Simmer 1 min.', 0)],
+      ));
+      await tester.pump();
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      await tester.tap(find.text('1 min'));
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(CookModeScreen));
+      final primary = Theme.of(context).colorScheme.primary;
+      final chip = find.ancestor(
+        of: find
+            .byWidgetPredicate((w) => w is AppIcon && w.name == 'clockOutline'),
+        matching: find.byType(AnimatedContainer),
+      );
+      final fill = (tester.widget<AnimatedContainer>(chip.first).decoration!
+              as BoxDecoration)
+          .color;
+      expect(fill, isNot(primary));
+      expect(tester.widget<Text>(find.text('Step 1')).style?.color,
+          MitlistTones.of(context).primaryText);
+      await tester.pump(const Duration(seconds: 62));
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the gather list shows each ingredient\'s picture',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      expect(find.byType(ItemIcon), findsNWidgets(_ingredients.length));
+    });
+
+    testWidgets('the ingredients sheet while cooking shows their pictures',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      expect(find.byType(ItemIcon), findsNothing);
+      await tester.tap(find.text(l10n.cookModeIngredients));
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemIcon), findsNWidgets(_ingredients.length));
     });
   });
 }

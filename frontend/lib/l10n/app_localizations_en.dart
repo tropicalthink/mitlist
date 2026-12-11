@@ -1570,9 +1570,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeClose => 'Close';
 
   @override
-  String get cookModeServings => 'Servings';
-
-  @override
   String get cookModeDecreaseServings => 'Decrease servings';
 
   @override
@@ -2281,6 +2278,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarEventMeal => 'Meal';
 
   @override
+  String get mealPlanSuggested => 'Suggested';
+
+  @override
+  String get mealPlanAllRecipes => 'All recipes';
+
+  @override
+  String mealSuggestionUsuallyEvery(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Usually every $weeks weeks',
+      one: 'Usually every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealSuggestionNotHadInWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Not had in $weeks weeks',
+      one: 'Not had in a week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealSuggestionNew => 'New, not planned yet';
+
+  @override
+  String mealSuggestionFavourite(int count) {
+    return 'A favourite, planned $count times';
+  }
+
+  @override
+  String get mealPlanFillDinners => 'Fill empty dinners';
+
+  @override
+  String mealPlanHomeCount(int home, int total) {
+    return '$home of $total home';
+  }
+
+  @override
+  String mealPlanHomeAway(num count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names away',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanHomeNamesPair(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String mealPlanOnlyHome(String name) {
+    return 'Only $name home';
+  }
+
+  @override
+  String get mealPlanNobodyHome => 'Nobody home';
+
+  @override
+  String mealPlanMakeServings(int count) {
+    return 'Make it $count';
+  }
+
+  @override
+  String mealPlanMakeServingsHint(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Plan for the $count people home',
+      one: 'Plan for the one person home',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanFilledDinners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Planned $count dinners',
+      one: 'Planned 1 dinner',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealPlanNothingToFill => 'No recipe left to suggest this week';
+
+  @override
+  String get calendarPlanMeal => 'Plan a meal';
+
+  @override
   String get calendarEventChore => 'Chore';
 
   @override
@@ -2327,9 +2424,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanAppBarTitle => 'Meal plan';
 
   @override
-  String get mealPlanGenerateShoppingList => 'Generate shopping list';
-
-  @override
   String get mealPlanPreviousWeek => 'Previous week';
 
   @override
@@ -2360,14 +2454,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String mealPlanShoppingListCreated(num count) {
-    return 'Shopping list created with $count items';
-  }
-
-  @override
-  String get mealPlanTrackCosts => 'Track costs';
 
   @override
   String get mealPlanCouldNotAdd => 'Couldn\'t add meal.';
@@ -4243,17 +4329,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Add to list';
-
-  @override
-  String sheetRecipeAddToListAdded(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items added',
-      one: '1 item added',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sheetJoinTitle => 'Join household';
@@ -7700,6 +7775,137 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get mealPlanShopForWeek => 'Shop for this week';
+
+  @override
+  String get mealPlanNewListName => 'Groceries';
+
+  @override
+  String listPlanItemsInto(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items into $list',
+      one: '1 item into $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAlreadyOn(int count) {
+    return '$count already on it';
+  }
+
+  @override
+  String get listPlanProbablyHave => 'Probably have';
+
+  @override
+  String get listPlanBoughtToday => 'Bought today';
+
+  @override
+  String get listPlanBoughtYesterday => 'Bought yesterday';
+
+  @override
+  String listPlanBoughtOn(String weekday) {
+    return 'Bought $weekday';
+  }
+
+  @override
+  String get listPlanStaple => 'Usually in the cupboard';
+
+  @override
+  String listPlanSkipped(String recipes) {
+    return 'Not read on this device, so left out: $recipes';
+  }
+
+  @override
+  String listPlanAddButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items',
+      one: 'Add 1 item',
+      zero: 'Nothing to add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAdded(int count, String list) {
+    return '$count added to $list';
+  }
+
+  @override
+  String listPlanAddedAlready(int count, String list, int already) {
+    return '$count added to $list, $already already there';
+  }
+
+  @override
+  String listPlanAllThere(String list) {
+    return 'Everything is already on $list';
+  }
+
+  @override
+  String get commonOpen => 'Open';
+
+  @override
+  String listPlanAddAnyway(String item) {
+    return 'Add $item anyway';
+  }
+
+  @override
+  String listPlanLeaveOff(String item) {
+    return 'Leave $item off';
+  }
+
+  @override
+  String recipeAddToListFromRecipe(String title) {
+    return 'From recipe: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Plan for dinner';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Plan for $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Dinner planned';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Planned for $day';
+  }
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Step $step: $time timer done';
+  }
+
+  @override
+  String recipeSuggestedTagsFrom(String words) {
+    return 'Suggested from $words';
+  }
+
+  @override
+  String recipeSuggestedTagSemantics(String tag, String words) {
+    return 'Suggested tag $tag, from $words';
+  }
+
+  @override
+  String get recipeSuggestedTagRemove => 'Remove';
+
+  @override
+  String recipeDuplicateFound(String title) {
+    return '“$title” is already in your recipes.';
+  }
+
+  @override
+  String get recipeDuplicateOpen => 'Open it';
 
   @override
   String get needsYouDueTomorrow => 'Due tomorrow';

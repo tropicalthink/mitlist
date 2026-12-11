@@ -411,7 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'meal-plan',
                     name: 'mealPlan',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const MealPlanScreen(),
+                    // ?date=yyyy-MM-dd opens that day's week; &add=1 opens
+                    // its recipes to plan a meal (the calendar's links).
+                    builder: (context, state) => MealPlanScreen(
+                      initialDate: DateTime.tryParse(
+                          state.uri.queryParameters['date'] ?? ''),
+                      addOnOpen: state.uri.queryParameters['add'] == '1',
+                    ),
                   ),
                   GoRoute(
                     path: 'cookbooks',

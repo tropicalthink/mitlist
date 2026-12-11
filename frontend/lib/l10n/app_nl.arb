@@ -1508,10 +1508,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Porties",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Porties verminderen",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2373,6 +2369,23 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Maaltijd",
+  "mealPlanSuggested": "Suggesties",
+  "mealPlanAllRecipes": "Alle recepten",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Meestal elke week} other{Meestal om de {weeks} weken}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
+  "mealSuggestionNew": "Nieuw, nog niet gepland",
+  "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
+  "mealPlanFillDinners": "Lege avondeten invullen",
+  "mealPlanHomeCount": "{home} van {total} thuis",
+  "mealPlanHomeAway": "{count, plural, other{{names} niet thuis}}",
+  "mealPlanHomeNamesPair": "{first} en {second}",
+  "mealPlanOnlyHome": "Alleen {name} thuis",
+  "mealPlanNobodyHome": "Niemand thuis",
+  "mealPlanMakeServings": "Maak er {count} van",
+  "mealPlanMakeServingsHint": "{count, plural, =1{Plannen voor de ene persoon thuis} other{Plannen voor de {count} mensen thuis}}",
+  "mealPlanFilledDinners": "{count, plural, =1{1 avondeten gepland} other{{count} avondeten gepland}}",
+  "mealPlanNothingToFill": "Geen recept meer om voor te stellen deze week",
+  "calendarPlanMeal": "Maaltijd plannen",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
@@ -2438,10 +2451,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Boodschappenlijst genereren",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Vorige week",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -2478,19 +2487,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Boodschappenlijst aangemaakt met {count} items",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Kosten bijhouden",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Kon maaltijd niet toevoegen.",
   "@mealPlanCouldNotAdd": {
@@ -4940,15 +4936,6 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item toegevoegd} other{{count} items toegevoegd}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetRecipeAddToListTitle": "Toevoegen aan lijst",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5894,6 +5881,34 @@
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
   "notificationsRemoved": "Melding verwijderd",
+  "mealPlanShopForWeek": "Boodschappen voor deze week",
+  "mealPlanNewListName": "Boodschappen",
+  "listPlanItemsInto": "{count, plural, =1{1 artikel op {list}} other{{count} artikelen op {list}}}",
+  "listPlanAlreadyOn": "{count} staan er al op",
+  "listPlanProbablyHave": "Waarschijnlijk in huis",
+  "listPlanBoughtToday": "Vandaag gekocht",
+  "listPlanBoughtYesterday": "Gisteren gekocht",
+  "listPlanBoughtOn": "{weekday} gekocht",
+  "listPlanStaple": "Meestal in de kast",
+  "listPlanSkipped": "Niet gelezen op dit apparaat, dus weggelaten: {recipes}",
+  "listPlanAddButton": "{count, plural, =0{Niets toe te voegen} =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
+  "listPlanAdded": "{count} toegevoegd aan {list}",
+  "listPlanAddedAlready": "{count} toegevoegd aan {list}, {already} stonden er al op",
+  "listPlanAllThere": "Alles staat al op {list}",
+  "commonOpen": "Openen",
+  "listPlanAddAnyway": "{item} toch toevoegen",
+  "listPlanLeaveOff": "{item} weglaten",
+  "recipeAddToListFromRecipe": "Uit recept: {title}",
+  "recipePlanForDinner": "Inplannen als avondeten",
+  "recipePlanOn": "Inplannen voor {day}",
+  "recipePlanDinnerPlanned": "Avondeten gepland",
+  "recipePlannedFor": "Gepland voor {day}",
+  "cookModeTimerDoneStep": "Stap {step}: timer van {time} is klaar",
+  "recipeSuggestedTagsFrom": "Voorgesteld op basis van {words}",
+  "recipeSuggestedTagSemantics": "Voorgestelde tag {tag}, op basis van {words}",
+  "recipeSuggestedTagRemove": "Verwijderen",
+  "recipeDuplicateFound": "‘{title}’ staat al bij je recepten.",
+  "recipeDuplicateOpen": "Openen",
   "needsYouDueTomorrow": "Voor morgen",
   "needsYouTomorrow": "Morgen",
   "needsYouKindBill": "Rekening",

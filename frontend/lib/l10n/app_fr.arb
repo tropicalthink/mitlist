@@ -1508,10 +1508,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Portions",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Diminuer les portions",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2373,6 +2369,23 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Repas",
+  "mealPlanSuggested": "Suggestions",
+  "mealPlanAllRecipes": "Toutes les recettes",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{D'habitude chaque semaine} other{D'habitude toutes les {weeks} semaines}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Pas mangé depuis une semaine} other{Pas mangé depuis {weeks} semaines}}",
+  "mealSuggestionNew": "Nouvelle, jamais planifiée",
+  "mealSuggestionFavourite": "Un classique, planifié {count} fois",
+  "mealPlanFillDinners": "Remplir les dîners libres",
+  "mealPlanHomeCount": "{home} sur {total} à la maison",
+  "mealPlanHomeAway": "{count, plural, =1{{names} n'est pas là} other{{names} ne sont pas là}}",
+  "mealPlanHomeNamesPair": "{first} et {second}",
+  "mealPlanOnlyHome": "Il n'y a que {name} à la maison",
+  "mealPlanNobodyHome": "Personne à la maison",
+  "mealPlanMakeServings": "Passer à {count}",
+  "mealPlanMakeServingsHint": "{count, plural, =1{Prévoir pour la personne à la maison} other{Prévoir pour les {count} personnes à la maison}}",
+  "mealPlanFilledDinners": "{count, plural, =1{1 dîner planifié} other{{count} dîners planifiés}}",
+  "mealPlanNothingToFill": "Plus aucune recette à proposer cette semaine",
+  "calendarPlanMeal": "Planifier un repas",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
@@ -2438,10 +2451,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Générer une liste de courses",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Semaine précédente",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -2478,19 +2487,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Liste de courses créée avec {count} éléments",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Suivre les coûts",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Impossible d'ajouter le repas.",
   "@mealPlanCouldNotAdd": {
@@ -4940,15 +4936,6 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 élément ajouté} other{{count} éléments ajoutés}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetRecipeAddToListTitle": "Ajouter à la liste",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5894,6 +5881,34 @@
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
   "notificationsRemoved": "Notification supprimée",
+  "mealPlanShopForWeek": "Faire les courses de la semaine",
+  "mealPlanNewListName": "Courses",
+  "listPlanItemsInto": "{count, plural, =1{1 article dans {list}} other{{count} articles dans {list}}}",
+  "listPlanAlreadyOn": "{count} déjà dans la liste",
+  "listPlanProbablyHave": "Sans doute à la maison",
+  "listPlanBoughtToday": "Acheté aujourd'hui",
+  "listPlanBoughtYesterday": "Acheté hier",
+  "listPlanBoughtOn": "Acheté {weekday}",
+  "listPlanStaple": "Souvent dans le placard",
+  "listPlanSkipped": "Non lues sur cet appareil, donc omises : {recipes}",
+  "listPlanAddButton": "{count, plural, =0{Rien à ajouter} =1{Ajouter 1 article} other{Ajouter {count} articles}}",
+  "listPlanAdded": "{count} ajoutés à {list}",
+  "listPlanAddedAlready": "{count} ajoutés à {list}, {already} déjà dedans",
+  "listPlanAllThere": "Tout est déjà dans {list}",
+  "commonOpen": "Ouvrir",
+  "listPlanAddAnyway": "Ajouter {item} quand même",
+  "listPlanLeaveOff": "Laisser {item} de côté",
+  "recipeAddToListFromRecipe": "De la recette : {title}",
+  "recipePlanForDinner": "Prévoir pour le dîner",
+  "recipePlanOn": "Prévoir pour {day}",
+  "recipePlanDinnerPlanned": "Dîner prévu",
+  "recipePlannedFor": "Prévu pour {day}",
+  "cookModeTimerDoneStep": "Étape {step} : minuteur de {time} terminé",
+  "recipeSuggestedTagsFrom": "Suggérées d’après {words}",
+  "recipeSuggestedTagSemantics": "Étiquette suggérée {tag}, d’après {words}",
+  "recipeSuggestedTagRemove": "Retirer",
+  "recipeDuplicateFound": "« {title} » est déjà dans vos recettes.",
+  "recipeDuplicateOpen": "L’ouvrir",
   "needsYouDueTomorrow": "À faire demain",
   "needsYouTomorrow": "Demain",
   "needsYouKindBill": "Facture",

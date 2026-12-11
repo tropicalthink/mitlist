@@ -69,7 +69,11 @@ class _Recipes implements RecipeService {
     List<String> tags = const [],
     String? search,
   }) async =>
-      recipes.skip(offset).take(limit).toList();
+      recipes
+          .where((r) => r.title.contains(search ?? ''))
+          .skip(offset)
+          .take(limit)
+          .toList();
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
