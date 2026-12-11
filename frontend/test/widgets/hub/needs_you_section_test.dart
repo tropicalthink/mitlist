@@ -21,6 +21,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/finance_service.dart';
@@ -234,6 +235,7 @@ Future<void> _pump(
   _FakeChoreRepository? choreRepo,
   _FakeFinanceRepository? financeRepo,
   _FakeFinanceService? financeService,
+  List<GroupMemberProfile>? roster,
   Size surface = const Size(800, 1400),
 }) async {
   await tester.binding.setSurfaceSize(surface);
@@ -271,6 +273,8 @@ Future<void> _pump(
             (ref) async => financeRepo ?? _FakeFinanceRepository()),
         financeServiceProviderAsync.overrideWith(
             (ref) async => financeService ?? _FakeFinanceService()),
+        if (roster != null)
+          boardMembersProvider(_groupId).overrideWith((ref) async => roster),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -467,6 +471,45 @@ void main() {
 
     expect(service.confirmed, ['s-2']);
     expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
+  });
+
+  // Sam left before confirming a payment the caller recorded as received.
+  // The server lets the receiver confirm it in Sam's place, so Home asks.
+  testWidgets(
+      'a payment the caller recorded from someone who has since left asks '
+      'the caller to confirm it', (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository(service: service);
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [
+        Settlement(
+          id: 's-3',
+          groupId: _groupId,
+          fromUserId: 'user-2',
+          toUserId: _meId,
+          amount: 2000,
+          status: SettlementStatus.pending,
+          createdBy: _meId,
+          createdAt: _created,
+        ),
+      ],
+      roster: [
+        const GroupMemberProfile(
+            userId: _meId, displayName: 'Me', role: 'member'),
+        GroupMemberProfile(
+            userId: 'user-2',
+            displayName: 'Sam',
+            role: 'member',
+            leftAt: _created),
+      ],
+      financeService: service,
+      financeRepo: repo,
+    );
+
+    expect(_rows('confirm'), findsOneWidget);
+    expect(find.text('Sam paid you €20.00'), findsOneWidget);
   });
 
   testWidgets(
