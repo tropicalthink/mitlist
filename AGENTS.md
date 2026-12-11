@@ -94,6 +94,7 @@ Direction: calm (plans/051). Warm, quiet, organized: the household's content is 
 - Haptics: one per moment, from `utils/haptics.dart` (tab or chip change = `selection`); `AppToast` plays its own, so a call site with a toast adds none (`test/structure/one_haptic_per_toast_test.dart`).
 - Unasked prompts (a promo sheet, a tour, a permission ask) claim the session's one slot from `promptBudgetProvider` (`services/prompt_budget.dart`) right before they show: at most one per app run, none in the run where the person signed up, set up a household or joined one. A new prompt adds an `AppPrompt` kind and calls `tryClaim`.
 - `AppButton` is a real button: button semantics with enabled state, keyboard focus with a ring, Enter/Space press it.
+- Tabs name the household: Lists, Chores, Money, Calendar and Kitchen pass `MitlistAppBar(showHousehold: true)`, which puts the active household's name under the title only for someone in 2+ households (`widgets/household_tab_title.dart`).
 - Both light and dark mode must be supported
 
 ## Anti-Patterns to Avoid
@@ -337,6 +338,7 @@ Latest migration: `000105_splits_group_user_index`. A file runs as one transacti
 | `GET` | `/invites/{code}/preview` | Signed-out invite preview (plans/048 stage 7): `household_name`, `inviter_name` (first name, omitted if unknown or gone), `member_count`, `status`; no ids or emails; public, 20/min per IP |
 | `POST` | `/lists/{id}/items/{item_id}/restore` | List undo: puts a deleted item back with its id, position, checked state and photos; idempotent; publishes `list:item_created` only when a row came back |
 | `POST` | `/lists/ops` | List sync: up to 100 queued item writes (create, add amount, update, delete, clear, reorder) in one request, each answered on its own and stopping at one to retry; each op passes the idempotency middleware; events carry the `X-Mitlist-Client-Id` of the writer |
+| `PATCH` | `/recipes/{id}` | Recipe edit (plans/063): optional `ingredients` and `steps` (the create request's shapes) replace the recipe's own in one transaction; left out they stay. The app's Edit (detail menu → `recipeEdit`, the one-page form with `RecipeCreationScreen(editing:)`) sends only changed fields, offline through `RecipeRepository.updateRecipeOfflineFirst`. An older server refuses the fields (400), so deploy the server first |
 | `POST` | `/lists/{id}/items/clear` | Answers `deleted` and `deleted_ids`, the rows it removed, so a device drops checked items it never heard of |
 | various | `/calendar/external/*` | Shared calendars (session auth only): `connections` (GET/POST/PATCH/DELETE, `/{id}/sync`, `/{id}/device-sync`), `calendars/{id}/shares` (PUT), `events/mine` (GET), `overrides` (GET/PUT); `GET /calendar?include=external` adds housemates' events |
 | `POST` | `/chores/{id}/complete` | Takes an optional `assignment_id` (the widget snapshot's chores carry the turn they show): a completion naming a turn that is no longer pending answers 409 and completes nothing |
