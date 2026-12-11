@@ -61,7 +61,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Das komplette selbst gehostete Produkt bleibt kostenlos und Open Source unter der AGPL.",
       "Es wird keine Werbung geben und keinen Verkauf von Haushaltsdaten.",
       "Die offizielle App wird das Selbsthosten nicht absichtlich einschränken.",
-      "Export und Kontolöschung bleiben verfügbar; eure Daten sind kein Druckmittel.",
+      "Export und Kontolöschung bleiben verfügbar; deine Daten sind kein Druckmittel.",
     ],
     smallTitle: "Wie das Hosting klein bleibt",
     small: [
@@ -90,7 +90,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "El producto autoalojado completo sigue siendo gratuito y de código abierto bajo la AGPL.",
       "No habrá anuncios ni venta de datos del hogar.",
       "La app oficial no limitará a propósito el autoalojamiento.",
-      "La exportación y el borrado de la cuenta seguirán disponibles; vuestros datos no son moneda de cambio.",
+      "La exportación y el borrado de la cuenta seguirán disponibles; tus datos no son moneda de cambio.",
     ],
     smallTitle: "Cómo se mantiene pequeño el alojamiento",
     small: [
@@ -119,7 +119,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Le produit auto-hébergé complet reste gratuit et open source sous licence AGPL.",
       "Il n’y aura ni publicité ni vente des données du foyer.",
       "L’application officielle ne bridera pas volontairement l’auto-hébergement.",
-      "L’export et la suppression du compte restent disponibles ; vos données ne sont pas un moyen de pression.",
+      "L’export et la suppression du compte restent disponibles ; tes données ne sont pas un moyen de pression.",
     ],
     smallTitle: "Comment l’hébergement reste léger",
     small: [
@@ -148,7 +148,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Het complete zelf gehoste product blijft gratis en open source onder de AGPL.",
       "Er komen geen advertenties en we verkopen geen huishoudgegevens.",
       "De officiële app maakt zelf hosten niet opzettelijk lastiger.",
-      "Exporteren en je account verwijderen blijven mogelijk; jullie gegevens zijn geen drukmiddel.",
+      "Exporteren en je account verwijderen blijven mogelijk; je gegevens zijn geen drukmiddel.",
     ],
     smallTitle: "Hoe de hosting klein blijft",
     small: [

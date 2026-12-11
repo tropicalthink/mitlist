@@ -218,60 +218,60 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   },
   de: {
     metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
-    socialAlt: "mitlist: eine gemeinsame Einkaufsliste auf einem Smartphone",
+    socialAlt: "mitlist: eine gemeinsame Einkaufsliste auf einem Handy",
     hostingLink: "Offizielles Hosting oder eigener Server",
     transparencyLink: "Wie das Hosting bezahlt wird",
-    privacyLink: "Was mit euren Daten passiert",
+    privacyLink: "Was mit deinen Daten passiert",
     metaDescription:
       "Eine App für WG, Paare und Familien: gemeinsame Einkaufsliste, Putzplan, Kosten teilen, Essensplaner und Kalender. Kostenlos für bis zu vier Personen.",
     beta: "Jetzt in der öffentlichen Beta",
     headline:
-      "Ein gemeinsamer Ort für das Leben, das ihr zusammen organisiert.",
+      "Ein gemeinsamer Ort für alles, was du mit deinem Haushalt organisierst.",
     intro:
-      "Plant Mahlzeiten, teilt Listen und Ausgaben, verteilt Aufgaben und behaltet eure Woche im Blick—ohne einander im Gruppenchat hinterherzulaufen.",
+      "Plane Mahlzeiten, teile Listen und Ausgaben, verteile Aufgaben und behalte die Woche im Blick—ohne den anderen im Gruppenchat hinterherzulaufen.",
     openApp: "mitlist öffnen",
     iphoneBeta: "iPhone? Zur Beta",
     availability:
       "Im Web kostenlos für Haushalte mit bis zu vier Personen. Android gibt es bei Google Play, die iPhone-App ist in der Beta.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
-      "Keine weitere Produktivitätssuite. Für WG, Paare und Familien ist mitlist der warme, praktische Ort für alles, was bei euch wirklich ansteht.",
+      "Keine weitere Produktivitätssuite. Für WG, Paare und Familien ist mitlist der warme, praktische Ort für alles, was bei dir zu Hause wirklich ansteht.",
     features: [
       {
         title: "Gemeinsame Einkaufsliste",
-        body: "Kauft in Echtzeit zusammen ein, übernehmt Artikel, merkt euch Preise und sortiert den Einkauf passend zum Laden.",
+        body: "Kauf in Echtzeit gemeinsam ein, übernimm Einträge, merk dir Preise und sortiere den Einkauf passend zum Laden.",
       },
       {
         title: "Kosten teilen",
-        body: "Teilt Ausgaben gleich, nach Anteilen, Prozenten oder genauen Beträgen—und gleicht sie ohne Tabelle aus.",
+        body: "Teile Ausgaben gleich, nach Anteilen, Prozenten oder genauen Beträgen—und gleiche sie ohne Tabelle aus.",
       },
       {
         title: "Putzplan im Wechsel",
-        body: "Legt Wiederholungen einmal fest, wechselt fair durch, ergänzt Material und erinnert die richtige Person.",
+        body: "Lege Wiederholungen einmal fest, wechsle fair durch, ergänze Material und erinnere die richtige Person.",
       },
       {
         title: "Essensplaner",
-        body: "Speichert Rezepte, plant die Woche, passt Portionen an und macht aus Zutaten eine Einkaufsliste.",
+        body: "Speichere Rezepte, plane die Woche, passe Portionen an und mach aus Zutaten eine Einkaufsliste.",
       },
       {
         title: "Haushaltskalender",
-        body: "Seht Mahlzeiten, Aufgaben, Ausgaben und Pinnwand-Erinnerungen in einem Haushaltskalender.",
+        body: "Sieh Mahlzeiten, Aufgaben, Ausgaben und Pinnwand-Erinnerungen in einem Haushaltskalender.",
       },
       {
         title: "Pinnwand",
-        body: "Sammelt Notizen, Pläne, Erinnerungen, Fotos und verknüpfte Einträge an einem gemeinsamen Ort.",
+        body: "Sammle Notizen, Pläne, Erinnerungen, Fotos und verknüpfte Einträge an einem gemeinsamen Ort.",
       },
     ],
     workflows: [
       {
         step: "01",
         title: "Essen planen. Liste bauen.",
-        body: "Plant Rezepte ein und schickt ihre Zutaten direkt auf die Einkaufsliste.",
+        body: "Plane Rezepte ein und schick ihre Zutaten direkt auf die Einkaufsliste.",
       },
       {
         step: "02",
         title: "Einkauf fertig. Kosten teilen.",
-        body: "Macht aus bepreisten Einkäufen direkt eine gemeinsame Ausgabe.",
+        body: "Mach aus Einkäufen mit Preis direkt eine gemeinsame Ausgabe.",
       },
       {
         step: "03",
@@ -299,21 +299,21 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     premiumDetail: "Ein Premium-Abo gilt für einen Haushalt ab 5 Personen.",
     pricingFootnote:
       "Steuern und Endbetrag werden vor dem Kauf angezeigt. Store-Preise können regional abweichen. Selbst gehostete Haushalte haben kein mitlist-Mitgliederlimit.",
-    trustTitle: "Es läuft nach euren Regeln.",
+    trustTitle: "Es läuft nach deinen Regeln.",
     trust: [
       {
         title: "Open Source",
-        body: "Das vollständige Produkt steht unter AGPL-3.0. Prüft es, verbessert es oder baut darauf auf.",
+        body: "Das vollständige Produkt steht unter AGPL-3.0. Prüf es, verbessere es oder bau darauf auf.",
         link: "Quellcode ansehen",
       },
       {
         title: "Selbst hostbar",
-        body: "Betreibt die vollständige App auf eurer eigenen Infrastruktur—ohne abgespeckte Community-Edition.",
+        body: "Betreib die vollständige App auf deiner eigenen Infrastruktur—ohne abgespeckte Community-Edition.",
         link: "Dokumentation lesen",
       },
       {
         title: "Keine Werbung. Kein Datenverkauf.",
-        body: "Größere Haushalte finanzieren das Hosting, nicht Werbung oder der Verkauf eurer Aktivitäten.",
+        body: "Größere Haushalte finanzieren das Hosting, nicht Werbung oder der Verkauf deiner Aktivitäten.",
       },
     ],
     roadmapCta: "Feedback & Roadmap",
@@ -345,7 +345,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
           "mitlist speichert Haushaltsinformationen lokal und reiht viele Änderungen bei Verbindungsverlust ein. Die Abdeckung wird noch weiter gehärtet.",
       },
     ],
-    finalTitle: "Bringt euren Haushalt zusammen.",
+    finalTitle: "Bring deinen Haushalt zusammen.",
     finalBody: "Weniger Hinterherlaufen. Weniger ‚Wer war dafür zuständig?‘ Mehr gemeinsam erledigt.",
     smartTitle: "Es denkt von selbst mit.",
     smartIntro: "Die kleinen Aufgaben, die niemand mag, sind erledigt, bevor jemand fragen muss.",
@@ -353,15 +353,15 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     moments: [
       {
         "title": "Losschreiben. Es weiß, was gemeint ist.",
-        "body": "Gebt „Hafermilch“ ein, und mitlist schlägt sie mit ihrem Gang im Laden vor, erkannt auf eurem Gerät. Ein Tipp, und sie steht auf der gemeinsamen Liste.",
+        "body": "Gib „Hafermilch“ ein, und mitlist schlägt sie mit ihrem Gang im Laden vor, erkannt auf deinem Gerät. Ein Tipp, und sie steht auf der gemeinsamen Liste.",
         "beforeAlt": "Eine Einkaufsliste mit „Hafermilch“ in der Eingabezeile und Vorschlägen, jeweils mit ihrem Gang.",
         "afterAlt": "Hafermilch steht jetzt auf der Einkaufsliste."
       },
       {
-        "title": "Kassenbon fotografieren. Die Ausgabe füllt sich selbst aus.",
-        "body": "Laden, Summe, Datum und Positionen werden auf eurem Smartphone gelesen, und die Ausgabe ist bereit, gleichmäßig oder beliebig aufgeteilt zu werden.",
+        "title": "Beleg fotografieren. Die Ausgabe füllt sich selbst aus.",
+        "body": "Laden, Summe, Datum und Positionen werden auf deinem Handy gelesen, und die Ausgabe ist bereit, gleichmäßig oder beliebig aufgeteilt zu werden.",
         "beforeAlt": "Der Bereich Geld mit den letzten Ausgaben und dem, was jede Person schuldet oder ausgelegt hat.",
-        "afterAlt": "Eine neue Ausgabe, aus einem fotografierten Kassenbon ausgefüllt: Laden, Betrag, Kategorie, gleichmäßig aufgeteilt, Datum und Positionen."
+        "afterAlt": "Eine neue Ausgabe, aus einem fotografierten Beleg ausgefüllt: Laden, Betrag, Kategorie, gleichmäßig aufgeteilt, Datum und Positionen."
       },
       {
         "title": "Aufgabe abhaken. Die Reihe geht weiter.",
@@ -370,14 +370,14 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         "afterAlt": "Die Aufgabe ist abgehakt, und die nächste Person ist dran."
       }
     ],
-    homeTitle: "Sie startet mit dem, was ansteht.",
+    homeTitle: "Zuerst kommt, was ansteht.",
     homeBody: "Deine Aufgabe, das Abendessen von heute, die Notizen an der Pinnwand und was alle zuletzt erledigt haben, auf einem Bildschirm.",
     alts: {
       "meals": "Der Essensplan der Woche mit einer Schaltfläche, die die Einkaufsliste erstellt.",
       "calendar": "Eine Woche im Haushaltskalender mit Mahlzeiten, Aufgaben und einer Ausgabe.",
       "home": "Die Startseite des Haushalts: was ansteht, die Pinnwand und die letzten Aktivitäten."
     },
-    proofScanTitle: "Scans bleiben auf eurem Gerät",
+    proofScanTitle: "Scans bleiben auf deinem Gerät",
   },
   es: {} as HomeCopy,
   fr: {} as HomeCopy,
@@ -392,16 +392,16 @@ const derived = (language: "es" | "fr" | "nl", values: Partial<HomeCopy>) => {
 
 derived("es", {
   metaTitle: "Lista de la compra compartida, tareas y gastos | mitlist",
-  socialAlt: "mitlist: una lista de la compra compartida en un móvil",
-  hostingLink: "Alojamiento oficial o vuestro propio servidor",
+  socialAlt: "mitlist: una lista de la compra compartida en un teléfono",
+  hostingLink: "Alojamiento oficial o tu propio servidor",
   transparencyLink: "Cómo se paga el alojamiento",
-  privacyLink: "Qué pasa con vuestros datos",
+  privacyLink: "Qué pasa con tus datos",
   metaDescription:
     "Para pisos compartidos, parejas y familias: lista de la compra compartida, reparto de tareas, gastos compartidos y menú semanal. Gratis hasta cuatro personas.",
   beta: "Ya en beta pública",
-  headline: "Un lugar compartido para la vida que organizáis juntos.",
+  headline: "Un lugar compartido para todo lo que organizas con tu hogar.",
   intro:
-    "Planificad comidas, compartid listas, repartid gastos y tareas y mantened la semana en orden, sin perseguiros por el chat del grupo.",
+    "Planifica comidas, comparte listas, reparte gastos y tareas y mantén la semana en orden, sin perseguir a nadie por el chat del grupo.",
   openApp: "Abrir mitlist",
   iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
@@ -412,48 +412,48 @@ derived("es", {
   features: [
     {
       title: "Lista de la compra compartida",
-      body: "Comprad juntos en tiempo real, asignaos productos, recordad precios y ordenad el recorrido por la tienda.",
+      body: "Compra con los demás en tiempo real, quédate con artículos, recuerda precios y ordena el recorrido por la tienda.",
     },
     {
       title: "Gastos compartidos",
-      body: "Repartid gastos por igual, participaciones, porcentajes o importes exactos y saldadlos sin hojas de cálculo.",
+      body: "Reparte gastos a partes iguales, por partes, porcentajes o importes exactos, y salda cuentas sin hojas de cálculo.",
     },
     {
       title: "Reparto de tareas",
-      body: "Configurad repeticiones, turnaos de forma justa, añadid materiales y avisad a la persona correcta.",
+      body: "Configura las repeticiones una vez, reparte los turnos de forma justa, añade productos y avisa a quien le toca.",
     },
     {
       title: "Planificador de comidas",
-      body: "Guardad recetas, planificad la semana, ajustad raciones y convertid ingredientes en una lista.",
+      body: "Guarda recetas, planifica la semana, ajusta raciones y convierte los ingredientes en una lista.",
     },
     {
       title: "Calendario del hogar",
-      body: "Reunid comidas, tareas, gastos y recordatorios del tablón en un calendario del hogar.",
+      body: "Reúne comidas, tareas, gastos y recordatorios del tablón en un calendario del hogar.",
     },
     {
       title: "Tablón",
-      body: "Guardad notas, planes, recordatorios, fotos y elementos relacionados donde todos los encuentren.",
+      body: "Guarda notas, planes, recordatorios, fotos y elementos relacionados donde todos los encuentren.",
     },
   ],
   workflows: [
     {
       step: "01",
-      title: "Planificad la cena. Cread la lista.",
-      body: "Añadid recetas al plan y enviad sus ingredientes directamente a la compra.",
+      title: "Planifica la cena. Crea la lista.",
+      body: "Añade recetas al plan y envía sus ingredientes directamente a la lista de la compra.",
     },
     {
       step: "02",
       title: "Compra hecha. Coste repartido.",
-      body: "Convertid los productos con precio en un gasto compartido al terminar.",
+      body: "Convierte los artículos con precio en un gasto compartido al terminar.",
     },
     {
       step: "03",
-      title: "Ved la semana en común.",
+      title: "Ve la semana en común.",
       body: "Comidas, tareas, gastos y recordatorios se encuentran en el mismo calendario.",
     },
   ],
   scannerNote:
-    "Durante la beta, el escáner solo está disponible en móviles. Las imágenes se procesan en el dispositivo.",
+    "Durante la beta, el escáner solo está disponible en el teléfono. Las imágenes se procesan en el dispositivo.",
   syncTitle: "Juntos, incluso con poca cobertura.",
   syncBody:
     "Los hogares conectados se actualizan en tiempo real. mitlist conserva información útil y pone en cola muchos cambios cuando falla la conexión; el modo sin conexión sigue mejorando durante la beta.",
@@ -473,21 +473,21 @@ derived("es", {
   premiumDetail: "Una suscripción Premium cubre un hogar de 5 personas o más.",
   pricingFootnote:
     "Los impuestos y el importe final se muestran antes del pago. Los precios de las tiendas pueden variar según la región. El límite no se aplica al autoalojamiento.",
-  trustTitle: "Funciona bajo vuestras reglas.",
+  trustTitle: "Funciona con tus reglas.",
   trust: [
     {
       title: "Código abierto",
-      body: "El producto completo usa la licencia AGPL-3.0. Podéis leerlo, mejorarlo y comprobar qué hace.",
+      body: "El producto completo usa la licencia AGPL-3.0. Puedes leerlo, mejorarlo y comprobar qué hace.",
       link: "Ver el código",
     },
     {
       title: "Autoalojable",
-      body: "Ejecutad la app completa en vuestra infraestructura. No existe una edición comunitaria recortada.",
+      body: "Ejecuta la app completa en tu propia infraestructura. No existe una edición comunitaria recortada.",
       link: "Leer la documentación",
     },
     {
       title: "Sin anuncios ni venta de datos",
-      body: "Los hogares grandes financian el servicio, no la publicidad ni la venta de vuestra actividad.",
+      body: "Los hogares grandes financian el servicio, no la publicidad ni la venta de tu actividad.",
     },
   ],
   roadmapCta: "Opiniones y hoja de ruta",
@@ -519,52 +519,52 @@ derived("es", {
         "mitlist guarda información localmente y pone en cola muchos cambios. Esta cobertura continúa reforzándose.",
     },
   ],
-  finalTitle: "Reunid vuestro hogar.",
+  finalTitle: "Reúne a tu hogar.",
   finalBody: "Menos perseguirse. Menos «¿a quién le tocaba?». Más vida resuelta juntos.",
   smartTitle: "Resuelve los detalles por sí solo.",
   smartIntro: "Las pequeñas tareas que nadie quiere quedan hechas antes de que nadie tenga que pedirlas.",
   replay: "Ver otra vez",
   moments: [
     {
-      "title": "Empezad a escribir. Sabe lo que queréis decir.",
-      "body": "Escribid «leche de avena» y mitlist la sugiere con su pasillo, reconocida en vuestro dispositivo. Un toque y está en la lista compartida.",
+      "title": "Empieza a escribir. Sabe lo que quieres decir.",
+      "body": "Escribe «leche de avena» y mitlist la sugiere con su pasillo, reconocida en tu dispositivo. Un toque y está en la lista compartida.",
       "beforeAlt": "Una lista de la compra con «leche de avena» escrita en la línea para añadir y sugerencias, cada una con su pasillo.",
       "afterAlt": "La leche de avena añadida a la lista de la compra."
     },
     {
-      "title": "Fotografiad el tique. El gasto se rellena solo.",
-      "body": "La tienda, el total, la fecha y los artículos se leen en vuestro móvil, y el gasto queda listo para repartirlo a partes iguales o como queráis.",
+      "title": "Haz una foto del tique. El gasto se rellena solo.",
+      "body": "La tienda, el total, la fecha y los artículos se leen en tu teléfono, y el gasto queda listo para repartirlo a partes iguales o como quieras.",
       "beforeAlt": "La pestaña Dinero con los últimos gastos y lo que debe o ha prestado cada persona.",
       "afterAlt": "Un gasto nuevo rellenado a partir de un tique fotografiado: tienda, importe, categoría, a partes iguales, fecha y artículos."
     },
     {
-      "title": "Marcad una tarea. El turno pasa.",
+      "title": "Marca una tarea. El turno pasa.",
       "body": "Las tareas rotativas pasan a quien le toca, así el reparto sigue siendo justo sin un cuadrante en la nevera.",
       "beforeAlt": "Tareas con a quién le toca cada una.",
       "afterAlt": "La tarea marcada y el siguiente turno asignado a la siguiente persona."
     }
   ],
-  homeTitle: "Empieza por lo que os toca.",
+  homeTitle: "Empieza por lo que te toca.",
   homeBody: "Tu turno en una tarea, la cena de hoy, las notas del tablón y lo último que ha hecho cada uno, en una sola pantalla.",
   alts: {
     "meals": "El plan de comidas de la semana con un botón que crea la lista de la compra.",
     "calendar": "Una semana en el calendario del hogar con comidas, tareas y un gasto.",
     "home": "La pantalla de inicio del hogar: lo que te toca, el tablón y la actividad reciente."
   },
-  proofScanTitle: "Los escaneos se quedan en el móvil",
+  proofScanTitle: "Los escaneos se quedan en tu teléfono",
 });
 derived("fr", {
   metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
   socialAlt: "mitlist : une liste de courses partagée sur un téléphone",
-  hostingLink: "Hébergement officiel ou votre propre serveur",
+  hostingLink: "Hébergement officiel ou ton propre serveur",
   transparencyLink: "Comment l’hébergement est financé",
-  privacyLink: "Ce que deviennent vos données",
+  privacyLink: "Ce que deviennent tes données",
   metaDescription:
     "Colocation, couple ou famille : liste de courses partagée, tâches ménagères en rotation, dépenses partagées et planning repas. Gratuit jusqu’à quatre personnes.",
   beta: "Désormais en bêta publique",
-  headline: "Un espace commun pour la vie que vous organisez ensemble.",
+  headline: "Un espace commun pour tout ce que tu organises avec ton foyer.",
   intro:
-    "Planifiez les repas, partagez les listes et les dépenses, faites tourner les tâches et gardez la semaine en ordre—sans vous courir après dans la conversation de groupe.",
+    "Planifie les repas, partage les listes et les dépenses, fais tourner les tâches et garde la semaine en ordre—sans courir après les autres dans la conversation de groupe.",
   openApp: "Ouvrir mitlist",
   iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
@@ -575,43 +575,43 @@ derived("fr", {
   features: [
     {
       title: "Liste de courses partagée",
-      body: "Faites les courses ensemble en temps réel, attribuez les articles, retenez les prix et organisez le trajet en magasin.",
+      body: "Fais les courses ensemble en temps réel, attribue les articles, retiens les prix et organise le trajet en magasin.",
     },
     {
       title: "Dépenses partagées",
-      body: "Répartissez à parts égales, en pourcentages, en parts ou en montants exacts, puis soldez sans tableur.",
+      body: "Partage à parts égales, en pourcentages, en parts ou en montants exacts, puis règle les comptes sans tableur.",
     },
     {
       title: "Tâches ménagères en rotation",
-      body: "Réglez les récurrences, faites tourner équitablement, ajoutez le matériel et rappelez la bonne personne.",
+      body: "Règle les récurrences une fois, fais tourner équitablement, ajoute le matériel et préviens la bonne personne.",
     },
     {
       title: "Planning repas",
-      body: "Enregistrez les recettes, planifiez la semaine, ajustez les portions et transformez les ingrédients en liste.",
+      body: "Enregistre les recettes, planifie la semaine, ajuste les portions et transforme les ingrédients en liste.",
     },
     {
       title: "Calendrier du foyer",
-      body: "Réunissez repas, tâches, dépenses et rappels du tableau dans un calendrier commun.",
+      body: "Réunis repas, tâches, dépenses et rappels du tableau dans un calendrier commun.",
     },
     {
       title: "Tableau",
-      body: "Gardez notes, projets, rappels, photos et éléments liés à portée de tout le monde.",
+      body: "Garde notes, projets, rappels, photos et éléments liés à portée de tout le monde.",
     },
   ],
   workflows: [
     {
       step: "01",
-      title: "Planifiez le dîner. Créez la liste.",
-      body: "Placez les recettes au menu et envoyez leurs ingrédients directement aux courses.",
+      title: "Planifie le dîner. Crée la liste.",
+      body: "Place les recettes au menu et envoie leurs ingrédients directement sur la liste de courses.",
     },
     {
       step: "02",
       title: "Courses terminées. Coût partagé.",
-      body: "Transformez les articles renseignés en dépense commune dès la fin des courses.",
+      body: "Transforme les articles avec un prix en dépense commune dès la fin des courses.",
     },
     {
       step: "03",
-      title: "Voyez la semaine ensemble.",
+      title: "Vois la semaine ensemble.",
       body: "Repas, tâches, dépenses et rappels se retrouvent dans le même calendrier.",
     },
   ],
@@ -631,27 +631,27 @@ derived("fr", {
   yearly: "29,99 €",
   year: "par an",
   equivalent: "environ 2,50 €/mois",
-  saving: "Économisez 37 % à l’année",
+  saving: "Économise 37 % à l’année",
   sameFeatures: "La même application complète. Premium couvre seulement un foyer plus grand.",
   premiumDetail:
     "Un abonnement Premium couvre un foyer de 5 personnes ou plus.",
   pricingFootnote:
     "Les taxes et le montant final sont affichés avant paiement. Les prix des stores peuvent varier selon la région. La limite ne concerne pas l’auto-hébergement.",
-  trustTitle: "Selon vos règles.",
+  trustTitle: "Selon tes règles.",
   trust: [
     {
       title: "Open source",
-      body: "Le produit complet est sous licence AGPL-3.0. Lisez-le, améliorez-le ou vérifiez son fonctionnement.",
+      body: "Le produit complet est sous licence AGPL-3.0. Lis-le, améliore-le ou vérifie son fonctionnement.",
       link: "Voir le code",
     },
     {
       title: "Auto-hébergeable",
-      body: "Exécutez l’application complète sur votre infrastructure, sans édition communautaire limitée.",
+      body: "Fais tourner l’application complète sur ta propre infrastructure, sans édition communautaire limitée.",
       link: "Lire la documentation",
     },
     {
       title: "Sans publicité ni vente de données",
-      body: "Les grands foyers financent le service, pas la publicité ni la vente de votre activité.",
+      body: "Les grands foyers financent le service, pas la publicité ni la vente de ton activité.",
     },
   ],
   roadmapCta: "Retours et feuille de route",
@@ -683,52 +683,52 @@ derived("fr", {
         "mitlist conserve des informations localement et met de nombreuses modifications en attente. Cette couverture est encore renforcée.",
     },
   ],
-  finalTitle: "Rassemblez votre foyer.",
+  finalTitle: "Rassemble ton foyer.",
   finalBody: "Moins de relances. Moins de « c’était à qui ? ». Plus de choses réglées ensemble.",
   smartTitle: "Il s’occupe des détails tout seul.",
   smartIntro: "Les petites tâches que personne n’aime sont faites avant que quiconque ait à demander.",
   replay: "Revoir",
   moments: [
     {
-      "title": "Commencez à taper. Il comprend.",
-      "body": "Tapez « lait d’avoine » et mitlist le propose avec son rayon, reconnu sur votre appareil. Un geste et il est sur la liste commune.",
+      "title": "Commence à taper. Il comprend.",
+      "body": "Tape « lait d’avoine » et mitlist le propose avec son rayon, reconnu sur ton appareil. Un geste et il est sur la liste commune.",
       "beforeAlt": "Une liste de courses avec « lait d’avoine » saisi dans la ligne d’ajout et des suggestions, chacune avec son rayon.",
       "afterAlt": "Le lait d’avoine ajouté à la liste de courses."
     },
     {
-      "title": "Photographiez le ticket. La dépense se remplit seule.",
-      "body": "Le magasin, le total, la date et les articles sont lus sur votre téléphone, et la dépense est prête à être partagée à parts égales ou comme vous voulez.",
+      "title": "Photographie le ticket. La dépense se remplit seule.",
+      "body": "Le magasin, le total, la date et les articles sont lus sur ton téléphone, et la dépense est prête à être partagée à parts égales ou comme tu veux.",
       "beforeAlt": "L’onglet Argent avec les dernières dépenses et ce que chacun doit ou a avancé.",
       "afterAlt": "Une nouvelle dépense remplie à partir d’un ticket photographié : magasin, montant, catégorie, parts égales, date et articles."
     },
     {
-      "title": "Cochez une tâche. Le tour passe.",
+      "title": "Coche une tâche. Le tour passe.",
       "body": "Les tâches tournantes passent à la personne suivante : le partage reste juste, sans planning sur le frigo.",
       "beforeAlt": "Des tâches avec la personne dont c’est le tour.",
       "afterAlt": "La tâche cochée et le tour suivant donné à la personne suivante."
     }
   ],
-  homeTitle: "Il s’ouvre sur ce qui vous attend.",
-  homeBody: "Votre tour pour une tâche, le dîner de ce soir, les notes du tableau et ce que chacun a fait récemment, sur un seul écran.",
+  homeTitle: "Il s’ouvre sur ce qui t’attend.",
+  homeBody: "Ton tour pour une tâche, le dîner de ce soir, les notes du tableau et ce que chacun a fait récemment, sur un seul écran.",
   alts: {
     "meals": "Le planning des repas de la semaine avec un bouton qui crée la liste de courses.",
     "calendar": "Une semaine dans le calendrier du foyer avec des repas, des tâches et une dépense.",
-    "home": "L’écran d’accueil du foyer : ce qui vous attend, le tableau et l’activité récente."
+    "home": "L’écran d’accueil du foyer : ce qui t’attend, le tableau et l’activité récente."
   },
-  proofScanTitle: "Les scans restent sur votre téléphone",
+  proofScanTitle: "Les scans restent sur ton téléphone",
 });
 derived("nl", {
   metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
   socialAlt: "mitlist: een gedeelde boodschappenlijst op een telefoon",
   hostingLink: "Officiële hosting of je eigen server",
   transparencyLink: "Hoe de hosting betaald wordt",
-  privacyLink: "Wat er met jullie gegevens gebeurt",
+  privacyLink: "Wat er met je gegevens gebeurt",
   metaDescription:
     "Voor studentenhuis, stel en gezin: gedeelde boodschappenlijst, schoonmaakrooster, kosten delen, weekmenu en agenda. Gratis voor huishoudens tot vier personen.",
   beta: "Nu in openbare bèta",
-  headline: "Eén gedeelde plek voor het leven dat jullie samen regelen.",
+  headline: "Eén gedeelde plek voor alles wat je met je huishouden regelt.",
   intro:
-    "Plan maaltijden, deel lijsten en uitgaven, verdeel klussen en houd ieders week bij—zonder elkaar in de groepschat achterna te zitten.",
+    "Plan maaltijden, deel lijsten en uitgaven, verdeel klusjes en houd ieders week bij—zonder elkaar in de groepschat achterna te zitten.",
   openApp: "Open mitlist",
   iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
@@ -739,11 +739,11 @@ derived("nl", {
   features: [
     {
       title: "Gedeelde boodschappenlijst",
-      body: "Doe samen realtime boodschappen, neem artikelen op je, onthoud prijzen en orden de route door de winkel.",
+      body: "Doe samen realtime boodschappen, neem items op je, onthoud prijzen en orden de route door de winkel.",
     },
     {
       title: "Kosten delen",
-      body: "Verdeel uitgaven gelijk, in aandelen, percentages of exacte bedragen en reken af zonder spreadsheet.",
+      body: "Verdeel uitgaven gelijk, in aandelen, percentages of exacte bedragen en verreken zonder spreadsheet.",
     },
     {
       title: "Schoonmaakrooster",
@@ -755,7 +755,7 @@ derived("nl", {
     },
     {
       title: "Huishoudagenda",
-      body: "Bekijk maaltijden, klussen, uitgaven en prikbordherinneringen in één huishoudagenda.",
+      body: "Bekijk maaltijden, klusjes, uitgaven en prikbordherinneringen in één huishoudagenda.",
     },
     {
       title: "Prikbord",
@@ -766,17 +766,17 @@ derived("nl", {
     {
       step: "01",
       title: "Plan het eten. Maak de lijst.",
-      body: "Zet recepten in het weekplan en stuur de ingrediënten direct naar de boodschappen.",
+      body: "Zet recepten in de maaltijdplanning en stuur de ingrediënten direct naar de boodschappenlijst.",
     },
     {
       step: "02",
       title: "Klaar met winkelen. Kosten gedeeld.",
-      body: "Maak van geprijsde boodschappen meteen een gedeelde uitgave.",
+      body: "Maak van boodschappen met een prijs meteen een gedeelde uitgave.",
     },
     {
       step: "03",
       title: "Bekijk de week samen.",
-      body: "Maaltijden, klussen, uitgaven en herinneringen komen samen in dezelfde agenda.",
+      body: "Maaltijden, klusjes, uitgaven en herinneringen komen samen in dezelfde agenda.",
     },
   ],
   scannerNote:
@@ -801,7 +801,7 @@ derived("nl", {
     "Eén Premium-abonnement dekt een huishouden van 5 personen of meer.",
   pricingFootnote:
     "Belastingen en het definitieve bedrag verschijnen voor betaling. Winkelprijzen kunnen per regio verschillen. De limiet geldt niet voor zelfhosting.",
-  trustTitle: "Op jullie voorwaarden.",
+  trustTitle: "Op jouw voorwaarden.",
   trust: [
     {
       title: "Open source",
@@ -815,7 +815,7 @@ derived("nl", {
     },
     {
       title: "Geen advertenties of gegevensverkoop",
-      body: "Grotere huishoudens financieren de dienst, niet advertenties of de verkoop van jullie activiteit.",
+      body: "Grotere huishoudens financieren de dienst, niet advertenties of de verkoop van jouw activiteit.",
     },
   ],
   roadmapCta: "Feedback en roadmap",
@@ -847,7 +847,7 @@ derived("nl", {
         "mitlist bewaart huishoudinformatie lokaal en zet veel wijzigingen in de wachtrij. Deze dekking wordt nog versterkt.",
     },
   ],
-  finalTitle: "Breng het huishouden samen.",
+  finalTitle: "Breng je huishouden samen.",
   finalBody: "Minder najagen. Minder ‘wie zou dat doen?’. Meer samen geregeld.",
   smartTitle: "Het regelt de details zelf.",
   smartIntro: "De kleine klusjes die niemand wil doen, zijn klaar voordat iemand erom hoeft te vragen.",
@@ -866,17 +866,17 @@ derived("nl", {
       "afterAlt": "Een nieuwe uitgave ingevuld vanaf een gefotografeerde bon: winkel, bedrag, categorie, gelijk verdeeld, datum en producten."
     },
     {
-      "title": "Vink een klus af. De beurt gaat door.",
-      "body": "Roulerende klussen gaan naar wie de volgende is, zodat het eerlijk blijft zonder schema op de koelkast.",
-      "beforeAlt": "Klussen met wie er aan de beurt is.",
-      "afterAlt": "De klus afgevinkt en de volgende beurt bij de volgende persoon."
+      "title": "Vink een klusje af. De beurt gaat door.",
+      "body": "Roulerende klusjes gaan naar wie de volgende is, zodat het eerlijk blijft zonder schema op de koelkast.",
+      "beforeAlt": "Klusjes met wie er aan de beurt is.",
+      "afterAlt": "Het klusje afgevinkt en de volgende beurt bij de volgende persoon."
     }
   ],
   homeTitle: "Het begint bij wat op je wacht.",
-  homeBody: "Jouw beurt voor een klus, het eten van vanavond, de notities op het prikbord en wat iedereen laatst deed, op één scherm.",
+  homeBody: "Jouw beurt voor een klusje, het eten van vanavond, de notities op het prikbord en wat iedereen laatst deed, op één scherm.",
   alts: {
-    "meals": "Het maaltijdplan van de week met een knop die de boodschappenlijst maakt.",
-    "calendar": "Een week in de huishoudagenda met maaltijden, klussen en een uitgave.",
+    "meals": "De maaltijdplanning van de week met een knop die de boodschappenlijst maakt.",
+    "calendar": "Een week in de huishoudagenda met maaltijden, klusjes en een uitgave.",
     "home": "Het startscherm van het huishouden: wat op je wacht, het prikbord en recente activiteit."
   },
   proofScanTitle: "Scans blijven op je telefoon",
