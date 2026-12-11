@@ -14,7 +14,7 @@ Failure modes seen while building the corpus (desktop browser identity, home con
 
 ## Scoreboard (corpus, all pages)
 
-183 saved pages (163 recipes, 20 non-recipes), five languages. Floors in testdata/recipes/floors.json follow "now".
+183 saved pages (163 recipes, 20 non-recipes), five languages. Floors in testdata/recipes/floors.json follow "now". Final: the backend is unchanged since 1937348e0, so "now" is the branch's final score.
 
 | metric | baseline (154ad9694) | now (1937348e0) |
 |---|---|---|
@@ -52,7 +52,17 @@ Time to first result from the server (live probe, 182 of 193 links): median 343 
 6. Getting links in (app): share from Android, import from a link route, offline queue, several links at once.
 7. Grocery link: resolve each ingredient to the household's canonical items on the device for add-to-list merging.
 
+## Final verification (ada, 2cb8db8f7 plus formatting)
+
+- Go: build, vet and `go test ./...` pass in every package.
+- Flutter: gen-l10n clean, format clean, analyze 17 info notes (all older), `flutter test` 2147 passed, 14 skipped, 0 failed (with `intelligence/ml/data` synced, so the grocery tests run).
+- Screenshots of the import flow, detail and cook mode (en/de, light/dark): `RECIPE_SHOTS=1` screenshot test.
+- Seen in the screenshots, not fixed here: English ingredient names stay lowercase on the detail screen while German ones are capitalised; German "Zur Liste hinzufügen" wraps to two lines.
+
 ## Calls for the user
 
 - Bot walls: the fetcher impersonates Googlebot as its last user agent and can route through FlareSolverr. Impersonating a crawler misstates who is asking; recommended: remove the Googlebot rung, keep FlareSolverr off by default.
 - The corpus stores third-party pages in the repo for tests, as recipe-scrapers and Mealie do. Keep it, or move it out of the public mirror.
+- iOS share extension: needs an App ID `me.mitlist.share` in App Group `group.me.mitlist`, its provisioning profiles in CI signing, a Share Extension target, and a choice of how it hands text to the app. Android share is built.
+- `YOUTUBE_API_KEY` (optional): without it a YouTube link saves only title and picture. TikTok's public API returns no caption, so people paste it; Instagram and Facebook need a Meta app token and are not built.
+- Migration 000106 may collide with another branch's migration at merge; renumber then.
