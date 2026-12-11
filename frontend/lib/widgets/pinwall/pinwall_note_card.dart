@@ -598,6 +598,36 @@ class PinwallNoteCard extends ConsumerWidget {
       );
     }
 
+    // The same line on Home and on the board: a reminder still to come, or
+    // one that already went out.
+    Widget reminderRow() {
+      if (reminderText == null) return const SizedBox.shrink();
+      final sent = reminderSentAt != null;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+        child: Row(
+          children: [
+            Icon(
+              sent ? Icons.check_circle_outline : Icons.alarm_on_outlined,
+              size: 14,
+              color: mutedColor,
+            ),
+            const SizedBox(width: MitlistSpacing.xs),
+            Expanded(
+              child: Text(
+                sent
+                    ? l10n.pinwallRemindedLabel(reminderText)
+                    : l10n.pinwallReminderLabel(reminderText),
+                style: textTheme.labelSmall?.copyWith(color: mutedColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     // The same chip on Home and on the board.
     Widget linkedEntityRow() {
       final type = post.linkedEntityType;
@@ -715,58 +745,12 @@ class PinwallNoteCard extends ConsumerWidget {
                   linkedEntityRow(),
                   mediaRow(),
                   const SizedBox(height: MitlistSpacing.xs),
-                  if (reminderText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
-                      child: Row(
-                        children: [
-                          Icon(
-                            reminderSentAt == null
-                                ? Icons.alarm_on_outlined
-                                : Icons.check_circle_outline,
-                            size: 14,
-                            color: mutedColor,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              reminderSentAt == null
-                                  ? l10n.pinwallReminderLabel(reminderText)
-                                  : l10n.pinwallRemindedLabel(reminderText),
-                              style: textTheme.labelSmall
-                                  ?.copyWith(color: mutedColor),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  reminderRow(),
                   footerRow(),
                 ] else ...[
                   mediaRow(),
-                  if (reminderText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                          top: MitlistSpacing.xs, bottom: MitlistSpacing.xs),
-                      child: Row(
-                        children: [
-                          Icon(Icons.alarm_on_outlined,
-                              size: 12, color: mutedColor),
-                          const SizedBox(width: MitlistSpacing.xs),
-                          Expanded(
-                            child: Text(
-                              reminderText,
-                              style: textTheme.labelSmall
-                                  ?.copyWith(color: mutedColor),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   const SizedBox(height: MitlistSpacing.xs),
+                  reminderRow(),
                   footerRow(),
                   linkedEntityRow(),
                 ],
