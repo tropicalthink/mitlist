@@ -514,6 +514,8 @@ class _PinwallComposerNote extends StatelessWidget {
                   autofocus: autofocus,
                   minLines: 3,
                   maxLines: 6,
+                  // As the note editor and the server count a note.
+                  maxLength: 2000,
                   textInputAction: TextInputAction.newline,
                   style: textTheme.bodyMedium?.copyWith(
                     color: textColor,
@@ -532,6 +534,7 @@ class _PinwallComposerNote extends StatelessWidget {
                     focusedBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
+                    counterText: '',
                   ),
                 ),
               ),
