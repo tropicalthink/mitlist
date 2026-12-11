@@ -31,7 +31,11 @@ type IngredientUnit struct {
 	Container bool
 	// Loose stands without a number: "Pinch of salt", "Snufje zout".
 	Loose bool
-	Forms []string
+	// Trails may follow the ingredient: "6 garlic cloves", "rosemary sprigs".
+	Trails bool
+	Forms  []string
+	// Suffixes end a compound noun that holds the unit: "Knoblauchzehe".
+	Suffixes []string
 }
 
 // IngredientUnits is the lexicon.
@@ -63,22 +67,22 @@ var IngredientUnits = []IngredientUnit{
 	{Code: "dash", Kind: UnitCount, Loose: true, Forms: []string{"dash", "dashes"}},
 	{Code: "drop", Kind: UnitCount, Loose: true, Forms: []string{"drop", "drops", "tropfen", "druppel", "druppels", "goutte", "gouttes", "gota", "gotas"}},
 	{Code: "splash", Kind: UnitCount, Loose: true, Forms: []string{"splash", "splashes", "schuss", "schuß", "spritzer", "scheutje", "scheutjes", "scheut", "trait", "traits", "chorrito", "chorritos", "chorro"}},
-	{Code: "clove", Kind: UnitCount, Forms: []string{"clove", "cloves", "zehe", "zehen", "teen", "teentje", "teentjes", "tenen", "gousse", "gousses", "diente", "dientes"}},
+	{Code: "clove", Kind: UnitCount, Trails: true, Suffixes: []string{"zehe", "zehen", "teentje", "teentjes"}, Forms: []string{"clove", "cloves", "zehe", "zehen", "teen", "teentje", "teentjes", "tenen", "gousse", "gousses", "diente", "dientes"}},
 	{Code: "piece", Kind: UnitCount, Forms: []string{"piece", "pieces", "pc", "pcs", "stück", "stücke", "stk", "stuk", "stuks", "pièce", "pièces", "morceau", "morceaux", "pieza", "piezas", "unidad", "unidades", "ud", "uds", "trozo", "trozos"}},
 	{Code: "slice", Kind: UnitCount, Forms: []string{"slice", "slices", "scheibe", "scheiben", "plak", "plakken", "plakje", "plakjes", "tranche", "tranches", "rebanada", "rebanadas", "loncha", "lonchas", "rodaja", "rodajas"}},
 	{Code: "can", Kind: UnitCount, Container: true, Forms: []string{"can", "cans", "tin", "tins", "dose", "dosen", "blik", "blikken", "blikje", "blikjes", "boîte", "boîtes", "lata", "latas"}},
 	{Code: "jar", Kind: UnitCount, Container: true, Forms: []string{"jar", "jars", "glas", "gläser", "pot", "pots", "potje", "potjes", "bocal", "bocaux", "tarro", "tarros", "frasco", "frascos"}},
 	{Code: "pack", Kind: UnitCount, Container: true, Forms: []string{"pack", "packs", "package", "packages", "packet", "packets", "pkg", "pkgs", "pk", "päckchen", "pck", "pkt", "packung", "packungen", "zakje", "zakjes", "pak", "pakje", "pakjes", "sachet", "sachets", "paquet", "paquets", "paquete", "paquetes", "sobre", "sobres"}},
 	{Code: "bunch", Kind: UnitCount, Loose: true, Forms: []string{"bunch", "bunches", "bund", "bunde", "bos", "bosje", "bosjes", "botte", "bottes", "manojo", "manojos", "ramillete"}},
-	{Code: "sprig", Kind: UnitCount, Loose: true, Forms: []string{"sprig", "sprigs", "zweig", "zweige", "zweiglein", "takje", "takjes", "tak", "brin", "brins", "branche", "branches", "ramita", "ramitas", "rama", "ramas"}},
-	{Code: "stalk", Kind: UnitCount, Forms: []string{"stalk", "stalks", "stange", "stangen", "stängel", "stengel", "stengels", "tige", "tiges"}},
+	{Code: "sprig", Kind: UnitCount, Loose: true, Trails: true, Forms: []string{"sprig", "sprigs", "zweig", "zweige", "zweiglein", "takje", "takjes", "tak", "brin", "brins", "branche", "branches", "ramita", "ramitas", "rama", "ramas"}},
+	{Code: "stalk", Kind: UnitCount, Trails: true, Forms: []string{"stalk", "stalks", "stange", "stangen", "stängel", "stengel", "stengels", "tige", "tiges"}},
 	{Code: "head", Kind: UnitCount, Forms: []string{"head", "heads", "kopf", "köpfe", "krop", "kropje", "kropjes", "tête", "têtes", "cabeza", "cabezas"}},
 	{Code: "leaf", Kind: UnitCount, Forms: []string{"leaf", "leaves", "blatt", "blätter", "blad", "blaadje", "blaadjes", "feuille", "feuilles", "hoja", "hojas"}},
 	{Code: "handful", Kind: UnitCount, Loose: true, Forms: []string{"handful", "handfuls", "handvoll", "handje", "handjes", "poignée", "poignées", "puñado", "puñados"}},
 	{Code: "knob", Kind: UnitCount, Forms: []string{"knob", "knobs", "noix", "nuez", "klontje", "klontjes"}},
 	{Code: "stick", Kind: UnitCount, Forms: []string{"stick", "sticks"}},
-	{Code: "sheet", Kind: UnitCount, Forms: []string{"sheet", "sheets", "vel", "vellen", "velletje", "velletjes", "lámina", "láminas"}},
-	{Code: "fillet", Kind: UnitCount, Forms: []string{"fillet", "fillets", "filet", "filets", "filete", "filetes"}},
+	{Code: "sheet", Kind: UnitCount, Trails: true, Forms: []string{"sheet", "sheets", "vel", "vellen", "velletje", "velletjes", "lámina", "láminas"}},
+	{Code: "fillet", Kind: UnitCount, Trails: true, Forms: []string{"fillet", "fillets", "filet", "filets", "filete", "filetes"}},
 	{Code: "bottle", Kind: UnitCount, Container: true, Forms: []string{"bottle", "bottles", "flasche", "flaschen", "fles", "flessen", "flesje", "flesjes", "bouteille", "bouteilles", "botella", "botellas"}},
 	{Code: "cube", Kind: UnitCount, Forms: []string{"cube", "cubes", "würfel", "blokje", "blokjes", "cubito", "cubitos", "pastilla", "pastillas"}},
 	{Code: "bag", Kind: UnitCount, Container: true, Forms: []string{"bag", "bags", "beutel", "tüte", "tüten", "zak", "zakken", "sac", "bolsa", "bolsas"}},

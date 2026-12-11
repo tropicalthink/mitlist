@@ -41,6 +41,9 @@ func TestParseIngredient(t *testing.T) {
 		{"2 boneless, skinless chicken breasts", 2, 0, "", "boneless, skinless chicken breasts", ""},
 		{"4 tsp. Shaoxing wine, dry sherry, or mirin, divided", 4, 0, "tsp", "Shaoxing wine, dry sherry, or mirin", "divided"},
 		{"1   cup\n  milk", 1, 0, "cup", "milk", ""},
+		{"6 garlic cloves, thinly sliced", 6, 0, "clove", "garlic", "thinly sliced"},
+		{"Fresh rosemary sprigs, to serve", 0, 0, "sprig", "Fresh rosemary", "to serve"},
+		{"1 pound (about 1 large) Russet or Idaho (baking) potato, peeled", 1, 0, "lb", "Russet or Idaho potato", "about 1 large, baking, peeled"},
 		// German
 		{"200 g Mehl", 200, 0, "g", "Mehl", ""},
 		{"2 EL Olivenöl", 2, 0, "tbsp", "Olivenöl", ""},
@@ -52,6 +55,7 @@ func TestParseIngredient(t *testing.T) {
 		{"1 Handvoll Basilikum - zum Garnieren", 1, 0, "handful", "Basilikum", "zum Garnieren"},
 		{"Salz und Pfeffer", 0, 0, "", "Salz und Pfeffer", ""},
 		{"Öl zum Braten", 0, 0, "", "Öl", "zum Braten"},
+		{"3 Knoblauchzehen", 3, 0, "clove", "Knoblauch", ""},
 		// French
 		{"2 cuillères à soupe d'huile", 2, 0, "tbsp", "huile", ""},
 		{"1 gousse d'ail", 1, 0, "clove", "ail", ""},

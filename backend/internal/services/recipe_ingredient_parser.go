@@ -730,6 +730,22 @@ func (p *ingParser) spanText(toks []ingTok) string {
 	return b.String()
 }
 
+// unitSuffix splits a compound noun that ends in a unit ("Knoblauchzehe(n)")
+// into its stem and the unit as written.
+func unitSuffix(word string) (*IngredientUnit, string, string) {
+	bare := word[:len(word)-pluralMarkerLen(word[max(0, strings.LastIndex(word, "(")):])]
+	lower := strings.ToLower(bare)
+	for i := range IngredientUnits {
+		for _, suf := range IngredientUnits[i].Suffixes {
+			if len(lower) > len(suf)+2 && strings.HasSuffix(lower, suf) {
+				cut := len(bare) - len(suf)
+				return &IngredientUnits[i], bare[:cut], word[cut:]
+			}
+		}
+	}
+	return nil, "", ""
+}
+
 func isAdjective(w string) bool {
 	w = strings.ToLower(w)
 	return strings.HasSuffix(w, "less") || strings.HasSuffix(w, "ed")
@@ -779,6 +795,20 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 	}
 	for end-1 > n && name[end-1].kind == tokPunct {
 		end--
+	}
+	if res.UnitCode == "" && end-1 > n {
+		// "6 garlic cloves", "Fresh rosemary sprigs": the unit trails the name.
+		if u, _, ok := unitTable.match(name, end-1); ok && u.Trails {
+			res.Unit, res.UnitCode = name[end-1].text, u.Code
+			end--
+		}
+	}
+	if res.UnitCode == "" && end-1 == n {
+		// "3 Knoblauchzehen": the unit ends a compound noun.
+		if u, stem, unit := unitSuffix(name[n].text); u != nil {
+			res.Unit, res.UnitCode = unit, u.Code
+			return stem
+		}
 	}
 	if end-1 > n && postSizeWords.has(name, end-1) && !keepPhrases.has(name, end-2) {
 		p.note(name[end-1].start, name[end-1].text)
