@@ -354,6 +354,11 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 			DELETE FROM external_calendar_shares s
 			USING ended, external_calendars c
 			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
+		), home AS (
+			-- Time away was this stay's: someone who rejoins starts at home.
+			DELETE FROM member_away a
+			USING ended
+			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
 		)
 		SELECT DISTINCT group_id, user_id FROM ended ORDER BY group_id, user_id`, arg)
 	if err != nil {

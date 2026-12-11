@@ -6641,13 +6641,112 @@ class AppLocalizationsNl extends AppLocalizations {
   String get emptyStateSuggestionsTitle => 'Of begin met een van deze';
 
   @override
-  String get choreSuggestionBins => 'Vuilnis buiten zetten';
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · voor $name · $when';
+  }
 
   @override
-  String get choreSuggestionBathroom => 'Badkamer schoonmaken';
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · voor jou · $when';
+  }
 
   @override
-  String get choreSuggestionVacuum => 'Stofzuigen';
+  String choreGuessedFromName(String what) {
+    return 'Uit de naam: $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return 'Afgelopen 30 dagen: $people';
+  }
+
+  @override
+  String get choreEffortLabel => 'Moeite';
+
+  @override
+  String get choreEffortQuick => 'Snel';
+
+  @override
+  String get choreEffortMedium => 'Gemiddeld';
+
+  @override
+  String get choreEffortBig => 'Groot';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Afgelopen 30 dagen, in punten: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return 'nog $count';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points punten',
+      one: '1 punt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count klussen',
+      one: '1 klus',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Punten wegen elke klus naar moeite: snel 1, gemiddeld 2, groot 3.';
+
+  @override
+  String get choreAwayMenu => 'Ik ben weg…';
+
+  @override
+  String get choreAwayPickerTitle => 'Wanneer ben je weg?';
+
+  @override
+  String get choreAwaySaved =>
+      'Je beurten in die tijd gaan naar je huisgenoten';
+
+  @override
+  String get choreAwayEnded => 'Je beurten lopen weer';
+
+  @override
+  String get choreAwayOffline =>
+      'Maak verbinding met internet om dit in te stellen';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Je bent weg tot $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Je bent weg van $start tot $end';
+  }
+
+  @override
+  String get choreAwayBack => 'Ik ben terug';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name is weg tot $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Weg: $names';
+  }
 
   @override
   String get listSuggestionGroceries => 'Boodschappen';
@@ -7847,6 +7946,48 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get choreStarterOpen => 'Kies uit veelvoorkomende klusjes';
+
+  @override
+  String get choreStarterTitle => 'Klusjes in huis';
+
+  @override
+  String get choreStarterIntro =>
+      'Vink aan wat jullie huis nodig heeft. Iedereen is om de beurt, verspreid over de week, en je kunt alles later aanpassen.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString klusjes toevoegen',
+      one: '1 klus toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString klusjes toegevoegd',
+      one: '1 klus toegevoegd',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get expenseEditTitle => 'Uitgave bewerken';

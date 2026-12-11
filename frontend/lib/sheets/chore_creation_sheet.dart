@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/chore_models.dart';
 import '../models/group_models.dart';
@@ -13,6 +14,8 @@ import '../services/scan/grocery_suggestion_service.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
+import '../utils/chore_catalog.dart';
+import '../utils/chore_guess_memory.dart';
 import '../utils/haptics.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -109,6 +112,22 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   String? _groupId;
   final List<String> _supplies = [];
 
+  // What the name suggests (rhythm, zone, supplies) and what of it is on
+  // screen because it was guessed. A choice the person makes is never
+  // overwritten by a later guess.
+  ChoreGuessMemory _guessMemory = ChoreGuessMemory();
+  ChoreSuggestion _suggestion = ChoreSuggestion.none;
+  bool _rhythmChosen = false;
+  bool _zoneChosen = false;
+  bool _rhythmGuessed = false;
+  bool _zoneGuessed = false;
+
+  /// How big a job it is, 1 to 3: guessed from the name until chosen.
+  int _effort = _defaultEffort;
+  bool _effortChosen = false;
+  bool _effortGuessed = false;
+  static const _defaultEffort = 2;
+
   /// Household members for the who-picker. Loaded best-effort; the picker
   /// simply stays at "Everyone" if the lookup fails.
   List<({String id, String name})> _members = const [];
@@ -127,6 +146,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     if (widget.initialTitle != null) {
       _nameController.text = widget.initialTitle!;
     }
+    _guessFromName();
     if (widget.initialDescription != null) {
       _descriptionController.text = widget.initialDescription!;
     }
@@ -159,6 +179,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     _trackDateOnly = chore.trackDateOnly;
     _rollover = chore.rollover;
     _category = chore.category;
+    _effort = chore.effort ??
+        ChoreCatalog.guess(chore.name)?.kind?.effort ??
+        _defaultEffort;
     // The zone lives under More options; open it when there is one to show.
     if (_category != null) _showAdvanced = true;
     _supplies.addAll(chore.supplies);
@@ -179,6 +202,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
       if (groupId == null) return;
       if (mounted) setState(() => _groupId = groupId);
+      unawaited(_loadGuessMemory(groupId));
       final groupService = await ref.read(groupServiceProviderAsync.future);
       final members = await groupService.listMembers(groupId);
       if (!mounted) return;
@@ -194,6 +218,93 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   }
 
   void _markDirty() => widget.dirtyNotifier?.value = true;
+
+  /// The guessed effort is said only where it is shown and means something.
+  bool get _effortShownGuessed => _effortGuessed && _sharedHousehold;
+
+  static String _effortLabel(AppLocalizations l10n, int effort) =>
+      switch (effort) {
+        1 => l10n.choreEffortQuick,
+        3 => l10n.choreEffortBig,
+        _ => l10n.choreEffortMedium,
+      };
+
+  Future<void> _loadGuessMemory(String groupId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final memory = await ChoreGuessMemory.load(prefs, groupId);
+      if (!mounted) return;
+      setState(() {
+        _guessMemory = memory;
+        _guessFromName();
+      });
+    } catch (_) {
+      // Guesses fall back to the catalog's own.
+    }
+  }
+
+  /// Fills in what the name tells (a new chore only): how often it comes
+  /// round and its zone, until the person picks either themselves. A name
+  /// the catalog doesn't know takes back what an earlier guess filled in.
+  void _guessFromName() {
+    if (widget.existingChore != null) return;
+    final s = _guessMemory.suggest(_nameController.text, _readGroupZones());
+    _suggestion = s;
+    if (!_rhythmChosen) {
+      final recurrence = switch (s.frequency) {
+        'daily' => _Recurrence.daily,
+        'weekly' => _Recurrence.weekly,
+        'monthly' => _Recurrence.monthly,
+        'yearly' => _Recurrence.yearly,
+        _ => _Recurrence.none,
+      };
+      if (recurrence != _Recurrence.none) {
+        _recurrence = recurrence;
+        _intervalController.text = '${s.interval}';
+        _rhythmGuessed = true;
+      } else if (_rhythmGuessed) {
+        _recurrence = _Recurrence.none;
+        _intervalController.text = '1';
+        _rhythmGuessed = false;
+      }
+    }
+    if (!_effortChosen) {
+      final effort = s.kind?.effort;
+      if (effort != null) {
+        _effort = effort;
+        _effortGuessed = true;
+      } else if (_effortGuessed) {
+        _effort = _defaultEffort;
+        _effortGuessed = false;
+      }
+    }
+    if (!_zoneChosen) {
+      if (s.zone != null) {
+        _category = s.zone;
+        _zoneGuessed = true;
+      } else if (_zoneGuessed) {
+        _category = null;
+        _zoneGuessed = false;
+      }
+    }
+  }
+
+  void _learnFromSave() {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    _guessMemory.learn(
+      _nameController.text,
+      frequency: _frequencyValue(),
+      interval: _periodInterval,
+      zone: _category,
+      zones: _readGroupZones(),
+    );
+    unawaited(() async {
+      try {
+        await _guessMemory.save(await SharedPreferences.getInstance(), groupId);
+      } catch (_) {}
+    }());
+  }
 
   /// More than one person lives here: from the member list once it loads,
   /// from the cached household before that, so Who/Order don't pop in.
@@ -298,7 +409,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     final match =
         existing.firstWhereOrNull((z) => z.toLowerCase() == name.toLowerCase());
     if (match != null) {
-      setState(() => _category = match);
+      setState(() {
+        _category = match;
+        _zoneChosen = true;
+        _zoneGuessed = false;
+      });
       _markDirty();
       return;
     }
@@ -306,7 +421,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     if (!await _persistZones([...existing, name])) return;
     if (!mounted) return;
     unawaited(Haptics.light());
-    setState(() => _category = name);
+    setState(() {
+      _category = name;
+      _zoneChosen = true;
+      _zoneGuessed = false;
+    });
     _markDirty();
   }
 
@@ -392,9 +511,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           assignmentConfig: _noOne ? const [] : _who.toList(),
           supplies: List.unmodifiable(_supplies),
           category: _category,
+          effort: _effort,
         ),
       );
 
+      _learnFromSave();
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       // Toast before the pop: the messenger sits above this route, so the
@@ -437,6 +558,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           assignmentConfig: _noOne ? const [] : _who.toList(),
           supplies: List.unmodifiable(_supplies),
           category: _category,
+          effort: _effort,
         ),
       );
 
@@ -519,6 +641,17 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     });
     if (!alreadyAdded) _markDirty();
     _supplyFocusNode.requestFocus();
+  }
+
+  List<String> _suggestedSupplies(BuildContext context) {
+    final kind = _suggestion.kind;
+    if (kind == null) return const [];
+    final lang = Localizations.localeOf(context).languageCode;
+    final added = {for (final s in _supplies) s.toLowerCase()};
+    return [
+      for (final s in kind.suppliesIn(lang))
+        if (!added.contains(s.toLowerCase())) s,
+    ];
   }
 
   void _removeSupply(String supply) {
@@ -626,9 +759,25 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           maxLength: 100,
           onChanged: (_) {
             _markDirty();
-            setState(() {});
+            setState(_guessFromName);
           },
         ),
+        if (_rhythmGuessed || _zoneGuessed || _effortShownGuessed)
+          Padding(
+            padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+            child: Text(
+              l10n.choreGuessedFromName([
+                if (_rhythmGuessed) _recurrenceValueLabel(l10n),
+                if (_zoneGuessed && _category != null) _category!,
+                if (_effortShownGuessed) _effortLabel(l10n, _effort),
+              ].join(' · ')),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         const SizedBox(height: MitlistSpacing.md),
 
         // ── Who does it? (first-class: chores are about people) ──────
@@ -748,6 +897,27 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                 : const SizedBox.shrink(),
           ),
           const SizedBox(height: MitlistSpacing.md),
+          // How big a job: bigger ones count for more in the split and in
+          // "whoever has done least". Only where there is a split.
+          _ChipRow(
+            label: l10n.choreEffortLabel,
+            children: [
+              for (final effort in const [1, 2, 3])
+                AppChip(
+                  label: _effortLabel(l10n, effort),
+                  selected: _effort == effort,
+                  onSelected: (_) {
+                    setState(() {
+                      _effort = effort;
+                      _effortChosen = true;
+                      _effortGuessed = false;
+                    });
+                    _markDirty();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: MitlistSpacing.md),
         ],
 
         // ── Repeats (folded to a calm summary line; tap to change) ────
@@ -805,7 +975,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                               label: option.$2,
                               selected: _recurrence == option.$1,
                               onSelected: (_) {
-                                setState(() => _recurrence = option.$1);
+                                setState(() {
+                                  _recurrence = option.$1;
+                                  _rhythmChosen = true;
+                                  _rhythmGuessed = false;
+                                });
                                 _markDirty();
                               },
                             ),
@@ -837,7 +1011,10 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                       controller: _intervalController,
                                       keyboardType: TextInputType.number,
                                       textInputAction: TextInputAction.done,
-                                      onChanged: (_) => setState(() {}),
+                                      onChanged: (_) => setState(() {
+                                        _rhythmChosen = true;
+                                        _rhythmGuessed = false;
+                                      }),
                                     ),
                                   ),
                                   const SizedBox(width: MitlistSpacing.sm),
@@ -969,10 +1146,13 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                             label: zone,
                                             selected: _category == zone,
                                             onSelected: (_) {
-                                              setState(() => _category =
-                                                  _category == zone
-                                                      ? null
-                                                      : zone);
+                                              setState(() {
+                                                _category = _category == zone
+                                                    ? null
+                                                    : zone;
+                                                _zoneChosen = true;
+                                                _zoneGuessed = false;
+                                              });
                                               _markDirty();
                                             },
                                             onLongPress: () =>
@@ -1048,6 +1228,32 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                     selected: true,
                                     leading: const AppIcon(name: 'xMark'),
                                     onSelected: (_) => _removeSupply(supply),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: MitlistSpacing.sm),
+                        ],
+                        // What this kind of chore usually uses up, offered
+                        // and never added unasked.
+                        if (_suggestedSupplies(context).isNotEmpty) ...[
+                          Wrap(
+                            spacing: MitlistSpacing.xs,
+                            runSpacing: MitlistSpacing.xs,
+                            children: [
+                              for (final supply in _suggestedSupplies(context))
+                                Semantics(
+                                  button: true,
+                                  label: '${l10n.commonAdd} $supply',
+                                  excludeSemantics: true,
+                                  child: AppChip(
+                                    label: supply,
+                                    leading:
+                                        const AppIcon(name: 'plus', size: 14),
+                                    onSelected: (_) {
+                                      setState(() => _supplies.add(supply));
+                                      _markDirty();
+                                    },
                                   ),
                                 ),
                             ],

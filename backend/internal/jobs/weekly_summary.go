@@ -129,7 +129,32 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, co
 		}),
 	}
 
+	// Someone away gets no summary that week.
+	var away map[uuid.UUID]bool
+	if reader, ok := s.repo.(weeklySummaryAwayReader); ok {
+		if away, err = reader.MembersAwayToday(ctx, groupID); err != nil {
+			s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to read who is away")
+		}
+	}
+	home := make([]uuid.UUID, 0, len(members))
+	for _, id := range members {
+		if !away[id] {
+			home = append(home, id)
+		}
+	}
+	members = home
+
 	if s.dispatcher != nil {
+		if len(away) > 0 {
+			if len(members) == 0 {
+				return nil
+			}
+			if err := s.dispatcher.DispatchToUsers(ctx, members, groupID, models.NotificationTypeWeeklyDigest,
+				title, body, notifPayload); err != nil {
+				s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
+			}
+			return nil
+		}
 		if err := s.dispatcher.DispatchToGroup(ctx, groupID, uuid.Nil, models.NotificationTypeWeeklyDigest,
 			title, body, notifPayload); err != nil {
 			s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
@@ -164,6 +189,37 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, co
 		}
 	}
 	return nil
+}
+
+// weeklySummaryAwayReader is the part of the repository that knows who is
+// away; a repository without it (a test double) has nobody away.
+type weeklySummaryAwayReader interface {
+	MembersAwayToday(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]bool, error)
+}
+
+// MembersAwayToday returns the household's current members away today, in
+// its own time zone.
+func (r *weeklySummaryRepoImpl) MembersAwayToday(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT ma.user_id FROM member_away ma
+		INNER JOIN group_memberships gm
+			ON gm.group_id = ma.group_id AND gm.user_id = ma.user_id AND gm.left_at IS NULL
+		WHERE ma.group_id = $1
+		  AND (NOW() AT TIME ZONE household_time_zone(ma.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("query members away: %w", err)
+	}
+	defer rows.Close()
+	away := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan member away: %w", err)
+		}
+		away[id] = true
+	}
+	return away, rows.Err()
 }
 
 type weeklySummaryRepoImpl struct {

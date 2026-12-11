@@ -6578,13 +6578,110 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyStateSuggestionsTitle => 'Or start with one of these';
 
   @override
-  String get choreSuggestionBins => 'Take out bins';
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · for $name · $when';
+  }
 
   @override
-  String get choreSuggestionBathroom => 'Clean bathroom';
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · for you · $when';
+  }
 
   @override
-  String get choreSuggestionVacuum => 'Vacuum';
+  String choreGuessedFromName(String what) {
+    return 'From the name: $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return 'Last 30 days: $people';
+  }
+
+  @override
+  String get choreEffortLabel => 'Effort';
+
+  @override
+  String get choreEffortQuick => 'Quick';
+
+  @override
+  String get choreEffortMedium => 'Medium';
+
+  @override
+  String get choreEffortBig => 'Big';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Last 30 days, in points: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count more';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores',
+      one: '1 chore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Points weigh each chore by its effort: quick 1, medium 2, big 3.';
+
+  @override
+  String get choreAwayMenu => 'I’m away…';
+
+  @override
+  String get choreAwayPickerTitle => 'When are you away?';
+
+  @override
+  String get choreAwaySaved => 'Your turns while you’re away go to housemates';
+
+  @override
+  String get choreAwayEnded => 'Your turns are back on';
+
+  @override
+  String get choreAwayOffline => 'Connect to the internet to set time away';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'You’re away until $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'You’re away $start – $end';
+  }
+
+  @override
+  String get choreAwayBack => 'I’m back';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name is away until $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Away: $names';
+  }
 
   @override
   String get listSuggestionGroceries => 'Groceries';
@@ -7772,6 +7869,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get choreStarterOpen => 'Pick from common chores';
+
+  @override
+  String get choreStarterTitle => 'Set up your home\'s chores';
+
+  @override
+  String get choreStarterIntro =>
+      'Tick what your home needs. Everyone takes turns, spread over the week, and you can change any of it later.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $countString chores',
+      one: 'Add 1 chore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $countString chores',
+      one: 'Added 1 chore',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get expenseEditTitle => 'Edit expense';

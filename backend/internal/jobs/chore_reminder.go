@@ -243,6 +243,14 @@ func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff 
 		  AND a.due_date <= $1
 		  AND a.reminder_sent_at IS NULL
 		  AND (a.reminder_claimed_at IS NULL OR a.reminder_claimed_at < NOW() - INTERVAL '5 minutes')
+		  -- Someone away hears nothing about chores until they are back.
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM member_away ma
+			WHERE ma.group_id = c.group_id
+			  AND ma.user_id = a.user_id
+			  AND (NOW() AT TIME ZONE household_time_zone(c.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
+		  )
 		ORDER BY a.due_date ASC
 	`, cutoff)
 	if err != nil {

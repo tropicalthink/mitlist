@@ -155,7 +155,9 @@ void main() {
     expect(choreService.lastCreateRequest, isNotNull);
     expect(choreService.lastCreateRequest!.groupId, groupId);
     expect(choreService.lastCreateRequest!.name, 'Vacuum living room');
-    expect(choreService.lastCreateRequest!.frequency, 'none');
+    // Vacuuming comes round weekly; the sheet fills that in from the name
+    // (plans/064).
+    expect(choreService.lastCreateRequest!.frequency, 'weekly');
     expect(find.text('Vacuum living room'), findsOneWidget);
   });
 

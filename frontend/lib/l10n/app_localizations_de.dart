@@ -784,7 +784,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String choreCreationEverySingular(String unit) {
-    return 'Jede $unit';
+    String _temp0 = intl.Intl.selectLogic(
+      unit,
+      {
+        'Tag': 'Jeden Tag',
+        'Monat': 'Jeden Monat',
+        'Jahr': 'Jedes Jahr',
+        'other': 'Jede $unit',
+      },
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6673,13 +6682,111 @@ class AppLocalizationsDe extends AppLocalizations {
   String get emptyStateSuggestionsTitle => 'Oder fang mit einem davon an';
 
   @override
-  String get choreSuggestionBins => 'Müll rausbringen';
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · für $name · $when';
+  }
 
   @override
-  String get choreSuggestionBathroom => 'Bad putzen';
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · für dich · $when';
+  }
 
   @override
-  String get choreSuggestionVacuum => 'Staubsaugen';
+  String choreGuessedFromName(String what) {
+    return 'Aus dem Namen: $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return 'Letzte 30 Tage: $people';
+  }
+
+  @override
+  String get choreEffortLabel => 'Aufwand';
+
+  @override
+  String get choreEffortQuick => 'Kurz';
+
+  @override
+  String get choreEffortMedium => 'Mittel';
+
+  @override
+  String get choreEffortBig => 'Groß';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Letzte 30 Tage, in Punkten: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count weitere';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points Punkte',
+      one: '1 Punkt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Aufgaben',
+      one: '1 Aufgabe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Punkte gewichten jede Aufgabe nach Aufwand: kurz 1, mittel 2, groß 3.';
+
+  @override
+  String get choreAwayMenu => 'Ich bin weg…';
+
+  @override
+  String get choreAwayPickerTitle => 'Wann bist du weg?';
+
+  @override
+  String get choreAwaySaved =>
+      'Deine Aufgaben in der Zeit übernehmen die anderen';
+
+  @override
+  String get choreAwayEnded => 'Deine Aufgaben laufen wieder';
+
+  @override
+  String get choreAwayOffline => 'Zum Eintragen brauchst du Internet';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Du bist bis $date weg';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Du bist $start – $end weg';
+  }
+
+  @override
+  String get choreAwayBack => 'Ich bin zurück';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name ist bis $date weg';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Weg: $names';
+  }
 
   @override
   String get listSuggestionGroceries => 'Lebensmittel';
@@ -7880,6 +7987,48 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Benachrichtigung entfernt';
+
+  @override
+  String get choreStarterOpen => 'Aus üblichen Aufgaben wählen';
+
+  @override
+  String get choreStarterTitle => 'Haushaltsaufgaben';
+
+  @override
+  String get choreStarterIntro =>
+      'Hakt an, was bei euch anfällt. Alle wechseln sich ab, über die Woche verteilt, und ihr könnt alles später ändern.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Aufgaben hinzufügen',
+      one: '1 Aufgabe hinzufügen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Aufgaben hinzugefügt',
+      one: '1 Aufgabe hinzugefügt',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get expenseEditTitle => 'Ausgabe bearbeiten';

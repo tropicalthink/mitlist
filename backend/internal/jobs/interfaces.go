@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -40,8 +41,9 @@ type Pusher interface {
 type choreSchedulerRepo interface {
 	ListActiveScheduledChores(ctx context.Context) ([]scheduledChore, error)
 	GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error)
-	// CompletedTurns counts the turns of a chore each member has completed.
-	CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error)
+	// RotationContext reads who is away on the turn's day and, for "whoever
+	// has done least", each member's effort per day home.
+	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
 	ScheduleChore(ctx context.Context, assignment *models.ChoreAssignment, stateID uuid.UUID, nextIndex int) error
 }
 

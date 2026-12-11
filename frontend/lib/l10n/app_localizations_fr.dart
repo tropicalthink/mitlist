@@ -6656,13 +6656,111 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ou commence par l\'une de celles-ci';
 
   @override
-  String get choreSuggestionBins => 'Sortir les poubelles';
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · pour $name · $when';
+  }
 
   @override
-  String get choreSuggestionBathroom => 'Nettoyer la salle de bain';
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · pour toi · $when';
+  }
 
   @override
-  String get choreSuggestionVacuum => 'Passer l\'aspirateur';
+  String choreGuessedFromName(String what) {
+    return 'D’après le nom : $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return '30 derniers jours : $people';
+  }
+
+  @override
+  String get choreEffortLabel => 'Effort';
+
+  @override
+  String get choreEffortQuick => 'Rapide';
+
+  @override
+  String get choreEffortMedium => 'Moyenne';
+
+  @override
+  String get choreEffortBig => 'Grosse';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return '30 derniers jours, en points : $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count de plus';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tâches',
+      one: '1 tâche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Les points pèsent chaque tâche selon l’effort : rapide 1, moyenne 2, grosse 3.';
+
+  @override
+  String get choreAwayMenu => 'Je serai absent…';
+
+  @override
+  String get choreAwayPickerTitle => 'Quand es-tu absent ?';
+
+  @override
+  String get choreAwaySaved =>
+      'Tes tours pendant ton absence passent aux autres';
+
+  @override
+  String get choreAwayEnded => 'Tes tours reprennent';
+
+  @override
+  String get choreAwayOffline => 'Connecte-toi à Internet pour l’enregistrer';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Tu es absent jusqu’au $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Tu es absent du $start au $end';
+  }
+
+  @override
+  String get choreAwayBack => 'Je suis rentré';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name est absent jusqu’au $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Absents : $names';
+  }
 
   @override
   String get listSuggestionGroceries => 'Courses';
@@ -7863,6 +7961,48 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get choreStarterOpen => 'Choisir parmi les tâches courantes';
+
+  @override
+  String get choreStarterTitle => 'Tâches ménagères';
+
+  @override
+  String get choreStarterIntro =>
+      'Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $countString tâches',
+      one: 'Ajouter 1 tâche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tâches ajoutées',
+      one: '1 tâche ajoutée',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get expenseEditTitle => 'Modifier la dépense';
