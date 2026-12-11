@@ -1142,13 +1142,15 @@ void _offlineGroups() {
   });
 
   group('FinanceRepository offline settlement cancel —', () {
-    Settlement server(String id) => Settlement(
+    Settlement server(String id,
+            {SettlementStatus status = SettlementStatus.pending}) =>
+        Settlement(
           id: id,
           groupId: groupId,
           fromUserId: 'me',
           toUserId: 'them',
           amount: 2500,
-          status: SettlementStatus.pending,
+          status: status,
           createdBy: 'me',
           createdAt: DateTime.utc(2026, 1, 1),
         );
@@ -1228,6 +1230,36 @@ void _offlineGroups() {
     });
 
     test(
+        'a cancel the other person answered first is dropped and the answer '
+        'shows', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.cancelSettlementOfflineFirst(groupId, 's1');
+      // They confirmed before the cancel went out.
+      remote.settlements = [server('s1', status: SettlementStatus.confirmed)];
+      remote.cancelError = fakeDioException(statusCode: 409);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test('a refused cancel does not hide the payment for good', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.cancelSettlementOfflineFirst(groupId, 's1');
+      remote.cancelError = fakeDioException(statusCode: 403);
+
+      await repo.drainOutboxOnce();
+      final op = (await db.getOutboxOpsByType('cancelSettlement')).single;
+      expect(op.attemptCount, greaterThanOrEqualTo(kOutboxMaxAttempts));
+
+      expect((await repo.loadSettlements(groupId)).map((s) => s.id), ['s1']);
+    });
+
+    test(
         'a refused answer puts the payment back and stays as a failed '
         'change to retry', () async {
       remote.settlements = [server('s1')];
@@ -1273,6 +1305,7 @@ class _OfflineFinanceService extends FakeFinanceService {
   final List<(String, UpdateRecurringExpenseRequest)> recurringUpdates = [];
   final List<String> recurringDeletes = [];
   final List<String> cancelledSettlements = [];
+  Object? cancelError;
 
   void _check() {
     if (offline) {
@@ -1330,6 +1363,8 @@ class _OfflineFinanceService extends FakeFinanceService {
       {String? idempotencyKey}) async {
     _check();
     cancelledSettlements.add(settlementId);
+    final error = cancelError;
+    if (error != null) throw error;
   }
 
   @override
