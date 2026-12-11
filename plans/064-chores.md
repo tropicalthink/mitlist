@@ -59,7 +59,31 @@ One connected household system: supplies flow into the shared shopping list (wit
 
 | Item | State | Commit | Evidence |
 |---|---|---|---|
-| Plan + teardown | done | | this file |
+| Plan + teardown | done | 6ddd74ec1 | this file |
+| Chore catalog: room, rhythm, icon, supplies from a name (5 languages) | done | 67b4ec9db | gold set (111 rows): room 100%, rhythm 99%, 0/10 non-chores claimed; holdout (42 rows, written after the table, never tuned on): room 85.7%, rhythm 88.9%, icon 91.7%, 0/6 claimed. `test/utils/chore_catalog_gold_test.dart` |
+| T3 icons on chore rows | done | b50999918 | 101/101 gold chore names get a specific icon (was 0) |
+| T1 starter set | done | c0592340d, 8e4d7266f | 2 taps for 8 recurring chores in rooms (was ≈130 taps and keys for 10); `chore_starter_flow_test.dart` counts the taps |
+| First turns shared out | done | 5db5bc03f | 6 chores set up together: 6/0/0 first turns before, 2/2/2 after (`chore_fair_turns_test.go`) |
+| T2 credit the doer | done | 5db5bc03f, 711553f6c, 3df7beb0d | covered turn credited to the doer in the listing, details, least-done (service and job) and the ledger: 0% → 100% |
+
+## Smart defaults (user note: the app works things out itself)
+
+Every place a person chooses, types or sorts something the app could work out: a chore's room, how often it comes round, its icon, the supplies it uses, who starts the rotation. Done: icon, room and rhythm for the starter set, who starts. Next: the creation sheet prefills room and rhythm from the name as a visible suggestion and offers supplies as chips; a change is remembered per household.
+
+## Discoverability (user note: features found only by poking around)
+
+Walked as a newcomer on the Chores tab (counting from the tab):
+
+| Job | Where it lives | Steps for a newcomer | Verdict |
+|---|---|---|---|
+| Set up common chores | empty state button (new) | 1 | fixed |
+| How the work splits | ⋮ menu → How it splits | 2, behind an unlabelled icon | to fix: show the split on the tab |
+| Zones | ⋮ menu → Manage zones; chips appear only once zones exist | 2 | starter set now creates them |
+| Skip a turn / move to tomorrow | tap a row → detail sheet | 2 | fine: the row is the obvious tap |
+| Add supplies to a list | tap a row → detail sheet; the row says "2 supplies" | 2 | fine |
+| Rotation order | creation sheet → Who → Order (folded) | 3+ | rare; leave |
+| Cover a housemate's turn | tick their row under Everyone | 1, but nothing said it counted for you | fixed: "You · for Aylin" |
+| Weekly summary | You → Weekly summary | 2, outside Chores | to look at |
 
 ## Calls for the user
 
