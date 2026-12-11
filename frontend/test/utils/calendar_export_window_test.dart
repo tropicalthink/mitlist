@@ -13,7 +13,8 @@ void main() {
     ]) {
       final (:from, :to) = calendarExportWindow(now);
       // to is the last day included.
-      expect(to.difference(from).inDays, lessThanOrEqualTo(365), reason: '$now');
+      expect(to.difference(from).inDays, lessThanOrEqualTo(365),
+          reason: '$now');
       expect(from.isBefore(DateTime(now.year, now.month - 2)), isTrue,
           reason: 'three months back');
       expect(to.isAfter(DateTime(now.year, now.month + 8)), isTrue,

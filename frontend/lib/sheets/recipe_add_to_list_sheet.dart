@@ -102,6 +102,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   final List<ItemList> _lists = [];
   String? _selectedListId;
   String? _groupId;
+
   /// The add running, if any: true for "Add only what's missing".
   bool? _addingOnlyMissing;
 
