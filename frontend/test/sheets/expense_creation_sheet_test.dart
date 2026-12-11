@@ -84,6 +84,7 @@ void main() {
     RecurringExpense? initialRecurring,
     bool recurringOnly = false,
     Locale? locale,
+    Group? household,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -94,11 +95,13 @@ void main() {
           authStateProvider.overrideWith((ref) => true),
           // Serve the group list directly so the sheet's group/member load
           // doesn't hang on the Drift-backed groupRepositoryProvider.
-          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          cachedGroupsProvider
+              .overrideWith((ref) async => [household ?? group]),
           groupServiceProviderAsync.overrideWith(
             (ref) async =>
                 groupService ??
-                FakeGroupService(groups: [group], members: members),
+                FakeGroupService(
+                    groups: [household ?? group], members: members),
           ),
           authServiceProviderAsync.overrideWith(
               (ref) async => authService ?? FakeAuthService(currentUser: user)),
@@ -609,6 +612,50 @@ void main() {
         createdAt: DateTime.utc(2026, 1, 1),
         splitMode: 'equal',
       );
+
+  // Yen have no cents: a yen rule opened as "500.00", its exact split as
+  // "300.00" and "200.00".
+  testWidgets('a yen rule opens without decimals, its exact split too',
+      (tester) async {
+    final yen = Group(
+      id: groupId,
+      name: 'Test Household',
+      description: 'Home base',
+      memberCount: 2,
+      currency: 'JPY',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final base = rule(DateTime.now().add(const Duration(days: 40)));
+    await pumpSheet(tester,
+        household: yen,
+        recurringOnly: true,
+        initialRecurring: RecurringExpense(
+          id: base.id,
+          groupId: groupId,
+          payerId: userId,
+          amount: 50000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'JPY',
+          frequency: 'monthly',
+          nextDue: base.nextDue,
+          isActive: true,
+          createdAt: base.createdAt,
+          splitMode: 'amount',
+          splitInputs: const [
+            RecurringSplitInput(userId: userId, amount: 30000),
+            RecurringSplitInput(userId: otherId, amount: 20000),
+          ],
+        ));
+
+    final texts = [
+      for (final field in tester.widgetList<TextField>(find.byType(TextField)))
+        field.controller?.text,
+    ];
+    expect(texts, containsAll(['500', '300', '200']));
+    expect(texts.where((t) => t != null && t.contains('.00')), isEmpty);
+  });
 
   testWidgets('editing a rule without touching its date sends no next_due',
       (tester) async {

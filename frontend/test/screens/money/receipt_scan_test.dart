@@ -58,6 +58,20 @@ void main() {
     expect(receiptNotes(const ReceiptReading()), isNull);
   });
 
+  // A yen receipt's lines read "Onigiri 150.00" in the notes.
+  test('in a yen household the lines in the notes have no decimals', () {
+    expect(
+      receiptNotes(
+        const ReceiptReading(items: [
+          ReceiptItem(name: 'Onigiri', amountCents: 15000),
+          ReceiptItem(name: 'Tea', amountCents: 9800),
+        ]),
+        currency: 'JPY',
+      ),
+      'Onigiri 150\nTea 98',
+    );
+  });
+
   testWidgets('on a German device the prices in the notes take a comma',
       (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
