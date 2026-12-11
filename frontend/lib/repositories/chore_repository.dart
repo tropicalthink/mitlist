@@ -374,6 +374,7 @@ class ChoreRepository {
         type: 'completeChore',
         choreId: choreId,
         groupId: groupId,
+        namesTurn: true,
       );
 
   /// Shows a chore completed outside the app (a home screen widget,
@@ -392,6 +393,7 @@ class ChoreRepository {
         choreId: choreId,
         groupId: groupId,
         payload: {if (reason != null) 'reason': reason},
+        namesTurn: true,
       );
 
   Future<void> rescheduleOfflineFirst(String choreId, DateTime dueDate,
@@ -416,6 +418,11 @@ class ChoreRepository {
   /// Without [groupId] the op is only queued: there is no cache to patch and
   /// nothing to refresh afterwards.
   ///
+  /// With [namesTurn] the op carries the turn the cache shows
+  /// (`assignmentId`), so a tap sent after a housemate finished that turn is
+  /// refused by the server instead of completing or skipping the next
+  /// person's.
+  ///
   /// The idempotency key defaults to one per op. Keying a completion on the
   /// chore alone made the server replay the *first* completion for every
   /// later one within its 7-day window: a daily chore done on Tuesday was
@@ -426,18 +433,25 @@ class ChoreRepository {
     String? groupId,
     Map<String, dynamic> payload = const {},
     String? idempotencyKey,
+    bool namesTurn = false,
   }) async {
     final id = _resolveId(choreId);
     final opId = _uuid.v4();
     // The group lets a discarded op refetch what it changed.
-    final full = {
+    final full = <String, dynamic>{
       ...payload,
       'choreId': id,
       if (groupId != null) 'groupId': groupId,
     };
     await _db.transaction(() async {
       if (groupId != null) {
-        await _patchCache(groupId, (e) => _applyChoreOp(e, type, full));
+        await _patchCache(groupId, (e) {
+          if (namesTurn) {
+            final turn = _serverTurnId(_entryFor(e, id));
+            if (turn != null) full['assignmentId'] = turn;
+          }
+          return _applyChoreOp(e, type, full);
+        });
       }
       await _db.enqueueOutbox(
         id: opId,
@@ -573,6 +587,19 @@ class ChoreRepository {
     chore['description'] = request['description'];
     chore['category'] = request['category'];
     chore['updated_at'] = DateTime.now().toIso8601String();
+  }
+
+  /// The server id of the open turn a cached entry shows, or null for none,
+  /// this device's placeholder, or a turn already done or skipped here (the
+  /// screen then shows the next person's turn, which the server resolves).
+  static String? _serverTurnId(Map? entry) {
+    final pending = entry?['pending_assignment'];
+    if (pending is! Map) return null;
+    final id = pending['id'];
+    if (id is! String || id.startsWith(_localAssignmentPrefix)) return null;
+    final status = pending['status'];
+    if (status is String && status.toLowerCase() != 'pending') return null;
+    return id;
   }
 
   /// Sets the pending assignment's status. A chore the server has not
@@ -900,20 +927,23 @@ class ChoreRepository {
   /// Sends a queued write of an existing chore or subtask and clears [op].
   /// A 404 means a housemate deleted it meanwhile: there is nothing left to
   /// change, so the op is done rather than failed (the refresh after the
-  /// drain takes the chore off this device).
-  Future<void> _sendUnlessGone(
-      OutboxOp op, Future<Object?> Function() send) async {
+  /// drain takes the chore off this device). With [staleTurnIsDone], a 409
+  /// too: the turn the op named was finished by someone else meanwhile, and
+  /// the refresh shows whose turn it is now.
+  Future<void> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
+      {bool staleTurnIsDone = false}) async {
     try {
       await send();
     } catch (e) {
-      if (!_isNotFound(e)) rethrow;
+      final status = _statusOf(e);
+      if (status != 404 && !(staleTurnIsDone && status == 409)) rethrow;
     }
     await _db.deleteOutboxOp(op.id);
   }
 
-  static bool _isNotFound(Object e) {
+  static int? _statusOf(Object e) {
     final cause = e is ApiException ? e.cause : e;
-    return cause is DioException && cause.response?.statusCode == 404;
+    return cause is DioException ? cause.response?.statusCode : null;
   }
 
   /// The drain in progress, if any. See [drainOutboxOnce].
@@ -1033,8 +1063,10 @@ class ChoreRepository {
           if (id == null) return;
           await _sendUnlessGone(
               op,
-              () =>
-                  _remote.completeChore(id, idempotencyKey: op.idempotencyKey));
+              staleTurnIsDone: true,
+              () => _remote.completeChore(id,
+                  assignmentId: payload['assignmentId'] as String?,
+                  idempotencyKey: op.idempotencyKey));
         },
         'skipChore': (op, payload) async {
           final id =
@@ -1042,9 +1074,11 @@ class ChoreRepository {
           if (id == null) return;
           await _sendUnlessGone(
               op,
+              staleTurnIsDone: true,
               () => _remote.skipChore(
                     id,
                     skipReason: payload['reason'] as String?,
+                    assignmentId: payload['assignmentId'] as String?,
                     idempotencyKey: op.idempotencyKey,
                   ));
         },

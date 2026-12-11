@@ -2983,7 +2983,7 @@ class FakeChoreService implements ChoreService {
 
   @override
   Future<void> completeChore(String id,
-      {String? notes, String? idempotencyKey}) async {
+      {String? notes, String? assignmentId, String? idempotencyKey}) async {
     completedIds.add(id);
     final index = _chores.indexWhere((chore) => chore.id == id);
     if (index >= 0) {

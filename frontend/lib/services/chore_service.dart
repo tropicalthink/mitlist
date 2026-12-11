@@ -145,11 +145,14 @@ class ChoreService {
     }
   }
 
+  /// [assignmentId] names the turn the person saw: a turn finished
+  /// meanwhile answers 409 rather than the next person's being completed.
   Future<void> completeChore(String id,
-      {String? notes, String? idempotencyKey}) async {
+      {String? notes, String? assignmentId, String? idempotencyKey}) async {
     try {
       await _dio.post('/chores/$id/complete',
-          data: CompleteChoreRequest(notes: notes).toJson(),
+          data: CompleteChoreRequest(notes: notes, assignmentId: assignmentId)
+              .toJson(),
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
@@ -157,12 +160,23 @@ class ChoreService {
     }
   }
 
+  /// [assignmentId] as for [completeChore]. A server from before skips took
+  /// it refuses the field (400), so the skip is sent again without it.
   Future<void> skipChore(String id,
-      {String? skipReason, String? idempotencyKey}) async {
+      {String? skipReason,
+      String? assignmentId,
+      String? idempotencyKey}) async {
+    Future<void> send(String? turn) => _dio.post('/chores/$id/skip',
+        data: SkipChoreRequest(skipReason: skipReason, assignmentId: turn)
+            .toJson(),
+        options: outboxOptions(idempotencyKey));
     try {
-      await _dio.post('/chores/$id/skip',
-          data: SkipChoreRequest(skipReason: skipReason).toJson(),
-          options: outboxOptions(idempotencyKey));
+      try {
+        await send(assignmentId);
+      } on DioException catch (e) {
+        if (assignmentId == null || e.response?.statusCode != 400) rethrow;
+        await send(null);
+      }
     } on DioException catch (e) {
       _logger.e('Skip chore failed: ${e.response?.data}');
       throw apiException(e);

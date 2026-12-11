@@ -228,9 +228,13 @@ class UpdateChoreRequest {
 
 class CompleteChoreRequest {
   final String? notes;
-  const CompleteChoreRequest({this.notes});
+
+  /// The turn being completed (see `ChoreService.completeChore`).
+  final String? assignmentId;
+  const CompleteChoreRequest({this.notes, this.assignmentId});
   Map<String, dynamic> toJson() => {
         if (notes != null) 'notes': notes,
+        if (assignmentId != null) 'assignment_id': assignmentId,
       };
 }
 
@@ -413,9 +417,13 @@ class ChoreLoadEntry {
 
 class SkipChoreRequest {
   final String? skipReason;
-  const SkipChoreRequest({this.skipReason});
+
+  /// The turn being skipped (see `ChoreService.skipChore`).
+  final String? assignmentId;
+  const SkipChoreRequest({this.skipReason, this.assignmentId});
   Map<String, dynamic> toJson() => {
         if (skipReason != null) 'skip_reason': skipReason,
+        if (assignmentId != null) 'assignment_id': assignmentId,
       };
 }
 
