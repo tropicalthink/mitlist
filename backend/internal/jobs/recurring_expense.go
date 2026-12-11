@@ -368,14 +368,19 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		pauseReason = errRecurringForeignCurrency
 	}
 	if pauseReason != nil {
-		if _, err := tx.Exec(ctx, `
+		res, err := tx.Exec(ctx, `
 			UPDATE recurring_expenses SET is_active = false
 			WHERE id = $1 AND is_active = true AND next_due = $2
-		`, reID, oldNextDue); err != nil {
+		`, reID, oldNextDue)
+		if err != nil {
 			return fmt.Errorf("pause recurring expense: %w", err)
 		}
 		if err := tx.Commit(ctx); err != nil {
 			return fmt.Errorf("commit tx: %w", err)
+		}
+		if res.RowsAffected() == 0 {
+			// The other server paused it, and told the household.
+			return fmt.Errorf("recurring expense already processed or inactive")
 		}
 		return pauseReason
 	}
