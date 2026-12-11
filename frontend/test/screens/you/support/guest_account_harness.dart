@@ -52,6 +52,9 @@ class GuestAuth extends FakeAuthService {
   String? resentEmail;
   String? resentClaim;
 
+  /// How many conversions reached the server.
+  int converts = 0;
+
   @override
   User? get cachedMe => me;
 
@@ -63,6 +66,7 @@ class GuestAuth extends FakeAuthService {
     ConvertGuestRequest request, {
     bool rememberMe = true,
   }) async {
+    converts++;
     if (convertError != null) throw convertError!;
     if (claim == null) {
       me = guestUser(email: request.email, guest: keepsGuest);
@@ -148,10 +152,11 @@ Future<void> upgradeWithEmail(
   WidgetTester tester,
   String email, {
   Locale locale = const Locale('en'),
+  String password = 'Password123!',
 }) async {
   await tapText(
       tester, lookupAppLocalizations(locale).accountCreateFullAccount);
-  await fillUpgradeSheet(tester, email, locale: locale);
+  await fillUpgradeSheet(tester, email, locale: locale, password: password);
 }
 
 /// Fills in the open email upgrade sheet and sends it.
@@ -159,6 +164,7 @@ Future<void> fillUpgradeSheet(
   WidgetTester tester,
   String email, {
   Locale locale = const Locale('en'),
+  String password = 'Password123!',
 }) async {
   final l10n = lookupAppLocalizations(locale);
   Finder field(String label) => find.descendant(
@@ -166,7 +172,7 @@ Future<void> fillUpgradeSheet(
       matching: find.byType(TextField));
   await tester.enterText(field(l10n.accountYourName), 'Sam Otter');
   await tester.enterText(field(l10n.accountEmail), email);
-  await tester.enterText(field(l10n.accountPassword), 'Password123!');
+  await tester.enterText(field(l10n.accountPassword), password);
   // Typing done, as a person closes the keyboard before tapping the button.
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();

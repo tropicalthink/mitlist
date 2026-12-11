@@ -65,6 +65,17 @@ void main() {
           'Dieser Haushalt ist voll. Erst wenn jemand darin Premium hat, können weitere Personen beitreten.');
     });
 
+    // A guest upgrade or sign-up refused for its password read "Something
+    // went wrong".
+    test('a password the server finds too short says so in German', () {
+      expect(
+          friendlyErrorMessage(
+              _refusal(400, 'validation_error',
+                  'validation error on password: password must be at least 10 characters'),
+              de),
+          de.authSignupPasswordMinLength);
+    });
+
     test('any other refusal falls back to German, never the server text', () {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'role must be admin or member'),
