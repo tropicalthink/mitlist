@@ -10,7 +10,6 @@ import '../utils/cook_mode.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../providers/recipe_provider.dart';
-import '../repositories/list_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -103,10 +102,10 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   final List<ItemList> _lists = [];
   String? _selectedListId;
   String? _groupId;
-  bool _isSubmitting = false;
-  bool _isSubmittingMissing = false;
+  /// The add running, if any: true for "Add only what's missing".
+  bool? _addingOnlyMissing;
 
-  bool get _isBusy => _isSubmitting || _isSubmittingMissing;
+  bool get _isBusy => _addingOnlyMissing != null;
 
   double get _scale => cookScale(widget.recipeServings, _servings);
 
@@ -212,71 +211,61 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
   }
 
-  Future<void> _submit() async {
-    if (_selectedListId == null || _selectedIngredientIds.isEmpty) return;
+  /// Adds the ticked ingredients for the servings shown, locally and queued
+  /// like typing the items in by hand: amounts merge into an item already on
+  /// the list. [onlyMissing] leaves out an ingredient the list still has to
+  /// buy; one ticked off on the last shop is needed again.
+  Future<void> _add({required bool onlyMissing}) async {
+    final listId = _selectedListId;
+    if (listId == null || _selectedIngredientIds.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final note = l10n.recipeListItemNote(widget.recipeTitle);
 
-    setState(() => _isSubmitting = true);
+    setState(() => _addingOnlyMissing = onlyMissing);
     try {
-      // Added locally and queued, like typing the items in by hand: same
-      // scaling and note as the server's add-to-list, and amounts merge into
-      // an item already on the list.
       final listRepo = await ref.read(listRepositoryProvider.future);
+      // The local copy of the list, which also holds items added offline
+      // that the server has not seen yet.
+      final toBuy = onlyMissing
+          ? {
+              for (final item in await listRepo.getItemsByListOnce(listId))
+                if (!item.checked) _normalize(item.name),
+            }
+          : const <String>{};
       final scale = _scale;
-      for (final ing in _ingredients) {
-        if (!_selectedIngredientIds.contains(ing.id)) continue;
-        await _addIngredient(listRepo, ing, scale);
-      }
-      _rememberList();
-      if (mounted) {
-        Navigator.of(context).pop();
-        final l10n = AppLocalizations.of(context)!;
-        AppToast.success(context,
-            l10n.sheetRecipeAddToListAdded(_selectedIngredientIds.length));
-      }
-    } catch (e) {
-      if (mounted) {
-        AppToast.error(
-            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
-  }
-
-  /// Adds only the ingredients not already present on the target list — the
-  /// backend diffs the recipe against the list, so servings/selection don't
-  /// apply here. Handy when you already have some of the ingredients.
-  Future<void> _submitMissing() async {
-    if (_selectedListId == null) return;
-
-    setState(() => _isSubmittingMissing = true);
-    try {
-      // Diffed against the local copy of the list, which also holds items
-      // added offline that the server has not seen yet.
-      final listRepo = await ref.read(listRepositoryProvider.future);
-      final existing = {
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
-          _normalize(item.name),
-      };
       var added = 0;
       for (final ing in _ingredients) {
-        if (existing.contains(_normalize(_ingredientName(ing)))) continue;
-        await _addIngredient(listRepo, ing, 1.0);
+        final name = _ingredientName(ing);
+        if (!_selectedIngredientIds.contains(ing.id) ||
+            name.isEmpty ||
+            toBuy.contains(_normalize(name))) {
+          continue;
+        }
+        var amount = ing.quantity * scale;
+        // No parsable amount counts as one portion, as on the server.
+        if (amount <= 0) amount = scale;
+        await listRepo.addItemAmountOfflineFirst(
+          listId,
+          name: name,
+          amount: (amount * 100).roundToDouble() / 100,
+          unit: ing.unit,
+          note: note,
+        );
         added++;
       }
       _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
-        final l10n = AppLocalizations.of(context)!;
-        AppToast.success(context, l10n.recipeAddMissingAdded(added));
+        AppToast.success(
+            context,
+            onlyMissing
+                ? l10n.recipeAddMissingAdded(added)
+                : l10n.sheetRecipeAddToListAdded(added));
       }
     } catch (e) {
-      if (mounted) {
-        AppToast.error(
-            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-      }
+      if (mounted) AppToast.error(context, friendlyErrorMessage(e, l10n));
     } finally {
-      if (mounted) setState(() => _isSubmittingMissing = false);
+      if (mounted) setState(() => _addingOnlyMissing = null);
     }
   }
 
@@ -292,27 +281,6 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
   static String _ingredientName(RecipeIngredient ing) =>
       ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText.trim();
-
-  Future<void> _addIngredient(
-    ListRepository listRepo,
-    RecipeIngredient ing,
-    double scale,
-  ) async {
-    final name = _ingredientName(ing);
-    if (name.isEmpty) return;
-    var amount = ing.quantity * scale;
-    // No parsable amount counts as one portion, as on the server.
-    if (amount <= 0) amount = scale;
-    await listRepo.addItemAmountOfflineFirst(
-      _selectedListId!,
-      name: name,
-      amount: (amount * 100).roundToDouble() / 100,
-      unit: ing.unit,
-      // The server's wording for the same action, so items look alike
-      // whichever path added them.
-      note: 'From recipe: ${widget.recipeTitle}',
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -466,11 +434,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
           child: AppButton(
             variant: AppButtonVariant.solid,
             text: l10n.recipeAddToList,
-            isLoading: _isSubmitting,
+            isLoading: _addingOnlyMissing == false,
             onPressed: _selectedListId != null &&
                     _selectedIngredientIds.isNotEmpty &&
                     !_isBusy
-                ? _submit
+                ? () => _add(onlyMissing: false)
                 : null,
           ),
         ),
@@ -481,9 +449,12 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             child: AppButton(
               variant: AppButtonVariant.outline,
               text: l10n.recipeAddOnlyMissing,
-              isLoading: _isSubmittingMissing,
-              onPressed:
-                  _selectedListId != null && !_isBusy ? _submitMissing : null,
+              isLoading: _addingOnlyMissing == true,
+              onPressed: _selectedListId != null &&
+                      _selectedIngredientIds.isNotEmpty &&
+                      !_isBusy
+                  ? () => _add(onlyMissing: true)
+                  : null,
             ),
           ),
         ],
