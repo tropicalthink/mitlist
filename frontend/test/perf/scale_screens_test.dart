@@ -59,9 +59,9 @@ final List<_Screen> _screens = [
   (
     name: 'List detail (300 lines)',
     build: () => const ListDetailScreen(
-      listId: H.bigListId,
-      initialListName: Household.listName,
-    ),
+          listId: H.bigListId,
+          initialListName: Household.listName,
+        ),
   ),
   (name: 'Money (800 expenses)', build: () => const ExpensesScreen()),
   (name: 'Calendar', build: () => const CalendarScreen()),
@@ -93,8 +93,7 @@ void main() {
         open.stop();
         final first = await _frames(tester, 1);
         builds.stop();
-        final firstSql =
-            'sql ${queries.statements.length} statements, '
+        final firstSql = 'sql ${queries.statements.length} statements, '
             '${queries.rowsRead} rows, '
             '${queries.micros.values.fold(0, (a, b) => a + b) ~/ 1000} ms\n'
             '${queries.slowest(4)}';
@@ -109,6 +108,7 @@ void main() {
         final scroll = find.byType(Scrollable);
         if (scroll.evaluate().isNotEmpty) {
           final times = <int>[];
+          final scrollBuilds = BuildCounter()..start();
           for (var i = 0; i < 20; i++) {
             final watch = Stopwatch()..start();
             await tester.drag(
@@ -119,8 +119,10 @@ void main() {
             await tester.pump(const Duration(milliseconds: 16));
             times.add(watch.elapsedMicroseconds);
           }
+          scrollBuilds.stop();
           // ignore: avoid_print
-          print('PERF scale $label scroll 20 drags: ${_frameLine(times)}');
+          print('PERF scale $label scroll 20 drags: ${_frameLine(times)}, '
+              'builds ${scrollBuilds.total} (${scrollBuilds.top(5)})');
         }
         final expenses = await app.db.getExpensesByGroupOnce(H.groupId);
         // ignore: avoid_print
