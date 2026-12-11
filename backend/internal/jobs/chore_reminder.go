@@ -172,6 +172,15 @@ func (r *choreReminderRepoImpl) ListPendingAssignmentsDueSoon(ctx context.Contex
 			  AND due_date <= $1
 			  AND reminder_sent_at IS NULL
 			  AND (reminder_claimed_at IS NULL OR reminder_claimed_at < NOW() - INTERVAL '5 minutes')
+			  -- Someone away hears nothing about chores until they are back.
+			  AND NOT EXISTS (
+				SELECT 1
+				FROM member_away ma
+				INNER JOIN chores ch ON ch.group_id = ma.group_id
+				WHERE ch.id = chore_assignments.chore_id
+				  AND ma.user_id = chore_assignments.user_id
+				  AND (NOW() AT TIME ZONE household_time_zone(ch.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
+			  )
 			ORDER BY due_date ASC
 			FOR UPDATE SKIP LOCKED
 		), claimed AS (

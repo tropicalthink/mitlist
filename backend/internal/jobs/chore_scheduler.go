@@ -86,29 +86,34 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore
 		state.CurrentIndex = 0
 	}
 
-	var done map[uuid.UUID]int
-	if chore.AssignmentType == choreschedule.AssignLeastDone {
-		if done, err = s.repo.CompletedTurns(ctx, chore.ID); err != nil {
-			return fmt.Errorf("count completed turns: %w", err)
-		}
-	}
-	assigneeID, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, done)
 	// Due dates, weekdays and date-only midnights are the household's.
 	now := time.Now().In(householdtime.Location(chore.TimeZone))
+	dueDate := choreschedule.NextDueForRule(now, choreschedule.Rule{
+		Frequency:     chore.Frequency,
+		Interval:      chore.PeriodInterval,
+		PeriodConfig:  chore.PeriodConfig,
+		StartDate:     chore.StartDate,
+		TrackDateOnly: chore.TrackDateOnly,
+		Rollover:      chore.Rollover,
+	})
+	due := now
+	if dueDate != nil {
+		due = dueDate.In(now.Location())
+	}
+	// Who is away that day, and for "whoever has done least" each member's
+	// effort per day home.
+	ledger, err := s.repo.RotationContext(ctx, chore.GroupID, now)
+	if err != nil {
+		return fmt.Errorf("read the household's turns: %w", err)
+	}
+	assigneeID, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, ledger.SharesFor(chore.ID), ledger.AwayOn(due))
 
 	assignment := models.ChoreAssignment{
-		ID:      uuid.New(),
-		ChoreID: chore.ID,
-		UserID:  assigneeID,
-		Status:  "pending",
-		DueDate: choreschedule.NextDueForRule(now, choreschedule.Rule{
-			Frequency:     chore.Frequency,
-			Interval:      chore.PeriodInterval,
-			PeriodConfig:  chore.PeriodConfig,
-			StartDate:     chore.StartDate,
-			TrackDateOnly: chore.TrackDateOnly,
-			Rollover:      chore.Rollover,
-		}),
+		ID:         uuid.New(),
+		ChoreID:    chore.ID,
+		UserID:     assigneeID,
+		Status:     "pending",
+		DueDate:    dueDate,
 		AssignedAt: now,
 	}
 
@@ -170,33 +175,9 @@ func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) 
 	return chores, nil
 }
 
-// CompletedTurns counts the turns of a chore each member has completed,
-// credited to whoever did them (a housemate who covered, not the assignee).
-func (r *choreSchedulerRepoImpl) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT COALESCE(
-			(SELECT cc.completed_by FROM chore_completions cc
-			 WHERE cc.assignment_id = ca.id
-			 ORDER BY cc.completed_at DESC LIMIT 1),
-			ca.user_id) AS doer, count(*)::int
-		FROM chore_assignments ca
-		WHERE ca.chore_id = $1 AND ca.status = 'completed'
-		GROUP BY doer
-	`, choreID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	done := map[uuid.UUID]int{}
-	for rows.Next() {
-		var userID uuid.UUID
-		var n int
-		if err := rows.Scan(&userID, &n); err != nil {
-			return nil, err
-		}
-		done[userID] = n
-	}
-	return done, rows.Err()
+// RotationContext reads the household's recent work and time away.
+func (r *choreSchedulerRepoImpl) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
+	return repositories.LoadRotationContext(ctx, r.db, groupID, today)
 }
 
 func (r *choreSchedulerRepoImpl) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {

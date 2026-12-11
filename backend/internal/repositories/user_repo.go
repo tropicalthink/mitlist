@@ -328,6 +328,8 @@ var personalDataQueries = []string{
 	`DELETE FROM reengagement_email_sends WHERE user_id = ANY($1)`,
 	`DELETE FROM product_events WHERE user_id = ANY($1)`,
 	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
+	// When they were away from home (chore away mode).
+	`DELETE FROM member_away WHERE user_id = ANY($1)`,
 	// Synced personal calendars (and their encrypted ICS links): the
 	// calendars, shares, events and overrides cascade from here.
 	`DELETE FROM calendar_connections WHERE user_id = ANY($1)`,

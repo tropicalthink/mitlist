@@ -24,8 +24,19 @@ type Chore struct {
 	IsActive         bool        `json:"is_active"`
 	Supplies         []string    `json:"supplies,omitempty"`
 	Category         *string     `json:"category,omitempty"`
-	CreatedAt        time.Time   `json:"created_at"`
-	UpdatedAt        time.Time   `json:"updated_at"`
+	// Effort is how big a job the chore is, 1 (quick) to 3 (big); nil when
+	// nobody said, counted as choreschedule.DefaultEffort.
+	Effort    *int      `json:"effort,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// MemberAway is a member away from home, from StartsOn to EndsOn (the
+// household's dates as YYYY-MM-DD, both included).
+type MemberAway struct {
+	UserID   uuid.UUID `json:"user_id"`
+	StartsOn string    `json:"starts_on"`
+	EndsOn   string    `json:"ends_on"`
 }
 
 // ChoreRotationState stores the deterministic rotation order for a chore.
@@ -101,6 +112,8 @@ type ChoreStats struct {
 type ChoreLoadEntry struct {
 	UserID         uuid.UUID `json:"user_id"`
 	CompletedCount int       `json:"completed_count"`
+	// Points adds up the effort of the chores they did.
+	Points int `json:"points"`
 }
 
 // ChoreDetails combines editable chore data, assignment context, and history stats.

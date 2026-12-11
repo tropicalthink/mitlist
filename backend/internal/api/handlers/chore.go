@@ -30,6 +30,9 @@ func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/chores", h.ListChores)
 	r.Get("/chores/current", h.ListCurrentChores)
 	r.Get("/chores/load", h.GetChoreLoad)
+	r.Get("/chores/away", h.ListAway)
+	r.Put("/chores/away", h.SetAway)
+	r.Delete("/chores/away", h.ClearAway)
 	r.Get("/chores/{id}/details", h.GetChoreDetails)
 	r.Get("/chores/{id}", h.GetChore)
 	r.Patch("/chores/{id}", h.UpdateChore)
@@ -72,6 +75,7 @@ func (h *ChoreHandler) CreateChore(w http.ResponseWriter, r *http.Request) {
 		IsActive         *bool       `json:"is_active"`
 		Supplies         []string    `json:"supplies"`
 		Category         *string     `json:"category"`
+		Effort           *int        `json:"effort"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -98,6 +102,7 @@ func (h *ChoreHandler) CreateChore(w http.ResponseWriter, r *http.Request) {
 		IsActive:         isActive,
 		Supplies:         req.Supplies,
 		Category:         req.Category,
+		Effort:           req.Effort,
 	}
 	if err := h.service.CreateChore(r.Context(), user, chore); err != nil {
 		api.RespondError(w, err)
@@ -182,6 +187,71 @@ func (h *ChoreHandler) GetChoreLoad(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, load)
 }
 
+// ListAway GET /api/v1/chores/away?group_id= : the household's time away
+// that is not over yet.
+func (h *ChoreHandler) ListAway(w http.ResponseWriter, r *http.Request) {
+	user, ok := api.UserFromContext(r.Context())
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	groupID, err := uuid.Parse(r.URL.Query().Get("group_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "valid group_id required"})
+		return
+	}
+	away, err := h.service.ListAway(r.Context(), user, groupID)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, away)
+}
+
+// SetAway PUT /api/v1/chores/away {group_id, starts_on, ends_on}: the caller
+// is away those days (the household's dates, both included).
+func (h *ChoreHandler) SetAway(w http.ResponseWriter, r *http.Request) {
+	user, ok := api.UserFromContext(r.Context())
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	var req struct {
+		GroupID  uuid.UUID `json:"group_id"`
+		StartsOn string    `json:"starts_on"`
+		EndsOn   string    `json:"ends_on"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
+		return
+	}
+	away, err := h.service.SetAway(r.Context(), user, req.GroupID, req.StartsOn, req.EndsOn)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, away)
+}
+
+// ClearAway DELETE /api/v1/chores/away?group_id= : the caller is home again.
+func (h *ChoreHandler) ClearAway(w http.ResponseWriter, r *http.Request) {
+	user, ok := api.UserFromContext(r.Context())
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	groupID, err := uuid.Parse(r.URL.Query().Get("group_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "valid group_id required"})
+		return
+	}
+	if err := h.service.ClearAway(r.Context(), user, groupID); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusNoContent, nil)
+}
+
 // GetChore GET /api/v1/chores/{id}
 func (h *ChoreHandler) GetChore(w http.ResponseWriter, r *http.Request) {
 	user, ok := api.UserFromContext(r.Context())
@@ -259,6 +329,7 @@ func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
 		IsActive         *bool       `json:"is_active"`
 		Supplies         []string    `json:"supplies"`
 		Category         *string     `json:"category"`
+		Effort           *int        `json:"effort"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -302,6 +373,7 @@ func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
 		IsActive:         isActive,
 		Supplies:         supplies,
 		Category:         req.Category,
+		Effort:           req.Effort,
 	}
 	chore, err = h.service.UpdateChore(r.Context(), user, chore)
 	if err != nil {

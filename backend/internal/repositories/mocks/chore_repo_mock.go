@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/stretchr/testify/mock"
 )
@@ -51,12 +52,51 @@ func (m *MockChoreRepo) GetChoreStats(ctx context.Context, choreID uuid.UUID) (*
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) CountPendingTurnsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error) {
+func (m *MockChoreRepo) OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error) {
 	args := m.Called(ctx, groupID)
 	if e := args.Get(0); e != nil {
 		return e.(map[uuid.UUID]int), args.Error(1)
 	}
 	return nil, args.Error(1)
+}
+
+// RotationContext answers from an expectation when a test set one; without
+// one the household has no history and nobody is away, so tests that are
+// not about fairness need not describe it.
+func (m *MockChoreRepo) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
+	for _, call := range m.ExpectedCalls {
+		if call.Method == "RotationContext" {
+			args := m.Called(ctx, groupID, today)
+			ledger, _ := args.Get(0).(*choreschedule.Ledger)
+			return ledger, args.Error(1)
+		}
+	}
+	return choreschedule.NewLedger(today), nil
+}
+
+func (m *MockChoreRepo) ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error) {
+	args := m.Called(ctx, groupID, from)
+	away, _ := args.Get(0).([]models.MemberAway)
+	return away, args.Error(1)
+}
+
+func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error {
+	return m.Called(ctx, groupID, userID, start, end).Error(0)
+}
+
+func (m *MockChoreRepo) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error {
+	return m.Called(ctx, groupID, userID, today).Error(0)
+}
+
+func (m *MockChoreRepo) ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error) {
+	args := m.Called(ctx, groupID, userID)
+	turns, _ := args.Get(0).([]models.ChoreAssignment)
+	return turns, args.Error(1)
+}
+
+func (m *MockChoreRepo) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, state *models.ChoreRotationState) (bool, error) {
+	args := m.Called(ctx, assignmentID, from, to, state)
+	return args.Bool(0), args.Error(1)
 }
 
 func (m *MockChoreRepo) GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error) {

@@ -69,6 +69,15 @@ func TestChore_ACoveredTurnIsCreditedToWhoDidIt(t *testing.T) {
 	if owner == w.bob.ID {
 		helper = w.carol
 	}
+	// The third housemate has done a chore of the same size elsewhere, so
+	// the owner is the only one who has done nothing.
+	for _, u := range []*models.User{w.alice, w.bob, w.carol} {
+		if u.ID != owner && u.ID != helper.ID {
+			other := w.createChore(t, map[string]any{"name": "Dishes", "frequency": "daily", "assignment_type": "round-robin"})
+			w.postAs(t, u, "/api/v1/chores/"+other.ID.String()+"/complete")
+			w.pause(t, other.ID)
+		}
+	}
 	w.postAs(t, helper, path+"/complete")
 
 	var last *models.ChoreAssignment

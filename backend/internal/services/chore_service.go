@@ -104,7 +104,7 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 	state := &models.ChoreRotationState{
 		ChoreID:      chore.ID,
 		MemberOrder:  memberOrder,
-		CurrentIndex: s.lightestStart(ctx, chore.GroupID, memberOrder),
+		CurrentIndex: s.lightestStart(ctx, chore, memberOrder),
 	}
 	if err := s.choreRepo.CreateRotationState(ctx, state); err != nil {
 		return fmt.Errorf("failed to create rotation state: %w", err)
@@ -125,24 +125,49 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 }
 
 // lightestStart is where a new chore's rotation starts: with whoever holds
-// the fewest open turns in the household, the earlier in [order] on a tie,
-// so chores set up together are shared out rather than all starting with the
-// first member. Best-effort: a failed count starts at the beginning.
-func (s *ChoreService) lightestStart(ctx context.Context, groupID uuid.UUID, order []uuid.UUID) int {
+// the least open work in the household (their open turns' effort), the
+// earlier in [order] on a tie, so chores set up together are shared out
+// rather than all starting with the first member. Someone away on the first
+// turn's day is passed over. Best-effort: a failed read starts at the first
+// member home.
+func (s *ChoreService) lightestStart(ctx context.Context, chore *models.Chore, order []uuid.UUID) int {
 	if len(order) < 2 {
 		return 0
 	}
-	open, err := s.choreRepo.CountPendingTurnsByMember(ctx, groupID)
-	if err != nil {
-		return 0
+	var away map[uuid.UUID]bool
+	if now, err := s.householdNow(ctx, chore.GroupID); err == nil {
+		if ledger, err := s.choreRepo.RotationContext(ctx, chore.GroupID, now); err == nil {
+			away = ledger.AwayOn(dueDay(now, chore))
+		}
 	}
-	start := 0
+	open, _ := s.choreRepo.OpenTurnPointsByMember(ctx, chore.GroupID)
+	start := -1
 	for i, id := range order {
-		if open[id] < open[order[start]] {
+		if away[id] {
+			continue
+		}
+		if start < 0 || open[id] < open[order[start]] {
 			start = i
 		}
 	}
-	return start
+	return max(start, 0)
+}
+
+// dueDay is when a turn of the chore handed out at [now] is due, in the
+// household's time zone.
+func dueDay(now time.Time, chore *models.Chore) time.Time {
+	if due := nextDue(now, chore); due != nil {
+		return due.In(now.Location())
+	}
+	return now
+}
+
+// choreEffort is the chore's effort, or the default when nobody said.
+func choreEffort(chore *models.Chore) int {
+	if chore.Effort == nil {
+		return choreschedule.DefaultEffort
+	}
+	return *chore.Effort
 }
 
 // GetChore retrieves a chore by ID.
@@ -377,6 +402,9 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 	if chore.Category == nil {
 		chore.Category = existing.Category
 	}
+	if chore.Effort == nil {
+		chore.Effort = existing.Effort
+	}
 	if chore.Name == "" {
 		return nil, &api.ValidationError{Field: "name", Message: "chore name is required"}
 	}
@@ -411,6 +439,9 @@ const maxPeriodInterval = 1000
 func (s *ChoreService) checkChoreInput(ctx context.Context, chore *models.Chore, before []uuid.UUID) error {
 	if chore.PeriodInterval < 0 || chore.PeriodInterval > maxPeriodInterval {
 		return &api.ValidationError{Field: "period_interval", Message: fmt.Sprintf("period_interval must be between 1 and %d", maxPeriodInterval)}
+	}
+	if chore.Effort != nil && (*chore.Effort < 1 || *chore.Effort > 3) {
+		return &api.ValidationError{Field: "effort", Message: "effort must be 1, 2 or 3"}
 	}
 	for _, id := range chore.AssignmentConfig {
 		if containsUUID(before, id) {
@@ -791,7 +822,11 @@ func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uui
 
 // rotateAndAssign advances the rotation state and creates the next assignment.
 func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState) error {
-	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, nil)
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
+	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, nil, now, dueDay(now, chore))
 	if err != nil {
 		return err
 	}
@@ -802,11 +837,6 @@ func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore,
 	state.CurrentIndex = nextIndex
 	if err := s.choreRepo.UpdateRotationState(ctx, state); err != nil {
 		return fmt.Errorf("failed to update rotation state: %w", err)
-	}
-
-	now, err := s.householdNow(ctx, chore.GroupID)
-	if err != nil {
-		return err
 	}
 	assignment := &models.ChoreAssignment{
 		ChoreID:    chore.ID,
@@ -829,7 +859,7 @@ func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore,
 // the same transaction; pass nil for skips. It exists only to preserve the
 // "who-least-did-first" count (see pickAssignee).
 func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, now time.Time, completedUserID *uuid.UUID) (*models.ChoreRotationState, *models.ChoreAssignment, error) {
-	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, completedUserID)
+	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, completedUserID, now, dueDay(now, chore))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -847,39 +877,26 @@ func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, st
 	return state, next, nil
 }
 
-// pickAssignee gives out a chore's next turn by its assignment type
-// (choreschedule.PickAssignee). completedUserID is whoever is completing the
-// pending turn right now, counted as done though its row is still pending.
-func (s *ChoreService) pickAssignee(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, completedUserID *uuid.UUID) (*uuid.UUID, int, error) {
+// pickAssignee gives out a chore's turn due on [due] by its assignment type
+// (choreschedule.PickAssignee): someone away that day is passed over, and
+// "whoever has done least" weighs the effort each member did against their
+// share of the work done while they were home. completedUserID is whoever is completing the pending turn
+// right now, counted as done though its row is still pending.
+func (s *ChoreService) pickAssignee(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, completedUserID *uuid.UUID, now, due time.Time) (*uuid.UUID, int, error) {
 	if chore.AssignmentType == choreschedule.AssignNone {
 		return nil, state.CurrentIndex, nil
 	}
 	if len(state.MemberOrder) == 0 {
 		return nil, state.CurrentIndex, &api.ValidationError{Field: "member_order", Message: "no members in rotation"}
 	}
-	var done map[uuid.UUID]int
-	if chore.AssignmentType == choreschedule.AssignLeastDone {
-		assignments, err := s.choreRepo.ListAssignments(ctx, chore.ID, 500, 0)
-		if err != nil {
-			return nil, state.CurrentIndex, fmt.Errorf("failed to list assignments for least-done policy: %w", err)
-		}
-		// A turn counts for whoever did it, so covering for someone does
-		// not count as their turn.
-		done = map[uuid.UUID]int{}
-		for _, assignment := range assignments {
-			if assignment.Status == "completed" {
-				doer := assignment.UserID
-				if assignment.CompletedBy != nil {
-					doer = *assignment.CompletedBy
-				}
-				done[doer]++
-			}
-		}
-		if completedUserID != nil {
-			done[*completedUserID]++
-		}
+	ledger, err := s.choreRepo.RotationContext(ctx, chore.GroupID, now)
+	if err != nil {
+		return nil, state.CurrentIndex, fmt.Errorf("failed to read the household's turns: %w", err)
 	}
-	chosen, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, done)
+	if completedUserID != nil {
+		ledger.Add(*completedUserID, now, choreEffort(chore))
+	}
+	chosen, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, ledger.SharesFor(chore.ID), ledger.AwayOn(due))
 	return &chosen, nextIndex, nil
 }
 
@@ -1039,6 +1056,128 @@ func reconcileMemberOrder(order []uuid.UUID, currentIndex int, eligible []uuid.U
 
 // householdNow is the current instant in the household's time zone, so due
 // dates, weekdays and "today" follow the household's calendar, not UTC's.
+// maxAwayDays bounds one holiday: a year away is moving out.
+const maxAwayDays = 366
+
+// ListAway returns the household's holidays that are not over yet.
+func (s *ChoreService) ListAway(ctx context.Context, user *models.User, groupID uuid.UUID) ([]models.MemberAway, error) {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return nil, err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	now, err := s.householdNow(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	return s.choreRepo.ListMemberAway(ctx, groupID, choreschedule.Day(now))
+}
+
+// SetAway records that the member is away from startsOn to endsOn (the
+// household's dates, both included) and passes their open turns due in that
+// time to housemates. Only for themselves: it silences their reminders and
+// moves their turns, which is theirs to say.
+func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID uuid.UUID, startsOn, endsOn string) (*models.MemberAway, error) {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return nil, err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	start, err := time.Parse(time.DateOnly, startsOn)
+	if err != nil {
+		return nil, &api.ValidationError{Field: "starts_on", Message: "starts_on must be a date (YYYY-MM-DD)"}
+	}
+	end, err := time.Parse(time.DateOnly, endsOn)
+	if err != nil {
+		return nil, &api.ValidationError{Field: "ends_on", Message: "ends_on must be a date (YYYY-MM-DD)"}
+	}
+	now, err := s.householdNow(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	today := choreschedule.Day(now)
+	switch {
+	case end.Before(start):
+		return nil, &api.ValidationError{Field: "ends_on", Message: "ends_on must not be before starts_on"}
+	case end.Before(today):
+		return nil, &api.ValidationError{Field: "ends_on", Message: "that time away is already over"}
+	case start.Before(today.AddDate(0, 0, -choreschedule.FairnessWindowDays)):
+		return nil, &api.ValidationError{Field: "starts_on", Message: "starts_on is too far back"}
+	case end.Sub(start) > maxAwayDays*24*time.Hour:
+		return nil, &api.ValidationError{Field: "ends_on", Message: fmt.Sprintf("time away is at most %d days", maxAwayDays)}
+	}
+	if err := s.choreRepo.SetMemberAway(ctx, groupID, user.ID, start, end); err != nil {
+		return nil, err
+	}
+	if err := s.passOnTurns(ctx, groupID, user.ID, choreschedule.DateRange{Start: start, End: end}, now); err != nil {
+		return nil, err
+	}
+	return &models.MemberAway{UserID: user.ID, StartsOn: startsOn, EndsOn: endsOn}, nil
+}
+
+// ClearAway ends the member's time away: they are home from today.
+func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID uuid.UUID) error {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return err
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return err
+	}
+	now, err := s.householdNow(ctx, groupID)
+	if err != nil {
+		return err
+	}
+	return s.choreRepo.ClearMemberAway(ctx, groupID, user.ID, choreschedule.Day(now))
+}
+
+// passOnTurns gives each open turn of [userID] due while they are away to
+// the housemate the chore would pick for that day, keeping its due date, so
+// nothing waits for them and goes overdue.
+func (s *ChoreService) passOnTurns(ctx context.Context, groupID, userID uuid.UUID, away choreschedule.DateRange, now time.Time) error {
+	turns, err := s.choreRepo.ListPendingTurnsOf(ctx, groupID, userID)
+	if err != nil {
+		return err
+	}
+	for _, turn := range turns {
+		if turn.DueDate == nil {
+			continue
+		}
+		due := turn.DueDate.In(now.Location())
+		if !away.Contains(due) {
+			continue
+		}
+		chore, err := s.choreRepo.GetChoreByID(ctx, turn.ChoreID)
+		if err != nil {
+			return fmt.Errorf("failed to get chore: %w", err)
+		}
+		state, err := s.choreRepo.GetRotationState(ctx, turn.ChoreID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			return fmt.Errorf("failed to get rotation state: %w", err)
+		}
+		to, next, err := s.pickAssignee(ctx, chore, state, nil, now, due)
+		if err != nil {
+			return err
+		}
+		if to == nil || *to == userID {
+			continue
+		}
+		state.CurrentIndex = next
+		passed, err := s.choreRepo.PassTurn(ctx, turn.ID, userID, *to, state)
+		if err != nil {
+			return err
+		}
+		if passed {
+			s.publishChore("chore:updated", groupID, chore.ID)
+		}
+	}
+	return nil
+}
+
 func (s *ChoreService) householdNow(ctx context.Context, groupID uuid.UUID) (time.Time, error) {
 	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
 	if err != nil {
