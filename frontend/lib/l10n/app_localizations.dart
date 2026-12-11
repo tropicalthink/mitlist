@@ -66,7 +66,7 @@ import 'app_localizations_nl.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -89,11 +89,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -101,7 +101,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('es'),
     Locale('fr'),
-    Locale('nl'),
+    Locale('nl')
   ];
 
   /// Generic cancel button
@@ -7921,11 +7921,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed {name} from {before} to {after} · {when}'**
   String activityChangedExpenseAmount(
-    String name,
-    String before,
-    String after,
-    String when,
-  );
+      String name, String before, String after, String when);
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
@@ -8286,34 +8282,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
   String notificationListUpdatedOneBody(
-    String actorName,
-    String itemName,
-    String listName,
-    String groupName,
-  );
+      String actorName, String itemName, String listName, String groupName);
 
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-  );
+      String actorName, num count, String listName, String groupName);
 
   /// No description provided for @notificationListUpdatedManyNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-    String itemNames,
-  );
+  String notificationListUpdatedManyNamesBody(String actorName, num count,
+      String listName, String groupName, String itemNames);
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8326,10 +8309,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {expenseName} in {groupName}.'**
   String notificationExpenseCreatedBody(
-    String actorName,
-    String expenseName,
-    String groupName,
-  );
+      String actorName, String expenseName, String groupName);
 
   /// No description provided for @notificationRecurringExpenseTitle.
   ///
@@ -8354,20 +8334,14 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementPaidYouBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementYouPaidBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementYouPaidBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
@@ -8380,10 +8354,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
   String notificationSettlementConfirmedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementDeclinedTitle.
   ///
@@ -8396,10 +8367,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
   String notificationSettlementDeclinedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8418,21 +8386,14 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}.'**
   String notificationMealPlanDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  );
+      String actorName, num count, String groupName);
 
   /// Meal plan digest body listing the recipes involved
   ///
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}'**
   String notificationMealPlanDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String itemNames,
-  );
+      String actorName, num count, String groupName, String itemNames);
 
   /// Title when one person added several expenses in a row
   ///
@@ -8445,21 +8406,14 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}.'**
   String notificationExpensesDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  );
+      String actorName, num count, String groupName);
 
   /// No description provided for @notificationExpensesDigestNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
   String notificationExpensesDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String expenseNames,
-  );
+      String actorName, num count, String groupName, String expenseNames);
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -9780,138 +9734,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week in review'**
   String get weeklySummaryTitle;
-
-  /// Unit next to the weekly total
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{activity} other{activities}}'**
-  String weeklySummaryActivities(num count);
-
-  /// Headline week-over-week percentage
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% vs last week'**
-  String weeklySummaryPercentVsLastWeek(int percent);
-
-  /// Headline delta when the two weeks match
-  ///
-  /// In en, this message translates to:
-  /// **'Same as last week'**
-  String get weeklySummarySameAsLastWeek;
-
-  /// Headline delta when there is no previous week
-  ///
-  /// In en, this message translates to:
-  /// **'Your first week of activity'**
-  String get weeklySummaryFirstWeek;
-
-  /// Personal contribution card title
-  ///
-  /// In en, this message translates to:
-  /// **'Your share'**
-  String get weeklySummaryYourShareTitle;
-
-  /// Personal contribution out of the household total
-  ///
-  /// In en, this message translates to:
-  /// **'You contributed {mine} of {total}.'**
-  String weeklySummaryYourShareBody(int mine, int total);
-
-  /// Personal week-over-week improvement
-  ///
-  /// In en, this message translates to:
-  /// **'{count} more than you did last week. Nice work.'**
-  String weeklySummaryPersonalUp(int count);
-
-  /// Personal week-over-week decline
-  ///
-  /// In en, this message translates to:
-  /// **'{count} fewer than you did last week.'**
-  String weeklySummaryPersonalDown(int count);
-
-  /// Personal week-over-week no change
-  ///
-  /// In en, this message translates to:
-  /// **'Exactly as many as last week.'**
-  String get weeklySummaryPersonalSame;
-
-  /// How many housemates were active
-  ///
-  /// In en, this message translates to:
-  /// **'{active} of {total} housemates pitched in.'**
-  String weeklySummaryActiveMembers(int active, int total);
-
-  /// Per-category breakdown card title
-  ///
-  /// In en, this message translates to:
-  /// **'Where it happened'**
-  String get weeklySummaryBreakdownTitle;
-
-  /// Breakdown row: list items
-  ///
-  /// In en, this message translates to:
-  /// **'List items added'**
-  String get weeklySummaryCategoryLists;
-
-  /// Breakdown row: expenses
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses logged'**
-  String get weeklySummaryCategoryExpenses;
-
-  /// Breakdown row: chores
-  ///
-  /// In en, this message translates to:
-  /// **'Chores completed'**
-  String get weeklySummaryCategoryChores;
-
-  /// Breakdown row: meal plans
-  ///
-  /// In en, this message translates to:
-  /// **'Meals planned'**
-  String get weeklySummaryCategoryMeals;
-
-  /// Breakdown row: recipes
-  ///
-  /// In en, this message translates to:
-  /// **'Recipes added'**
-  String get weeklySummaryCategoryRecipes;
-
-  /// Motivation title when the household improved
-  ///
-  /// In en, this message translates to:
-  /// **'You are on a roll'**
-  String get weeklySummaryNudgeRollTitle;
-
-  /// Motivation body when the household improved
-  ///
-  /// In en, this message translates to:
-  /// **'{total} things got handled this week, more than last week. Keep the streak going.'**
-  String weeklySummaryNudgeRollBody(int total);
-
-  /// Motivation title when the household slowed
-  ///
-  /// In en, this message translates to:
-  /// **'A quieter week'**
-  String get weeklySummaryNudgeSlipTitle;
-
-  /// Motivation body when the household slowed
-  ///
-  /// In en, this message translates to:
-  /// **'Things slowed down a little. One list item or one chore is enough to turn it around.'**
-  String get weeklySummaryNudgeSlipBody;
-
-  /// Motivation title when the user contributed nothing
-  ///
-  /// In en, this message translates to:
-  /// **'Jump in this week'**
-  String get weeklySummaryNudgeJoinTitle;
-
-  /// Motivation body when the user contributed nothing
-  ///
-  /// In en, this message translates to:
-  /// **'Your housemates kept things moving. Add a list item, log an expense, or tick off a chore.'**
-  String get weeklySummaryNudgeJoinBody;
 
   /// Button leaving the summary for the household hub
   ///
@@ -13182,6 +13004,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{chores}'**
   String notificationChoresTodayBody(String chores);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Your week at home'**
+  String get weekStoryTitle;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Last week: {parts}.'**
+  String weekStoryLastWeek(String parts);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'This week: {parts}.'**
+  String weekStoryThisWeek(String parts);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore done} other{{count} chores done}}'**
+  String weekStoryChoresDone(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing bought} other{{count} things bought}}'**
+  String weekStoryItemsBought(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal on the plan} other{{count} meals on the plan}}'**
+  String weekStoryMealsHad(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due today'**
+  String weekStoryBillToday(String name);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due tomorrow'**
+  String weekStoryBillTomorrow(String name);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due {day}'**
+  String weekStoryBillOn(String name, String day);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore due} other{{count} chores due}}'**
+  String weekStoryChoresAhead(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal planned} other{{count} meals planned}}'**
+  String weekStoryMealsAhead(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get weekStoryLastWeekHeader;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get weekStoryThisWeekHeader;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet week.'**
+  String get weekStoryQuietWeek;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned yet.'**
+  String get weekStoryNothingAhead;
 }
 
 class _AppLocalizationsDelegate
@@ -13217,9 +13129,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

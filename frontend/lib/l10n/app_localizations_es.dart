@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1390,7 +1389,8 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other:
           '$count vídeos no tienen la receta escrita, así que se guardaron con sus enlaces.',
-      one: '1 vídeo no tiene la receta escrita, así que se guardó con su enlace.',
+      one:
+          '1 vídeo no tiene la receta escrita, así que se guardó con su enlace.',
     );
     return '$_temp0';
   }
@@ -4618,11 +4618,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String activityChangedExpenseAmount(
-    String name,
-    String before,
-    String after,
-    String when,
-  ) {
+      String name, String before, String after, String when) {
     return 'Cambió $name de $before a $after · $when';
   }
 
@@ -4849,32 +4845,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-    String actorName,
-    String itemName,
-    String listName,
-    String groupName,
-  ) {
+      String actorName, String itemName, String listName, String groupName) {
     return '$actorName añadió $itemName a $listName en $groupName.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-  ) {
+      String actorName, num count, String listName, String groupName) {
     return '$actorName añadió $count artículos a $listName en $groupName.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-    String itemNames,
-  ) {
+  String notificationListUpdatedManyNamesBody(String actorName, num count,
+      String listName, String groupName, String itemNames) {
     return '$actorName añadió $count artículos a $listName en $groupName: $itemNames';
   }
 
@@ -4883,10 +4866,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-    String actorName,
-    String expenseName,
-    String groupName,
-  ) {
+      String actorName, String expenseName, String groupName) {
     return '$actorName añadió $expenseName en $groupName.';
   }
 
@@ -4903,19 +4883,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName dice que te pagó $amount en $groupName. Confirma para actualizar los saldos.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName dice que le pagaste $amount en $groupName. Confirma para actualizar los saldos.';
   }
 
@@ -4924,10 +4898,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName confirmó tu pago de $amount en $groupName.';
   }
 
@@ -4936,10 +4907,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName rechazó tu pago de $amount en $groupName.';
   }
 
@@ -4953,20 +4921,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  ) {
+      String actorName, num count, String groupName) {
     return '$actorName hizo $count cambios en el plan de comidas en $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String itemNames,
-  ) {
+      String actorName, num count, String groupName, String itemNames) {
     return '$actorName hizo $count cambios en el plan de comidas en $groupName: $itemNames';
   }
 
@@ -4975,20 +4936,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  ) {
+      String actorName, num count, String groupName) {
     return '$actorName añadió $count gastos en $groupName.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String expenseNames,
-  ) {
+      String actorName, num count, String groupName, String expenseNames) {
     return '$actorName añadió $count gastos en $groupName: $expenseNames';
   }
 
@@ -5860,95 +5814,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get weeklySummaryTitle => 'Resumen de la semana';
-
-  @override
-  String weeklySummaryActivities(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'actividades',
-      one: 'actividad',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklySummaryPercentVsLastWeek(int percent) {
-    return '$percent% respecto a la semana pasada';
-  }
-
-  @override
-  String get weeklySummarySameAsLastWeek => 'Igual que la semana pasada';
-
-  @override
-  String get weeklySummaryFirstWeek => 'Tu primera semana de actividad';
-
-  @override
-  String get weeklySummaryYourShareTitle => 'Tu parte';
-
-  @override
-  String weeklySummaryYourShareBody(int mine, int total) {
-    return 'Has aportado $mine de $total.';
-  }
-
-  @override
-  String weeklySummaryPersonalUp(int count) {
-    return '$count más que la semana pasada. Buen trabajo.';
-  }
-
-  @override
-  String weeklySummaryPersonalDown(int count) {
-    return '$count menos que la semana pasada.';
-  }
-
-  @override
-  String get weeklySummaryPersonalSame =>
-      'Exactamente las mismas que la semana pasada.';
-
-  @override
-  String weeklySummaryActiveMembers(int active, int total) {
-    return '$active de $total compañeros han colaborado.';
-  }
-
-  @override
-  String get weeklySummaryBreakdownTitle => 'Dónde ocurrió';
-
-  @override
-  String get weeklySummaryCategoryLists => 'Artículos añadidos';
-
-  @override
-  String get weeklySummaryCategoryExpenses => 'Gastos registrados';
-
-  @override
-  String get weeklySummaryCategoryChores => 'Tareas completadas';
-
-  @override
-  String get weeklySummaryCategoryMeals => 'Comidas planificadas';
-
-  @override
-  String get weeklySummaryCategoryRecipes => 'Recetas añadidas';
-
-  @override
-  String get weeklySummaryNudgeRollTitle => 'Vais a buen ritmo';
-
-  @override
-  String weeklySummaryNudgeRollBody(int total) {
-    return 'Se han resuelto $total cosas esta semana, más que la semana pasada. Seguid así.';
-  }
-
-  @override
-  String get weeklySummaryNudgeSlipTitle => 'Una semana más tranquila';
-
-  @override
-  String get weeklySummaryNudgeSlipBody =>
-      'El ritmo ha bajado un poco. Con un artículo de la lista o una tarea basta para darle la vuelta.';
-
-  @override
-  String get weeklySummaryNudgeJoinTitle => 'Únete esta semana';
-
-  @override
-  String get weeklySummaryNudgeJoinBody =>
-      'Tus compañeros han mantenido el ritmo. Añade un artículo, registra un gasto o marca una tarea.';
 
   @override
   String get weeklySummaryOpenHousehold => 'Abrir hogar';
@@ -7160,10 +7025,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-    String person,
-    String what,
-    String when,
-  ) {
+      String person, String what, String when) {
     return '$person: $what, $when, marcado como libre';
   }
 
@@ -8040,4 +7902,99 @@ class AppLocalizationsEs extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get weekStoryTitle => 'Tu semana en casa';
+
+  @override
+  String weekStoryLastWeek(String parts) {
+    return 'La semana pasada: $parts.';
+  }
+
+  @override
+  String weekStoryThisWeek(String parts) {
+    return 'Esta semana: $parts.';
+  }
+
+  @override
+  String weekStoryChoresDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas hechas',
+      one: '1 tarea hecha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryItemsBought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas compradas',
+      one: '1 cosa comprada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsHad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comidas en el plan',
+      one: '1 comida en el plan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryBillToday(String name) {
+    return '$name vence hoy';
+  }
+
+  @override
+  String weekStoryBillTomorrow(String name) {
+    return '$name vence mañana';
+  }
+
+  @override
+  String weekStoryBillOn(String name, String day) {
+    return '$name vence el $day';
+  }
+
+  @override
+  String weekStoryChoresAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas pendientes',
+      one: '1 tarea pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comidas planificadas',
+      one: '1 comida planificada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekStoryLastWeekHeader => 'La semana pasada';
+
+  @override
+  String get weekStoryThisWeekHeader => 'Esta semana';
+
+  @override
+  String get weekStoryQuietWeek => 'Una semana tranquila.';
+
+  @override
+  String get weekStoryNothingAhead => 'Aún no hay nada planeado.';
 }
