@@ -61,15 +61,19 @@ void main() {
         _dinner('stew', 50),
       ],
       week: [
-        (date: _monday.add(const Duration(days: 3)), slot: 'dinner',
-          recipeId: 'pizza'),
+        (
+          date: _monday.add(const Duration(days: 3)),
+          slot: 'dinner',
+          recipeId: 'pizza'
+        ),
       ],
       date: _monday,
       slot: 'dinner',
     );
     expect(_ids(ranked).first, 'stew');
     expect(_ids(ranked).sublist(1), containsAll(['bolognese', 'pizza']));
-    expect(ranked.where((s) => s.recipe.id != 'stew'),
+    expect(
+        ranked.where((s) => s.recipe.id != 'stew'),
         everyElement(isA<MealSuggestion>()
             .having((s) => s.recent, 'recent', true)
             .having((s) => s.reason, 'reason', isNull)));
@@ -96,8 +100,7 @@ void main() {
     final fresh = suggested.where((s) => s.recipe.id == 'new');
     expect(fresh, hasLength(1));
     expect(fresh.single.reason, isA<NewRecipe>());
-    expect(ranked.firstWhere((s) => s.recipe.id == 'old-never').reason,
-        isNull);
+    expect(ranked.firstWhere((s) => s.recipe.id == 'old-never').reason, isNull);
   });
 
   test('says how long since a recipe planned once, and names favourites', () {
@@ -112,8 +115,7 @@ void main() {
       date: _monday,
       slot: 'dinner',
     );
-    MealSuggestion of(String id) =>
-        ranked.firstWhere((s) => s.recipe.id == id);
+    MealSuggestion of(String id) => ranked.firstWhere((s) => s.recipe.id == id);
     expect(of('once').reason,
         isA<NotHadInWeeks>().having((r) => r.weeks, 'weeks', 5));
     expect(of('favourite').reason,

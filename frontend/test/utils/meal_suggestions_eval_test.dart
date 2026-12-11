@@ -23,9 +23,8 @@ class _Fixture {
 
   factory _Fixture.load() {
     final json = jsonDecode(
-            File('test/fixtures/meal_history/household_12w.json')
-                .readAsStringSync())
-        as Map<String, dynamic>;
+        File('test/fixtures/meal_history/household_12w.json')
+            .readAsStringSync()) as Map<String, dynamic>;
     return _Fixture(
       [
         for (final r in json['recipes'] as List)
@@ -59,9 +58,12 @@ _Score _replay(_Fixture f, Ordering order) {
   final from = first.add(const Duration(days: 28)); // week 5
   var count = 0, top3 = 0, rankSum = 0;
   for (final dinner in f.dinners.where((d) => !d.date.isBefore(from))) {
-    final saved = f.recipes.where((r) => !r.createdAt.isAfter(
-        dinner.date.add(const Duration(days: 1)))).toList();
-    final before = f.dinners.where((d) => d.date.isBefore(dinner.date)).toList();
+    final saved = f.recipes
+        .where((r) =>
+            !r.createdAt.isAfter(dinner.date.add(const Duration(days: 1))))
+        .toList();
+    final before =
+        f.dinners.where((d) => d.date.isBefore(dinner.date)).toList();
     final ranked = order(saved, before, dinner.date);
     final rank = ranked.indexWhere((r) => r.id == dinner.recipeId) + 1;
     expect(rank, greaterThan(0), reason: '${dinner.recipeId} not offered');
