@@ -131,6 +131,28 @@ void main() {
       final result = parseStepDurations('braise for 1 hour 30 minutes');
       expect(result, [const Duration(minutes: 90)]);
     });
+
+    // Recipes often write the unit right after the number.
+    const unspaced = {
+      'cuire 1h30 à 180°': [Duration(minutes: 90)],
+      'braise 1h30.': [Duration(minutes: 90)],
+      'simmer 20min': [Duration(minutes: 20)],
+      'laisser reposer 45mn': [Duration(minutes: 45)],
+      'bake 2h': [Duration(hours: 2)],
+      '1h 30min ruhen lassen': [Duration(minutes: 90)],
+      '1Std. 30Min. backen': [Duration(minutes: 90)],
+      'rest 10mins, then 2hrs': [Duration(minutes: 10), Duration(hours: 2)],
+      // A bare "s" still needs its space: "1990s" is no timer.
+      'a recipe from the 1990s': <Duration>[],
+      'blanch 30 s': [Duration(seconds: 30)],
+      'add 4mint leaves': <Duration>[],
+      'stir 2minced cloves': <Duration>[],
+    };
+    for (final MapEntry(key: step, value: durations) in unspaced.entries) {
+      test('no space before the unit: "$step"', () {
+        expect(parseStepDurations(step), durations);
+      });
+    }
   });
 
   // ---------------------------------------------------------------------------
