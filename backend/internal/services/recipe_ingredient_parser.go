@@ -306,7 +306,7 @@ var (
 		"gestr", "gestrichen", "gestrichene", "gestrichener", "gehäuft", "gehäufte", "gehäufter", "knapp", "knappe", "guter", "gute",
 		"rase", "rases", "bombée", "bombées", "bombé", "bombés", "pleine", "pleines", "bien pleine",
 		"rasa", "rasas", "colmada", "colmadas", "colmado", "colmados",
-		"afgestreken", "gestreken", "volle", "ruime", "royale", "flinke", "kleine",
+		"afgestreken", "gestreken", "ruime", "royale", "flinke", "kleine",
 	)
 	// linkWords join a unit to its ingredient: "of", "de", "van".
 	linkWords = wordSet("of", "de", "d'", "du", "des", "de la", "de l'", "del", "de los", "de las", "van", "von")
@@ -319,8 +319,11 @@ var (
 		"kalt", "kalte", "kalten", "kalter", "kaltes", "warme", "warmen", "warmes", "lauwarm", "lauwarme", "lauwarmes", "lauwarmen", "reif", "reife", "reifen",
 		"tiède", "tièdes", "bien mûr", "bien mûrs", "mûr", "mûrs", "mûre", "mûres",
 		"maduro", "madura", "maduros", "maduras",
-		"verse", "rijpe", "lauw", "lauwe",
+		"rijpe", "lauw", "lauwe",
 	)
+	// unitMods describe the piece only before a unit ("1 whole head garlic",
+	// "2 verse blaadjes"); before a name they name the product ("whole cloves").
+	unitMods = wordSet("whole", "verse", "hele")
 	// adverbs of preparation take the next word with them: "finely chopped".
 	prepAdverbs = wordSet(
 		"finely", "thinly", "roughly", "coarsely", "freshly", "lightly", "very finely", "very thinly", "fein", "grob", "frisch",
@@ -330,9 +333,14 @@ var (
 	// remark or a size.
 	keepPhrases = wordSet(
 		"petits pois", "petit pois", "petit-suisse", "whole milk", "whole wheat", "whole-wheat", "whole grain", "whole-grain", "whole wheat flour",
+		"whole cloves", "whole allspice", "whole star anise", "whole peppercorns", "whole black peppercorns", "whole cumin", "whole coriander",
+		"whole mustard", "whole fennel", "whole cardamom", "whole nutmeg", "whole chicken", "whole turkey", "whole duck", "whole fish",
+		"whole tomatoes", "whole plum tomatoes", "whole peeled tomatoes",
 		"hot sauce", "hot dog", "hot dogs", "hot chili", "hot chilli", "hot pepper", "hot peppers", "hot paprika", "hot smoked", "cold brew",
 		"chopped tomatoes", "diced tomatoes", "crushed tomatoes", "crushed red pepper", "shredded coconut", "grated coconut", "minced meat",
 		"carne picada", "carne molida", "pan rallado", "queso rallado", "coco rallado", "petit beurre",
+		"veau haché", "bœuf haché", "boeuf haché", "steak haché", "viande hachée", "porc haché",
+		"para cocinar", "para montar", "para guisar", "para asar",
 	)
 	// remarkWords start the remark at the end of a name: "lemon juiced",
 	// "Öl zum Braten", "sel selon goût", "aceite para freír", "zout naar smaak".
@@ -379,6 +387,9 @@ type ingParser struct {
 
 func (p *ingParser) note(pos int, text string) {
 	text = strings.Trim(strings.TrimSpace(text), ",;:-–— ")
+	for len(text) > 1 && text[0] == '(' && text[len(text)-1] == ')' && strings.Count(text, "(") == 1 {
+		text = strings.TrimSpace(text[1 : len(text)-1])
+	}
 	if text != "" {
 		p.notes = append(p.notes, ingNote{pos, text})
 	}
@@ -549,6 +560,11 @@ func (p *ingParser) readHead(res *RecipeClipIngredient) int {
 			i = j
 			continue
 		}
+		if _, j, ok := unitMods.match(toks, i); ok && p.unitAhead(j) {
+			p.noteToks(i, j)
+			i = j
+			continue
+		}
 		if _, j, ok := leadMods.match(toks, i); ok && res.Quantity > 0 && !keepPhrases.has(toks, i) && p.unitAhead(j) {
 			p.noteToks(i, j)
 			i = j
@@ -653,6 +669,13 @@ func (p *ingParser) readRest(i int, res *RecipeClipIngredient) {
 	for k := i; k < len(toks); k++ {
 		t := toks[k]
 		if isPunct(t, "([") {
+			if isGrade(toks, k+1) {
+				// "Weizenmehl (Type 405)": the grade is part of the product.
+				c := closeParen(toks, k)
+				kept = append(kept, toks[k+1:c]...)
+				k = c
+				continue
+			}
 			k = p.noteParen(k) - 1
 			continue
 		}
@@ -746,6 +769,30 @@ func unitSuffix(word string) (*IngredientUnit, string, string) {
 	return nil, "", ""
 }
 
+var gradeRe = regexp.MustCompile(`^T\d+$`)
+
+// isGrade says whether a flour grade starts at i: "Type 405", "Typ 480", "T45".
+func isGrade(toks []ingTok, i int) bool {
+	if i >= len(toks) || toks[i].kind != tokWord {
+		return false
+	}
+	w := foldWord(toks[i].text)
+	if w != "type" && w != "typ" && !gradeRe.MatchString(toks[i].text) {
+		return false
+	}
+	for j := i + 1; j < len(toks) && !isPunct(toks[j], ")]"); j++ {
+		if conjunctions.has(toks, j) {
+			return false // "Type 405 oder Type 550" is a choice, so a remark
+		}
+	}
+	return true
+}
+
+// isModifier says whether the word at i only describes the piece ("whole cloves").
+func isModifier(toks []ingTok, i int) bool {
+	return unitMods.has(toks, i) || leadMods.has(toks, i) || sizeWords.has(toks, i)
+}
+
 func isAdjective(w string) bool {
 	w = strings.ToLower(w)
 	return strings.HasSuffix(w, "less") || strings.HasSuffix(w, "ed")
@@ -786,7 +833,7 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 		if name[m].kind != tokWord || !remarkWords.has(name, m) {
 			continue
 		}
-		if conjunctions.has(name, m-1) || keepPhrases.has(name, m-1) {
+		if conjunctions.has(name, m-1) || keepPhrases.has(name, m-1) || keepPhrases.has(name, m) {
 			continue
 		}
 		p.note(name[m].start, p.spanText(name[m:]))
@@ -798,7 +845,7 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 	}
 	if res.UnitCode == "" && end-1 > n {
 		// "6 garlic cloves", "Fresh rosemary sprigs": the unit trails the name.
-		if u, _, ok := unitTable.match(name, end-1); ok && u.Trails {
+		if u, _, ok := unitTable.match(name, end-1); ok && u.Trails && !(end-2 == n && isModifier(name, n)) {
 			res.Unit, res.UnitCode = name[end-1].text, u.Code
 			end--
 		}
