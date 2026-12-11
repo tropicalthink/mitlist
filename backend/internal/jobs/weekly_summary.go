@@ -30,11 +30,12 @@ type weeklySummaryClaimer interface {
 	TryClaim(context.Context) (release func() error, acquired bool, err error)
 }
 
-// weeklySummaryLedger tells whether a digest already went out. The claim only
-// covers a run in progress: another node can claim right after the first one
-// finished (clock drift, a slow tick, a restart at 09:00).
+// weeklySummaryLedger tells which households already had their digest. The
+// claim only covers a run in progress: another node can claim right after the
+// first one finished or died partway (clock drift, a slow tick, a restart at
+// 09:00).
 type weeklySummaryLedger interface {
-	SentSince(context.Context, time.Time) (bool, error)
+	HouseholdsSentSince(context.Context, time.Time) (map[uuid.UUID]bool, error)
 }
 
 // NewWeeklySummary creates a new WeeklySummary job.
@@ -72,14 +73,12 @@ func (s *WeeklySummary) Run() {
 		}()
 	}
 
+	var sent map[uuid.UUID]bool
 	if ledger, ok := s.repo.(weeklySummaryLedger); ok {
-		sent, err := ledger.SentSince(ctx, time.Now().UTC().Add(-24*time.Hour))
+		var err error
+		sent, err = ledger.HouseholdsSentSince(ctx, time.Now().UTC().Add(-24*time.Hour))
 		if err != nil {
 			s.log.Error().Err(err).Msg("failed to check for an earlier weekly summary")
-			return
-		}
-		if sent {
-			s.log.Info().Msg("weekly summary already sent by another replica")
 			return
 		}
 	}
@@ -93,6 +92,9 @@ func (s *WeeklySummary) Run() {
 	}
 
 	for _, act := range activities {
+		if sent[act.GroupID] {
+			continue // sent by another replica
+		}
 		s.log.Info().
 			Str("group_id", act.GroupID.String()).
 			Int("activity_count", act.Count).
@@ -180,12 +182,24 @@ func (r *weeklySummaryRepoImpl) TryClaim(ctx context.Context) (func() error, boo
 	return func() error { return tx.Rollback(ctx) }, true, nil
 }
 
-// SentSince reports whether a weekly digest landed in anyone's inbox since t.
-func (r *weeklySummaryRepoImpl) SentSince(ctx context.Context, t time.Time) (bool, error) {
-	var sent bool
-	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM notifications WHERE type = $1 AND created_at >= $2)`,
-		models.NotificationTypeWeeklyDigest, t).Scan(&sent)
-	return sent, err
+// HouseholdsSentSince returns the households whose weekly digest landed in
+// an inbox since t.
+func (r *weeklySummaryRepoImpl) HouseholdsSentSince(ctx context.Context, t time.Time) (map[uuid.UUID]bool, error) {
+	rows, err := r.db.Query(ctx, `SELECT DISTINCT group_id FROM notifications WHERE type = $1 AND created_at >= $2 AND group_id IS NOT NULL`,
+		models.NotificationTypeWeeklyDigest, t)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	sent := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var groupID uuid.UUID
+		if err := rows.Scan(&groupID); err != nil {
+			return nil, err
+		}
+		sent[groupID] = true
+	}
+	return sent, rows.Err()
 }
 
 func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
