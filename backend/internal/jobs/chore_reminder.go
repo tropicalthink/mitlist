@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -121,7 +122,8 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 		EntityType: models.EntityTypeChore,
 		ID:         a.ChoreID.String(),
 		GroupID:    groupID.String(),
-		DedupeKey:  "chore-reminder:" + a.ID.String(),
+		// A turn moved to another time is reminded again, as a new notification.
+		DedupeKey: "chore-reminder:" + a.ID.String() + ":" + strconv.FormatInt(a.DueDate.Unix(), 10),
 	}
 	template := models.NotificationTemplateChoreDueSoon
 	if nType == models.NotificationTypeChoreDueDayOf {
