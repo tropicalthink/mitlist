@@ -27,6 +27,7 @@ import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/recipe_inference.dart';
 import '../../utils/recipe_ingredient_sections.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -201,6 +202,19 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
 
   /// The form as it opened; an edit sends what differs from it.
   late final _RecipeFormValues _start;
+
+  /// Tags worked out from an imported recipe, filled in as chips, each with
+  /// the words that suggested it. One the person removes stays removed for
+  /// this recipe, even when a caption is read into it next.
+  List<({RecipeTagConcept concept, String text, List<String> evidence})>
+      _suggestedTags = const [];
+  final Set<RecipeTagConcept> _removedSuggestions = {};
+
+  /// A recipe already in the library that this one most likely repeats.
+  Recipe? _duplicate;
+  Timer? _duplicateCheck;
+  int _duplicateSeq = 0;
+  static const _duplicateSettle = Duration(milliseconds: 600);
 
   _RecipeFormValues _values() => (
         title: _titleController.text.trim(),
@@ -534,6 +548,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     _scrapedNutrition = clip.nutrition;
     _scrapedIngredients = clip.ingredients;
     _scrapedTotalTime = clip.totalTimeMinutes ?? 0;
+    unawaited(_suggestTags());
+    _scheduleDuplicateCheck();
   }
 
   Future<void> _onCreate() async {
@@ -576,13 +592,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           servings: _parsePositiveInt(_servingsController.text) ?? 1,
           imageUrl: _selectedImageUrl,
           imageOptions: _scrapedImageOptions,
-          tags: _tagsController.text.trim().isNotEmpty
-              ? _tagsController.text
-                  .split(',')
-                  .map((t) => t.trim())
-                  .where((t) => t.isNotEmpty)
-                  .toList()
-              : const [],
+          tags: _tagsToSave(),
           visibility: shareGroupId != null
               ? RecipeVisibility.household
               : RecipeVisibility.private,
@@ -697,6 +707,119 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       .where((t) => t.isNotEmpty)
       .toList();
 
+  /// The typed tags, then the suggestions still standing, each once.
+  List<String> _tagsToSave() {
+    final seen = <String>{};
+    return [
+      for (final tag in [..._tagList(), for (final s in _suggestedTags) s.text])
+        if (seen.add(tag.toLowerCase())) tag,
+    ];
+  }
+
+  /// Works out tags for what was just imported and fills them in.
+  Future<void> _suggestTags() async {
+    final guesses = inferRecipeTags(
+      title: _titleController.text,
+      ingredients: _scrapedIngredients.isNotEmpty
+          ? [
+              for (final ingredient in _scrapedIngredients)
+                ingredient.name.isNotEmpty
+                    ? ingredient.name
+                    : ingredient.rawText,
+            ]
+          : _controllerLines(_ingredientsController),
+      steps: _controllerLines(_stepsController),
+      totalMinutes: _scrapedTotalTime > 0 ? _scrapedTotalTime : null,
+      prepMinutes: _parsePositiveInt(_prepTimeController.text),
+      cookMinutes: _parsePositiveInt(_cookTimeController.text),
+    ).all.where((guess) => !_removedSuggestions.contains(guess.concept));
+    final language = Localizations.localeOf(context).languageCode;
+    void show(List<String> householdTags) {
+      final typed = _tagList().map((tag) => tag.toLowerCase()).toSet();
+      setState(() {
+        _suggestedTags = [
+          for (final guess in guesses)
+            (
+              concept: guess.concept,
+              text: recipeTagText(
+                guess.concept,
+                languageCode: language,
+                householdTags: householdTags,
+              ),
+              evidence: guess.evidence,
+            ),
+        ].where((s) => !typed.contains(s.text.toLowerCase())).toList();
+      });
+    }
+
+    show(const []);
+    if (guesses.isEmpty) return;
+    // Spelled the way the household already tags, when it does.
+    final householdTags = await _householdTags();
+    if (mounted && householdTags.isNotEmpty) show(householdTags);
+  }
+
+  Future<List<String>> _householdTags() async {
+    try {
+      final service = await ref.read(recipeServiceProviderAsync.future);
+      final tags = await service.listRecipeTags(groupId: _activeGroupId());
+      return [for (final count in tags) count.tag];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _removeSuggestion(RecipeTagConcept concept) {
+    unawaited(Haptics.selection());
+    setState(() {
+      _removedSuggestions.add(concept);
+      _suggestedTags =
+          _suggestedTags.where((s) => s.concept != concept).toList();
+    });
+  }
+
+  /// Asks the library, once typing rests, whether it already holds this
+  /// recipe. A new recipe only: an edit is the recipe itself.
+  void _scheduleDuplicateCheck() {
+    if (widget.editing != null) return;
+    _duplicateCheck?.cancel();
+    _duplicateCheck =
+        Timer(_duplicateSettle, () => unawaited(_checkDuplicate()));
+  }
+
+  Future<void> _checkDuplicate() async {
+    final seq = ++_duplicateSeq;
+    final title = _titleController.text.trim();
+    final link = _fieldLink ?? _scrapedSourceUrl;
+    Recipe? found;
+    if (title.isNotEmpty || link.isNotEmpty) {
+      try {
+        final repo = await ref.read(recipeRepositoryProvider.future);
+        found = await repo.findLikelyDuplicate(
+          title: title,
+          sourceUrl: link,
+          ingredients: [
+            for (final ingredient in _buildIngredients())
+              ingredient.name.isNotEmpty ? ingredient.name : ingredient.rawText,
+          ],
+          groupId: _activeGroupId(),
+        );
+      } catch (_) {
+        // Saving works the same; the line is only a heads-up.
+      }
+    }
+    if (!mounted || seq != _duplicateSeq) return;
+    setState(() => _duplicate = found);
+  }
+
+  Future<void> _openDuplicate(Recipe recipe) async {
+    unawaited(Haptics.light());
+    await context.pushNamed(
+      'recipeDetail',
+      pathParameters: {'recipeId': recipe.id},
+    );
+  }
+
   String _titleFromUrl(String url, AppLocalizations l10n) {
     final fallback = url.replaceFirst(RegExp(r'^https?://'), '');
     final host = Uri.tryParse(url)?.host;
@@ -769,6 +892,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         _stepsController.text = draft.steps.join('\n');
       }
     });
+    unawaited(_suggestTags());
+    _scheduleDuplicateCheck();
   }
 
   List<String> _controllerLines(TextEditingController controller) {
@@ -858,6 +983,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     _prepTimeController.dispose();
     _cookTimeController.dispose();
     _servingsController.dispose();
+    _duplicateCheck?.cancel();
     super.dispose();
   }
 
@@ -998,8 +1124,12 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           controller: _titleController,
           textInputAction: TextInputAction.next,
           maxLength: 150,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) {
+            setState(() {});
+            _scheduleDuplicateCheck();
+          },
         ),
+        if (_duplicate case final existing?) _buildDuplicateLine(existing),
         const SizedBox(height: MitlistSpacing.lg),
         _RecipeLineEditor(
           title: l10n.recipeCreationIngredients,
@@ -1023,6 +1153,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           lines: _controllerLines(_stepsController),
           onChanged: (lines) => _setControllerLines(_stepsController, lines),
         ),
+        if (_suggestedTags.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.lg),
+          _buildSuggestedTags(),
+        ],
         const SizedBox(height: MitlistSpacing.lg),
         Semantics(
           button: true,
@@ -1085,6 +1219,82 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                 : (value) => setState(() => _shareWithHousehold = value),
           ),
         ],
+      ],
+    );
+  }
+
+  /// One calm line under the name: the library already holds this recipe.
+  /// Saving still works; the person may want a second copy.
+  Widget _buildDuplicateLine(Recipe existing) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: MitlistSpacing.sm,
+        children: [
+          Text(
+            l10n.recipeDuplicateFound(existing.title),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: colorScheme.onSurfaceVariant),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          AppButton(
+            size: AppButtonSize.sm,
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            text: l10n.recipeDuplicateOpen,
+            onPressed: () => _openDuplicate(existing),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The tags worked out on import, filled in: a tap removes one.
+  Widget _buildSuggestedTags() {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final words = {for (final s in _suggestedTags) ...s.evidence}.join(', ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.recipeSuggestedTagsFrom(words),
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(color: colorScheme.onSurfaceVariant),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        Wrap(
+          spacing: MitlistSpacing.sm,
+          runSpacing: MitlistSpacing.sm,
+          children: [
+            for (final suggestion in _suggestedTags)
+              Semantics(
+                label: l10n.recipeSuggestedTagSemantics(
+                  suggestion.text,
+                  suggestion.evidence.join(', '),
+                ),
+                hint: l10n.recipeSuggestedTagRemove,
+                button: true,
+                excludeSemantics: true,
+                onTap: () => _removeSuggestion(suggestion.concept),
+                child: AppChip(
+                  label: suggestion.text,
+                  leading: const AppIcon(name: 'xMark'),
+                  onSelected: (_) => _removeSuggestion(suggestion.concept),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
