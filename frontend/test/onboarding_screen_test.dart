@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
-import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
@@ -274,7 +273,7 @@ void main() {
       expect(find.text('HOME'), findsOneWidget);
     });
 
-    testWidgets('create flow: name, invite or later, then what you use',
+    testWidgets('create flow: name, invite or later, then Home',
         (tester) async {
       final service = await pumpOnboarding(tester);
 
@@ -293,40 +292,16 @@ void main() {
       // The code reads as one line, as it is typed.
       expect(find.text('SUNNY-TACO'), findsOneWidget);
 
-      // Inviting can wait: Home's checklist asks again.
+      // Inviting can wait: Home's checklist asks again. "What will you use
+      // mitlist for?" is no longer asked here (D-53): it is a quiet step on
+      // Home's checklist, and until it is answered every area shows.
       await tap(tester, 'Later');
 
-      // The old "three things to know" recap is gone; one question instead:
-      // which parts of mitlist this person will use.
-      expect(find.text('Your household is ready'), findsNothing);
-      expect(find.text('What will you use mitlist for?'), findsOneWidget);
-      for (final option in [
-        'Shopping lists',
-        'Chores',
-        'Splitting costs',
-        'Recipes and meals',
-      ]) {
-        expect(find.text(option), findsOneWidget);
-      }
-      expect(find.text('Show me everything'), findsOneWidget);
-
-      // Nothing picked yet: continuing is off.
-      final cont = find.byKey(const ValueKey('onboarding-areas-continue'));
-      expect(tester.widget<AppButton>(cont).onPressed, isNull);
-
-      await tap(tester, 'Splitting costs');
-      await tap(tester, 'Shopping lists');
-      await tester.ensureVisible(cont);
-      await tester.tap(cont);
-      await tester.pumpAndSettle();
-
-      final prefs = await SharedPreferences.getInstance();
-      // Saved under the person, in bar order; the first one tapped goes
-      // first on Home's checklist.
-      expect(prefs.getStringList('app_areas:me-1'), ['money', 'lists']);
-      expect(prefs.getString('hub_quick_start_intent:$_newGroupId'), 'money');
-      expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isNull);
+      expect(find.text('What will you use mitlist for?'), findsNothing);
       expect(find.text('HOME'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('app_areas:me-1'), isNull);
+      expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isNull);
     });
 
     testWidgets('copying the link counts as inviting and says Continue',
@@ -348,18 +323,6 @@ void main() {
       expect(find.text('Continue'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isTrue);
-    });
-
-    testWidgets('"Show me everything" keeps every area and stores no intent',
-        (tester) async {
-      await createHousehold(tester);
-      await tap(tester, 'Later');
-      await tap(tester, 'Show me everything');
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('hub_quick_start_intent:$_newGroupId'), isNull);
-      expect(prefs.getStringList('app_areas:me-1'), isNull);
-      expect(find.text('HOME'), findsOneWidget);
     });
   });
 }
