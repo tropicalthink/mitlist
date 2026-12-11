@@ -299,68 +299,69 @@ class _NotificationPreferencesScreenState
             // With no way to reach the person, what about is moot: it
             // waits until push or email is on.
             if (pref.pushEnabled || pref.emailEnabled) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            const SizedBox(height: MitlistSpacing.sm),
-            _PrefGroupLabel(l10n.notifPrefSectionWhat),
-            _ToggleRow(
-              label: l10n.notifPrefChoreDueReminders,
-              value: pref.choreDue,
-              saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefChoreDueDayOf,
-              value: pref.choreDueDayOf,
-              saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefListItemAdded,
-              value: pref.listItemAdded,
-              saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'list_item_added', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefExpenseCreated,
-              subtitle: l10n.notifPrefExpenseCreatedDesc,
-              value: pref.expenseCreated,
-              saving: _savingKeys['${pref.groupId}:expense_created'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'expense_created', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefMealPlanChanged,
-              value: pref.mealPlanChanged,
-              saving: _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefWeeklyDigest,
-              value: pref.weeklyDigest,
-              saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'weekly_digest', v),
-            ),
-            _ToggleRow(
-              label: l10n.notifPrefPinwallReminders,
-              subtitle: l10n.notifPrefPinwallRemindersDesc,
-              value: pref.pinwallReminder,
-              saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
-            ),
+              const SizedBox(height: MitlistSpacing.sm),
+              Divider(color: Theme.of(context).colorScheme.outlineVariant),
+              const SizedBox(height: MitlistSpacing.sm),
+              _PrefGroupLabel(l10n.notifPrefSectionWhat),
+              _ToggleRow(
+                label: l10n.notifPrefChoreDueReminders,
+                value: pref.choreDue,
+                saving: _savingKeys['${pref.groupId}:chore_due'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'chore_due', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefChoreDueDayOf,
+                value: pref.choreDueDayOf,
+                saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefListItemAdded,
+                value: pref.listItemAdded,
+                saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'list_item_added', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefExpenseCreated,
+                subtitle: l10n.notifPrefExpenseCreatedDesc,
+                value: pref.expenseCreated,
+                saving: _savingKeys['${pref.groupId}:expense_created'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'expense_created', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefMealPlanChanged,
+                value: pref.mealPlanChanged,
+                saving:
+                    _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefWeeklyDigest,
+                value: pref.weeklyDigest,
+                saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'weekly_digest', v),
+              ),
+              _ToggleRow(
+                label: l10n.notifPrefPinwallReminders,
+                subtitle: l10n.notifPrefPinwallRemindersDesc,
+                value: pref.pinwallReminder,
+                saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
+              ),
             ],
           ],
         ),
@@ -490,15 +491,15 @@ class _ToggleRow extends StatelessWidget {
                         style: theme.textTheme.bodyLarge,
                       ),
                       if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
                       ],
                     ],
                   ),
