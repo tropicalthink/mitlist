@@ -182,7 +182,8 @@ void main() {
             .overrideWith((ref, id) async => const <GroupMemberProfile>[]),
         cachedListsByGroupProvider
             .overrideWith((ref, id) => Stream.value(const [])),
-        listItemCountsProvider.overrideWith((ref, id) => Stream.value(const {})),
+        listItemCountsProvider
+            .overrideWith((ref, id) => Stream.value(const {})),
         cachedCurrentChoresByGroupProvider
             .overrideWith((ref, id) => Stream.value(const [])),
         cachedExpensesByGroupProvider
@@ -210,7 +211,8 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the title opens the households at once, without waiting on '
+  testWidgets(
+      'the title opens the households at once, without waiting on '
       'the phone', (tester) async {
     await pumpHome(tester);
 
@@ -244,8 +246,8 @@ void main() {
       (tester) async {
     final haptics = <String>[];
     await pumpHome(tester);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform, (call) async {
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'HapticFeedback.vibrate') {
         haptics.add(call.arguments as String);
       }

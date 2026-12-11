@@ -611,8 +611,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       color: accent.tileBackground,
                                       borderRadius: BorderRadius.circular(
                                           MitlistTheme.radiusSm),
-                                      border:
-                                          Border.all(color: accent.stripe),
+                                      border: Border.all(color: accent.stripe),
                                     ),
                                     child: Text(
                                       initial,
