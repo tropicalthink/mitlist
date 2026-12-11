@@ -38,9 +38,10 @@ const _glyphs = {
 };
 
 /// "1½ Tbsp" and "1 1/2 tablespoons" both read "1 1/2 tbsp": fraction
-/// glyphs spelled out, unit words keyed, nothing else touched.
+/// glyphs spelled out, a range's en dash typed as a hyphen, unit words
+/// keyed, nothing else touched.
 String _normal(String text, Map<String, String> units) {
-  var s = text.trim();
+  var s = text.trim().replaceAll('–', '-');
   _glyphs.forEach((glyph, ascii) {
     s = s.replaceAllMapped(
       RegExp('(\\d?)$glyph'),
@@ -71,6 +72,7 @@ void main() {
       final got = formatAmount(
         (c['quantity'] as num).toDouble(),
         c['unit'] as String,
+        quantityMax: (c['quantity_max'] as num?)?.toDouble(),
         scale: servings[1] / servings[0],
         locale: c['locale'] as String,
       );
