@@ -157,6 +157,12 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 	if err := validation.MaxLength(list.Name, validation.MaxListNameLength, "name"); err != nil {
 		return &api.ValidationError{Field: "name", Message: err.Error()}
 	}
+	if list.Type == "" {
+		list.Type = models.DefaultListType
+	}
+	if !models.IsListType(list.Type) {
+		return &api.ValidationError{Field: "type", Message: "unknown list type"}
+	}
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
 		return err
 	}
@@ -219,8 +225,9 @@ func (s *ListService) ListListsWithoutPreviews(ctx context.Context, user *models
 	return s.listRepo.ListListsByGroup(ctx, groupID, limit, offset)
 }
 
-// UpdateList updates a list's name and type.
-func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID uuid.UUID, name, listType string) (*models.List, error) {
+// UpdateList renames a list and, when listType names one, changes its type.
+// A rename sends no type (or an empty one): the list keeps its own.
+func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID uuid.UUID, name string, listType *string) (*models.List, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -240,8 +247,13 @@ func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID 
 	if err := validation.MaxLength(name, validation.MaxListNameLength, "name"); err != nil {
 		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
 	}
+	if listType != nil && *listType != "" {
+		if !models.IsListType(*listType) {
+			return nil, &api.ValidationError{Field: "type", Message: "unknown list type"}
+		}
+		list.Type = *listType
+	}
 	list.Name = name
-	list.Type = listType
 	if err := s.listRepo.UpdateList(ctx, list); err != nil {
 		return nil, fmt.Errorf("failed to update list: %w", err)
 	}
