@@ -28,7 +28,7 @@ const notificationCopy = {
   es: {
     chore_due_soon: ['Tarea próxima', '{chore_name} vence pronto'],
     chore_due_today: ['Tarea para hoy', '{chore_name} vence hoy'],
-    chore_overdue: ['Tarea atrasada', '{chore_name} está atrasada'],
+    chore_overdue: ['Tarea atrasada', '{chore_name} va con retraso'],
     expense_created: ['Gasto añadido', '{actor_name} añadió {expense_name} en {group_name}.'],
     recurring_expense_created: ['Gasto recurrente añadido', 'Se añadió {expense_name}.'],
     settlement_requested_paid_you: ['Pago por confirmar', '{actor_name} dice que te pagó {amount} en {group_name}. Confirma para actualizar los saldos.'],

@@ -4141,7 +4141,7 @@
   "notificationChoreDueTodayTitle": "Tarea para hoy",
   "notificationChoreDueTodayBody": "{choreName} vence hoy",
   "notificationChoreOverdueTitle": "Tarea atrasada",
-  "notificationChoreOverdueBody": "{choreName} está atrasada",
+  "notificationChoreOverdueBody": "{choreName} va con retraso",
   "notificationListUpdatedTitle": "{listName} actualizada",
   "notificationListUpdatedOneBody": "{actorName} añadió {itemName} a {listName} en {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} añadió {count} artículos a {listName} en {groupName}.",
