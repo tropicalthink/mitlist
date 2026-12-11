@@ -5972,6 +5972,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeHaveAccount => 'I have an account';
 
   @override
+  String get welcomeSeeHowItWorks => 'See how it works';
+
+  @override
   String get tourSkip => 'Skip';
 
   @override
@@ -6611,6 +6614,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String authOnboardingCurrency(String code) {
     return 'Currency: $code';
+  }
+
+  @override
+  String authOnboardingNameSuggestion(String name) {
+    return '$name\'s home';
   }
 
   @override

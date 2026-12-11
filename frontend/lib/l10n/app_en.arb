@@ -7935,6 +7935,10 @@
   "@welcomeHaveAccount": {
     "description": "Secondary button on the welcome screen; goes to sign in"
   },
+  "welcomeSeeHowItWorks": "See how it works",
+  "@welcomeSeeHowItWorks": {
+    "description": "Welcome screen: quiet button under the two doors that opens the three sample pages"
+  },
   "tourSkip": "Skip",
   "@tourSkip": {
     "description": "Top-right button on tour pages that jumps to the last page"
@@ -8795,6 +8799,15 @@
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authOnboardingNameSuggestion": "{name}'s home",
+  "@authOnboardingNameSuggestion": {
+    "description": "Onboarding: the household name suggested from the person's first name",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

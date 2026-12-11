@@ -6063,6 +6063,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get welcomeHaveAccount => 'Ich habe ein Konto';
 
   @override
+  String get welcomeSeeHowItWorks => 'So funktioniert’s';
+
+  @override
   String get tourSkip => 'Überspringen';
 
   @override
@@ -6707,6 +6710,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String authOnboardingCurrency(String code) {
     return 'Währung: $code';
+  }
+
+  @override
+  String authOnboardingNameSuggestion(String name) {
+    return 'Zuhause von $name';
   }
 
   @override

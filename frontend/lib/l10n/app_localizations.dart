@@ -10065,6 +10065,12 @@ abstract class AppLocalizations {
   /// **'I have an account'**
   String get welcomeHaveAccount;
 
+  /// Welcome screen: quiet button under the two doors that opens the three sample pages
+  ///
+  /// In en, this message translates to:
+  /// **'See how it works'**
+  String get welcomeSeeHowItWorks;
+
   /// Top-right button on tour pages that jumps to the last page
   ///
   /// In en, this message translates to:
@@ -11168,6 +11174,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Currency: {code}'**
   String authOnboardingCurrency(String code);
+
+  /// Onboarding: the household name suggested from the person's first name
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s home'**
+  String authOnboardingNameSuggestion(String name);
 
   /// First run, naming the household: button that reveals the currency picker
   ///
