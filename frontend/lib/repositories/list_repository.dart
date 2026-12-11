@@ -2025,16 +2025,16 @@ class ListRepository {
             if (_waitsForWidgetAdd(op, payload)) return;
             await _syncListOpAlone(op, payload);
           }),
-        'updateList': _afterListSynced((op, payload) =>
-            _syncUpdateList(op.id, payload, op.idempotencyKey)),
-        'archiveList': _afterListSynced((op, payload) =>
-            _syncArchiveList(op.id, payload, op.idempotencyKey)),
+        'updateList': _afterListSynced(_unlessListDeleted((op, payload) =>
+            _syncUpdateList(op.id, payload, op.idempotencyKey))),
+        'archiveList': _afterListSynced(_unlessListDeleted((op, payload) =>
+            _syncArchiveList(op.id, payload, op.idempotencyKey))),
         'deleteList': _afterListSynced((op, payload) =>
             _syncDeleteList(op.id, payload, op.idempotencyKey)),
-        'setListReminder': _afterListSynced((op, payload) =>
-            _syncSetListReminder(op.id, payload, op.idempotencyKey)),
-        'restoreItem': _afterListSynced((op, payload) =>
-            _syncRestoreItem(op.id, payload, op.idempotencyKey)),
+        'setListReminder': _afterListSynced(_unlessListDeleted((op, payload) =>
+            _syncSetListReminder(op.id, payload, op.idempotencyKey))),
+        'restoreItem': _afterListSynced(_unlessListDeleted((op, payload) =>
+            _syncRestoreItem(op.id, payload, op.idempotencyKey))),
         'createProduct': (op, payload) =>
             _syncCreateProduct(op.id, payload, op.idempotencyKey),
         'createShoppingLocation': (op, payload) =>
@@ -2068,6 +2068,39 @@ class ListRepository {
     final itemIds = payload['itemIds'];
     return _widgetAddsQueued.contains(payload['itemId']) ||
         (itemIds is List && itemIds.any(_widgetAddsQueued.contains));
+  }
+
+  /// Wraps the handler of an op for one list so a 404 for a list a housemate
+  /// deleted ends it (with the list and every op queued for it) instead of
+  /// failing it for good.
+  OutboxOpHandler _unlessListDeleted(OutboxOpHandler handler) {
+    return (op, payload) async {
+      try {
+        await handler(op, payload);
+      } catch (e) {
+        final listId = payload['listId'];
+        if (!_isNotFound(e) ||
+            listId is! String ||
+            await _listIsGone(listId) != true) {
+          rethrow;
+        }
+        await _db.transaction(() async {
+          await _forgetDeletedList(listId);
+          await _db.deleteOutboxOp(op.id);
+        });
+      }
+    };
+  }
+
+  /// Takes a list a housemate deleted off this device, with its items and
+  /// every op queued for it. Runs inside the caller's transaction.
+  Future<void> _forgetDeletedList(String listId) async {
+    await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
+    await _db.deleteItemsForList(listId);
+    for (final op in await _queuedOpsForList(listId)) {
+      await _db.deleteOutboxOp(op.id);
+    }
+    _itemsFetched.remove(listId);
   }
 
   /// Wraps the handler of an op that names a list in its payload so it is
@@ -2778,12 +2811,7 @@ class ListRepository {
     if (gone.isEmpty && goneItemOps.isEmpty) return;
     await _db.transaction(() async {
       for (final listId in gone) {
-        await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
-            .go();
-        await _db.deleteItemsForList(listId);
-        for (final op in await _queuedOpsForList(listId)) {
-          await _db.deleteOutboxOp(op.id);
-        }
+        await _forgetDeletedList(listId);
       }
       for (final i in goneItemOps) {
         await _db.deleteOutboxOp(ops[i].op.id);
@@ -2797,9 +2825,6 @@ class ListRepository {
     }
     for (final i in goneItemOps) {
       errors[i] = null;
-    }
-    for (final listId in gone) {
-      _itemsFetched.remove(listId);
     }
   }
 

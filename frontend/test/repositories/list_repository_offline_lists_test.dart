@@ -28,8 +28,8 @@ DioException _offline(String path) => DioException(
 
 DioException _notFound(String path) => DioException(
       requestOptions: RequestOptions(path: path),
-      response: Response(
-          requestOptions: RequestOptions(path: path), statusCode: 404),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
       type: DioExceptionType.badResponse,
     );
 

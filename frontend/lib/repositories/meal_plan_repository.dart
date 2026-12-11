@@ -663,11 +663,22 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
-            final updated = await _remote.updateMealPlanRaw(
-              planId,
-              patch.cast<String, dynamic>(),
-              idempotencyKey: op.idempotencyKey,
-            );
+            final MealPlan updated;
+            try {
+              updated = await _remote.updateMealPlanRaw(
+                planId,
+                patch.cast<String, dynamic>(),
+                idempotencyKey: op.idempotencyKey,
+              );
+            } catch (e) {
+              if (!_isNotFound(e)) rethrow;
+              // A housemate removed the meal: nothing is left to change.
+              await _db.deleteOutboxOp(op.id);
+              final groupId = payload['groupId'] as String?;
+              if (groupId != null)
+                await _patchCaches(groupId, removeId: planId);
+              return;
+            }
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(updated.groupId,
                 put: updated, title: payload['title'] as String?);

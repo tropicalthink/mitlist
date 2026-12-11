@@ -47,8 +47,8 @@ Map<String, dynamic> _planJson(String id, String date,
 /// for every call once it is true.
 DioException _notFound(String path) => DioException(
       requestOptions: RequestOptions(path: path),
-      response: Response(
-          requestOptions: RequestOptions(path: path), statusCode: 404),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
       type: DioExceptionType.badResponse,
     );
 

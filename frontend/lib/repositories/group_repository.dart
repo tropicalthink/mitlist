@@ -1,9 +1,11 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:uuid/uuid.dart';
 
 import '../models/group_models.dart';
+import '../services/api_error_mapper.dart' show ApiException;
 import '../services/group_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -262,16 +264,28 @@ class GroupRepository {
         updateGroupOp: (op, payload) async {
           final groupId = payload['groupId'] as String;
           final patch = (payload['patch'] as Map).cast<String, dynamic>();
-          final updated = await _groups.updateGroup(
-            groupId,
-            UpdateGroupRequest(
-              name: patch['name'] as String?,
-              description: patch['description'] as String?,
-              currency: patch['currency'] as String?,
-              choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
-              timeZone: patch['time_zone'] as String?,
-            ),
-          );
+          final Group updated;
+          try {
+            updated = await _groups.updateGroup(
+              groupId,
+              UpdateGroupRequest(
+                name: patch['name'] as String?,
+                description: patch['description'] as String?,
+                currency: patch['currency'] as String?,
+                choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
+                timeZone: patch['time_zone'] as String?,
+              ),
+            );
+          } catch (e) {
+            final cause = e is ApiException ? e.cause : e;
+            if (cause is! DioException || cause.response?.statusCode != 404) {
+              rethrow;
+            }
+            // The household was deleted (or this person left it): the next
+            // refresh takes it off the device.
+            await _db.deleteOutboxOp(op.id);
+            return;
+          }
           await _db.deleteOutboxOp(op.id);
           await _cacheServerGroup(updated);
         },

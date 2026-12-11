@@ -781,8 +781,10 @@ class RecipeRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
-            await _remote.updateCollectionRaw(id, patch.cast<String, dynamic>(),
-                idempotencyKey: op.idempotencyKey);
+            // Gone (its owner deleted it): nothing is left to rename.
+            await _ignoringNotFound(() => _remote.updateCollectionRaw(
+                id, patch.cast<String, dynamic>(),
+                idempotencyKey: op.idempotencyKey));
             await _db.deleteOutboxOp(op.id);
           },
           'deleteCollection': (op, payload) async {
@@ -797,8 +799,10 @@ class RecipeRepository {
             final id = payload['collectionId'] as String?;
             final recipeId = payload['recipeId'] as String?;
             if (id != null && recipeId != null) {
-              await _remote.addRecipeToCollectionRaw(id, recipeId,
-                  idempotencyKey: op.idempotencyKey);
+              // The cookbook or the recipe is gone: nothing to file.
+              await _ignoringNotFound(() => _remote.addRecipeToCollectionRaw(
+                  id, recipeId,
+                  idempotencyKey: op.idempotencyKey));
             }
             await _db.deleteOutboxOp(op.id);
           },
