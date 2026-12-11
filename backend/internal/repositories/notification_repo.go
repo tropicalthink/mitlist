@@ -473,7 +473,13 @@ const listNotificationBatchMaxNames = 8
 // and a thirty-minute cap guarantees delivery: that sliding window is only the
 // fallback for sessions that never end cleanly (app killed, offline sync).
 func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error {
+	// Adding to a list follows it, for a big household's digests (000111).
 	_, err := r.db.Exec(ctx, `
+		WITH follow AS (
+			INSERT INTO list_notification_follows (list_id, user_id, opened_at)
+			SELECT l.id, $2, NOW() FROM lists l WHERE l.id = $3
+			ON CONFLICT (list_id, user_id) DO UPDATE SET opened_at = EXCLUDED.opened_at
+		)
 		INSERT INTO list_notification_batches (
 			group_id, actor_id, list_id, actor_name, list_name, last_item_name, item_names
 		) VALUES ($1, $2, $3, $4, $5, $6, ARRAY[$6::TEXT])

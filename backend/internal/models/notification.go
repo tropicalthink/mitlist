@@ -7,6 +7,11 @@ import (
 	"github.com/google/uuid"
 )
 
+// BigHouseholdMembers is the household size past which a list's notification
+// digests merge into one an hour and reach only the members who follow the
+// list (plans/067, D-59); smaller households keep notifying everyone.
+const BigHouseholdMembers = 8
+
 const (
 	NotificationTypeChoreDue                = "chore_due"
 	NotificationTypeChoreDueDayOf           = "chore_due_day_of"

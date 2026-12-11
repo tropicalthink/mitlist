@@ -304,6 +304,8 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			// Notifications
 			notificationHandler := handlers.NewNotificationHandler(cnt.NotificationService())
 			notificationHandler.RegisterRoutes(r)
+			// A list's "Notify me" in big households (plans/067).
+			handlers.NewListFollowHandler(repositories.NewListFollowRepository(cnt.DB())).RegisterRoutes(r)
 
 			// Activity logs
 			activityHandler := handlers.NewActivityHandler(cnt.ActivityService())
