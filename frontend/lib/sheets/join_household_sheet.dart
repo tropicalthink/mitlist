@@ -16,6 +16,7 @@ import '../router.dart' show currentGroupIdProvider;
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import '../theme/theme.dart';
 import '../utils/friendly_error.dart';
 import '../services/product_events.dart';
 import '../utils/haptics.dart';
@@ -394,7 +395,7 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
                     opacity: _membersFade,
                     child: _MemberPips(
                       count: memberCount,
-                      accentColor: colorScheme.primary,
+                      accentColor: MitlistTones.of(context).primaryText,
                       borderColor: colorScheme.surfaceContainerHighest,
                     ),
                   ),

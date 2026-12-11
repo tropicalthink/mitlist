@@ -775,7 +775,7 @@ class _DayCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
-              color: isToday ? scheme.primary : null,
+              color: isToday ? MitlistTones.of(context).primaryText : null,
             ),
           ),
         ),

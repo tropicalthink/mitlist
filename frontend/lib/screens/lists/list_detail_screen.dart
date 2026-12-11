@@ -1193,7 +1193,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   icon: AppIcon(
                     name: 'magnifyingGlass',
                     color: _showSearch
-                        ? Theme.of(context).colorScheme.primary
+                        ? MitlistTones.of(context).primaryText
                         : null,
                   ),
                   tooltip: _showSearch

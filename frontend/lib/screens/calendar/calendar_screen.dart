@@ -1277,7 +1277,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: isToday
-                              ? Theme.of(context).colorScheme.primary
+                              ? MitlistTones.of(context).primaryText
                               : Theme.of(context).colorScheme.onSurface,
                         ),
                   ),

@@ -328,7 +328,7 @@ class _GroupCard extends StatelessWidget {
           name: isPersonal ? 'userCircle' : 'home',
           size: MitlistSpacing.space6,
           color: isPersonal
-              ? Theme.of(context).colorScheme.primary
+              ? MitlistTones.of(context).primaryText
               : Theme.of(context).colorScheme.onSurface,
         ),
         const SizedBox(width: MitlistSpacing.md),

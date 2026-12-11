@@ -55,6 +55,7 @@ import '../../widgets/odometer.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../theme/theme.dart';
 import '../../utils/connection_trouble.dart';
 
 enum _ChoreMenuAction { manageZones }
@@ -1800,8 +1801,9 @@ class _TurnHero extends StatelessWidget {
                   child: AppIcon(
                     name: caughtUp ? 'checkCircle' : 'cleaningServices',
                     size: 24,
-                    color:
-                        caughtUp ? colorScheme.tertiary : colorScheme.primary,
+                    color: caughtUp
+                        ? colorScheme.tertiary
+                        : MitlistTones.of(context).primaryText,
                   ),
                 ),
                 const SizedBox(width: MitlistSpacing.md),
@@ -2373,7 +2375,7 @@ class _ChoreItem extends StatelessWidget {
                               color: overdue
                                   ? colorScheme.error
                                   : dueToday && !isComplete
-                                      ? colorScheme.primary
+                                      ? MitlistTones.of(context).primaryText
                                       : colorScheme.onSurfaceVariant,
                               fontWeight:
                                   overdue || (chore.isMine && !isComplete)
@@ -2503,3 +2505,4 @@ String _initialsFor(String? userId, Map<String, String> names) {
 DateTime _nextDue(DateTime now, Chore? schedule, {DateTime? turnDue}) =>
     (schedule == null ? null : nextChoreDue(now, schedule, turnDue: turnDue)) ??
     DateTime(now.year, now.month, now.day);
+

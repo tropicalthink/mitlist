@@ -902,7 +902,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
               child: AppIcon(
                 name: icon,
                 size: 20,
-                color: selected ? colorScheme.primary : colorScheme.onSurface,
+                color: selected
+                    ? MitlistTones.of(context).primaryText
+                    : colorScheme.onSurface,
               ),
             ),
           ),
@@ -915,7 +917,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: selected
-                            ? colorScheme.primary
+                            ? MitlistTones.of(context).primaryText
                             : colorScheme.onSurface,
                       ),
                   maxLines: 1,

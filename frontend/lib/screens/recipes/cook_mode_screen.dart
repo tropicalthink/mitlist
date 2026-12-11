@@ -1179,11 +1179,9 @@ class _StepRow extends StatelessWidget {
                                   : isRunning
                                       ? colorScheme.primary
                                       : colorScheme.surface,
-                              border: Border.all(
-                                color: colorScheme.primary,
-                                width: 2,
-                              ),
-                              borderRadius: BorderRadius.zero,
+                              border: Border.all(color: colorScheme.outline),
+                              borderRadius: const BorderRadius.all(
+                                  Radius.circular(MitlistTheme.radiusFull)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1195,7 +1193,8 @@ class _StepRow extends StatelessWidget {
                                       ? colorScheme.onPrimaryContainer
                                       : isRunning
                                           ? colorScheme.onPrimary
-                                          : colorScheme.primary,
+                                          : MitlistTones.of(context)
+                                              .primaryText,
                                 ),
                                 const SizedBox(width: MitlistSpacing.xs),
                                 Text(
@@ -1205,7 +1204,8 @@ class _StepRow extends StatelessWidget {
                                         ? colorScheme.onPrimaryContainer
                                         : isRunning
                                             ? colorScheme.onPrimary
-                                            : colorScheme.primary,
+                                            : MitlistTones.of(context)
+                                                .primaryText,
                                   ).copyWith(fontSize: 13),
                                 ),
                               ],
