@@ -2352,13 +2352,19 @@ class ListRepository {
       await _db.deleteOutboxOp(opId);
       return;
     }
+    // A v1.0.5 server sets the type to the body's, so a rename without one
+    // erased it: every edit carries the type the list has, when it has one.
+    var type = patch['type'] as String?;
+    if (type == null) {
+      final row = await (_db.select(_db.listsTable)
+            ..where((t) => t.id.equals(listId)))
+          .getSingleOrNull();
+      if (row != null && row.type.isNotEmpty) type = row.type;
+    }
     // The cache already shows the edit; the response only confirms it.
     await _remote.updateList(
       listId,
-      UpdateListRequest(
-        name: patch['name'] as String?,
-        type: patch['type'] as String?,
-      ),
+      UpdateListRequest(name: patch['name'] as String?, type: type),
       idempotencyKey: idempotencyKey,
     );
     await _db.deleteOutboxOp(opId);
