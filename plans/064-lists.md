@@ -41,35 +41,61 @@ Unfair advantages: one household system (a trip's total becomes an expense, meal
 
 ## Delight candidates, ranked by how often a person meets them
 
-1. An item picture on every line and suggestion (every visit).
-2. A tick that feels finished: the line settles, one haptic (every trip; exists, check).
-3. The list arriving in the person's own store's order after one trip (every trip).
-4. A housemate's add arriving live with their first name (weekly).
-5. The trip's last item (every trip; exists as one toast).
+1. **An item picture on every shopping line and suggestion** (every visit). Built: `ItemIcon`.
+2. **A tick that feels finished** (every trip). Already there: the line settles, one haptic (059).
+3. **The trip arriving in the household's own walking order** (every trip). Built: `StoreWalk`.
+4. **A housemate's add arriving live** (weekly). Built: it grows in where it lands.
+5. **The trip's last item** (every trip). Already there: lines fold away, one toast with the total into Money.
+
+## Item pictures
+
+- One API for every area: `ItemIcon` (frontend/lib/widgets/item_icon.dart) over `itemGlyphFor` (frontend/lib/utils/item_glyph.dart). Catalog slug first, then the words in en/de/nl/fr/es (German compounds by their end, English plurals), then the catalog category, then a quiet dot. Announced to the team in Heed T-24.
+- Licence and size: phones draw the OS emoji font, so the app ships no artwork (no licence question) and grows only by the table (~25 KB of Dart source). Only Emoji 12.0 or older, which Android 10 and iOS 13 draw. The web build would fetch an emoji font from a third-party server, so there it shows a Material icon of the item's kind instead.
+- Coverage (test/utils/item_glyph_test.dart, floors only go up): gold rows with their catalog link 94.1% get their own picture, typed words alone 86.5% (406 rows); 0 of 18 non-grocery rows get an item picture; across the catalog 68.9% item-level and 100% with a picture (3257 items).
 
 ## Smart instead of asked (things a person chooses, types or sorts today)
 
-- Category and aisle on typing: exists through the resolver; shown as the item's picture.
-- "2 l milk" amounts and merging: exists (`parseComposerItem`, `addItemAmountOfflineFirst`).
-- Several items in one go: split pasted lines and dictated "and" lists (new).
-- Store walk order: learned from check-offs (new).
-- Running low from rhythm: exists.
-- List type and name from what is added: call below.
+| Job | Before | After |
+|---|---|---|
+| Category of an item | the catalog knew it; never shown (the loaded category map was never read) and the suggestions showed the untranslated key ("dairy") | the picture shows it the moment it is typed; the raw key is gone |
+| Amount after the name ("milk 2 l", "eggs x6") | read as part of the name | read as the amount, like "2 l milk"; a bare trailing number stays in the name |
+| Several items in one go | a pasted list became one item with the words run together (the single-line field's formatter deletes newlines); dictated "milk, eggs and bread" one item | one item per line, bullets dropped; a dictated list split at its commas and last "and"; "Mac and cheese" and "1,5 kg flour" stay whole |
+| The shop's walking order | drag aisles by hand in the scan review, or pick a shipped chain layout; an unknown shop is unsorted | learned from the order of ticks: backtracks per list 5.96 as written, 2.71 after one trip, 1.20 after three (200 simulated lists, test/services/store_walk_test.dart) |
+| Duplicates and merging, running low, receipts ticking items | already there | unchanged |
+
+## Hidden features (newcomer walk, steps to find without help)
+
+| Job | Before | After |
+|---|---|---|
+| Start a shopping trip from the list being shopped | not on the list at all: Lists tab, then the overflow menu, then "Shopping trip" (or Home's quick add) | 1: the one solid button at the foot of a shopping list with something left to buy, out of the way while writing |
+| Add a pasted list | impossible | paste, Return |
+| Item details (amount, price, note, photo, delete) | tap the words: the row above the keyboard | unchanged (findable) |
+| Remove a line | swipe (toast with Undo explains it) or delete in the edit row | unchanged |
+| Reorder | long press and drag; screen readers have move up/down | unchanged (rarely needed now that the trip sorts itself) |
+| List reminder | overflow menu, labelled | unchanged; see calls |
+| Running low | one folded labelled row | unchanged |
 
 ## Bug: choosing a suggestion does not add it
 
-Real-device path (found by reading the code, then reproduced in a test): the suggestion lines are rebuilt while the finger is down. (a) Each line's key is `canonicalItemId ?? name`, so a line first shown from household products ("Mint", no id) changes key when the catalog answers with an id, and its tap recogniser is thrown away. (b) A refresh of the same text (the list's load finishing, the second catalog query after the seed) clears every source before they answer again, so for a moment only the list's own rows show and the tapped line is gone. Test fakes answer at once, so the existing tests never saw it; a phone's catalog query and network load take long enough to land inside a tap.
+Two real-device paths. The coordinator fixed the web touch one on new-main-fr (cec0c5a7b: the add line blurs on pointer down and the suggestions hid before the tap completed); merged here. This branch fixes the native one (26851cb8a): the suggestion lines were rebuilt while the finger was down. (a) A line first shown from household products changed key when the catalog linked it, and its tap recogniser was thrown away. (b) A slower source pushed it out of the four shown. (c) A refresh of the same words (the list's load finishing, the second catalog query after the seed) cleared every source before they answered again. Now the lines under a finger stay until it lifts, and the same words asked again keep what is shown. Two tests reproduce it with a catalog answer and a load finishing between finger down and up; both failed before.
 
 ## Calls for the user
 
-(filled in as they come up)
+1. **Share the learned walk with the household.** It is per device today (the person shopping is the one walking). Recommendation: keep it per device for a release; share it through the existing aisle feedback endpoint only if households with two regular shoppers ask.
+2. **"X is shopping now."** No competitor shows it; the SSE hub already tracks presence per household. Needs a transient server event and a line on the list. Recommendation: build it next (backward compatible: an older app ignores the event).
+3. **The trip entry in the Lists screen's overflow menu.** Now that every shopping list offers Start shopping, the menu entry is a second door. Recommendation: keep it one more release, then remove.
+4. **Location reminders** ("remind me at the shop"). The best paid competitor has them; they need location permission and background work. Recommendation: no, for privacy and battery; time reminders stay.
+5. **Item pictures on to-do lists.** Off: to-do lines are words only. Recommendation: keep off.
+6. **Guessing a list's type and name from what is added.** The create sheet asks Shopping or To-do (D-40). Recommendation: skip; one tap, and a wrong guess is harder to undo than the tap it saves.
 
 ## Scoreboard
 
-- [ ] Plan and teardown (this file)
-- [ ] Suggestion tap fix
-- [ ] Item pictures
-- [ ] Paste and dictation
-- [ ] Learned store walk
-- [ ] Delight moments
+- [x] Plan and teardown (this file) ee9056978
+- [x] Suggestion tap fix 26851cb8a (+ merge of the web fix)
+- [x] Item pictures c3f06d381, 5c15a8c88
+- [x] Paste, dictation, trailing amounts, Start shopping 24455bc98, 51edc9713
+- [x] Learned store walk 2aa6a615a
+- [x] A housemate's add grows in 5c15a8c88
 - [ ] Final verify on ada
+
+Screenshots (not in the repo): /tmp/claude-1000/s/338431829971/scratchpad/ux-064-lists/before/ and .../after/, same file names (list-rest, list-typing, list-pasted, trip; en and de, light and dark, 360 wide).
