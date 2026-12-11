@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/outbox_provider.dart';
 import '../storage/app_database.dart';
 import '../theme/spacing.dart';
+import '../utils/friendly_error.dart';
 import '../utils/outbox_op_label.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -103,7 +104,7 @@ class _FailedOpCard extends ConsumerWidget {
           if (op.lastError != null && op.lastError!.isNotEmpty) ...[
             const SizedBox(height: MitlistSpacing.xs),
             Text(
-              op.lastError!,
+              syncErrorText(op.lastError!, l10nChild),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),
