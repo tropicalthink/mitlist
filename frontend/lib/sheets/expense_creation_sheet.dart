@@ -27,6 +27,9 @@ import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
 import '../utils/expense_history_guess.dart';
+import '../utils/line_split.dart';
+import '../services/line_split_source.dart';
+import '../screens/money/split_by_item_screen.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
@@ -41,6 +44,7 @@ import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/chip.dart';
+import '../widgets/icons.dart';
 import '../widgets/skeleton.dart';
 
 import '../widgets/app_switch.dart';
@@ -227,6 +231,18 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
   /// The split on screen came from the last expense with this description.
   bool _splitFromHistory = false;
+
+  /// Who each line of an itemised expense is for ([_itemLines], read from
+  /// the notes when the split by item was set); null when the split is not
+  /// by item. The split itself is these lines' parts as exact amounts, so
+  /// any server takes it.
+  List<Set<String>>? _itemPeople;
+  List<ExpenseLine> _itemLines = const [];
+  List<List<String>> _itemKeys = const [];
+
+  /// The receipt's lines in the notes, when there are at least two.
+  List<ExpenseLine> get _lines =>
+      _isRecurring ? const [] : parseExpenseLines(_notesController.text);
   Timer? _categoryDebounce;
   int _categorySuggestionGeneration = 0;
   String? _payerId;
@@ -505,6 +521,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       }
       if (firstApply && widget.initialExpense == null) {
         unawaited(_loadHistory(groupId));
+        unawaited(_maybeSplitByItem());
       }
       for (final member in members) {
         _splitControllers.putIfAbsent(
@@ -765,6 +782,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       _splitMode = mode;
       _splitTouched = true;
       _splitFromHistory = false;
+      _itemPeople = null;
     });
     _markDirty();
   }
@@ -773,6 +791,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     setState(() {
       _splitTouched = true;
       _splitFromHistory = false;
+      _itemPeople = null;
       if (selected) {
         _selectedMemberIds.add(memberId);
       } else {
@@ -786,6 +805,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     setState(() {
       _splitTouched = true;
       _splitFromHistory = false;
+      _itemPeople = null;
     });
     _markDirty();
   }
@@ -795,9 +815,133 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// person set.
   bool get _canUseHistorySplit =>
       !_splitTouched &&
+      _itemPeople == null &&
       widget.initialExpense == null &&
       widget.initialRecurring == null &&
       _members.isNotEmpty;
+
+  /// The sum the split's exact amounts must make: the amount, in the
+  /// household currency.
+  int? get _splitTotalCents {
+    final total = _parseAmountToCents(_amountController.text);
+    if (total == null) return null;
+    if (!_isForeignCurrency) return total;
+    return _fxRate > 0 ? (total * _fxRate).round() : null;
+  }
+
+  /// Puts the split by item into the split editor as exact amounts.
+  void _applyItemSplit() {
+    final people = _itemPeople;
+    final total = _splitTotalCents;
+    if (people == null || total == null || total <= 0) return;
+    final parts = lineSplitAmounts(_itemLines, people, total);
+    if (parts.isEmpty) return;
+    _splitMode = 'amount';
+    _splitFromHistory = false;
+    _selectedMemberIds
+      ..clear()
+      ..addAll(parts.keys);
+    for (final member in _members) {
+      _splitControllers[member.userId]?.text =
+          ((parts[member.userId] ?? 0) / 100).toStringAsFixed(2);
+    }
+  }
+
+  /// A new itemised expense (a scanned receipt) whose lines this household
+  /// has split by item before is split the same way unasked; the split line
+  /// says so and one tap changes it.
+  Future<void> _maybeSplitByItem() async {
+    final lines = _lines;
+    final groupId = _groupId;
+    if (lines.isEmpty ||
+        groupId == null ||
+        _members.length < 2 ||
+        widget.initialExpense != null ||
+        _splitTouched) {
+      return;
+    }
+    try {
+      final defaults =
+          await ref.read(lineSplitSourceProvider).load(groupId, lines);
+      final members = [for (final m in _members) m.userId];
+      if (!mounted || _splitTouched || !defaults.knowsAnyOf(members)) return;
+      setState(() {
+        _itemLines = lines;
+        _itemKeys = defaults.keys;
+        _itemPeople = defaults.peopleFor(members);
+        _applyItemSplit();
+      });
+    } catch (_) {
+      // Splitting by item stays one tap away.
+    }
+  }
+
+  Future<void> _openSplitByItem() async {
+    final lines = _lines;
+    final groupId = _groupId;
+    final total = _splitTotalCents;
+    if (lines.isEmpty || groupId == null || total == null || total <= 0) {
+      return;
+    }
+    unawaited(Haptics.light());
+    final members = [for (final m in _members) m.userId];
+    final same = _itemPeople != null &&
+        _itemLines.length == lines.length &&
+        [
+          for (var i = 0; i < lines.length; i++)
+            _itemLines[i].name == lines[i].name &&
+                _itemLines[i].cents == lines[i].cents,
+        ].every((s) => s);
+    var keys = _itemKeys;
+    var initial = _itemPeople;
+    if (!same) {
+      final defaults =
+          await ref.read(lineSplitSourceProvider).load(groupId, lines);
+      keys = defaults.keys;
+      initial = defaults.peopleFor(members);
+    }
+    if (!mounted) return;
+    final chosen = await SplitByItemScreen.open(
+      context,
+      lines: lines,
+      members: _members,
+      initial: initial!,
+      totalCents: total,
+      currency: _groupCurrency,
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _itemLines = lines;
+      _itemKeys = keys;
+      _itemPeople = chosen;
+      _splitTouched = true;
+      _applyItemSplit();
+    });
+    _markDirty();
+  }
+
+  /// "Mo €31.80, Ana €4.20": each person's part of the split by item.
+  String _itemPartsLabel() {
+    final names = {for (final m in _members) m.userId: m.displayName};
+    return [
+      for (final m in _members)
+        if (_selectedMemberIds.contains(m.userId))
+          '${names[m.userId]} ${formatCurrency(
+            _parseAmountToCents(_splitControllers[m.userId]?.text ?? '') ?? 0,
+            _groupCurrency,
+          )}',
+    ].join(', ');
+  }
+
+  /// A saved split by item teaches the household who these lines are for.
+  void _rememberItemSplit(String groupId) {
+    final people = _itemPeople;
+    if (people == null) return;
+    unawaited(ref
+        .read(lineSplitSourceProvider)
+        .remember(groupId, _itemKeys, people)
+        .catchError((_) {}));
+  }
 
   /// Shows [pattern] in the split editor, or puts back the plain "everyone,
   /// equally" when it is null and the split on screen came from history.
@@ -956,6 +1100,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     try {
       final financeRepo = await ref.read(financeRepositoryProvider.future);
       await financeRepo.updateExpenseOfflineFirst(before.id, request);
+      _rememberItemSplit(before.groupId);
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
@@ -1149,6 +1294,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         ),
       );
       unawaited(ProductEvents.instance.noteItemAdded(groupId, 'expense'));
+      _rememberItemSplit(groupId);
 
       final receipt = widget.receiptImage;
       if (receipt != null) {
@@ -1409,8 +1555,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     // a partial split, so neither should force the editor open.
     final splitsEveryone =
         _members.isEmpty || _selectedMemberIds.length == _members.length;
-    final splitEditorOpen =
-        _showSplitEditor || _splitMode != 'equal' || !splitsEveryone;
+    // A split by item states itself on its own line, so it stays folded.
+    final splitEditorOpen = _showSplitEditor ||
+        (_itemPeople == null && (_splitMode != 'equal' || !splitsEveryone));
+    final lines = _lines;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1432,7 +1580,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                 errorText: _amountError,
                 onChanged: (_) {
                   _markDirty();
-                  setState(() => _amountError = null);
+                  setState(() {
+                    _amountError = null;
+                    // A split by item follows the amount.
+                    _applyItemSplit();
+                  });
                 },
               ),
             ),
@@ -1631,6 +1783,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                     ),
               ),
             ),
+          if (lines.isNotEmpty && _members.length >= 2) ...[
+            const SizedBox(height: MitlistSpacing.sm),
+            _SummaryLine(
+              key: const ValueKey('split-by-item-line'),
+              text: _itemPeople == null
+                  ? l10n.splitByItemLine(lines.length)
+                  : l10n.splitByItemLineParts(_itemPartsLabel()),
+              semanticLabel: l10n.splitByItemTitle,
+              icon: AppIcons.receiptPercent,
+              expanded: false,
+              expandable: false,
+              onTap: _openSplitByItem,
+            ),
+          ],
           AnimatedSize(
             duration: MitlistAnimations.fast,
             curve: MitlistAnimations.easeMove,
@@ -1763,7 +1929,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             keyboardType: TextInputType.multiline,
             minLines: 1,
             maxLines: 4,
-            onChanged: (_) => _markDirty(),
+            onChanged: (_) {
+              _markDirty();
+              // Lines typed or removed show or hide "Split by item".
+              setState(() {});
+            },
           ),
           if (widget.rememberReceiptPurchases case final remember?
               when widget.receiptPurchaseCount > 0) ...[
@@ -2355,6 +2525,7 @@ class _SummaryLine extends StatelessWidget {
   final IconData? icon;
 
   const _SummaryLine({
+    super.key,
     required this.text,
     required this.semanticLabel,
     required this.expanded,

@@ -2625,6 +2625,28 @@ INSERT INTO item_aliases_table
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A
   /// receipt only confirms purchases of these; it never introduces new ones.
+  /// Who put what on the household's lists: each cached list item with the
+  /// person who added it (its canonical id when it has one, and its name).
+  Future<List<({String? canonicalId, String name, String addedBy})>>
+      getListItemAdders(String groupId) async {
+    final rows = await customSelect(
+      '''SELECT li.canonical_item_id AS cid, li.name AS name, li.added_by AS by
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.added_by IS NOT NULL''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return [
+      for (final row in rows)
+        (
+          canonicalId: row.readNullable<String>('cid'),
+          name: row.read<String>('name'),
+          addedBy: row.read<String>('by'),
+        ),
+    ];
+  }
+
   Future<Set<String>> getHouseholdCanonicalIds(String groupId) async {
     final rows = await customSelect(
       '''SELECT canonical_item_id AS id FROM purchase_history_table
