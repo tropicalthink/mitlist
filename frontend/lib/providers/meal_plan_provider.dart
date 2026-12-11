@@ -10,6 +10,7 @@ import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../utils/calendar_days.dart';
 import 'list_provider.dart' show appDatabaseProvider, syncSchedulerProvider;
+import 'oauth_provider.dart' show serverProvidersAnswerProvider;
 
 final mealPlanServiceProviderAsync =
     FutureProvider<MealPlanService>((ref) async {
@@ -35,6 +36,15 @@ final mealPlanRepositoryProvider =
     db: db,
     remote: service,
     onLocalWrite: ref.watch(syncSchedulerProvider).noteLocalWrite,
+    entriesSupported: () async {
+      bool? entries(Map<String, dynamic>? answer) =>
+          answer == null ? null : answer['meal_plan_entries'] == true;
+      final known =
+          entries(await ref.read(serverProvidersAnswerProvider.future));
+      if (known == true) return true;
+      // Asked before the server was updated, or never answered: ask again.
+      return entries(await ref.refresh(serverProvidersAnswerProvider.future));
+    },
   );
 });
 
@@ -70,12 +80,15 @@ Future<List<TodayMeal>> _withRecipes(Ref ref, List<MealPlan> plans) async {
   final recipeSvc = await ref.read(recipeServiceProviderAsync.future);
   final recipes = await Future.wait(
     plans.map((plan) async {
-      final cached = await recipeRepo.getRecipeOnce(plan.recipeId);
+      // Leftovers show the recipe they reuse; eating out has none.
+      final recipeId = plan.entry.recipeId;
+      if (recipeId == null) return null;
+      final cached = await recipeRepo.getRecipeOnce(recipeId);
       if (cached != null) return cached;
       try {
         // Live only: it is cached below, and must not be a stale copy.
         final recipe = await ResponseCacheInterceptor.liveOnly(
-            () => recipeSvc.getRecipe(plan.recipeId));
+            () => recipeSvc.getRecipe(recipeId));
         await recipeRepo.cacheRecipes([recipe]);
         return recipe;
       } catch (_) {

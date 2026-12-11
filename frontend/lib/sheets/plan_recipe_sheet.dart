@@ -12,6 +12,7 @@ import '../repositories/meal_plan_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
+import '../utils/meal_entry_label.dart';
 import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_icon.dart';
@@ -128,7 +129,8 @@ class _PlanRecipeSheetState extends ConsumerState<PlanRecipeSheet> {
         if (p.slot == 'dinner') MealPlanRepository.day(p.date): p,
     };
     final recipes = await ref.read(recipeRepositoryProvider.future);
-    for (final id in dinners.values.map((p) => p.recipeId).toSet()) {
+    for (final id
+        in dinners.values.map((p) => p.entry.recipeId).nonNulls.toSet()) {
       if (_titles.containsKey(id)) continue;
       final title = (await recipes.getRecipeOnce(id))?.title;
       if (title != null && title.isNotEmpty) _titles[id] = title;
@@ -155,7 +157,7 @@ class _PlanRecipeSheetState extends ConsumerState<PlanRecipeSheet> {
           groupId: groupId,
           date: MealPlanRepository.day(day),
           slot: 'dinner',
-          recipeId: widget.recipe.id,
+          entry: RecipeMeal(widget.recipe.id),
           servings: widget.servings,
         ),
         recipeTitle: widget.recipe.title,
@@ -200,7 +202,8 @@ class _PlanRecipeSheetState extends ConsumerState<PlanRecipeSheet> {
             planned: switch (
                 _dinners[MealPlanRepository.day(addDays(_today, i))]) {
               null => null,
-              final p => _titles[p.recipeId] ?? l10n.recipePlanDinnerPlanned,
+              final p => mealTitle(p.entry, _titles[p.entry.recipeId], l10n) ??
+                  l10n.recipePlanDinnerPlanned,
             },
             onTap: _isSaving || _groupId == null
                 ? null

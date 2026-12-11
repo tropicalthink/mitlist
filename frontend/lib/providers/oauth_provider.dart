@@ -92,8 +92,14 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// email provider is set up); a self-host without one hides email
 /// notifications. [pinwallReminderEdit]: a note's edit may set, move or
 /// clear its reminder; an older server refuses the field, so the editor
-/// offers it only when told.
-typedef ServerFeatures = ({bool email, bool pinwallReminderEdit});
+/// offers it only when told. [mealPlanEntries]: a planned meal can be
+/// leftovers or eating out (kind and note); an older server refuses them.
+/// Null when the server could not be asked.
+typedef ServerFeatures = ({
+  bool email,
+  bool pinwallReminderEdit,
+  bool? mealPlanEntries,
+});
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
   final data = await ref.watch(serverProvidersAnswerProvider.future);
@@ -102,5 +108,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     email: data?['email'] != false,
     // Missing key or no answer: the edit might be refused, so it waits.
     pinwallReminderEdit: data?['pinwall_reminder_edit'] == true,
+    mealPlanEntries: data == null ? null : data['meal_plan_entries'] == true,
   );
 });

@@ -350,7 +350,7 @@ void main() {
             groupId: _groupId,
             date: _today(0),
             slot: 'dinner',
-            recipeId: 'recipe-1',
+            entry: RecipeMeal('recipe-1'),
             servings: 2,
             createdAt: _created,
             updatedAt: _created,

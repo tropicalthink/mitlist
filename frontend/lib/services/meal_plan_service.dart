@@ -47,6 +47,8 @@ class MealPlanService {
         'group_id': groupId,
         'from': from,
         'to': to,
+        // Leftovers and eating out too; an older server ignores it.
+        'include': 'entries',
       });
       final data = r.data;
       if (data is! List) return const [];
@@ -57,16 +59,25 @@ class MealPlanService {
     }
   }
 
-  static List<MealPlan> parseMealPlans(List<dynamic> raw) {
-    return raw
-        .whereType<Map>()
-        .map((j) => MealPlan.fromJson(j.cast<String, dynamic>()))
-        .toList();
+  /// The meals in [raw]; a row this app cannot read (a kind from a newer
+  /// server) is left out rather than failing the rest.
+  static List<MealPlan> parseMealPlans(List<dynamic> raw) => [
+        for (final j in raw.whereType<Map>())
+          if (_tryParse(j.cast<String, dynamic>()) case final plan?) plan,
+      ];
+
+  static MealPlan? _tryParse(Map<String, dynamic> json) {
+    try {
+      return MealPlan.fromJson(json);
+    } on FormatException {
+      return null;
+    }
   }
 
   Future<MealPlan> getMealPlan(String id) async {
     try {
-      final r = await _dio.get('/meal-plans/$id');
+      final r = await _dio
+          .get('/meal-plans/$id', queryParameters: {'include': 'entries'});
       return MealPlan.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Get meal plan failed: ${e.response?.data}');

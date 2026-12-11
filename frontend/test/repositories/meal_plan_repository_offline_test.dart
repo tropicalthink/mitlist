@@ -144,7 +144,7 @@ void main() {
         const CreateMealPlanRequest(
           groupId: _groupId,
           date: '2026-10-14',
-          recipeId: _recipeId,
+          entry: RecipeMeal(_recipeId),
           servings: 3,
         ),
         recipeTitle: 'Lasagna',
@@ -169,7 +169,7 @@ void main() {
       final local = await repo.createOfflineFirst(const CreateMealPlanRequest(
         groupId: _groupId,
         date: '2026-10-15',
-        recipeId: _recipeId,
+        entry: RecipeMeal(_recipeId),
       ));
 
       // Online refresh: the server does not know the new meal yet.
@@ -211,7 +211,7 @@ void main() {
       final local = await repo.createOfflineFirst(const CreateMealPlanRequest(
         groupId: _groupId,
         date: '2026-10-14',
-        recipeId: _recipeId,
+        entry: RecipeMeal(_recipeId),
       ));
       await repo.updateOfflineFirst(
           local, const UpdateMealPlanRequest(servings: 5));
@@ -247,7 +247,7 @@ void main() {
       await repo.createOfflineFirst(const CreateMealPlanRequest(
         groupId: _groupId,
         date: '2026-10-14',
-        recipeId: _recipeId,
+        entry: RecipeMeal(_recipeId),
       ));
       await repo.releaseNotifications(_groupId);
       expect(remote.flushes, isEmpty);
@@ -286,7 +286,7 @@ void main() {
         repo.createOfflineFirst(CreateMealPlanRequest(
             groupId: _groupId,
             date: date,
-            recipeId: _recipeId,
+            entry: RecipeMeal(_recipeId),
             servings: servings));
 
     Future<MealPlanShoppingDraft> plan(List<RecipeIngredient> ingredients,
@@ -490,7 +490,7 @@ void main() {
       test('another household is not taught', () async {
         await dinner('2026-10-13', 2);
         await repo.createOfflineFirst(const CreateMealPlanRequest(
-            groupId: 'g2', date: '2026-10-13', recipeId: _recipeId));
+            groupId: 'g2', date: '2026-10-13', entry: RecipeMeal(_recipeId)));
 
         await shopWeek(addAnyway: ['Salt']);
         expect(await shopWeek(groupId: 'g2'), ['Pasta']);
@@ -564,7 +564,9 @@ void main() {
       remote.offline = true;
       await repo.createOfflineFirst(
         const CreateMealPlanRequest(
-            groupId: _groupId, date: '2026-10-14', recipeId: _recipeId),
+            groupId: _groupId,
+            date: '2026-10-14',
+            entry: RecipeMeal(_recipeId)),
         recipeTitle: 'Lasagna',
       );
 

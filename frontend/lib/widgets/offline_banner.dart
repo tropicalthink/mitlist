@@ -423,7 +423,7 @@ class _PendingOpRow extends ConsumerWidget {
       featureBoardRelativeTime(l10n, op.createdAt),
       if (op.attemptCount > 0) l10n.offlineBannerQueueAttempt(op.attemptCount),
     ].join(' · ');
-    final error = op.lastError?.trim();
+    final error = outboxOpErrorText(l10n, op);
 
     return Semantics(
       container: true,

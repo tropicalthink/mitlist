@@ -1,3 +1,5 @@
+import 'meal_plan_models.dart';
+
 enum CalendarEventType {
   mealPlan,
   chore,
@@ -181,14 +183,17 @@ class CalendarExternalEvent {
 class CalendarMealPlan {
   final String mealPlanId;
   final String slot;
-  final String recipeId;
+
+  /// What the meal is; null for a kind this app does not know, which then
+  /// shows under the server's title.
+  final MealEntry? entry;
   final int servings;
   final String? cookUserId;
 
   const CalendarMealPlan({
     required this.mealPlanId,
     required this.slot,
-    required this.recipeId,
+    required this.entry,
     required this.servings,
     this.cookUserId,
   });
@@ -197,10 +202,18 @@ class CalendarMealPlan {
       CalendarMealPlan(
         mealPlanId: json['meal_plan_id'] as String,
         slot: json['slot'] as String,
-        recipeId: json['recipe_id'] as String,
+        entry: _entryOrNull(json),
         servings: json['servings'] as int? ?? 1,
         cookUserId: json['cook_user_id'] as String?,
       );
+
+  static MealEntry? _entryOrNull(Map<String, dynamic> json) {
+    try {
+      return MealEntry.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 class CalendarChore {

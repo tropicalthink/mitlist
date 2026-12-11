@@ -282,7 +282,7 @@ void main() {
       await meals.createOfflineFirst(CreateMealPlanRequest(
         groupId: _groupId,
         date: day.format(at(offset)),
-        recipeId: recipeId,
+        entry: RecipeMeal(recipeId),
         servings: servings,
       ));
     }
@@ -328,8 +328,9 @@ void main() {
     return open;
   }
 
-  test('a planned week becomes the list a careful person would write',
-      () async {
+  /// Taps "Shop for this week" on the week from yesterday to five days on
+  /// and scores the household's open shopping lines.
+  Future<(_Score, MealPlanShoppingDraft)> shopTheWeek() async {
     final listsBefore = (await lists.getListsByGroupOnce(_groupId)).length;
 
     final draft = await meals.planShoppingList(
@@ -346,7 +347,21 @@ void main() {
 
     final listsCreated =
         (await lists.getListsByGroupOnce(_groupId)).length - listsBefore;
-    final score = _score(await openShopping(), listsCreated);
+    return (_score(await openShopping(), listsCreated), draft);
+  }
+
+  Future<void> plan(int offset, String slot, MealEntry entry) =>
+      meals.createOfflineFirst(CreateMealPlanRequest(
+        groupId: _groupId,
+        date: day.format(at(offset)),
+        slot: slot,
+        entry: entry,
+        servings: 4,
+      ));
+
+  test('a planned week becomes the list a careful person would write',
+      () async {
+    final (score, draft) = await shopTheWeek();
     final probablyHave = [
       for (final p in draft.plan.probablyHave) p.line.name,
     ];
@@ -361,5 +376,33 @@ void main() {
         probablyHave,
         unorderedEquals(
             ['olive oil', 'salt and pepper', 'salt', 'black pepper']));
+  });
+
+  // D-57: the same week with the curry's leftovers for lunch the day after
+  // and a lunch out: neither adds a line, so the list is the same.
+  test('leftovers and eating out add nothing to the week\'s list', () async {
+    await plan(2, 'lunch', const Leftovers(recipeId: 'curry'));
+    await plan(4, 'lunch', const EatingOut(note: "at Mira's"));
+
+    final (score, _) = await shopTheWeek();
+    // ignore: avoid_print
+    print('064 week list eval, leftovers and eating out\n$score');
+
+    expect(score.wrong, isEmpty);
+    expect(score.missing, isEmpty);
+    expect(score.duplicates, isEmpty);
+  });
+
+  // The control: before D-57 the only way to write down that lunch was to
+  // plan the curry again, which shops for it twice. The eval sees that.
+  test('control: leftovers planned as the recipe again are wrong lines',
+      () async {
+    await plan(2, 'lunch', const RecipeMeal('curry'));
+
+    final (score, _) = await shopTheWeek();
+    // ignore: avoid_print
+    print('064 week list eval, curry planned again\n$score');
+
+    expect(score.wrong, isNotEmpty);
   });
 }

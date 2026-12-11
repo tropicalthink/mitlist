@@ -1,7 +1,18 @@
 import 'dart:convert';
 
 import '../l10n/app_localizations.dart';
+import '../repositories/meal_plan_repository.dart' show MealPlanRepository;
 import '../storage/app_database.dart';
+
+/// Why [op] failed, as the failed-changes list says it: the server's words,
+/// or the app's own for a failure it named itself; null when unknown.
+String? outboxOpErrorText(AppLocalizations l10n, OutboxOp op) =>
+    switch (op.lastError?.trim()) {
+      null || '' => null,
+      MealPlanRepository.entriesUnsupportedError =>
+        l10n.mealPlanEntriesUnsupported,
+      final error => error,
+    };
 
 /// Product area an outbox op belongs to, for picking a leading icon.
 enum OutboxOpDomain { list, money, chores, recipes, pinboard, telemetry, other }
