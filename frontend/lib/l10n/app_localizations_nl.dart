@@ -4933,6 +4933,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName zegt $otherName $amount betaald te hebben in $groupName. $otherName is vertrokken, dus een beheerder bevestigt het.';
+  }
+
+  @override
   String get notificationSettlementConfirmedTitle => 'Betaling bevestigd';
 
   @override

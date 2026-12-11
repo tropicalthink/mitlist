@@ -4159,6 +4159,7 @@
   "notificationSettlementRequestTitle": "Pago por confirmar",
   "notificationSettlementPaidYouBody": "{actorName} dice que te pagó {amount} en {groupName}. Confirma para actualizar los saldos.",
   "notificationSettlementYouPaidBody": "{actorName} dice que le pagaste {amount} en {groupName}. Confirma para actualizar los saldos.",
+  "notificationSettlementMemberLeftBody": "{actorName} dice que pagó {amount} a {otherName} en {groupName}. {otherName} se ha ido, así que lo confirma un administrador.",
   "notificationSettlementConfirmedTitle": "Pago confirmado",
   "notificationSettlementConfirmedBody": "{actorName} confirmó tu pago de {amount} en {groupName}.",
   "notificationSettlementDeclinedTitle": "Pago rechazado",

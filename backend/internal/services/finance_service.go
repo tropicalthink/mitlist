@@ -804,8 +804,12 @@ func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, 
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, p.UserID))
 		body := fromName + " says they paid " + toName + " " + amount + " in " + householdName + ". " +
 			toName + " has left, so an admin confirms it."
+		payload := s.settlementPayload(settlement)
+		params := settlementCopyParams(fromName, householdName, settlement.Amount, currency, amount)
+		params["other_name"] = toName
+		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateSettlementMemberLeft, params)
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{p.UserID}, settlement.GroupID,
-			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, s.settlementPayload(settlement))
+			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
 	}
 }
 

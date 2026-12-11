@@ -36,6 +36,7 @@ const (
 	NotificationTemplateSettlementYouPaid       = "settlement_requested_you_paid"
 	NotificationTemplateSettlementConfirmed     = "settlement_confirmed"
 	NotificationTemplateSettlementDeclined      = "settlement_declined"
+	NotificationTemplateSettlementMemberLeft    = "settlement_counterparty_left"
 	NotificationTemplateMealPlanChanged         = "meal_plan_changed"
 	NotificationTemplateMealPlanChangedDigest   = "meal_plan_changed_digest"
 	NotificationTemplateExpensesCreatedDigest   = "expenses_created_digest"

@@ -132,6 +132,16 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'settlement_counterparty_left':
+      final other = value('other_name');
+      if (actor != null && other != null && amount != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationSettlementRequestTitle,
+          body: l10n.notificationSettlementMemberLeftBody(
+              actor, other, amount, group),
+        );
+      }
+      break;
     case 'settlement_requested_you_paid':
       if (actor != null && amount != null && group != null) {
         return NotificationText(

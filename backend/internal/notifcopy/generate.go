@@ -35,6 +35,7 @@ var catalogKeys = []string{
 	"notificationRecurringExpensePausedMemberLeft",
 	"notificationSettlementRequestTitle",
 	"notificationSettlementPaidYouBody",
+	"notificationSettlementMemberLeftBody",
 	"notificationSettlementYouPaidBody",
 	"notificationSettlementConfirmedTitle",
 	"notificationSettlementConfirmedBody",

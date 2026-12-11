@@ -24,6 +24,7 @@ type messages struct {
 	notificationRecurringExpensePausedMemberLeft string
 	notificationSettlementRequestTitle           string
 	notificationSettlementPaidYouBody            string
+	notificationSettlementMemberLeftBody         string
 	notificationSettlementYouPaidBody            string
 	notificationSettlementConfirmedTitle         string
 	notificationSettlementConfirmedBody          string
@@ -65,6 +66,7 @@ var catalog = map[string]messages{
 		notificationRecurringExpensePausedMemberLeft: "{expense} wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann sie anpassen und fortsetzen.",
 		notificationSettlementRequestTitle:           "Ausgleich bestätigen",
 		notificationSettlementPaidYouBody:            "{actorName} sagt, dir {amount} in {groupName} gezahlt zu haben. Bestätige, um die Salden zu aktualisieren.",
+		notificationSettlementMemberLeftBody:         "{actorName} sagt, {otherName} {amount} in {groupName} gezahlt zu haben. {otherName} ist ausgezogen, daher bestätigt ein Admin.",
 		notificationSettlementYouPaidBody:            "{actorName} sagt, du hättest {amount} in {groupName} gezahlt. Bestätige, um die Salden zu aktualisieren.",
 		notificationSettlementConfirmedTitle:         "Ausgleich bestätigt",
 		notificationSettlementConfirmedBody:          "{actorName} hat deinen Ausgleich über {amount} in {groupName} bestätigt.",
@@ -104,6 +106,7 @@ var catalog = map[string]messages{
 		notificationRecurringExpensePausedMemberLeft: "{expense} was paused: someone it names has left the household. An admin can fix it and resume it.",
 		notificationSettlementRequestTitle:           "Settlement to confirm",
 		notificationSettlementPaidYouBody:            "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
+		notificationSettlementMemberLeftBody:         "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.",
 		notificationSettlementYouPaidBody:            "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
 		notificationSettlementConfirmedTitle:         "Settlement confirmed",
 		notificationSettlementConfirmedBody:          "{actorName} confirmed your settlement of {amount} in {groupName}.",
@@ -143,6 +146,7 @@ var catalog = map[string]messages{
 		notificationRecurringExpensePausedMemberLeft: "{expense} se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo.",
 		notificationSettlementRequestTitle:           "Pago por confirmar",
 		notificationSettlementPaidYouBody:            "{actorName} dice que te pagó {amount} en {groupName}. Confirma para actualizar los saldos.",
+		notificationSettlementMemberLeftBody:         "{actorName} dice que pagó {amount} a {otherName} en {groupName}. {otherName} se ha ido, así que lo confirma un administrador.",
 		notificationSettlementYouPaidBody:            "{actorName} dice que le pagaste {amount} en {groupName}. Confirma para actualizar los saldos.",
 		notificationSettlementConfirmedTitle:         "Pago confirmado",
 		notificationSettlementConfirmedBody:          "{actorName} confirmó tu pago de {amount} en {groupName}.",
@@ -182,6 +186,7 @@ var catalog = map[string]messages{
 		notificationRecurringExpensePausedMemberLeft: "{expense} a été mise en pause : une personne qu'elle concerne a quitté le foyer. Un admin peut la corriger et la reprendre.",
 		notificationSettlementRequestTitle:           "Règlement à confirmer",
 		notificationSettlementPaidYouBody:            "{actorName} indique t’avoir payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
+		notificationSettlementMemberLeftBody:         "{actorName} indique avoir payé {amount} à {otherName} dans {groupName}. {otherName} a quitté le foyer, un admin le confirme donc.",
 		notificationSettlementYouPaidBody:            "{actorName} indique que tu lui as payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
 		notificationSettlementConfirmedTitle:         "Règlement confirmé",
 		notificationSettlementConfirmedBody:          "{actorName} a confirmé ton règlement de {amount} dans {groupName}.",
@@ -221,6 +226,7 @@ var catalog = map[string]messages{
 		notificationRecurringExpensePausedMemberLeft: "{expense} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.",
 		notificationSettlementRequestTitle:           "Betaling bevestigen",
 		notificationSettlementPaidYouBody:            "{actorName} zegt je {amount} te hebben betaald in {groupName}. Bevestig om de saldi bij te werken.",
+		notificationSettlementMemberLeftBody:         "{actorName} zegt {otherName} {amount} betaald te hebben in {groupName}. {otherName} is vertrokken, dus een beheerder bevestigt het.",
 		notificationSettlementYouPaidBody:            "{actorName} zegt dat jij {amount} betaalde in {groupName}. Bevestig om de saldi bij te werken.",
 		notificationSettlementConfirmedTitle:         "Betaling bevestigd",
 		notificationSettlementConfirmedBody:          "{actorName} bevestigde je betaling van {amount} in {groupName}.",

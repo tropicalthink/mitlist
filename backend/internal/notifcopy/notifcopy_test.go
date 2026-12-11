@@ -34,7 +34,7 @@ func TestEveryTemplateRendersInEveryLanguage(t *testing.T) {
 		"last_item_name": "Eggs", "item_count": "3", "item_names": "Milk, Bread, Eggs",
 		"expense_name": "Rent", "expense_names": "Rent, Power", "expense_count": "2",
 		"amount_minor": "2000", "currency": "EUR", "change_count": "2", "activity_count": "5",
-		"content": "Call the plumber {today}", "reason": "currency",
+		"content": "Call the plumber {today}", "reason": "currency", "other_name": "Sam",
 	}
 	templates := []string{
 		models.NotificationTemplateChoreDueSoon, models.NotificationTemplateChoreDueToday,
@@ -42,7 +42,8 @@ func TestEveryTemplateRendersInEveryLanguage(t *testing.T) {
 		models.NotificationTemplateExpenseCreated, models.NotificationTemplateRecurringExpenseCreated,
 		models.NotificationTemplateRecurringExpensePaused, models.NotificationTemplateSettlementPaidYou,
 		models.NotificationTemplateSettlementYouPaid, models.NotificationTemplateSettlementConfirmed,
-		models.NotificationTemplateSettlementDeclined, models.NotificationTemplateMealPlanChanged,
+		models.NotificationTemplateSettlementDeclined, models.NotificationTemplateSettlementMemberLeft,
+		models.NotificationTemplateMealPlanChanged,
 		models.NotificationTemplateMealPlanChangedDigest, models.NotificationTemplateExpensesCreatedDigest,
 		models.NotificationTemplateWeeklyDigest, models.NotificationTemplatePinwallReminder,
 		models.NotificationTemplateListReminder,

@@ -85,6 +85,12 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		default:
 			return m.notificationSettlementDeclinedTitle, m.notificationSettlementDeclinedBody, args, true
 		}
+	case models.NotificationTemplateSettlementMemberLeft:
+		amount := money(value("amount"), value("amount_minor"), value("currency"), language)
+		if other := value("other_name"); actor != "" && other != "" && amount != "" && group != "" {
+			return m.notificationSettlementRequestTitle, m.notificationSettlementMemberLeftBody,
+				map[string]string{"actorName": actor, "otherName": other, "amount": amount, "groupName": group}, true
+		}
 	case models.NotificationTemplateMealPlanChanged:
 		if actor != "" && group != "" {
 			return m.notificationMealPlanTitle, m.notificationMealPlanBody,

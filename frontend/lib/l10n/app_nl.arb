@@ -4159,6 +4159,7 @@
   "notificationSettlementRequestTitle": "Betaling bevestigen",
   "notificationSettlementPaidYouBody": "{actorName} zegt je {amount} te hebben betaald in {groupName}. Bevestig om de saldi bij te werken.",
   "notificationSettlementYouPaidBody": "{actorName} zegt dat jij {amount} betaalde in {groupName}. Bevestig om de saldi bij te werken.",
+  "notificationSettlementMemberLeftBody": "{actorName} zegt {otherName} {amount} betaald te hebben in {groupName}. {otherName} is vertrokken, dus een beheerder bevestigt het.",
   "notificationSettlementConfirmedTitle": "Betaling bevestigd",
   "notificationSettlementConfirmedBody": "{actorName} bevestigde je betaling van {amount} in {groupName}.",
   "notificationSettlementDeclinedTitle": "Betaling afgewezen",

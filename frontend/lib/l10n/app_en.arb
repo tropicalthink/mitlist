@@ -6403,6 +6403,16 @@
   "notificationSettlementRequestTitle": "Settlement to confirm",
   "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
   "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
+  "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.",
+  "@notificationSettlementMemberLeftBody": {
+    "description": "Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "otherName": {"type": "String"},
+      "amount": {"type": "String"},
+      "groupName": {"type": "String"}
+    }
+  },
   "notificationSettlementConfirmedTitle": "Settlement confirmed",
   "notificationSettlementConfirmedBody": "{actorName} confirmed your settlement of {amount} in {groupName}.",
   "notificationSettlementDeclinedTitle": "Settlement declined",

@@ -4159,6 +4159,7 @@
   "notificationSettlementRequestTitle": "Règlement à confirmer",
   "notificationSettlementPaidYouBody": "{actorName} indique t’avoir payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
   "notificationSettlementYouPaidBody": "{actorName} indique que tu lui as payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
+  "notificationSettlementMemberLeftBody": "{actorName} indique avoir payé {amount} à {otherName} dans {groupName}. {otherName} a quitté le foyer, un admin le confirme donc.",
   "notificationSettlementConfirmedTitle": "Règlement confirmé",
   "notificationSettlementConfirmedBody": "{actorName} a confirmé ton règlement de {amount} dans {groupName}.",
   "notificationSettlementDeclinedTitle": "Règlement refusé",

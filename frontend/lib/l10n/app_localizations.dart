@@ -8494,6 +8494,13 @@ abstract class AppLocalizations {
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName);
 
+  /// Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.'**
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName);
+
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
   /// In en, this message translates to:

@@ -4941,6 +4941,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName indique avoir payé $amount à $otherName dans $groupName. $otherName a quitté le foyer, un admin le confirme donc.';
+  }
+
+  @override
   String get notificationSettlementConfirmedTitle => 'Règlement confirmé';
 
   @override

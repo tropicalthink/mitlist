@@ -4961,6 +4961,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName sagt, $otherName $amount in $groupName gezahlt zu haben. $otherName ist ausgezogen, daher bestätigt ein Admin.';
+  }
+
+  @override
   String get notificationSettlementConfirmedTitle => 'Ausgleich bestätigt';
 
   @override

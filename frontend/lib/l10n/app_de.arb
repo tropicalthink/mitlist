@@ -1272,6 +1272,7 @@
   "notificationSettlementRequestTitle": "Ausgleich bestätigen",
   "notificationSettlementPaidYouBody": "{actorName} sagt, dir {amount} in {groupName} gezahlt zu haben. Bestätige, um die Salden zu aktualisieren.",
   "notificationSettlementYouPaidBody": "{actorName} sagt, du hättest {amount} in {groupName} gezahlt. Bestätige, um die Salden zu aktualisieren.",
+  "notificationSettlementMemberLeftBody": "{actorName} sagt, {otherName} {amount} in {groupName} gezahlt zu haben. {otherName} ist ausgezogen, daher bestätigt ein Admin.",
   "notificationSettlementConfirmedTitle": "Ausgleich bestätigt",
   "notificationSettlementConfirmedBody": "{actorName} hat deinen Ausgleich über {amount} in {groupName} bestätigt.",
   "notificationSettlementDeclinedTitle": "Ausgleich abgelehnt",
