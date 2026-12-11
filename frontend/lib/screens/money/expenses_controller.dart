@@ -352,11 +352,7 @@ class ExpensesController extends ChangeNotifier {
     if (_disposed || _groupId != groupId) return;
     switch (feed) {
       case _LiveFeed.expenses:
-        // Refetch every page already shown: a first-page refresh would drop
-        // the older pages from under someone scrolled down to them.
-        final shown = await repo.serverExpenseCount(groupId);
-        await _refreshExpensesPage(repo, groupId,
-            limit: math.min(math.max(shown, pageLimit), 500));
+        await _refreshExpensesPage(repo, groupId);
       case _LiveFeed.settlements:
         await _refreshSettlements(repo, groupId);
     }
@@ -547,9 +543,14 @@ class ExpensesController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _refreshExpensesPage(FinanceRepository repo, String groupId,
-      {int limit = pageLimit}) async {
+  /// Refetches every expense this device holds (up to 500), not only the
+  /// first page: the older ones are kept through a first-page refresh (Home
+  /// does one), so this is where they learn of a housemate's edit or delete.
+  Future<void> _refreshExpensesPage(
+      FinanceRepository repo, String groupId) async {
     try {
+      final held = await repo.serverExpenseCount(groupId);
+      final limit = math.min(math.max(held, pageLimit), 500);
       final fetchedCount = await repo.refreshGroup(
         groupId,
         limit: limit,
