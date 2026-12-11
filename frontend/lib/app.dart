@@ -502,7 +502,10 @@ class AppFrame extends StatelessWidget {
     return Column(
       children: [
         const OfflineBanner(),
-        Expanded(child: child),
+        // Every route's modal barrier hides from screen readers what was
+        // painted before it, up to the nearest semantics container. Without
+        // one here that reached the sync bar, on every screen.
+        Expanded(child: Semantics(container: true, child: child)),
       ],
     );
   }
