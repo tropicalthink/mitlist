@@ -1,0 +1,32 @@
+{
+  "en": {
+    "timer_precision": 0.57,
+    "timer_recall": 0.57,
+    "mention_precision": 0.985,
+    "mention_recall": 0.503
+  },
+  "de": {
+    "timer_precision": 0.681,
+    "timer_recall": 0.651,
+    "mention_precision": 0.966,
+    "mention_recall": 0.666
+  },
+  "fr": {
+    "timer_precision": 0.899,
+    "timer_recall": 0.817,
+    "mention_precision": 0.999,
+    "mention_recall": 0.614
+  },
+  "es": {
+    "timer_precision": 0.799,
+    "timer_recall": 0.532,
+    "mention_precision": 0.999,
+    "mention_recall": 0.693
+  },
+  "nl": {
+    "timer_precision": 0.874,
+    "timer_recall": 0.777,
+    "mention_precision": 0.999,
+    "mention_recall": 0.594
+  }
+}
