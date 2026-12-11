@@ -72,9 +72,14 @@ class _Recipes implements RecipeService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-Future<AppLocalizations> _open(WidgetTester tester, {int? planned}) async {
+Future<AppLocalizations> _open(
+  WidgetTester tester, {
+  int? planned,
+  double width = 500,
+  Locale? locale,
+}) async {
   SharedPreferences.setMockInitialValues({});
-  await tester.binding.setSurfaceSize(const Size(500, 1400));
+  await tester.binding.setSurfaceSize(Size(width, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final db = AppDatabase(drift.DatabaseConnection(
     NativeDatabase.memory(),
@@ -123,6 +128,7 @@ Future<AppLocalizations> _open(WidgetTester tester, {int? planned}) async {
     ],
     child: MaterialApp.router(
       routerConfig: router,
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     ),
@@ -208,5 +214,17 @@ void main() {
     }
     expect(find.bySemanticsLabel(l10n.recipeServesLabel(1)), findsOneWidget);
     expect(find.text('50 g'), findsOneWidget);
+  });
+
+  testWidgets('the stepper fits at 360 wide in German', (tester) async {
+    final l10n = await _open(
+      tester,
+      planned: 6,
+      width: 360,
+      locale: const Locale('de'),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.recipeDetailServings), findsOneWidget);
+    expect(find.text('300 g'), findsOneWidget);
   });
 }
