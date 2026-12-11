@@ -72,9 +72,10 @@ void main() {
 
     Color colourOf(int row) {
       final badge = find.byType(MemberBadge).at(row);
-      final box = tester.widget<Container>(
-          find.descendant(of: badge, matching: find.byType(Container)).first);
-      return (box.decoration! as BoxDecoration).color!;
+      final box = tester.widget<DecoratedBox>(find
+          .descendant(of: badge, matching: find.byType(DecoratedBox))
+          .first);
+      return (box.decoration as BoxDecoration).color!;
     }
 
     expect(find.byType(MemberBadge), findsNWidgets(3));
