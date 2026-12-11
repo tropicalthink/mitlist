@@ -293,6 +293,18 @@ func TestSendToUserReach_NoDeviceReachesNobodyWithoutFailing(t *testing.T) {
 	}
 }
 
+// A browser subscription found expired is a device the person no longer
+// has: not reached, and not a failure.
+func TestSendToUserReach_ExpiredSubscriptionIsNotReached(t *testing.T) {
+	sub := validSub()
+	svc := newTestService(t, &stubAuthRepo{subscriptions: []models.PushSubscription{sub}}, &stubHTTPClient{status: http.StatusGone})
+
+	reached, err := svc.SendToUserReach(sub.UserID, `{"title":"hi"}`)
+	if err != nil || reached != 0 {
+		t.Fatalf("got reached=%d err=%v, want 0, nil", reached, err)
+	}
+}
+
 func TestSendWebPush_TransientFailureRetriesOnce(t *testing.T) {
 	stub := &stubAuthRepo{}
 	httpStub := &stubHTTPClient{statuses: []int{http.StatusTooManyRequests, http.StatusCreated}}

@@ -460,3 +460,24 @@ func TestChoreReminder_TurnPastItsTimeSaysOverdue(t *testing.T) {
 		`SELECT title FROM notifications WHERE user_id = $1 AND group_id = $2`, admin.ID, gid).Scan(&title))
 	require.Equal(t, "Chore overdue", title)
 }
+
+// A list reminder set again (to a moment already come) while the old one
+// is going out, and claimed by the next run, is not marked sent by the old
+// send.
+func TestListReminder_ResetToNowDuringItsSendIsNotLost(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-reset@example.com", "Password123!")
+	listID := listDueAgo(t, time.Minute, ana.ID)
+
+	reminders := &reminderHook{during: func() {
+		// SetListReminder, then the next run's claim.
+		_, err := testDB.Exec(context.Background(), `
+			UPDATE lists SET remind_at = now() - interval '1 second', reminder_sent_at = NULL,
+				reminder_claimed_at = now() + interval '1 second'
+			WHERE id = $1`, listID)
+		require.NoError(t, err)
+	}}
+	jobs.NewListReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+
+	require.True(t, listReminderPending(t, listID), "the next run sends the new one")
+}
