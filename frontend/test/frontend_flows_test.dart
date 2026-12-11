@@ -2055,6 +2055,49 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('an empty Lists tab starts a shopping list in one tap',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: []);
+    final listRepo = FakeListRepository(listService);
+    final db = AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (c, s) => const ListsScreen()),
+      GoRoute(
+        path: '/lists/:listId',
+        name: 'listDetail',
+        builder: (c, s) =>
+            Scaffold(body: Text('LIST ${s.pathParameters['listId']}')),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith((ref) => true),
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+      child: _testMaterialAppRouter(router),
+    ));
+    await _pumpUi(tester);
+
+    await tester.tap(find.text('Start a shopping list'));
+    await _pumpUi(tester);
+
+    expect(find.widgetWithText(AppButton, 'Create'), findsNothing);
+    expect(listService.lastCreateRequest?.name, 'Shopping list');
+    expect(listService.lastCreateRequest?.type, 'shopping');
+    expect(
+        find.text('LIST cccccccc-cccc-cccc-cccc-cccccccccccc'), findsOneWidget);
+  });
+
   testWidgets('list creation prevents submitting with empty name',
       (tester) async {
     await _setLargeSurface(tester);
@@ -2076,7 +2119,8 @@ void main() {
     // menu of things done to lists (trip, scan, view, sort) waits too.
     expect(find.byTooltip('New list'), findsNothing);
     expect(find.byTooltip('Options'), findsNothing);
-    await tester.tap(find.text('Create your first list'));
+    // Any other list: the blank sheet behind the "New list" suggestion.
+    await tester.tap(find.text('New list'));
     await _pumpAfter(tester);
 
     final createButton = find.widgetWithText(AppButton, 'Create');
