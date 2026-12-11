@@ -364,6 +364,83 @@ void main() {
       expect(await db.outboxCount(), 0);
       expect(await repo.getPostsOnce(groupId), isEmpty);
     });
+
+    test('an edit carries its reminder to the server: a time, or a clear',
+        () async {
+      remote.posts = [_post('s1', groupId, 'plumber')];
+      await repo.refreshPosts(groupId);
+      final friday = DateTime.utc(2030, 1, 4, 9);
+
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'plumber', color: '', size: '', reminder: (at: friday));
+      await repo.drainOutboxOnce();
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'plumber', color: '', size: '', reminder: (at: null));
+      await repo.drainOutboxOnce();
+      // An edit from an editor that could not offer the reminder.
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'plumber!', color: '', size: '');
+      await repo.drainOutboxOnce();
+
+      expect(remote.reminders, [
+        ('s1', (at: friday)),
+        ('s1', (at: null)),
+        ('s1', null),
+      ]);
+    });
+
+    test(
+        'a moved reminder shows at once, as still to come, and a refresh '
+        'before the drain keeps it', () async {
+      final sentAt = DateTime.utc(2030, 1, 1, 8);
+      remote.posts = [
+        PinwallPost(
+          id: 's1',
+          groupId: groupId,
+          userId: 'u2',
+          content: 'bins',
+          createdAt: DateTime.utc(2026, 1, 1),
+          remindAt: sentAt,
+          reminderSentAt: sentAt,
+        ),
+      ];
+      await repo.refreshPosts(groupId);
+      final later = DateTime.utc(2030, 1, 8, 8);
+
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'bins', color: '', size: '', reminder: (at: later));
+      var post = (await repo.getPostsOnce(groupId)).single;
+      expect(post.remindAt, later);
+      expect(post.reminderSentAt, isNull);
+
+      await repo.refreshPosts(groupId);
+      post = (await repo.getPostsOnce(groupId)).single;
+      expect(post.remindAt, later);
+      expect(post.reminderSentAt, isNull);
+    });
+
+    test('the same reminder given back keeps it marked as sent', () async {
+      final sentAt = DateTime.utc(2030, 1, 1, 8);
+      remote.posts = [
+        PinwallPost(
+          id: 's1',
+          groupId: groupId,
+          userId: 'u2',
+          content: 'bins',
+          createdAt: DateTime.utc(2026, 1, 1),
+          remindAt: sentAt,
+          reminderSentAt: sentAt,
+        ),
+      ];
+      await repo.refreshPosts(groupId);
+
+      await repo.updatePostOfflineFirst(groupId, 's1',
+          content: 'bins tonight', color: '', size: '', reminder: (at: sentAt));
+
+      final post = (await repo.getPostsOnce(groupId)).single;
+      expect(post.remindAt, sentAt);
+      expect(post.reminderSentAt, sentAt);
+    });
   });
 }
 
@@ -384,6 +461,7 @@ class _RecordingPinwallService implements PinwallService {
   Future<void> Function()? onCreate;
   final created = <Map<String, Object?>>[];
   final updates = <(String, String?, String?, String?)>[];
+  final reminders = <(String, PinwallReminderEdit?)>[];
   final moves = <(String, double, double)>[];
 
   @override
@@ -426,10 +504,12 @@ class _RecordingPinwallService implements PinwallService {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     _throwIfGone(postId);
     updates.add((postId, content, color, size));
+    reminders.add((postId, reminder));
     return posts.firstWhere((p) => p.id == postId);
   }
 
