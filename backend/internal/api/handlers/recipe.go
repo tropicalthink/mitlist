@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -649,6 +650,21 @@ func parseIngredientAmount(raw string) float64 {
 
 type recipeClipRequest struct {
 	URL string `json:"url"`
+	// Text is a recipe written out (a caption, a video description, a
+	// pasted message), read instead of fetching URL; URL is then its source.
+	Text string `json:"text,omitempty"`
+}
+
+// maxClipTextBytes bounds a pasted recipe: a long YouTube description is
+// about 5,000 characters.
+const maxClipTextBytes = 20000
+
+// videoWithoutRecipeResponse answers a video whose post has no recipe
+// text: the app saves the link with what is known of the video.
+type videoWithoutRecipeResponse struct {
+	Error   string                      `json:"error"`
+	Message string                      `json:"message"`
+	Clip    services.RecipeClipResponse `json:"clip"`
 }
 
 func (h *RecipeHandler) GetRecipeIngredients(w http.ResponseWriter, r *http.Request) {
@@ -708,12 +724,38 @@ func (h *RecipeHandler) ClipRecipe(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if strings.TrimSpace(req.Text) != "" {
+		if len(req.Text) > maxClipTextBytes {
+			api.RespondError(w, &api.ValidationError{Field: "text", Message: "text is too long"})
+			return
+		}
+		clip, err := services.ParseRecipeText(req.Text)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "text", Message: "no recipe found in this text"})
+			return
+		}
+		clip.SourceURL = strings.TrimSpace(req.URL)
+		if clip.Title == "" {
+			clip.Title = "Untitled Recipe"
+		}
+		api.RespondJSON(w, http.StatusOK, clip)
+		return
+	}
 	if req.URL == "" {
 		api.RespondError(w, &api.ValidationError{Field: "url", Message: "url is required"})
 		return
 	}
 
 	clip, err := h.clipCache.Clip(r.Context(), req.URL, h.scrapeSvc.ScrapeRecipe)
+	var noRecipe *services.VideoWithoutRecipeError
+	if errors.As(err, &noRecipe) {
+		api.RespondJSON(w, http.StatusUnprocessableEntity, videoWithoutRecipeResponse{
+			Error:   "video_without_recipe",
+			Message: "This video has no recipe text. The link can still be saved.",
+			Clip:    noRecipe.Clip,
+		})
+		return
+	}
 	if err != nil {
 		api.RespondError(w, &api.ValidationError{Field: "url", Message: err.Error()})
 		return
