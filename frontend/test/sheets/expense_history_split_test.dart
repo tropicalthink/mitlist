@@ -232,12 +232,13 @@ void main() {
           ],
         );
 
-    Future<_FakeFinance> pumpNetflix(WidgetTester tester) async {
+    Future<_FakeFinance> pumpNetflix(WidgetTester tester,
+        {List<RecurringExpense> rules = const []}) async {
       final now = DateTime.now();
       final finance = _FakeFinance([
         netflix(DateTime(now.year, now.month - 2, now.day)),
         netflix(DateTime(now.year, now.month - 1, now.day)),
-      ]);
+      ], rules: rules);
       await tester.binding.setSurfaceSize(const Size(800, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(ProviderScope(
@@ -281,6 +282,25 @@ void main() {
       // Today's Netflix is still added as usual.
       await add(tester);
       expect(finance.created!.description, 'Netflix');
+    });
+
+    testWidgets('not offered when the bill already repeats', (tester) async {
+      await pumpNetflix(tester, rules: [
+        RecurringExpense(
+          id: 'rule',
+          groupId: _groupId,
+          payerId: _me,
+          amount: 1299,
+          description: 'netflix',
+          category: 'entertainment',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 20)),
+          isActive: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]);
+      expect(find.text('Added every month lately'), findsNothing);
     });
 
     testWidgets('dismissed, it is never offered again for that bill',
