@@ -116,14 +116,20 @@ class _RecordingChoreService extends FakeChoreService {
     }
   }
 
+  final List<DateTime?> completedAts = [];
+
   @override
   Future<void> completeChore(String id,
-      {String? notes, String? assignmentId, String? idempotencyKey}) async {
+      {String? notes,
+      String? assignmentId,
+      DateTime? completedAt,
+      String? idempotencyKey}) async {
     _check();
     _checkExists(id);
     _checkTurn(id, assignmentId);
     calls.add('complete:$id');
     idempotencyKeys.add(idempotencyKey);
+    completedAts.add(completedAt);
   }
 
   @override
@@ -370,6 +376,27 @@ void main() {
         expect(await db.getFailedOutboxOps(), isEmpty);
       });
     }
+
+    // Sent later, a completion says when it was done, so the server counts
+    // the next turn from the tap, not from when the phone got signal.
+    test('a completion sent later says when it was done', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      final tapped = DateTime.now();
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      remote.offline = false;
+      final sent = DateTime.now();
+      await repo.drainOutboxOnce();
+
+      final at = remote.completedAts.single;
+      expect(at, isNotNull);
+      expect(at!.isBefore(sent), isTrue,
+          reason: 'the time of the tap, not of the send');
+      expect(
+          at.difference(tapped).abs(), lessThan(const Duration(seconds: 1)));
+    });
 
     test('skip with a reason is queued (no direct request)', () async {
       await seedServer([_current('c1')]);

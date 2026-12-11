@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -66,4 +67,28 @@ func TestAChoreSkipThatNamesAnOldTurnSkipsNothing(t *testing.T) {
 
 	// The turn it names, current, is skipped as before.
 	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/skip", map[string]any{"assignment_id": next.ID.String()}, adminTok), http.StatusNoContent)
+}
+
+// A tap queued offline and sent later says when the turn was done: the
+// next turn counts from then, as it would have had the phone been online,
+// not from when the request arrived.
+func TestAChoreDoneOfflineCountsFromWhenItWasDone(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "late-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Late House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+
+	doneAt := time.Now().UTC().Add(-3 * 24 * time.Hour).Truncate(time.Second)
+	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete",
+		map[string]any{"completed_at": doneAt}, adminTok)
+	requireStatus(t, rec, http.StatusNoContent)
+
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.NotNil(t, next.DueDate)
+	// Weekly: a week after it was done, four days from now.
+	require.WithinDuration(t, doneAt.Add(7*24*time.Hour), *next.DueDate, 2*time.Hour)
 }
