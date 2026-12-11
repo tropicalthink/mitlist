@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/recipe_models.dart';
 import '../repositories/outbox_error_classifier.dart';
+import 'recipe_service.dart' show VideoWithoutRecipe;
 
 /// Where one queued recipe link stands: `queued -> importing -> done |
 /// failed`. An import that cannot reach the server goes back to [queued]; one
@@ -85,15 +86,22 @@ class RecipeImportJob {
   }
 }
 
-/// What one run of the queue finished: recipes imported, and pages that could
-/// not be read and were saved as links instead.
+/// What one run of the queue finished: recipes imported, pages that could
+/// not be read and were saved as links instead, and videos with no written
+/// recipe, saved with their title, picture and link.
 class RecipeImportRun {
-  const RecipeImportRun({this.imported = 0, this.savedAsLinks = 0});
+  const RecipeImportRun({
+    this.imported = 0,
+    this.savedAsLinks = 0,
+    this.videosWithoutRecipe = 0,
+  });
 
   final int imported;
   final int savedAsLinks;
+  final int videosWithoutRecipe;
 
-  bool get isEmpty => imported == 0 && savedAsLinks == 0;
+  bool get isEmpty =>
+      imported == 0 && savedAsLinks == 0 && videosWithoutRecipe == 0;
 }
 
 /// Recipe links the person asked to import while the server was out of
@@ -203,6 +211,7 @@ class RecipeImportQueue {
     }
     var imported = await _settleInterrupted();
     var savedAsLinks = 0;
+    var videosWithoutRecipe = 0;
     final triedThisRun = <String>{};
     while (true) {
       final job = jobs
@@ -218,6 +227,7 @@ class RecipeImportQueue {
       final outcome = await _import(started);
       if (outcome == _Outcome.imported) imported++;
       if (outcome == _Outcome.savedAsLink) savedAsLinks++;
+      if (outcome == _Outcome.videoWithoutRecipe) videosWithoutRecipe++;
       // Out of reach again: the rest waits for the next connectivity
       // restore or resume.
       if (outcome == _Outcome.unreachable) break;
@@ -226,8 +236,11 @@ class RecipeImportQueue {
       for (final j in jobs)
         if (j.isOpen) j
     ]);
-    final result =
-        RecipeImportRun(imported: imported, savedAsLinks: savedAsLinks);
+    final result = RecipeImportRun(
+      imported: imported,
+      savedAsLinks: savedAsLinks,
+      videosWithoutRecipe: videosWithoutRecipe,
+    );
     if (!result.isEmpty && !_results.isClosed) _results.add(result);
     return result;
   }
@@ -236,6 +249,13 @@ class RecipeImportQueue {
     final RecipeClipResponse clip;
     try {
       clip = await _clip(job.url);
+    } on VideoWithoutRecipe catch (video) {
+      // Nothing to retry: the video is all there is. Keep it with its
+      // title, picture and link.
+      await _create(recipeRequestFromClip(video.clip,
+          url: job.url, groupId: job.groupId));
+      _put(job.copyWith(status: RecipeImportStatus.done));
+      return _Outcome.videoWithoutRecipe;
     } catch (e) {
       switch (classifyOutboxError(e)) {
         case OutboxErrorDisposition.unreachable:
@@ -285,7 +305,13 @@ class RecipeImportQueue {
   void dispose() => _results.close();
 }
 
-enum _Outcome { imported, savedAsLink, retryLater, unreachable }
+enum _Outcome {
+  imported,
+  savedAsLink,
+  videoWithoutRecipe,
+  retryLater,
+  unreachable,
+}
 
 /// The recipe a clip describes, as the import screen saves it when nothing
 /// was edited.

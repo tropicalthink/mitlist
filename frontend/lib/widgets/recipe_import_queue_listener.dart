@@ -80,8 +80,10 @@ class _RecipeImportQueueListenerState
       if (run.imported > 0) l10n.recipeImportQueueImported(run.imported),
       if (run.savedAsLinks > 0)
         l10n.recipeImportQueueSavedAsLinks(run.savedAsLinks),
+      if (run.videosWithoutRecipe > 0)
+        l10n.recipeImportQueueVideos(run.videosWithoutRecipe),
     ].join(' ');
-    if (run.savedAsLinks > 0) {
+    if (run.savedAsLinks > 0 || run.videosWithoutRecipe > 0) {
       AppToast.info(context, message);
     } else {
       AppToast.success(context, message);

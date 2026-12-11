@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/services/recipe_import_queue.dart';
+import 'package:mitlist/services/recipe_service.dart' show VideoWithoutRecipe;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _soup = 'https://example.com/lentil-soup';
@@ -41,7 +42,7 @@ class _World {
   final saved = <Recipe>[];
 
   /// What the server answers next for a link; a clip when unset.
-  final failures = <String, DioException>{};
+  final failures = <String, Exception>{};
   var now = DateTime.utc(2026, 12, 11, 9);
 
   RecipeImportQueue queue(SharedPreferences prefs) => RecipeImportQueue(
@@ -122,6 +123,41 @@ void main() {
       (_soup, RecipeImportStatus.queued, 0),
       (_cake, RecipeImportStatus.queued, 0),
     ]);
+  });
+
+  test(
+      'a video without a written recipe is kept with its title, picture '
+      'and link, and not tried again', () async {
+    const video = 'https://www.tiktok.com/@cook/video/7301';
+    const picture = 'https://p16.tiktokcdn.com/cover.jpg';
+    final queue = world.queue(prefs);
+    queue.enqueue([video]);
+    world.failures[video] = const VideoWithoutRecipe(RecipeClipResponse(
+      title: 'Pasta in 5 minutes',
+      sourceUrl: video,
+      videoUrl: video,
+      instructionsMd: '',
+      prepTimeMinutes: null,
+      cookTimeMinutes: null,
+      servings: null,
+      ingredients: [],
+      imageUrl: picture,
+      imageOptions: [picture],
+      tags: [],
+    ));
+
+    final run = await queue.run();
+    await queue.run();
+
+    expect(run.videosWithoutRecipe, 1);
+    expect(run.savedAsLinks, 0);
+    expect(world.clipped, [video]);
+    final recipe = world.created.single;
+    expect(recipe.title, 'Pasta in 5 minutes');
+    expect(recipe.imageUrl, picture);
+    expect(recipe.sourceUrl, video);
+    expect(recipe.ingredients, isEmpty);
+    expect(queue.jobs, isEmpty);
   });
 
   test('a queue survives a restart and imports once the server answers',
