@@ -1346,9 +1346,10 @@ class FinanceRepository {
   }
 
   /// Sends a queued confirm or decline. The server's answer replaces the
-  /// row and the balances refresh after the pass. A refusal puts the row
-  /// back as it was before the tap, then fails the op so the sync status
-  /// shows it with a retry.
+  /// row and the balances refresh after the pass. A payment answered
+  /// meanwhile (409) drops the op and shows the server's row. A refusal puts
+  /// the row back as it was before the tap, then fails the op so the sync
+  /// status shows it with a retry.
   Future<void> _syncRespondSettlement(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final groupId = payload['groupId'] as String?;
@@ -1380,6 +1381,15 @@ class FinanceRepository {
           );
           await _db.deleteOutboxOp(opId);
         });
+        return;
+      }
+      if (_statusCode(e) == 409) {
+        // Answered already (on the person's other phone, say) or cancelled
+        // meanwhile: nothing is left to answer, so the op is dropped and the
+        // payment shows as the server has it.
+        await _db.deleteOutboxOp(opId);
+        _summaryDirty.add(groupId);
+        await loadSettlements(groupId);
         return;
       }
       if (classifyOutboxError(e) == OutboxErrorDisposition.permanent) {
