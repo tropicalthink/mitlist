@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1177,6 +1178,103 @@ void main() {
       await _tapOutside(tester);
       expect((await _stored(repo, serverId))!.name, 'Eggs large');
       expect((await _lastPatch(db, serverId))['name'], 'Eggs large');
+    });
+  });
+
+  group('picking a typed suggestion', () {
+    testWidgets('a suggestion not on the list adds it', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      expect(_key('suggestion-mint'), findsOneWidget);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      expect(repo.created, ['Mint']);
+      expect(find.text('Mint'), findsOneWidget, reason: 'the new line');
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('a checked-off suggestion comes back unchecked',
+        (tester) async {
+      final milk = _item('m', 'Milk', 1);
+      final repo = await _open(tester, [
+        _item('a', 'Bread', 0),
+        ListItem(
+          id: milk.id,
+          listId: milk.listId,
+          name: milk.name,
+          quantity: 1,
+          unit: '',
+          checked: true,
+          position: 1,
+          createdAt: milk.createdAt,
+          updatedAt: milk.updatedAt,
+        ),
+      ]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mil');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-milk'));
+      await _settle(tester);
+
+      expect(repo.updates.map((u) => u.checked), contains(false));
+    });
+
+    testWidgets('through the real repository, the pick is stored',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      expect(_key('suggestion-mint'), findsOneWidget);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+      expect(find.text('Mint'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a click (web, desktop) on a suggestion adds it',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine, kind: PointerDeviceKind.mouse);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-mint'), kind: PointerDeviceKind.mouse);
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+    });
+
+    testWidgets('with the keyboard up, the pick is stored', (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      _keyboardUp(tester);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
     });
   });
 }
