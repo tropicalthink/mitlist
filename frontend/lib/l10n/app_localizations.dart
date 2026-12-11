@@ -12812,6 +12812,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 30 days: {people}'**
   String choreSplitLine(String people);
+
+  /// Chore sheet: label of the row choosing how big a job the chore is
+  ///
+  /// In en, this message translates to:
+  /// **'Effort'**
+  String get choreEffortLabel;
+
+  /// Chore effort chip: a quick job (1 point)
+  ///
+  /// In en, this message translates to:
+  /// **'Quick'**
+  String get choreEffortQuick;
+
+  /// Chore effort chip: a proper job (2 points)
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get choreEffortMedium;
+
+  /// Chore effort chip: a big job (3 points)
+  ///
+  /// In en, this message translates to:
+  /// **'Big'**
+  String get choreEffortBig;
+
+  /// Chores tab: one line of how the household's work splits, in effort points, e.g. 'Last 30 days, in points: Aylin 14 · Theo 9'
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days, in points: {people}'**
+  String choreSplitLinePoints(String people);
+
+  /// The rest of a list of people too long to name, e.g. 'Aylin 14 · Theo 9 · Sam 7 · 12 more'
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String choreMorePeople(int count);
+
+  /// How it splits sheet: effort points a member earned
+  ///
+  /// In en, this message translates to:
+  /// **'{points, plural, =1{1 point} other{{points} points}}'**
+  String choreLoadPoints(int points);
+
+  /// How it splits sheet: chores a member did
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore} other{{count} chores}}'**
+  String choreLoadChores(int count);
+
+  /// How it splits sheet: what points are
+  ///
+  /// In en, this message translates to:
+  /// **'Points weigh each chore by its effort: quick 1, medium 2, big 3.'**
+  String get choreLoadPointsExplained;
+
+  /// Chores options menu: say you will be away from home
+  ///
+  /// In en, this message translates to:
+  /// **'I’m away…'**
+  String get choreAwayMenu;
+
+  /// Date range picker title when setting time away
+  ///
+  /// In en, this message translates to:
+  /// **'When are you away?'**
+  String get choreAwayPickerTitle;
+
+  /// Toast after setting time away
+  ///
+  /// In en, this message translates to:
+  /// **'Your turns while you’re away go to housemates'**
+  String get choreAwaySaved;
+
+  /// Toast after ending time away
+  ///
+  /// In en, this message translates to:
+  /// **'Your turns are back on'**
+  String get choreAwayEnded;
+
+  /// Toast when setting time away without a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to set time away'**
+  String get choreAwayOffline;
+
+  /// Chores tab: you are away now, until a date
+  ///
+  /// In en, this message translates to:
+  /// **'You’re away until {date}'**
+  String choreAwayYouUntil(String date);
+
+  /// Chores tab: you will be away, from one date to another
+  ///
+  /// In en, this message translates to:
+  /// **'You’re away {start} – {end}'**
+  String choreAwayYouFrom(String start, String end);
+
+  /// Chores tab: end your time away now
+  ///
+  /// In en, this message translates to:
+  /// **'I’m back'**
+  String get choreAwayBack;
+
+  /// Chores tab: one housemate is away until a date
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is away until {date}'**
+  String choreAwayOne(String name, String date);
+
+  /// Chores tab: housemates away right now, e.g. "Away: Aylin, Theo"
+  ///
+  /// In en, this message translates to:
+  /// **'Away: {names}'**
+  String choreAwayMany(String names);
 }
 
 class _AppLocalizationsDelegate

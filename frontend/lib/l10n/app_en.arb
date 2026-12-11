@@ -9819,5 +9819,127 @@
         "type": "String"
       }
     }
+  },
+  "choreEffortLabel": "Effort",
+  "@choreEffortLabel": {
+    "description": "Chore sheet: label of the row choosing how big a job the chore is"
+  },
+  "choreEffortQuick": "Quick",
+  "@choreEffortQuick": {
+    "description": "Chore effort chip: a quick job (1 point)"
+  },
+  "choreEffortMedium": "Medium",
+  "@choreEffortMedium": {
+    "description": "Chore effort chip: a proper job (2 points)"
+  },
+  "choreEffortBig": "Big",
+  "@choreEffortBig": {
+    "description": "Chore effort chip: a big job (3 points)"
+  },
+  "choreSplitLinePoints": "Last 30 days, in points: {people}",
+  "@choreSplitLinePoints": {
+    "description": "Chores tab: one line of how the household's work splits, in effort points, e.g. 'Last 30 days, in points: Aylin 14 · Theo 9'",
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "choreMorePeople": "{count} more",
+  "@choreMorePeople": {
+    "description": "The rest of a list of people too long to name, e.g. 'Aylin 14 · Theo 9 · Sam 7 · 12 more'",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadPoints": "{points, plural, =1{1 point} other{{points} points}}",
+  "@choreLoadPoints": {
+    "description": "How it splits sheet: effort points a member earned",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadChores": "{count, plural, =1{1 chore} other{{count} chores}}",
+  "@choreLoadChores": {
+    "description": "How it splits sheet: chores a member did",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadPointsExplained": "Points weigh each chore by its effort: quick 1, medium 2, big 3.",
+  "@choreLoadPointsExplained": {
+    "description": "How it splits sheet: what points are"
+  },
+  "choreAwayMenu": "I’m away…",
+  "@choreAwayMenu": {
+    "description": "Chores options menu: say you will be away from home"
+  },
+  "choreAwayPickerTitle": "When are you away?",
+  "@choreAwayPickerTitle": {
+    "description": "Date range picker title when setting time away"
+  },
+  "choreAwaySaved": "Your turns while you’re away go to housemates",
+  "@choreAwaySaved": {
+    "description": "Toast after setting time away"
+  },
+  "choreAwayEnded": "Your turns are back on",
+  "@choreAwayEnded": {
+    "description": "Toast after ending time away"
+  },
+  "choreAwayOffline": "Connect to the internet to set time away",
+  "@choreAwayOffline": {
+    "description": "Toast when setting time away without a connection"
+  },
+  "choreAwayYouUntil": "You’re away until {date}",
+  "@choreAwayYouUntil": {
+    "description": "Chores tab: you are away now, until a date",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayYouFrom": "You’re away {start} – {end}",
+  "@choreAwayYouFrom": {
+    "description": "Chores tab: you will be away, from one date to another",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayBack": "I’m back",
+  "@choreAwayBack": {
+    "description": "Chores tab: end your time away now"
+  },
+  "choreAwayOne": "{name} is away until {date}",
+  "@choreAwayOne": {
+    "description": "Chores tab: one housemate is away until a date",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayMany": "Away: {names}",
+  "@choreAwayMany": {
+    "description": "Chores tab: housemates away right now, e.g. \"Away: Aylin, Theo\"",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   }
 }

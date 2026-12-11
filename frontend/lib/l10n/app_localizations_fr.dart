@@ -7796,4 +7796,91 @@ class AppLocalizationsFr extends AppLocalizations {
   String choreSplitLine(String people) {
     return '30 derniers jours : $people';
   }
+
+  @override
+  String get choreEffortLabel => 'Effort';
+
+  @override
+  String get choreEffortQuick => 'Rapide';
+
+  @override
+  String get choreEffortMedium => 'Moyenne';
+
+  @override
+  String get choreEffortBig => 'Grosse';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return '30 derniers jours, en points : $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count de plus';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tâches',
+      one: '1 tâche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Les points pèsent chaque tâche selon l’effort : rapide 1, moyenne 2, grosse 3.';
+
+  @override
+  String get choreAwayMenu => 'Je serai absent…';
+
+  @override
+  String get choreAwayPickerTitle => 'Quand es-tu absent ?';
+
+  @override
+  String get choreAwaySaved =>
+      'Tes tours pendant ton absence passent aux autres';
+
+  @override
+  String get choreAwayEnded => 'Tes tours reprennent';
+
+  @override
+  String get choreAwayOffline => 'Connecte-toi à Internet pour l’enregistrer';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Tu es absent jusqu’au $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Tu es absent du $start au $end';
+  }
+
+  @override
+  String get choreAwayBack => 'Je suis rentré';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name est absent jusqu’au $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Absents : $names';
+  }
 }

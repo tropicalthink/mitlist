@@ -7708,4 +7708,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String choreSplitLine(String people) {
     return 'Last 30 days: $people';
   }
+
+  @override
+  String get choreEffortLabel => 'Effort';
+
+  @override
+  String get choreEffortQuick => 'Quick';
+
+  @override
+  String get choreEffortMedium => 'Medium';
+
+  @override
+  String get choreEffortBig => 'Big';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Last 30 days, in points: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count more';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores',
+      one: '1 chore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Points weigh each chore by its effort: quick 1, medium 2, big 3.';
+
+  @override
+  String get choreAwayMenu => 'I’m away…';
+
+  @override
+  String get choreAwayPickerTitle => 'When are you away?';
+
+  @override
+  String get choreAwaySaved => 'Your turns while you’re away go to housemates';
+
+  @override
+  String get choreAwayEnded => 'Your turns are back on';
+
+  @override
+  String get choreAwayOffline => 'Connect to the internet to set time away';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'You’re away until $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'You’re away $start – $end';
+  }
+
+  @override
+  String get choreAwayBack => 'I’m back';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name is away until $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Away: $names';
+  }
 }

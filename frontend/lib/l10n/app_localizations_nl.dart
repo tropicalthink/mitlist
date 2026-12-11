@@ -7781,4 +7781,92 @@ class AppLocalizationsNl extends AppLocalizations {
   String choreSplitLine(String people) {
     return 'Afgelopen 30 dagen: $people';
   }
+
+  @override
+  String get choreEffortLabel => 'Moeite';
+
+  @override
+  String get choreEffortQuick => 'Snel';
+
+  @override
+  String get choreEffortMedium => 'Gemiddeld';
+
+  @override
+  String get choreEffortBig => 'Groot';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Afgelopen 30 dagen, in punten: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return 'nog $count';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points punten',
+      one: '1 punt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count klussen',
+      one: '1 klus',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Punten wegen elke klus naar moeite: snel 1, gemiddeld 2, groot 3.';
+
+  @override
+  String get choreAwayMenu => 'Ik ben weg…';
+
+  @override
+  String get choreAwayPickerTitle => 'Wanneer ben je weg?';
+
+  @override
+  String get choreAwaySaved =>
+      'Je beurten in die tijd gaan naar je huisgenoten';
+
+  @override
+  String get choreAwayEnded => 'Je beurten lopen weer';
+
+  @override
+  String get choreAwayOffline =>
+      'Maak verbinding met internet om dit in te stellen';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Je bent weg tot $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Je bent weg van $start tot $end';
+  }
+
+  @override
+  String get choreAwayBack => 'Ik ben terug';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name is weg tot $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Weg: $names';
+  }
 }

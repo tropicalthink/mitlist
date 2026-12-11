@@ -7824,4 +7824,91 @@ class AppLocalizationsDe extends AppLocalizations {
   String choreSplitLine(String people) {
     return 'Letzte 30 Tage: $people';
   }
+
+  @override
+  String get choreEffortLabel => 'Aufwand';
+
+  @override
+  String get choreEffortQuick => 'Kurz';
+
+  @override
+  String get choreEffortMedium => 'Mittel';
+
+  @override
+  String get choreEffortBig => 'Groß';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Letzte 30 Tage, in Punkten: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count weitere';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points Punkte',
+      one: '1 Punkt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Aufgaben',
+      one: '1 Aufgabe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Punkte gewichten jede Aufgabe nach Aufwand: kurz 1, mittel 2, groß 3.';
+
+  @override
+  String get choreAwayMenu => 'Ich bin weg…';
+
+  @override
+  String get choreAwayPickerTitle => 'Wann bist du weg?';
+
+  @override
+  String get choreAwaySaved =>
+      'Deine Aufgaben in der Zeit übernehmen die anderen';
+
+  @override
+  String get choreAwayEnded => 'Deine Aufgaben laufen wieder';
+
+  @override
+  String get choreAwayOffline => 'Zum Eintragen brauchst du Internet';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Du bist bis $date weg';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Du bist $start – $end weg';
+  }
+
+  @override
+  String get choreAwayBack => 'Ich bin zurück';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name ist bis $date weg';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Weg: $names';
+  }
 }
