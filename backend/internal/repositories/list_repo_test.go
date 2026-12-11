@@ -85,10 +85,11 @@ func TestListRepository_ListListsByGroup(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-// A rename before 987969bd stored an empty type. Such a list was made as a
-// shopping list, the default kind, and must read as one: home screen widgets
-// and their default list pick shopping lists by type.
-func TestListRepository_UntypedListReadsAsShopping(t *testing.T) {
+// A rename before 987969bd stored an empty type. Reading must not guess one:
+// a to-do list read as a shopping list becomes the home screen widgets'
+// default and the next rename stores the guess. db.BackfillUntypedLists
+// repairs such rows from what they hold.
+func TestListRepository_UntypedListReadsUntyped(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewListRepository(mock)
 	gid, id := fixedUUID(), uuid.New()
@@ -100,14 +101,14 @@ func TestListRepository_UntypedListReadsAsShopping(t *testing.T) {
 	lists, err := repo.ListListsByGroup(context.Background(), gid, 0, 0)
 	require.NoError(t, err)
 	require.Len(t, lists, 1)
-	assert.Equal(t, "shopping", lists[0].Type)
+	assert.Equal(t, "", lists[0].Type)
 
 	mock.ExpectQuery("SELECT .* FROM lists WHERE id = .*").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows(columns).AddRow(id, gid, "Groceries", "", nil, nil, nil, fixedTime(), fixedTime()))
 	list, err := repo.GetListByID(context.Background(), id)
 	require.NoError(t, err)
-	assert.Equal(t, "shopping", list.Type)
+	assert.Equal(t, "", list.Type)
 
 	mock.ExpectQuery("SELECT .* FROM lists").
 		WithArgs(pgxmock.AnyArg()).
@@ -115,7 +116,7 @@ func TestListRepository_UntypedListReadsAsShopping(t *testing.T) {
 	byID, err := repo.GetListsByIDs(context.Background(), []uuid.UUID{id})
 	require.NoError(t, err)
 	require.Len(t, byID, 1)
-	assert.Equal(t, "shopping", byID[0].Type)
+	assert.Equal(t, "", byID[0].Type)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
