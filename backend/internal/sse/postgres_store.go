@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -29,6 +30,42 @@ type PostgresStore struct {
 	db      *pgxpool.Pool
 	origin  string
 	appends atomic.Uint64
+
+	// own holds the ids of events this store wrote whose notification has not
+	// come back yet: the hub delivered them when they were published, so Watch
+	// does not read them back.
+	ownMu sync.Mutex
+	own   map[int64]struct{}
+}
+
+// noteOwn remembers an id this store wrote (bounded: an id whose
+// notification never arrives is dropped eventually, and costs one read).
+func (s *PostgresStore) noteOwn(id int64) {
+	s.ownMu.Lock()
+	defer s.ownMu.Unlock()
+	if s.own == nil {
+		s.own = make(map[int64]struct{})
+	}
+	if len(s.own) >= 8192 {
+		for old := range s.own {
+			delete(s.own, old)
+			break
+		}
+	}
+	s.own[id] = struct{}{}
+}
+
+// takeOwn reports whether the notified event id is one this store wrote.
+func (s *PostgresStore) takeOwn(payload string) bool {
+	id, err := strconv.ParseInt(payload, 10, 64)
+	if err != nil {
+		return false
+	}
+	s.ownMu.Lock()
+	defer s.ownMu.Unlock()
+	_, ok := s.own[id]
+	delete(s.own, id)
+	return ok
 }
 
 // NewPostgresStore creates a durable event store. origin identifies this API
@@ -67,6 +104,7 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	if err != nil {
 		return event, err
 	}
+	s.noteOwn(id)
 	event.ID = strconv.FormatInt(id, 10)
 	event.Version = version
 	event.Origin = origin
@@ -123,6 +161,7 @@ func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event
 			return nil, err
 		}
 		stored = append(stored, row)
+		s.noteOwn(row.id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -265,6 +304,9 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 				notification, waitErr := conn.Conn().WaitForNotification(ctx)
 				if waitErr != nil {
 					break
+				}
+				if s.takeOwn(notification.Payload) {
+					continue
 				}
 				event, getErr := getEvent(ctx, conn, notification.Payload)
 				if getErr != nil {
