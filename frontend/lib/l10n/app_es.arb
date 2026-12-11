@@ -5883,5 +5883,13 @@
   "notificationsRemoved": "Notificación eliminada",
   "expenseEditTitle": "Editar gasto",
   "expenseEditAction": "Editar",
-  "expenseEditSaved": "Gasto actualizado"
+  "expenseEditSaved": "Gasto actualizado",
+  "balanceExplainTitle": "Cómo se forma tu saldo",
+  "balanceExplainLink": "Ver el detalle",
+  "balanceExplainEarlier": "Gastos y pagos anteriores",
+  "balanceExplainWaiting": "Cuenta cuando se sincronice",
+  "balanceExplainYouPaidOn": "Pagaste tú · {date}",
+  "balanceExplainPaidOn": "Pagó {name} · {date}",
+  "balanceExplainEmpty": "Todavía nada ha cambiado tu saldo.",
+  "balanceExplainPooled": "Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz."
 }

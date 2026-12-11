@@ -7752,4 +7752,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Dépense mise à jour';
+
+  @override
+  String get balanceExplainTitle => 'Le détail de ton solde';
+
+  @override
+  String get balanceExplainLink => 'Voir le détail';
+
+  @override
+  String get balanceExplainEarlier => 'Dépenses et paiements antérieurs';
+
+  @override
+  String get balanceExplainWaiting => 'Compté après la synchronisation';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Tu as payé · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name a payé · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Rien n\'a encore changé ton solde.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu\'un avec qui tu n\'as jamais partagé de frais. Tout le monde finit quand même à zéro.';
 }

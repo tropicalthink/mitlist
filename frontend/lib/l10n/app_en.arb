@@ -9766,5 +9766,50 @@
   "expenseEditSaved": "Expense updated",
   "@expenseEditSaved": {
     "description": "Toast after saving changes to an expense"
+  },
+  "balanceExplainTitle": "How your balance adds up",
+  "@balanceExplainTitle": {
+    "description": "Title of the sheet listing every expense and payment behind the reader's balance"
+  },
+  "balanceExplainLink": "See how it adds up",
+  "@balanceExplainLink": {
+    "description": "Line under the Money balance that opens the breakdown of the balance"
+  },
+  "balanceExplainEarlier": "Earlier expenses and payments",
+  "@balanceExplainEarlier": {
+    "description": "One line summing everything older than the listed expenses and payments"
+  },
+  "balanceExplainWaiting": "Not counted until it syncs",
+  "@balanceExplainWaiting": {
+    "description": "Under an expense saved only on this phone so far: not yet in the balance"
+  },
+  "balanceExplainYouPaidOn": "You paid · {date}",
+  "@balanceExplainYouPaidOn": {
+    "description": "Under an expense the reader paid, with its day",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainPaidOn": "{name} paid · {date}",
+  "@balanceExplainPaidOn": {
+    "description": "Under an expense a housemate paid, with its day",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainEmpty": "Nothing has moved your balance yet.",
+  "@balanceExplainEmpty": {
+    "description": "The balance breakdown when no expense or payment involves the reader"
+  },
+  "balanceExplainPooled": "Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.",
+  "@balanceExplainPooled": {
+    "description": "Explains why a suggested payment goes to someone the reader shared no expense with"
   }
 }

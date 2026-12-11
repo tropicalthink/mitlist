@@ -7717,4 +7717,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Gasto actualizado';
+
+  @override
+  String get balanceExplainTitle => 'Cómo se forma tu saldo';
+
+  @override
+  String get balanceExplainLink => 'Ver el detalle';
+
+  @override
+  String get balanceExplainEarlier => 'Gastos y pagos anteriores';
+
+  @override
+  String get balanceExplainWaiting => 'Cuenta cuando se sincronice';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Pagaste tú · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return 'Pagó $name · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Todavía nada ha cambiado tu saldo.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz.';
 }

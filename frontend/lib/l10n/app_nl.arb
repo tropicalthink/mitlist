@@ -5883,5 +5883,13 @@
   "notificationsRemoved": "Melding verwijderd",
   "expenseEditTitle": "Uitgave bewerken",
   "expenseEditAction": "Bewerken",
-  "expenseEditSaved": "Uitgave bijgewerkt"
+  "expenseEditSaved": "Uitgave bijgewerkt",
+  "balanceExplainTitle": "Zo is je saldo opgebouwd",
+  "balanceExplainLink": "Bekijk de opbouw",
+  "balanceExplainEarlier": "Eerdere uitgaven en betalingen",
+  "balanceExplainWaiting": "Telt mee zodra het gesynchroniseerd is",
+  "balanceExplainYouPaidOn": "Jij betaalde · {date}",
+  "balanceExplainPaidOn": "{name} betaalde · {date}",
+  "balanceExplainEmpty": "Nog niets heeft je saldo veranderd.",
+  "balanceExplainPooled": "Saldo's worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte."
 }

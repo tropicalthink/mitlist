@@ -12794,6 +12794,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense updated'**
   String get expenseEditSaved;
+
+  /// Title of the sheet listing every expense and payment behind the reader's balance
+  ///
+  /// In en, this message translates to:
+  /// **'How your balance adds up'**
+  String get balanceExplainTitle;
+
+  /// Line under the Money balance that opens the breakdown of the balance
+  ///
+  /// In en, this message translates to:
+  /// **'See how it adds up'**
+  String get balanceExplainLink;
+
+  /// One line summing everything older than the listed expenses and payments
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier expenses and payments'**
+  String get balanceExplainEarlier;
+
+  /// Under an expense saved only on this phone so far: not yet in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted until it syncs'**
+  String get balanceExplainWaiting;
+
+  /// Under an expense the reader paid, with its day
+  ///
+  /// In en, this message translates to:
+  /// **'You paid · {date}'**
+  String balanceExplainYouPaidOn(String date);
+
+  /// Under an expense a housemate paid, with its day
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid · {date}'**
+  String balanceExplainPaidOn(String name, String date);
+
+  /// The balance breakdown when no expense or payment involves the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has moved your balance yet.'**
+  String get balanceExplainEmpty;
+
+  /// Explains why a suggested payment goes to someone the reader shared no expense with
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.'**
+  String get balanceExplainPooled;
 }
 
 class _AppLocalizationsDelegate

@@ -7771,4 +7771,33 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Ausgabe aktualisiert';
+
+  @override
+  String get balanceExplainTitle => 'So setzt sich dein Saldo zusammen';
+
+  @override
+  String get balanceExplainLink => 'Aufschlüsselung ansehen';
+
+  @override
+  String get balanceExplainEarlier => 'Frühere Ausgaben und Zahlungen';
+
+  @override
+  String get balanceExplainWaiting => 'Zählt erst nach dem Abgleich';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Du hast bezahlt · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name hat bezahlt · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Noch hat nichts deinen Saldo verändert.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Im Haushalt wird alles zusammengerechnet. So kann die kürzeste Abrechnung dein Geld an jemanden schicken, mit dem du nie etwas geteilt hast. Am Ende sind trotzdem alle quitt.';
 }

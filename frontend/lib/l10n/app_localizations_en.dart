@@ -7664,4 +7664,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Expense updated';
+
+  @override
+  String get balanceExplainTitle => 'How your balance adds up';
+
+  @override
+  String get balanceExplainLink => 'See how it adds up';
+
+  @override
+  String get balanceExplainEarlier => 'Earlier expenses and payments';
+
+  @override
+  String get balanceExplainWaiting => 'Not counted until it syncs';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'You paid · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name paid · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Nothing has moved your balance yet.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.';
 }

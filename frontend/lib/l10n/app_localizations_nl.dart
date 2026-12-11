@@ -7737,4 +7737,33 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Uitgave bijgewerkt';
+
+  @override
+  String get balanceExplainTitle => 'Zo is je saldo opgebouwd';
+
+  @override
+  String get balanceExplainLink => 'Bekijk de opbouw';
+
+  @override
+  String get balanceExplainEarlier => 'Eerdere uitgaven en betalingen';
+
+  @override
+  String get balanceExplainWaiting => 'Telt mee zodra het gesynchroniseerd is';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Jij betaalde · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name betaalde · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Nog niets heeft je saldo veranderd.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Saldo\'s worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte.';
 }

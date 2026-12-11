@@ -5883,5 +5883,13 @@
   "notificationsRemoved": "Notification supprimée",
   "expenseEditTitle": "Modifier la dépense",
   "expenseEditAction": "Modifier",
-  "expenseEditSaved": "Dépense mise à jour"
+  "expenseEditSaved": "Dépense mise à jour",
+  "balanceExplainTitle": "Le détail de ton solde",
+  "balanceExplainLink": "Voir le détail",
+  "balanceExplainEarlier": "Dépenses et paiements antérieurs",
+  "balanceExplainWaiting": "Compté après la synchronisation",
+  "balanceExplainYouPaidOn": "Tu as payé · {date}",
+  "balanceExplainPaidOn": "{name} a payé · {date}",
+  "balanceExplainEmpty": "Rien n'a encore changé ton solde.",
+  "balanceExplainPooled": "Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu'un avec qui tu n'as jamais partagé de frais. Tout le monde finit quand même à zéro."
 }
