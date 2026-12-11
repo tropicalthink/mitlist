@@ -140,12 +140,19 @@ class FinanceRepository {
           previous,
         );
         final mergedIds = {for (final expense in merged) expense.id};
-        final arrivedSince = previous.where(
-            (row) => !before.contains(row.id) && !mergedIds.contains(row.id));
+        // A full page is only the newest part of the history (the server
+        // lists newest first): rows past its end are still the server's.
+        final oldest = expenses.length >= limit ? expenses.last : null;
+        bool keep(ExpensesTableData row) {
+          if (mergedIds.contains(row.id)) return false;
+          if (!before.contains(row.id)) return true;
+          return oldest != null && _listedAfter(row, oldest);
+        }
+
         await _db.clearExpensesForGroup(groupId);
         await _db.upsertExpensesRows([
           ...merged.map(_toExpensesRow),
-          ...arrivedSince.map((row) => row.toCompanion(false)),
+          ...previous.where(keep).map((row) => row.toCompanion(false)),
         ]);
       });
     } else {
@@ -166,6 +173,14 @@ class FinanceRepository {
           groupId: groupId, summaryJson: summary.toJson());
     }
     return expenses.length;
+  }
+
+  /// Whether [row] comes after [oldest] in the server's order: newest date
+  /// first, then newest created first.
+  static bool _listedAfter(ExpensesTableData row, api.Expense oldest) {
+    final byDate = row.date.compareTo(oldest.date);
+    return byDate < 0 ||
+        (byDate == 0 && row.createdAt.isBefore(oldest.createdAt));
   }
 
   /// Ids of expenses with a queued edit or delete.
