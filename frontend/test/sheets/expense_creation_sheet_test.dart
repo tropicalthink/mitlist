@@ -746,6 +746,62 @@ void main() {
     expect(request.splitUserIds.toSet(), {userId, otherId});
   });
 
+  // Someone who left stays in the roster for history, but a new split only
+  // goes between people still in the household: the server refuses a split
+  // that names a former member, so the expense or rule would never save.
+  const formerId = '44444444-4444-4444-4444-444444444444';
+  final rosterWithFormer = [
+    ...members,
+    GroupMemberProfile(
+      userId: formerId,
+      displayName: 'Alex',
+      role: 'member',
+      leftAt: DateTime.utc(2026, 2, 1),
+    ),
+  ];
+
+  Future<void> fillAmountAndName(WidgetTester tester) async {
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30.00');
+    await tester.enterText(fields.at(1), 'Pizza');
+    await tester.pump();
+  }
+
+  testWidgets('an equal split leaves out someone who left the household',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Add expense');
+
+    expect(finance.lastCreate, isNotNull);
+    expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
+  });
+
+  testWidgets('a new rule\'s split leaves out someone who left the household',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        recurringOnly: true,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Save');
+
+    expect(finance.lastRecurringCreate, isNotNull);
+    expect(
+        finance.lastRecurringCreate!.splitInputs.map((s) => s.userId).toSet(),
+        {userId, otherId});
+  });
+
   _splitTooSmallTests();
   _fractionalSharesTests();
 }
