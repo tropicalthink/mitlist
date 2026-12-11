@@ -1,3 +1,5 @@
+import 'amount_text.dart';
+
 /// The result of parsing a quick-add composer string such as `"2 kg flour"`
 /// into a structured name / quantity / unit.
 class ParsedComposerItem {
@@ -15,8 +17,9 @@ class ParsedComposerItem {
 /// Parses a free-text composer entry into [ParsedComposerItem].
 ///
 /// Rules (kept deliberately forgiving):
-/// - A leading numeric token is treated as a quantity (`"2 milk"` → 2 × milk).
-///   Comma decimals are accepted (`"1,5 l water"`).
+/// - A leading amount is the quantity (`"2 milk"` → 2 × milk), as
+///   [readAmount] reads it: `"1,5 l water"`, `"1/2 cup milk"`,
+///   `"1 1/2 cups flour"`, `"½ tsp salt"`.
 /// - The word after the quantity is a unit only when it is one in the app's
 ///   languages (`"2 kg flour"`, `"2 Dosen Tomaten"`); otherwise it starts
 ///   the name (`"2 oat milk"` → 2 × oat milk). A multiplying "x" is dropped
@@ -27,15 +30,20 @@ class ParsedComposerItem {
 ///   falls back to the whole trimmed string as the item name with quantity 1.
 ParsedComposerItem parseComposerItem(String text) {
   final parts = text.trim().split(RegExp(r'\s+'));
-  if (parts.length < 2) return ParsedComposerItem(name: text.trim());
-  final quantity = double.tryParse(parts.first.replaceAll(',', '.'));
-  if (quantity == null || quantity <= 0) {
+  // "1 1/2" and "1 ½" are one amount written as two words.
+  var taken = 2;
+  var quantity = readAmount(parts.take(2).join(' '));
+  if (quantity == null) {
+    taken = 1;
+    quantity = readAmount(parts.first);
+  }
+  if (quantity == null || quantity <= 0 || parts.length <= taken) {
     return ParsedComposerItem(name: text.trim());
   }
   var unit = '';
-  var words = parts.skip(1).toList();
-  if (parts.length >= 3) {
-    final word = parts[1].toLowerCase();
+  var words = parts.skip(taken).toList();
+  if (words.length >= 2) {
+    final word = words.first.toLowerCase();
     final unitWords = _unitWords(words);
     if (word == 'x' || word == '×') {
       words = words.skip(1).toList();
