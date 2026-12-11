@@ -774,9 +774,13 @@ class ListRepository {
     String? tempId;
     await _db.transaction(() async {
       final existingRows = await _db.getItemsByListOnce(listId);
+      // An open line before one ticked off (two rows of a name exist when
+      // housemates added it offline), as the server picks.
       final match = existingRows
           .where((r) => r.name == name && r.unit == unit)
-          .sorted((a, b) => a.position.compareTo(b.position))
+          .sorted((a, b) => a.checked != b.checked
+              ? (a.checked ? 1 : -1)
+              : a.position.compareTo(b.position))
           .firstOrNull;
 
       final String entityId;

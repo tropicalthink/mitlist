@@ -402,9 +402,11 @@ func (r *ListRepository) GetItemByID(ctx context.Context, id uuid.UUID) (*models
 	return &i, nil
 }
 
-// GetItemByListNameUnit retrieves an existing item by its list, name, and unit.
+// GetItemByListNameUnit retrieves an existing item by its list, name, and
+// unit, an open one before one ticked off (two rows of a name can exist when
+// housemates added it offline).
 func (r *ListRepository) GetItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
-	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND name = $2 AND (unit = $3 OR ($3 = '' AND unit IS NULL)) AND deleted_at IS NULL ORDER BY position ASC LIMIT 1`
+	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND name = $2 AND (unit = $3 OR ($3 = '' AND unit IS NULL)) AND deleted_at IS NULL ORDER BY checked ASC, position ASC LIMIT 1`
 	row := r.pool.QueryRow(ctx, query, listID, name, unit)
 
 	var i models.ListItem
