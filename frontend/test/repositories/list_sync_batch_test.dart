@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -32,6 +33,11 @@ class _Server implements HttpClientAdapter {
   /// Item names the server refuses to create (400).
   final Set<String> refusedNames = {};
 
+  /// Item names the server is too busy to create once: it answers that op
+  /// 503 with Retry-After and, as the real server does, runs nothing after
+  /// it in the same batch.
+  final Set<String> busyNames = {};
+
   /// While set, every request waits for it (a slow network mid-drain).
   Completer<void>? gate;
 
@@ -55,13 +61,17 @@ class _Server implements HttpClientAdapter {
       final ops = ((options.data as Map)['ops'] as List).cast<Map>();
       batchKeys
           .addAll([for (final op in ops) op['idempotency_key'] as String?]);
-      return _json(200, {
-        'results': [
-          for (final op in ops)
-            _result(_route(op['method'] as String, op['path'] as String,
-                op['body'] as Map?)),
-        ],
-      });
+      final results = <Map<String, dynamic>>[];
+      for (final op in ops) {
+        final body = op['body'] as Map?;
+        if (op['method'] == 'POST' && busyNames.remove(body?['name'])) {
+          results.add({'status': 503, 'retry_after': '5'});
+          break;
+        }
+        results.add(_result(
+            _route(op['method'] as String, op['path'] as String, body)));
+      }
+      return _json(200, {'results': results});
     }
     final answer = _route(options.method, path, options.data as Map?,
         query: options.uri.queryParameters);
@@ -399,6 +409,32 @@ void main() {
     expect(left, isNot(contains('old-3')));
     expect(f.server.items['old-4']!['checked'], isTrue);
     expect(left, hasLength(10));
+    await f.dispose();
+  });
+
+  test('a change the server asks to retry later waits, with the ones behind it',
+      () async {
+    final server = _Server()..busyNames.add('oat milk');
+    final f = await _open(server);
+    await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'oat milk'));
+    await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'bread'));
+
+    await f.repo.drainOutboxOnce();
+
+    expect(await f.db.getFailedOutboxOps(), isEmpty,
+        reason: 'the server refused nothing; it asked to be asked later');
+    expect(await f.db.select(f.db.outboxOps).get(), hasLength(2));
+    expect(server.items.values.map((i) => i['name']), isNot(contains('bread')));
+
+    // After the wait it asked for, both go out.
+    await withClock(Clock.fixed(DateTime.now().add(const Duration(minutes: 5))),
+        () => f.repo.drainOutboxOnce());
+
+    expect(server.items.values.map((i) => i['name']),
+        containsAll(['oat milk', 'bread']));
+    expect(await f.db.select(f.db.outboxOps).get(), isEmpty);
     await f.dispose();
   });
 
