@@ -7749,4 +7749,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationSplitLikeLastTime => 'Repartido como la última vez';
+
+  @override
+  String get splitByItemTitle => 'Repartir por artículo';
+
+  @override
+  String splitByItemLine(int count) {
+    return 'Repartir por artículo · $count artículos';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Por artículo · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies.';
 }

@@ -5892,5 +5892,9 @@
   "balanceExplainPaidOn": "{name} a payé · {date}",
   "balanceExplainEmpty": "Rien n'a encore changé ton solde.",
   "balanceExplainPooled": "Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu'un avec qui tu n'as jamais partagé de frais. Tout le monde finit quand même à zéro.",
-  "expenseCreationSplitLikeLastTime": "Partagé comme la dernière fois"
+  "expenseCreationSplitLikeLastTime": "Partagé comme la dernière fois",
+  "splitByItemTitle": "Partager par article",
+  "splitByItemLine": "Partager par article · {count} articles",
+  "splitByItemLineParts": "Par article · {parts}",
+  "splitByItemHint": "Touchez les noms pour dire à qui est chaque article. Un article est partagé par tous tant que vous ne le changez pas."
 }

@@ -12848,6 +12848,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split like last time'**
   String get expenseCreationSplitLikeLastTime;
+
+  /// Title of the page that says who each line of a receipt is for
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item'**
+  String get splitByItemTitle;
+
+  /// Row in the expense sheet when the notes hold receipt lines; opens the split by item page
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item · {count} items'**
+  String splitByItemLine(int count);
+
+  /// The same row once split by item; parts is like "Mo €31.80, Ana €4.20"
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item · {parts}'**
+  String splitByItemLineParts(String parts);
+
+  /// Explanation at the top of the split by item page
+  ///
+  /// In en, this message translates to:
+  /// **'Tap names to say who each line is for. A line is shared by everyone unless you change it.'**
+  String get splitByItemHint;
 }
 
 class _AppLocalizationsDelegate

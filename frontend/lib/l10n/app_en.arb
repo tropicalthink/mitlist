@@ -9815,5 +9815,13 @@
   "expenseCreationSplitLikeLastTime": "Split like last time",
   "@expenseCreationSplitLikeLastTime": {
     "description": "Under the split line when the split was copied from the household's last expense with the same description"
-  }
+  },
+  "splitByItemTitle": "Split by item",
+  "@splitByItemTitle": {"description":"Title of the page that says who each line of a receipt is for"},
+  "splitByItemLine": "Split by item · {count} items",
+  "@splitByItemLine": {"description":"Row in the expense sheet when the notes hold receipt lines; opens the split by item page","placeholders":{"count":{"type":"int"}}},
+  "splitByItemLineParts": "Split by item · {parts}",
+  "@splitByItemLineParts": {"description":"The same row once split by item; parts is like \"Mo €31.80, Ana €4.20\"","placeholders":{"parts":{"type":"String"}}},
+  "splitByItemHint": "Tap names to say who each line is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHint": {"description":"Explanation at the top of the split by item page"}
 }

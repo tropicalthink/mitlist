@@ -7804,4 +7804,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get expenseCreationSplitLikeLastTime =>
       'Aufgeteilt wie beim letzten Mal';
+
+  @override
+  String get splitByItemTitle => 'Nach Posten aufteilen';
+
+  @override
+  String splitByItemLine(int count) {
+    return 'Nach Posten aufteilen · $count Posten';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Nach Posten · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Tippe auf Namen, um festzulegen, für wen jeder Posten ist. Ein Posten gehört allen, bis du es änderst.';
 }

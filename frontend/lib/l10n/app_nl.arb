@@ -5892,5 +5892,9 @@
   "balanceExplainPaidOn": "{name} betaalde · {date}",
   "balanceExplainEmpty": "Nog niets heeft je saldo veranderd.",
   "balanceExplainPooled": "Saldo's worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte.",
-  "expenseCreationSplitLikeLastTime": "Verdeeld zoals de vorige keer"
+  "expenseCreationSplitLikeLastTime": "Verdeeld zoals de vorige keer",
+  "splitByItemTitle": "Per artikel verdelen",
+  "splitByItemLine": "Per artikel verdelen · {count} artikelen",
+  "splitByItemLineParts": "Per artikel · {parts}",
+  "splitByItemHint": "Tik op namen om te kiezen voor wie elk artikel is. Een artikel is van iedereen tot je het verandert."
 }

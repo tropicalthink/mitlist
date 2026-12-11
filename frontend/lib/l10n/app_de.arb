@@ -2614,5 +2614,9 @@
   "balanceExplainPaidOn": "{name} hat bezahlt · {date}",
   "balanceExplainEmpty": "Noch hat nichts deinen Saldo verändert.",
   "balanceExplainPooled": "Im Haushalt wird alles zusammengerechnet. So kann die kürzeste Abrechnung dein Geld an jemanden schicken, mit dem du nie etwas geteilt hast. Am Ende sind trotzdem alle quitt.",
-  "expenseCreationSplitLikeLastTime": "Aufgeteilt wie beim letzten Mal"
+  "expenseCreationSplitLikeLastTime": "Aufgeteilt wie beim letzten Mal",
+  "splitByItemTitle": "Nach Posten aufteilen",
+  "splitByItemLine": "Nach Posten aufteilen · {count} Posten",
+  "splitByItemLineParts": "Nach Posten · {parts}",
+  "splitByItemHint": "Tippe auf Namen, um festzulegen, für wen jeder Posten ist. Ein Posten gehört allen, bis du es änderst."
 }
