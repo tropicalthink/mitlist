@@ -70,6 +70,8 @@ String formatScaledQuantity(double quantity, double scale, {String? locale}) {
 ///  - `90 seconds` / `90 sec` / `90 Sekunden` / `90 Sek.` / `90 secondes` /
 ///    `90 segundos` / `90 seconden` / `90 s`
 ///  - `45 mn` (French)
+///  - the unit right after the number: `20min`, `45mn`, `2h`, `1h30`
+///    (a bare `s` needs its space: "the 1990s" is no timer)
 ///  - `1,5 Stunden`, `1.5 hours`, `1/2 hour`, `1 1/2 hours`, `½ Stunde`,
 ///    `1½ hours`
 ///  - `1 hr 30 min`, `1 Std. 30 Min.`, `1 hora y 30 minutos`, `1 h 30`
@@ -93,11 +95,16 @@ List<Duration> parseStepDurations(String text) {
     // The amount (group 1): "1 1/2", "1/2", "1½", "½", "1,5".
     '(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d*\\s*[$vulgarFractions]|\\d+(?:[.,]\\d+)?)'
     r'(?:\s*-\s*\d+(?:[.,]\d+)?)?' // optional upper bound of range (ignored)
-    r'\s+'
+    // The unit, written with or without a space ("20min", "1h30"); a bare
+    // "s" only after a space, or "the 1990s" would be a timer.
+    r'\s*'
     r'(hours?|hrs?|stunden?|std|heures?|horas?|uur|uren|h'
     r'|minutes?|mins?|minuten|minutos?|minuut|mn'
-    r'|seconds?|secs?|sekunden?|sek|secondes?|seconden|segundos?|segs?|s)'
-    r'(?![\p{L}\p{N}_])', // the whole word: not "minced", "mint", "sections"
+    r'|seconds?|secs?|sekunden?|sek|secondes?|seconden|segundos?|segs?'
+    r'|(?<=\s)s)'
+    // The whole word: not "minced", "mint", "sections". Digits may follow
+    // an "h" ("1h30").
+    r'(?![\p{L}_])(?!(?<!h)\p{N})',
     caseSensitive: false,
     unicode: true,
   );
@@ -178,8 +185,8 @@ const _abbreviatedHours = {'h', 'hr', 'hrs', 'std'};
 final _andWords =
     RegExp(r'^\s*(?:(?:and|und|et|y|en)\s+)?$', caseSensitive: false);
 
-/// Two digits of minutes right after an "h", as in "1 h 30".
-final _bareMinutes = RegExp(r'\s+(\d{2})(?![\p{L}\p{N}])', unicode: true);
+/// Two digits of minutes right after an "h", as in "1 h 30" and "1h30".
+final _bareMinutes = RegExp(r'\s*(\d{2})(?![\p{L}\p{N}])', unicode: true);
 
 /// Returns matches of ingredient names within [stepText].
 ///
