@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/widget_ops_repository.dart';
@@ -73,6 +74,7 @@ Map<String, Object?> _serverItem(String id, String name,
 void main() {
   late AppDatabase db;
   late ListRepository lists;
+  late FakeListService listRemote;
   late ChoreRepository chores;
   late List<String> fixture;
 
@@ -81,7 +83,8 @@ void main() {
         closeStreamsSynchronously: true));
     // Repositories that never drain on their own: the widget repository is
     // the only thing sending here.
-    lists = ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    listRemote = FakeListService();
+    lists = ListRepository(db: db, remote: listRemote, autoSync: false);
     chores = ChoreRepository(db: db, remote: FakeChoreService());
     await db.upsertListsRows([
       ListsTableCompanion(
@@ -204,6 +207,28 @@ void main() {
     expect(await item(_addOp), isNull);
     expect(
         (await item('99999999-9999-4999-8999-999999999999'))!.name, 'Butter');
+    expect(await db.outboxCount(), 0);
+  });
+
+  test('a tick of a widget-added item waits for the add, then reaches it',
+      () async {
+    const serverId = '99999999-9999-4999-8999-999999999999';
+    final bridge = FakeWidgetBridge(queue: [fixture[1]]); // add "Butter"
+    final widgets = repo(
+        bridge, _RecordingAdapter((_, __) => _json(201, _serverItem(serverId, 'Butter'))));
+    await widgets.importPending();
+    await lists.updateItemOfflineFirst(
+        _list, _addOp, const UpdateListItemRequest(checked: true));
+
+    // Lists drain before widget ops: the server has no item _addOp yet.
+    await lists.drainOutboxOnce();
+    expect(listRemote.updateItemCalls, isEmpty);
+
+    await widgets.drainOutboxOnce();
+    await lists.drainOutboxOnce();
+
+    expect(listRemote.updateItemCalls.map((c) => (c.itemId, c.req.checked)),
+        [(serverId, true)]);
     expect(await db.outboxCount(), 0);
   });
 
