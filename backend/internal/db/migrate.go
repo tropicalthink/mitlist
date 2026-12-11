@@ -64,20 +64,20 @@ func RunMigrations(cfg *config.Config, log *logger.Logger) error {
 	return nil
 }
 
-// dirtyNoOpVersion is a migration that failed on production (2026-12-11) and
-// is a no-op now. It was one CREATE OR REPLACE FUNCTION, which Postgres rolls
-// back whole when it fails, so a database left dirty at exactly this version
-// is at the version before it and can be marked so.
-const dirtyNoOpVersion = 96
+// atomicFailedVersions are migrations that failed on production (2026-12-11)
+// and were rewritten. Each old version was one implicit transaction, which
+// Postgres rolls back whole when it fails, so a database left dirty at one of
+// them is at the version before it and can be marked so.
+var atomicFailedVersions = map[uint]bool{96: true, 97: true}
 
 func clearDirtyNoOpMigration(m *migrate.Migrate, log *logger.Logger) error {
 	version, dirty, err := m.Version()
-	if err != nil || !dirty || version != dirtyNoOpVersion {
+	if err != nil || !dirty || !atomicFailedVersions[version] {
 		return nil
 	}
-	log.Warn().Uint("version", version).Msg("database dirty at a migration that is now a no-op; marking the version before it")
-	if err := m.Force(dirtyNoOpVersion - 1); err != nil {
-		return fmt.Errorf("clear dirty migration %d: %w", dirtyNoOpVersion, err)
+	log.Warn().Uint("version", version).Msg("database dirty at a rewritten migration that rolled back; marking the version before it")
+	if err := m.Force(int(version) - 1); err != nil {
+		return fmt.Errorf("clear dirty migration %d: %w", version, err)
 	}
 	return nil
 }

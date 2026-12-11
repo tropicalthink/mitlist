@@ -200,8 +200,8 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 			s.CreatedAt = e.UpdatedAt
 		}
 		if _, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
 		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt); err != nil {
 			return err
 		}
@@ -262,8 +262,8 @@ func (r *FinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
 	s.CreatedAt = time.Now().UTC()
 
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+		VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
 	`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
 	return err
 }
@@ -794,8 +794,8 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		s.ExpenseID = e.ID
 		s.CreatedAt = now
 		_, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
 		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
 		if err != nil {
 			return err
