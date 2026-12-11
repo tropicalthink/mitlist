@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/csv"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -289,7 +291,21 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.UpdateExpense(r.Context(), userID, existing); err != nil {
-		api.RespondError(w, err)
+		if !errors.Is(err, repositories.ErrExpenseChanged) {
+			api.RespondError(w, err)
+			return
+		}
+		// Someone else's edit landed while this one was being made.
+		current, err := h.service.GetExpense(r.Context(), userID, id)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		api.RespondJSON(w, http.StatusConflict, map[string]any{
+			"error":   "conflict",
+			"message": "This expense was changed by someone else.",
+			"current": current,
+		})
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, existing)
