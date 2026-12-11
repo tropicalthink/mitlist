@@ -297,6 +297,15 @@ class CurrentChore {
   /// rotation is deterministic (sequential assignment types).
   final String? nextAssigneeUserId;
 
+  /// The current turn is still to do: not done, and not skipped (a skip
+  /// queued offline marks the cached turn before the server passes it on).
+  bool get turnOpen {
+    final status = pendingAssignment?.status.toLowerCase();
+    return pendingAssignment != null &&
+        status != 'completed' &&
+        status != 'skipped';
+  }
+
   const CurrentChore({
     required this.chore,
     this.pendingAssignment,

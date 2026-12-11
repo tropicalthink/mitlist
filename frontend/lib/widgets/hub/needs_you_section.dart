@@ -247,7 +247,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       final houseChores = [
         for (final c in chores.value!)
           if (!c.assignedToMe &&
-              c.pendingAssignment?.status != 'completed' &&
+              c.turnOpen &&
               c.pendingAssignment?.dueDate != null &&
               c.pendingAssignment!.dueDate!.isBefore(addDays(today, 1)))
             c,

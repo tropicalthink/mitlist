@@ -24,11 +24,7 @@ import 'calendar_days.dart';
   final dueToday = <CurrentChore>[];
   for (final c in chores) {
     final due = c.pendingAssignment?.dueDate;
-    if (!c.assignedToMe ||
-        due == null ||
-        c.pendingAssignment?.status == 'completed') {
-      continue;
-    }
+    if (!c.assignedToMe || due == null || !c.turnOpen) continue;
     if (due.isBefore(today)) {
       overdue.add(c);
     } else if (due.isBefore(tomorrow)) {
