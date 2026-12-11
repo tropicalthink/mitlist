@@ -137,10 +137,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Create → name → pin, leaving the invite beat on screen.
+  /// Name → create, leaving the invite beat on screen.
   Future<_FakeGroupService> createHousehold(WidgetTester tester) async {
     final service = await pumpOnboarding(tester);
-    await tap(tester, 'Create a household');
     await tester.enterText(find.byType(TextField).first, 'Flat 4B');
     await tester.pumpAndSettle();
     await tap(tester, 'Create household');
@@ -152,8 +151,8 @@ void main() {
         (tester) async {
       await pumpOnboarding(tester, largeTextGerman: true);
       await expectAccessibleTapTargets(tester);
-      // The create beat: a form with a field and its button.
-      await tester.tap(find.byType(AppButton).first);
+      // The code alternative, opened in place.
+      await tester.tap(find.text('Hast du einen Einladungscode?'));
       await tester.pumpAndSettle();
       await expectAccessibleTapTargets(tester);
     });
@@ -183,7 +182,7 @@ void main() {
 
       // Membership unknown: the bare board holds, no create/join flash that
       // would have to be yanked away from an existing account.
-      expect(find.text('Create a household'), findsNothing);
+      expect(find.text('Create household'), findsNothing);
       expect(find.text('Have an invite code?'), findsNothing);
 
       // Slow check: the hint paper appears rather than dead cork.
@@ -194,16 +193,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Opening your household…'), findsNothing);
-      // Join and create on one screen, the code field right there.
+      // Naming and creating on one screen, a code one quiet tap away.
       expect(find.text('Have an invite code?'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Create a household'), findsOneWidget);
+      expect(find.text('Create household'), findsOneWidget);
     });
 
     testWidgets('the code field hint reads as an example, not a filled code',
         (tester) async {
       await pumpOnboarding(tester);
-      final field = tester.widget<TextField>(find.byType(TextField));
+      await tap(tester, 'Have an invite code?');
+      final field = tester.widget<TextField>(find.byType(TextField).last);
       expect(field.decoration?.hintText, startsWith('e.g.'));
     });
 
@@ -254,16 +254,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('HOME_MARKER'), findsOneWidget);
-      expect(find.text('Create a household'), findsNothing);
+      expect(find.text('Create household'), findsNothing);
     });
 
     testWidgets('joining with a pasted link goes straight home',
         (tester) async {
       final service = await pumpOnboarding(tester);
+      await tap(tester, 'Have an invite code?');
 
       // Whatever people were sent works: the link turns into its code.
       await tester.enterText(
-        find.byType(TextField),
+        find.byType(TextField).last,
         'https://app.mitlist.me/join/sunny-taco',
       );
       await tester.pumpAndSettle();
@@ -277,7 +278,6 @@ void main() {
         (tester) async {
       final service = await pumpOnboarding(tester);
 
-      await tap(tester, 'Create a household');
       expect(find.text('Name your household'), findsOneWidget);
       // The currency is a guess shown in a line, not a question.
       expect(find.text('Currency: USD'), findsOneWidget);
