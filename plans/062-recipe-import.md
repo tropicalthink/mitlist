@@ -8,6 +8,8 @@ Goal (the user's): "how we fetch, process and work on recipe links: i want it to
 - Scorer: `TestRecipeCorpus` (`recipe_corpus_test.go`), per field, per language, tune vs holdout (ids ending in an even number). Floors in `floors.json` only go up.
 - Fetch probe: `TestRecipeFetchProbe` (live, opt-in) records time to first result and the failure class per URL.
 
+Live probe from ada (the production server's network, first attempt only, one browser identity), 193 corpus links, 2026-12-11, load average 41: 182 imported, 6 fetched but no recipe found (lecker pages carry no structured data; two are roundups), 5 refused with 403 (smittenkitchen blocks the server's network; budgetbytes once). Time to first result for the 182: median 343 ms, p90 1.07 s (fetch plus parse). The server got through budgetbytes and sallysbakingaddiction, which refused the home connection.
+
 Failure modes seen while building the corpus (desktop browser identity, home connection): allrecipes, seriouseats, simplyrecipes, cookieandkate, ah.nl, budgetbytes, sallysbakingaddiction answer 403; foodnetwork and delicious.com.au serve a JS challenge; kitchenstories, ricardocuisine and kiwilimon render their listings in JS; cookpad and smulweb refused or timed out. Structured data: 152 of 183 pages carry a JSON-LD Recipe, 28 WPRM, 5 Tasty, 25 Next.js app state, 16 none.
 
 ## Scoreboard (corpus, all pages)
