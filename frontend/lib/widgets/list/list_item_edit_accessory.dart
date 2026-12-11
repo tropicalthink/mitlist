@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 
@@ -38,7 +39,7 @@ class ListItemEditAccessory extends StatefulWidget {
     required this.priceController,
     required this.priceFocusNode,
     required this.noteController,
-    required this.currencySymbol,
+    required this.currency,
     required this.onNote,
     required this.onDelete,
     required this.onDone,
@@ -64,7 +65,9 @@ class ListItemEditAccessory extends StatefulWidget {
 
   /// Read for the note chip's label; the note field itself sits in the line.
   final TextEditingController noteController;
-  final String currencySymbol;
+
+  /// The household's currency code, for the price.
+  final String currency;
 
   /// Show the note field under the name and move the keyboard there.
   final VoidCallback onNote;
@@ -263,9 +266,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final unit = widget.unitController.text.trim();
     final priceCents = parsePriceCents(widget.priceController.text);
     final hasPrice = priceCents != null && priceCents > 0;
-    final price = hasPrice
-        ? '${widget.currencySymbol}${(priceCents / 100).toStringAsFixed(2)}'
-        : null;
+    final price = hasPrice ? formatCurrency(priceCents, widget.currency) : null;
     final note = widget.noteController.text.trim();
     final canDecrease = _amount > 1;
     final fieldWidth =
@@ -506,7 +507,12 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
         groupId: _group,
         label: l10n.listDetailPriceInput,
         hint: l10n.listDetailPriceHint,
-        prefix: widget.currencySymbol,
+        prefix: currencySymbolTrails(widget.currency)
+            ? null
+            : currencySymbol(widget.currency).trim(),
+        suffix: currencySymbolTrails(widget.currency)
+            ? currencySymbol(widget.currency).trim()
+            : null,
         numeric: true,
         onSubmitted: widget.onDone,
       ),
@@ -532,6 +538,7 @@ class _InlineField extends StatelessWidget {
     required this.onSubmitted,
     this.hint,
     this.prefix,
+    this.suffix,
     this.numeric = false,
     this.maxLength,
   });
@@ -543,6 +550,7 @@ class _InlineField extends StatelessWidget {
   final String label;
   final String? hint;
   final String? prefix;
+  final String? suffix;
   final bool numeric;
   final int? maxLength;
   final VoidCallback onSubmitted;
@@ -575,6 +583,7 @@ class _InlineField extends StatelessWidget {
             isDense: true,
             hintText: hint ?? label,
             prefixText: prefix,
+            suffixText: suffix,
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
               horizontal: MitlistSpacing.sm,

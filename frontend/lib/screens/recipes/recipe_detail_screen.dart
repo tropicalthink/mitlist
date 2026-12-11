@@ -19,6 +19,7 @@ import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
@@ -543,7 +544,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               const SizedBox(width: MitlistSpacing.xs),
               Text(
                 l10n.recipeRatingLabel(
-                    recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
+                    formatDecimal(recipe.ratingValue,
+                        minDecimals: 1, maxDecimals: 1),
+                    recipe.ratingCount),
                 style: theme.textTheme.bodySmall,
               ),
             ],

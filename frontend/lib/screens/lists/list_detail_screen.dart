@@ -16,7 +16,6 @@ import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
@@ -1696,7 +1695,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           : photo != null
               ? () => _viewEditPhoto(item)
               : null,
-      currencySymbol: currencySymbol(_controller.groupCurrency),
+      currency: _controller.groupCurrency,
       claimed: item.claimedBy != null,
       reorderIndex: index,
       onMoveUp: index != null && index > 0
@@ -1749,7 +1748,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       priceController: _editPriceController,
       priceFocusNode: _editPriceFocusNode,
       noteController: _editNoteController,
-      currencySymbol: currencySymbol(_controller.groupCurrency),
+      currency: _controller.groupCurrency,
       tapRegionGroupId: _editTapGroup,
       onInteract: _absorbAmountFromName,
       onReturnFocus: _editFocusNode.requestFocus,
