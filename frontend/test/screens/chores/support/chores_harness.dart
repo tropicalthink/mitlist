@@ -189,6 +189,19 @@ class FakeGroupService implements GroupService {
 }
 
 class OfflineChoreService implements ChoreService {
+  OfflineChoreService({this.load});
+
+  /// Who did how many chores; null answers like an unreachable server.
+  final List<ChoreLoadEntry>? load;
+
+  @override
+  Future<List<ChoreLoadEntry>> getChoreLoad(String groupId,
+      {int days = 30}) async {
+    final l = load;
+    if (l == null) throw StateError('offline: getChoreLoad');
+    return l;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('offline: ${invocation.memberName}');
@@ -206,6 +219,7 @@ class ChoresHarness {
     Size size = const Size(500, 1400),
     Locale? locale,
     Map<String, Object> prefs = const {},
+    List<ChoreLoadEntry>? load,
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': choresGroupId,
@@ -225,7 +239,7 @@ class ChoresHarness {
           choreRepositoryProvider.overrideWith((ref) async => repo),
           groupRepositoryProvider.overrideWith((ref) async => groups),
           choreServiceProviderAsync
-              .overrideWith((ref) async => OfflineChoreService()),
+              .overrideWith((ref) async => OfflineChoreService(load: load)),
           groupServiceProviderAsync
               .overrideWith((ref) async => FakeGroupService()),
         ],

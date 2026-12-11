@@ -227,9 +227,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // Best-effort context for the fairness strip: who I am (to highlight my
       // share) and how the load has been split over the last 30 days. The UI
       // is already rendered from cache, so these only enrich it.
-      if (_insideShell) {
-        unawaited(_loadFairnessContext(gid));
-      }
+      unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -251,12 +249,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadFairnessContext(String gid) async {
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      final me = authService.cachedMe ?? await authService.getMe();
-      if (mounted) setState(() => _myUserId = me.id);
-    } catch (_) {}
+  Future<void> _loadFairnessContext(String gid, {required bool whoAmI}) async {
+    if (whoAmI) {
+      try {
+        final authService = await ref.read(authServiceProviderAsync.future);
+        final me = authService.cachedMe ?? await authService.getMe();
+        if (mounted) setState(() => _myUserId = me.id);
+      } catch (_) {}
+    }
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
       final load = await choreService.getChoreLoad(gid, days: 30);
@@ -373,7 +373,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final gid = _groupId;
     if (gid == null || _hasError || !_hasHousehold) return _loadChores();
     unawaited(_loadMemberNames(gid));
-    if (_insideShell) unawaited(_loadFairnessContext(gid));
+    unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
     await _refreshQuietly();
   }
 
@@ -424,6 +424,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       groupId: gid,
       existingChoreNames: [for (final c in _current) c.chore.name],
     );
+  }
+
+  /// "Last 30 days: Aylin 6 · You 4 · Theo 3", busiest first; only people
+  /// who did something, so nobody is listed with a zero.
+  String? _splitLine(AppLocalizations l10n) {
+    if (_memberNames.length < 2) return null;
+    final done = [
+      for (final e in _load)
+        if (e.completedCount > 0) e,
+    ]..sort((a, b) => b.completedCount.compareTo(a.completedCount));
+    if (done.isEmpty) return null;
+    final people = [
+      for (final e in done)
+        if (e.userId == _myUserId)
+          '${l10n.choreLedgerYou} ${e.completedCount}'
+        else if (_firstName(_memberNames[e.userId]) case final name?)
+          '$name ${e.completedCount}',
+    ];
+    if (people.isEmpty) return null;
+    return l10n.choreSplitLine(people.join(' · '));
   }
 
   Future<void> _openLoadSheet() async {
@@ -1561,6 +1581,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                       ),
                     ),
                   ],
+              // How the work splits, said in one line where the chores are
+              // (it used to live only behind the options menu). Shown once
+              // someone else lives here and something has been done.
+              if (_splitLine(l10n) case final split?)
+                SliverToBoxAdapter(
+                  child: _SplitLine(text: split, onTap: _openLoadSheet),
+                ),
               // The accountability ledger: who did what in the last 48h, and
               // when each chore comes back around. Deliberately unfiltered by
               // Me/Everyone — checking on the household is its whole point.
@@ -1984,6 +2011,59 @@ class _HeaderSkeleton extends StatelessWidget {
 
 /// Collapsible header for the "Done recently" ledger — same grammar as the
 /// lists' "Checked off" section, with a live count odometer.
+class _SplitLine extends StatelessWidget {
+  const _SplitLine({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                AppIcon(
+                  name: 'chartBar',
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                Expanded(
+                  child: Text(
+                    text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                AppIcon(
+                  name: 'chevronRight',
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DoneRecentlyHeader extends StatelessWidget {
   final int count;
   final bool expanded;
