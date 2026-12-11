@@ -1,6 +1,7 @@
 /// The amount [text] writes, or null when it is not one: "2", "1,5" and
-/// "1.5", "1/2", "1 1/2", "½" and "1½" (the server's qtyToken reads the
-/// same).
+/// "1.5", "1/2", "1 1/2", "½" and "1½". A fraction is one as a cook writes
+/// it, under 1 in halves, thirds, quarters or eighths: "12/5" is a date and
+/// "3/2" a ratio.
 double? readAmount(String text) {
   final t = text.trim();
   final mixed = _mixed.firstMatch(t);
@@ -20,8 +21,9 @@ double? readAmount(String text) {
 }
 
 double? _fraction(String numerator, String denominator) {
+  final n = int.parse(numerator);
   final d = int.parse(denominator);
-  return d == 0 ? null : int.parse(numerator) / d;
+  return n < d && const {2, 3, 4, 8}.contains(d) ? n / d : null;
 }
 
 final _mixed = RegExp(r'^(\d+)\s+(\d+)/(\d+)$');

@@ -240,14 +240,24 @@ void main() {
       '24/12 Weihnachten',
       '3/2 pick up parcel',
       '1/5 rent',
-      '2 12/5 dentist',
-      '1 3/2 cake',
     ]) {
       test('"$text" is a name', () {
         final r = parseComposerItem(text);
         expect(r.name, text);
         expect(r.quantity, 1);
         expect(r.unit, '');
+      });
+    }
+
+    // Nor is it the end of a whole number: "2 12/5" is 2 of "12/5 dentist".
+    for (final (text, quantity, name) in [
+      ('2 12/5 dentist', 2.0, '12/5 dentist'),
+      ('1 3/2 cake', 1.0, '3/2 cake'),
+    ]) {
+      test('"$text" is $quantity × "$name"', () {
+        final r = parseComposerItem(text);
+        expect(r.quantity, quantity);
+        expect(r.name, name);
       });
     }
 
