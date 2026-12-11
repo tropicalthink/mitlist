@@ -235,4 +235,32 @@ void main() {
       test(step, () => expect(parseStepDurations(step), timers));
     }
   });
+
+  // "Chill 1/2 hour" set a 2-hour timer, "1 1/2 hours" too; "½ Stunde" and
+  // "45 mn" set none; "1 Std. 30 Min." set two and "cuire 1 h 30" one hour.
+  group('parseStepDurations reads fractions and hours with minutes', () {
+    const cases = <String, List<Duration>>{
+      'Chill 1/2 hour': [Duration(minutes: 30)],
+      'Bake 1 1/2 hours': [Duration(minutes: 90)],
+      'Bake 1½ hours': [Duration(minutes: 90)],
+      '½ Stunde ruhen lassen': [Duration(minutes: 30)],
+      'Rest ¼ hour': [Duration(minutes: 15)],
+      'Cook 3/4 hour, then 10 minutes': [
+        Duration(minutes: 45),
+        Duration(minutes: 10),
+      ],
+      'Backen, 1 Std. 30 Min.': [Duration(minutes: 90)],
+      '1 Stunde und 10 Minuten garen': [Duration(minutes: 70)],
+      'Hornear 1 hora y 30 minutos': [Duration(minutes: 90)],
+      'Bake 1 hour and 15 minutes': [Duration(minutes: 75)],
+      'Cuire 1 heure et 20 minutes': [Duration(minutes: 80)],
+      'Bak 1 uur en 15 minuten': [Duration(minutes: 75)],
+      'Cuire 1 h 30': [Duration(minutes: 90)],
+      'Cuire 2 h 15 à feu doux': [Duration(minutes: 135)],
+      'Laisser reposer 45 mn': [Duration(minutes: 45)],
+    };
+    for (final MapEntry(key: step, value: timers) in cases.entries) {
+      test(step, () => expect(parseStepDurations(step), timers));
+    }
+  });
 }
