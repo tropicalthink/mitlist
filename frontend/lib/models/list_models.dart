@@ -309,12 +309,14 @@ class AddListItemAmountRequest {
   final double amount;
   final String unit;
   final String note;
+  final String? canonicalItemId;
 
   const AddListItemAmountRequest({
     required this.name,
     this.amount = 1,
     this.unit = '',
     this.note = '',
+    this.canonicalItemId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -322,6 +324,7 @@ class AddListItemAmountRequest {
         'amount': amount,
         'unit': unit,
         if (note.isNotEmpty) 'note': note,
+        if (isApiUuid(canonicalItemId)) 'canonical_item_id': canonicalItemId,
       };
 }
 

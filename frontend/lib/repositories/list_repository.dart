@@ -12,6 +12,7 @@ import '../utils/coalesced_refresh.dart';
 import '../utils/list_line_match.dart';
 import '../utils/uuid_validation.dart';
 import '../services/api_error_mapper.dart';
+import '../services/auth_service.dart' show refusedUnknownField;
 import '../services/list_service.dart';
 import '../services/error_reporter.dart';
 import '../services/scan/receipt_purchase_matcher.dart' show ReceiptPurchase;
@@ -2580,9 +2581,13 @@ class ListRepository {
   /// one request each from then on.
   bool _listOpsBatchSupported = true;
 
+  /// False once the server refused the grocery link on an added amount (a
+  /// v1.0.5 server decodes bodies strictly): adds go without it from then on.
+  bool _addAmountTakesLink = true;
+
   /// [op] as the request that sends it, or null when its payload lacks what
   /// that request needs.
-  static ListOp? _listOpFor(OutboxOp op, Map<String, dynamic> payload) {
+  ListOp? _listOpFor(OutboxOp op, Map<String, dynamic> payload) {
     final listId = payload['listId'];
     if (listId is! String) return null;
     final key = op.idempotencyKey;
@@ -2630,6 +2635,8 @@ class ListRepository {
         final name = payload['name'];
         final amount = (payload['amount'] as num?)?.toDouble();
         if (name is! String || amount == null) return null;
+        final link = payload['canonicalItemId'] as String?;
+        final unlinked = isApiUuid(link) && !_addAmountTakesLink;
         return ListOp.addItemAmount(
           listId,
           AddListItemAmountRequest(
@@ -2637,8 +2644,11 @@ class ListRepository {
             amount: amount,
             unit: payload['unit'] as String? ?? '',
             note: payload['note'] as String? ?? '',
+            canonicalItemId: unlinked ? null : link,
           ),
-          idempotencyKey: key,
+          // The older server keeps its refusal under the key and refuses the
+          // key for another body.
+          idempotencyKey: unlinked && key != null ? '$key:unlinked' : key,
         );
       case 'clearItems':
         return ListOp.clearItems(listId,
@@ -2717,6 +2727,7 @@ class ListRepository {
     // The server stops at an op to retry later: the ops after it have no
     // answer and stay queued as they are.
     final errors = [for (final outcome in outcomes) outcome.error];
+    _resendAddsRefusedForTheirLink(ops, errors);
     for (var i = 0; i < errors.length; i++) {
       if (errors[i] == null) continue;
       final added = _itemAddedBy(ops[i].op.type, ops[i].payload);
@@ -2725,6 +2736,26 @@ class ListRepository {
     await _mergeDisjointEdits(ops, errors);
     await _dropOpsOfDeletedLists(ops, errors);
     return errors;
+  }
+
+  /// An older server refused an added amount over its grocery link and
+  /// applied nothing: the add stays queued and goes again in the next pass,
+  /// without the link, as every add does for the rest of the run.
+  void _resendAddsRefusedForTheirLink(
+      List<_QueuedListOp> ops, List<Object?> errors) {
+    for (var i = 0; i < errors.length; i++) {
+      final error = errors[i];
+      if (ops[i].op.type != 'addItemAmount' ||
+          ops[i].request.body?['canonical_item_id'] == null ||
+          error is! ApiException ||
+          error.cause == null ||
+          !refusedUnknownField(error.cause!)) {
+        continue;
+      }
+      _addAmountTakesLink = false;
+      errors[i] = null;
+      _drainRequested = true;
+    }
   }
 
   /// A housemate changed an item while this device's edit of it waited, so
