@@ -171,12 +171,12 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 
 	if j.dispatcher != nil {
 		if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpenseCreated,
-			"New Recurring Expense", re.Description+" has been added", notifPayload); err != nil {
+			"New recurring expense", re.Description+" has been added", notifPayload); err != nil {
 			j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense notification")
 		}
 	} else if j.push != nil {
 		recurringPushPayload := recurringPushPayload{
-			Title: "New Recurring Expense",
+			Title: "New recurring expense",
 			Body:  re.Description + " has been added",
 			Data:  notifPayload,
 		}

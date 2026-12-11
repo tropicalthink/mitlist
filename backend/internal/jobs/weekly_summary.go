@@ -128,8 +128,13 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, co
 		return fmt.Errorf("query members: %w", err)
 	}
 
-	title := "Weekly Summary"
+	// The email subject and body; the app and web push draw their own copy
+	// from the template.
+	title := "Weekly summary"
 	body := fmt.Sprintf("Your household had %d activities this week", count)
+	if count == 1 {
+		body = "Your household had 1 activity this week"
+	}
 	notifPayload := models.NotificationPayload{
 		Screen:  models.ScreenWeeklySummary,
 		GroupID: groupID.String(),
