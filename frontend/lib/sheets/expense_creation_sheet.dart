@@ -26,6 +26,7 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/expense_categories.dart';
+import '../utils/expense_history_guess.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
@@ -198,6 +199,16 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String? _groupId;
   bool _categoryWasChosen = false;
   bool _categoryWasSuggested = false;
+
+  /// The household's past expenses, for "like last time" (empty while
+  /// editing, where the expense's own split stands).
+  List<Expense> _history = const [];
+
+  /// The person chose the split themselves; history never overrides it.
+  bool _splitTouched = false;
+
+  /// The split on screen came from the last expense with this description.
+  bool _splitFromHistory = false;
   Timer? _categoryDebounce;
   int _categorySuggestionGeneration = 0;
   String? _payerId;
@@ -474,6 +485,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ..retainWhere(ids.contains)
           ..addAll(ids.difference(previousRoster));
       }
+      if (firstApply && widget.initialExpense == null) {
+        unawaited(_loadHistory(groupId));
+      }
       for (final member in members) {
         _splitControllers.putIfAbsent(
           member.userId,
@@ -507,6 +521,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return byId.values.toList();
   }
 
+  /// Reads the household's saved expenses for "like last time", then looks
+  /// up whatever was typed while they loaded.
+  Future<void> _loadHistory(String groupId) async {
+    try {
+      final repo = await ref.read(financeRepositoryProvider.future);
+      final history = await repo.getExpensesByGroupOnce(groupId);
+      if (!mounted) return;
+      _history = history;
+      _scheduleCategorySuggestion(_descriptionController.text);
+    } catch (_) {
+      // No history: the word list and the grocery model still guess.
+    }
+  }
+
   void _retryLoad() {
     setState(() {
       _membersLoading = true;
@@ -518,12 +546,31 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   void _scheduleCategorySuggestion(String description) {
     final generation = ++_categorySuggestionGeneration;
     _categoryDebounce?.cancel();
-    if (_categoryWasChosen ||
-        _groupId == null ||
-        description.trim().length < 2) {
+    if (_groupId == null || description.trim().length < 2) {
+      if (_splitFromHistory) setState(() => _applyHistorySplit(null));
       return;
     }
+    if (_categoryWasChosen && !_canUseHistorySplit) return;
     _categoryDebounce = Timer(const Duration(milliseconds: 100), () async {
+      // The household's own last expense of this name comes first: its
+      // category and its split, before any word list or the grocery model.
+      final past = guessFromHistory(description, _history);
+      if (mounted && generation == _categorySuggestionGeneration) {
+        setState(() => _applyHistorySplit(past?.split));
+      }
+      if (past?.category != null) {
+        if (!mounted ||
+            generation != _categorySuggestionGeneration ||
+            _categoryWasChosen) {
+          return;
+        }
+        setState(() {
+          _category = past!.category!;
+          _categoryWasSuggested = true;
+        });
+        return;
+      }
+      if (_categoryWasChosen) return;
       String? suggestion;
       try {
         await ref.read(grocerySeedProvider.future);
@@ -696,12 +743,18 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       };
 
   void _onSplitModeChanged(String mode) {
-    setState(() => _splitMode = mode);
+    setState(() {
+      _splitMode = mode;
+      _splitTouched = true;
+      _splitFromHistory = false;
+    });
     _markDirty();
   }
 
   void _onSplitMemberChanged(String memberId, bool selected) {
     setState(() {
+      _splitTouched = true;
+      _splitFromHistory = false;
       if (selected) {
         _selectedMemberIds.add(memberId);
       } else {
@@ -712,8 +765,52 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 
   void _onSplitValueChanged() {
-    setState(() {});
+    setState(() {
+      _splitTouched = true;
+      _splitFromHistory = false;
+    });
     _markDirty();
+  }
+
+  /// Whether a new expense may take its split from the household's history:
+  /// not while editing a saved expense or a rule, and never over a split the
+  /// person set.
+  bool get _canUseHistorySplit =>
+      !_splitTouched &&
+      widget.initialExpense == null &&
+      widget.initialRecurring == null &&
+      _members.isNotEmpty;
+
+  /// Shows [pattern] in the split editor, or puts back the plain "everyone,
+  /// equally" when it is null and the split on screen came from history.
+  void _applyHistorySplit(SplitPattern? pattern) {
+    if (!_canUseHistorySplit) return;
+    final active = {for (final m in _members) m.userId};
+    final people = pattern == null
+        ? const <String>[]
+        : pattern.weights.keys.where(active.contains).toList();
+    if (people.isEmpty) {
+      if (!_splitFromHistory) return;
+      _splitMode = 'equal';
+      _selectedMemberIds
+        ..clear()
+        ..addAll(active);
+      _splitFromHistory = false;
+      return;
+    }
+    _splitMode = pattern!.mode;
+    _selectedMemberIds
+      ..clear()
+      ..addAll(people);
+    for (final id in people) {
+      final weight = pattern.weights[id]!;
+      _splitControllers[id]?.text = switch (pattern.mode) {
+        'shares' => '$weight',
+        'percentage' => _trimTrailingZeros(weight / 100),
+        _ => '1',
+      };
+    }
+    _splitFromHistory = true;
   }
 
   bool get _canCreate =>
@@ -1481,6 +1578,18 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             expanded: splitEditorOpen,
             onTap: () => setState(() => _showSplitEditor = !_showSplitEditor),
           ),
+          if (_splitFromHistory)
+            Padding(
+              padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+              child: Text(
+                l10n.expenseCreationSplitLikeLastTime,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
           AnimatedSize(
             duration: MitlistAnimations.fast,
             curve: MitlistAnimations.easeMove,
