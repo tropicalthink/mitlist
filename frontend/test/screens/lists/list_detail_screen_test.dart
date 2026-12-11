@@ -45,9 +45,10 @@ class _Service implements ListService {
 /// Serves a fixed list from the cache and records the edits made to it.
 /// Anything else the screen asks of the repository answers "nothing".
 class _Repo implements ListRepository {
-  _Repo(this.items);
+  _Repo(this.items, {this.remindAt});
 
   final List<ListItem> items;
+  final DateTime? remindAt;
   final List<UpdateListItemRequest> updates = [];
 
   @override
@@ -73,6 +74,11 @@ class _Repo implements ListRepository {
 
   @override
   Future<void> refreshListDetail(String listId) async {}
+
+  /// A reminder set here and not sent yet.
+  @override
+  Future<({DateTime? remindAt})?> queuedListReminder(String listId) async =>
+      remindAt == null ? null : (remindAt: remindAt);
 
   @override
   String resolveListId(String id) => id;
@@ -173,6 +179,7 @@ Future<_Repo> _open(
   List<RestockSuggestion> runningLow = const [],
   Size size = const Size(390, 844),
   bool largeTextGerman = false,
+  DateTime? remindAt,
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -187,7 +194,7 @@ Future<_Repo> _open(
         closeStreamsSynchronously: true),
   );
   addTearDown(db.close);
-  final repo = _Repo(items);
+  final repo = _Repo(items, remindAt: remindAt);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
@@ -250,6 +257,18 @@ void main() {
       [_item('a', 'Vollkornbrot vom Bäcker', 0), _item('b', 'Bananen', 1)],
       largeTextGerman: true,
     );
+    await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('a list with a reminder: its banner\'s clear button is 44 dp',
+      (tester) async {
+    await _open(
+      tester,
+      [_item('a', 'Vollkornbrot vom Bäcker', 0)],
+      largeTextGerman: true,
+      remindAt: DateTime.now().add(const Duration(days: 1)),
+    );
+    expect(find.byTooltip('Erinnerung entfernen'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
   });
 
