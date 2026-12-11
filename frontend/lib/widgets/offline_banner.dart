@@ -13,7 +13,6 @@ import '../screens/you/feature_board_widgets.dart'
     show featureBoardRelativeTime;
 import '../sheets/failed_changes_sheet.dart';
 import '../storage/app_database.dart';
-import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/outbox_op_label.dart';
@@ -205,14 +204,18 @@ class _Banner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final (color, icon, message) = switch (state.status) {
+    // Each bar colour with the label colour the theme pairs with it, so the
+    // words read in light and dark and in every accent.
+    final (color, onColor, icon, message) = switch (state.status) {
       OutboxStatus.offline => (
           colorScheme.secondary,
+          colorScheme.onSecondary,
           Icons.cloud_off,
           l10n.offlineBannerBarOffline,
         ),
       OutboxStatus.syncing => (
           colorScheme.primary,
+          colorScheme.onPrimary,
           Icons.sync,
           state.pendingCount > 1
               ? l10n.offlineBannerSyncingCount(state.pendingCount)
@@ -220,6 +223,7 @@ class _Banner extends ConsumerWidget {
         ),
       OutboxStatus.error => (
           colorScheme.error,
+          colorScheme.onError,
           Icons.sync_problem,
           state.failedCount > 1
               ? l10n.offlineBannerFailedCount(state.failedCount)
@@ -227,12 +231,18 @@ class _Banner extends ConsumerWidget {
         ),
       OutboxStatus.conflict => (
           colorScheme.tertiary,
+          colorScheme.onTertiary,
           Icons.merge_type,
           state.conflictCount > 1
               ? l10n.offlineBannerConflictCount(state.conflictCount)
               : l10n.offlineBannerConflictOne,
         ),
-      OutboxStatus.online => (colorScheme.onSurfaceVariant, Icons.check, ''),
+      OutboxStatus.online => (
+          colorScheme.onSurfaceVariant,
+          colorScheme.surface,
+          Icons.check,
+          '',
+        ),
     };
 
     final topInset = MediaQuery.paddingOf(context).top;
@@ -271,13 +281,13 @@ class _Banner extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: MitlistColors.textOnPrimary),
+                Icon(icon, size: 16, color: onColor),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
                     message,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: MitlistColors.textOnPrimary,
+                          color: onColor,
                         ),
                   ),
                 ),
@@ -305,13 +315,12 @@ class _Banner extends ConsumerWidget {
                                   .textTheme
                                   .labelSmall
                                   ?.copyWith(
-                                    color: MitlistColors.textOnPrimary,
+                                    color: onColor,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
                             const SizedBox(width: MitlistSpacing.xs),
-                            const Icon(Icons.refresh,
-                                size: 14, color: MitlistColors.textOnPrimary),
+                            Icon(Icons.refresh, size: 14, color: onColor),
                           ],
                         ),
                       ),
@@ -319,8 +328,7 @@ class _Banner extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(width: MitlistSpacing.xs),
-                const Icon(Icons.chevron_right,
-                    size: 14, color: MitlistColors.textOnPrimary),
+                Icon(Icons.chevron_right, size: 14, color: onColor),
               ],
             ),
           ),
