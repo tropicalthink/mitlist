@@ -268,3 +268,23 @@ func TestScrapeHTMLTakesYieldAndTimesFromAStructuredRecipeWithoutIngredients(t *
 	assert.Equal(t, "https://example.com/c.jpg", *got.ImageURL)
 	assert.Len(t, got.Ingredients, 3)
 }
+
+func TestScrapeHTMLKeepsTheStructuredIngredientsOverALongerListOnThePage(t *testing.T) {
+	page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "Blanquette de veau",
+	  "recipeIngredient": ["70 g de beurre", "2 poireaux"], "recipeInstructions": "Cuire."}</script></head>
+	<body><ul>
+	<li class="wprm-recipe-ingredient">Nos menus 3€, 2€, 1€ avec</li>
+	<li class="wprm-recipe-ingredient">Prix Marmiton 2025</li>
+	<li class="wprm-recipe-ingredient">Prix Marmiton 2026</li>
+	<li class="wprm-recipe-ingredient">Recettes Noël</li>
+	<li class="wprm-recipe-ingredient">Préparation : 45 min</li>
+	<li class="wprm-recipe-ingredient">Desserts de Noël</li>
+	</ul></body></html>`
+	got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+	require.NoError(t, err)
+	var raw []string
+	for _, ing := range got.Ingredients {
+		raw = append(raw, ing.RawText)
+	}
+	assert.Equal(t, []string{"70 g de beurre", "2 poireaux"}, raw)
+}

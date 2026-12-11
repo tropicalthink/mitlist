@@ -488,9 +488,12 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	})
 
 	base := results[0].R
+	baseStructured := results[0].Name != "heuristic"
 	others := make([]RecipeClipResponse, 0, len(results)-1)
+	othersHeuristic := make([]bool, 0, len(results)-1)
 	for i := 1; i < len(results); i++ {
 		others = append(others, results[i].R)
+		othersHeuristic = append(othersHeuristic, results[i].Name == "heuristic")
 	}
 
 	title := base.Title
@@ -514,7 +517,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	imageOptions := append([]string(nil), base.ImageOptions...)
 	tags := append([]string(nil), base.Tags...)
 
-	for _, o := range others {
+	for oi, o := range others {
 		if title == "" && o.Title != "" && o.Title != "Untitled Recipe" {
 			title = o.Title
 		}
@@ -551,7 +554,10 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 
 		if len(ingredients) == 0 && len(o.Ingredients) > 0 {
 			ingredients = append([]RecipeClipIngredient(nil), o.Ingredients...)
-		} else if len(o.Ingredients) >= len(ingredients)+3 {
+		} else if len(o.Ingredients) >= len(ingredients)+3 && !(baseStructured && othersHeuristic[oi]) {
+			// A longer list from another structured tier wins; the heuristic
+			// tier's longer list is the page's menus and links, not more
+			// ingredients.
 			ingredients = append([]RecipeClipIngredient(nil), o.Ingredients...)
 		}
 
