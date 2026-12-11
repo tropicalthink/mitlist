@@ -10,6 +10,7 @@ import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../sheets/create_list_sheet.dart';
+import '../../screens/money/receipt_scan.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../theme/spacing.dart';
 import '../app_bottom_sheet.dart';
@@ -122,7 +123,10 @@ Future<void> addExpenseAndNotify(
   WidgetRef ref, {
   required String groupId,
 }) async {
-  final created = await ExpenseCreationSheet.show(context);
+  final created = await ExpenseCreationSheet.show(
+    context,
+    onScanReceipt: () => scanReceiptToExpense(context, ref),
+  );
   if (created != true) return;
   unawaited(() async {
     try {

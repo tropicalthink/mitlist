@@ -30,6 +30,8 @@ import '../utils/expense_history_guess.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
+import '../screens/scanner/document_photo_reader.dart'
+    show canReadDocumentPhotos;
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -43,6 +45,9 @@ import '../widgets/skeleton.dart';
 
 import '../widgets/app_switch.dart';
 import '../widgets/app_toast.dart';
+
+/// What the sheet closes with when the person chose to scan a receipt.
+const Object _scanReceiptInstead = Object();
 
 /// The single editor for money leaving the household — whether it happens once
 /// or every month. A repeat schedule is a property of the expense, not a
@@ -98,10 +103,17 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     this.initialRecurring,
     this.recurringOnly = false,
     this.initialExpense,
+    this.offerReceiptScan = false,
   });
+
+  /// Shows "Scan a receipt" while nothing is typed: the person holding a
+  /// receipt finds the scanner where they add the expense, not only behind
+  /// the Money screen's camera icon.
+  final bool offerReceiptScan;
 
   static Future<bool?> show(
     BuildContext context, {
+    Future<bool?> Function()? onScanReceipt,
     String? initialDescription,
     String? initialAmount,
     DateTime? initialDate,
@@ -114,11 +126,12 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final dirty = ValueNotifier<bool>(false);
-    final future = showAppBottomSheet<bool>(
+    final future = showAppBottomSheet<Object>(
       context: context,
       title: l10n.expenseCreationTitle,
       isDirtyListenable: dirty,
       body: ExpenseCreationSheet(
+        offerReceiptScan: onScanReceipt != null && receiptImage == null,
         initialDescription: initialDescription,
         initialAmount: initialAmount,
         initialDate: initialDate,
@@ -132,7 +145,12 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
       ),
     );
     unawaited(future.whenComplete(dirty.dispose));
-    return future;
+    final result = await future;
+    // "Scan a receipt" closed this sheet; the scan opens its own, filled in.
+    if (result == _scanReceiptInstead && onScanReceipt != null) {
+      return onScanReceipt();
+    }
+    return result is bool ? result : null;
   }
 
   /// Opens the sheet on a saved expense: the same form, filled in, saving the
@@ -1481,6 +1499,25 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               converted: formatCurrency(baseCents, _groupCurrency),
             ),
           ],
+        ],
+        if (widget.offerReceiptScan &&
+            canReadDocumentPhotos &&
+            _amountController.text.isEmpty &&
+            _descriptionController.text.isEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              icon: const AppIcon(name: 'camera'),
+              text: l10n.expenseScanReceiptTooltip,
+              onPressed: () {
+                unawaited(Haptics.light());
+                Navigator.of(context).pop(_scanReceiptInstead);
+              },
+            ),
+          ),
         ],
         // ── Description + payer (what & who) ──────────────────────────
         const SizedBox(height: MitlistSpacing.lg),

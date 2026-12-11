@@ -258,7 +258,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _openCreateExpense({String? initialAmount}) async {
     unawaited(Haptics.light());
     await _afterExpenseSheet(
-      await ExpenseCreationSheet.show(context, initialAmount: initialAmount),
+      await ExpenseCreationSheet.show(
+        context,
+        initialAmount: initialAmount,
+        onScanReceipt: () => scanReceiptToExpense(context, ref),
+      ),
     );
   }
 

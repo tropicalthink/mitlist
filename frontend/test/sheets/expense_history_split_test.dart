@@ -144,6 +144,62 @@ void main() {
     expect(find.byIcon(AppIcons.categoryUtilities), findsOneWidget);
   });
 
+  testWidgets('"Scan receipt" in the sheet hands over to the scanner',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var scans = 0;
+    bool? result;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith((ref) => true),
+        cachedGroupsProvider.overrideWith((ref) async => [group]),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => _FakeGroups(group, members)),
+        authServiceProviderAsync.overrideWith((ref) async => _FakeAuth(user)),
+        financeRepositoryProvider
+            .overrideWith((ref) async => _FakeFinance(const [])),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await ExpenseCreationSheet.show(
+                  context,
+                  onScanReceipt: () async {
+                    scans++;
+                    return true;
+                  },
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await settle(tester);
+
+    expect(find.text('Scan receipt'), findsOneWidget);
+    // Typing an amount means the person is entering it by hand.
+    await tester.enterText(find.byType(TextField).at(0), '5');
+    await settle(tester);
+    expect(find.text('Scan receipt'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(0), '');
+    await settle(tester);
+
+    await tester.tap(find.text('Scan receipt'));
+    await settle(tester);
+
+    expect(scans, 1);
+    expect(result, isTrue);
+    expect(find.byType(ExpenseCreationSheet), findsNothing);
+  });
+
   testWidgets('another description goes back to everyone equally',
       (tester) async {
     final finance = await pump(tester);
