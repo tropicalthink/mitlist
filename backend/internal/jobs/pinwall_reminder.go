@@ -270,7 +270,7 @@ func (r *pinwallReminderRepoImpl) ListDueReminders(ctx context.Context, before t
 }
 
 func (r *pinwallReminderRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := r.db.Query(ctx, `SELECT user_id FROM group_memberships WHERE group_id = $1`, groupID)
+	rows, err := r.db.Query(ctx, `SELECT user_id FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("query members: %w", err)
 	}
