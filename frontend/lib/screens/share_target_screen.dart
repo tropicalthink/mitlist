@@ -16,6 +16,7 @@ import '../providers/recipe_provider.dart';
 import '../repositories/outbox_error_classifier.dart';
 import '../providers/group_provider.dart';
 import '../providers/pinwall_provider.dart';
+import '../theme/theme.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -424,7 +425,7 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         if (isSelected)
                           AppIcon(
                             name: 'check',
-                            color: Theme.of(context).colorScheme.primary,
+                            color: MitlistTones.of(context).primaryText,
                           ),
                       ],
                     ),

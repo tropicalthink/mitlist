@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/widgets/home_widget_kind.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import 'app_icon.dart';
 
 /// The display name of a home screen widget, as the Widgets page and the
@@ -133,7 +134,8 @@ class _Header extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Row(
       children: [
-        AppIcon(name: icon, size: 18, color: scheme.primary),
+        AppIcon(
+            name: icon, size: 18, color: MitlistTones.of(context).primaryText),
         const SizedBox(width: MitlistSpacing.sm),
         Expanded(
           child: Text(
@@ -413,7 +415,10 @@ class _HouseholdBody extends StatelessWidget {
         rule(),
         Row(
           children: [
-            AppIcon(name: 'calendarDays', size: 18, color: scheme.primary),
+            AppIcon(
+                name: 'calendarDays',
+                size: 18,
+                color: MitlistTones.of(context).primaryText),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(
               child: Text(
