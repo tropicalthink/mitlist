@@ -680,6 +680,15 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            if (await _waitsForCreate(op, planId)) return;
+            // Sent before the recipe's create, the server answers 404, read
+            // below as the meal being gone.
+            final recipeId = patch['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
+              return;
+            }
             final MealPlan updated;
             try {
               updated = await _remote.updateMealPlanRaw(
@@ -703,6 +712,7 @@ class MealPlanRepository {
           },
           deleteType: (op, payload) async {
             final planId = payload['planId'] as String?;
+            if (planId != null && await _waitsForCreate(op, planId)) return;
             if (planId != null) {
               try {
                 await _remote.deleteMealPlanRaw(planId,
@@ -733,6 +743,19 @@ class MealPlanRepository {
       _flushAfterDrain.remove(groupId);
       await _remote.flushMealPlanNotifications(groupId);
     }
+  }
+
+  /// Whether an edit or removal names a meal whose create has not synced:
+  /// the server refuses a local id (400). It stays queued until the create
+  /// lands and rewrites the id; with no create left (it was discarded), it
+  /// can never be sent and is dropped.
+  Future<bool> _waitsForCreate(OutboxOp op, String planId) async {
+    if (!planId.startsWith(localIdPrefix)) return false;
+    if (!await waitsForQueuedCreate(_db, op,
+        createType: createType, entityId: planId)) {
+      await _db.deleteOutboxOp(op.id);
+    }
+    return true;
   }
 
   static bool _isNotFound(Object e) {
