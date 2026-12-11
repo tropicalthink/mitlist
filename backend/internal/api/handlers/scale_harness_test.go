@@ -36,8 +36,9 @@ import (
 //
 // MITLIST_SCALE_N sets the requests per endpoint (default 21, run round-robin
 // across endpoints so load drift hits all of them alike), MITLIST_SCALE_OUT a
-// JSON report path, MITLIST_SCALE_RESEED=1 forces a fresh seed (the seed is
-// kept between runs otherwise).
+// JSON report path, MITLIST_SCALE_ONLY the endpoints whose name contains it,
+// MITLIST_SCALE_RESEED=1 forces a fresh seed (the seed is kept between runs
+// otherwise).
 
 // scaleID builds the harness's fixed ids: kind 1 users, 2 households, 3
 // lists, 4 canonical items, 5 chores, 6 recipes, 7 expenses, 8 chore turns.
@@ -357,6 +358,15 @@ func TestScaleHarness(t *testing.T) {
 	require.Len(t, list2Items, 40)
 
 	endpoints := scaleEndpoints(time.Now())
+	if only := os.Getenv("MITLIST_SCALE_ONLY"); only != "" {
+		var kept []scaleEndpoint
+		for _, ep := range endpoints {
+			if strings.Contains(ep.name, only) {
+				kept = append(kept, ep)
+			}
+		}
+		endpoints = kept
+	}
 	results := make([]*scaleResult, len(endpoints))
 	for i, ep := range endpoints {
 		results[i] = &scaleResult{Name: ep.name, stmts: map[string][]stmtTrace{}}
