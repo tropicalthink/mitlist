@@ -276,7 +276,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         tags: _selectedTags.toList(),
       );
       final prefs = await SharedPreferences.getInstance();
-      final emptyKey = '${_kitchenEmptyPrefPrefix}${groupId ?? ''}';
+      final emptyKey = '$_kitchenEmptyPrefPrefix${groupId ?? ''}';
       if (!mounted) return;
       if (cached != null && cached.recipes.isNotEmpty) {
         setState(() {
@@ -557,7 +557,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     // A household switch reloads this tab now only while it is on screen;
     // a hidden tab (kept alive by the shell with tickers off) reloads when it
     // is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {

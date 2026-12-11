@@ -35,6 +35,8 @@ class _FakeGroupService implements GroupService {
   final List<(String, String)> removeCalls = [];
   int listGroupsCalls = 0;
   Exception? updateError;
+  bool deleted = false;
+  Exception? listGroupsError;
 
   Group _group(String groupId) => Group(
         id: groupId,
@@ -50,6 +52,9 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
     listGroupsCalls++;
+    final error = listGroupsError;
+    if (error != null) throw error;
+    if (deleted) return [];
     // Someone who left a household no longer sees it.
     final me = members.where((m) => m.userId == _adminId);
     if (me.isNotEmpty && !me.single.isActive) return [];
@@ -66,6 +71,9 @@ class _FakeGroupService implements GroupService {
     if (error != null) throw error;
     return _group(groupId);
   }
+
+  @override
+  Future<void> deleteGroup(String groupId) async => deleted = true;
 
   @override
   Future<void> removeMember(String groupId, String userId) async {
@@ -189,6 +197,32 @@ void main() {
     // The refused currency is not left selected as if it could be saved.
     expect(find.text('Save'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets(
+      'deleting a household moves the app off it and keeps the screen below',
+      (tester) async {
+    final groups = _FakeGroupService();
+    final container = await _openSheetAsAdmin(tester, groups);
+    // The list cannot be fetched again right after: the household is gone
+    // from the app all the same.
+    groups.listGroupsError = Exception('offline');
+
+    await tester.ensureVisible(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(groups.deleted, isTrue);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // Only the sheet closed: the screen it was opened from is still there.
+    expect(find.text('open'), findsOneWidget);
+    expect(container.read(currentGroupIdProvider), isNull);
+    final cached = await container.read(cachedGroupsProvider.future);
+    expect(cached.map((g) => g.id), isNot(contains(_groupId)));
   });
 
   testWidgets('the last admin can leave a household that has other members',

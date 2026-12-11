@@ -679,7 +679,7 @@ func (r *AuthRepository) DeleteDeviceToken(ctx context.Context, userID, id uuid.
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("device token not found")
+		return pgx.ErrNoRows
 	}
 	return nil
 }

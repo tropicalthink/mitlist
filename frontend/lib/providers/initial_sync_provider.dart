@@ -92,7 +92,7 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
             final repo = await _ref.read(pinwallRepositoryProvider.future);
             // Home's wall refreshes its notes as it opens, usually just
             // before this; a second pull moments later adds nothing.
-            if (await repo.getFreshPosts(groupId) != null) return null;
+            if (await repo.getFreshPosts(groupId) != null) return;
             return repo.refreshPosts(groupId);
           }),
         ]);

@@ -8,10 +8,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/robfig/cron/v3"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -379,12 +379,7 @@ func sanitizeCSVRow(row []string) {
 }
 
 func isValidFrequency(freq string) bool {
-	switch freq {
-	case "daily", "weekly", "biweekly", "monthly", "quarterly", "yearly":
-		return true
-	}
-	_, err := cron.ParseStandard(freq)
-	return err == nil
+	return recurringschedule.Valid(freq)
 }
 
 // DeleteExpense DELETE /api/v1/expenses/{id}
@@ -587,8 +582,7 @@ func (h *FinanceHandler) ListSettlements(w http.ResponseWriter, r *http.Request)
 		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "invalid group id"})
 		return
 	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	settlements, err := h.service.ListSettlements(r.Context(), userID, groupID, limit, offset)
 	if err != nil {
@@ -684,7 +678,7 @@ func (h *FinanceHandler) CreateRecurringExpense(w http.ResponseWriter, r *http.R
 	}
 
 	if !isValidFrequency(req.Frequency) {
-		api.RespondError(w, &api.ValidationError{Field: "frequency", Message: "must be one of: daily, weekly, biweekly, monthly, quarterly, yearly, or a valid cron expression"})
+		api.RespondError(w, &api.ValidationError{Field: "frequency", Message: "must be one of: daily, weekly, biweekly, monthly, quarterly, yearly, or a cron expression that repeats at most once a day"})
 		return
 	}
 
@@ -722,11 +716,7 @@ func (h *FinanceHandler) ListRecurringExpenses(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	expenses, err := h.service.ListRecurringExpenses(r.Context(), userID, groupID, limit, offset)
 	if err != nil {
@@ -811,6 +801,10 @@ func (h *FinanceHandler) UpdateRecurringExpense(w http.ResponseWriter, r *http.R
 		existing.Currency = *req.Currency
 	}
 	if req.Frequency != nil {
+		if !isValidFrequency(*req.Frequency) {
+			api.RespondError(w, &api.ValidationError{Field: "frequency", Message: "must be one of: daily, weekly, biweekly, monthly, quarterly, yearly, or a cron expression that repeats at most once a day"})
+			return
+		}
 		existing.Frequency = *req.Frequency
 	}
 	if req.NextDue != nil {

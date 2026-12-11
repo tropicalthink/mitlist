@@ -272,6 +272,18 @@ func extractRating(v any) (float64, int) {
 	if s := getString(m["ratingValue"]); s != "" {
 		val, _ = strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64)
 	}
+	// Ratings are kept out of 5. A site may rate out of 10 or 100
+	// (bestRating, 5 when absent); its value is scaled to ours.
+	best := 5.0
+	if s := getString(m["bestRating"]); s != "" {
+		if b, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64); err == nil && b > 0 {
+			best = b
+		}
+	}
+	val = val * 5 / best
+	if val < 0 || val > 5 {
+		val = 0
+	}
 	var count int
 	if s := getString(m["ratingCount"]); s != "" {
 		count, _ = strconv.Atoi(s)

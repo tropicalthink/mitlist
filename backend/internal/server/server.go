@@ -52,6 +52,7 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 	r.Use(middleware.Recovery)
 	r.Use(middleware.MetricsMiddleware(cnt.DB()))
 	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.RejectNULQuery)
 	r.Use(middleware.CorsMiddleware(cfg.FrontendURL, cfg.Environment))
 	r.Use(middleware.RateLimit(cfg.APIPrefix))
 	r.Use(middleware.LoggingMiddleware())

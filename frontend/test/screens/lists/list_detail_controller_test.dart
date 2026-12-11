@@ -38,8 +38,8 @@ import '../../support/frame_clock.dart';
 import '../../support/grocery_seed_test_helper.dart';
 
 class _CapturingGrocerySuggestions extends GrocerySuggestionService {
-  _CapturingGrocerySuggestions(AppDatabase db)
-      : super(db, prior: HouseholdPriorService(db));
+  _CapturingGrocerySuggestions(super.db)
+      : super(prior: HouseholdPriorService(db));
 
   GrocerySuggestionContext? lastContext;
   List<String>? lastContextIds;
@@ -59,8 +59,7 @@ class _CapturingGrocerySuggestions extends GrocerySuggestionService {
 }
 
 class _CapturingRestock extends RestockService {
-  _CapturingRestock(AppDatabase db)
-      : super(db, prior: HouseholdPriorService(db));
+  _CapturingRestock(super.db) : super(prior: HouseholdPriorService(db));
 
   var calls = 0;
   List<String>? lastContextIds;
@@ -881,7 +880,7 @@ void main() {
     addTearDown(() => controller?.dispose());
     await controller!.load();
 
-    await expectLater(controller!.reorderOpen(0, 2), throwsStateError);
+    await expectLater(controller!.reorderOpen(0, 1), throwsStateError);
 
     expect(controller!.openItemsSorted.map((value) => value.id), ['a', 'b']);
     expect(controller!.dirty, isFalse);
@@ -1391,7 +1390,7 @@ void main() {
       ]);
       await tester.pump();
 
-      await c.reorderOpen(0, 3); // a to the end
+      await c.reorderOpen(0, 2); // a to the end
       List<String> order(Map<String, ListItem> byId) => (byId.values.toList()
             ..sort((x, y) => x.position.compareTo(y.position)))
           .map((i) => i.id)

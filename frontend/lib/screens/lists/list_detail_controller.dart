@@ -1644,8 +1644,9 @@ class ListDetailController extends ChangeNotifier {
 
   // ---- Reorder --------------------------------------------------------------
 
+  /// Moves the open item at [oldIndex] to [newIndex], counted in the list
+  /// without it (what onReorderItem reports).
   Future<void> reorderOpen(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex--;
     unawaited(Haptics.light());
 
     final open = openItemsSorted;

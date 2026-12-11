@@ -27,27 +27,29 @@ class MemberBadge extends StatelessWidget {
     final colors = MemberColors.of(userId, theme.brightness, roster);
     final large = size >= MitlistSpacing.space8;
     return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.background,
-          shape: BoxShape.circle,
-          border: Border.all(color: theme.colorScheme.outline, width: 1),
-        ),
-        child: MediaQuery.withNoTextScaling(
-          child: Text(
-            initials.isEmpty ? '?' : initials,
-            maxLines: 1,
-            style: (large
-                    ? theme.textTheme.labelMedium?.copyWith(
-                        color: colors.foreground,
-                      )
-                    : MitlistTypography.labelXSmall(
-                        color: colors.foreground,
-                      ))
-                ?.copyWith(fontWeight: FontWeight.w700),
+      child: SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.background,
+            shape: BoxShape.circle,
+            border: Border.all(color: theme.colorScheme.outline, width: 1),
+          ),
+          child: Center(
+            child: MediaQuery.withNoTextScaling(
+              child: Text(
+                initials.isEmpty ? '?' : initials,
+                maxLines: 1,
+                style: (large
+                        ? theme.textTheme.labelMedium?.copyWith(
+                            color: colors.foreground,
+                          )
+                        : MitlistTypography.labelXSmall(
+                            color: colors.foreground,
+                          ))
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ),
       ),

@@ -334,6 +334,19 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 	return nil
 }
 
+// ownedInScope is a list query's "owned by $1" condition. A request narrowed
+// to some households (an integration credential) keeps to the caller's
+// things of those households, or of none (a personal recipe or cookbook).
+func ownedInScope(ctx context.Context, col string, args *[]any) string {
+	ids := groupScopeArg(ctx)
+	if ids == nil {
+		return col + "user_id = $1"
+	}
+	*args = append(*args, ids)
+	n := len(*args)
+	return fmt.Sprintf("(%suser_id = $1 AND (%sgroup_id IS NULL OR %sgroup_id = ANY($%d)))", col, col, col, n)
+}
+
 // ListRecipes returns the recipes owned by userID, plus — when filter.GroupID
 // is set — the ones shared with that household, newest first.
 //
@@ -341,10 +354,10 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 // query trusts it.
 func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter RecipeFilter) ([]models.Recipe, error) {
 	args := []any{userID}
-	scope := "user_id = $1"
+	scope := ownedInScope(ctx, "", &args)
 	if filter.GroupID != nil {
 		args = append(args, *filter.GroupID)
-		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
+		scope = "(" + scope + " OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 
 	where := []string{scope}
@@ -382,10 +395,10 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 // guessing from the current page.
 func (r *RecipeRepo) ListDistinctTags(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit int) ([]models.RecipeTagCount, error) {
 	args := []any{userID}
-	scope := "user_id = $1"
+	scope := ownedInScope(ctx, "", &args)
 	if groupID != nil {
 		args = append(args, *groupID)
-		scope = "(user_id = $1 OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
+		scope = "(" + scope + " OR " + recipeSharedWithGroup("recipes", fmt.Sprintf("$%d", len(args))) + ")"
 	}
 	args = append(args, clampLimit(limit))
 
@@ -690,10 +703,10 @@ func (r *RecipeRepo) GetCollectionByID(ctx context.Context, id uuid.UUID) (*mode
 // Callers must prove membership of groupID before passing it.
 func (r *RecipeRepo) ListCollections(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit, offset int) ([]models.Collection, error) {
 	args := []any{userID}
-	scope := "c.user_id = $1"
+	scope := ownedInScope(ctx, "c.", &args)
 	if groupID != nil {
 		args = append(args, *groupID)
-		scope = fmt.Sprintf("(c.user_id = $1 OR c.group_id = $%d)", len(args))
+		scope = fmt.Sprintf("(%s OR c.group_id = $%d)", scope, len(args))
 	}
 	args = append(args, clampLimit(limit), offset)
 

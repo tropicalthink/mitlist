@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -69,7 +71,46 @@ func decodeJSON(r *http.Request, v any) error {
 	if err := dec.Decode(v); err != nil {
 		return &api.ValidationError{Message: "invalid JSON body"}
 	}
+	// PostgreSQL text cannot hold U+0000: a body carrying one would fail at
+	// the database, possibly after part of the request had been written.
+	if holdsNUL(reflect.ValueOf(v)) {
+		return &api.ValidationError{Message: "text must not contain NUL characters"}
+	}
 	return nil
+}
+
+// holdsNUL reports whether any string reachable from v contains U+0000.
+func holdsNUL(v reflect.Value) bool {
+	switch v.Kind() {
+	case reflect.String:
+		return strings.IndexByte(v.String(), 0) >= 0
+	case reflect.Pointer, reflect.Interface:
+		return !v.IsNil() && holdsNUL(v.Elem())
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() && holdsNUL(v.Field(i)) {
+				return true
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		if v.Type().Elem().Kind() == reflect.Uint8 {
+			// Raw JSON (an op's body) is decoded, and checked, by its own handler.
+			return false
+		}
+		for i := 0; i < v.Len(); i++ {
+			if holdsNUL(v.Index(i)) {
+				return true
+			}
+		}
+	case reflect.Map:
+		iter := v.MapRange()
+		for iter.Next() {
+			if holdsNUL(iter.Key()) || holdsNUL(iter.Value()) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func parseUUIDParam(r *http.Request, key string) (uuid.UUID, error) {

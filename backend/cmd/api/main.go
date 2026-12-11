@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/api/handlers"
 	"github.com/mitlist-app/mitlist/internal/config"
@@ -150,6 +152,18 @@ func main() {
 
 	srv := server.New(cfg, cnt, runner)
 
+	if err := registerRoutes(srv, cfg, cnt, pool); err != nil {
+		log.Fatal().Err(err).Msg("failed to register routes")
+	}
+
+	if err := srv.Run(); err != nil {
+		log.Fatal().Err(err).Msg("server shutdown error")
+	}
+}
+
+// registerRoutes mounts every route the API serves on srv's router. Tests
+// call it to reach the whole route table as production builds it.
+func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Container, pool *pgxpool.Pool) error {
 	healthHandler := handlers.NewHealthHandler(pool)
 	srv.Router().Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -168,9 +182,9 @@ func main() {
 
 	// Polar billing webhook. Public (signature-verified, not JWT-gated) since
 	// Polar calls this directly.
-	polarWebhookHandler, err := handlers.NewPolarWebhookHandler(cfg, cnt.BillingService(), log)
+	polarWebhookHandler, err := handlers.NewPolarWebhookHandler(cfg, cnt.BillingService(), cnt.Logger())
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to initialize polar webhook handler")
+		return fmt.Errorf("initialize polar webhook handler: %w", err)
 	}
 	polarWebhookHandler.RegisterRoutes(srv.Router())
 
@@ -178,7 +192,7 @@ func main() {
 	// call these directly. Apple payloads are signed JWS; Google notifications
 	// are re-verified against the Play API inside the billing service.
 	handlers.NewIAPWebhookHandler(
-		cnt.BillingService(), log,
+		cnt.BillingService(), cnt.Logger(),
 		cfg.GooglePubSubAudience,
 		cfg.GooglePubSubServiceAccount,
 	).RegisterRoutes(srv.Router())
@@ -216,7 +230,7 @@ func main() {
 
 	appCheckVerifier, err := appcheckservice.New(cfg)
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to initialize Firebase App Check verifier")
+		return fmt.Errorf("initialize Firebase App Check verifier: %w", err)
 	}
 	authHandler := handlers.NewAuthHandler(cfg, cnt.UserService(), cnt.GuestService(), cnt.OAuthService(), cnt.JWT(), appCheckVerifier)
 	authHandler.SetIntegrationCredentialService(cnt.IntegrationCredentialService())
@@ -379,8 +393,5 @@ func main() {
 			shareHandler.RegisterRoutes(r)
 		})
 	})
-
-	if err := srv.Run(); err != nil {
-		log.Fatal().Err(err).Msg("server shutdown error")
-	}
+	return nil
 }

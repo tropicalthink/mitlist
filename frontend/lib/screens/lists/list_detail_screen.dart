@@ -1451,7 +1451,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         if (open.isNotEmpty)
           SliverReorderableList(
             itemCount: open.length,
-            onReorder: (oldIndex, newIndex) =>
+            onReorderItem: (oldIndex, newIndex) =>
                 unawaited(_onReorder(oldIndex, newIndex)),
             itemBuilder: (context, index) {
               final item = open[index];

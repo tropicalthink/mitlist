@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -332,6 +334,9 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	}
 	// Append at the end of the list (the repo resolves the sentinel to max+1).
 	item.Position = -1
+	if err := checkItemNumbers(item); err != nil {
+		return err
+	}
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
 		return err
 	}
@@ -398,6 +403,9 @@ func (s *ListService) UpdateItem(ctx context.Context, user *models.User, item *m
 	}
 	// Preserve list_id from existing record to prevent moving between lists.
 	item.ListID = existing.ListID
+	if err := checkItemNumbers(item); err != nil {
+		return err
+	}
 	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 		return err
 	}
@@ -555,6 +563,9 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		if note != "" {
 			item.Note = note
 		}
+		if err := checkItemNumbers(item); err != nil {
+			return nil, err
+		}
 		if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 			return nil, fmt.Errorf("failed to update item: %w", err)
 		}
@@ -571,6 +582,9 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		Note:     note,
 		AddedBy:  &user.ID,
 		Position: -1, // append at the end (repo resolves to max+1)
+	}
+	if err := checkItemNumbers(item); err != nil {
+		return nil, err
 	}
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
 		return nil, fmt.Errorf("failed to create item: %w", err)
@@ -652,6 +666,9 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			if note != "" {
 				item.Note = note
 			}
+			if err := checkItemNumbers(item); err != nil {
+				return nil, err
+			}
 			if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 				return nil, fmt.Errorf("failed to update item: %w", err)
 			}
@@ -669,6 +686,9 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			CanonicalItemID: input.CanonicalItemID,
 			AddedBy:         &user.ID,
 			Position:        -1, // append at the end (repo resolves to max+1)
+		}
+		if err := checkItemNumbers(&item); err != nil {
+			return nil, err
 		}
 		if err := s.listRepo.CreateItem(ctx, &item); err != nil {
 			return nil, fmt.Errorf("failed to create item: %w", err)
@@ -720,6 +740,9 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 		return item, true, nil
 	}
 	item.Quantity -= amount
+	if err := checkItemNumbers(item); err != nil {
+		return nil, false, err
+	}
 	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 		return nil, false, fmt.Errorf("failed to update item: %w", err)
 	}
@@ -772,6 +795,26 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	return nil
 }
 
+// maxItemQuantity is the most list_items.quantity (NUMERIC(12,3)) holds.
+const maxItemQuantity = 999_999_999
+
+// checkItemNumbers refuses an item whose numbers do not fit its columns: a
+// quantity over NUMERIC(12,3), a price or position outside INTEGER, or a
+// negative price. Every item write goes through it, so an amount added to an
+// existing line is checked as the sum it makes.
+func checkItemNumbers(item *models.ListItem) error {
+	if item.Quantity > maxItemQuantity {
+		return &api.ValidationError{Field: "quantity", Message: "quantity is too large"}
+	}
+	if item.PriceCents != nil && (*item.PriceCents < 0 || *item.PriceCents > math.MaxInt32) {
+		return &api.ValidationError{Field: "price_cents", Message: "price must be between 0 and 21474836.47"}
+	}
+	if item.Position > math.MaxInt32 {
+		return &api.ValidationError{Field: "position", Message: "position is too large"}
+	}
+	return nil
+}
+
 func (s *ListService) CreateShoppingLocation(ctx context.Context, user *models.User, location *models.ShoppingLocation) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
@@ -779,6 +822,9 @@ func (s *ListService) CreateShoppingLocation(ctx context.Context, user *models.U
 	location.Name = strings.TrimSpace(location.Name)
 	if location.Name == "" {
 		return &api.ValidationError{Field: "name", Message: "location name is required"}
+	}
+	if location.SortOrder < math.MinInt32 || location.SortOrder > math.MaxInt32 {
+		return &api.ValidationError{Field: "sort_order", Message: "sort_order is out of range"}
 	}
 	if err := s.requireMembership(ctx, user.ID, location.GroupID); err != nil {
 		return err
@@ -812,6 +858,9 @@ func (s *ListService) CreateProduct(ctx context.Context, user *models.User, prod
 	}
 	if product.MinStock < 0 || product.InStock < 0 {
 		return &api.ValidationError{Field: "stock", Message: "stock amounts cannot be negative"}
+	}
+	if product.MinStock > maxItemQuantity || product.InStock > maxItemQuantity {
+		return &api.ValidationError{Field: "stock", Message: "stock amounts are too large"}
 	}
 	if err := s.requireMembership(ctx, user.ID, product.GroupID); err != nil {
 		return err
@@ -1029,11 +1078,18 @@ func (s *ListService) ClaimItem(ctx context.Context, user *models.User, listID, 
 		return err
 	}
 	item, err := s.listRepo.GetItemByID(ctx, itemID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+	}
 	if err != nil {
 		return err
 	}
 	if item.ListID != listID {
 		return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+	}
+	if item.Checked {
+		// A housemate bought it first: nothing is left to claim.
+		return &api.ConflictError{Message: "this item is already bought"}
 	}
 	if err := s.listRepo.ClaimItem(ctx, listID, itemID, user.ID); err != nil {
 		return err
@@ -1048,6 +1104,9 @@ func (s *ListService) UnclaimItem(ctx context.Context, user *models.User, listID
 		return err
 	}
 	item, err := s.listRepo.GetItemByID(ctx, itemID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+	}
 	if err != nil {
 		return err
 	}

@@ -1110,7 +1110,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // A household switch reloads this tab now only while it is the one on
     // screen; a hidden tab (the shell keeps it alive with tickers off)
     // reloads when it is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2375,19 +2375,5 @@ String _initialsFor(String? userId, Map<String, String> names) {
   return '?';
 }
 
-DateTime _fallbackDueDate(DateTime now, String frequency) {
-  switch (frequency) {
-    case 'hourly':
-      return now.add(const Duration(hours: 1));
-    case 'daily':
-      return now.add(const Duration(days: 1));
-    case 'weekly':
-      return now.add(const Duration(days: 7));
-    case 'monthly':
-      return DateTime(now.year, now.month + 1, now.day);
-    case 'yearly':
-      return DateTime(now.year + 1, now.month, now.day);
-    default:
-      return DateTime(now.year, now.month, now.day);
-  }
-}
+DateTime _fallbackDueDate(DateTime now, String frequency) =>
+    nextChoreDueGuess(now, frequency);

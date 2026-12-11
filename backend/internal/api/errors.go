@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/rs/zerolog/log"
 )
 
@@ -225,11 +227,26 @@ func HTTPStatusForError(err error) int {
 	if errors.Is(err, ErrUnauthorized) {
 		return http.StatusUnauthorized
 	}
+	if uniqueViolation(err) {
+		return http.StatusConflict
+	}
 	return http.StatusInternalServerError
+}
+
+// uniqueViolation reports a write the database refused because what it would
+// create already exists: two people adding the same product, or planning a
+// meal in a slot a housemate filled a moment before. That is the request's
+// conflict with the household's data, not a server failure.
+func uniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation
 }
 
 // WriteError writes a JSON error response with the appropriate HTTP status.
 func WriteError(w http.ResponseWriter, err error) {
+	if uniqueViolation(err) {
+		err = &ConflictError{Message: "it already exists"}
+	}
 	status := HTTPStatusForError(err)
 	// Internal errors are otherwise swallowed here (message replaced with a
 	// generic string, never logged), so report them to Sentry/GlitchTip. This

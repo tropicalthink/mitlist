@@ -194,8 +194,12 @@ void main() {
 
   test('cooccurrence uses lifetime marginals, canonical pairs, and zero guards',
       () async {
-    for (var i = 0; i < 4; i++) await purchase('candidate', now);
-    for (var i = 0; i < 2; i++) await purchase('context', now);
+    for (var i = 0; i < 4; i++) {
+      await purchase('candidate', now);
+    }
+    for (var i = 0; i < 2; i++) {
+      await purchase('context', now);
+    }
     await db.into(db.itemCooccurrenceTable).insert(
           ItemCooccurrenceTableCompanion.insert(
             groupId: 'g1',
