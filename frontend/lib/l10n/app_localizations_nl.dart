@@ -6553,18 +6553,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Houd in de maandweergave een dag ingedrukt om er iets aan toe te voegen.';
 
   @override
-  String get emptyStateSuggestionsTitle => 'Of begin met een van deze';
-
-  @override
-  String get choreSuggestionBins => 'Vuilnis buiten zetten';
-
-  @override
-  String get choreSuggestionBathroom => 'Badkamer schoonmaken';
-
-  @override
-  String get choreSuggestionVacuum => 'Stofzuigen';
-
-  @override
   String get listSuggestionGroceries => 'Boodschappen';
 
   @override
@@ -7728,4 +7716,49 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get choreStarterOpen => 'Kies uit veelvoorkomende klusjes';
+
+  @override
+  String get choreStarterTitle => 'Klusjes voor jullie huis';
+
+  @override
+  String get choreStarterIntro =>
+      'Vink aan wat jullie huis nodig heeft. Iedereen is om de beurt, verspreid over de week, en je kunt alles later aanpassen.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString klusjes toevoegen',
+      one: '1 klus toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString klusjes toegevoegd',
+      one: '1 klus toegevoegd',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get emptyStateSuggestionsTitle => 'Of begin met een van deze';
 }

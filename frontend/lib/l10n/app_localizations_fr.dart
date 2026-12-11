@@ -6566,19 +6566,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'En vue Mois, appuie longuement sur un jour pour y ajouter quelque chose.';
 
   @override
-  String get emptyStateSuggestionsTitle =>
-      'Ou commence par l\'une de celles-ci';
-
-  @override
-  String get choreSuggestionBins => 'Sortir les poubelles';
-
-  @override
-  String get choreSuggestionBathroom => 'Nettoyer la salle de bain';
-
-  @override
-  String get choreSuggestionVacuum => 'Passer l\'aspirateur';
-
-  @override
   String get listSuggestionGroceries => 'Courses';
 
   @override
@@ -7743,4 +7730,50 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get choreStarterOpen => 'Choisir parmi les tâches courantes';
+
+  @override
+  String get choreStarterTitle => 'Les tâches de la maison';
+
+  @override
+  String get choreStarterIntro =>
+      'Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $countString tâches',
+      one: 'Ajouter 1 tâche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tâches ajoutées',
+      one: '1 tâche ajoutée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get emptyStateSuggestionsTitle =>
+      'Ou commence par l\'une de celles-ci';
 }

@@ -6491,18 +6491,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'In Month view, long-press a day to add something on it.';
 
   @override
-  String get emptyStateSuggestionsTitle => 'Or start with one of these';
-
-  @override
-  String get choreSuggestionBins => 'Take out bins';
-
-  @override
-  String get choreSuggestionBathroom => 'Clean bathroom';
-
-  @override
-  String get choreSuggestionVacuum => 'Vacuum';
-
-  @override
   String get listSuggestionGroceries => 'Groceries';
 
   @override
@@ -7655,4 +7643,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get choreStarterOpen => 'Pick from common chores';
+
+  @override
+  String get choreStarterTitle => 'Set up your home\'s chores';
+
+  @override
+  String get choreStarterIntro =>
+      'Tick what your home needs. Everyone takes turns, spread over the week, and you can change any of it later.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $countString chores',
+      one: 'Add 1 chore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $countString chores',
+      one: 'Added 1 chore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get emptyStateSuggestionsTitle => 'Or start with one of these';
 }

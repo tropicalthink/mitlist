@@ -5440,10 +5440,6 @@
   "mealPlanAddRecipe": "Ajouter une recette",
   "mealPlanImportRecipe": "Importer depuis un lien",
   "calendarLongPressHint": "En vue Mois, appuie longuement sur un jour pour y ajouter quelque chose.",
-  "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci",
-  "choreSuggestionBins": "Sortir les poubelles",
-  "choreSuggestionBathroom": "Nettoyer la salle de bain",
-  "choreSuggestionVacuum": "Passer l'aspirateur",
   "listSuggestionGroceries": "Courses",
   "listSuggestionSupplies": "Produits ménagers",
   "listSuggestionTodo": "À faire",
@@ -5880,5 +5876,11 @@
   "listDetailProgressShort": "{done} sur {total}",
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
-  "notificationsRemoved": "Notification supprimée"
+  "notificationsRemoved": "Notification supprimée",
+  "choreStarterOpen": "Choisir parmi les tâches courantes",
+  "choreStarterTitle": "Les tâches de la maison",
+  "choreStarterIntro": "Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.",
+  "choreStarterAdd": "{count, plural, =1{Ajouter 1 tâche} other{Ajouter {count} tâches}}",
+  "choreStarterAdded": "{count, plural, =1{1 tâche ajoutée} other{{count} tâches ajoutées}}",
+  "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci"
 }

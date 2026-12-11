@@ -10959,30 +10959,6 @@ abstract class AppLocalizations {
   /// **'In Month view, long-press a day to add something on it.'**
   String get calendarLongPressHint;
 
-  /// Empty state: caption above tappable suggestion chips (common chores, common lists)
-  ///
-  /// In en, this message translates to:
-  /// **'Or start with one of these'**
-  String get emptyStateSuggestionsTitle;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Take out bins'**
-  String get choreSuggestionBins;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Clean bathroom'**
-  String get choreSuggestionBathroom;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Vacuum'**
-  String get choreSuggestionVacuum;
-
   /// Lists empty state suggestion chip; opens the new-list sheet with this name (shopping list)
   ///
   /// In en, this message translates to:
@@ -12776,6 +12752,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Chores: opens the page of common chores by room (empty state button and menu item)
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from common chores'**
+  String get choreStarterOpen;
+
+  /// Title of the page of common chores by room
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your home\'s chores'**
+  String get choreStarterTitle;
+
+  /// Line under the title of the common chores page
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what your home needs. Everyone takes turns, spread over the week, and you can change any of it later.'**
+  String get choreStarterIntro;
+
+  /// Button on the common chores page: creates the ticked chores
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 chore} other{Add {count} chores}}'**
+  String choreStarterAdd(num count);
+
+  /// Toast after the common chores page created chores
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 chore} other{Added {count} chores}}'**
+  String choreStarterAdded(num count);
+
+  /// Empty state: caption above tappable suggestion chips (common chores, common lists)
+  ///
+  /// In en, this message translates to:
+  /// **'Or start with one of these'**
+  String get emptyStateSuggestionsTitle;
 }
 
 class _AppLocalizationsDelegate

@@ -8631,22 +8631,6 @@
   "@calendarLongPressHint": {
     "description": "Calendar empty state: hint that long-pressing a day in the month view adds an item on that day"
   },
-  "emptyStateSuggestionsTitle": "Or start with one of these",
-  "@emptyStateSuggestionsTitle": {
-    "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
-  },
-  "choreSuggestionBins": "Take out bins",
-  "@choreSuggestionBins": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
-  "choreSuggestionBathroom": "Clean bathroom",
-  "@choreSuggestionBathroom": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
-  "choreSuggestionVacuum": "Vacuum",
-  "@choreSuggestionVacuum": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
   "listSuggestionGroceries": "Groceries",
   "@listSuggestionGroceries": {
     "description": "Lists empty state suggestion chip; opens the new-list sheet with this name (shopping list)"
@@ -9754,5 +9738,41 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "choreStarterOpen": "Pick from common chores",
+  "@choreStarterOpen": {
+    "description": "Chores: opens the page of common chores by room (empty state button and menu item)"
+  },
+  "choreStarterTitle": "Set up your home's chores",
+  "@choreStarterTitle": {
+    "description": "Title of the page of common chores by room"
+  },
+  "choreStarterIntro": "Tick what your home needs. Everyone takes turns, spread over the week, and you can change any of it later.",
+  "@choreStarterIntro": {
+    "description": "Line under the title of the common chores page"
+  },
+  "choreStarterAdd": "{count, plural, =1{Add 1 chore} other{Add {count} chores}}",
+  "@choreStarterAdd": {
+    "description": "Button on the common chores page: creates the ticked chores",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreStarterAdded": "{count, plural, =1{Added 1 chore} other{Added {count} chores}}",
+  "@choreStarterAdded": {
+    "description": "Toast after the common chores page created chores",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "emptyStateSuggestionsTitle": "Or start with one of these",
+  "@emptyStateSuggestionsTitle": {
+    "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
   }
 }
