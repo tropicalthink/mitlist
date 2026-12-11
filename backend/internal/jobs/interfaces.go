@@ -64,6 +64,7 @@ type groupActivity struct {
 	GroupID  uuid.UUID
 	Count    int
 	TimeZone string // the household's, household_time_zone()
+	Name     string // the household's name, for the email
 }
 
 type weeklySummaryRepo interface {

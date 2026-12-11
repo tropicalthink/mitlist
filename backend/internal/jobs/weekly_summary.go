@@ -116,24 +116,27 @@ func (s *WeeklySummary) Run() {
 			Int("activity_count", act.Count).
 			Msg("weekly activity summary")
 
-		if err := s.notifyMembers(ctx, act.GroupID, act.Count); err != nil {
+		if err := s.notifyMembers(ctx, act.GroupID, act.Name, act.Count); err != nil {
 			s.log.Error().Err(err).Str("group_id", act.GroupID.String()).Msg("failed to notify members")
 		}
 	}
 }
 
-func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, count int) error {
+func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, name string, count int) error {
 	members, err := s.repo.ListGroupMembers(ctx, groupID)
 	if err != nil {
 		return fmt.Errorf("query members: %w", err)
 	}
 
 	// The email subject and body; the app and web push draw their own copy
-	// from the template.
+	// from the template. It names the household: someone in two gets two.
 	title := "Weekly summary"
-	body := fmt.Sprintf("Your household had %d activities this week", count)
+	if name == "" {
+		name = "Your household"
+	}
+	body := fmt.Sprintf("%s had %d activities this week", name, count)
 	if count == 1 {
-		body = "Your household had 1 activity this week"
+		body = name + " had 1 activity this week"
 	}
 	notifPayload := models.NotificationPayload{
 		Screen:  models.ScreenWeeklySummary,
@@ -225,7 +228,7 @@ func (r *weeklySummaryRepoImpl) HouseholdsSentSince(ctx context.Context, t time.
 
 func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT group_id, household_time_zone(group_id), COUNT(*) as count FROM (
+		SELECT events.group_id, household_time_zone(events.group_id), g.name, COUNT(*) as count FROM (
 			SELECT l.group_id FROM list_items li JOIN lists l ON l.id = li.list_id WHERE li.created_at >= $1
 			UNION ALL
 			SELECT group_id FROM expenses WHERE created_at >= $1
@@ -239,7 +242,8 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 			JOIN group_memberships gm ON gm.user_id = rcp.user_id
 			WHERE rcp.created_at >= $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at)
 		) events
-		GROUP BY group_id
+		JOIN groups g ON g.id = events.group_id
+		GROUP BY events.group_id, g.name
 	`, since)
 	if err != nil {
 		return nil, fmt.Errorf("query weekly activity: %w", err)
@@ -249,7 +253,7 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 	var activities []groupActivity
 	for rows.Next() {
 		var ga groupActivity
-		if err := rows.Scan(&ga.GroupID, &ga.TimeZone, &ga.Count); err != nil {
+		if err := rows.Scan(&ga.GroupID, &ga.TimeZone, &ga.Name, &ga.Count); err != nil {
 			return nil, fmt.Errorf("scan activity: %w", err)
 		}
 		activities = append(activities, ga)
