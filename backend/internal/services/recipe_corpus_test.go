@@ -436,8 +436,36 @@ func normText(s string) string {
 	return strings.Trim(s, " .,;:!*")
 }
 
+// corpusTokens splits a text into words and numbers; a number glued to a
+// word is two tokens, so the gold's "1TL Zucker" (copied from a page that
+// sets the amount and unit in separate elements) pairs with "1 TL Zucker".
 func corpusTokens(s string) []string {
-	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	var out []string
+	var cur []rune
+	flush := func() {
+		if len(cur) > 0 {
+			out = append(out, string(cur))
+			cur = cur[:0]
+		}
+	}
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case unicode.IsLetter(r):
+			if len(cur) > 0 && unicode.IsDigit(cur[len(cur)-1]) {
+				flush()
+			}
+			cur = append(cur, r)
+		case unicode.IsDigit(r):
+			if len(cur) > 0 && unicode.IsLetter(cur[len(cur)-1]) {
+				flush()
+			}
+			cur = append(cur, r)
+		default:
+			flush()
+		}
+	}
+	flush()
+	return out
 }
 
 // tokenF1 is the F1 of the two texts' word multisets (1 when both are empty).
