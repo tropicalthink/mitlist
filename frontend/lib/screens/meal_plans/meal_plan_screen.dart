@@ -1026,10 +1026,14 @@ class _DayCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: MitlistSpacing.sm),
-        Text(
-          DateFormat.MMMd(locale).format(date),
-          maxLines: 1,
-          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        Flexible(
+          child: Text(
+            DateFormat.MMMd(locale).format(date),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ),
       ],
     );
@@ -1070,7 +1074,8 @@ class _DayCard extends StatelessWidget {
           children: [
             Expanded(child: header),
             const SizedBox(width: MitlistSpacing.md),
-            addRow,
+            // Flexible: "Mahlzeit hinzufügen" at 200 % on 360 dp overflowed.
+            Flexible(child: addRow),
           ],
         ),
       );

@@ -19,8 +19,10 @@ import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_bottom_sheet.dart';
 
+import '../../support/a11y.dart';
 import '../../support/fakes.dart';
 
 // plans/064 B: the picker suggests what this household cooks and says why;
@@ -119,9 +121,14 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<AppDatabase> _open(WidgetTester tester, {Widget? screen}) async {
-  await tester.binding.setSurfaceSize(const Size(1200, 4000));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+Future<AppDatabase> _open(WidgetTester tester,
+    {Widget? screen, bool smallGerman = false}) async {
+  if (smallGerman) {
+    useSmallPhone(tester);
+  } else {
+    await tester.binding.setSurfaceSize(const Size(1200, 4000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
   final db = AppDatabase(drift.DatabaseConnection(
     NativeDatabase.memory(),
     closeStreamsSynchronously: true,
@@ -138,6 +145,9 @@ Future<AppDatabase> _open(WidgetTester tester, {Widget? screen}) async {
       recipeRepositoryProvider.overrideWith((ref) async => recipeRepo),
     ],
     child: MaterialApp(
+      theme: smallGerman ? MitlistTheme.light : null,
+      locale: smallGerman ? a11yLocale : null,
+      builder: smallGerman ? largeText : null,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: screen ?? const MealPlanScreen(groupId: _groupId),
@@ -257,5 +267,17 @@ void main() {
 
     expect(find.text(DateFormat.MMMMEEEEd('en').format(date)), findsOneWidget);
     expect(find.text('Suggested'), findsOneWidget);
+  });
+
+  testWidgets('360 dp, 200 % text, German: the week and the suggestions fit',
+      (tester) async {
+    await _open(tester, smallGerman: true);
+    expect(find.text('Freie Abendessen füllen'), findsOneWidget);
+    await expectAccessibleTapTargets(tester);
+
+    await tester.tap(find.text('Mahlzeit hinzufügen').first);
+    await _settle(tester);
+    expect(find.text('Vorschläge'), findsOneWidget);
+    expect(find.text('Meist jede Woche'), findsOneWidget);
   });
 }
