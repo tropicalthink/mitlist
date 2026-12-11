@@ -57,9 +57,12 @@ Future<_Auth> _pump(WidgetTester tester, String location,
           path: '/welcome',
           name: 'welcome',
           builder: (c, s) => const WelcomeScreen()),
-      GoRoute(path: '/tour', name: 'tour', builder: (c, s) => const TourScreen()),
       GoRoute(
-          path: '/signup', name: 'signup', builder: (c, s) => const SignupScreen()),
+          path: '/tour', name: 'tour', builder: (c, s) => const TourScreen()),
+      GoRoute(
+          path: '/signup',
+          name: 'signup',
+          builder: (c, s) => const SignupScreen()),
       GoRoute(
           path: '/login',
           name: 'login',
@@ -130,8 +133,7 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
   });
 
-  testWidgets(
-      'the code step says what to do and verifies once the code is in',
+  testWidgets('the code step says what to do and verifies once the code is in',
       (tester) async {
     final auth = await _pump(tester, '/signup?email=1');
     final fields = find.byType(TextField);

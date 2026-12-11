@@ -98,8 +98,7 @@ Future<_Groups> _pump(WidgetTester tester,
   final router = GoRouter(
     initialLocation: '/onboarding',
     routes: [
-      GoRoute(
-          path: '/onboarding', builder: (c, s) => const OnboardingScreen()),
+      GoRoute(path: '/onboarding', builder: (c, s) => const OnboardingScreen()),
       GoRoute(
           path: '/home',
           name: 'home',

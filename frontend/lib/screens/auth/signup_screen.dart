@@ -107,7 +107,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   /// Codes are 8 characters: once all of them are in, verify without
   /// waiting for a tap (plans/066).
   void _onCodeChanged() {
-    if (_awaitingVerification && !_isLoading && !_isSuccess &&
+    if (_awaitingVerification &&
+        !_isLoading &&
+        !_isSuccess &&
         _code.length == 8) {
       unawaited(_verifyEmail());
     }
@@ -351,9 +353,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     final l10n = AppLocalizations.of(context)!;
 
     return AuthPage(
-      title: _awaitingVerification
-          ? l10n.authVerifyTitle
-          : l10n.authSignupHeading,
+      title:
+          _awaitingVerification ? l10n.authVerifyTitle : l10n.authSignupHeading,
       child: providers == null
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),

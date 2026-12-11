@@ -765,57 +765,55 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             variant: AppButtonVariant.ghost,
             color: AppButtonColor.neutral,
             text: l10n.authOnboardingHaveCode,
-            onPressed: _isCreating
-                ? null
-                : () => setState(() => _showCode = true),
+            onPressed:
+                _isCreating ? null : () => setState(() => _showCode = true),
           ),
       ],
     );
   }
 
-
   /// The code alternative, opened from "Have an invite code?": paste-aware,
   /// with Paste and (on phones) Scan. Joining goes straight home.
   Widget _codeSlip(AppLocalizations l10n) {
     return _JoinSlip(
-            title: l10n.authOnboardingHaveCode,
-            field: AppInput(
-              hint: l10n.authOnboardingCodeHint,
-              controller: _codeController,
-              textInputAction: TextInputAction.go,
-              enabled: !_isJoining,
-              onChanged: _onCodeChanged,
-              onSubmitted: (_) => _joinHousehold(),
-            ),
-            error: _joinError,
-            actions: [
-              if (_canScan)
-                AppButton(
-                  variant: AppButtonVariant.ghost,
-                  color: AppButtonColor.neutral,
-                  size: AppButtonSize.sm,
-                  text: l10n.joinScanButton,
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                  onPressed: _isJoining ? null : _scanCode,
-                ),
-              AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.sm,
-                text: l10n.joinPasteButton,
-                icon: const Icon(Icons.content_paste_rounded, size: 16),
-                onPressed: _isJoining ? null : _pasteCode,
-              ),
-            ],
-            join: AppButton(
-              // Create is the screen's one solid button.
-              variant: AppButtonVariant.outline,
-              color: AppButtonColor.neutral,
-              text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
-              isLoading: _isJoining,
-              onPressed: _canJoin ? _joinHousehold : null,
-            ),
-          );
+      title: l10n.authOnboardingHaveCode,
+      field: AppInput(
+        hint: l10n.authOnboardingCodeHint,
+        controller: _codeController,
+        textInputAction: TextInputAction.go,
+        enabled: !_isJoining,
+        onChanged: _onCodeChanged,
+        onSubmitted: (_) => _joinHousehold(),
+      ),
+      error: _joinError,
+      actions: [
+        if (_canScan)
+          AppButton(
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            size: AppButtonSize.sm,
+            text: l10n.joinScanButton,
+            icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+            onPressed: _isJoining ? null : _scanCode,
+          ),
+        AppButton(
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.neutral,
+          size: AppButtonSize.sm,
+          text: l10n.joinPasteButton,
+          icon: const Icon(Icons.content_paste_rounded, size: 16),
+          onPressed: _isJoining ? null : _pasteCode,
+        ),
+      ],
+      join: AppButton(
+        // Create is the screen's one solid button.
+        variant: AppButtonVariant.outline,
+        color: AppButtonColor.neutral,
+        text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
+        isLoading: _isJoining,
+        onPressed: _canJoin ? _joinHousehold : null,
+      ),
+    );
   }
 
   // ── Beat 3: invite ─────────────────────────────────────────────────────────

@@ -90,8 +90,7 @@ void main() {
     expect(find.text("You're in."), findsOneWidget);
   });
 
-  testWidgets('a link opened while signed in still asks first',
-      (tester) async {
+  testWidgets('a link opened while signed in still asks first', (tester) async {
     final fake = FakeGroupService();
     await _open(tester, '/join/sunny-taco', fake);
 

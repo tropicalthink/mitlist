@@ -82,7 +82,8 @@ class _Groups implements GroupService {
 
 typedef _Providers = OAuthProviderAvailability;
 
-_Providers _server({bool guest = true, SignupMode signup = SignupMode.open}) => (
+_Providers _server({bool guest = true, SignupMode signup = SignupMode.open}) =>
+    (
       google: true,
       apple: false,
       password: true,
@@ -115,7 +116,8 @@ Future<ProviderContainer> _pump(
     ProviderScope(
       overrides: [
         authServiceProviderAsync.overrideWith((ref) async => auth),
-        groupServiceProviderAsync.overrideWith((ref) async => groups ?? _Groups()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => groups ?? _Groups()),
         oauthProvidersProvider.overrideWith((ref) async => server ?? _server()),
       ],
       child: Builder(builder: (context) {
