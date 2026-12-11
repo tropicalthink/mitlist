@@ -39,6 +39,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
+import '../../widgets/chore_icon.dart';
 import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
@@ -2245,6 +2246,13 @@ class _ChoreItem extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: MitlistSpacing.sm,
+                  right: MitlistSpacing.xs,
+                ),
+                child: ChoreIcon(name: chore.title, zone: chore.category),
               ),
             ],
           ),

@@ -1155,6 +1155,15 @@ class ChoreCatalog {
     );
   }
 
+  /// The icon for a chore: what its name says, else what its [zone] says,
+  /// else null (no made-up icon for a chore the table cannot read).
+  static String? iconFor(String name, {String? zone}) {
+    final guessed = guess(name);
+    if (guessed != null) return guessed.icon;
+    final room = zone == null ? null : roomOfZone(zone);
+    return room == null ? null : roomIcon(room);
+  }
+
   /// The room a household's own zone name stands for, in any language.
   static ChoreRoom? roomOfZone(String zone) {
     final text = _fold(zone);

@@ -1,0 +1,212 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/chore_provider.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
+import 'package:mitlist/screens/chores/chores_screen.dart';
+import 'package:mitlist/services/chore_service.dart';
+import 'package:mitlist/services/group_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A Chores tab over an in-memory household, for the 064 chores tests.
+const choresGroupId = '11111111-1111-1111-1111-111111111111';
+const aylinId = '4afc6a03-1111-4111-8111-111111111111';
+const theoId = '742798b9-2222-4222-8222-222222222222';
+
+final choresGroup = Group(
+  id: choresGroupId,
+  name: 'Lindenstrasse 12',
+  memberCount: 3,
+  createdAt: DateTime.utc(2026, 1, 1),
+  updatedAt: DateTime.utc(2026, 1, 1),
+);
+
+CurrentChore houseChore(
+  String id,
+  String name, {
+  bool mine = false,
+  String? assignee,
+  String? category,
+  ChoreAssignment? last,
+  String frequency = 'weekly',
+}) {
+  final now = DateTime.now();
+  return CurrentChore(
+    chore: Chore(
+      id: id,
+      groupId: choresGroupId,
+      name: name,
+      rotationType: 'sequential',
+      frequency: frequency,
+      category: category,
+      isActive: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    ),
+    pendingAssignment: ChoreAssignment(
+      id: 'a-$id',
+      choreId: id,
+      userId: mine ? 'me' : (assignee ?? aylinId),
+      status: 'pending',
+      dueDate: now.add(const Duration(days: 2)),
+      assignedAt: now,
+      completedAt: null,
+    ),
+    lastAssignment: last,
+    dueStatus: 'due_soon',
+    assignedToMe: mine,
+    nextAssigneeUserId: theoId,
+  );
+}
+
+class FakeChoreRepo implements ChoreRepository {
+  FakeChoreRepo(this.chores);
+  final List<CurrentChore> chores;
+  final List<String> calls = [];
+  final List<CreateChoreRequest> created = [];
+
+  @override
+  Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
+    yield chores;
+  }
+
+  @override
+  Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async =>
+      chores;
+
+  @override
+  Future<void> refreshCurrentChores(String groupId) async =>
+      calls.add('refresh');
+
+  @override
+  Future<ChoreCreateResult> createOfflineFirst(
+    CreateChoreRequest req, {
+    Duration syncWindow = Duration.zero,
+  }) async {
+    created.add(req);
+    return ChoreCreateResult(
+      chore: Chore(
+        id: 'local-${created.length}',
+        groupId: req.groupId,
+        name: req.name,
+        rotationType: 'sequential',
+        frequency: req.frequency,
+        isActive: true,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+      synced: false,
+    );
+  }
+
+  @override
+  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async =>
+      calls.add('complete $choreId');
+
+  @override
+  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async =>
+      calls.add('undo $choreId');
+
+  @override
+  void attachSse(dynamic sseService, String groupId) {}
+
+  @override
+  void detachSse() {}
+
+  @override
+  Future<CurrentChore?> getCachedChore(String groupId, String choreId) async =>
+      chores.where((c) => c.chore.id == choreId).firstOrNull;
+
+  @override
+  Future<List<ChoreSubtask>> getCachedSubtasks(String choreId) async =>
+      const [];
+
+  @override
+  Future<List<ChoreSubtask>> loadSubtasks(String choreId) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class FakeGroupService implements GroupService {
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async => const [
+        GroupMemberProfile(
+            userId: aylinId, displayName: 'Aylin Demir', role: 'member'),
+        GroupMemberProfile(
+            userId: theoId, displayName: 'Theo Laurent', role: 'member'),
+      ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class OfflineChoreService implements ChoreService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('offline: ${invocation.memberName}');
+}
+
+class ChoresHarness {
+  late AppLocalizations l10n;
+  late FakeChoreRepo repo;
+
+  Future<void> pump(
+    WidgetTester tester, {
+    required List<CurrentChore> chores,
+    Group? group,
+    Size size = const Size(500, 1400),
+    Locale? locale,
+    Map<String, Object> prefs = const {},
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'current_group_id': choresGroupId,
+      'chores_filter_me': false,
+      ...prefs,
+    });
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    repo = FakeChoreRepo(chores);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          cachedGroupsProvider
+              .overrideWith((ref) async => [group ?? choresGroup]),
+          choreRepositoryProvider.overrideWith((ref) async => repo),
+          choreServiceProviderAsync
+              .overrideWith((ref) async => OfflineChoreService()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
+        ],
+        child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              l10n = AppLocalizations.of(context)!;
+              return const ChoresScreen();
+            },
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+}
