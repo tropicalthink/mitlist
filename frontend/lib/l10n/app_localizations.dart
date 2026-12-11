@@ -12986,6 +12986,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Step {step}: {time} timer done'**
   String cookModeTimerDoneStep(int step, String time);
+
+  /// Under the tags the app suggested for an imported recipe: the words of the recipe that suggested them
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested from {words}'**
+  String recipeSuggestedTagsFrom(String words);
+
+  /// Screen reader label of a suggested tag chip on the new recipe form; tapping it removes the tag
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested tag {tag}, from {words}'**
+  String recipeSuggestedTagSemantics(String tag, String words);
+
+  /// Screen reader hint on a suggested tag chip: tapping removes it
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get recipeSuggestedTagRemove;
+
+  /// One line on the new recipe form when the household library already holds this recipe (same link, or same name and mostly the same ingredients)
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is already in your recipes.'**
+  String recipeDuplicateFound(String title);
+
+  /// Button next to the already-saved line: opens the saved recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get recipeDuplicateOpen;
 }
 
 class _AppLocalizationsDelegate

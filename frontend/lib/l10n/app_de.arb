@@ -2637,5 +2637,10 @@
   "recipePlanOn": "Für {day} planen",
   "recipePlanDinnerPlanned": "Abendessen geplant",
   "recipePlannedFor": "Geplant für {day}",
-  "cookModeTimerDoneStep": "Schritt {step}: Timer für {time} ist abgelaufen"
+  "cookModeTimerDoneStep": "Schritt {step}: Timer für {time} ist abgelaufen",
+  "recipeSuggestedTagsFrom": "Vorgeschlagen aus {words}",
+  "recipeSuggestedTagSemantics": "Vorgeschlagener Tag {tag}, aus {words}",
+  "recipeSuggestedTagRemove": "Entfernen",
+  "recipeDuplicateFound": "„{title}“ ist schon in euren Rezepten.",
+  "recipeDuplicateOpen": "Öffnen"
 }

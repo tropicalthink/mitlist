@@ -7840,4 +7840,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String cookModeTimerDoneStep(int step, String time) {
     return 'Step $step: $time timer done';
   }
+
+  @override
+  String recipeSuggestedTagsFrom(String words) {
+    return 'Suggested from $words';
+  }
+
+  @override
+  String recipeSuggestedTagSemantics(String tag, String words) {
+    return 'Suggested tag $tag, from $words';
+  }
+
+  @override
+  String get recipeSuggestedTagRemove => 'Remove';
+
+  @override
+  String recipeDuplicateFound(String title) {
+    return '“$title” is already in your recipes.';
+  }
+
+  @override
+  String get recipeDuplicateOpen => 'Open it';
 }

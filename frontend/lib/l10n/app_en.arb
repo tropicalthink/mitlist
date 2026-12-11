@@ -10028,5 +10028,47 @@
         "type": "String"
       }
     }
+  },
+  "recipeSuggestedTagsFrom": "Suggested from {words}",
+  "@recipeSuggestedTagsFrom": {
+    "description": "Under the tags the app suggested for an imported recipe: the words of the recipe that suggested them",
+    "placeholders": {
+      "words": {
+        "type": "String",
+        "example": "tiramisu, 10 min"
+      }
+    }
+  },
+  "recipeSuggestedTagSemantics": "Suggested tag {tag}, from {words}",
+  "@recipeSuggestedTagSemantics": {
+    "description": "Screen reader label of a suggested tag chip on the new recipe form; tapping it removes the tag",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "Dessert"
+      },
+      "words": {
+        "type": "String",
+        "example": "tiramisu"
+      }
+    }
+  },
+  "recipeSuggestedTagRemove": "Remove",
+  "@recipeSuggestedTagRemove": {
+    "description": "Screen reader hint on a suggested tag chip: tapping removes it"
+  },
+  "recipeDuplicateFound": "“{title}” is already in your recipes.",
+  "@recipeDuplicateFound": {
+    "description": "One line on the new recipe form when the household library already holds this recipe (same link, or same name and mostly the same ingredients)",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Lentil soup"
+      }
+    }
+  },
+  "recipeDuplicateOpen": "Open it",
+  "@recipeDuplicateOpen": {
+    "description": "Button next to the already-saved line: opens the saved recipe"
   }
 }

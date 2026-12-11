@@ -5890,5 +5890,10 @@
   "recipePlanOn": "Prévoir pour {day}",
   "recipePlanDinnerPlanned": "Dîner prévu",
   "recipePlannedFor": "Prévu pour {day}",
-  "cookModeTimerDoneStep": "Étape {step} : minuteur de {time} terminé"
+  "cookModeTimerDoneStep": "Étape {step} : minuteur de {time} terminé",
+  "recipeSuggestedTagsFrom": "Suggérées d’après {words}",
+  "recipeSuggestedTagSemantics": "Étiquette suggérée {tag}, d’après {words}",
+  "recipeSuggestedTagRemove": "Retirer",
+  "recipeDuplicateFound": "« {title} » est déjà dans vos recettes.",
+  "recipeDuplicateOpen": "L’ouvrir"
 }

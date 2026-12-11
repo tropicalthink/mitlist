@@ -5890,5 +5890,10 @@
   "recipePlanOn": "Planificar para {day}",
   "recipePlanDinnerPlanned": "Cena planificada",
   "recipePlannedFor": "Planificado para {day}",
-  "cookModeTimerDoneStep": "Paso {step}: temporizador de {time} terminado"
+  "cookModeTimerDoneStep": "Paso {step}: temporizador de {time} terminado",
+  "recipeSuggestedTagsFrom": "Sugeridas a partir de {words}",
+  "recipeSuggestedTagSemantics": "Etiqueta sugerida {tag}, a partir de {words}",
+  "recipeSuggestedTagRemove": "Quitar",
+  "recipeDuplicateFound": "«{title}» ya está en tus recetas.",
+  "recipeDuplicateOpen": "Abrirla"
 }
