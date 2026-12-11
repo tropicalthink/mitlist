@@ -26,8 +26,7 @@ const _imported = [
   ),
 ];
 
-List<CreateIngredientRequest> _save(List<String> lines) =>
-    ingredientsFromLines(
+List<CreateIngredientRequest> _save(List<String> lines) => ingredientsFromLines(
       lines,
       imported: _imported,
       lineOf: (raw) => raw.trim(),

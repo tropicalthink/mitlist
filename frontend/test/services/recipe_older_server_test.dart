@@ -95,8 +95,8 @@ void main() {
     expect(saved.body['ingredients'], [
       containsPair('note', 'finely chopped'),
     ]);
-    expect((saved.body['ingredients'] as List).single['section'],
-        'For the sauce');
+    expect(
+        (saved.body['ingredients'] as List).single['section'], 'For the sauce');
   });
 
   test('an older server still saves the recipe, without them', () async {

@@ -177,8 +177,8 @@ void main() {
     final phone = _device(tester, server);
     final request = recipeRequestFromClip(_clip, url: _url);
 
-    final local = await tester
-        .runAsync(() => phone.createRecipeOfflineFirst(request));
+    final local =
+        await tester.runAsync(() => phone.createRecipeOfflineFirst(request));
     await _openDetail(tester, phone, local!.id);
     _expectStructure();
 
