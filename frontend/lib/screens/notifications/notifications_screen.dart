@@ -391,8 +391,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final days = daysBetween(t, now);
     if (diff.inMinutes < 1) return l10n.notificationsTimeNow;
     if (diff.inHours < 1) return l10n.notificationsTimeMinutes(diff.inMinutes);
-    if (diff.inDays < 1 || days < 1)
+    if (diff.inDays < 1 || days < 1) {
       return l10n.notificationsTimeHours(diff.inHours);
+    }
     if (days < 7) return l10n.notificationsTimeDays(days);
     return DateFormat.MMMd(l10n.localeName).format(t);
   }
