@@ -192,8 +192,8 @@ void main() {
 
     expect(adapter.requests, isEmpty);
     expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
-    expect(await db.getOutboxOpsByType(WidgetOpsRepository.outboxType),
-        isEmpty);
+    expect(
+        await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
   });
 
   test('importing the same lines twice queues each op once', () async {

@@ -31,7 +31,8 @@ void main() {
 
     test('every two months', () {
       expect(
-          nextChoreDue(DateTime(2026, 12, 31, 9), _chore('monthly', interval: 2)),
+          nextChoreDue(
+              DateTime(2026, 12, 31, 9), _chore('monthly', interval: 2)),
           DateTime(2027, 2, 28, 9));
     });
 
