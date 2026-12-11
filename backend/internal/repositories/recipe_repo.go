@@ -370,8 +370,12 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
+		// A recipe is found by what is in it too: an ingredient's name, a tag
+		// or its source link (so an import can ask whether a link is saved).
 		args = append(args, "%"+search+"%")
-		where = append(where, fmt.Sprintf("(title ILIKE $%d OR description ILIKE $%d)", len(args), len(args)))
+		where = append(where, fmt.Sprintf(`(title ILIKE $%[1]d OR description ILIKE $%[1]d OR source_url ILIKE $%[1]d
+			OR EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = recipes.id AND ri.name ILIKE $%[1]d)
+			OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(recipes.tags, '[]'::jsonb)) AS t(tag) WHERE t.tag ILIKE $%[1]d))`, len(args)))
 	}
 
 	args = append(args, clampLimit(filter.Limit))

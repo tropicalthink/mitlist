@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -61,6 +62,56 @@ func TestRecipe_ListRecipes(t *testing.T) {
 	var resp []map[string]any
 	parseJSONResponse(t, rec, &resp)
 	assert.Len(t, resp, 1)
+}
+
+// The same q matches more than the title and description: an ingredient's
+// name, a tag and the source link find a recipe too, so a search finds a
+// recipe by what is in it.
+func TestRecipe_ListRecipes_SearchMatchesIngredientsTagsAndLink(t *testing.T) {
+	clearTables(t)
+	router, _ := newRecipeRouter(t)
+	user := createTestUser(t, "searchrecipe@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+
+	create := func(body map[string]any) {
+		rec := execRequest(t, router, "POST", "/api/v1/recipes", body, token)
+		requireStatus(t, rec, http.StatusCreated)
+	}
+	create(map[string]any{
+		"title":      "Grandma's stew",
+		"servings":   4,
+		"tags":       []string{"Weeknight"},
+		"source_url": "https://www.chefkoch.de/rezepte/42/eintopf.html",
+		"ingredients": []map[string]any{
+			{"name": "smoked paprika", "raw_text": "1 tsp smoked paprika"},
+			{"name": "beef", "raw_text": "500 g beef"},
+		},
+	})
+	create(map[string]any{
+		"title":       "Lemon tart",
+		"description": "Sharp and sweet",
+		"servings":    8,
+		"ingredients": []map[string]any{{"name": "lemons", "raw_text": "3 lemons"}},
+	})
+
+	titles := func(q string) []string {
+		rec := execRequest(t, router, "GET", "/api/v1/recipes?limit=10&q="+url.QueryEscape(q), nil, token)
+		requireStatus(t, rec, http.StatusOK)
+		var resp []map[string]any
+		parseJSONResponse(t, rec, &resp)
+		out := []string{}
+		for _, r := range resp {
+			out = append(out, r["title"].(string))
+		}
+		return out
+	}
+
+	assert.Equal(t, []string{"Grandma's stew"}, titles("PAPRIKA"), "an ingredient")
+	assert.Equal(t, []string{"Grandma's stew"}, titles("weeknight"), "a tag")
+	assert.Equal(t, []string{"Grandma's stew"}, titles("chefkoch.de/rezepte/42"), "the link")
+	assert.Equal(t, []string{"Lemon tart"}, titles("tart"), "the title, as before")
+	assert.Equal(t, []string{"Lemon tart"}, titles("sharp"), "the description, as before")
+	assert.Empty(t, titles("saffron"))
 }
 
 func TestRecipe_GetRecipe_NotFound(t *testing.T) {
