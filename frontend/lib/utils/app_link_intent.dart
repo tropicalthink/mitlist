@@ -27,9 +27,11 @@ class AppLinkIntent {
   final int? amountCents;
 
   /// The amount as the expense sheet's text field expects it, with the
-  /// device's decimal point ("12.34", "12,34").
-  String? get initialAmount =>
-      amountCents == null ? null : deviceDecimalText(amountCents! / 100, 2);
+  /// device's decimal point ("12.34", "12,34"). The link names no currency,
+  /// so a whole amount has no decimals: a yen trip's ¥500 is "500".
+  String? get initialAmount => amountCents == null
+      ? null
+      : deviceDecimalText(amountCents! / 100, amountCents! % 100 == 0 ? 0 : 2);
 
   /// Null when [uri] carries nothing to act on.
   static AppLinkIntent? parse(Uri uri) {

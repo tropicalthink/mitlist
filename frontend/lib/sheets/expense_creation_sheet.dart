@@ -274,7 +274,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final recurring = widget.initialRecurring;
     if (recurring != null) {
       _descriptionController.text = recurring.description;
-      _amountController.text = deviceDecimalText(recurring.amount / 100, 2);
+      _amountController.text = deviceDecimalText(
+          recurring.amount / 100, currencyDecimalDigits(recurring.currency));
       _category = recurring.category;
       _categoryWasChosen = true; // never re-suggest over a saved category
       _payerId = recurring.payerId;
@@ -548,7 +549,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String _initialSplitText(RecurringSplitInput? input) {
     if (input == null) return '1';
     return switch (_splitMode) {
-      'amount' => deviceDecimalText(input.amount / 100, 2),
+      'amount' => deviceDecimalText(
+          input.amount / 100, currencyDecimalDigits(_groupCurrency)),
       'percentage' => _trimTrailingZeros(input.percentage / 100),
       'shares' => input.shares == 0 ? '1' : '${input.shares}',
       _ => '1',

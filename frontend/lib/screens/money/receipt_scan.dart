@@ -98,7 +98,7 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
           ? null
           : deviceDecimalText(amount / 100, currencyDecimalDigits(currency)),
       initialDate: date,
-      initialNotes: receiptNotes(reading),
+      initialNotes: receiptNotes(reading, currency: currency),
       receiptImage: File(photo.capture.originalPath),
       receiptPurchaseCount: purchases.length,
       rememberReceiptPurchases: remember,
@@ -174,12 +174,14 @@ List<ReceiptPurchase> purchasesBesides(
 }
 
 /// The receipt's lines as expense notes, one per line, so a split can be
-/// worked out later without the paper.
-String? receiptNotes(ReceiptReading reading) {
+/// worked out later without the paper. Prices take [currency]'s decimals
+/// (two when it is not known).
+String? receiptNotes(ReceiptReading reading, {String currency = ''}) {
   if (reading.items.isEmpty) return null;
+  final digits = currencyDecimalDigits(currency);
   return reading.items
       .map((item) =>
-          '${item.name} ${deviceDecimalText(item.amountCents / 100, 2)}')
+          '${item.name} ${deviceDecimalText(item.amountCents / 100, digits)}')
       .join('\n');
 }
 
