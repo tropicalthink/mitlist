@@ -190,6 +190,17 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 		h.calls = append(h.calls, call{method, path, body, tok})
 		return r
 	}
+	// may is a write the suite wants covered whose failure is reported but does
+	// not stop the seed.
+	may := func(what, method, path string, body any, tok string) {
+		t.Helper()
+		r := s.do(method, path, body, tok)
+		if r.status >= 300 {
+			t.Errorf("seed %s: %s %s -> %d %s", what, method, path, r.status, trunc(r.body))
+			return
+		}
+		h.calls = append(h.calls, call{method, path, body, tok})
+	}
 	const v1 = "/api/v1"
 	g := idOf(t, must("group", "POST", v1+"/groups", map[string]any{"name": label + " home", "currency": "EUR", "time_zone": "Europe/Amsterdam"}, h.ownerTok), "group")
 	h.ids["group"] = g
@@ -206,14 +217,16 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 
 	h.ids["chore"] = idOf(t, must("chore", "POST", v1+"/chores", map[string]any{
 		"group_id": g, "name": label + " bins", "frequency": "weekly", "rotation_type": "rotate",
+		"description": label + " both bins", "period_interval": 1, "period_config": []string{"monday"}, "supplies": []string{label + " bin bags"}, "category": "kitchen",
+		"start_date":      time.Now().UTC().Format(time.RFC3339),
 		"assignment_type": "round_robin", "assignment_config": []string{h.owner.String(), h.member.String()},
 	}, h.ownerTok), "chore")
 	h.ids["subtask"] = idOf(t, must("subtask", "POST", v1+"/chores/"+h.ids["chore"]+"/subtasks", map[string]any{"title": label + " rinse"}, h.ownerTok), "subtask")
 
 	h.ids["expense"] = idOf(t, must("expense", "POST", v1+"/expenses", map[string]any{
 		"group_id": g, "payer_id": h.owner.String(), "amount": 1000, "description": label + " groceries",
-		"currency": "EUR", "date": time.Now().UTC().Format(time.RFC3339),
-		"split_user_ids": []string{h.owner.String(), h.member.String()},
+		"currency": "EUR", "date": time.Now().UTC().Format(time.RFC3339), "category": "groceries", "notes": label + " receipt",
+		"split_mode": "shares", "splits": []map[string]any{{"user_id": h.owner.String(), "shares": 1}, {"user_id": h.member.String(), "shares": 2}},
 	}, h.ownerTok), "expense")
 	var splits []map[string]any
 	r := s.do("GET", v1+"/expenses/"+h.ids["expense"]+"/splits", nil, h.ownerTok)
@@ -238,6 +251,8 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 
 	h.ids["recipe"] = idOf(t, must("recipe", "POST", v1+"/recipes", map[string]any{
 		"group_id": g, "visibility": "household", "title": label + " soup", "servings": 2,
+		"description": label + " warm", "author": label + " Gran", "rating_value": 4.5, "rating_count": 12, "prep_time": 10, "cook_time": 25,
+		"tags": []string{"soup"}, "source_url": "https://example.com/soup", "image_options": []string{"https://example.com/a.jpg"},
 		"ingredients": []map[string]any{{"name": label + " carrot", "quantity": "2", "unit": "pcs"}},
 		"steps":       []map[string]any{{"description": label + " boil"}},
 	}, h.ownerTok), "recipe")
@@ -274,6 +289,35 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	must("move note", "PUT", v1+"/pinwall/posts/"+h.ids["post"]+"/position", map[string]any{"group_id": g, "x": 10.5, "y": 20}, h.ownerTok)
 	must("rename group", "PATCH", v1+"/groups/"+g, map[string]any{"name": label + " home sweet home"}, h.ownerTok)
 	must("generate expense", "POST", v1+"/lists/"+l+"/generate-expense", map[string]any{"description": label + " shop"}, h.ownerTok)
+
+	may("shopping location", "POST", v1+"/shopping-locations", map[string]any{"group_id": g, "name": label + " market", "sort_order": 1}, h.ownerTok)
+	may("product", "POST", v1+"/products", map[string]any{"group_id": g, "name": label + " rice", "barcode": "4006381333931", "unit": "kg", "min_stock": 1, "in_stock": 0.5}, h.ownerTok)
+	may("add amount", "POST", v1+"/lists/"+l+"/items/add", map[string]any{"name": label + " apples", "amount": 3, "unit": "pcs", "note": label + " red"}, h.ownerTok)
+	may("remove amount", "POST", v1+"/lists/"+l+"/items/remove", map[string]any{"name": label + " apples", "amount": 1, "unit": "pcs"}, h.ownerTok)
+	may("claim", "POST", v1+"/lists/"+l+"/items/"+h.ids["item2"]+"/claim", nil, h.memTk)
+	may("shopping complete", "POST", v1+"/shopping/complete", map[string]any{"item_ids": []string{h.ids["item2"]}}, h.memTk)
+	may("clear checked", "POST", v1+"/lists/"+l+"/items/clear", map[string]any{"only_checked": true}, h.ownerTok)
+	may("restore", "POST", v1+"/lists/"+l+"/items/"+h.ids["item2"]+"/restore", nil, h.ownerTok)
+	may("archive", "POST", v1+"/lists/"+l+"/archive", nil, h.ownerTok)
+	may("unarchive", "POST", v1+"/lists/"+l+"/unarchive", nil, h.ownerTok)
+	decline := s.do("POST", v1+"/finance/settlements", map[string]any{"group_id": g, "from_user_id": h.member.String(), "to_user_id": h.owner.String(), "amount": 100}, h.memTk)
+	if decline.status < 300 {
+		may("decline settlement", "POST", v1+"/finance/settlements/"+idOf(t, decline, "settlement")+"/decline", nil, h.ownerTok)
+	}
+	may("skip chore", "POST", v1+"/chores/"+h.ids["chore"]+"/skip", map[string]any{"skip_reason": label + " away"}, h.memTk)
+	may("undo chore", "POST", v1+"/chores/"+h.ids["chore"]+"/undo", nil, h.ownerTok)
+	may("reschedule chore", "PATCH", v1+"/chores/"+h.ids["chore"]+"/pending", map[string]any{"due_date": soon, "assignee_id": h.member.String()}, h.ownerTok)
+	may("edit subtask", "PATCH", v1+"/chores/subtasks/"+h.ids["subtask"], map[string]any{"title": label + " rinse well", "completed": true, "position": 1}, h.ownerTok)
+	may("reorder subtasks", "PUT", v1+"/chores/"+h.ids["chore"]+"/subtasks/reorder", map[string]any{"subtask_ids": []string{h.ids["subtask"]}}, h.ownerTok)
+	may("supplies to list", "POST", v1+"/chores/"+h.ids["chore"]+"/add-supplies-to-list", map[string]any{"list_id": l}, h.ownerTok)
+	may("chore template", "POST", v1+"/chore-templates", map[string]any{"group_id": g, "name": label + " weekly reset", "frequency": "weekly", "rotation_type": "rotate", "period_interval": 1, "assignment_type": "round_robin"}, h.ownerTok)
+	may("member role", "PATCH", v1+"/groups/"+g+"/members/"+h.member.String(), map[string]any{"role": "member"}, h.ownerTok)
+	may("device token", "POST", v1+"/auth/device-tokens", map[string]any{"platform": "android", "token": label + "-fcm-token-0123456789"}, h.ownerTok)
+	may("integration credential", "POST", v1+"/auth/integration-credentials", map[string]any{"name": label + " HA", "group_ids": []string{g}, "scopes": []string{"lists:read"}}, h.ownerTok)
+	may("notification prefs", "PATCH", v1+"/notifications/preferences", map[string]any{"group_id": g, "chore_due": false, "weekly_digest": true}, h.ownerTok)
+	may("add missing", "POST", v1+"/recipes/"+h.ids["recipe"]+"/add-missing-to-list", map[string]any{"list_id": l}, h.ownerTok)
+	may("generate shopping list", "POST", v1+"/meal-plans/generate-shopping-list", map[string]any{"group_id": g, "list_id": l, "from": time.Now().UTC().Format("2006-01-02"), "to": time.Now().UTC().AddDate(0, 0, 7).Format("2006-01-02")}, h.ownerTok)
+	may("share link", "POST", v1+"/recipes/"+h.ids["recipe"]+"/share-link", nil, h.ownerTok)
 	return h
 }
 
@@ -519,7 +563,7 @@ func TestStrangersReachNothingOfAnotherHousehold(t *testing.T) {
 
 var hostileValues = []any{
 	"", strings.Repeat("x", 100_000), strings.Repeat("🧺", 5_000), "\x00", "not-a-uuid",
-	"00000000-0000-0000-0000-000000000000", "2026-02-30T25:61:00Z",
+	"00000000-0000-0000-0000-000000000000", "2026-02-30T25:61:00Z", "1e300", "-5", "NaN",
 	-1, 0, json.Number("9223372036854775807"), json.Number("-9223372036854775808"), json.Number("1e300"), -0.5,
 	true, nil, []any{}, map[string]any{},
 }

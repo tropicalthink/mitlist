@@ -727,3 +727,27 @@ func TestIngredientParser_NeverPanics(t *testing.T) {
 		})
 	}
 }
+
+// A site that rates out of 100 (bestRating) is read on our five-point scale:
+// "87" used to come through as 87, which the recipe could not be saved with.
+func TestRecipeScraping_RatingOnAnotherScale(t *testing.T) {
+	svc := NewRecipeScrapingService()
+	page := func(rating string) string {
+		return `<html><head><script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Recipe", "name": "Soup",
+ "recipeIngredient": ["2 carrots", "1 l water"], "recipeInstructions": "Boil the carrots.",
+ "aggregateRating": ` + rating + `}
+</script></head><body></body></html>`
+	}
+	r, err := svc.scrapeHTML(page(`{"ratingValue": "87", "bestRating": "100", "ratingCount": "40"}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.35, r.RatingValue, 0.001)
+
+	r, err = svc.scrapeHTML(page(`{"ratingValue": 9, "bestRating": 10}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.5, r.RatingValue, 0.001)
+
+	r, err = svc.scrapeHTML(page(`{"ratingValue": "4.2"}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.2, r.RatingValue, 0.001)
+}
