@@ -322,6 +322,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               entry.pendingAssignment?.dueDate ?? _nextDue(now, entry.chore),
           frequency: entry.chore.frequency,
           schedule: entry.chore,
+          turnDue: entry.pendingAssignment?.dueDate,
           periodInterval: entry.chore.periodInterval,
           category: entry.chore.category,
           isMine: entry.assignedToMe,
@@ -359,7 +360,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           // (the next person, due by the chore's rule from when it was done).
           nextDueDate: pendingDone
               ? (recurs
-                  ? nextChoreDue(lastDoneAt.toLocal(), entry.chore)
+                  ? nextChoreDue(lastDoneAt.toLocal(), entry.chore,
+                      turnDue: entry.pendingAssignment?.dueDate)
                   : null)
               : entry.pendingAssignment?.dueDate,
           nextTurnName: pendingDone
@@ -555,6 +557,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final pending = cached?.pendingAssignment ?? details?.pendingAssignment;
     final nextAssigneeId =
         cached?.nextAssigneeUserId ?? details?.nextAssigneeUserId;
+    // Skipped here and not sent yet: the sheet shows the turn the row shows
+    // (the next person's, due by the chore's rule), not the skipped one.
+    final skippedHere = pending?.status.toLowerCase() == 'skipped';
     final supplies = choreForEdit?.supplies ?? chore.supplies;
     final choreTitle = choreForEdit?.name ?? chore.title;
     await ChoreDetailSheet.show(
@@ -562,21 +567,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       choreId: id,
       title: choreTitle,
       statusLabel: _statusLabel(
-          cached?.dueStatus ?? details?.dueStatus, chore.completed),
+          skippedHere ? null : cached?.dueStatus ?? details?.dueStatus,
+          chore.completed),
       // A placeholder assignment (completed before the create synced) has no
       // assignee yet.
-      assignee: pending != null && pending.userId.isNotEmpty
-          ? _shortUserLabel(pending.userId)
-          : chore.assigneeInitials,
-      nextAssignee: nextAssigneeId != null
-          ? _shortUserLabel(nextAssigneeId)
-          : chore.nextTurnName,
+      assignee: skippedHere
+          ? (nextAssigneeId != null ? _shortUserLabel(nextAssigneeId) : '')
+          : pending != null && pending.userId.isNotEmpty
+              ? _shortUserLabel(pending.userId)
+              : chore.assigneeInitials,
+      nextAssignee: skippedHere
+          ? null
+          : nextAssigneeId != null
+              ? _shortUserLabel(nextAssigneeId)
+              : chore.nextTurnName,
       frequencyLabel: choreForEdit != null
           ? _frequencyLabel(
               _l10n, choreForEdit.frequency, choreForEdit.periodInterval)
           : _frequencyLabel(_l10n, chore.frequency, chore.periodInterval),
       zone: choreForEdit?.category ?? chore.category,
-      dueDate: pending?.dueDate ?? chore.dueDate,
+      dueDate: skippedHere ? chore.dueDate : pending?.dueDate ?? chore.dueDate,
       trackedCount: details?.stats.trackedCount,
       lastTrackedAt: details?.stats.lastTrackedAt,
       lastDoneByLabel: details?.stats.lastDoneByUserId != null
@@ -722,7 +732,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       if (!mounted) return;
       // Says where the turn went, so the rotation moving on is confirmed
       // where the person is looking.
-      final back = _formatDate(_nextDue(DateTime.now(), chore.schedule));
+      final back = _formatDate(
+          _nextDue(DateTime.now(), chore.schedule, turnDue: chore.turnDue));
       final next = _nextTurnFirstName(chore);
       final backLabel = !chore.recurs
           ? l10n.choreDoneSnackbar(chore.title)
@@ -765,8 +776,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           byIsMe: true,
           // The server rotates the real turn; until it answers, the ledger
           // shows the turn the queue row already named as next.
-          nextDueDate:
-              chore.recurs ? _nextDue(DateTime.now(), chore.schedule) : null,
+          nextDueDate: chore.recurs
+              ? _nextDue(DateTime.now(), chore.schedule, turnDue: chore.turnDue)
+              : null,
           nextTurnName: chore.recurs ? chore.nextTurnName : null,
           nextTurnIsMine: chore.recurs && chore.nextTurnIsMine,
           restoreChore: chore,
@@ -1650,6 +1662,10 @@ class _Chore {
   /// The chore as the server has it, for its schedule (interval, weekdays,
   /// start date); null for a ledger row opened on its own.
   final Chore? schedule;
+
+  /// The open turn's own due day, when it has one: done early, the next
+  /// turn counts from it.
+  final DateTime? turnDue;
   final String? category;
   final bool isMine;
   bool completed;
@@ -1675,6 +1691,7 @@ class _Chore {
     this.frequency = 'none',
     this.periodInterval = 1,
     this.schedule,
+    this.turnDue,
     this.category,
     this.isMine = true,
     this.completed = false,
@@ -2486,6 +2503,6 @@ String _initialsFor(String? userId, Map<String, String> names) {
 
 /// The next turn's day by the chore's own rule; today for a chore with no
 /// schedule.
-DateTime _nextDue(DateTime now, Chore? schedule) =>
-    (schedule == null ? null : nextChoreDue(now, schedule)) ??
+DateTime _nextDue(DateTime now, Chore? schedule, {DateTime? turnDue}) =>
+    (schedule == null ? null : nextChoreDue(now, schedule, turnDue: turnDue)) ??
     DateTime(now.year, now.month, now.day);

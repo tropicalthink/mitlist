@@ -3,9 +3,12 @@ import '../models/chore_models.dart';
 /// When the turn after one finished at [from] falls due, by the server's own
 /// rule (`choreschedule.NextDueForRule`): the interval, the chosen weekdays,
 /// the start date and date-only chores all count, so what the app says
-/// matches the turn the server makes. Null for chores with no schedule
-/// (none, manual, adaptive).
-DateTime? nextChoreDue(DateTime from, Chore chore) {
+/// matches the turn the server makes. Done before [turnDue] (the finished
+/// turn's own day), it counts from that day, as the server does, so a turn
+/// done early does not come back on its own day. Null for chores with no
+/// schedule (none, manual, adaptive).
+DateTime? nextChoreDue(DateTime from, Chore chore, {DateTime? turnDue}) {
+  if (turnDue != null && turnDue.isAfter(from)) from = turnDue.toLocal();
   final interval = chore.periodInterval <= 0 ? 1 : chore.periodInterval;
   final start = chore.startDate?.toLocal();
   final base = start != null && from.isBefore(start) ? start : from;

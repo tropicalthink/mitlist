@@ -281,7 +281,10 @@ class CalendarRepository {
       final id = entry.chore.id;
       final at = doneAt[id];
       if (!done.contains(id) || deleted.contains(id) || at == null) continue;
-      final next = nextChoreDue(at, entry.chore);
+      // The server makes no next turn for a chore nobody is assigned to.
+      if (entry.chore.assignmentType == 'no-assignment') continue;
+      final next = nextChoreDue(at, entry.chore,
+          turnDue: entry.pendingAssignment?.dueDate);
       if (next == null) continue;
       final day = DateTime(next.year, next.month, next.day);
       if (day.isBefore(first) || day.isAfter(last)) continue;

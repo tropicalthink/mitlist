@@ -342,8 +342,8 @@ void main() {
     expect(repo.calls, contains('complete c1'));
     // The turn was due in two days: a week after that.
     final now = DateTime.now();
-    final back = DateFormat.MMMd()
-        .format(DateTime(now.year, now.month, now.day + 9));
+    final back =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
     expect(
       find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
       findsOneWidget,
@@ -406,9 +406,10 @@ void main() {
     ]);
 
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+    // Due in two days, done now: a week after the turn's day.
     final now = DateTime.now();
     final back =
-        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 7));
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
     expect(find.textContaining(back), findsWidgets);
   });
 
