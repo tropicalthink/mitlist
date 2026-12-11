@@ -368,7 +368,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
               busy: _busy.contains(row.id),
             ),
           ],
-          if (tiles.isNotEmpty) ...[
+          // The counts answer "how is the house doing" beside All caught up.
+          // Under rows they only repeat them (the balance a Settle row
+          // already names, the items a list row counts).
+          if (tiles.isNotEmpty && rows.isEmpty) ...[
             Divider(height: MitlistSpacing.md, color: scheme.outlineVariant),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

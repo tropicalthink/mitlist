@@ -7,6 +7,7 @@ import '../../models/auth_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/list_provider.dart';
+import '../../providers/onboarding_provider.dart';
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../repositories/pinwall_repository.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
@@ -96,6 +97,14 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     // Home previews the newest notes; the board holds them all. Notes are
     // pinned from Quick add or the board, so Home carries no composer.
     final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
+
+    // A household with nothing in it yet gets the one next step, not an
+    // empty board as well: the section arrives with the first note, or once
+    // the house is in use and Quick add (which pins notes) is there too.
+    final inUse = ref.watch(householdInUseProvider(widget.groupId)) == true;
+    if (!inUse && (posts.valueOrNull?.isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

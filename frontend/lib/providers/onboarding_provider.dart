@@ -22,16 +22,17 @@ enum HubQuickStartStep { tick, chore, balance }
 /// and not per device: a second household starts with its own checklist.
 class HubQuickStartPrefs {
   const HubQuickStartPrefs({
-    this.collapsed = false,
+    this.collapsed,
     this.invited = false,
     this.intent,
     this.joined = false,
     this.done = const {},
   });
 
-  /// Folded into its one-line bar. There is no permanent dismiss; the card
+  /// Folded into its one-line bar, as the person last left it; null when
+  /// they never folded or opened it. There is no permanent dismiss; the card
   /// retires on its own once every step is done.
-  final bool collapsed;
+  final bool? collapsed;
 
   /// The person opened the invite flow from the checklist. Joining is out of
   /// their hands, so asking is what ticks "Invite someone"; the solo invite
@@ -57,7 +58,7 @@ final hubQuickStartPrefsProvider =
   final prefs = await SharedPreferences.getInstance();
   final intent = prefs.getString(_key('intent', groupId));
   return HubQuickStartPrefs(
-    collapsed: prefs.getBool(_key('collapsed', groupId)) ?? false,
+    collapsed: prefs.getBool(_key('collapsed', groupId)),
     invited: prefs.getBool(_key('invited', groupId)) ?? false,
     intent:
         HubQuickStartIntent.values.where((i) => i.name == intent).firstOrNull,

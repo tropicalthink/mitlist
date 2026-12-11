@@ -32,6 +32,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/home_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/notification_provider.dart';
+import 'package:mitlist/providers/onboarding_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/providers/meal_plan_provider.dart';
@@ -2033,8 +2034,10 @@ void main() {
       ],
     );
 
-    // No lists yet: the empty state's button replaces the FAB.
+    // No lists yet: the empty state's button replaces the FAB, and the
+    // menu of things done to lists (trip, scan, view, sort) waits too.
     expect(find.byTooltip('New list'), findsNothing);
+    expect(find.byTooltip('Options'), findsNothing);
     await tester.tap(find.text('Create your first list'));
     await _pumpAfter(tester);
 
@@ -2070,6 +2073,8 @@ void main() {
             (ref) async => FakeListRepository(FakeListService(lists: []))),
         financeRepositoryProvider.overrideWith(
             (ref) async => FakeFinanceRepository(FakeFinanceService())),
+        // A household in use: an empty one shows only its next step.
+        householdInUseProvider.overrideWith((ref, id) => true),
       ],
     );
 
@@ -2374,11 +2379,9 @@ void main() {
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Nothing on you yet'), findsOneWidget);
-    // One next step, the other two as small buttons under it.
-    expect(find.text('Tick something off a list'), findsOneWidget);
-    expect(find.text('Take or complete a chore'), findsOneWidget);
-    expect(find.text('Check your balance'), findsOneWidget);
-    expect(find.text('1 of 4 done'), findsOneWidget);
+    // Needs you leads; the joiner's own steps wait as one folded line.
+    expect(find.text('Quick start · 1 of 4'), findsOneWidget);
+    expect(find.text('Tick something off a list'), findsNothing);
     expect(find.text('Invite someone'), findsNothing);
   });
 

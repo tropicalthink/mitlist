@@ -14,6 +14,7 @@ import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
@@ -137,16 +138,18 @@ class HubQuickStart extends ConsumerWidget {
       ));
     }
 
+    // Someone who joined a household in use already has Needs you pointing
+    // at what is going on: their steps wait, folded, until they ask.
+    final collapsed = prefs.collapsed ?? (prefs.joined && inUse);
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: prefs.collapsed
+      child: collapsed
           ? _CollapsedBar(
               label: l10n.hubChecklistCollapsedBar(done, steps.length),
               onExpand: () => setCollapsed(false),
             )
           : _Checklist(
               steps: steps,
-              done: done,
               onCollapse: () => setCollapsed(true),
             ),
     );
@@ -235,18 +238,20 @@ class _Step {
 }
 
 /// The checklist shows one thing to do, not five: the next open step with
-/// its button, and the other open steps as quiet buttons under it. New
-/// households told us a full list of to-dos on day one was too much.
-class _Checklist extends StatelessWidget {
-  const _Checklist({
-    required this.steps,
-    required this.done,
-    required this.onCollapse,
-  });
+/// its button. The other open steps wait behind "Other ways to start", so a
+/// new household sees one ask, not four (plans/059).
+class _Checklist extends StatefulWidget {
+  const _Checklist({required this.steps, required this.onCollapse});
 
   final List<_Step> steps;
-  final int done;
   final VoidCallback onCollapse;
+
+  @override
+  State<_Checklist> createState() => _ChecklistState();
+}
+
+class _ChecklistState extends State<_Checklist> {
+  bool _showLater = false;
 
   static void _run(_Step step) {
     unawaited(Haptics.light());
@@ -258,7 +263,8 @@ class _Checklist extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final open = steps.where((s) => !s.done && s.onTap != null).toList();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final open = widget.steps.where((s) => !s.done && s.onTap != null).toList();
     final next = open.firstOrNull;
     final later = open.skip(1).toList();
 
@@ -278,21 +284,14 @@ class _Checklist extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: MitlistSpacing.sm),
-              Text(
-                l10n.hubChecklistProgress(done, steps.length),
-                style: textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
               IconButton(
                 icon: const Icon(Icons.expand_less),
                 tooltip: l10n.hubChecklistCollapse,
-                onPressed: onCollapse,
+                onPressed: widget.onCollapse,
               ),
             ],
           ),
-          _SegmentedProgress(done: done, total: steps.length),
           if (next != null) ...[
-            const SizedBox(height: MitlistSpacing.md),
             Text(
               next.subtitle,
               style: textTheme.bodyMedium,
@@ -313,16 +312,16 @@ class _Checklist extends StatelessWidget {
             ),
           ],
           if (later.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            Text(
-              l10n.hubChecklistLater,
-              style: textTheme.labelMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            for (final step in later)
-              InkWell(
-                key: ValueKey('quick-start-later-${step.id.name}'),
-                onTap: () => _run(step),
+            const SizedBox(height: MitlistSpacing.sm),
+            Semantics(
+              button: true,
+              expanded: _showLater,
+              child: InkWell(
+                key: const ValueKey('quick-start-other-ways'),
+                onTap: () {
+                  unawaited(Haptics.light());
+                  setState(() => _showLater = !_showLater);
+                },
                 child: ConstrainedBox(
                   constraints:
                       const BoxConstraints(minHeight: MitlistSpacing.space11),
@@ -330,47 +329,64 @@ class _Checklist extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          step.title,
+                          l10n.hubChecklistOtherWays,
                           style: textTheme.bodyMedium
-                              ?.copyWith(color: scheme.onSurface),
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ),
-                      AppIcon(
-                        name: 'chevronRight',
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
+                      AnimatedRotation(
+                        turns: _showLater ? 0.5 : 0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : MitlistAnimations.fast,
+                        curve: MitlistAnimations.easeMove,
+                        child: AppIcon(
+                          name: 'chevronDown',
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// One segment per step, filled for each one done.
-class _SegmentedProgress extends StatelessWidget {
-  const _SegmentedProgress({required this.done, required this.total});
-
-  final int done;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Row(
-        children: [
-          for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: MitlistSpacing.xs),
-            Expanded(
-              child: Container(
-                height: MitlistSpacing.space1,
-                color: i < done ? scheme.primary : scheme.outlineVariant,
-              ),
+            ),
+            AnimatedSize(
+              duration: reduceMotion ? Duration.zero : MitlistAnimations.fast,
+              curve: MitlistAnimations.easeMove,
+              alignment: Alignment.topCenter,
+              child: !_showLater
+                  ? const SizedBox(width: double.infinity)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final step in later)
+                          InkWell(
+                            key: ValueKey('quick-start-later-${step.id.name}'),
+                            onTap: () => _run(step),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                  minHeight: MitlistSpacing.space11),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      step.title,
+                                      style: textTheme.bodyMedium
+                                          ?.copyWith(color: scheme.onSurface),
+                                    ),
+                                  ),
+                                  AppIcon(
+                                    name: 'chevronRight',
+                                    size: 18,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           ],
         ],
