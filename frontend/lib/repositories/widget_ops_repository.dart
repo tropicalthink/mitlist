@@ -42,6 +42,7 @@ class WidgetOpsRepository {
         _choreRepo = choreRepo,
         _onLocalWrite = onLocalWrite {
     choreRepo.withdrawWidgetDone = _withdrawUnsentDone;
+    listRepo.withdrawWidgetCheck = _withdrawCheck;
   }
 
   /// The outbox op type that replays a native op's request.
@@ -188,6 +189,25 @@ class WidgetOpsRepository {
       }
       await _db.deleteOutboxOp(last.id);
       return true;
+    } finally {
+      _isDraining = false;
+    }
+  }
+
+  /// Deletes the widget's queued tick of [itemId], for a change of its
+  /// checked state in the app, which sets the state whether or not the tick
+  /// reached the server. Not while a drain may be sending it.
+  Future<void> _withdrawCheck(String itemId) async {
+    if (_isDraining) return;
+    _isDraining = true;
+    try {
+      for (final op in await _db.getOutboxOpsByType(outboxType)) {
+        if (op.entityId != itemId) continue;
+        final payload = jsonDecode(op.payloadJson);
+        if (payload is Map && payload['type'] == WidgetOp.checkItem) {
+          await _db.deleteOutboxOp(op.id);
+        }
+      }
     } finally {
       _isDraining = false;
     }

@@ -904,6 +904,10 @@ class ListRepository {
       throw StateError('list item $itemId not found in local cache');
     }
     final existing = _toListItem(existingRow);
+    // A home screen widget's tick of this item still queued would replay
+    // after this change (widget requests drain last) and undo it; this
+    // change sets the checked state either way.
+    if (req.checked != null) await withdrawWidgetCheck?.call(itemId);
     final patched = req.applyTo(existing, at: DateTime.now());
     // The list card previews the first names by position; a tick, a note or
     // an amount leaves it as it is.
@@ -960,6 +964,10 @@ class ListRepository {
     _afterLocalWrite();
     return patched;
   }
+
+  /// Deletes a home screen widget's queued tick of an item, unless it is
+  /// being sent (set by `WidgetOpsRepository`).
+  Future<void> Function(String itemId)? withdrawWidgetCheck;
 
   // ---------------------------------------------------------------------------
   // Changes made outside the app: home screen widgets, Siri, quick add
