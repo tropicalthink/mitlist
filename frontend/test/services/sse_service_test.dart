@@ -93,6 +93,30 @@ void main() {
     expect(refused, 1);
   });
 
+  test('a household that refuses the person tells the app it is not theirs',
+      () async {
+    final refusing = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => refusing.close(force: true));
+    refusing.listen((request) {
+      request.response
+        ..statusCode = HttpStatus.forbidden
+        ..headers.contentType = ContentType.json
+        ..write('{"error":"permission_denied"}')
+        ..close();
+    });
+    ApiConfig.setRuntimeBaseUrl('http://127.0.0.1:${refusing.port}');
+    final sse = SseService(_MemoryTokenStore());
+    addTearDown(sse.dispose);
+    final told = <SseEvent>[];
+    sse.events.listen(told.add);
+
+    await sse.connect('g1');
+    await _waitFor(() => told.isNotEmpty);
+
+    expect(told.single.type, SseEvent.notAMemberType);
+    expect(told.single.groupId, 'g1');
+  });
+
   group('in the background', () {
     late HttpServer live;
     final lastEventIds = <String?>[];
