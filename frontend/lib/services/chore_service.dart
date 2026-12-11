@@ -148,52 +148,42 @@ class ChoreService {
   /// [assignmentId] names the turn the person saw: a turn finished
   /// meanwhile answers 409 rather than the next person's being completed.
   /// [completedAt] is when it was done, for a tap sent later: the server
-  /// counts the next turn from then. A server that does not know these
-  /// fields refuses them (400), so the completion is sent again without.
+  /// dates it then and counts the next turn from then. It goes as a query
+  /// parameter, which a server that predates it ignores (an unknown body
+  /// field is refused).
   Future<void> completeChore(String id,
       {String? notes,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
-    Future<void> send({required bool turnFields}) => _dio.post(
-        '/chores/$id/complete',
-        data: CompleteChoreRequest(
-          notes: notes,
-          assignmentId: turnFields ? assignmentId : null,
-          completedAt: turnFields ? completedAt : null,
-        ).toJson(),
-        options: outboxOptions(idempotencyKey));
     try {
-      try {
-        await send(turnFields: true);
-      } on DioException catch (e) {
-        final hadFields = assignmentId != null || completedAt != null;
-        if (!hadFields || e.response?.statusCode != 400) rethrow;
-        await send(turnFields: false);
-      }
+      await _dio.post('/chores/$id/complete',
+          queryParameters: {
+            if (completedAt != null)
+              'completed_at': completedAt.toUtc().toIso8601String(),
+          },
+          data: CompleteChoreRequest(notes: notes, assignmentId: assignmentId)
+              .toJson(),
+          options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
 
-  /// [assignmentId] as for [completeChore]. A server from before skips took
-  /// it refuses the field (400), so the skip is sent again without it.
+  /// [assignmentId] names the turn skipped, as for [completeChore]; a query
+  /// parameter too, which a server that predates it ignores.
   Future<void> skipChore(String id,
       {String? skipReason,
       String? assignmentId,
       String? idempotencyKey}) async {
-    Future<void> send(String? turn) => _dio.post('/chores/$id/skip',
-        data: SkipChoreRequest(skipReason: skipReason, assignmentId: turn)
-            .toJson(),
-        options: outboxOptions(idempotencyKey));
     try {
-      try {
-        await send(assignmentId);
-      } on DioException catch (e) {
-        if (assignmentId == null || e.response?.statusCode != 400) rethrow;
-        await send(null);
-      }
+      await _dio.post('/chores/$id/skip',
+          queryParameters: {
+            if (assignmentId != null) 'assignment_id': assignmentId,
+          },
+          data: SkipChoreRequest(skipReason: skipReason).toJson(),
+          options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Skip chore failed: ${e.response?.data}');
       throw apiException(e);

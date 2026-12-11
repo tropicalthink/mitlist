@@ -83,8 +83,11 @@ func TestAChoreDoneOfflineCountsFromWhenItWasDone(t *testing.T) {
 	adminTok := generateTestToken(admin.ID)
 	gid := createGroupViaAPI(t, router, adminTok, "Late House")
 	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
-	// A chore that has been around for a while (a new one starts today).
+	// A chore that has been around for a while (a new one starts today),
+	// whose turn was due four days ago.
 	_, err := testDB.Exec(context.Background(), `UPDATE chores SET start_date = now() - interval '30 days' WHERE id = $1`, choreID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(context.Background(), `UPDATE chore_assignments SET due_date = now() - interval '4 days' WHERE chore_id = $1 AND status = 'pending'`, choreID)
 	require.NoError(t, err)
 
 	doneAt := time.Now().UTC().Add(-3 * 24 * time.Hour).Truncate(time.Second)

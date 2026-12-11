@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dio/dio.dart' show DioException;
+import 'package:dio/dio.dart' show DioException, Response;
 import 'package:drift/drift.dart' show CustomExpression, OrderingTerm;
 import 'package:uuid/uuid.dart';
 
@@ -528,6 +528,15 @@ class ChoreRepository {
         _applyChoreEdit(chore, request);
         return true;
       case 'completeChore':
+        // Done on a turn skipped here: the row shows the next person's turn,
+        // and that is the turn the server will complete.
+        final pending = entry['pending_assignment'];
+        if (pending is Map &&
+            pending['status'] == 'skipped' &&
+            entry['next_assignee_user_id'] is String) {
+          pending['user_id'] = entry['next_assignee_user_id'];
+          entry['next_assignee_user_id'] = null;
+        }
         return _setAssignmentStatus(entry, choreId, 'completed');
       case 'skipChore':
         return _setAssignmentStatus(entry, choreId, 'skipped');
@@ -935,15 +944,21 @@ class ChoreRepository {
     try {
       await send();
     } catch (e) {
-      final status = _statusOf(e);
-      if (status != 404 && !(staleTurnIsDone && status == 409)) rethrow;
+      final response = _responseOf(e);
+      final status = response?.statusCode;
+      // A 409 with Retry-After is the same request still being processed
+      // (the idempotency middleware): try again later.
+      final staleTurn = staleTurnIsDone &&
+          status == 409 &&
+          response?.headers.value('retry-after') == null;
+      if (status != 404 && !staleTurn) rethrow;
     }
     await _db.deleteOutboxOp(op.id);
   }
 
-  static int? _statusOf(Object e) {
+  static Response<dynamic>? _responseOf(Object e) {
     final cause = e is ApiException ? e.cause : e;
-    return cause is DioException ? cause.response?.statusCode : null;
+    return cause is DioException ? cause.response : null;
   }
 
   /// The drain in progress, if any. See [drainOutboxOnce].

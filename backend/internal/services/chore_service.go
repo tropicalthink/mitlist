@@ -459,6 +459,17 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 		return err
 	}
 
+	now, err := s.householdNow(ctx, chore.GroupID)
+	if err != nil {
+		return err
+	}
+	done := now
+	if doneAt != nil {
+		if at := doneAt.In(now.Location()); at.Before(now) && at.After(now.AddDate(0, 0, -7)) {
+			done = at
+		}
+	}
+
 	assignment, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -466,7 +477,7 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 				return &api.ConflictError{Message: "that turn of the chore is already done"}
 			}
 			if chore.AssignmentType == "no-assignment" {
-				return s.recordUnassignedExecution(ctx, user.ID, chore, notes, false)
+				return s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done)
 			}
 			return &api.NotFoundError{Resource: "pending assignment", ID: choreID.String()}
 		}
@@ -474,16 +485,6 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 	}
 	if turn != nil && *turn != assignment.ID {
 		return &api.ConflictError{Message: "that turn of the chore is already done"}
-	}
-
-	now, err := s.householdNow(ctx, chore.GroupID)
-	if err != nil {
-		return err
-	}
-	if doneAt != nil {
-		if at := doneAt.In(now.Location()); at.Before(now) && at.After(now.AddDate(0, 0, -7)) {
-			now = at
-		}
 	}
 
 	state, err := s.choreRepo.GetRotationState(ctx, choreID)
@@ -494,7 +495,14 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 		return fmt.Errorf("failed to get rotation state: %w", err)
 	}
 
-	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, &assignment.UserID)
+	// The next turn counts from when this one was done, or from its own day
+	// when done early: bins put out the night before a Monday turn must not
+	// come back that Monday.
+	dueFrom := done
+	if assignment.DueDate != nil && assignment.DueDate.After(dueFrom) {
+		dueFrom = assignment.DueDate.In(now.Location())
+	}
+	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, done, dueFrom, &assignment.UserID)
 	if err != nil {
 		return err
 	}
@@ -502,11 +510,11 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 	completion := &models.ChoreCompletion{
 		AssignmentID: assignment.ID,
 		CompletedBy:  user.ID,
-		CompletedAt:  now,
+		CompletedAt:  done,
 		Notes:        notes,
 	}
 
-	processed, err := s.choreRepo.CompleteAssignmentAndAdvance(ctx, assignment.ID, "completed", now, nil, completion, nextState, nextAssignment)
+	processed, err := s.choreRepo.CompleteAssignmentAndAdvance(ctx, assignment.ID, "completed", done, nil, completion, nextState, nextAssignment)
 	if err != nil {
 		return fmt.Errorf("failed to complete chore: %w", err)
 	}
@@ -571,7 +579,7 @@ func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, cho
 		return fmt.Errorf("failed to get rotation state: %w", err)
 	}
 
-	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, nil)
+	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, now, nil)
 	if err != nil {
 		return err
 	}
@@ -722,11 +730,9 @@ func (s *ChoreService) GetAssignments(ctx context.Context, user *models.User, ch
 	return s.choreRepo.ListAssignments(ctx, choreID, limit, offset)
 }
 
-func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uuid.UUID, chore *models.Chore, notes *string, skipped bool) error {
-	now, err := s.householdNow(ctx, chore.GroupID)
-	if err != nil {
-		return err
-	}
+// recordUnassignedExecution records a turn of an unassigned chore done (or
+// skipped) by [userID] at [now].
+func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uuid.UUID, chore *models.Chore, notes *string, skipped bool, now time.Time) error {
 	status := "completed"
 	if skipped {
 		status = "skipped"
@@ -795,7 +801,9 @@ func (s *ChoreService) rotateAndAssign(ctx context.Context, chore *models.Chore,
 // completedUserID is the user whose completion (not skip) is being recorded in
 // the same transaction; pass nil for skips. It exists only to preserve the
 // "who-least-did-first" count (see pickAssignee).
-func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, now time.Time, completedUserID *uuid.UUID) (*models.ChoreRotationState, *models.ChoreAssignment, error) {
+// planRotation picks the next turn, assigned at [now] and due by the
+// chore's rule counted from [dueFrom].
+func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, now, dueFrom time.Time, completedUserID *uuid.UUID) (*models.ChoreRotationState, *models.ChoreAssignment, error) {
 	assigneeID, nextIndex, err := s.pickAssignee(ctx, chore, state, completedUserID)
 	if err != nil {
 		return nil, nil, err
@@ -808,7 +816,7 @@ func (s *ChoreService) planRotation(ctx context.Context, chore *models.Chore, st
 		ChoreID:    chore.ID,
 		UserID:     *assigneeID,
 		Status:     "pending",
-		DueDate:    nextDue(now, chore),
+		DueDate:    nextDue(dueFrom, chore),
 		AssignedAt: now,
 	}
 	return state, next, nil

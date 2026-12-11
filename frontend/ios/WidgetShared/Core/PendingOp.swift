@@ -122,7 +122,9 @@ public struct PendingOp {
 
   /// `POST /chores/{chore}/complete` with the turn the widget showed, so a
   /// tap replayed after the turn moved on completes nothing; `{}` without
-  /// one (the handler rejects an empty body).
+  /// one (the handler rejects an empty body). It says when it was done
+  /// (`completed_at`, a query parameter a server that predates it ignores),
+  /// so one sent later counts from the tap.
   public static func completeChore(
     householdID: String, choreID: String, assignmentID: String? = nil, source: String, now: Date = Date()
   ) -> PendingOp {
@@ -134,7 +136,8 @@ public struct PendingOp {
     }
     return make(
       type: .choreComplete, source: source, householdID: householdID, now: now,
-      method: "POST", path: "/chores/\(choreID)/complete", body: body,
+      method: "POST", path: "/chores/\(choreID)/complete?completed_at=\(WidgetDate.format(now))",
+      body: body,
       extra: ["chore_id": choreID])
   }
 

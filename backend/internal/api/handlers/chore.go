@@ -372,15 +372,21 @@ func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
 		// The turn the caller saw; a home screen widget sends it, so a tap
 		// replayed late does not complete whoever holds the turn now.
 		AssignmentID *uuid.UUID `json:"assignment_id"`
-		// When the turn was done, for a tap sent after it was queued.
-		CompletedAt *time.Time `json:"completed_at"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, req.CompletedAt, req.Notes); err != nil {
+	// When the turn was done, for a tap queued and sent later. A query
+	// parameter, so a server that predates it ignores it instead of refusing
+	// the body; one that does not parse counts as now.
+	var doneAt *time.Time
+	if at, err := time.Parse(time.RFC3339, r.URL.Query().Get("completed_at")); err == nil {
+		doneAt = &at
+	}
+
+	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, doneAt, req.Notes); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -403,16 +409,25 @@ func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		SkipReason *string `json:"skip_reason"`
-		// The turn the caller skipped, so a skip replayed late does not skip
-		// whoever holds the turn now.
-		AssignmentID *uuid.UUID `json:"assignment_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil && err != io.EOF {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
+	// The turn the caller skipped, so a skip replayed late does not skip
+	// whoever holds the turn now. A query parameter, so a server that
+	// predates it ignores it instead of refusing the body.
+	var turn *uuid.UUID
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		turn = &parsed
+	}
 
-	if err := h.service.SkipChoreTurn(r.Context(), user, id, req.AssignmentID, req.SkipReason); err != nil {
+	if err := h.service.SkipChoreTurn(r.Context(), user, id, turn, req.SkipReason); err != nil {
 		api.RespondError(w, err)
 		return
 	}

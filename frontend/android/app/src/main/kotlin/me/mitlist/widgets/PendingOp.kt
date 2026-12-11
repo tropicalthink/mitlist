@@ -132,7 +132,9 @@ class PendingOp private constructor(private val json: JSONObject) {
 
         // decodeJSON rejects an empty body, so a completion sends at least "{}"
         // (C2). With the turn the widget showed, a tap replayed after a
-        // housemate did it (and the turn moved on) completes nothing.
+        // housemate did it (and the turn moved on) completes nothing. It says
+        // when it was done (completed_at, a query parameter a server that
+        // predates it ignores), so one sent later counts from the tap.
         fun completeChore(
             householdId: String,
             choreId: String,
@@ -145,7 +147,7 @@ class PendingOp private constructor(private val json: JSONObject) {
                 source = source,
                 householdId = householdId,
                 method = "POST",
-                path = "/chores/$choreId/complete",
+                path = "/chores/$choreId/complete?completed_at=" + Rfc3339.format(now),
                 body = assignmentId?.let { JSONObject().put("assignment_id", it).toString() } ?: "{}",
                 now = now,
             ) {
