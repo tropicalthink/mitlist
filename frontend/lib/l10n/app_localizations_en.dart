@@ -7674,4 +7674,55 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$name and $_temp0 are shopping now';
   }
+
+  @override
+  String get groceryCategoryPantry => 'Pantry';
+
+  @override
+  String get groceryCategoryMeat => 'Meat';
+
+  @override
+  String get groceryCategoryDairy => 'Dairy';
+
+  @override
+  String get groceryCategoryBeverages => 'Drinks';
+
+  @override
+  String get groceryCategoryInternational => 'International';
+
+  @override
+  String get groceryCategoryBakery => 'Bakery';
+
+  @override
+  String get groceryCategoryProduce => 'Fruit and veg';
+
+  @override
+  String get groceryCategorySpreads => 'Spreads';
+
+  @override
+  String get groceryCategoryHealth => 'Health';
+
+  @override
+  String get groceryCategoryFlowers => 'Flowers';
+
+  @override
+  String get groceryCategoryPersonalCare => 'Personal care';
+
+  @override
+  String get groceryCategoryFrozen => 'Frozen';
+
+  @override
+  String get groceryCategoryBaby => 'Baby';
+
+  @override
+  String get groceryCategoryHousehold => 'Household';
+
+  @override
+  String get groceryCategoryFish => 'Fish';
+
+  @override
+  String get groceryCategorySnacks => 'Snacks';
+
+  @override
+  String get groceryCategoryPet => 'Pet';
 }

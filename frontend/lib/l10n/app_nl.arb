@@ -5883,5 +5883,22 @@
   "notificationsRemoved": "Melding verwijderd",
   "listDetailStartShopping": "Boodschappen doen",
   "listShoppingNow": "{name} doet nu boodschappen",
-  "listShoppingNowMore": "{name} en {count, plural, =1{1 ander} other{{count} anderen}} doen nu boodschappen"
+  "listShoppingNowMore": "{name} en {count, plural, =1{1 ander} other{{count} anderen}} doen nu boodschappen",
+  "groceryCategoryPantry": "Voorraadkast",
+  "groceryCategoryMeat": "Vlees",
+  "groceryCategoryDairy": "Zuivel",
+  "groceryCategoryBeverages": "Dranken",
+  "groceryCategoryInternational": "Wereldkeuken",
+  "groceryCategoryBakery": "Bakkerij",
+  "groceryCategoryProduce": "Groente en fruit",
+  "groceryCategorySpreads": "Broodbeleg",
+  "groceryCategoryHealth": "Gezondheid",
+  "groceryCategoryFlowers": "Bloemen",
+  "groceryCategoryPersonalCare": "Persoonlijke verzorging",
+  "groceryCategoryFrozen": "Diepvries",
+  "groceryCategoryBaby": "Baby",
+  "groceryCategoryHousehold": "Huishouden",
+  "groceryCategoryFish": "Vis",
+  "groceryCategorySnacks": "Snacks",
+  "groceryCategoryPet": "Huisdier"
 }

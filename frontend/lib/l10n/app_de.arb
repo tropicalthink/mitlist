@@ -2605,5 +2605,22 @@
   "notificationsRemoved": "Benachrichtigung entfernt",
   "listDetailStartShopping": "Einkauf starten",
   "listShoppingNow": "{name} kauft gerade ein",
-  "listShoppingNowMore": "{name} und {count, plural, =1{1 weitere Person} other{{count} weitere}} kaufen gerade ein"
+  "listShoppingNowMore": "{name} und {count, plural, =1{1 weitere Person} other{{count} weitere}} kaufen gerade ein",
+  "groceryCategoryPantry": "Vorrat",
+  "groceryCategoryMeat": "Fleisch",
+  "groceryCategoryDairy": "Milchprodukte",
+  "groceryCategoryBeverages": "Getränke",
+  "groceryCategoryInternational": "International",
+  "groceryCategoryBakery": "Backwaren",
+  "groceryCategoryProduce": "Obst und Gemüse",
+  "groceryCategorySpreads": "Aufstriche",
+  "groceryCategoryHealth": "Gesundheit",
+  "groceryCategoryFlowers": "Blumen",
+  "groceryCategoryPersonalCare": "Körperpflege",
+  "groceryCategoryFrozen": "Tiefkühl",
+  "groceryCategoryBaby": "Baby",
+  "groceryCategoryHousehold": "Haushalt",
+  "groceryCategoryFish": "Fisch",
+  "groceryCategorySnacks": "Snacks",
+  "groceryCategoryPet": "Tierbedarf"
 }

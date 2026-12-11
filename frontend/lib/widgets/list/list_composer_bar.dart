@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
+import '../../utils/grocery_category_label.dart';
 import '../app_icon.dart';
 import '../item_icon.dart';
 import 'list_suggestion_line.dart';
@@ -188,9 +189,12 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
                   ? (suggestion.onListChecked
                       ? l10n.composerSuggestionCheckedOff
                       : l10n.composerSuggestionOnList)
-                  // The catalog's category is an untranslated key ("dairy");
-                  // the picture already says what kind of thing it is.
-                  : null,
+                  // With a picture the picture says what kind of thing it is;
+                  // without one, its aisle in the reader's words (the
+                  // catalog's codes are English).
+                  : widget.pictures
+                      ? null
+                      : groceryCategoryLabel(l10n, suggestion.category),
               onTap: () {
                 // What was typed ("nutella") is gone once the field takes the
                 // suggestion's name, so it travels with the pick.

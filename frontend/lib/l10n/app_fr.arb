@@ -5883,5 +5883,22 @@
   "notificationsRemoved": "Notification supprimée",
   "listDetailStartShopping": "Faire les courses",
   "listShoppingNow": "{name} fait les courses",
-  "listShoppingNowMore": "{name} et {count, plural, =1{1 autre personne} other{{count} autres personnes}} font les courses"
+  "listShoppingNowMore": "{name} et {count, plural, =1{1 autre personne} other{{count} autres personnes}} font les courses",
+  "groceryCategoryPantry": "Épicerie",
+  "groceryCategoryMeat": "Viande",
+  "groceryCategoryDairy": "Produits laitiers",
+  "groceryCategoryBeverages": "Boissons",
+  "groceryCategoryInternational": "Cuisine du monde",
+  "groceryCategoryBakery": "Boulangerie",
+  "groceryCategoryProduce": "Fruits et légumes",
+  "groceryCategorySpreads": "Pâtes à tartiner",
+  "groceryCategoryHealth": "Santé",
+  "groceryCategoryFlowers": "Fleurs",
+  "groceryCategoryPersonalCare": "Hygiène et beauté",
+  "groceryCategoryFrozen": "Surgelés",
+  "groceryCategoryBaby": "Bébé",
+  "groceryCategoryHousehold": "Entretien",
+  "groceryCategoryFish": "Poisson",
+  "groceryCategorySnacks": "Snacks",
+  "groceryCategoryPet": "Animaux"
 }

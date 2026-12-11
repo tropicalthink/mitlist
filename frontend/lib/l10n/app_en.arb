@@ -9768,5 +9768,73 @@
   "@listShoppingNowMore": {
     "description": "Same line when more than one housemate is shopping the list",
     "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}
+  },
+  "groceryCategoryPantry": "Pantry",
+  "@groceryCategoryPantry": {
+    "description": "Grocery catalog category \"pantry\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryMeat": "Meat",
+  "@groceryCategoryMeat": {
+    "description": "Grocery catalog category \"meat\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryDairy": "Dairy",
+  "@groceryCategoryDairy": {
+    "description": "Grocery catalog category \"dairy\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBeverages": "Drinks",
+  "@groceryCategoryBeverages": {
+    "description": "Grocery catalog category \"beverages\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryInternational": "International",
+  "@groceryCategoryInternational": {
+    "description": "Grocery catalog category \"international\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBakery": "Bakery",
+  "@groceryCategoryBakery": {
+    "description": "Grocery catalog category \"bakery\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryProduce": "Fruit and veg",
+  "@groceryCategoryProduce": {
+    "description": "Grocery catalog category \"produce\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategorySpreads": "Spreads",
+  "@groceryCategorySpreads": {
+    "description": "Grocery catalog category \"spreads\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryHealth": "Health",
+  "@groceryCategoryHealth": {
+    "description": "Grocery catalog category \"health\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFlowers": "Flowers",
+  "@groceryCategoryFlowers": {
+    "description": "Grocery catalog category \"flowers\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryPersonalCare": "Personal care",
+  "@groceryCategoryPersonalCare": {
+    "description": "Grocery catalog category \"personal care\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFrozen": "Frozen",
+  "@groceryCategoryFrozen": {
+    "description": "Grocery catalog category \"frozen\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBaby": "Baby",
+  "@groceryCategoryBaby": {
+    "description": "Grocery catalog category \"baby\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryHousehold": "Household",
+  "@groceryCategoryHousehold": {
+    "description": "Grocery catalog category \"household\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFish": "Fish",
+  "@groceryCategoryFish": {
+    "description": "Grocery catalog category \"fish\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategorySnacks": "Snacks",
+  "@groceryCategorySnacks": {
+    "description": "Grocery catalog category \"snacks\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryPet": "Pet",
+  "@groceryCategoryPet": {
+    "description": "Grocery catalog category \"pet\", shown beside a suggestion while adding to a list"
   }
 }
