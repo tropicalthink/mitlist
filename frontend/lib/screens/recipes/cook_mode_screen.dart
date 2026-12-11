@@ -12,7 +12,7 @@ import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart' show MitlistTones;
+import '../../theme/theme.dart' show MitlistTheme, MitlistTones;
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
@@ -1257,8 +1257,11 @@ class _TimerChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
           decoration: BoxDecoration(
             color: fill,
-            border: Border.all(color: edge, width: 2),
-            borderRadius: BorderRadius.zero,
+            // A chip, like AppChip: rounded, with a hairline-weight edge (the
+            // 2px edge belongs to solid buttons).
+            border: Border.all(color: edge),
+            borderRadius:
+                const BorderRadius.all(Radius.circular(MitlistTheme.radiusFull)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
