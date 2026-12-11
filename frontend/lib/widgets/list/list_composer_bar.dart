@@ -54,6 +54,12 @@ class ListAddLine extends StatelessWidget {
               focusNode: focusNode,
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
               textCapitalization: TextCapitalization.sentences,
+              // Several lines are kept, so a pasted list arrives as its
+              // items; Return still adds (a text keyboard, not a multiline
+              // one) and adds every line at once.
+              minLines: 1,
+              maxLines: 4,
+              keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,
               // Return adds; the field stays focused for the next item.
               onSubmitted: (_) => onAdd(),

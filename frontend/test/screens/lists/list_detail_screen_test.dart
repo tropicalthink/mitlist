@@ -1206,6 +1206,68 @@ void main() {
     });
   });
 
+  group('several items at once', () {
+    testWidgets('a pasted list adds one item per line', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '- Milk\n- Eggs\n- 2 kg flour');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Milk', 'Eggs', 'flour']);
+      expect(find.text('3 items added to list'), findsOneWidget);
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('a dictated list is split at its commas and "and"',
+        (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Milk, eggs and butter');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Milk', 'eggs', 'butter']);
+    });
+
+    testWidgets('one name with "and" stays one item', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Mac and cheese');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Mac and cheese']);
+    });
+  });
+
+  group('start shopping', () {
+    testWidgets('a shopping list with things to buy offers the trip',
+        (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+
+      expect(find.text('Start shopping'), findsOneWidget);
+    });
+
+    testWidgets('it steps aside while the person writes', (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+      await tester.tap(find.byKey(const ValueKey('list-add-line')));
+      await _settle(tester);
+
+      expect(find.text('Start shopping'), findsNothing);
+    });
+
+    testWidgets('a to-do list has no trip', (tester) async {
+      await _openReal(tester, [_row('a', 'Call the landlord', 0)],
+          type: 'todo');
+
+      expect(find.text('Start shopping'), findsNothing);
+    });
+  });
+
   group('item pictures', () {
     testWidgets('each shopping line shows what the item is', (tester) async {
       await _open(tester, [_item('a', 'Milk', 0), _item('b', 'Bread', 1)]);
