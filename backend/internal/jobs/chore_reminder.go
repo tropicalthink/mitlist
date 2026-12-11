@@ -184,6 +184,10 @@ type choreReminderRepoImpl struct {
 type unremindedTurn struct {
 	ID       uuid.UUID
 	TimeZone string
+	DueDate  time.Time
+	// DayOnly marks a "log when done" turn (track_date_only), due on a day,
+	// stored as that day's household midnight.
+	DayOnly bool
 }
 
 func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error) {

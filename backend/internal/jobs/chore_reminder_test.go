@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -208,12 +209,14 @@ func TestDueBeforeTomorrow_HouseholdCalendar(t *testing.T) {
 // reminder, like reminder_sent_at.
 type reminderTurnsFake struct {
 	turns []*fakeTurn
+	pref  func(*models.NotificationPreference) // adjusts everyone's defaults
 }
 
 type fakeTurn struct {
 	assignment models.ChoreAssignment
 	groupID    uuid.UUID
 	zone       string
+	dayOnly    bool
 	sent       bool
 }
 
@@ -230,7 +233,7 @@ func (f *reminderTurnsFake) ListUnremindedTurns(_ context.Context, cutoff time.T
 	var due []unremindedTurn
 	for _, t := range f.turns {
 		if !t.sent && !t.assignment.DueDate.After(cutoff) {
-			due = append(due, unremindedTurn{ID: t.assignment.ID, TimeZone: t.zone})
+			due = append(due, unremindedTurn{ID: t.assignment.ID, TimeZone: t.zone, DueDate: *t.assignment.DueDate, DayOnly: t.dayOnly})
 		}
 	}
 	return due, nil
@@ -258,7 +261,11 @@ func (f *reminderTurnsFake) GetChoreHousehold(_ context.Context, choreID uuid.UU
 }
 
 func (f *reminderTurnsFake) GetUserPreference(_ context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error) {
-	return models.DefaultNotificationPreference(userID, groupID), nil
+	p := models.DefaultNotificationPreference(userID, groupID)
+	if f.pref != nil {
+		f.pref(p)
+	}
+	return p, nil
 }
 
 func (f *reminderTurnsFake) MarkReminderSent(_ context.Context, assignmentID uuid.UUID, _ time.Time) error {
@@ -336,6 +343,88 @@ func TestChoreReminder_Run_AtNineInEachHousehold(t *testing.T) {
 				want[tc.want] = 1
 			}
 			assert.Equal(t, want, got)
+		})
+	}
+}
+
+// titlePusher keeps the title of every push, in order.
+type titlePusher struct {
+	titles []string
+}
+
+func (p *titlePusher) SendToUser(_ uuid.UUID, payload string) error {
+	var push pushPayload
+	if err := json.Unmarshal([]byte(payload), &push); err != nil {
+		return err
+	}
+	p.titles = append(p.titles, push.Title)
+	return nil
+}
+
+func (p *titlePusher) BroadcastToGroup(uuid.UUID, string) error { return nil }
+
+func (p *titlePusher) BroadcastToGroupExcluding(uuid.UUID, uuid.UUID, string) error {
+	return nil
+}
+
+// A turn gets one reminder, at 09:00 household time: "due today" on its day
+// (day-of preference), or "due soon" the day before when it falls before the
+// next 09:00 (due-soon preference). A "log when done" turn is due all its day,
+// stored as that day's midnight, so it is reminded on its day as due today.
+// When the due-soon preference is off, a turn falling early tomorrow waits for
+// its day-of reminder instead of being written off. Before, a day-only turn
+// got "due soon" the day before and nothing on its day, and with due soon off
+// both kinds of turn were marked reminded with nothing sent.
+func TestChoreReminder_RemindsOnTheTurnsDay(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dayBefore := time.Date(2027, time.January, 10, 9, 0, 0, 0, berlin)
+	day := dayBefore.AddDate(0, 0, 1)
+	midnight := time.Date(2027, time.January, 11, 0, 0, 0, 0, berlin)
+	early := time.Date(2027, time.January, 11, 3, 0, 0, 0, berlin)
+	noSoon := func(p *models.NotificationPreference) { p.ChoreDue = false }
+	noToday := func(p *models.NotificationPreference) { p.ChoreDueDayOf = false }
+	for _, tc := range []struct {
+		name    string
+		due     time.Time
+		dayOnly bool
+		pref    func(*models.NotificationPreference)
+		want    []string
+	}{
+		{"day-only turn", midnight, true, nil, []string{"day: Chore due today"}},
+		{"day-only turn, due soon off", midnight, true, noSoon, []string{"day: Chore due today"}},
+		{"day-only turn, day-of off", midnight, true, noToday, nil},
+		{"timed turn early tomorrow", early, false, nil, []string{"day before: Chore due soon"}},
+		{"timed turn early tomorrow, due soon off", early, false, noSoon, []string{"day: Chore due today"}},
+		{"timed turn early tomorrow, day-of off", early, false, noToday, []string{"day before: Chore due soon"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			due := tc.due
+			repo := &reminderTurnsFake{pref: tc.pref, turns: []*fakeTurn{{
+				assignment: models.ChoreAssignment{
+					ID: uuid.New(), ChoreID: uuid.New(), UserID: uuid.New(), Status: "pending", DueDate: &due,
+				},
+				groupID: uuid.New(),
+				zone:    "Europe/Berlin",
+				dayOnly: tc.dayOnly,
+			}}}
+			pusher := &titlePusher{}
+			reminder := newChoreReminder(repo, pusher, logger.New("test"))
+			var got []string
+			for _, run := range []struct {
+				label string
+				at    time.Time
+			}{{"day before", dayBefore}, {"day", day}, {"day after", day.AddDate(0, 0, 1)}} {
+				reminder.now = func() time.Time { return run.at }
+				before := len(pusher.titles)
+				reminder.Run()
+				for _, title := range pusher.titles[before:] {
+					got = append(got, run.label+": "+title)
+				}
+			}
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }
