@@ -250,7 +250,10 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 
 	// Meal plans
 	for _, p := range plans {
-		title := "Meal"
+		// A recipe the reader may not read (a housemate's private one) leaves
+		// no title: the app names the meal by its slot and the export by the
+		// reader's word for a meal, each in the reader's language.
+		title := ""
 		if recipe, ok := recipeTitles[p.RecipeID]; ok && recipe != nil {
 			title = recipe.Title
 		}

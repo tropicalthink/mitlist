@@ -85,6 +85,16 @@ enum _CalendarView { week, month, agenda }
   };
 }
 
+/// What a meal is called besides its recipe: its meal in the reader's
+/// language ("Abendessen"), or the word for a meal; never the slot's code.
+String _mealLabel(CalendarEvent event, AppLocalizations l10n) =>
+    switch (event.mealPlan?.slot) {
+      'breakfast' => l10n.mealPlanBreakfast,
+      'lunch' => l10n.mealPlanLunch,
+      'dinner' => l10n.mealPlanDinner,
+      _ => l10n.calendarEventMeal,
+    };
+
 /// The words a housemate's shared event shows: its title when the household
 /// may see it, otherwise the localized "Busy". Never anything else.
 String _externalEventText(CalendarEvent event, AppLocalizations l10n) {
@@ -1361,8 +1371,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       BuildContext context, CalendarEvent event, AppLocalizations l10n) {
     final visual = _eventVisual(Theme.of(context).colorScheme, event.type);
     final label = switch (event.type) {
-      CalendarEventType.mealPlan =>
-        event.mealPlan?.slot ?? l10n.calendarEventMeal,
+      CalendarEventType.mealPlan => _mealLabel(event, l10n),
       CalendarEventType.chore => l10n.calendarEventChore,
       CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
       CalendarEventType.expense => l10n.calendarEventExpense,
@@ -2183,8 +2192,7 @@ class _EventRow extends StatelessWidget {
     final icon = visual.icon;
     final color = visual.color;
     final label = switch (event.type) {
-      CalendarEventType.mealPlan =>
-        event.mealPlan?.slot ?? l10n.calendarEventMeal,
+      CalendarEventType.mealPlan => _mealLabel(event, l10n),
       CalendarEventType.chore => l10n.calendarEventChore,
       CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
       CalendarEventType.expense => l10n.calendarEventExpense,
