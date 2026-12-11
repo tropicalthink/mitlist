@@ -19,6 +19,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
 
 enum _Phase { loading, idle, joining, success }
 
@@ -96,6 +97,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         source: 'link',
       );
       if (!mounted) return;
+      ref.read(promptBudgetProvider).markFirstRun();
       // Seed the household cache before anyone reads it. The hub decides
       // "no household, go to setup" from that cache, so without this a new
       // member was sent into the create-a-household flow for the house they
