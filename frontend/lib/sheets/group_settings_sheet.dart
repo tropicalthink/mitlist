@@ -715,7 +715,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
                   style: textTheme.titleSmall),
               const Spacer(),
               Text(
-                '${_members.length}',
+                '${_members.where((m) => m.isActive).length}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall
