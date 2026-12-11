@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/utils/meal_suggestions.dart';
 
 // plans/064: replays weeks 5-12 of a synthetic household's dinners. For each
 // dinner, an ordering sees only the recipes saved by that day and the
@@ -78,6 +79,21 @@ List<Recipe> cacheOrder(List<Recipe> saved, List<Dinner> _, DateTime date) {
   return [...saved]..sort((a, b) => touched(b).compareTo(touched(a)));
 }
 
+/// The picker's suggestions: the ranker over the same cache order.
+List<Recipe> ranked(List<Recipe> saved, List<Dinner> before, DateTime date) => [
+      for (final s in rankMealSuggestions(
+        recipes: cacheOrder(saved, before, date),
+        history: [
+          for (final d in before)
+            (date: d.date, slot: 'dinner', recipeId: d.recipeId),
+        ],
+        week: const [],
+        date: date,
+        slot: 'dinner',
+      ))
+        s.recipe,
+    ];
+
 void main() {
   final fixture = _Fixture.load();
 
@@ -86,5 +102,14 @@ void main() {
     // ignore: avoid_print
     print('meal eval baseline (cache order): $score');
     expect(score.dinners, greaterThan(40));
+  });
+
+  test('the ranker (suggestions by household history)', () {
+    final baseline = _replay(fixture, cacheOrder);
+    final score = _replay(fixture, ranked);
+    // ignore: avoid_print
+    print('meal eval ranker: $score');
+    expect(score.top3, greaterThan(baseline.top3));
+    expect(score.meanRank, lessThan(baseline.meanRank));
   });
 }
