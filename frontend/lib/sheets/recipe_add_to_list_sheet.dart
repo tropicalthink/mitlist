@@ -354,7 +354,10 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // The server's wording for the same action, so items look alike
       // whichever path added them. A line the person already had keeps
       // their note.
-      note: add.into == null ? 'From recipe: ${widget.recipeTitle}' : '',
+      note: add.into == null
+          ? AppLocalizations.of(context)!
+              .recipeAddToListNoteFrom(widget.recipeTitle)
+          : '',
     );
     if (add.into == null) lines.add(GroceryLine.of(item));
   }

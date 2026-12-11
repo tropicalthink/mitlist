@@ -528,6 +528,7 @@ class MealPlanRepository {
     required Future<void> Function(String listId, CreateListItemRequest req)
         createItem,
     Future<String?> Function(String name)? linkName,
+    String? listName,
   }) async {
     final plans = await getCached(groupId, from: from, to: to) ??
         await load(groupId, from: from, to: to);
@@ -599,10 +600,11 @@ class MealPlanRepository {
           : MealPlanShoppingListFailure.noIngredients);
     }
 
-    // Same name the server gives a generated list.
+    // [listName] in the reader's language; else the name the server gives a
+    // generated list.
     final list = await createList(CreateListRequest(
       groupId: groupId,
-      name: 'Shopping $from',
+      name: listName ?? 'Shopping $from',
       type: 'shopping',
     ));
     for (var i = 0; i < lines.length; i++) {

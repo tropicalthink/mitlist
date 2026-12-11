@@ -570,6 +570,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final result = await mealRepo.generateShoppingListOfflineFirst(
       groupId: groupId,
       linkName: linkName,
+      listName: mounted
+          ? AppLocalizations.of(context)!.mealPlanShoppingListName(
+              DateFormat.MMMd().format(DateTime.parse(from)))
+          : null,
       from: from,
       to: to,
       recipeOf: (id) async =>

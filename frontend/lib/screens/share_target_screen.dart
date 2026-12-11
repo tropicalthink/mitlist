@@ -242,12 +242,16 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
         // Same shape the server's share endpoint gave a recipe (the first
         // line as title, the whole text as description), queued so it saves
         // offline.
-        final shared = SharedText.parse(text);
+        final shared = SharedText.parse(text,
+            linkTitle: l10n.shareTargetSharedLinkTitle,
+            itemsTitle: l10n.shareTargetSharedItemsTitle);
         final repo = await ref.read(recipeRepositoryProvider.future);
         await repo.createRecipeOfflineFirst(CreateRecipeRequest(
           title: _clip(shared.title, 200),
           description: _clip(
-            shared.url != null ? '$text\n\nSource: ${shared.url}' : text,
+            shared.url != null
+                ? '$text\n\n${l10n.shareTargetRecipeSource(shared.url!)}'
+                : text,
             2000,
           ),
           sourceUrl: shared.url ?? '',
@@ -280,7 +284,10 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
   /// from the offline-first list and item writes, so sharing into the app
   /// works without a connection.
   Future<void> _saveAsList(String groupId, String text) async {
-    final shared = SharedText.parse(text);
+    final l10n = AppLocalizations.of(context)!;
+    final shared = SharedText.parse(text,
+        linkTitle: l10n.shareTargetSharedLinkTitle,
+        itemsTitle: l10n.shareTargetSharedItemsTitle);
     final repo = await ref.read(listRepositoryProvider.future);
     final list = await repo.createListOfflineFirst(CreateListRequest(
       groupId: groupId,
@@ -522,7 +529,10 @@ class SharedText {
   /// Punctuation that ends the sentence around a link, not the link.
   static final RegExp _trailing = RegExp(r'''[.,;:!?'"]+$''');
 
-  factory SharedText.parse(String text) {
+  /// [linkTitle] and [itemsTitle] name text that has nothing to name it (a
+  /// bare link without a host, or nothing but links), in the reader's words.
+  factory SharedText.parse(String text,
+      {String linkTitle = '', String itemsTitle = ''}) {
     final match = _url.firstMatch(text)?.group(0);
     final urls = {
       for (final m in _url.allMatches(text))
@@ -544,7 +554,7 @@ class SharedText {
     return SharedText(
       title: host != null && host.isNotEmpty
           ? host
-          : (url != null ? 'Shared link' : 'Shared items'),
+          : (url != null ? linkTitle : itemsTitle),
       lines: const [],
       urls: urls,
     );

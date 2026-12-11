@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../providers/finance_provider.dart';
 import '../providers/list_provider.dart';
@@ -9,6 +10,9 @@ import '../l10n/app_localizations.dart';
 import '../providers/outbox_provider.dart';
 import '../storage/app_database.dart';
 import '../theme/spacing.dart';
+import '../utils/format_currency.dart';
+import '../utils/format_number.dart';
+import '../utils/list_item_edit.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -36,7 +40,7 @@ class _ConflictBody extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.all(MitlistSpacing.lg),
         child: Text(
-          'No conflicts to resolve.',
+          l10n.sheetConflictNone,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       );
@@ -75,8 +79,9 @@ class _ConflictCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final keys =
         conflict.entityType == 'updateExpense' ? _expenseKeys : _itemKeys;
-    final mine = _summarize(_patchFields(conflict.localPayloadJson), keys);
-    final theirs = _summarize(_fields(conflict.serverPayloadJson), keys);
+    final mine =
+        _summarize(l10n, _patchFields(conflict.localPayloadJson), keys);
+    final theirs = _summarize(l10n, _fields(conflict.serverPayloadJson), keys);
 
     return AppCard(
       variant: AppCardVariant.soft,
@@ -85,7 +90,7 @@ class _ConflictCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_title(conflict), style: theme.textTheme.bodyMedium),
+          Text(_title(l10n, conflict), style: theme.textTheme.bodyMedium),
           const SizedBox(height: MitlistSpacing.sm),
           _versionRow(context, l10n.sheetConflictLocal, mine),
           const SizedBox(height: MitlistSpacing.xs),
@@ -150,16 +155,14 @@ class _ConflictCard extends ConsumerWidget {
     );
   }
 
-  static String _title(Conflict c) {
+  static String _title(AppLocalizations l10n, Conflict c) {
     final fields = _fields(c.serverPayloadJson);
-    if (c.entityType == 'updateExpense') {
-      final desc = fields['description'];
-      return desc is String && desc.isNotEmpty
-          ? 'Expense: $desc'
-          : 'Expense changed';
-    }
-    final name = fields['name'];
-    return name is String && name.isNotEmpty ? 'Item: $name' : 'Item changed';
+    final expense = c.entityType == 'updateExpense';
+    final name = fields[expense ? 'description' : 'name'];
+    if (name is String && name.isNotEmpty) return name;
+    return expense
+        ? l10n.sheetConflictExpenseChanged
+        : l10n.sheetConflictItemChanged;
   }
 
   /// Fields worth showing per entity — enough to tell two versions apart
@@ -197,13 +200,48 @@ class _ConflictCard extends ConsumerWidget {
     return map;
   }
 
-  static String _summarize(Map<String, dynamic> fields, List<String> keys) {
+  /// "2 l · 3,00 · not ticked": the values themselves, written the way the
+  /// reader writes them, without field names.
+  static String _summarize(
+      AppLocalizations l10n, Map<String, dynamic> fields, List<String> keys) {
     final parts = <String>[];
+    Object? value(String k) => fields[k] ?? fields[_camel(k)];
     for (final k in keys) {
-      final v = fields[k] ?? fields[_camel(k)];
-      if (v != null && '$v'.isNotEmpty) parts.add('$k: $v');
+      final v = value(k);
+      if (v == null || '$v'.isEmpty) continue;
+      switch (k) {
+        case 'quantity':
+          final q = v is num ? v.toDouble() : double.tryParse('$v');
+          if (q == null) continue;
+          final unit = value('unit');
+          parts.add(unit is String && unit.isNotEmpty
+              ? '${formatItemAmount(q)} $unit'
+              : formatItemAmount(q));
+        case 'unit':
+          continue;
+        case 'checked':
+          parts.add(
+              v == true ? l10n.checkToggleChecked : l10n.checkToggleNotChecked);
+        case 'price_cents':
+          if (v is num && v > 0) {
+            parts.add(formatDecimal(v / 100, minDecimals: 2, maxDecimals: 2));
+          }
+        case 'amount':
+          final currency = value('currency');
+          if (v is num) {
+            parts.add(
+                formatCurrency(v.round(), currency is String ? currency : ''));
+          }
+        case 'currency':
+          continue;
+        case 'date':
+          final d = DateTime.tryParse('$v');
+          if (d != null) parts.add(DateFormat.yMMMd().format(d.toLocal()));
+        default:
+          parts.add('$v');
+      }
     }
-    return parts.isEmpty ? '(no visible fields)' : parts.join(', ');
+    return parts.isEmpty ? '–' : parts.join(' · ');
   }
 
   static String _camel(String snake) {
