@@ -39,11 +39,9 @@ void main() {
       }
     }
 
-    final offenders = <String>[
+    final offenders = [
       for (final MapEntry(key: path, value: lines) in found.entries)
-        if (lines.length > (_notYetMoved[path] ?? 0))
-          '$path:${lines.join(',')} '
-              '(${lines.length}, allowed ${_notYetMoved[path] ?? 0})',
+        '$path:${lines.join(',')}',
     ];
     expect(
       offenders,
@@ -72,20 +70,3 @@ String _enclosingCall(String source, int offset) {
   }
   return '';
 }
-
-/// Files that still colour text or an icon with the fill shade, and how many
-/// times. Not legitimate, only not moved yet: a file may not add one, and a
-/// file that moves one lowers its count here.
-const _notYetMoved = <String, int>{
-  'lib/screens/auth/join_landing_screen.dart': 1,
-  'lib/screens/auth/welcome_screen.dart': 1,
-  'lib/screens/calendar/calendar_screen.dart': 1,
-  'lib/screens/home/household_hub_screen.dart': 1,
-  'lib/screens/notifications/notification_preferences_screen.dart': 1,
-  'lib/screens/recipes/recipe_detail_screen.dart': 3,
-  'lib/screens/recipes/recipes_screen.dart': 2,
-  'lib/screens/scanner/scanner_screen.dart': 1,
-  'lib/screens/you/account_screen.dart': 6,
-  'lib/sheets/pinwall_note_editor_sheet.dart': 1,
-  'lib/widgets/list/list_all_done_panel.dart': 1,
-};
