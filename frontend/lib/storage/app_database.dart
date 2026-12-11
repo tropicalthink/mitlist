@@ -1056,6 +1056,14 @@ FROM recipes_table;
         .get();
   }
 
+  /// All queued ops of any of [types], in the order they were made.
+  Future<List<OutboxOp>> getOutboxOpsByTypes(List<String> types) {
+    return (select(outboxOps)
+          ..where((t) => t.type.isIn(types))
+          ..orderBy(_outboxOrder))
+        .get();
+  }
+
   /// Number of queued ops of [type] already targeting [entityId]. Used to skip
   /// the optimistic-concurrency base when an edit chains onto an unsynced one
   /// (the chain is all ours, so there's no reliable server base to compare).
