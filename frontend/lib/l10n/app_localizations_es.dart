@@ -2614,7 +2614,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Preferencias de notificaciones';
+  String get notifPrefAppBarTitle => 'Preferencias de avisos';
 
   @override
   String get notifPrefFailedLoad =>

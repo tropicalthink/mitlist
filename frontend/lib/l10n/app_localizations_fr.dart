@@ -2628,7 +2628,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Préférences de notifications';
+  String get notifPrefAppBarTitle => 'Réglages des alertes';
 
   @override
   String get notifPrefFailedLoad =>

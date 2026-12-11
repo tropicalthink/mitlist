@@ -713,7 +713,7 @@
   "notificationsTimeMinutes": "{minutes} Min.",
   "notificationsTimeHours": "{hours} Std.",
   "notificationsTimeDays": "{days} T.",
-  "notifPrefAppBarTitle": "Benachrichtigungseinstellungen",
+  "notifPrefAppBarTitle": "Mitteilungen",
   "notifPrefFailedLoad": "Benachrichtigungseinstellungen konnten nicht geladen werden.",
   "notifPrefFailedSave": "Diese Einstellung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
   "notifPrefNoHouseholdDesc": "Tritt einem Haushalt bei oder erstelle einen, um Benachrichtigungseinstellungen zu konfigurieren.",

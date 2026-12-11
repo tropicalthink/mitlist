@@ -2780,7 +2780,7 @@
   "notificationsTimeMinutes": "{minutes} min",
   "notificationsTimeHours": "{hours} h",
   "notificationsTimeDays": "{days} j",
-  "notifPrefAppBarTitle": "Préférences de notifications",
+  "notifPrefAppBarTitle": "Réglages des alertes",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
   },

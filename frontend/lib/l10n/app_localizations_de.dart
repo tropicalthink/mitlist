@@ -2639,7 +2639,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Benachrichtigungseinstellungen';
+  String get notifPrefAppBarTitle => 'Mitteilungen';
 
   @override
   String get notifPrefFailedLoad =>
