@@ -439,6 +439,79 @@ void main() {
   });
 
   testWidgets(
+      'opening Money drops an older expense a housemate deleted meanwhile',
+      (tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final server = _PagedFinanceService([
+      for (var i = 0; i < 60; i++)
+        Expense(
+          id: 'server-$i',
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000,
+          baseAmount: 1000,
+          description: 'Server $i',
+          category: 'dining',
+          currency: 'USD',
+          date: DateTime.utc(2026, 3, 1).subtract(Duration(days: i)),
+          createdAt: DateTime.utc(2026, 3, 1),
+        ),
+    ]);
+    final repo = FinanceRepository(db: db, remote: server, autoSync: false);
+    // This device scrolled down to all sixty earlier.
+    await tester.runAsync(() => repo.refreshGroup(groupId, limit: 60));
+    // Away from Money, a housemate deleted an old one.
+    server.rows.removeWhere((e) => e.id == 'server-55');
+
+    ExpensesController? controller;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync.overrideWith((ref) async => server),
+          financeRepositoryProvider.overrideWith((ref) async => repo),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Consumer(builder: (context, ref, _) {
+            controller ??= ExpensesController(ref: ref);
+            return const SizedBox();
+          }),
+        ),
+      ),
+    );
+    addTearDown(() => controller?.dispose());
+
+    final before = server.offsets.length;
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.runAsync(() async {
+      await controller!.load(l10n);
+      while (server.offsets.length == before || controller!.isRefreshing) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+
+    final cached = await tester
+        .runAsync(() => repo.getExpensesByGroupOnce(groupId))
+        .then((rows) => rows!.map((e) => e.id).toSet());
+    expect(cached, isNot(contains('server-55')));
+    expect(cached, hasLength(59));
+  });
+
+  testWidgets(
       "a housemate's expense shows up while the screen is open, "
       'one fetch for a burst of their events', (tester) async {
     final db = AppDatabase(
