@@ -1896,6 +1896,17 @@ class ListRepository {
   /// [AppDatabase.rewriteOutboxPayloadIds] only rewrites payloads, and the
   /// entity id is what "is this row still pending?" lookups key on.
   Future<void> _rewriteOutboxEntityIds(String oldId, String newId) async {
+    // Changes parked with a failed create (see [_heldForItemAdd]) go out
+    // now that it has landed, after a Retry of the create alone.
+    await (_db.update(_db.outboxOps)
+          ..where((t) =>
+              t.entityId.equals(oldId) &
+              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts)))
+        .write(const OutboxOpsCompanion(
+      attemptCount: Value(0),
+      lastAttemptAt: Value(null),
+      lastError: Value(null),
+    ));
     await (_db.update(_db.outboxOps)..where((t) => t.entityId.equals(oldId)))
         .write(OutboxOpsCompanion(entityId: Value(newId)));
   }
@@ -2090,9 +2101,9 @@ class ListRepository {
   /// stays queued, costing no attempt, until the add lands and
   /// [applyServerItem] points it at the server id. Behind an add that failed
   /// for good it is parked with it (failed, with the add's error), so Retry
-  /// sends both in order and nothing keeps the app draining meanwhile; once
-  /// that add is gone (discarded) it goes out and meets the 404 of an item
-  /// the server never had.
+  /// sends both in order and nothing keeps the app draining meanwhile. A
+  /// Retry of the add alone releases it once the add lands
+  /// ([_rewriteOutboxEntityIds]); discarding the add drops it.
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;

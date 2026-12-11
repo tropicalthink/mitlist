@@ -353,6 +353,10 @@ class OutboxCoordinator {
       await _db.deleteLocalEntity(entityType, entityId);
     }
     await _db.deleteOutboxOp(opId);
+    if (isCreate && entityId != null) {
+      // Changes to what was never made can never be sent.
+      await _db.deleteOutboxOpsForEntity(entityId);
+    }
 
     if (!isCreate) {
       await _reconcileAfterDiscard(op);
