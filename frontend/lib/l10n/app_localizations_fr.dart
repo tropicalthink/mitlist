@@ -2300,6 +2300,63 @@ class AppLocalizationsFr extends AppLocalizations {
   String get calendarEventMeal => 'Repas';
 
   @override
+  String get mealPlanSuggested => 'Suggestions';
+
+  @override
+  String get mealPlanAllRecipes => 'Toutes les recettes';
+
+  @override
+  String mealSuggestionUsuallyEvery(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'D\'habitude toutes les $weeks semaines',
+      one: 'D\'habitude chaque semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealSuggestionNotHadInWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Pas mangé depuis $weeks semaines',
+      one: 'Pas mangé depuis une semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealSuggestionNew => 'Nouvelle, jamais planifiée';
+
+  @override
+  String mealSuggestionFavourite(int count) {
+    return 'Un classique, planifié $count fois';
+  }
+
+  @override
+  String get mealPlanFillDinners => 'Remplir les dîners libres';
+
+  @override
+  String mealPlanFilledDinners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dîners planifiés',
+      one: '1 dîner planifié',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealPlanNothingToFill =>
+      'Plus aucune recette à proposer cette semaine';
+
+  @override
+  String get calendarPlanMeal => 'Planifier un repas';
+
+  @override
   String get calendarEventChore => 'Tâche';
 
   @override

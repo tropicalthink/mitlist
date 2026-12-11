@@ -2301,6 +2301,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get calendarEventMeal => 'Maaltijd';
 
   @override
+  String get mealPlanSuggested => 'Suggesties';
+
+  @override
+  String get mealPlanAllRecipes => 'Alle recepten';
+
+  @override
+  String mealSuggestionUsuallyEvery(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Meestal om de $weeks weken',
+      one: 'Meestal elke week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealSuggestionNotHadInWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weken niet gegeten',
+      one: 'Een week niet gegeten',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealSuggestionNew => 'Nieuw, nog niet gepland';
+
+  @override
+  String mealSuggestionFavourite(int count) {
+    return 'Favoriet, $count keer gepland';
+  }
+
+  @override
+  String get mealPlanFillDinners => 'Lege avondeten invullen';
+
+  @override
+  String mealPlanFilledDinners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count avondeten gepland',
+      one: '1 avondeten gepland',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealPlanNothingToFill =>
+      'Geen recept meer om voor te stellen deze week';
+
+  @override
+  String get calendarPlanMeal => 'Maaltijd plannen';
+
+  @override
   String get calendarEventChore => 'Klus';
 
   @override

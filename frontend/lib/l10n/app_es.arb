@@ -2371,6 +2371,16 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Comida",
+  "mealPlanSuggested": "Sugerencias",
+  "mealPlanAllRecipes": "Todas las recetas",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Suele ser cada semana} other{Suele ser cada {weeks} semanas}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Sin comerlo desde hace una semana} other{Sin comerlo desde hace {weeks} semanas}}",
+  "mealSuggestionNew": "Nueva, aún sin planificar",
+  "mealSuggestionFavourite": "Un favorito, planificado {count} veces",
+  "mealPlanFillDinners": "Completar las cenas libres",
+  "mealPlanFilledDinners": "{count, plural, =1{1 cena planificada} other{{count} cenas planificadas}}",
+  "mealPlanNothingToFill": "No quedan recetas que sugerir esta semana",
+  "calendarPlanMeal": "Planificar una comida",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },

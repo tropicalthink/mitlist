@@ -3896,6 +3896,66 @@ abstract class AppLocalizations {
   /// **'Meal'**
   String get calendarEventMeal;
 
+  /// Picker heading above the recipes ranked for this meal
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get mealPlanSuggested;
+
+  /// Picker heading above every recipe, below the suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'All recipes'**
+  String get mealPlanAllRecipes;
+
+  /// Why a recipe is suggested: the household plans it about this often and it is due
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Usually every week} other{Usually every {weeks} weeks}}'**
+  String mealSuggestionUsuallyEvery(int weeks);
+
+  /// Why a recipe is suggested: weeks since it was last planned
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Not had in a week} other{Not had in {weeks} weeks}}'**
+  String mealSuggestionNotHadInWeeks(int weeks);
+
+  /// Why a recipe is suggested: saved recently and never planned
+  ///
+  /// In en, this message translates to:
+  /// **'New, not planned yet'**
+  String get mealSuggestionNew;
+
+  /// Why a recipe is suggested: planned this often in the last twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'A favourite, planned {count} times'**
+  String mealSuggestionFavourite(int count);
+
+  /// Button: plans every empty dinner from today to the end of the shown week from the suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'Fill empty dinners'**
+  String get mealPlanFillDinners;
+
+  /// Toast after filling empty dinners; it carries Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Planned 1 dinner} other{Planned {count} dinners}}'**
+  String mealPlanFilledDinners(int count);
+
+  /// Toast when every recipe is already planned this week or in the last six days
+  ///
+  /// In en, this message translates to:
+  /// **'No recipe left to suggest this week'**
+  String get mealPlanNothingToFill;
+
+  /// Calendar day action: opens the meal plan on that day to add a meal
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a meal'**
+  String get calendarPlanMeal;
+
   /// Default event label: chore
   ///
   /// In en, this message translates to:

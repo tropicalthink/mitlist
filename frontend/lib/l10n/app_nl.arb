@@ -2371,6 +2371,16 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Maaltijd",
+  "mealPlanSuggested": "Suggesties",
+  "mealPlanAllRecipes": "Alle recepten",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Meestal elke week} other{Meestal om de {weeks} weken}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
+  "mealSuggestionNew": "Nieuw, nog niet gepland",
+  "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
+  "mealPlanFillDinners": "Lege avondeten invullen",
+  "mealPlanFilledDinners": "{count, plural, =1{1 avondeten gepland} other{{count} avondeten gepland}}",
+  "mealPlanNothingToFill": "Geen recept meer om voor te stellen deze week",
+  "calendarPlanMeal": "Maaltijd plannen",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
