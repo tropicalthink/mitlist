@@ -140,6 +140,28 @@ func TestPinwallReminder_sendForPost_IncludesAuthorSkipsOptedOut(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+// A note can be just a photo: its reminder still says something.
+func TestPinwallReminder_aPhotoNoteReminderHasWords(t *testing.T) {
+	repo := new(mockPinwallReminderRepo)
+	pusher := new(mockPusher)
+	memberID := uuid.New()
+	remindAt := time.Now().UTC()
+	post := models.PinwallPost{ID: uuid.New(), GroupID: uuid.New(), UserID: memberID, Content: "", RemindAt: &remindAt}
+	cache := &groupReminderCache{
+		members: []uuid.UUID{memberID},
+		prefs:   map[uuid.UUID]*models.NotificationPreference{memberID: {PushEnabled: true, PinwallReminder: true}},
+	}
+	repo.On("CreateNotificationsBatch", mock.Anything, mock.MatchedBy(func(n []models.Notification) bool {
+		return len(n) == 1 && n[0].Body == "Photo note"
+	})).Return(nil)
+	repo.On("MarkReminderSent", mock.Anything, post.ID, mock.AnythingOfType("time.Time")).Return(true, nil)
+	pusher.On("SendToUser", memberID, mock.AnythingOfType("string")).Return(nil)
+
+	job := &PinwallReminder{repo: repo, log: logger.New("test"), push: pusher}
+	require.NoError(t, job.sendForPost(context.Background(), post, cache))
+	repo.AssertExpectations(t)
+}
+
 // A pinwall reminder goes to the household's members, never to someone who
 // has left it.
 func TestPinwallReminderRepo_ListGroupMembers_SkipsFormerMembers(t *testing.T) {

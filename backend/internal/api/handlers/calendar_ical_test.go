@@ -24,3 +24,11 @@ func TestICal_MealPlansAreAllDayAndEveryEventIsStamped(t *testing.T) {
 	assert.Contains(t, out, "DTSTART:20261212T093000Z\r\n")
 	assert.Equal(t, 2, strings.Count(out, "DTSTAMP:20261211T080000Z\r\n"))
 }
+
+// A reminder on a photo-only note has a name in the file, not its type.
+func TestICal_APhotoNoteReminderHasAName(t *testing.T) {
+	out := writeICal([]models.CalendarEvent{
+		{ID: "p1", Type: models.EventTypePinwallReminder, Title: "", Date: time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)},
+	}, time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC))
+	assert.Contains(t, out, "SUMMARY:Photo note\r\n")
+}

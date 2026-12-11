@@ -736,6 +736,36 @@ void main() {
       expect(after.checked, isFalse);
     });
 
+    // With an open Milk and a ticked Milk above it, the add tops up the open
+    // line rather than reopening the bought one beside it.
+    test('addItemAmountOfflineFirst: tops up the open line', () async {
+      const listId = 'list-009c';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        for (final (id, checked, pos) in [
+          ('milk-ticked', true, 0),
+          ('milk-open', false, 1),
+        ])
+          ListItemsTableCompanion(
+            id: drift.Value(id),
+            listId: const drift.Value(listId),
+            name: const drift.Value('Milk'),
+            quantity: const drift.Value(1.0),
+            unit: const drift.Value('L'),
+            checked: drift.Value(checked),
+            position: drift.Value(pos),
+            createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+            updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          ),
+      ]);
+
+      final added = await repo.addItemAmountOfflineFirst(listId,
+          name: 'Milk', amount: 2, unit: 'L');
+
+      expect(added.id, 'milk-open');
+      expect(added.quantity, 3.0);
+    });
+
     // -------------------------------------------------------------------------
     // Case 10: clearItemsOfflineFirst(onlyChecked) — optimistic local delete of
     // checked rows + a single clearItems op synced on drain.

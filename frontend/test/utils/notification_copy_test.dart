@@ -321,6 +321,20 @@ void main() {
     expect(legacy.body, 'Legacy body');
   });
 
+  // A note can be just a photo: its reminder still says something.
+  test('a reminder on a photo-only note has a body', () {
+    final result = resolveNotificationText(
+      l10n: AppLocalizationsEn(),
+      fallbackTitle: 'Reminder',
+      fallbackBody: '',
+      data: {
+        'copy':
+            '{"version":1,"template":"pinwall_reminder","params":{"content":""}}',
+      },
+    );
+    expect(result.body.trim(), isNotEmpty);
+  });
+
   test('malformed or incomplete structured copy fails safely', () {
     final result = resolveNotificationText(
       l10n: AppLocalizationsEn(),

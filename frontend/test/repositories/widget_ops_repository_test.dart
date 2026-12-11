@@ -217,6 +217,28 @@ void main() {
         await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
   });
 
+  // An undo of a widget's Done that was tried already (maybe done on the
+  // server) waits for it: sent first, it would take back the Done before.
+  // Refused (a housemate finished that turn), the Done never happened, and
+  // neither does its undo.
+  test(
+      "undo of a widget's tried Done waits for it, and goes when it is refused",
+      () async {
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(409, {'error': 'turn moved on'})));
+    await widgets.importPending();
+    await db.markOutboxAttempt(_choreOp, error: 'offline');
+    await db.customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+
+    await chores.undoOfflineFirst(widgetChore);
+    await chores.drainOutboxOnce();
+    expect(await db.getOutboxOpsByType('undoChore'), hasLength(1),
+        reason: 'held while the Done is queued');
+
+    await widgets.drainOutboxOnce();
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+  });
+
   // A widget's Done waiting to go out stays done when the chores refresh,
   // as a Done made in the app does.
   test("a widget's queued Done survives a refresh", () async {
