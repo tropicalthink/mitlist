@@ -91,6 +91,13 @@ dependencies:
   # The device's IANA time zone: a new household's default zone, and the
   # zone households nobody gave one follow.
   flutter_timezone: ^5.1.1
+  # A cook-mode timer that ends while the phone is locked or another app is
+  # open rings as a local notification (D-57). Android and iOS only: web and
+  # desktop keep timers in the app (services/cook_timer_alarms.dart). 22.x,
+  # not 23: 23 needs AGP 9 and compileSdk 37.
+  flutter_local_notifications: ^22.3.3
+  # zonedSchedule takes a TZDateTime; an alarm is an absolute UTC moment.
+  timezone: ^0.11.0
 
 dev_dependencies:
   url_launcher_platform_interface: ^2.3.2
