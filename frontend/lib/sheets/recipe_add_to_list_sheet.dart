@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/list_models.dart';
 import '../models/recipe_models.dart';
-import '../utils/cook_mode.dart';
+import '../utils/cook_mode.dart' show cookScale;
 import '../utils/grocery_merge.dart';
 import '../utils/recipe_ingredient_sections.dart';
+import '../utils/recipe_quantity.dart';
 import '../utils/recipe_units.dart';
 import 'list_plan_review_sheet.dart' show probablyHaveReasonText;
 import '../providers/grocery_provider.dart';
@@ -32,13 +33,20 @@ import '../widgets/app_dropdown.dart';
 import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/item_icon.dart';
 
 import '../widgets/app_toast.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
   final String recipeTitle;
+
+  /// The servings the recipe's own amounts are written for.
   final int defaultServings;
+
+  /// The servings the sheet opens at (the recipe page's stepper, a meal
+  /// plan's), else [defaultServings].
+  final int? servings;
 
   /// The ingredients the opener already shows (the recipe screen); fetched
   /// when null or empty.
@@ -49,6 +57,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required this.recipeId,
     required this.recipeTitle,
     required this.defaultServings,
+    this.servings,
     this.ingredients,
   });
 
@@ -57,6 +66,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required String recipeId,
     required String recipeTitle,
     required int defaultServings,
+    int? servings,
     List<RecipeIngredient>? ingredients,
   }) async {
     final l10n = AppLocalizations.of(context)!;
@@ -67,6 +77,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
         recipeId: recipeId,
         recipeTitle: recipeTitle,
         defaultServings: defaultServings,
+        servings: servings,
         ingredients: ingredients,
       ),
     );
@@ -111,12 +122,15 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   /// Ingredients the person ticked or unticked themselves.
   final Set<String> _touched = {};
 
+  /// The household's grocery item each linked ingredient is, by id.
+  final Map<String, String> _canonicalIds = {};
+
   bool get _isBusy => _isSubmitting || _isSubmittingMissing;
 
   @override
   void initState() {
     super.initState();
-    _servings = widget.defaultServings;
+    _servings = (widget.servings ?? widget.defaultServings).clamp(1, 99);
     _load();
   }
 
@@ -175,7 +189,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
       });
-      unawaited(_markBought());
+      unawaited(_linkAndMarkBought());
       if (live != null) unawaited(_takeLive(live));
     } catch (e) {
       if (!mounted) return;
@@ -211,7 +225,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             !unticked.contains(id) &&
             (_touched.contains(id) || !_probablyHave.containsKey(id))));
     });
-    unawaited(_markBought());
+    unawaited(_linkAndMarkBought());
   }
 
   /// The recipe's lines as a list sees them: water never goes on one, and
@@ -231,13 +245,21 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     return kept;
   }
 
-  /// Unticks the ingredients the household bought in the last days, once
-  /// they are linked to its grocery items; a line the person already
-  /// ticked or unticked stays as they left it.
-  Future<void> _markBought() async {
+  /// Links the ingredients to the household's grocery items (their
+  /// pictures follow), then unticks the ones it bought in the last days; a
+  /// line the person already ticked or unticked stays as they left it.
+  Future<void> _linkAndMarkBought() async {
     final groupId = _groupId;
     if (groupId == null) return;
     try {
+      final link = await _groceryLinker(const []);
+      final linked = <String, String>{};
+      for (final ing in List.of(_ingredients)) {
+        final id = await link(ingredientListName(ing));
+        if (id != null) linked[ing.id] = id;
+      }
+      if (!mounted) return;
+      if (linked.isNotEmpty) setState(() => _canonicalIds.addAll(linked));
       final now = DateTime.now();
       final rows = await ref.read(appDatabaseProvider).getGroupPurchasesSince(
           groupId: groupId, since: now.subtract(kProbablyHaveWindow));
@@ -251,10 +273,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
           bought[id] = row.purchasedAt;
         }
       }
-      final link = await _groceryLinker(const []);
       final found = <String, DateTime>{};
       for (final ing in List.of(_ingredients)) {
-        final at = bought[await link(ingredientListName(ing))];
+        final at = bought[linked[ing.id]];
         if (at != null && !_touched.contains(ing.id)) found[ing.id] = at;
       }
       if (!mounted || found.isEmpty || _isBusy) return;
@@ -292,8 +313,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // list is (planList); what the person ticked goes on even when it is
       // something they probably have.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final scale =
-          widget.defaultServings > 0 ? _servings / widget.defaultServings : 1.0;
+      final scale = _scale;
       final open = [
         for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
           if (!item.checked) GroceryLine.of(item),
@@ -368,6 +388,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       if (mounted) setState(() => _isSubmittingMissing = false);
     }
   }
+
+  /// From the recipe's own servings to the chosen ones.
+  double get _scale => cookScale(widget.defaultServings, _servings);
 
   String get _listName =>
       _lists.firstWhereOrNull((l) => l.id == _selectedListId)?.name ?? '';
@@ -537,15 +560,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         else
           ..._ingredients.map((ing) {
             final isSelected = _selectedIngredientIds.contains(ing.id);
-            final scaleFactor = widget.defaultServings > 0
-                ? _servings / widget.defaultServings
-                : 1.0;
-            final qtyText = ing.quantity > 0
-                ? '${formatScaledQuantity(ing.quantity, scaleFactor)} ${ing.unit}'
-                    .trim()
-                : ing.unit.isNotEmpty
-                    ? ing.unit
-                    : '';
+            final qtyText = formatAmount(ing.quantity, ing.unit,
+                scale: _scale, locale: l10n.localeName);
+            final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
             return Padding(
               padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
               child: Row(
@@ -570,17 +587,19 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                         l10n.recipeAddToListAddToSelection(ing.name),
                   ),
                   const SizedBox(width: MitlistSpacing.sm),
+                  ItemIcon(
+                    canonicalItemId: _canonicalIds[ing.id],
+                    name: name,
+                  ),
+                  const SizedBox(width: MitlistSpacing.xs),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(displayIngredientName(name),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
                         Text(
-                            displayIngredientName(
-                                ing.name.isNotEmpty ? ing.name : ing.rawText),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        Text(
-                          qtyText.trim(),
+                          qtyText,
                           style: MitlistTypography.labelXSmall(),
                         ),
                         if (_probablyHave[ing.id] case final reason?)

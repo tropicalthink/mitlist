@@ -1,6 +1,5 @@
 import '../l10n/app_localizations.dart';
 import '../models/recipe_models.dart';
-import 'recipe_quantity.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
 class IngredientMatch {
@@ -27,11 +26,6 @@ double cookScale(int baseServings, int selectedServings) {
   if (baseServings < 1) return 1.0;
   return selectedServings / baseServings;
 }
-
-/// [quantity] times [scale] without its unit, for the add-to-list sheet
-/// until it moves to [formatAmount], which also writes the unit.
-String formatScaledQuantity(double quantity, double scale) =>
-    formatAmount(quantity, '', scale: scale, locale: 'en');
 
 /// A wait a step asks for: one length, or a range ("10–12 min") whose timer
 /// runs to the short end.
