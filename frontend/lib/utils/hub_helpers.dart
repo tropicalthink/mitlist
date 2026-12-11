@@ -94,8 +94,11 @@ String choreLedgerWhen(AppLocalizations l10n, DateTime at, {DateTime? now}) {
   final current = now ?? DateTime.now();
   final diff = current.difference(at);
   if (diff.inMinutes < 60) return l10n.choreLedgerJustNow;
-  if (diff.inHours < 24) return l10n.choreLedgerHoursAgo(diff.inHours);
-  if (daysBetween(at.toLocal(), current) == 1) return l10n.choreLedgerYesterday;
+  final days = daysBetween(at.toLocal(), current);
+  if (diff.inHours < 24 || days <= 0) {
+    return l10n.choreLedgerHoursAgo(diff.inHours);
+  }
+  if (days == 1) return l10n.choreLedgerYesterday;
   return DateFormat.MMMd().format(at);
 }
 

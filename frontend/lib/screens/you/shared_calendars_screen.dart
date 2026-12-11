@@ -15,6 +15,7 @@ import '../../services/device_calendar/device_calendar_source.dart';
 import '../../services/device_calendar/device_calendar_sync.dart';
 import '../../sheets/add_calendar_link_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/external_calendar_visibility.dart';
 import '../../utils/friendly_error.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -67,13 +68,16 @@ String syncedLabel(
   DateTime? now,
 }) {
   final t = syncedAt.toLocal();
-  final diff = (now ?? DateTime.now()).difference(t);
+  final current = now ?? DateTime.now();
+  final diff = current.difference(t);
   if (diff.inMinutes < 1) return l10n.sharedCalendarsSyncedJustNow;
   if (diff.inHours < 1) {
     return l10n.sharedCalendarsSyncedMinutes(diff.inMinutes);
   }
-  if (diff.inHours < 24) return l10n.sharedCalendarsSyncedHours(diff.inHours);
-  if (diff.inHours < 48) return l10n.sharedCalendarsSyncedYesterday;
+  if (diff.inHours < 24 || daysBetween(t, current) <= 0) {
+    return l10n.sharedCalendarsSyncedHours(diff.inHours);
+  }
+  if (daysBetween(t, current) == 1) return l10n.sharedCalendarsSyncedYesterday;
   return l10n.sharedCalendarsSyncedAt(DateFormat.MMMd(localeName).format(t));
 }
 
