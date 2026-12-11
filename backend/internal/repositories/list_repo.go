@@ -655,16 +655,18 @@ func (r *ListRepository) UnclaimItem(ctx context.Context, listID, id, actorID uu
 	return err
 }
 
-// CreateShoppingLocation inserts a new shopping location.
+// CreateShoppingLocation inserts a shopping location, or reads back the
+// household's one of the same name: a create sent twice gets the one there.
 func (r *ListRepository) CreateShoppingLocation(ctx context.Context, location *models.ShoppingLocation) error {
 	if location.ID == uuid.Nil {
 		location.ID = uuid.New()
 	}
 	now := time.Now().UTC()
-	location.CreatedAt = now
-	query := `INSERT INTO shopping_locations (id, group_id, name, sort_order, created_at) VALUES ($1, $2, $3, $4, $5)`
-	_, err := r.pool.Exec(ctx, query, location.ID, location.GroupID, location.Name, location.SortOrder, location.CreatedAt)
-	return err
+	query := `INSERT INTO shopping_locations (id, group_id, name, sort_order, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)
+		ON CONFLICT (group_id, name) DO UPDATE SET name = EXCLUDED.name
+		RETURNING id, sort_order, created_at, updated_at`
+	return r.pool.QueryRow(ctx, query, location.ID, location.GroupID, location.Name, location.SortOrder, now).
+		Scan(&location.ID, &location.SortOrder, &location.CreatedAt, &location.UpdatedAt)
 }
 
 // ListShoppingLocationsByGroup returns all shopping locations for a group.
@@ -686,21 +688,38 @@ func (r *ListRepository) ListShoppingLocationsByGroup(ctx context.Context, group
 	return locations, rows.Err()
 }
 
-// CreateProduct inserts a new product.
+// CreateProduct inserts a product, or reads back the household's one of the
+// same name: a create sent twice gets the one there. A store must be one of
+// the household's own.
 func (r *ListRepository) CreateProduct(ctx context.Context, product *models.Product) error {
+	if product.StoreID != nil {
+		var ours bool
+		err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM shopping_locations WHERE id = $1 AND group_id = $2)`,
+			*product.StoreID, product.GroupID).Scan(&ours)
+		if err != nil {
+			return err
+		}
+		if !ours {
+			return notFound("store")
+		}
+	}
 	if product.ID == uuid.Nil {
 		product.ID = uuid.New()
 	}
 	now := time.Now().UTC()
-	product.CreatedAt = now
-	query := `INSERT INTO products (id, group_id, name, barcode, min_stock, in_stock, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`
-	_, err := r.pool.Exec(ctx, query, product.ID, product.GroupID, product.Name, product.Barcode, product.MinStock, product.InStock, product.CreatedAt)
-	return err
+	query := `INSERT INTO products (id, group_id, name, barcode, unit, store_id, min_stock, in_stock, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+		ON CONFLICT (group_id, name) DO UPDATE SET name = EXCLUDED.name
+		RETURNING id, barcode, unit, store_id, min_stock, in_stock, created_at, updated_at`
+	return r.pool.QueryRow(ctx, query, product.ID, product.GroupID, product.Name, product.Barcode, product.Unit,
+		product.StoreID, product.MinStock, product.InStock, now).
+		Scan(&product.ID, &product.Barcode, &product.Unit, &product.StoreID, &product.MinStock, &product.InStock,
+			&product.CreatedAt, &product.UpdatedAt)
 }
 
 // ListProductsByGroup returns all products for a group.
 func (r *ListRepository) ListProductsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Product, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id, group_id, name, barcode, min_stock, in_stock, created_at FROM products WHERE group_id = $1 ORDER BY name ASC`, groupID)
+	rows, err := r.pool.Query(ctx, `SELECT id, group_id, name, barcode, unit, store_id, min_stock, in_stock, created_at, updated_at FROM products WHERE group_id = $1 ORDER BY name ASC`, groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -709,7 +728,7 @@ func (r *ListRepository) ListProductsByGroup(ctx context.Context, groupID uuid.U
 	var products []models.Product
 	for rows.Next() {
 		var p models.Product
-		if err := rows.Scan(&p.ID, &p.GroupID, &p.Name, &p.Barcode, &p.MinStock, &p.InStock, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.GroupID, &p.Name, &p.Barcode, &p.Unit, &p.StoreID, &p.MinStock, &p.InStock, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
 		}
 		products = append(products, p)
@@ -722,7 +741,7 @@ func (r *ListRepository) SearchProducts(ctx context.Context, groupID uuid.UUID, 
 	if limit <= 0 {
 		limit = 10
 	}
-	rows, err := r.pool.Query(ctx, `SELECT id, group_id, name, barcode, min_stock, in_stock, created_at FROM products WHERE group_id = $1 AND name ILIKE $2 ORDER BY name ASC LIMIT $3`, groupID, "%"+query+"%", limit)
+	rows, err := r.pool.Query(ctx, `SELECT id, group_id, name, barcode, unit, store_id, min_stock, in_stock, created_at, updated_at FROM products WHERE group_id = $1 AND name ILIKE $2 ORDER BY name ASC LIMIT $3`, groupID, "%"+query+"%", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -731,7 +750,7 @@ func (r *ListRepository) SearchProducts(ctx context.Context, groupID uuid.UUID, 
 	var products []models.Product
 	for rows.Next() {
 		var p models.Product
-		if err := rows.Scan(&p.ID, &p.GroupID, &p.Name, &p.Barcode, &p.MinStock, &p.InStock, &p.CreatedAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.GroupID, &p.Name, &p.Barcode, &p.Unit, &p.StoreID, &p.MinStock, &p.InStock, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
 		}
 		products = append(products, p)
