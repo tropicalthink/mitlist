@@ -19,10 +19,8 @@ import (
 // The recipe import corpus: saved pages from the biggest recipe sites and
 // blogs in en, de, fr, es and nl, each with hand-checked gold of what a
 // person sees on the page (testdata/recipes/gold). The pages are other
-// people's work and are not in the repo: RECIPE_CORPUS_PAGES names the
-// folder that holds them (pages/<id>.html.gz, as corpus.json names them;
-// on the build server ~/mitlist-build/corpus/recipes). Without it the test
-// skips.
+// people's work and are not in the repo: they are read from
+// RECIPE_CORPUS_DIR (recipeCorpusDir).
 // TestRecipeCorpus scores the importer field by field against that gold and
 // holds every score at or above testdata/recipes/floors.json. Floors only go
 // up: raise them when the importer gets better, never lower them.
@@ -148,11 +146,22 @@ func loadCorpusPage(t *testing.T, dir string, e corpusEntry) string {
 	return string(b)
 }
 
-func TestRecipeCorpus(t *testing.T) {
-	pagesDir := os.Getenv("RECIPE_CORPUS_PAGES")
-	if pagesDir == "" {
-		t.Skip("RECIPE_CORPUS_PAGES is not set: the saved corpus pages live outside the repo (testdata/recipes/README.md)")
+// recipeCorpusDir is the folder holding the third-party material the eval
+// tests read (D-45): pages/<id>.html.gz, captions/text/<id>.txt and posts/
+// as the services answered. It is not in the repo; RECIPE_CORPUS_DIR names
+// it (on the build server ~/mitlist-build/corpus/recipes). Without it the
+// test skips.
+func recipeCorpusDir(t *testing.T) string {
+	t.Helper()
+	dir := os.Getenv("RECIPE_CORPUS_DIR")
+	if dir == "" {
+		t.Skip("RECIPE_CORPUS_DIR is not set: the saved third-party pages, captions and posts live outside the repo (testdata/recipes/README.md)")
 	}
+	return dir
+}
+
+func TestRecipeCorpus(t *testing.T) {
+	pagesDir := recipeCorpusDir(t)
 	dir := filepath.Join("testdata", "recipes")
 	var entries []corpusEntry
 	readJSONFile(t, filepath.Join(dir, "corpus.json"), &entries)

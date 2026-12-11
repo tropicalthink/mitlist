@@ -12,10 +12,13 @@ import (
 	"testing"
 )
 
-// fakeVideoNet answers the video importer's requests from saved fixtures
-// (testdata/recipes/posts) and records what it was asked.
+// fakeVideoNet answers the video importer's requests from fixtures (our own
+// samples in testdata/recipes/video_samples, or the saved answers of the real
+// services in the corpus folder) and records what it was asked.
 type fakeVideoNet struct {
 	t *testing.T
+	// dir holds the fixtures; testdata/recipes/video_samples when empty.
+	dir string
 	// answers maps an endpoint prefix to the fixture that answers it; any
 	// other endpoint fails as a host would.
 	answers   map[string]string
@@ -32,7 +35,11 @@ func (f *fakeVideoNet) reader(youtubeKey string) *videoReader {
 			f.asked = append(f.asked, endpoint)
 			for prefix, name := range f.answers {
 				if strings.HasPrefix(endpoint, prefix) {
-					b, err := os.ReadFile(filepath.Join("testdata", "recipes", "posts", name))
+					dir := f.dir
+					if dir == "" {
+						dir = filepath.Join("testdata", "recipes", "video_samples")
+					}
+					b, err := os.ReadFile(filepath.Join(dir, name))
 					if err != nil {
 						f.t.Fatal(err)
 					}
@@ -63,18 +70,18 @@ const (
 	tiktokOEmbed  = "https://www.tiktok.com/oembed?url="
 	youtubeOEmbed = "https://www.youtube.com/oembed?format=json&url="
 	youtubeAPI    = "https://www.googleapis.com/youtube/v3/videos?"
-	ttPost        = "https://www.tiktok.com/@flavorsbyfrangipane/video/7460496337373596970"
-	ytPost        = "https://www.youtube.com/watch?v=fygiJlv0SgA"
+	ttPost        = "https://www.tiktok.com/@examplecook/video/7400000000000000001"
+	ytPost        = "https://www.youtube.com/watch?v=aBcDeFgHiJk"
 )
 
 func TestVideoLinksAreReadAsTheirPost(t *testing.T) {
 	cases := []struct{ link, asked string }{
 		{ttPost + "?is_from_webapp=1&sender_device=pc", tiktokOEmbed + url.QueryEscape(ttPost)},
-		{"https://m.tiktok.com/@flavorsbyfrangipane/video/7460496337373596970", tiktokOEmbed + url.QueryEscape(ttPost)},
-		{"https://www.youtube.com/watch?v=fygiJlv0SgA&t=30s", youtubeOEmbed + url.QueryEscape(ytPost)},
-		{"https://youtu.be/fygiJlv0SgA?si=abc", youtubeOEmbed + url.QueryEscape(ytPost)},
-		{"https://www.youtube.com/shorts/fygiJlv0SgA", youtubeOEmbed + url.QueryEscape(ytPost)},
-		{"https://m.youtube.com/watch?v=fygiJlv0SgA", youtubeOEmbed + url.QueryEscape(ytPost)},
+		{"https://m.tiktok.com/@examplecook/video/7400000000000000001", tiktokOEmbed + url.QueryEscape(ttPost)},
+		{"https://www.youtube.com/watch?v=aBcDeFgHiJk&t=30s", youtubeOEmbed + url.QueryEscape(ytPost)},
+		{"https://youtu.be/aBcDeFgHiJk?si=abc", youtubeOEmbed + url.QueryEscape(ytPost)},
+		{"https://www.youtube.com/shorts/aBcDeFgHiJk", youtubeOEmbed + url.QueryEscape(ytPost)},
+		{"https://m.youtube.com/watch?v=aBcDeFgHiJk", youtubeOEmbed + url.QueryEscape(ytPost)},
 	}
 	for _, c := range cases {
 		net := &fakeVideoNet{t: t}
@@ -91,7 +98,7 @@ func TestVideoLinksAreReadAsTheirPost(t *testing.T) {
 
 func TestOtherLinksAreLeftToThePageImport(t *testing.T) {
 	net := &fakeVideoNet{t: t}
-	for _, link := range []string{"https://www.chefkoch.de/rezepte/1/pasta.html", "https://example.com/watch?v=fygiJlv0SgA", "not a link"} {
+	for _, link := range []string{"https://www.chefkoch.de/rezepte/1/pasta.html", "https://example.com/watch?v=aBcDeFgHiJk", "not a link"} {
 		if _, ok, _ := net.reader("").importVideo(context.Background(), link); ok {
 			t.Errorf("%s: read as a video", link)
 		}
@@ -103,7 +110,7 @@ func TestOtherLinksAreLeftToThePageImport(t *testing.T) {
 
 func TestAVideoSiteLinkThatIsNoVideoIsNeverFetched(t *testing.T) {
 	net := &fakeVideoNet{t: t}
-	for _, link := range []string{"https://www.tiktok.com/@flavorsbyfrangipane", "https://www.youtube.com/playlist?list=PL123", "https://www.youtube.com/@cook"} {
+	for _, link := range []string{"https://www.tiktok.com/@examplecook", "https://www.youtube.com/playlist?list=PL123", "https://www.youtube.com/@cook"} {
 		clip, ok, err := net.reader("").importVideo(context.Background(), link)
 		if !ok || err == nil || clip != nil {
 			t.Errorf("%s: ok=%v err=%v clip=%v, want refused", link, ok, err, clip)
@@ -132,13 +139,13 @@ func TestTikTokCaptionIsReadAsTheRecipe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(clip.Ingredients) < 8 || clip.Ingredients[0].Name != "oil" || clip.Ingredients[0].UnitCode != "tbsp" {
+	if len(clip.Ingredients) < 8 || clip.Ingredients[0].Name != "olive oil" || clip.Ingredients[0].UnitCode != "tbsp" {
 		t.Errorf("ingredients %+v", clip.Ingredients)
 	}
-	if !strings.HasPrefix(clip.InstructionsMD, "Heat a large skillet") {
+	if !strings.HasPrefix(clip.InstructionsMD, "Heat a wide pan") {
 		t.Errorf("method %q", clip.InstructionsMD)
 	}
-	if clip.SourceURL != ttPost || clip.VideoURL != ttPost || clip.Author != "flavorsbyfrangipane" {
+	if clip.SourceURL != ttPost || clip.VideoURL != ttPost || clip.Author != "examplecook" {
 		t.Errorf("source %q video %q author %q", clip.SourceURL, clip.VideoURL, clip.Author)
 	}
 	if clip.ImageURL == nil || *clip.ImageURL != "https://p16-sign.tiktokcdn-us.com/obj/example-cover.jpeg" {
@@ -177,10 +184,10 @@ func TestYouTubeWithoutKeyAsksOnlyTheOEmbed(t *testing.T) {
 	if !ok || !errors.As(err, &noRecipe) {
 		t.Fatalf("ok=%v err=%v, want VideoWithoutRecipeError", ok, err)
 	}
-	if noRecipe.Clip.Title != "pasta recipe 😋😋fast cooking" || noRecipe.Clip.Author != "Cook with Aisha " {
+	if noRecipe.Clip.Title != "quick tomato pasta 🍝 weeknight" || noRecipe.Clip.Author != "Example Kitchen " {
 		t.Errorf("title %q author %q", noRecipe.Clip.Title, noRecipe.Clip.Author)
 	}
-	if noRecipe.Clip.ImageURL == nil || *noRecipe.Clip.ImageURL != "https://i.ytimg.com/vi/fygiJlv0SgA/hqdefault.jpg" {
+	if noRecipe.Clip.ImageURL == nil || *noRecipe.Clip.ImageURL != "https://i.ytimg.com/vi/aBcDeFgHiJk/hqdefault.jpg" {
 		t.Errorf("image %v", noRecipe.Clip.ImageURL)
 	}
 	for _, a := range net.asked {
@@ -196,25 +203,25 @@ func TestYouTubeDescriptionIsReadWithAKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if clip.Title != "Garlic Butter Chicken" || len(clip.Ingredients) != 8 || clip.Servings == nil {
+	if clip.Title != "Creamy Mushroom Risotto" || len(clip.Ingredients) != 8 || clip.Servings == nil {
 		t.Errorf("title %q, %d ingredients, servings %v", clip.Title, len(clip.Ingredients), clip.Servings)
 	}
-	if clip.ImageURL == nil || *clip.ImageURL != "https://i.ytimg.com/vi/fygiJlv0SgA/maxresdefault.jpg" {
+	if clip.ImageURL == nil || *clip.ImageURL != "https://i.ytimg.com/vi/aBcDeFgHiJk/maxresdefault.jpg" {
 		t.Errorf("image %v", clip.ImageURL)
 	}
-	if len(net.asked) != 1 || !strings.Contains(net.asked[0], "key=secret-key") || !strings.Contains(net.asked[0], "id=fygiJlv0SgA") {
+	if len(net.asked) != 1 || !strings.Contains(net.asked[0], "key=secret-key") || !strings.Contains(net.asked[0], "id=aBcDeFgHiJk") {
 		t.Errorf("asked %v", net.asked)
 	}
 	// The description links its written recipe (tried once, it failed
 	// here) and a knife on Amazon (never fetched).
-	if want := "https://www.example-kitchen.com/garlic-butter-chicken"; len(net.pages) != 1 || net.pages[0] != want {
+	if want := "https://www.example-kitchen.com/mushroom-risotto"; len(net.pages) != 1 || net.pages[0] != want {
 		t.Errorf("pages %v, want [%s]", net.pages, want)
 	}
 }
 
 func TestYouTubeDescriptionLinkingARecipePageImportsThatPage(t *testing.T) {
-	page := &RecipeClipResponse{Title: "Garlic Butter Chicken", SourceURL: "https://www.example-kitchen.com/garlic-butter-chicken",
-		Ingredients: []RecipeClipIngredient{{Name: "chicken thighs"}, {Name: "butter"}}}
+	page := &RecipeClipResponse{Title: "Creamy Mushroom Risotto", SourceURL: "https://www.example-kitchen.com/mushroom-risotto",
+		Ingredients: []RecipeClipIngredient{{Name: "risotto rice"}, {Name: "butter"}}}
 	net := &fakeVideoNet{t: t, answers: map[string]string{youtubeAPI: "youtube_videos_list.json"},
 		page: func(string) (*RecipeClipResponse, error) { return page, nil }}
 	clip, _, err := net.reader("secret-key").importVideo(context.Background(), ytPost)
@@ -248,12 +255,36 @@ func TestRecipePageLink(t *testing.T) {
 		{"https://www.lecker.de/rezepte/pasta-123", "https://www.lecker.de/rezepte/pasta-123"},
 		{"Recipe: https://bit.ly/3abc", ""},
 		{"Recipe on my Instagram: https://instagram.com/p/abc", ""},
-		{"More recipes on flavorsbyfrangipane.com", ""},
+		{"More recipes on examplecook.com", ""},
 		{"My knives: https://www.example-knives.com/chef", ""},
 	}
 	for _, c := range cases {
 		if got := recipePageLink(c.text); got != c.want {
 			t.Errorf("%q: %q, want %q", c.text, got, c.want)
 		}
+	}
+}
+
+// The answers the real services gave on 2026-12-11, kept with the corpus
+// outside the repo (RECIPE_CORPUS_DIR/posts): TikTok's oEmbed carries no
+// caption, so the post is a video without a recipe; YouTube's oEmbed names
+// the video and its picture.
+func TestVideoSourcesOnSavedAnswers(t *testing.T) {
+	dir := recipeCorpusDir(t)
+	const (
+		savedTikTok  = "https://www.tiktok.com/@flavorsbyfrangipane/video/7460496337373596970"
+		savedYouTube = "https://www.youtube.com/watch?v=fygiJlv0SgA"
+	)
+	posts := filepath.Join(dir, "posts")
+	tt := &fakeVideoNet{t: t, dir: posts, answers: map[string]string{tiktokOEmbed: "tiktok_oembed.json"}}
+	_, _, err := tt.reader("").importVideo(context.Background(), savedTikTok)
+	var noRecipe *VideoWithoutRecipeError
+	if !errors.As(err, &noRecipe) {
+		t.Errorf("tiktok: %v, want VideoWithoutRecipeError", err)
+	}
+	yt := &fakeVideoNet{t: t, dir: posts, answers: map[string]string{youtubeOEmbed: "youtube_oembed.json"}}
+	_, _, err = yt.reader("").importVideo(context.Background(), savedYouTube)
+	if !errors.As(err, &noRecipe) || noRecipe.Clip.Title == "" || noRecipe.Clip.ImageURL == nil {
+		t.Errorf("youtube: %v, want a video without recipe with its title and picture", err)
 	}
 }

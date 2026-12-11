@@ -11,9 +11,11 @@ import (
 
 // The caption corpus: recipes written as free text (TikTok captions,
 // YouTube descriptions, pasted recipes) in en, de, fr, es and nl, with
-// hand-checked gold (testdata/recipes/captions). TestRecipeCaptionCorpus
-// reads each with ParseRecipeText, scores it with the page corpus's scorer
-// and holds every score at or above captions/floors.json, which only goes up.
+// hand-checked gold (testdata/recipes/captions). The texts are not in the
+// repo: they are read from RECIPE_CORPUS_DIR/captions/text (recipeCorpusDir).
+// TestRecipeCaptionCorpus reads each with ParseRecipeText, scores it with the
+// page corpus's scorer and holds every score at or above captions/floors.json,
+// which only goes up.
 //
 // RECIPE_CORPUS_VERBOSE=1 logs the misses; RECIPE_CAPTION_DUMP=1 logs each
 // reading's title and method.
@@ -30,6 +32,7 @@ type captionEntry struct {
 }
 
 func TestRecipeCaptionCorpus(t *testing.T) {
+	texts := filepath.Join(recipeCorpusDir(t), "captions", "text")
 	dir := filepath.Join("testdata", "recipes", "captions")
 	var entries []captionEntry
 	readJSONFile(t, filepath.Join(dir, "corpus.json"), &entries)
@@ -40,7 +43,7 @@ func TestRecipeCaptionCorpus(t *testing.T) {
 	byLang := map[string]*corpusScores{}
 	var durations []time.Duration
 	for _, e := range entries {
-		text, err := os.ReadFile(filepath.Join(dir, "text", e.ID+".txt"))
+		text, err := os.ReadFile(filepath.Join(texts, e.ID+".txt"))
 		if err != nil {
 			t.Fatalf("%s: %v", e.ID, err)
 		}

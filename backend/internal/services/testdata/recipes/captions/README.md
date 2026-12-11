@@ -3,7 +3,7 @@
 Recipes written as free text: TikTok captions, YouTube descriptions and recipes pasted from a message, in en, de, fr, es and nl, each with hand-checked gold. `TestRecipeCaptionCorpus` (`../../../recipe_caption_corpus_test.go`) reads each text with `ParseRecipeText`, scores it with the page corpus's scorer and holds every score at or above `floors.json`. Raise a floor when the reader gets better; never lower one.
 
 - `corpus.json`: id, lang, kind (`tiktok`, `youtube`, `paste`), origin, url, and for a YouTube description the video's `title` (YouTube gives the title apart from the description).
-- `text/<id>.txt`: the text as posted.
+- `text/<id>.txt`: the text as posted. Other people's words, so not in the repo (D-45): it lives with the corpus in `RECIPE_CORPUS_DIR/captions/text/` (`../README.md`), and the test skips without it.
 - `gold/<id>.json`: same shape and rules as `../README.md`.
 - Ids ending in an even number are the holdout.
 

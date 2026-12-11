@@ -1,0 +1,41 @@
+{
+ "kind": "youtube#videoListResponse",
+ "etag": "example",
+ "items": [
+  {
+   "kind": "youtube#video",
+   "etag": "example",
+   "id": "aBcDeFgHiJk",
+   "snippet": {
+    "publishedAt": "2026-11-02T17:00:00Z",
+    "channelId": "UCexample",
+    "title": "Creamy Mushroom Risotto",
+    "description": "A creamy mushroom risotto without standing at the stove all evening. Recipe below 👇\n\nINGREDIENTS (serves 4)\n- 2 tbsp olive oil\n- 1 onion, finely chopped\n- 250 g chestnut mushrooms, sliced\n- 300 g risotto rice\n- 1 l hot vegetable stock\n- 50 g butter\n- 60 g grated parmesan\n- Salt and pepper\n\nMETHOD\n1. Warm the oil in a wide pan and soften the onion for 5 minutes.\n2. Add the mushrooms and fry until golden.\n3. Stir in the rice and toast it for a minute.\n4. Add the stock a ladle at a time, stirring, for about 18 minutes.\n5. Take off the heat, beat in the butter and parmesan and season.\n\nPrep: 10 mins | Cook: 25 mins\n\n📖 Written recipe: https://www.example-kitchen.com/mushroom-risotto\n🔪 My pan: https://amzn.to/3xYzAbc\n📸 Instagram: https://instagram.com/examplekitchen\n\n00:00 Intro\n01:30 The mushrooms\n04:00 The rice\n\n#risotto #dinner #vegetarian\n",
+    "thumbnails": {
+     "default": {
+      "url": "https://i.ytimg.com/vi/aBcDeFgHiJk/default.jpg",
+      "width": 120,
+      "height": 90
+     },
+     "high": {
+      "url": "https://i.ytimg.com/vi/aBcDeFgHiJk/hqdefault.jpg",
+      "width": 480,
+      "height": 360
+     },
+     "maxres": {
+      "url": "https://i.ytimg.com/vi/aBcDeFgHiJk/maxresdefault.jpg",
+      "width": 1280,
+      "height": 720
+     }
+    },
+    "channelTitle": "Example Kitchen",
+    "categoryId": "26",
+    "liveBroadcastContent": "none"
+   }
+  }
+ ],
+ "pageInfo": {
+  "totalResults": 1,
+  "resultsPerPage": 1
+ }
+}

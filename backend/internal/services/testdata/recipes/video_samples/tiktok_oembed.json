@@ -1,0 +1,11 @@
+{
+ "version": "1.0",
+ "type": "video",
+ "width": "325",
+ "height": "578",
+ "html": "<iframe height=\"578\" width=\"325\" src=\"https://www.tiktok.com/player/v1/7400000000000000001?embed_from=oembed\" frameborder=\"0\" allowfullscreen loading=\"lazy\"></iframe>",
+ "provider_url": "https://www.tiktok.com",
+ "provider_name": "TikTok",
+ "embed_product_id": "7400000000000000001",
+ "embed_type": "video"
+}
