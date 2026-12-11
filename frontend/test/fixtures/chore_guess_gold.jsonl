@@ -109,3 +109,11 @@
 {"name":"Renovar el DNI","lang":"es","room":null,"freq":null}
 {"name":"Badminton booking","lang":"en","room":null,"freq":null}
 {"name":"Bake banana bread","lang":"en","room":null,"freq":null}
+{"name":"Restmüll rausstellen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Mülleimer ausleeren","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Kompost wegbringen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Put on a wash","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Do a wash","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Empty the dryer","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Lancer une machine","lang":"fr","room":"laundry","freq":"weekly:1"}
+{"name":"GFT buiten zetten","lang":"nl","room":"kitchen","freq":"weekly:1"}
