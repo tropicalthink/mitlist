@@ -441,7 +441,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _setViewMode(_CalendarView mode) {
     if (mode == _viewMode) return;
     unawaited(Haptics.selection());
-    setState(() => _viewMode = mode);
+    setState(() {
+      _viewMode = mode;
+      // A new week list opens on today, as the first one did.
+      _weekListHeight = null;
+      _weekFollowsToday = true;
+    });
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('calendar_view_mode', mode.name);
     });
@@ -453,6 +458,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _weekAnchor = d;
       _selectedDay = d;
       _viewMode = _CalendarView.week;
+      // The person picked this day: open on it, not on today.
+      _weekFollowsToday = false;
     });
     _scrollToDay(d);
   }
