@@ -34,8 +34,9 @@ Future<void> _pumpShared(
       ),
       GoRoute(
         path: '/recipes/create',
-        builder: (context, state) =>
-            Text('import ${state.uri.queryParameters['url']}'),
+        builder: (context, state) => Text(
+          'import ${state.uri.queryParameters['url'] ?? (state.extra as Map?)?['importText']}',
+        ),
       ),
     ],
   );
@@ -120,6 +121,20 @@ void main() {
 
     expect(find.byType(ShareTargetScreen), findsOneWidget);
     expect(find.textContaining('import'), findsNothing);
+  });
+
+  testWidgets('a shared recipe written out opens the import screen with it',
+      (tester) async {
+    const caption = 'Fluffy pancakes\n200 g flour\n2 eggs\n300 ml milk\n'
+        'Whisk together and fry in a hot pan.';
+    await _pumpShared(tester, caption);
+
+    await tester.tap(find.text('Recipes'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('import $caption'), findsOneWidget);
   });
 
   testWidgets('several shared links each queue for import', (tester) async {

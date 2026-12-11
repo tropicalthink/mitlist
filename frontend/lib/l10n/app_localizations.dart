@@ -2105,7 +2105,7 @@ abstract class AppLocalizations {
   /// Card subtitle: import from URL
   ///
   /// In en, this message translates to:
-  /// **'Paste a recipe link and we\'ll pull the details'**
+  /// **'Paste a link, a video\'s caption or a recipe someone sent you'**
   String get recipeCreationImportURLDesc;
 
   /// Card title: type recipe manually
@@ -2201,13 +2201,13 @@ abstract class AppLocalizations {
   /// Input label for recipe URL
   ///
   /// In en, this message translates to:
-  /// **'Recipe URL'**
+  /// **'Link or recipe text'**
   String get recipeCreationURLInput;
 
   /// Placeholder for recipe URL
   ///
   /// In en, this message translates to:
-  /// **'https://example.com/recipe'**
+  /// **'Paste a link, a video\'s caption or a whole recipe'**
   String get recipeCreationURLHint;
 
   /// Button text while fetching
@@ -2305,6 +2305,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t fetch details from that link.'**
   String get recipeCreationCouldNotFetch;
+
+  /// Inline note on the recipe import screen when a TikTok or YouTube link has no recipe text; the title, picture and link are filled
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no written recipe. Copy its caption, then paste it here.'**
+  String get recipeImportVideoNoRecipe;
+
+  /// Button under the video-without-recipe note: imports the copied caption
+  ///
+  /// In en, this message translates to:
+  /// **'Paste caption'**
+  String get recipeImportPasteCaption;
+
+  /// Toast when Paste caption finds no text on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to paste yet. Copy the video\'s caption first.'**
+  String get recipeImportCopyCaptionFirst;
+
+  /// Toast when the server read pasted text and found no recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find a recipe in that text.'**
+  String get recipeImportTextNoRecipe;
+
+  /// Toast when an older server cannot read pasted recipe text and the app found nothing in it either
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t read pasted recipes yet. Paste a link, or type the recipe in.'**
+  String get recipeImportTextUnsupported;
+
+  /// Toast when an older server cannot read pasted recipe text, so the app read it on the device and filled the form
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t read pasted recipes yet, so the app read it. Check what it found.'**
+  String get recipeImportTextReadOnDevice;
+
+  /// Toast when pasted recipe text was read on the device because the server is out of reach
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline, so the app read it. Check what it found.'**
+  String get recipeImportTextReadOffline;
+
+  /// Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 video has no written recipe, so it\'s saved with its link.} other{{count} videos have no written recipe, so they\'re saved with their links.}}'**
+  String recipeImportQueueVideos(int count);
 
   /// Snackbar when recipe is created
   ///

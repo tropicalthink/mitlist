@@ -1585,7 +1585,7 @@
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Paste a recipe link and we'll pull the details",
+  "recipeCreationImportURLDesc": "Paste a link, a video's caption or a recipe someone sent you",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1667,11 +1667,11 @@
       }
     }
   },
-  "recipeCreationURLInput": "Recipe URL",
+  "recipeCreationURLInput": "Link or recipe text",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
   },
-  "recipeCreationURLHint": "https://example.com/recipe",
+  "recipeCreationURLHint": "Paste a link, a video's caption or a whole recipe",
   "@recipeCreationURLHint": {
     "description": "Placeholder for recipe URL"
   },
@@ -1766,6 +1766,43 @@
   "recipeCreationCouldNotFetch": "Couldn't fetch details from that link.",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
+  },
+  "recipeImportVideoNoRecipe": "This video has no written recipe. Copy its caption, then paste it here.",
+  "@recipeImportVideoNoRecipe": {
+    "description": "Inline note on the recipe import screen when a TikTok or YouTube link has no recipe text; the title, picture and link are filled"
+  },
+  "recipeImportPasteCaption": "Paste caption",
+  "@recipeImportPasteCaption": {
+    "description": "Button under the video-without-recipe note: imports the copied caption"
+  },
+  "recipeImportCopyCaptionFirst": "Nothing to paste yet. Copy the video's caption first.",
+  "@recipeImportCopyCaptionFirst": {
+    "description": "Toast when Paste caption finds no text on the clipboard"
+  },
+  "recipeImportTextNoRecipe": "Couldn't find a recipe in that text.",
+  "@recipeImportTextNoRecipe": {
+    "description": "Toast when the server read pasted text and found no recipe"
+  },
+  "recipeImportTextUnsupported": "This server can't read pasted recipes yet. Paste a link, or type the recipe in.",
+  "@recipeImportTextUnsupported": {
+    "description": "Toast when an older server cannot read pasted recipe text and the app found nothing in it either"
+  },
+  "recipeImportTextReadOnDevice": "This server can't read pasted recipes yet, so the app read it. Check what it found.",
+  "@recipeImportTextReadOnDevice": {
+    "description": "Toast when an older server cannot read pasted recipe text, so the app read it on the device and filled the form"
+  },
+  "recipeImportTextReadOffline": "You're offline, so the app read it. Check what it found.",
+  "@recipeImportTextReadOffline": {
+    "description": "Toast when pasted recipe text was read on the device because the server is out of reach"
+  },
+  "recipeImportQueueVideos": "{count, plural, =1{1 video has no written recipe, so it's saved with its link.} other{{count} videos have no written recipe, so they're saved with their links.}}",
+  "@recipeImportQueueVideos": {
+    "description": "Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "recipeCreationCreated": "Recipe created",
   "@recipeCreationCreated": {

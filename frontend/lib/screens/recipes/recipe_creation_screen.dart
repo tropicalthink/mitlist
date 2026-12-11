@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,8 +16,12 @@ import '../../providers/list_provider.dart' show grocerySeedProvider;
 import '../../providers/recipe_provider.dart';
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/recipe_service.dart'
+    show NoRecipeInText, TextImportUnsupported, VideoWithoutRecipe;
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/recipe_text_parser.dart';
+import '../../services/scan/scan_models.dart' show OcrLine;
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/haptics.dart';
@@ -44,6 +49,9 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
   /// A recipe link to import as the screen opens, from a share or a link.
   final String? initialUrl;
 
+  /// A recipe's text to import as the screen opens, from a share.
+  final String? initialText;
+
   const RecipeCreationScreen({
     super.key,
     this.startManual = false,
@@ -51,6 +59,7 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
     this.initialIngredients,
     this.initialSteps,
     this.initialUrl,
+    this.initialText,
   });
 
   /// Open on "write it yourself" instead of "import from a link".
@@ -104,9 +113,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       _stepsController.text = widget.initialSteps!;
     }
     final initialUrl = widget.initialUrl?.trim() ?? '';
-    if (initialUrl.isNotEmpty) {
+    final initial =
+        initialUrl.isNotEmpty ? initialUrl : widget.initialText?.trim() ?? '';
+    if (initial.isNotEmpty) {
       _mode = _RecipeEntryMode.url;
-      _urlController.text = initialUrl;
+      _urlController.text = initial;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_onScrape());
       });
@@ -132,6 +143,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   List<String> _scrapedEquipment = [];
   Map<String, dynamic>? _scrapedNutrition;
   List<RecipeClipIngredient> _scrapedIngredients = [];
+
+  /// The video last imported had no written recipe: its title, picture and
+  /// link are filled, and a caption pasted next is read as its recipe.
+  RecipeClipResponse? _videoWithoutRecipe;
+  final _videoNoteKey = GlobalKey();
 
   /// The page's total time. The form asks only prep and cook, and a total is
   /// not their sum, so it is kept as the page gave it.
@@ -191,76 +207,41 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     return true;
   }
 
-  Future<void> _onScrape() async {
-    if (_isScraping || _isSaving) return;
-    final url = _urlController.text.trim();
-    if (url.isEmpty) return;
+  static final _singleLink = RegExp(r'^https?://\S+$');
+  static final _anyLink = RegExp(r'https?://[^\s<>"]+');
 
+  /// The link in the field, or null when it holds a recipe's text.
+  String? get _fieldLink {
+    final input = _urlController.text.trim();
+    return _singleLink.hasMatch(input) ? input : null;
+  }
+
+  /// Imports what the field holds: a link is read from its page, anything
+  /// else as a recipe written out.
+  Future<void> _onScrape() async {
+    final input = _urlController.text.trim();
+    if (input.isEmpty) return;
+    final link = _fieldLink;
+    await _import(link: link, text: link == null ? input : null);
+  }
+
+  Future<void> _import({String? link, String? text}) async {
+    if (_isScraping || _isSaving) return;
     setState(() => _isScraping = true);
     try {
       final recipeService = await ref.read(recipeServiceProviderAsync.future);
-      final clip = await recipeService.clipRecipeFromUrl(url);
-
+      final clip = text != null
+          ? await recipeService.clipRecipeFromText(
+              text,
+              sourceUrl: _videoWithoutRecipe?.sourceUrl ??
+                  _anyLink.firstMatch(text)?.group(0),
+            )
+          : await recipeService.clipRecipeFromUrl(link!);
       if (!mounted) return;
-
-      if (_titleController.text.trim().isEmpty &&
-          clip.title.trim().isNotEmpty) {
-        _titleController.text = clip.title.trim();
-      }
-
-      if (clip.description.trim().isNotEmpty &&
-          _descriptionController.text.trim().isEmpty) {
-        _descriptionController.text = clip.description.trim();
-      }
-
-      if (clip.prepTimeMinutes != null &&
-          clip.prepTimeMinutes! > 0 &&
-          _prepTimeController.text.trim().isEmpty) {
-        _prepTimeController.text = clip.prepTimeMinutes.toString();
-      }
-      if (clip.cookTimeMinutes != null &&
-          clip.cookTimeMinutes! > 0 &&
-          _cookTimeController.text.trim().isEmpty) {
-        _cookTimeController.text = clip.cookTimeMinutes.toString();
-      }
-      final servings = clip.servingCount;
-      if (servings != null && _servingsController.text.trim() == '1') {
-        _servingsController.text = servings.toString();
-      }
-
-      if (_ingredientsController.text.trim().isEmpty &&
-          clip.ingredients.isNotEmpty) {
-        _ingredientsController.text =
-            clip.ingredients.map((i) => i.rawText).join('\n');
-      }
-
-      if (_stepsController.text.trim().isEmpty &&
-          clip.instructionsMd.trim().isNotEmpty) {
-        _stepsController.text = clip.instructionsMd
-            .split('\n\n')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .join('\n');
-      }
-
-      if (_tagsController.text.trim().isEmpty && clip.tags.isNotEmpty) {
-        _tagsController.text = clip.tags.join(', ');
-      }
-
-      _scrapedAuthor = clip.author;
-      _scrapedRatingValue = clip.ratingValue;
-      _scrapedRatingCount = clip.ratingCount;
-      _scrapedSourceUrl = clip.sourceUrl;
-      _scrapedVideoUrl = clip.videoUrl;
-      _scrapedImageOptions = clip.imageOptions;
-      _selectedImageUrl = clip.imageUrl;
-      _scrapedEquipment = clip.equipment;
-      _scrapedNutrition = clip.nutrition;
-      _scrapedIngredients = clip.ingredients;
-      _scrapedTotalTime = clip.totalTimeMinutes ?? 0;
-
+      _fillFromClip(clip);
       setState(() {
         _isScraping = false;
+        _videoWithoutRecipe = null;
         if (_currentStep == 0) _currentStep = 1;
       });
 
@@ -273,10 +254,33 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         context,
         l10n.recipeCreationImportedCounts(clip.ingredients.length, stepCount),
       );
+    } on VideoWithoutRecipe catch (video) {
+      // Nothing is saved: the form keeps the video's title, picture and
+      // link, and the note under the field offers to read its caption.
+      if (!mounted) return;
+      _fillFromClip(video.clip);
+      setState(() {
+        _isScraping = false;
+        _videoWithoutRecipe = video.clip;
+      });
+      // The note sits below the options; bring it into view.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final note = _videoNoteKey.currentContext;
+        if (note == null || !note.mounted) return;
+        unawaited(Scrollable.ensureVisible(
+          note,
+          duration: MitlistAnimations.resolve(note, MitlistAnimations.medium),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ));
+      });
     } catch (e) {
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
       setState(() => _isScraping = false);
+      if (text != null) {
+        _onTextImportFailed(text, e);
+        return;
+      }
+      final l10n = AppLocalizations.of(context)!;
       // Importing reads the page on the server, so it needs a connection;
       // offline, say that rather than blaming the link, and offer to import
       // it once the connection is back. Writing the recipe by hand still
@@ -290,11 +294,125 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         l10n.commonCheckConnection,
         actionLabel: l10n.recipeImportWhenOnline,
         onAction: () async {
-          if (!await queueRecipeLinks(context, ref, [url])) return;
+          if (!await queueRecipeLinks(context, ref, [link!])) return;
           if (mounted) context.pop();
         },
       );
     }
+  }
+
+  /// A text the server could not read into a recipe. Out of reach, or on a
+  /// server from before reading text, the phone reads it instead, as it
+  /// reads a photographed recipe.
+  void _onTextImportFailed(String text, Object error) {
+    final l10n = AppLocalizations.of(context)!;
+    if (error is NoRecipeInText) {
+      AppToast.error(context, l10n.recipeImportTextNoRecipe);
+      return;
+    }
+    final offline =
+        classifyOutboxError(error) == OutboxErrorDisposition.unreachable;
+    if (error is! TextImportUnsupported && !offline) {
+      AppToast.error(context, l10n.commonSomethingWentWrong);
+      return;
+    }
+    final draft = const RecipeTextParser().parse([
+      for (final line in text.split('\n')) OcrLine(text: line),
+    ]);
+    if (draft.isEmpty) {
+      AppToast.error(
+        context,
+        offline ? l10n.commonCheckConnection : l10n.recipeImportTextUnsupported,
+      );
+      return;
+    }
+    _fillFromDraft(draft);
+    AppToast.info(
+      context,
+      offline
+          ? l10n.recipeImportTextReadOffline
+          : l10n.recipeImportTextReadOnDevice,
+    );
+  }
+
+  /// Reads the copied caption of a video that had no written recipe.
+  Future<void> _pasteCaption() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final caption = data?.text?.trim() ?? '';
+    if (!mounted) return;
+    if (caption.isEmpty || _singleLink.hasMatch(caption)) {
+      AppToast.info(
+        context,
+        AppLocalizations.of(context)!.recipeImportCopyCaptionFirst,
+      );
+      return;
+    }
+    await _import(text: caption);
+  }
+
+  /// Fills the fields still empty from [clip]. After a video with no
+  /// written recipe, its picture, link and author stay when the caption's
+  /// recipe has none.
+  void _fillFromClip(RecipeClipResponse clip) {
+    if (_titleController.text.trim().isEmpty && clip.title.trim().isNotEmpty) {
+      _titleController.text = clip.title.trim();
+    }
+
+    if (clip.description.trim().isNotEmpty &&
+        _descriptionController.text.trim().isEmpty) {
+      _descriptionController.text = clip.description.trim();
+    }
+
+    if (clip.prepTimeMinutes != null &&
+        clip.prepTimeMinutes! > 0 &&
+        _prepTimeController.text.trim().isEmpty) {
+      _prepTimeController.text = clip.prepTimeMinutes.toString();
+    }
+    if (clip.cookTimeMinutes != null &&
+        clip.cookTimeMinutes! > 0 &&
+        _cookTimeController.text.trim().isEmpty) {
+      _cookTimeController.text = clip.cookTimeMinutes.toString();
+    }
+    final servings = clip.servingCount;
+    if (servings != null && _servingsController.text.trim() == '1') {
+      _servingsController.text = servings.toString();
+    }
+
+    if (_ingredientsController.text.trim().isEmpty &&
+        clip.ingredients.isNotEmpty) {
+      _ingredientsController.text =
+          clip.ingredients.map((i) => i.rawText).join('\n');
+    }
+
+    if (_stepsController.text.trim().isEmpty &&
+        clip.instructionsMd.trim().isNotEmpty) {
+      _stepsController.text = clip.instructionsMd
+          .split('\n\n')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .join('\n');
+    }
+
+    if (_tagsController.text.trim().isEmpty && clip.tags.isNotEmpty) {
+      _tagsController.text = clip.tags.join(', ');
+    }
+
+    final keep = _videoWithoutRecipe != null;
+    String kept(String next, String current) =>
+        keep && next.isEmpty ? current : next;
+    _scrapedAuthor = kept(clip.author, _scrapedAuthor);
+    _scrapedRatingValue = clip.ratingValue;
+    _scrapedRatingCount = clip.ratingCount;
+    _scrapedSourceUrl = kept(clip.sourceUrl, _scrapedSourceUrl);
+    _scrapedVideoUrl = kept(clip.videoUrl, _scrapedVideoUrl);
+    if (!keep || clip.imageOptions.isNotEmpty) {
+      _scrapedImageOptions = clip.imageOptions;
+    }
+    if (!keep || clip.imageUrl != null) _selectedImageUrl = clip.imageUrl;
+    _scrapedEquipment = clip.equipment;
+    _scrapedNutrition = clip.nutrition;
+    _scrapedIngredients = clip.ingredients;
+    _scrapedTotalTime = clip.totalTimeMinutes ?? 0;
   }
 
   Future<void> _onCreate() async {
@@ -306,7 +424,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       final l10n = AppLocalizations.of(context)!;
       // Saved locally and queued: works offline, syncs when it can.
       final recipeRepo = await ref.read(recipeRepositoryProvider.future);
-      final url = _urlController.text.trim();
+      // The field holds a link, or the recipe's text when it was pasted.
+      final url = _fieldLink ?? '';
       final title = _titleController.text.trim().isEmpty
           ? _titleFromUrl(url, l10n)
           : _titleController.text.trim();
@@ -412,6 +531,16 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       AppToast.error(context, l10n.recipePhotoNothingFound);
       return;
     }
+    _fillFromDraft(draft);
+    AppToast.success(
+      context,
+      l10n.recipePhotoRead(draft.ingredients.length, draft.steps.length),
+    );
+  }
+
+  /// Fills the fields still empty from a recipe read on the device, and
+  /// moves to writing it in, where they show.
+  void _fillFromDraft(RecipeDraft draft) {
     setState(() {
       _mode = _RecipeEntryMode.manual;
       if (draft.title != null && _titleController.text.trim().isEmpty) {
@@ -426,10 +555,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         _stepsController.text = draft.steps.join('\n');
       }
     });
-    AppToast.success(
-      context,
-      l10n.recipePhotoRead(draft.ingredients.length, draft.steps.length),
-    );
   }
 
   List<String> _controllerLines(TextEditingController controller) {
@@ -766,8 +891,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             label: l10n.recipeCreationURLInput,
             hint: l10n.recipeCreationURLHint,
             controller: _urlController,
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.next,
+            keyboardType: TextInputType.multiline,
+            minLines: 1,
+            maxLines: 5,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: MitlistSpacing.sm),
@@ -781,6 +907,35 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             isLoading: _isScraping,
             onPressed: _canScrape ? _onScrape : null,
           ),
+          if (_videoWithoutRecipe != null)
+            Column(
+              key: _videoNoteKey,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: MitlistSpacing.sm),
+                Text(
+                  _videoWithoutRecipe!.title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: MitlistSpacing.xs),
+                Text(
+                  l10n.recipeImportVideoNoRecipe,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: MitlistSpacing.sm),
+                AppButton(
+                  size: AppButtonSize.sm,
+                  variant: AppButtonVariant.outline,
+                  color: AppButtonColor.neutral,
+                  text: l10n.recipeImportPasteCaption,
+                  onPressed: _isScraping || _isSaving ? null : _pasteCaption,
+                ),
+              ],
+            ),
           if (_scrapedImageOptions.length > 1) ...[
             const SizedBox(height: MitlistSpacing.md),
             Text(

@@ -1183,7 +1183,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Pega un enlace de receta y extraeremos los detalles';
+      'Pega un enlace, la descripción de un vídeo o una receta que te enviaron';
 
   @override
   String get recipeCreationTypeItIn => 'Escribirla';
@@ -1266,10 +1266,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationURLInput => 'URL de la receta';
+  String get recipeCreationURLInput => 'Enlace o texto de la receta';
 
   @override
-  String get recipeCreationURLHint => 'https://ejemplo.com/receta';
+  String get recipeCreationURLHint =>
+      'Pega un enlace, la descripción de un vídeo o una receta entera';
 
   @override
   String get recipeCreationFetching => 'Obteniendo…';
@@ -1364,6 +1365,46 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get recipeCreationCouldNotFetch =>
       'No se pudieron obtener los detalles de ese enlace.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'Este vídeo no tiene la receta escrita. Copia su descripción y pégala aquí.';
+
+  @override
+  String get recipeImportPasteCaption => 'Pegar descripción';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Aún no hay nada que pegar. Copia primero la descripción del vídeo.';
+
+  @override
+  String get recipeImportTextNoRecipe =>
+      'No se encontró ninguna receta en ese texto.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'Este servidor aún no puede leer recetas pegadas. Pega un enlace o escribe la receta.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'Este servidor aún no puede leer recetas pegadas, así que la app la leyó. Revisa lo que encontró.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'Estás sin conexión, así que la app la leyó. Revisa lo que encontró.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count vídeos no tienen la receta escrita, así que se guardaron con sus enlaces.',
+      one:
+          '1 vídeo no tiene la receta escrita, así que se guardó con su enlace.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Receta creada';

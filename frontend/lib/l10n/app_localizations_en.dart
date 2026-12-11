@@ -1178,7 +1178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Paste a recipe link and we\'ll pull the details';
+      'Paste a link, a video\'s caption or a recipe someone sent you';
 
   @override
   String get recipeCreationTypeItIn => 'Type it in';
@@ -1261,10 +1261,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationURLInput => 'Recipe URL';
+  String get recipeCreationURLInput => 'Link or recipe text';
 
   @override
-  String get recipeCreationURLHint => 'https://example.com/recipe';
+  String get recipeCreationURLHint =>
+      'Paste a link, a video\'s caption or a whole recipe';
 
   @override
   String get recipeCreationFetching => 'Fetching…';
@@ -1357,6 +1358,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipeCreationCouldNotFetch =>
       'Couldn\'t fetch details from that link.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'This video has no written recipe. Copy its caption, then paste it here.';
+
+  @override
+  String get recipeImportPasteCaption => 'Paste caption';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Nothing to paste yet. Copy the video\'s caption first.';
+
+  @override
+  String get recipeImportTextNoRecipe =>
+      'Couldn\'t find a recipe in that text.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'This server can\'t read pasted recipes yet. Paste a link, or type the recipe in.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'This server can\'t read pasted recipes yet, so the app read it. Check what it found.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'You\'re offline, so the app read it. Check what it found.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count videos have no written recipe, so they\'re saved with their links.',
+      one: '1 video has no written recipe, so it\'s saved with its link.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Recipe created';

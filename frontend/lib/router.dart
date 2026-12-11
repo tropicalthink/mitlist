@@ -401,6 +401,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
                         initialUrl: state.uri.queryParameters['url'],
+                        initialText: extra?['importText'],
                       );
                     },
                   ),

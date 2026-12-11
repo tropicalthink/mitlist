@@ -169,6 +169,13 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
       if (queued && mounted) context.go('/recipes');
       return;
     }
+    if (_selectedDestination == 'recipes' &&
+        SharedText.parse(text).lines.length >= 2) {
+      // A recipe written out (a caption, a message) is imported like a
+      // link: the import screen reads it and shows what it found.
+      context.go('/recipes/create', extra: {'importText': text});
+      return;
+    }
 
     setState(() {
       _isSaving = true;

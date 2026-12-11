@@ -1194,7 +1194,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Plak een receptlink en wij halen de details op';
+      'Plak een link, een videobeschrijving of een recept dat je kreeg';
 
   @override
   String get recipeCreationTypeItIn => 'Zelf typen';
@@ -1277,10 +1277,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationURLInput => 'Recept-URL';
+  String get recipeCreationURLInput => 'Link of recepttekst';
 
   @override
-  String get recipeCreationURLHint => 'https://example.com/recept';
+  String get recipeCreationURLHint =>
+      'Plak een link, een videobeschrijving of een heel recept';
 
   @override
   String get recipeCreationFetching => 'Ophalen…';
@@ -1376,6 +1377,45 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get recipeCreationCouldNotFetch =>
       'Kon geen details ophalen van die link.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'Deze video heeft geen uitgeschreven recept. Kopieer de beschrijving en plak die hier.';
+
+  @override
+  String get recipeImportPasteCaption => 'Beschrijving plakken';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Nog niets om te plakken. Kopieer eerst de beschrijving van de video.';
+
+  @override
+  String get recipeImportTextNoRecipe => 'Geen recept gevonden in die tekst.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'Deze server kan geplakte recepten nog niet lezen. Plak een link of typ het recept in.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'Deze server kan geplakte recepten nog niet lezen, dus de app heeft het gelezen. Controleer wat ze vond.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'Je bent offline, dus de app heeft het gelezen. Controleer wat ze vond.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.',
+      one:
+          '1 video heeft geen uitgeschreven recept en is met de link opgeslagen.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Recept aangemaakt';
