@@ -19,37 +19,44 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     List<Set<String>>? result;
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () async {
-              result = await SplitByItemScreen.open(
-                context,
-                lines: const [
-                  ExpenseLine('Milk', 1000),
-                  ExpenseLine('Protein bar', 200),
-                ],
-                members: members,
-                initial: [
-                  {...everyone},
-                  {'p1'},
-                ],
-                totalCents: 1200,
-                currency: 'EUR',
-              );
-            },
-            child: const Text('open'),
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await SplitByItemScreen.open(
+                  context,
+                  lines: const [
+                    ExpenseLine('Milk', 1000),
+                    ExpenseLine('Protein bar', 200),
+                  ],
+                  members: members,
+                  initial: [
+                    {...everyone},
+                    {'p1'},
+                  ],
+                  totalCents: 1200,
+                  currency: 'EUR',
+                );
+              },
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // No row of ten names per line.
+    // No row of ten names per line, and the hint says to tap the line.
+    expect(
+      find.textContaining('Tap a line to choose who it is for'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Tap names'), findsNothing);
     expect(find.widgetWithText(AppChip, 'P5'), findsNothing);
     expect(find.widgetWithText(AppChip, 'Everyone'), findsOneWidget);
     expect(find.widgetWithText(AppChip, 'P1'), findsOneWidget);
@@ -70,5 +77,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(result![0], everyone.difference({'p3'}));
     expect(result![1], {'p1'});
+  });
+
+  testWidgets('German at 360 wide: each hint fits, with two or ten people', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final people in [members.take(2).toList(), members]) {
+      final all = {for (final m in people) m.userId};
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SplitByItemScreen(
+            lines: const [
+              ExpenseLine('Hafermilch Barista Edition', 289),
+              ExpenseLine('Proteinriegel', 450),
+            ],
+            members: people,
+            initial: [
+              {...all},
+              {'p1'},
+            ],
+            totalCents: 739,
+            currency: 'EUR',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining(
+          people.length > 6 ? 'Tippe auf einen Posten' : 'Tippe auf Namen',
+        ),
+        findsOneWidget,
+      );
+    }
   });
 }

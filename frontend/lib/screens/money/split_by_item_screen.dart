@@ -41,18 +41,17 @@ class SplitByItemScreen extends StatefulWidget {
     required List<Set<String>> initial,
     required int totalCents,
     required String currency,
-  }) =>
-      Navigator.of(context).push<List<Set<String>>>(
-        MaterialPageRoute(
-          builder: (_) => SplitByItemScreen(
-            lines: lines,
-            members: members,
-            initial: initial,
-            totalCents: totalCents,
-            currency: currency,
-          ),
-        ),
-      );
+  }) => Navigator.of(context).push<List<Set<String>>>(
+    MaterialPageRoute(
+      builder: (_) => SplitByItemScreen(
+        lines: lines,
+        members: members,
+        initial: initial,
+        totalCents: totalCents,
+        currency: currency,
+      ),
+    ),
+  );
 
   @override
   State<SplitByItemScreen> createState() => _SplitByItemScreenState();
@@ -157,9 +156,10 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
             child: Text(
-              l10n.splitByItemHint,
-              style: textTheme.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              _manyPeople ? l10n.splitByItemHintMany : l10n.splitByItemHint,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: MitlistSpacing.md),
@@ -172,22 +172,29 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
               children: [
                 for (final member in widget.members)
                   if (!_manyPeople ||
-                      _people.any((who) =>
-                          who.length < widget.members.length &&
-                          who.contains(member.userId)))
+                      _people.any(
+                        (who) =>
+                            who.length < widget.members.length &&
+                            who.contains(member.userId),
+                      ))
                     Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                          text: '${member.displayName} ',
-                          style: textTheme.titleSmall,
-                        ),
-                        TextSpan(
-                          text: formatCurrency(
-                              parts[member.userId] ?? 0, widget.currency),
-                          style:
-                              MitlistTypography.money(color: scheme.onSurface),
-                        ),
-                      ]),
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${member.displayName} ',
+                            style: textTheme.titleSmall,
+                          ),
+                          TextSpan(
+                            text: formatCurrency(
+                              parts[member.userId] ?? 0,
+                              widget.currency,
+                            ),
+                            style: MitlistTypography.money(
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
                       key: ValueKey('split-by-item-part-${member.userId}'),
                     ),
               ],
