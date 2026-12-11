@@ -44,38 +44,63 @@ const OAuthProviderAvailability _unknownAvailability = (
   signup: SignupMode.open,
 );
 
-/// Fetches `/oauth/providers` so sign-in buttons and forms for methods the
-/// server does not offer can be hidden instead of dead-ending at the backend.
-final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
+/// The server's answer to `/oauth/providers`: what it offers, sign-in
+/// methods and a few features the app adapts to. Null when the server could
+/// not be asked (offline with no saved copy) or answered something else.
+final serverProvidersAnswerProvider = FutureProvider<Map<String, dynamic>?>((
   ref,
 ) async {
   final dio = ref.watch(dioProvider);
   try {
     final response = await dio.get('/oauth/providers');
     final data = response.data;
-    if (data is! Map) {
-      return _unknownAvailability;
-    }
-    // Missing key: a backend that predates PASSWORD_AUTH_ENABLED.
-    final password = data['password'] != false;
-    return (
-      google: data['google'] == true,
-      apple: data['apple'] == true,
-      password: password,
-      // Missing key: a backend that predates GUEST_AUTH_ENABLED, which the
-      // hosted service never ran with guests on anyway. Closed until told.
-      guest: data['guest'] == true,
-      // Missing key: a backend that predates the flag, where reset came with
-      // passwords unconditionally.
-      passwordReset: password && data['password_reset'] != false,
-      // Missing key: a server from before SIGNUP_MODE, which is open.
-      signup: switch (data['signup']) {
-        'invite' => SignupMode.invite,
-        'closed' => SignupMode.closed,
-        _ => SignupMode.open,
-      },
-    );
+    return data is Map ? data.cast<String, dynamic>() : null;
   } catch (_) {
-    return _unknownAvailability;
+    return null;
   }
+});
+
+/// Fetches `/oauth/providers` so sign-in buttons and forms for methods the
+/// server does not offer can be hidden instead of dead-ending at the backend.
+final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
+  ref,
+) async {
+  final data = await ref.watch(serverProvidersAnswerProvider.future);
+  if (data == null) return _unknownAvailability;
+  // Missing key: a backend that predates PASSWORD_AUTH_ENABLED.
+  final password = data['password'] != false;
+  return (
+    google: data['google'] == true,
+    apple: data['apple'] == true,
+    password: password,
+    // Missing key: a backend that predates GUEST_AUTH_ENABLED, which the
+    // hosted service never ran with guests on anyway. Closed until told.
+    guest: data['guest'] == true,
+    // Missing key: a backend that predates the flag, where reset came with
+    // passwords unconditionally.
+    passwordReset: password && data['password_reset'] != false,
+    // Missing key: a server from before SIGNUP_MODE, which is open.
+    signup: switch (data['signup']) {
+      'invite' => SignupMode.invite,
+      'closed' => SignupMode.closed,
+      _ => SignupMode.open,
+    },
+  );
+});
+
+/// What this server can do beyond sign-in. [email]: it can send email (an
+/// email provider is set up); a self-host without one hides email
+/// notifications. [pinwallReminderEdit]: a note's edit may set, move or
+/// clear its reminder; an older server refuses the field, so the editor
+/// offers it only when told.
+typedef ServerFeatures = ({bool email, bool pinwallReminderEdit});
+
+final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
+  final data = await ref.watch(serverProvidersAnswerProvider.future);
+  return (
+    // Missing key (an older server) or no answer: as before, email shows.
+    email: data?['email'] != false,
+    // Missing key or no answer: the edit might be refused, so it waits.
+    pinwallReminderEdit: data?['pinwall_reminder_edit'] == true,
+  );
 });
