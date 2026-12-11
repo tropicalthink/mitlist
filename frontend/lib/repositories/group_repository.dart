@@ -105,6 +105,17 @@ class GroupRepository {
     return cached;
   }
 
+  /// Drops [groupId] from the cached list: the person left or deleted it, and
+  /// the server has said so, so it goes even when the list cannot be fetched
+  /// again just now.
+  Future<void> forgetGroup(String groupId) async {
+    final current = await getGroupsOnce();
+    await _persist([
+      for (final g in current)
+        if (g.id != groupId) g,
+    ]);
+  }
+
   /// Inserts (or replaces) [group] in the cached list.
   ///
   /// Used right after creating or joining a household: the server already
