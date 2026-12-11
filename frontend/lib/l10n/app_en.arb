@@ -9754,5 +9754,17 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "expenseEditTitle": "Edit expense",
+  "@expenseEditTitle": {
+    "description": "Title of the expense sheet opened on a saved expense"
+  },
+  "expenseEditAction": "Edit",
+  "@expenseEditAction": {
+    "description": "Button in the expense details that opens the edit form"
+  },
+  "expenseEditSaved": "Expense updated",
+  "@expenseEditSaved": {
+    "description": "Toast after saving changes to an expense"
   }
 }

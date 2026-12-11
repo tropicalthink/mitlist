@@ -5880,5 +5880,8 @@
   "listDetailProgressShort": "{done} sur {total}",
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
-  "notificationsRemoved": "Notification supprimée"
+  "notificationsRemoved": "Notification supprimée",
+  "expenseEditTitle": "Modifier la dépense",
+  "expenseEditAction": "Modifier",
+  "expenseEditSaved": "Dépense mise à jour"
 }

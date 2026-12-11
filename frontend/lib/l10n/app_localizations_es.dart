@@ -7708,4 +7708,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notificación eliminada';
+
+  @override
+  String get expenseEditTitle => 'Editar gasto';
+
+  @override
+  String get expenseEditAction => 'Editar';
+
+  @override
+  String get expenseEditSaved => 'Gasto actualizado';
 }

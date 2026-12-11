@@ -7743,4 +7743,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get expenseEditTitle => 'Modifier la dépense';
+
+  @override
+  String get expenseEditAction => 'Modifier';
+
+  @override
+  String get expenseEditSaved => 'Dépense mise à jour';
 }

@@ -12776,6 +12776,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Title of the expense sheet opened on a saved expense
+  ///
+  /// In en, this message translates to:
+  /// **'Edit expense'**
+  String get expenseEditTitle;
+
+  /// Button in the expense details that opens the edit form
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get expenseEditAction;
+
+  /// Toast after saving changes to an expense
+  ///
+  /// In en, this message translates to:
+  /// **'Expense updated'**
+  String get expenseEditSaved;
 }
 
 class _AppLocalizationsDelegate

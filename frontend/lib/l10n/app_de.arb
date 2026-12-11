@@ -2602,5 +2602,8 @@
   "listDetailProgressShort": "{done} von {total}",
   "pinwallLinkExpenses": "Ausgaben",
   "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
-  "notificationsRemoved": "Benachrichtigung entfernt"
+  "notificationsRemoved": "Benachrichtigung entfernt",
+  "expenseEditTitle": "Ausgabe bearbeiten",
+  "expenseEditAction": "Bearbeiten",
+  "expenseEditSaved": "Ausgabe aktualisiert"
 }

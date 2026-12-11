@@ -7728,4 +7728,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get expenseEditTitle => 'Uitgave bewerken';
+
+  @override
+  String get expenseEditAction => 'Bewerken';
+
+  @override
+  String get expenseEditSaved => 'Uitgave bijgewerkt';
 }

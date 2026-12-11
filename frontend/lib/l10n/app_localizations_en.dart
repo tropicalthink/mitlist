@@ -7655,4 +7655,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get expenseEditTitle => 'Edit expense';
+
+  @override
+  String get expenseEditAction => 'Edit';
+
+  @override
+  String get expenseEditSaved => 'Expense updated';
 }
