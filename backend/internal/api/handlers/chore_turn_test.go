@@ -53,7 +53,7 @@ func TestAChoreSkipThatNamesAnOldTurnSkipsNothing(t *testing.T) {
 
 	shown := pendingTurn(t, choreRouter, adminTok, gid, choreID)
 	require.NotNil(t, shown)
-	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete", nil, adminTok), http.StatusNoContent)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
 	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
 	require.NotNil(t, next)
 	require.NotEqual(t, shown.ID, next.ID)
