@@ -377,13 +377,17 @@ class OutboxCoordinator {
     try {
       final payload =
           (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>();
+      final groupId = payload['groupId'] as String?;
       switch (op.entityType) {
         case 'listItem':
           final listId = payload['listId'] as String?;
           if (listId != null) await _listRepo.refreshItems(listId);
         case 'chore':
-          final groupId = payload['groupId'] as String?;
           if (groupId != null) await _choreRepo.refreshCurrentChores(groupId);
+        case 'expense':
+          if (groupId != null) await _financeRepo.refreshGroup(groupId);
+        case 'pinwallPost':
+          if (groupId != null) await _pinwallRepo.refreshPosts(groupId);
       }
     } catch (_) {
       // Reconciliation is best-effort; the op is already gone.

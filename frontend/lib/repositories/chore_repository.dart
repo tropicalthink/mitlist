@@ -428,7 +428,12 @@ class ChoreRepository {
   }) async {
     final id = _resolveId(choreId);
     final opId = _uuid.v4();
-    final full = {...payload, 'choreId': id};
+    // The group lets a discarded op refetch what it changed.
+    final full = {
+      ...payload,
+      'choreId': id,
+      if (groupId != null) 'groupId': groupId,
+    };
     await _db.transaction(() async {
       if (groupId != null) {
         await _patchCache(groupId, (e) => _applyChoreOp(e, type, full));

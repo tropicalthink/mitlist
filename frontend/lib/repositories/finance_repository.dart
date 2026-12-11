@@ -873,6 +873,7 @@ class FinanceRepository {
           type: 'updateExpense',
           payload: {
             'expenseId': expenseId,
+            'groupId': e.groupId,
             'patch': req.toJson(),
             if (expectedUpdatedAt != null)
               'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
