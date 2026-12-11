@@ -474,6 +474,21 @@ func readMeasure(toks []ingTok, i int) (int, bool) {
 	return end, end > i
 }
 
+// lengthMeasure reads a length written before a piece: "2-inch", "5 cm".
+func lengthMeasure(toks []ingTok, i int) (int, bool) {
+	_, j, ok := readAmount(toks, i)
+	if !ok {
+		return i, false
+	}
+	if j < len(toks) && isPunct(toks[j], "-") && toks[j].start == toks[j-1].end {
+		j++
+	}
+	if u, e, ok := unitTable.match(toks, j); ok && u.Kind == UnitLength {
+		return e, true
+	}
+	return i, false
+}
+
 // closeParen returns the index of the token closing the bracket at i.
 func closeParen(toks []ingTok, i int) int {
 	depth := 0
@@ -559,6 +574,12 @@ func (p *ingParser) readHead(res *RecipeClipIngredient) int {
 			i = j
 			continue
 		}
+		if e, ok := lengthMeasure(toks, i); ok && p.unitAhead(e) {
+			// "a 2-inch knob", "1 5cm piece": the size of the piece.
+			p.noteToks(i, e)
+			i = e
+			continue
+		}
 		if _, j, ok := unitMods.match(toks, i); ok && p.unitAhead(j) {
 			p.noteToks(i, j)
 			i = j
@@ -612,6 +633,10 @@ func (p *ingParser) unitAhead(i int) bool {
 		}
 		if _, j, ok := levelWords.match(p.toks, i); ok {
 			i = j
+			continue
+		}
+		if e, ok := lengthMeasure(p.toks, i); ok {
+			i = e
 			continue
 		}
 		break

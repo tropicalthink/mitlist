@@ -26,6 +26,7 @@ func TestParseIngredient(t *testing.T) {
 		{"1-2 Tbsp tamari", 1, 2, "tbsp", "tamari", ""},
 		{"8 to 10 pounds short ribs", 8, 10, "lb", "short ribs", ""},
 		{"a pinch of salt", 1, 0, "pinch", "salt", ""},
+		{"a 2-inch knob of fresh ginger (peeled)", 1, 0, "knob", "fresh ginger", "2-inch, peeled"},
 		{"½ a lemon", 0.5, 0, "", "lemon", ""},
 		{"3 x 135g cans tuna chunks in brine, drained", 3, 0, "can", "tuna chunks in brine", "135g, drained"},
 		{"400g can chickpeas, rinsed", 1, 0, "can", "chickpeas", "400g, rinsed"},
