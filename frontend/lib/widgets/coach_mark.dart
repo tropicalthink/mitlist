@@ -218,7 +218,7 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay>
       child: Container(
         decoration: BoxDecoration(
           color: cs.surface,
-          border: Border.all(color: cs.onSurface, width: 2),
+          border: Border.all(color: cs.outlineVariant),
           boxShadow: dark ? null : MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.md),

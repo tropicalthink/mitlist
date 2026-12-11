@@ -1108,27 +1108,25 @@ class _DoneStamp extends StatefulWidget {
 
 class _DoneStampState extends State<_DoneStamp>
     with SingleTickerProviderStateMixin {
+  // The card fades in, stays, and fades out quicker than it came. With
+  // reduce motion it stays as long, without fading.
+  static const _enter = MitlistAnimations.fast;
+  static const _hold = MitlistAnimations.entrance;
+  static const _exit = MitlistAnimations.micro;
+
   late final AnimationController _controller;
-  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this);
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        widget.onComplete();
-      }
-    });
-    // Read reduced-motion next frame, once we have a MediaQuery.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _reduceMotion = MediaQuery.of(context).disableAnimations;
-      _controller.duration = _reduceMotion
-          ? const Duration(milliseconds: 900)
-          : const Duration(milliseconds: 1250);
-      _controller.forward();
-    });
+    _controller = AnimationController(
+      vsync: this,
+      duration: _enter + _hold + _exit,
+    )
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) widget.onComplete();
+      })
+      ..forward();
   }
 
   @override
@@ -1151,10 +1149,11 @@ class _DoneStampState extends State<_DoneStamp>
         animation: _controller,
         builder: (context, child) {
           final t = _controller.value;
-          const enter = 0.16;
-          const exitStart = 0.84;
+          final total = (_enter + _hold + _exit).inMicroseconds;
+          final enter = _enter.inMicroseconds / total;
+          final exitStart = (_enter + _hold).inMicroseconds / total;
           final double opacity;
-          if (_reduceMotion) {
+          if (MediaQuery.disableAnimationsOf(context)) {
             opacity = 1.0;
           } else if (t < enter) {
             opacity = MitlistAnimations.easeEnter.transform(t / enter);
