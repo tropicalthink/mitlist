@@ -7,7 +7,7 @@ import 'package:mitlist/utils/recipe_quantity.dart';
 // Scores formatAmount against amounts written the way a cook writes them
 // (test/fixtures/scaling/gold.json). Prints the accuracy and every miss;
 // the floor only goes up.
-const _floor = 0.46;
+const _floor = 1.0;
 
 void main() {
   test('scaled amounts read the way a cook writes them', () {

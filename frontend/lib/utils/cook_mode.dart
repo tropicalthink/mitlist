@@ -1,5 +1,6 @@
 import '../l10n/app_localizations.dart';
 import '../models/recipe_models.dart';
+import 'recipe_quantity.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
 class IngredientMatch {
@@ -27,43 +28,10 @@ double cookScale(int baseServings, int selectedServings) {
   return selectedServings / baseServings;
 }
 
-/// Formats a scaled quantity for display.
-///
-/// Rules:
-///  - Multiply [quantity] by [scale].
-///  - Round to 2 decimal places, strip trailing zeros.
-///  - Exact fractional parts of .5 → ½, .25 → ¼, .75 → ¾.
-String formatScaledQuantity(double quantity, double scale) {
-  final scaled = quantity * scale;
-
-  final intPart = scaled.truncate();
-  final frac = scaled - intPart;
-
-  // Check for exact vulgar fractions.
-  const epsilon = 1e-9;
-  String? fracSymbol;
-  if ((frac - 0.5).abs() < epsilon) {
-    fracSymbol = '½';
-  } else if ((frac - 0.25).abs() < epsilon) {
-    fracSymbol = '¼';
-  } else if ((frac - 0.75).abs() < epsilon) {
-    fracSymbol = '¾';
-  }
-
-  if (fracSymbol != null) {
-    if (intPart == 0) return fracSymbol;
-    return '$intPart$fracSymbol';
-  }
-
-  // Round to 2dp, strip trailing zeros.
-  String s = scaled.toStringAsFixed(2);
-  // Strip trailing zeros after decimal point.
-  if (s.contains('.')) {
-    s = s.replaceAll(RegExp(r'0+$'), '');
-    s = s.replaceAll(RegExp(r'\.$'), '');
-  }
-  return s;
-}
+/// [quantity] times [scale] without its unit, for the add-to-list sheet
+/// until it moves to [formatAmount], which also writes the unit.
+String formatScaledQuantity(double quantity, double scale) =>
+    formatAmount(quantity, '', scale: scale, locale: 'en');
 
 /// A wait a step asks for: one length, or a range ("10–12 min") whose timer
 /// runs to the short end.
