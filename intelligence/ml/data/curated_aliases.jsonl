@@ -478,3 +478,20 @@
 {"canonical_id":"all_purpose_cleaner","alias":"putzmittel","lang":"de","source":"curated"}
 {"canonical_id":"all_purpose_cleaner","alias":"allzweckreiniger","lang":"de","source":"curated"}
 {"canonical_id":"facial_tissue","alias":"tempos","lang":"de","source":"curated"}
+{"canonical_id":"coconut_milk","alias":"kokosmelk","lang":"nl","source":"curated"}
+{"canonical_id":"rice_milk","alias":"rijstmelk","lang":"nl","source":"curated"}
+{"canonical_id":"rice_milk","alias":"rijstdrank","lang":"nl","source":"curated"}
+{"canonical_id":"soy_milk","alias":"sojadrank","lang":"nl","source":"curated"}
+{"canonical_id":"almond_milk","alias":"amandeldrank","lang":"nl","source":"curated"}
+{"canonical_id":"coconut_milk","alias":"kokosdrank","lang":"nl","source":"curated"}
+{"canonical_id":"oat_milk","alias":"boisson à l'avoine","lang":"fr","source":"curated"}
+{"canonical_id":"oat_milk","alias":"boisson d'avoine","lang":"fr","source":"curated"}
+{"canonical_id":"soy_milk","alias":"boisson au soja","lang":"fr","source":"curated"}
+{"canonical_id":"almond_milk","alias":"boisson à l'amande","lang":"fr","source":"curated"}
+{"canonical_id":"rice_milk","alias":"boisson au riz","lang":"fr","source":"curated"}
+{"canonical_id":"coconut_milk","alias":"boisson à la noix de coco","lang":"fr","source":"curated"}
+{"canonical_id":"rice_milk","alias":"bebida de arroz","lang":"es","source":"curated"}
+{"canonical_id":"almond_milk","alias":"bebida de almendras","lang":"es","source":"curated"}
+{"canonical_id":"coconut_milk","alias":"bebida de coco","lang":"es","source":"curated"}
+{"canonical_id":"soy_milk","alias":"sojadrink","lang":"de","source":"curated"}
+{"canonical_id":"coconut_milk","alias":"kokosdrink","lang":"de","source":"curated"}
