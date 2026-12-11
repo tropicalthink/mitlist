@@ -1029,6 +1029,7 @@ class ListRepository {
       await _db.transaction(() async {
         await _db.replaceTempItemId(tempId: tempId, server: server);
         await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
+        await _rewriteOutboxEntityIds(tempId, server.id);
       });
     } else {
       await _db.upsertListItemsRows([_toListItemsRow(server)]);
@@ -1991,6 +1992,9 @@ class ListRepository {
   }
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
+    _widgetAddsQueued = {
+      for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
+    };
     // List CRUD drains in its own pass, BEFORE the advisory purchase
     // telemetry. The drainer stops a pass on the first transient failure
     // (to preserve per-entity ordering), so a recordPurchase op stuck on a
@@ -2017,7 +2021,10 @@ class ListRepository {
         'createList': (op, payload) =>
             _syncCreateList(op.id, payload, op.idempotencyKey),
         for (final type in _batchedOpTypes)
-          type: _afterListSynced(_syncListOpAlone),
+          type: _afterListSynced((op, payload) async {
+            if (_waitsForWidgetAdd(op, payload)) return;
+            await _syncListOpAlone(op, payload);
+          }),
         'updateList': _afterListSynced((op, payload) =>
             _syncUpdateList(op.id, payload, op.idempotencyKey)),
         'archiveList': _afterListSynced((op, payload) =>
@@ -2043,6 +2050,24 @@ class ListRepository {
       },
     );
     return more || morePurchases;
+  }
+
+  /// The outbox type of a home screen widget's queued request
+  /// (`WidgetOpsRepository.outboxType`). A widget's item add is queued under
+  /// its op id, which is also the id its optimistic row is shown under.
+  static const _widgetRequestOp = 'widgetRequest';
+
+  /// Ids of the widget requests queued when the drain pass began.
+  Set<String> _widgetAddsQueued = const {};
+
+  /// Whether [op] changes an item a home screen widget added that the server
+  /// does not have yet. It waits, costing no attempt, until the widget's
+  /// request lands and [applyServerItem] points it at the server id.
+  bool _waitsForWidgetAdd(OutboxOp op, Map<String, dynamic> payload) {
+    if (_widgetAddsQueued.isEmpty) return false;
+    final itemIds = payload['itemIds'];
+    return _widgetAddsQueued.contains(payload['itemId']) ||
+        (itemIds is List && itemIds.any(_widgetAddsQueued.contains));
   }
 
   /// Wraps the handler of an op that names a list in its payload so it is
@@ -2488,6 +2513,7 @@ class ListRepository {
   _QueuedListOp? _takeListOp(
       OutboxOp op, Map<String, dynamic> payload, List<_QueuedListOp> gathered) {
     if (!_batchedOpTypes.contains(op.type)) return null;
+    if (_waitsForWidgetAdd(op, payload)) return null;
     final listId = payload['listId'];
     if (listId is! String || isLocalListId(listId)) return null;
     final request = _listOpFor(op, payload);

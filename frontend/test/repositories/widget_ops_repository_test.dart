@@ -215,7 +215,9 @@ void main() {
     const serverId = '99999999-9999-4999-8999-999999999999';
     final bridge = FakeWidgetBridge(queue: [fixture[1]]); // add "Butter"
     final widgets = repo(
-        bridge, _RecordingAdapter((_, __) => _json(201, _serverItem(serverId, 'Butter'))));
+        bridge,
+        _RecordingAdapter(
+            (_, __) => _json(201, _serverItem(serverId, 'Butter'))));
     await widgets.importPending();
     await lists.updateItemOfflineFirst(
         _list, _addOp, const UpdateListItemRequest(checked: true));
