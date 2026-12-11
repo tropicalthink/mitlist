@@ -22,9 +22,9 @@ func TestDueStatus_HouseholdDay(t *testing.T) {
 	tonight := time.Date(2027, time.January, 10, 23, 0, 0, 0, kolkata)
 	earlier := time.Date(2027, time.January, 10, 9, 0, 0, 0, kolkata)
 
-	assert.Equal(t, "due_soon", dueStatus(&models.ChoreAssignment{DueDate: &tomorrowEarly}, now, 3))
-	assert.Equal(t, "due_today", dueStatus(&models.ChoreAssignment{DueDate: &tonight}, now, 3))
-	assert.Equal(t, "overdue", dueStatus(&models.ChoreAssignment{DueDate: &earlier}, now, 3))
+	assert.Equal(t, "due_soon", dueStatus(&models.ChoreAssignment{DueDate: &tomorrowEarly}, false, now, 3))
+	assert.Equal(t, "due_today", dueStatus(&models.ChoreAssignment{DueDate: &tonight}, false, now, 3))
+	assert.Equal(t, "overdue", dueStatus(&models.ChoreAssignment{DueDate: &earlier}, false, now, 3))
 }
 
 // A "log when done" chore is due on a day, stored as the household's

@@ -188,7 +188,7 @@ func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, c
 		PendingAssignment:  pending,
 		LastAssignment:     last,
 		Stats:              *stats,
-		DueStatus:          dueStatus(pending, now, dueSoonDays),
+		DueStatus:          dueStatus(pending, chore.TrackDateOnly, now, dueSoonDays),
 		AssignedToMe:       pending != nil && pending.UserID == user.ID,
 		NextAssigneeUserID: nextAssignee,
 	}, nil
@@ -238,7 +238,7 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 	}
 	now := time.Now().In(householdtime.Location(zone))
 	for i := range current {
-		current[i].DueStatus = dueStatus(current[i].PendingAssignment, now, dueSoonDays)
+		current[i].DueStatus = dueStatus(current[i].PendingAssignment, current[i].Chore.TrackDateOnly, now, dueSoonDays)
 		current[i].AssignedToMe = current[i].PendingAssignment != nil && current[i].PendingAssignment.UserID == user.ID
 	}
 	s.fillNextAssignees(ctx, current)
@@ -987,14 +987,21 @@ func (s *ChoreService) householdNow(ctx context.Context, groupID uuid.UUID) (tim
 }
 
 // dueStatus places a pending turn against now, whose location is the
-// household's time zone: "today" ends at the household's midnight.
-func dueStatus(assignment *models.ChoreAssignment, now time.Time, dueSoonDays int) string {
+// household's time zone: "today" ends at the household's midnight. A
+// day-only turn (track_date_only) is due at its day's midnight and is late
+// only once that day has passed.
+func dueStatus(assignment *models.ChoreAssignment, dayOnly bool, now time.Time, dueSoonDays int) string {
 	if assignment == nil || assignment.DueDate == nil {
 		return "unscheduled"
 	}
 	due := assignment.DueDate.UTC()
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	todayEnd := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, int(time.Second-time.Nanosecond), now.Location())
-	if due.Before(now) {
+	lateFrom := now
+	if dayOnly {
+		lateFrom = todayStart
+	}
+	if due.Before(lateFrom) {
 		return "overdue"
 	}
 	if !due.After(todayEnd) {
