@@ -98,7 +98,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> {
               child: Container(
                 margin: const EdgeInsets.all(MitlistSpacing.md),
                 decoration: BoxDecoration(
-                  border: Border.all(color: colorScheme.outline, width: 2),
+                  border: Border.all(color: colorScheme.outlineVariant),
                   color: colorScheme.surfaceContainerHighest,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -197,7 +197,7 @@ class _QualityPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(MitlistSpacing.md),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
         color: colorScheme.surface,
       ),
       child: Row(
