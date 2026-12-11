@@ -75,6 +75,7 @@ docker compose up -d        # Start postgres
 - **Handlers**: `backend/internal/api/handlers/`
 - **Services**: `backend/internal/services/`
 - **Migrations**: `backend/migrations/` — PostgreSQL (golang-migrate). No PL/pgSQL (functions, triggers, `DO` blocks): 000096/000097 failed on production on 2026-12-11 with it (cause unconfirmed) and were rewritten in plain SQL; do batched backfills from Go (`db.BackfillSplitsGroupID`). Production runs migrations only when `RUN_MIGRATIONS_ON_STARTUP` is turned on for a deploy.
+- **Push wording**: phones get notifications in their owner's language: `internal/notifcopy` renders a payload's copy template with the app's own words, generated from `frontend/lib/l10n/app_*.arb` into `catalog_gen.go`. After changing a notification string or adding a template, run `go run ./cmd/notifcopy-gen` from `backend/` (a test fails when the catalog is stale).
 - **Jobs**: `backend/internal/jobs/` — cron (chore scheduler, reminders, recurring expenses, weekly summary; `dead-row-prune` at 03:40 deletes expired auth and replay rows, sessions 90 days after they were revoked or expired and read notifications 12 months after they were read, in batches of 5,000 (D-34); `billing-webhook-prune` at 03:50 drops old billing webhook event ids; `product-events-prune` at 04:10 deletes `product_events` older than 13 months in batches of 5,000, D-26)
 - **Infrastructure**: `docker-compose.yml` — postgres:16-alpine
 
