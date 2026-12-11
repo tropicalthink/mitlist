@@ -663,27 +663,19 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
   }
 
-  /// The edited ingredient list. A line left as it was keeps the saved
-  /// ingredient as it is (its parsed amount, unit and name); a new or
-  /// changed line is read the way a new recipe's are.
+  /// The edited ingredient list: a line left as it was keeps the saved
+  /// ingredient whole (amount, unit, name, note, group).
   List<CreateIngredientRequest> _editedIngredients(RecipeEditStart editing) {
-    final saved = <String, RecipeIngredient>{
-      for (final ingredient in editing.ingredients)
-        _stripPrefix(_ingredientLine(ingredient)): ingredient,
-    };
-    return [
-      for (final line in _controllerLines(_ingredientsController))
-        if (saved[line] case final ingredient?)
-          CreateIngredientRequest(
-            name: ingredient.name,
-            quantity:
-                ingredient.quantity > 0 ? _amountText(ingredient.quantity) : '',
-            unit: ingredient.unit,
-            rawText: ingredient.rawText,
-          )
-        else
-          _parseIngredientLine(line),
-    ];
+    return ingredientsFromLines(
+      _controllerLines(_ingredientsController),
+      kept: [
+        for (final ingredient in editing.ingredients)
+          (
+            _stripPrefix(_ingredientLine(ingredient)),
+            CreateIngredientRequest.fromSaved(ingredient),
+          ),
+      ],
+    );
   }
 
   List<CreateStepRequest> _editedSteps(RecipeEditStart editing) {
@@ -807,28 +799,17 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   }
 
   /// Lines left as the import read them keep their amount, note and group;
-  /// edited and added lines are read again.
+  /// edited and added lines go as written, for the server to read.
   List<CreateIngredientRequest> _buildIngredients() {
     return ingredientsFromLines(
       _controllerLines(_ingredientsController),
-      imported: _scrapedIngredients,
-      lineOf: _stripPrefix,
-      parse: _parseIngredientLine,
-    );
-  }
-
-  static CreateIngredientRequest _parseIngredientLine(String line) {
-    final parsed = parseComposerItem(line);
-    return CreateIngredientRequest(
-      name: parsed.name,
-      quantity: parsed.quantity == 1
-          ? ''
-          : parsed.quantity
-              .toStringAsFixed(2)
-              .replaceAll(RegExp(r'0+$'), '')
-              .replaceAll(RegExp(r'\.$'), ''),
-      unit: parsed.unit,
-      rawText: line,
+      kept: [
+        for (final ingredient in _scrapedIngredients)
+          (
+            _stripPrefix(ingredient.rawText),
+            CreateIngredientRequest.fromClip(ingredient),
+          ),
+      ],
     );
   }
 

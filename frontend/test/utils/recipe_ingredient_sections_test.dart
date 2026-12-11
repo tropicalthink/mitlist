@@ -28,9 +28,10 @@ const _imported = [
 
 List<CreateIngredientRequest> _save(List<String> lines) => ingredientsFromLines(
       lines,
-      imported: _imported,
-      lineOf: (raw) => raw.trim(),
-      parse: (line) => CreateIngredientRequest(name: line, rawText: line),
+      kept: [
+        for (final ingredient in _imported)
+          (ingredient.rawText, CreateIngredientRequest.fromClip(ingredient)),
+      ],
     );
 
 void main() {
@@ -51,7 +52,28 @@ void main() {
     expect(saved.first.name, 'onion');
     expect(saved.first.note, 'finely chopped');
     expect(saved[1].rawText, '500 g tomatoes');
-    expect(saved[2].name, 'basil');
+    expect(saved[2].rawText, 'basil');
+  });
+
+  test('a changed or added line goes as written, for the server to read', () {
+    final saved = _save(['1 onion, finely chopped', '2 red onions']);
+    expect(saved.last.toJson(), {
+      'name': '',
+      'quantity': '',
+      'unit': '',
+      'raw_text': '2 red onions',
+      'section': 'For the sauce',
+    });
+  });
+
+  test('with as many lines as before, a changed line keeps its own group', () {
+    final saved = _save([
+      '1 onion, finely chopped',
+      '400 g tomatoes',
+      '250 g spaghetti',
+    ]);
+    expect(saved.map((i) => i.section),
+        ['For the sauce', 'For the sauce', 'For the pasta']);
   });
 
   test('a line typed above the first imported one joins the first group', () {

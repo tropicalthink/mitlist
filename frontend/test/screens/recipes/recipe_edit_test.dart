@@ -259,10 +259,74 @@ void main() {
       'unit': 'g',
       'raw_text': '200 g lentils',
     });
-    expect(ingredients.last['raw_text'], '2 red onions');
-    expect(ingredients.last['quantity'], '2');
+    // The changed line goes as written: the server reads it the way it
+    // reads an imported line, so "2 red onions" is 2 of "red onions".
+    expect(ingredients.last, {
+      'name': '',
+      'quantity': '',
+      'unit': '',
+      'raw_text': '2 red onions',
+    });
     expect(server.ingredients.map((i) => i['raw_text']),
         ['200 g lentils', '2 red onions']);
+  });
+
+  testWidgets(
+      'an edit keeps the note and group of every line; a changed line stays '
+      'in its group', (tester) async {
+    final server = _Server()
+      ..ingredients = [
+        {
+          'name': 'onion',
+          'quantity': '1',
+          'unit': '',
+          'raw_text': '1 onion, finely chopped',
+          'note': 'finely chopped',
+          'section': 'For the sauce',
+        },
+        {
+          'name': 'tomatoes',
+          'quantity': '400',
+          'unit': 'g',
+          'raw_text': '400 g tomatoes',
+          'section': 'For the sauce',
+        },
+        {
+          'name': 'spaghetti',
+          'quantity': '200',
+          'unit': 'g',
+          'raw_text': '200 g spaghetti',
+          'section': 'For the pasta',
+        },
+      ];
+    final app = _App(server);
+    await app.pump(tester);
+    await app.openEdit(tester);
+
+    await tester.enterText(
+        find.widgetWithText(TextField, '200 g spaghetti'), '250 g spaghetti');
+    await tester.pump();
+    await app.save(tester);
+    await app.sync(tester);
+
+    final ingredients =
+        (server.updates.single['ingredients'] as List).cast<Map>();
+    expect(ingredients[0], {
+      'name': 'onion',
+      'quantity': '1',
+      'unit': '',
+      'raw_text': '1 onion, finely chopped',
+      'note': 'finely chopped',
+      'section': 'For the sauce',
+    });
+    expect(ingredients[1]['section'], 'For the sauce');
+    expect(ingredients[2], {
+      'name': '',
+      'quantity': '',
+      'unit': '',
+      'raw_text': '250 g spaghetti',
+      'section': 'For the pasta',
+    });
   });
 
   testWidgets('an edit made offline is kept and sent once back online',

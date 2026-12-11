@@ -255,6 +255,17 @@ class CreateIngredientRequest {
         section: clip.section,
       );
 
+  /// A saved ingredient as it is, for an edit that keeps it.
+  factory CreateIngredientRequest.fromSaved(RecipeIngredient saved) =>
+      CreateIngredientRequest(
+        name: saved.name,
+        quantity: _formatClipQuantity(saved.quantity),
+        unit: saved.unit,
+        rawText: saved.rawText,
+        note: saved.note,
+        section: saved.section,
+      );
+
   static String _formatClipQuantity(double quantity) {
     if (quantity <= 0) return '';
     if (quantity == quantity.roundToDouble()) {

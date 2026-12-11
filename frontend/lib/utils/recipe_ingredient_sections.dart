@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import '../models/recipe_models.dart';
 
 /// A run of a recipe's ingredients under one group heading ("For the sauce"),
@@ -30,40 +32,43 @@ List<IngredientGroup> groupIngredients(List<RecipeIngredient> ingredients) {
 String noteBesideName(RecipeIngredient ingredient) =>
     ingredient.name.isNotEmpty ? ingredient.note : '';
 
-/// The ingredients a form saves from its [lines]. A line still as the import
-/// read it keeps everything the import read (amount, note, group); an edited
-/// or added line is read again by [parse] and joins the group of the line
-/// above it. [lineOf] turns an imported line's raw text into the line the
-/// form shows for it.
+/// The ingredients a form saves from its [lines]. [kept] pairs each line the
+/// form started with (from an import, or the saved recipe) with what was read
+/// from it. A line still as it was keeps all of that (amount, note, group). A
+/// changed or added line is sent as its words alone, for the server to read
+/// with the parser imports use; it stays in the group of the line it replaced
+/// when the form has as many lines as it started with, else joins the group
+/// of the line above it.
 List<CreateIngredientRequest> ingredientsFromLines(
   List<String> lines, {
-  required List<RecipeClipIngredient> imported,
-  required String Function(String rawText) lineOf,
-  required CreateIngredientRequest Function(String line) parse,
+  required List<(String, CreateIngredientRequest)> kept,
 }) {
-  final unused = <String, List<RecipeClipIngredient>>{};
-  for (final ingredient in imported) {
-    unused.putIfAbsent(lineOf(ingredient.rawText), () => []).add(ingredient);
+  final unused = <String, List<CreateIngredientRequest>>{};
+  for (final (line, ingredient) in kept) {
+    unused.putIfAbsent(line, () => []).add(ingredient);
   }
-  var section = imported.isEmpty ? '' : imported.first.section;
+  final samePlaces = lines.length == kept.length;
+  var section = kept.isEmpty ? '' : kept.first.$2.section;
   final out = <CreateIngredientRequest>[];
-  for (final line in lines) {
+  for (final (i, line) in lines.indexed) {
     final matches = unused[line];
     if (matches != null && matches.isNotEmpty) {
       final match = matches.removeAt(0);
       section = match.section;
-      out.add(CreateIngredientRequest.fromClip(match));
+      out.add(match);
       continue;
     }
-    final typed = parse(line);
-    out.add(CreateIngredientRequest(
-      name: typed.name,
-      quantity: typed.quantity,
-      unit: typed.unit,
-      rawText: typed.rawText,
-      note: typed.note,
-      section: section,
-    ));
+    if (samePlaces) section = kept[i].$2.section;
+    out.add(CreateIngredientRequest(rawText: line, section: section));
   }
   return out;
+}
+
+/// An ingredient's name as the recipe screens show it: with a capital first
+/// letter, whatever the source's language wrote ("onions" on an English page,
+/// "Zwiebeln" on a German one).
+String displayIngredientName(String name) {
+  if (name.isEmpty) return name;
+  final first = name.characters.first;
+  return first.toUpperCase() + name.substring(first.length);
 }
