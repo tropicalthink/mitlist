@@ -77,8 +77,17 @@ func main() {
 
 	if cfg.RunMigrationsOnStartup {
 		if err := db.RunMigrations(cfg, log); err != nil {
+			// Wait before exiting so this error stays the last line in the
+			// log instead of scrolling away under restart attempts.
+			log.Error().Err(err).Msg("failed to run startup migrations; exiting in 5 minutes")
+			time.Sleep(5 * time.Minute)
 			log.Fatal().Err(err).Msg("failed to run startup migrations")
 		}
+	}
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		db.BackfillSplitsGroupID(ctx, pool, log)
+		cancel()
 	}
 
 	cnt := container.New(cfg, pool, log)
