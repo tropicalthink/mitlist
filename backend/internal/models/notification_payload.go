@@ -1,5 +1,7 @@
 package models
 
+import "github.com/google/uuid"
+
 // NotificationPayload is a typed deep-link schema stored in Notification.Data.
 type NotificationPayload struct {
 	Screen     string `json:"screen"`      // e.g. choreDetail, expenseDetail, listDetail, recipeDetail, mealPlan, householdHub, recurringExpense
@@ -14,6 +16,9 @@ type NotificationPayload struct {
 	// reminder. It is not used for interactive notifications.
 	DedupeKey string            `json:"dedupe_key,omitempty"`
 	Copy      *NotificationCopy `json:"copy,omitempty"`
+	// Recipients, when set, narrows a household notification to these
+	// people: still only current members, never the actor. Not sent.
+	Recipients []uuid.UUID `json:"-"`
 }
 
 // NotificationCopy is a versioned, language-neutral instruction for clients.

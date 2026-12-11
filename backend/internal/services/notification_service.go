@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -164,6 +165,8 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 			Title:     title,
 			Body:      body,
 			Payload:   data,
+			// Recipients are not in data (not sent), so they ride beside it.
+			RecipientIDs: payload.Recipients,
 		})
 		if err != nil {
 			s.logDispatchFailure(err, groupID, nType, "queue activity notification digest")
@@ -201,7 +204,7 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	var pushTargets []notificationPushTarget
 	var emailTargets []uuid.UUID
 	for _, m := range members {
-		if m.UserID == actorID {
+		if m.UserID == actorID || (payload.Recipients != nil && !slices.Contains(payload.Recipients, m.UserID)) {
 			continue
 		}
 		pref := prefs[m.UserID]

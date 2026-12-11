@@ -26,6 +26,7 @@ type activityNotificationBatch struct {
 	Payload      json.RawMessage
 	GroupName    string
 	UpdatedAt    time.Time
+	RecipientIDs []uuid.UUID
 }
 
 type activityNotificationBatchRepo interface {
@@ -51,10 +52,10 @@ func (r *postgresActivityNotificationBatchRepo) ClaimDueActivityNotificationBatc
 			FROM due
 			WHERE b.id = due.id
 			RETURNING b.id, b.group_id, b.actor_id, b.n_type, b.actor_name,
-				b.last_item_name, b.item_names, b.item_count, b.title, b.body, b.payload, b.updated_at
+				b.last_item_name, b.item_names, b.item_count, b.title, b.body, b.payload, b.updated_at, b.recipient_ids
 		)
 		SELECT c.id, c.group_id, c.actor_id, c.n_type, c.actor_name,
-			c.last_item_name, c.item_names, c.item_count, c.title, c.body, c.payload, c.updated_at, g.name
+			c.last_item_name, c.item_names, c.item_count, c.title, c.body, c.payload, c.updated_at, g.name, c.recipient_ids
 		FROM claimed c
 		JOIN groups g ON g.id = c.group_id
 		ORDER BY c.updated_at, c.id
@@ -70,7 +71,7 @@ func (r *postgresActivityNotificationBatchRepo) ClaimDueActivityNotificationBatc
 		if err := rows.Scan(
 			&batch.ID, &batch.GroupID, &batch.ActorID, &batch.Type, &batch.ActorName,
 			&batch.LastItemName, &batch.ItemNames, &batch.ItemCount, &batch.Title, &batch.Body,
-			&batch.Payload, &batch.UpdatedAt, &batch.GroupName,
+			&batch.Payload, &batch.UpdatedAt, &batch.GroupName, &batch.RecipientIDs,
 		); err != nil {
 			return nil, err
 		}
@@ -137,6 +138,7 @@ func renderActivityDigest(batch activityNotificationBatch) (string, string, stri
 	}
 	payload.GroupID = batch.GroupID.String()
 	payload.ActorName = batch.ActorName
+	payload.Recipients = batch.RecipientIDs
 	if batch.ItemCount <= 1 {
 		return batch.Type, batch.Title, batch.Body, payload
 	}

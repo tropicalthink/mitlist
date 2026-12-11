@@ -40,6 +40,9 @@ type ActivityNotificationBatch struct {
 	Title     string
 	Body      string
 	Payload   json.RawMessage
+	// RecipientIDs narrows the digest to these members; nil is the whole
+	// household.
+	RecipientIDs []uuid.UUID
 }
 
 type Notification struct {

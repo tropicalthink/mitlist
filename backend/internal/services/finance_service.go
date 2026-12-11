@@ -174,6 +174,8 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 				"expense_name": expense.Description,
 				"group_name":   householdName,
 			}),
+			// An expense is news to the people in it, not to the whole house.
+			Recipients: append([]uuid.UUID{expense.PayerID}, splitUsers...),
 		}
 		_ = s.dispatcher.DispatchToGroup(ctx, expense.GroupID, userID, models.NotificationTypeExpenseCreated,
 			"Expense added", actorName+" added "+expense.Description+" in "+householdName+".", notifPayload)
