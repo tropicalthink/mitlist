@@ -101,7 +101,13 @@ D. Inference on import: meal type, cuisine, time.
 - D library: landed. `utils/recipe_inference.dart` infers meal type, cuisine and "quick" on device, each guess with the words behind it; on import they arrive as removable suggested chips in the household's tag spelling. Gold set `test/fixtures/recipe_inference_gold.json` (163 corpus recipes, 5 languages): meal type holdout precision 98.5% at 88.9% coverage, cuisine 100% (9 recipes), quick 100%; before: coverage 0. Tags typed or removed per import: 1.30 before, 0.10 after. Search: server `q` also matches ingredient names, tags and the link (same parameter; older apps and servers unaffected); the screen asks the server once typing rests; offline search reads saved ingredients. Duplicate line on import or save, by link or by name with 3 in 5 ingredients shared.
 - Learning: a staple added anyway is remembered per household (`services/household_staples.dart`, SharedPreferences `staples_bought:<groupId>`) and starts ticked next time; unticking removes the lesson. On this device only.
 - Lead fixes: recipe search took % and _ as wildcards (pre-existing, Go test first, 52636f76e); a 40-member house with a former member's calendar (D-55) checked in `meal_servings_test.dart`.
-- Screenshots: before and after in /tmp/claude-1000/s/338431829971/scratchpad/ux-064-meals/{before,after}/ (harness uncommitted in .../harness/). Polish from them in flight: today's heading colour, Make it N layout, German 360 empty days, Shop for this week above the fold, cook-mode running chip fill and toast tone.
+- Screenshots: before and after in /tmp/claude-1000/s/338431829971/scratchpad/ux-064-meals/{before,after}/ (harness uncommitted in .../harness/). Polish from them landed: today's heading in `primaryText`, "Make it N" on its own line (menus aligned: 285 vs 306 dp before, equal after), German 360 at 1.3x shows "Mahlzeit hinzufügen" in full, "Shop for this week" beside "Fill empty dinners" above the fold, cook mode's running chip tonal and rounded with a 1px edge, timer-done toast in the success tone. After shots re-rendered from the final tree.
+
+## Final verification (ada, feat/064-meals at the commit after this one's parent)
+
+- Flutter: `dart format --set-exit-if-changed lib test` 0 changed (824 files), `flutter analyze` no issues, `flutter test` 2378 passed, 2 skipped, 0 failed, gen-l10n output identical to the committed files.
+- Go: gofmt clean, `go build`, `go vet` and `go test -p 1 ./...` with Postgres pass in every package.
+- Not done: background timer alarms, leftovers, cooked history (see Calls); lessons from "Probably have" stay on one device.
 
 ## Calls for the user
 
