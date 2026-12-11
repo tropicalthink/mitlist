@@ -905,6 +905,35 @@ void main() {
     expect(find.text('Export calendar (.ics)'), findsOneWidget);
   });
 
+  testWidgets('You shows the household right under the profile',
+      (tester) async {
+    // plans/059: people looked for household settings on You and missed it.
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+      ],
+    );
+
+    final household = find.text('Test Household');
+    expect(household, findsOneWidget);
+    expect(find.text('Household settings · 2 members'), findsOneWidget);
+    // Above every person-level row and the About links.
+    final householdY = tester.getTopLeft(household).dy;
+    for (final below in ['Preferences', 'Display and language', 'About']) {
+      expect(tester.getTopLeft(find.text(below)).dy, greaterThan(householdY),
+          reason: below);
+    }
+  });
+
   testWidgets('Without a household, Export still offers all my data',
       (tester) async {
     await _setLargeSurface(tester);
