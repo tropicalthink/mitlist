@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -67,7 +69,7 @@ class _Repo implements ListRepository {
 }
 
 ListItem _item(String id, String name,
-        {bool checked = false, int? priceCents}) =>
+        {bool checked = false, int? priceCents, int position = 0}) =>
     ListItem(
       id: id,
       listId: 'l1',
@@ -76,14 +78,17 @@ ListItem _item(String id, String name,
       unit: '',
       checked: checked,
       priceCents: priceCents,
-      position: 0,
+      position: position,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
 Future<_Repo> _open(WidgetTester tester,
-    {SyncScheduler? scheduler, int? milkPriceCents}) async {
-  SharedPreferences.setMockInitialValues({});
+    {SyncScheduler? scheduler,
+    int? milkPriceCents,
+    List<ListItem>? items,
+    Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -93,10 +98,11 @@ Future<_Repo> _open(WidgetTester tester,
   );
   addTearDown(db.close);
   final repo = _Repo({
-    'l1': [
-      _item('a', 'Milk', priceCents: milkPriceCents),
-      _item('b', 'Eggs'),
-    ],
+    'l1': items ??
+        [
+          _item('a', 'Milk', priceCents: milkPriceCents),
+          _item('b', 'Eggs'),
+        ],
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -137,7 +143,51 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+List<ListItem> _weekShop() => [
+      _item('a', 'Milk', position: 0),
+      _item('b', 'Bread', position: 1),
+      _item('c', 'Apples', position: 2),
+    ];
+
+double _top(WidgetTester tester, String name) =>
+    tester.getTopLeft(find.text(name)).dy;
+
 void main() {
+  group('the walk', () {
+    testWidgets('a trip ticked in walking order teaches it', (tester) async {
+      await _open(tester, items: _weekShop());
+      for (final name in ['Apples', 'Bread', 'Milk']) {
+        await tester.tap(find.text(name));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Finish trip'));
+      await _settle(tester);
+
+      final prefs = await SharedPreferences.getInstance();
+      final walk = jsonDecode(prefs.getString('store_walk:$_gid')!) as Map;
+      expect(walk['produce'], lessThan(walk['bakery'] as num));
+      expect(walk['bakery'], lessThan(walk['dairy'] as num));
+    });
+
+    testWidgets('the next trip reads in the learned order', (tester) async {
+      await _open(tester, items: _weekShop(), prefs: {
+        'store_walk:$_gid':
+            jsonEncode({'produce': 0.0, 'bakery': 0.5, 'dairy': 1.0}),
+      });
+
+      expect(_top(tester, 'Apples'), lessThan(_top(tester, 'Bread')));
+      expect(_top(tester, 'Bread'), lessThan(_top(tester, 'Milk')));
+    });
+
+    testWidgets('with nothing learned the list keeps its own order',
+        (tester) async {
+      await _open(tester, items: _weekShop());
+
+      expect(_top(tester, 'Milk'), lessThan(_top(tester, 'Bread')));
+      expect(_top(tester, 'Bread'), lessThan(_top(tester, 'Apples')));
+    });
+  });
+
   testWidgets('finishing a priced trip opens the expense with its total',
       (tester) async {
     await _open(tester, milkPriceCents: 249);

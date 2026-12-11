@@ -23,7 +23,9 @@ import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
+import '../../services/store_walk.dart';
 import '../../utils/haptics.dart';
+import '../../utils/item_glyph.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -97,6 +99,13 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// change.
   Map<String, _ItemAisle> _aisleByItemId = {};
   String? _groupId;
+
+  /// The household's walking order, learned from earlier trips; with no
+  /// store chosen each list reads in it.
+  StoreWalk _walk = const StoreWalk();
+
+  /// This trip's ticks in the order they were made, to learn the walk from.
+  final List<String> _tickOrder = [];
 
   @override
   void initState() {
@@ -177,6 +186,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         return;
       }
       _groupId = groupId;
+      if (_walk.isEmpty) _walk = await StoreWalk.load(groupId);
+      if (!mounted || !_loadGuard.isCurrent(request)) return;
       final groups = await ref.read(cachedGroupsProvider.future);
       for (final g in groups) {
         if (g.id == groupId) {
@@ -260,7 +271,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           .where((i) => !i.checked || _checkedItemIds.contains(i.id))
           .toList()
         ..sort((a, b) => a.position.compareTo(b.position));
-      if (open.isNotEmpty) itemsByList[list.id] = open;
+      // A chosen store's aisles order the trip; without one, the walk
+      // learned from earlier trips does.
+      final walked = ref.read(selectedStoreIdProvider) == null
+          ? _walk.order(open, _kindOf)
+          : open;
+      if (walked.isNotEmpty) itemsByList[list.id] = walked;
     }
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
     // With a store chosen, the items paint in their aisles, not under "Other"
@@ -504,6 +520,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     setState(() {
       checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
     });
+    checked ? _tickOrder.add(itemId) : _tickOrder.remove(itemId);
     _syncLiveActivity();
     try {
       final repo = await ref.read(listRepositoryProvider.future);
@@ -540,6 +557,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         }
       }
     }
+    _learnWalk();
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
     _endLiveActivity(totalCents);
@@ -562,6 +580,31 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
             totalCents > 0 ? (totalCents / 100).toStringAsFixed(2) : null,
       ),
     );
+  }
+
+  /// The kind of item a line is (produce, dairy...), from its catalog link or
+  /// its words; '' when neither says.
+  static String _kindOf(ListItem item) =>
+      itemGlyphFor(canonicalItemId: item.canonicalItemId, name: item.name)
+          ?.glyph
+          .category ??
+      '';
+
+  /// The order of this trip's ticks teaches the walk, when no store's own
+  /// aisles were ordering the trip.
+  void _learnWalk() {
+    final groupId = _groupId;
+    if (groupId == null || ref.read(selectedStoreIdProvider) != null) return;
+    final byId = {
+      for (final items in _itemsByList.values)
+        for (final item in items) item.id: item,
+    };
+    _walk = _walk.learn([
+      for (final id in _tickOrder)
+        if (byId[id] case final item?) _kindOf(item),
+    ]);
+    _tickOrder.clear();
+    unawaited(_walk.save(groupId));
   }
 
   /// The trip's empty state: make a shopping list, put something on it, and
