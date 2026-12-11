@@ -544,7 +544,8 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 }
 
 // AddItemAmount adds an amount to an existing matching item or creates it.
-func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string) (*models.ListItem, error) {
+// canonicalItemID is the grocery link of the words added, when known.
+func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string, canonicalItemID *uuid.UUID) (*models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -585,6 +586,9 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		if note != "" && strings.TrimSpace(item.Note) == "" {
 			item.Note = note
 		}
+		if item.CanonicalItemID == nil {
+			item.CanonicalItemID = canonicalItemID
+		}
 		if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 			return nil, fmt.Errorf("failed to update item: %w", err)
 		}
@@ -594,13 +598,14 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	}
 
 	item = &models.ListItem{
-		ListID:   listID,
-		Name:     name,
-		Quantity: amount,
-		Unit:     unit,
-		Note:     note,
-		AddedBy:  &user.ID,
-		Position: -1, // append at the end (repo resolves to max+1)
+		ListID:          listID,
+		Name:            name,
+		Quantity:        amount,
+		Unit:            unit,
+		Note:            note,
+		CanonicalItemID: canonicalItemID,
+		AddedBy:         &user.ID,
+		Position:        -1, // append at the end (repo resolves to max+1)
 	}
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
 		return nil, fmt.Errorf("failed to create item: %w", err)
@@ -681,6 +686,9 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			item.Checked = false
 			if note != "" && strings.TrimSpace(item.Note) == "" {
 				item.Note = note
+			}
+			if item.CanonicalItemID == nil {
+				item.CanonicalItemID = input.CanonicalItemID
 			}
 			if err := s.listRepo.UpdateItem(ctx, item); err != nil {
 				return nil, fmt.Errorf("failed to update item: %w", err)

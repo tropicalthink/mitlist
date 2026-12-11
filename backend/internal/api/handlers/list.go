@@ -559,17 +559,18 @@ func (h *ListHandler) AddItemAmount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Name   string  `json:"name"`
-		Amount float64 `json:"amount"`
-		Unit   string  `json:"unit"`
-		Note   string  `json:"note"`
+		Name            string     `json:"name"`
+		Amount          float64    `json:"amount"`
+		Unit            string     `json:"unit"`
+		Note            string     `json:"note"`
+		CanonicalItemID *uuid.UUID `json:"canonical_item_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note)
+	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note, req.CanonicalItemID)
 	if err != nil {
 		api.RespondError(w, err)
 		return

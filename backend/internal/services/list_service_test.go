@@ -463,7 +463,7 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 		return item.ID == itemID && item.Quantity == 5 && !item.Checked && item.Note == "whole"
 	})).Return(nil)
 
-	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ")
+	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ", nil)
 	require.NoError(t, err)
 	assert.Equal(t, 5.0, item.Quantity)
 }
@@ -485,7 +485,7 @@ func TestListService_AddItemAmount_CreatesWhenMissing(t *testing.T) {
 		return item.ListID == listID && item.Name == "Milk" && item.Quantity == 2
 	})).Return(nil)
 
-	item, err := svc.AddItemAmount(ctx, user, listID, "Milk", 2, "", "")
+	item, err := svc.AddItemAmount(ctx, user, listID, "Milk", 2, "", "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "Milk", item.Name)
 	require.NotNil(t, item.AddedBy, "an add-amount create must credit the adder like a plain create")
@@ -688,6 +688,38 @@ func TestListService_AddItemsBatch_KeepsANoteSomeoneWrote(t *testing.T) {
 	require.Len(t, items, 2)
 	assert.Equal(t, "the oat one", items[0].Note)
 	assert.Equal(t, "From the recipe: Pancakes", items[1].Note)
+}
+
+// A batch add that tops up a line without a grocery link links it; a line
+// with its own link keeps it.
+func TestListService_AddItemsBatch_TopUpLinksALineWithoutOne(t *testing.T) {
+	ctx := context.Background()
+	user := validUser()
+	listID := uuid.New()
+	groupID := uuid.New()
+	milkLink := uuid.New()
+
+	listRepo := new(mocks.MockListRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewListService(listRepo, groupRepo)
+
+	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("ListItemsByList", ctx, listID, 0, 0).Return([]models.ListItem{
+		{ID: uuid.New(), ListID: listID, Name: "Milk", Quantity: 1, CanonicalItemID: &milkLink},
+		{ID: uuid.New(), ListID: listID, Name: "Eggs", Quantity: 1},
+	}, nil)
+	listRepo.On("UpdateItem", ctx, mock.Anything).Return(nil)
+
+	eggsLink := uuid.New()
+	items, err := svc.AddItemsBatch(ctx, user, listID, []ListItemAmountInput{
+		{Name: "Milk", Amount: 1, CanonicalItemID: &eggsLink},
+		{Name: "Eggs", Amount: 2, CanonicalItemID: &eggsLink},
+	})
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	assert.Equal(t, &milkLink, items[0].CanonicalItemID)
+	assert.Equal(t, &eggsLink, items[1].CanonicalItemID)
 }
 
 func TestListService_AddItemsBatch_MergesByNormalisedNameAndRestoresChecked(t *testing.T) {
