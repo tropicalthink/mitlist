@@ -4934,6 +4934,7 @@
   "@sheetGroupSettingsChoreZonesUpdated": {
     "description": "Snackbar when chore zones are saved"
   },
+  "householdGoneNotice": "Tu ne fais plus partie de {name}",
   "sheetGroupSettingsDelete": "Supprimer le foyer",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"

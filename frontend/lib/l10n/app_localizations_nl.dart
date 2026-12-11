@@ -4322,6 +4322,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'Je zit niet meer in $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Huishouden verwijderen';
 
   @override

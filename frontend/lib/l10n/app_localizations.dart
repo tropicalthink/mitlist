@@ -7485,6 +7485,12 @@ abstract class AppLocalizations {
   /// **'You left {name}'**
   String sheetGroupSettingsLeftHousehold(String name);
 
+  /// Toast when the app moved off a household that was deleted, or that this person was removed from or left on another device
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer in {name}'**
+  String householdGoneNotice(String name);
+
   /// Button to delete household
   ///
   /// In en, this message translates to:

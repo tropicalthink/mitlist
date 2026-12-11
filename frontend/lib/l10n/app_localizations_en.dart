@@ -4280,6 +4280,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'You\'re no longer in $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Delete household';
 
   @override

@@ -4330,6 +4330,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'Tu ne fais plus partie de $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Supprimer le foyer';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../router.dart' show currentGroupIdProvider;
@@ -20,6 +21,10 @@ final moveOffHouseholdProvider = Provider<Future<void> Function()>((ref) {
   };
 });
 
+/// The household the app was just moved off because it is no longer this
+/// person's (its name), for the app to say so; null otherwise.
+final householdGoneNoticeProvider = StateProvider<String?>((ref) => null);
+
 /// Moves the app off its household when the live stream says it is no longer
 /// this person's: the household was deleted, this person was removed or left
 /// it on another device, or the stream was refused because they are no
@@ -35,7 +40,16 @@ final householdDepartureProvider = Provider<void>((ref) {
             await ref.read(currentUserIdProvider.future),
         _ => false,
       };
-      if (ended) await ref.read(moveOffHouseholdProvider)();
+      if (!ended) return;
+      final groups = ref.read(cachedGroupsProvider).valueOrNull ?? const [];
+      final name = groups
+          .where((g) => g.id == event.groupId)
+          .map((g) => g.name)
+          .firstOrNull;
+      await ref.read(moveOffHouseholdProvider)();
+      if (name != null) {
+        ref.read(householdGoneNoticeProvider.notifier).state = name;
+      }
     } catch (_) {
       // Offline or signed out meanwhile: the app stays where it is until the
       // household list is next read, as before.

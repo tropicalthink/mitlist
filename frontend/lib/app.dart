@@ -414,6 +414,17 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         if (authenticated) _ensureDeferredInit();
       });
     });
+    // Moved off a household that ended or that this person lost elsewhere:
+    // say which, so the switch is not a mystery.
+    ref.listen<String?>(householdGoneNoticeProvider, (previous, name) {
+      final messenger = _scaffoldMessengerKey.currentState;
+      if (name == null || messenger == null || !messenger.mounted) return;
+      final l10n = AppLocalizations.of(messenger.context);
+      if (l10n != null) {
+        AppToast.info(messenger.context, l10n.householdGoneNotice(name));
+      }
+      ref.read(householdGoneNoticeProvider.notifier).state = null;
+    });
     ref.listen<Locale?>(localeProvider, (previous, next) {
       if (previous != next && ref.read(authStateProvider)) {
         _queueLanguageReport();

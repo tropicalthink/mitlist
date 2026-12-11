@@ -5632,6 +5632,15 @@
       }
     }
   },
+  "householdGoneNotice": "You're no longer in {name}",
+  "@householdGoneNotice": {
+    "description": "Toast when the app moved off a household that was deleted, or that this person was removed from or left on another device",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sheetGroupSettingsDelete": "Delete household",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"
