@@ -57,10 +57,13 @@ func (r *NotificationRepository) GetNotificationByID(ctx context.Context, id uui
 
 // inCurrentHousehold keeps a notification of the reader ($1) when it belongs
 // to no household or to one they still live in: a household they left is no
-// longer theirs to open.
-const inCurrentHousehold = `(group_id IS NULL OR EXISTS (
-			SELECT 1 FROM group_memberships gm
-			WHERE gm.group_id = notifications.group_id AND gm.user_id = $1 AND gm.left_at IS NULL))`
+// longer theirs to open. A household deleted before its notifications went
+// with it (DeleteGroup) left them with no group_id, still named in data.
+const inCurrentHousehold = `(CASE WHEN notifications.group_id IS NULL
+			THEN COALESCE(notifications.data->>'group_id', '') IN ('', '00000000-0000-0000-0000-000000000000')
+			ELSE EXISTS (
+				SELECT 1 FROM group_memberships gm
+				WHERE gm.group_id = notifications.group_id AND gm.user_id = $1 AND gm.left_at IS NULL) END)`
 
 // ListNotificationsByUser lists notifications for a user, newest first.
 func (r *NotificationRepository) ListNotificationsByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Notification, error) {
