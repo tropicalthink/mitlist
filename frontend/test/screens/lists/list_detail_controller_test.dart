@@ -29,6 +29,7 @@ import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/list_line_match.dart';
 import 'package:mitlist/widgets/attachment_image.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -208,11 +209,14 @@ class _ControlledListRepository implements ListRepository {
     String? addedBy,
   }) async {
     amountAdds.add(name);
+    // Like the real repository: a line of the same words and unit is topped
+    // up in place.
+    final line = matchingLine(cachedItems, name, unit: unit);
     return ListItem(
-      id: 'amount-${amountAdds.length}',
+      id: line?.id ?? 'amount-${amountAdds.length}',
       listId: listId,
       name: name,
-      quantity: amount,
+      quantity: (line?.quantity ?? 0) + amount,
       unit: unit,
       checked: false,
       position: cachedItems.length,

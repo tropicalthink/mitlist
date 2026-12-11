@@ -28,6 +28,7 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/list_line_match.dart';
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
 import '../../utils/connection_trouble.dart';
@@ -995,7 +996,8 @@ class ListDetailController extends ChangeNotifier {
     }
     final parsed = parseComposerItem(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
-    final match = findMatchingItem(parsed.name, unit: parsed.unit);
+    final match =
+        matchingLine(_items, parsed.name, unit: bareAdd ? null : parsed.unit);
     if (bareAdd && match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
@@ -1066,16 +1068,18 @@ class ListDetailController extends ChangeNotifier {
           repo.triggerAutoSync();
         }
       }
-      _record(match != null && created.id == match.id
+      // What the repository did: topped up the matched line, or made one.
+      final merged = match != null && created.id == match.id ? match : null;
+      _record(merged != null
           ? QuantityMergedStep(
               itemId: created.id,
-              before: ListItemFields.of(match),
+              before: ListItemFields.of(merged),
               after: ListItemFields.of(created),
             )
           : ItemAddedStep(item: created));
-      final outcome = match == null
+      final outcome = merged == null
           ? AddItemOutcome.created
-          : (match.checked
+          : (merged.checked
               ? AddItemOutcome.restored
               : AddItemOutcome.increased);
       if (canonicalItemId != null && pickedFromQuery != null) {
@@ -1140,27 +1144,6 @@ class ListDetailController extends ChangeNotifier {
     }
   }
 
-  /// The row this list already carries for [name], or null. An open row wins
-  /// over a checked one — if the item is already waiting to be bought there is
-  /// nothing to restore. A unit only has to match when the composer text
-  /// actually carried one, so a bare "milk" still finds "2 l milk".
-  ListItem? findMatchingItem(String name, {String unit = ''}) {
-    final target = normaliseText(name);
-    if (target.isEmpty) return null;
-    ListItem? open;
-    ListItem? checked;
-    for (final item in _items) {
-      if (normaliseText(item.name) != target) continue;
-      if (unit.isNotEmpty && item.unit != unit) continue;
-      if (item.checked) {
-        if (checked == null || item.position < checked.position) checked = item;
-      } else {
-        if (open == null || item.position < open.position) open = item;
-      }
-    }
-    return open ?? checked;
-  }
-
   /// Brings a checked-off row back into the open section and parks it at the
   /// bottom, where a freshly added item would have landed — otherwise the
   /// restore happens somewhere off-screen in a long list and reads as a no-op.
@@ -1198,7 +1181,7 @@ class ListDetailController extends ChangeNotifier {
   /// row is exactly the case this has to avoid duplicating.
   Future<AddItemOutcome> addRestockSuggestion(
       RestockSuggestion suggestion) async {
-    final match = findMatchingItem(suggestion.name);
+    final match = matchingLine(_items, suggestion.name);
     if (match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);

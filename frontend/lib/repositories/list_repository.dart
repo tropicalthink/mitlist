@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/list_models.dart';
 import '../utils/coalesced_refresh.dart';
+import '../utils/list_line_match.dart';
 import '../utils/uuid_validation.dart';
 import '../services/api_error_mapper.dart';
 import '../services/list_service.dart';
@@ -786,19 +787,14 @@ class ListRepository {
     await _db.transaction(() async {
       final existingRows = await _db.getItemsByListOnce(listId);
       // An open line before one ticked off (two rows of a name exist when
-      // housemates added it offline), as the server picks.
-      final match = existingRows
-          .where((r) =>
-              _sameItemWords(r.name, name) && _sameItemWords(r.unit, unit))
-          .sorted((a, b) => a.checked != b.checked
-              ? (a.checked ? 1 : -1)
-              : a.position.compareTo(b.position))
-          .firstOrNull;
+      // housemates added it offline), as the server picks. The list screen
+      // reads its undo step and toast by the same rule.
+      final existing =
+          matchingLine(existingRows.map(_toListItem), name, unit: unit);
 
       final String entityId;
       var sent = (name: name, unit: unit, note: note);
-      if (match != null) {
-        final existing = _toListItem(match);
+      if (existing != null) {
         local = ListItem(
           id: existing.id,
           listId: existing.listId,
