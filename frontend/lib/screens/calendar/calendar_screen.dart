@@ -398,10 +398,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // ── Navigation (no fetch — the watched provider re-keys and caches) ────────
 
-  void _prevWeek() => setState(
-      () => _weekAnchor = _weekAnchor.subtract(const Duration(days: 7)));
-  void _nextWeek() =>
-      setState(() => _weekAnchor = _weekAnchor.add(const Duration(days: 7)));
+  void _prevWeek() => _moveWeek(-7);
+  void _nextWeek() => _moveWeek(7);
+
+  /// Another week opens at its first day, and the current one on today.
+  void _moveWeek(int days) => setState(() {
+        _weekAnchor = _weekAnchor.add(Duration(days: days));
+        _weekListHeight = null;
+        _weekFollowsToday = true;
+      });
 
   void _prevMonth() => setState(
       () => _monthStart = DateTime(_monthStart.year, _monthStart.month - 1, 1));
@@ -910,6 +915,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 return false;
               },
               child: ListView(
+                // A list of its own per week, so another week opens at its
+                // top rather than at the last week's offset.
+                key: ValueKey(weekDays.first),
                 // Seven cards, all built, so today's can be brought into view
                 // wherever it is.
                 scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
