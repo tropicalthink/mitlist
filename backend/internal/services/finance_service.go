@@ -80,6 +80,31 @@ func (s *FinanceService) requireAdmin(ctx context.Context, groupID, userID uuid.
 	return requireGroupAdmin(ctx, s.groupRepo, groupID, userID)
 }
 
+// requireMembers fails with a validation error unless everyone in userIDs is
+// a member of the household. It reads the household's members once, so an
+// expense shared by a whole hall costs one query, not one per person.
+func (s *FinanceService) requireMembers(ctx context.Context, groupID uuid.UUID, userIDs []uuid.UUID) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	members, err := s.groupRepo.ListMembershipsByGroup(ctx, groupID)
+	if err != nil {
+		return err
+	}
+	in := make(map[uuid.UUID]bool, len(members))
+	for i := range members {
+		if isGroupMember(&members[i]) {
+			in[members[i].UserID] = true
+		}
+	}
+	for _, id := range userIDs {
+		if !in[id] {
+			return &api.ValidationError{Message: "split user must be a member of this group"}
+		}
+	}
+	return nil
+}
+
 // ------------------------------------------------------------------
 // Expenses
 // ------------------------------------------------------------------
@@ -119,10 +144,12 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	if err != nil {
 		return err
 	}
-	for _, split := range splits {
-		if err := s.requireMember(ctx, expense.GroupID, split.UserID); err != nil {
-			return &api.ValidationError{Message: "split user must be a member of this group"}
-		}
+	splitUsers := make([]uuid.UUID, len(splits))
+	for i, split := range splits {
+		splitUsers[i] = split.UserID
+	}
+	if err := s.requireMembers(ctx, expense.GroupID, splitUsers); err != nil {
+		return err
 	}
 	if err := s.financeRepo.CreateExpenseWithSplits(ctx, expense, splits); err != nil {
 		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
@@ -1041,10 +1068,12 @@ func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *m
 		return nil
 	}
 	// Validate every referenced user is a group member.
-	for _, si := range re.SplitInputs {
-		if err := s.requireMember(ctx, re.GroupID, si.UserID); err != nil {
-			return &api.ValidationError{Message: "split user must be a member of this group"}
-		}
+	splitUsers := make([]uuid.UUID, len(re.SplitInputs))
+	for i, si := range re.SplitInputs {
+		splitUsers[i] = si.UserID
+	}
+	if err := s.requireMembers(ctx, re.GroupID, splitUsers); err != nil {
+		return err
 	}
 	// Validate the split math by attempting a dry-run build.
 	inputs := toExpenseSplitInputs(re.SplitInputs)

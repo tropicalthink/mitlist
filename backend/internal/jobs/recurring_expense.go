@@ -388,15 +388,8 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("create expense: %w", err)
 	}
 
-	for i := range splits {
-		s := &splits[i]
-		_, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-		if err != nil {
-			return fmt.Errorf("create split: %w", err)
-		}
+	if err := repositories.InsertSplits(ctx, tx, splits); err != nil {
+		return fmt.Errorf("create splits: %w", err)
 	}
 
 	res, err := tx.Exec(ctx, `

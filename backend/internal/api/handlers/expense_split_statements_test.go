@@ -1,0 +1,32 @@
+package handlers
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Adding an expense costs the same number of statements whoever it is split
+// between: in a 120-person hall an expense shared by everyone sent 258
+// (a membership lookup and an insert per person) where one shared by three
+// sent 18.
+func TestCreateExpense_StatementsDoNotGrowWithItsPeople(t *testing.T) {
+	names := []string{"ana"}
+	for i := 1; i < 12; i++ {
+		names = append(names, fmt.Sprintf("p%d", i))
+	}
+	h := newChurnHouse(t, names...)
+	tr := &scaleTracer{}
+	router, _ := scaleRouter(t, tr)
+	h.router = router
+
+	statements := func(between []string) int {
+		tr.take()
+		h.expense("ana", 120000, between...)
+		return len(tr.take())
+	}
+	statements(names[:3]) // warm the prepared statements
+	three, twelve := statements(names[:3]), statements(names)
+	require.Equal(t, three, twelve, "an expense split 12 ways sends more statements than one split 3 ways")
+}

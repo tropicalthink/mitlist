@@ -616,11 +616,8 @@ func TestFinanceRepo_CreateExpenseWithSplits(t *testing.T) {
 		WithArgs(pgxmock.AnyArg(), e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	mock.ExpectExec("INSERT INTO splits").
-		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), splits[0].UserID, splits[0].Amount, splits[0].IsSettled, pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-	mock.ExpectExec("INSERT INTO splits").
-		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), splits[1].UserID, splits[1].Amount, splits[1].IsSettled, pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), []uuid.UUID{splits[0].UserID, splits[1].UserID}, []int64{500, 500}, []bool{false, false}, pgxmock.AnyArg()).
+		WillReturnResult(pgxmock.NewResult("INSERT", 2))
 	mock.ExpectCommit()
 
 	err := repo.CreateExpenseWithSplits(context.Background(), e, splits)
