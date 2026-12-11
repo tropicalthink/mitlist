@@ -50,6 +50,22 @@ void main() {
       expect(result.title, entry.value);
       expect(result.body, contains('Bins'));
     }
+    // A verb, not an adjective agreeing with "tarea": the subject is the
+    // chore's own name ("El baño").
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsEs(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: {
+            'copy': {
+              'version': 1,
+              'template': 'chore_overdue',
+              'params': {'chore_name': 'El baño'},
+            },
+          },
+        ).body,
+        'El baño va con retraso');
   });
 
   test('renders structured expense copy in every supported locale', () {

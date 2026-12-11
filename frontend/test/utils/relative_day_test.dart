@@ -23,4 +23,25 @@ void main() {
     expect(
         relativeDay(now.subtract(const Duration(days: 2)), en), '2 days ago');
   });
+
+  test('the day after a clock change says yesterday', () async {
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    // Run under TZ=Europe/Amsterdam: 29 March 2026 is 23 hours long.
+    expect(
+        relativeDay(DateTime(2026, 3, 29, 12), en,
+            now: DateTime(2026, 3, 30, 10)),
+        'yesterday');
+  });
+
+  test('a chore done two calendar days ago is not "yesterday"', () async {
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final wednesday = DateTime(2026, 12, 9, 9);
+    expect(
+        choreLedgerWhen(en, DateTime(2026, 12, 7, 10), now: wednesday),
+        isNot(en.choreLedgerYesterday));
+    expect(choreLedgerWhen(en, DateTime(2026, 12, 8, 7), now: wednesday),
+        en.choreLedgerYesterday);
+    expect(choreLedgerWhen(en, DateTime(2026, 12, 9, 6), now: wednesday),
+        en.choreLedgerHoursAgo(3));
+  });
 }

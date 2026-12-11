@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,9 +43,15 @@ class _FakePinwallService implements PinwallService {
 /// Counts coordinator drain passes (the list repo drains first in each one).
 class _SpyListRepository extends ListRepository {
   int drainCalls = 0;
+
+  /// While set, a drain pass waits for it.
+  Completer<void>? gate;
   _SpyListRepository(AppDatabase db) : super(db: db, remote: FakeListService());
   @override
-  Future<void> drainOutboxOnce() async => drainCalls++;
+  Future<void> drainOutboxOnce() async {
+    drainCalls++;
+    await gate?.future;
+  }
 }
 
 class _QuietFinanceRepository extends FinanceRepository {
@@ -167,6 +175,32 @@ void main() {
     // The disarmed timer must not fire a second drain later.
     await tester.pump(_window * 2);
     expect(listRepo.drainCalls, 1);
+    await tearDownAll(tester);
+  });
+
+  testWidgets('a flush during a running drain drains again after it',
+      (tester) async {
+    build();
+    final gate = Completer<void>();
+    listRepo.gate = gate;
+    unawaited(coordinator.drain());
+    await tester.pump();
+    expect(listRepo.drainCalls, 1);
+
+    var flushed = false;
+    unawaited(coordinator
+        .flushSession(reason: 'generate expense')
+        .then((_) => flushed = true));
+    await tester.pump();
+    listRepo.gate = null;
+    gate.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    expect(flushed, isTrue);
+    expect(listRepo.drainCalls, 2,
+        reason: 'what was queued during the running pass is sent too');
     await tearDownAll(tester);
   });
 
