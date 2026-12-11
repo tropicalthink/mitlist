@@ -29,6 +29,7 @@ import 'providers/initial_sync_provider.dart';
 import 'providers/external_calendar_provider.dart'
     show currentUserIdProvider, deviceCalendarSyncProvider;
 import 'providers/home_widgets_provider.dart';
+import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
 import 'services/product_events.dart';
@@ -104,6 +105,9 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _startPushPromptGate();
     _queueLanguageReport();
     _startHomeWidgets();
+    // A household deleted, or left or lost on another device, moves the app
+    // off it as soon as the live stream says so.
+    ref.read(householdDepartureProvider);
     // Product events follow the signed-in person's own choice (You).
     unawaited(ref
         .read(currentUserIdProvider.future)

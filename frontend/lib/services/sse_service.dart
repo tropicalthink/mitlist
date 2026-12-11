@@ -35,6 +35,11 @@ class SseEvent {
   /// copy of the household refetches it once.
   static const resyncType = 'sse:resync';
 
+  /// Sent by [SseService] itself when the server refused the stream for
+  /// [groupId] because this person is no longer a member: the household was
+  /// deleted, or they were removed or left, while the app was not listening.
+  static const notAMemberType = 'sse:not_a_member';
+
   bool get isResync => type == resyncType;
 }
 
@@ -224,8 +229,12 @@ class SseService {
           case _SignedOut():
             delay = null; // until a signed-in screen connects
           case _NotAMember():
-            // Asking again cannot help (it only costs battery); a screen
-            // connecting, for this household or another, tries again.
+            // Asking again cannot help (it only costs battery); the app moves
+            // off the household, and a screen connecting tries again.
+            _emit(SseEvent(
+                type: SseEvent.notAMemberType,
+                groupId: groupId,
+                payload: const {}));
             delay = null;
           case _Unauthorized():
             failures++;

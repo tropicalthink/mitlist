@@ -9,6 +9,7 @@ import '../providers/attachment_provider.dart';
 import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
+import '../providers/household_departure_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
@@ -22,10 +23,8 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
-import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
-import '../router.dart' show currentGroupIdProvider;
 import '../services/api_error_mapper.dart' show ApiException;
 import '../services/device_time_zone.dart';
 import '../services/response_cache_interceptor.dart';
@@ -391,7 +390,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
-      await _moveOffHousehold();
+      await ref.read(moveOffHouseholdProvider)();
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
@@ -402,16 +401,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
-  }
-
-  /// The household is no longer this person's: move the app to another one,
-  /// or to none.
-  Future<void> _moveOffHousehold() async {
-    await refreshCachedGroups(ref);
-    final groups = await ref.read(cachedGroupsProvider.future);
-    await ref
-        .read(currentGroupIdProvider.notifier)
-        .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
   }
 
   Future<void> _confirmDeleteGroup() async {
@@ -440,7 +429,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
-      await _moveOffHousehold();
+      await ref.read(moveOffHouseholdProvider)();
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
