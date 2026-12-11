@@ -2385,6 +2385,15 @@
   "mealPlanMakeServingsHint": "{count, plural, =1{Prévoir pour la personne à la maison} other{Prévoir pour les {count} personnes à la maison}}",
   "mealPlanFilledDinners": "{count, plural, =1{1 dîner planifié} other{{count} dîners planifiés}}",
   "mealPlanNothingToFill": "Plus aucune recette à proposer cette semaine",
+  "mealEntryLeftovers": "Restes",
+  "mealEntryLeftoversOf": "Restes : {title}",
+  "mealEntryEatingOut": "Repas à l'extérieur",
+  "mealEntryCookedOn": "Cuisiné {day}",
+  "mealPlanChangeMeal": "Changer le repas",
+  "mealPlanAddNote": "Ajouter une note",
+  "mealPlanEditNote": "Modifier la note",
+  "mealPlanNoteHint": "Par exemple « chez Mira » ou « soirée pizza »",
+  "mealPlanEntriesUnsupported": "Ce serveur ne peut pas encore enregistrer les restes ni les repas à l'extérieur. Cela reste sur cet appareil jusqu'à la mise à jour du serveur.",
   "calendarPlanMeal": "Planifier un repas",
   "@calendarEventMeal": {
     "description": "Default event label: meal"

@@ -2402,6 +2402,38 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen recept meer om voor te stellen deze week';
 
   @override
+  String get mealEntryLeftovers => 'Restjes';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Restjes: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Uit eten';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Gekookt op $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Maaltijd wijzigen';
+
+  @override
+  String get mealPlanAddNote => 'Notitie toevoegen';
+
+  @override
+  String get mealPlanEditNote => 'Notitie bewerken';
+
+  @override
+  String get mealPlanNoteHint => 'Bijvoorbeeld ‘bij Mira’ of ‘pizza-avond’';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Deze server kan restjes en uit eten nog niet opslaan. Het blijft op dit apparaat tot de server is bijgewerkt.';
+
+  @override
   String get calendarPlanMeal => 'Maaltijd plannen';
 
   @override

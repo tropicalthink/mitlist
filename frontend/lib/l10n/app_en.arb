@@ -3098,6 +3098,52 @@
   "@mealPlanNothingToFill": {
     "description": "Toast when every recipe is already planned this week or in the last six days"
   },
+  "mealEntryLeftovers": "Leftovers",
+  "@mealEntryLeftovers": {
+    "description": "A planned meal of leftovers (no recipe cooked)"
+  },
+  "mealEntryLeftoversOf": "Leftovers: {title}",
+  "@mealEntryLeftoversOf": {
+    "description": "Leftovers of a recipe cooked earlier; title is the recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mealEntryEatingOut": "Eating out",
+  "@mealEntryEatingOut": {
+    "description": "A planned meal eaten out (no recipe, nothing to shop for)"
+  },
+  "mealEntryCookedOn": "Cooked {day}",
+  "@mealEntryCookedOn": {
+    "description": "Under a leftovers suggestion in the meal picker: when its recipe was planned; day is a weekday name",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanChangeMeal": "Change meal",
+  "@mealPlanChangeMeal": {
+    "description": "Menu item on leftovers or eating out: pick something else"
+  },
+  "mealPlanAddNote": "Add a note",
+  "@mealPlanAddNote": {
+    "description": "Menu item: add a short note to a planned meal"
+  },
+  "mealPlanEditNote": "Edit note",
+  "@mealPlanEditNote": {
+    "description": "Menu item and sheet title: change a planned meal's note"
+  },
+  "mealPlanNoteHint": "Like “at Mira's” or “pizza night”",
+  "@mealPlanNoteHint": {
+    "description": "Hint in the note field of a planned meal"
+  },
+  "mealPlanEntriesUnsupported": "This server can't save leftovers or eating out yet. It stays on this device until the server is updated.",
+  "@mealPlanEntriesUnsupported": {
+    "description": "Failed change: a leftovers or eating-out night the household's server is too old to save"
+  },
   "calendarPlanMeal": "Plan a meal",
   "@calendarPlanMeal": {
     "description": "Calendar day action: opens the meal plan on that day to add a meal"

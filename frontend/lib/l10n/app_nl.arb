@@ -2385,6 +2385,15 @@
   "mealPlanMakeServingsHint": "{count, plural, =1{Plannen voor de ene persoon thuis} other{Plannen voor de {count} mensen thuis}}",
   "mealPlanFilledDinners": "{count, plural, =1{1 avondeten gepland} other{{count} avondeten gepland}}",
   "mealPlanNothingToFill": "Geen recept meer om voor te stellen deze week",
+  "mealEntryLeftovers": "Restjes",
+  "mealEntryLeftoversOf": "Restjes: {title}",
+  "mealEntryEatingOut": "Uit eten",
+  "mealEntryCookedOn": "Gekookt op {day}",
+  "mealPlanChangeMeal": "Maaltijd wijzigen",
+  "mealPlanAddNote": "Notitie toevoegen",
+  "mealPlanEditNote": "Notitie bewerken",
+  "mealPlanNoteHint": "Bijvoorbeeld ‘bij Mira’ of ‘pizza-avond’",
+  "mealPlanEntriesUnsupported": "Deze server kan restjes en uit eten nog niet opslaan. Het blijft op dit apparaat tot de server is bijgewerkt.",
   "calendarPlanMeal": "Maaltijd plannen",
   "@calendarEventMeal": {
     "description": "Default event label: meal"

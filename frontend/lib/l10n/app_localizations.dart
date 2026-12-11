@@ -3998,6 +3998,60 @@ abstract class AppLocalizations {
   /// **'No recipe left to suggest this week'**
   String get mealPlanNothingToFill;
 
+  /// A planned meal of leftovers (no recipe cooked)
+  ///
+  /// In en, this message translates to:
+  /// **'Leftovers'**
+  String get mealEntryLeftovers;
+
+  /// Leftovers of a recipe cooked earlier; title is the recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Leftovers: {title}'**
+  String mealEntryLeftoversOf(String title);
+
+  /// A planned meal eaten out (no recipe, nothing to shop for)
+  ///
+  /// In en, this message translates to:
+  /// **'Eating out'**
+  String get mealEntryEatingOut;
+
+  /// Under a leftovers suggestion in the meal picker: when its recipe was planned; day is a weekday name
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked {day}'**
+  String mealEntryCookedOn(String day);
+
+  /// Menu item on leftovers or eating out: pick something else
+  ///
+  /// In en, this message translates to:
+  /// **'Change meal'**
+  String get mealPlanChangeMeal;
+
+  /// Menu item: add a short note to a planned meal
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get mealPlanAddNote;
+
+  /// Menu item and sheet title: change a planned meal's note
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get mealPlanEditNote;
+
+  /// Hint in the note field of a planned meal
+  ///
+  /// In en, this message translates to:
+  /// **'Like “at Mira\'s” or “pizza night”'**
+  String get mealPlanNoteHint;
+
+  /// Failed change: a leftovers or eating-out night the household's server is too old to save
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t save leftovers or eating out yet. It stays on this device until the server is updated.'**
+  String get mealPlanEntriesUnsupported;
+
   /// Calendar day action: opens the meal plan on that day to add a meal
   ///
   /// In en, this message translates to:

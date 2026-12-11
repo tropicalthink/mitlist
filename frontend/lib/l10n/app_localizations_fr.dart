@@ -2402,6 +2402,39 @@ class AppLocalizationsFr extends AppLocalizations {
       'Plus aucune recette à proposer cette semaine';
 
   @override
+  String get mealEntryLeftovers => 'Restes';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Restes : $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Repas à l\'extérieur';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Cuisiné $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Changer le repas';
+
+  @override
+  String get mealPlanAddNote => 'Ajouter une note';
+
+  @override
+  String get mealPlanEditNote => 'Modifier la note';
+
+  @override
+  String get mealPlanNoteHint =>
+      'Par exemple « chez Mira » ou « soirée pizza »';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Ce serveur ne peut pas encore enregistrer les restes ni les repas à l\'extérieur. Cela reste sur cet appareil jusqu\'à la mise à jour du serveur.';
+
+  @override
   String get calendarPlanMeal => 'Planifier un repas';
 
   @override
