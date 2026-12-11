@@ -450,5 +450,32 @@ void main() {
 
       expect(find.byIcon(Icons.alarm_on_outlined), findsNothing);
     });
+
+    testWidgets('a reminder that already went out reads as sent, as on Home',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(
+          remindAt: _now.subtract(const Duration(hours: 2)),
+          reminderSentAt: _now.subtract(const Duration(hours: 2)),
+        ),
+      );
+
+      expect(find.textContaining('Reminded'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.byIcon(Icons.alarm_on_outlined), findsNothing);
+    });
+
+    testWidgets('a reminder still to come says so', (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(remindAt: _now.add(const Duration(days: 1))),
+      );
+
+      expect(find.textContaining('Reminder'), findsOneWidget);
+      expect(find.byIcon(Icons.alarm_on_outlined), findsOneWidget);
+    });
   });
 }
