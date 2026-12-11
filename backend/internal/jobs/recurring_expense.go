@@ -132,6 +132,9 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 		}
 		splits := j.buildSplitsForRecurring(re.RecurringExpense, expenseID, now)
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
+			if errors.Is(err, errRecurringAlreadyProcessed) {
+				break
+			}
 			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
 				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
 				j.notifyPaused(ctx, re.RecurringExpense, err)
@@ -288,6 +291,10 @@ var errRecurringPartyLeft = errors.New("recurring expense names someone who left
 // so it is paused for an admin to move to the household currency.
 var errRecurringForeignCurrency = errors.New("recurring expense is not in its household's currency")
 
+// errRecurringAlreadyProcessed: another run (the other server) moved the
+// rule on or paused it first; nothing is left to do.
+var errRecurringAlreadyProcessed = errors.New("recurring expense already processed or inactive")
+
 type recurringExpenseRepoImpl struct {
 	db repositories.DBTX
 }
@@ -380,7 +387,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		}
 		if res.RowsAffected() == 0 {
 			// The other server paused it, and told the household.
-			return fmt.Errorf("recurring expense already processed or inactive")
+			return errRecurringAlreadyProcessed
 		}
 		return pauseReason
 	}
@@ -413,7 +420,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("update recurring expense: %w", err)
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("recurring expense already processed or inactive")
+		return errRecurringAlreadyProcessed
 	}
 
 	if err := tx.Commit(ctx); err != nil {
