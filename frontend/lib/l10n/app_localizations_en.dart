@@ -1983,18 +1983,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listDetailCloseSearch => 'Close search';
-
-  @override
-  String get listDetailSearchTooltip => 'Search';
-
-  @override
-  String get listDetailFilterLabel => 'Filter items';
-
-  @override
-  String get listDetailFilterHint => 'Name, e.g. milk';
-
-  @override
   String get listDetailAllCheckedOff => 'All checked off';
 
   @override
@@ -2002,9 +1990,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listDetailCheckedOff => 'Checked off';
-
-  @override
-  String get listDetailNoMatch => 'No items match your filter';
 
   @override
   String get listDetailCouldNotLoad => 'This list didn\'t load';
@@ -2102,9 +2087,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listDetailCheckAll => 'Check all';
-
-  @override
-  String get listDetailUncheckAll => 'Uncheck all';
 
   @override
   String get listDetailCostSummary => 'Cost summary';
@@ -2797,20 +2779,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingTripAddExpense => 'Add expense';
-
-  @override
-  String get shoppingTripStampDone => 'Done';
-
-  @override
-  String shoppingTripStampItems(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get shoppingTripFallbackList => 'List';
@@ -4112,11 +4080,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubChecklistTitle => 'Get the house going';
 
   @override
-  String hubChecklistProgress(int done, int total) {
-    return '$done of $total done';
-  }
-
-  @override
   String get hubStatsChores => 'Chores';
 
   @override
@@ -4933,9 +4896,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listReminderCouldNotSave =>
       'Couldn\'t save the reminder. Try again.';
-
-  @override
-  String get listReminderChipTooltip => 'Household reminder. Tap to change.';
 
   @override
   String get commonPhoto => 'Photo';
@@ -6765,7 +6725,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appAreasAll => 'Everything';
 
   @override
-  String get hubChecklistLater => 'Later';
+  String get hubChecklistOtherWays => 'Other ways to start';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -7668,4 +7628,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Couldn\'t load the calendar';
+
+  @override
+  String listItemCheckedToast(String name) {
+    return '$name checked off';
+  }
+
+  @override
+  String listItemRemovedToast(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String runningLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things running low',
+      one: '1 thing running low',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailProgressShort(int done, int total) {
+    return '$done of $total';
+  }
 }

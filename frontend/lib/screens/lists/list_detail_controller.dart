@@ -154,7 +154,6 @@ class ListDetailController extends ChangeNotifier {
   final Map<String, ListItem> _pendingCreates = {};
   StreamSubscription<List<ListItem>>? _itemsSub;
   GroceryRepository? _groceryRepo;
-  String _searchQuery = '';
   ListService? _service;
   bool _dirty = false;
 
@@ -238,7 +237,6 @@ class ListDetailController extends ChangeNotifier {
   bool get hasError => _hasError;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
-  String get searchQuery => _searchQuery;
   bool get dirty => _dirty;
   bool get doneSectionExpanded => _doneSectionExpanded;
   String? get groupId => _groupId;
@@ -784,27 +782,7 @@ class ListDetailController extends ChangeNotifier {
     ]);
   }
 
-  // ---- Sections / search ----------------------------------------------------
-
-  List<ListItem> get _filteredItems {
-    if (_searchQuery.isEmpty) return List.unmodifiable(_items);
-    final lower = _searchQuery.toLowerCase();
-    return _items.where((i) => i.name.toLowerCase().contains(lower)).toList();
-  }
-
-  /// Unchecked first, then checked while searching.
-  List<ListItem> get searchOrderedItems {
-    final list = List<ListItem>.from(_filteredItems);
-    list.sort((a, b) {
-      final aOpen = _displaysAsOpen(a);
-      final bOpen = _displaysAsOpen(b);
-      if (aOpen != bOpen) {
-        return aOpen ? -1 : 1;
-      }
-      return a.position.compareTo(b.position);
-    });
-    return list;
-  }
+  // ---- Sections -------------------------------------------------------------
 
   /// Settling rows count as open so they stay in place during the hold.
   bool _displaysAsOpen(ListItem item) =>
@@ -827,11 +805,6 @@ class ListDetailController extends ChangeNotifier {
   List<ListItem> get doneItemsSorted {
     _ensureSectionsUpToDate();
     return _doneItems;
-  }
-
-  void setSearchQuery(String value) {
-    _searchQuery = value;
-    _notify();
   }
 
   void toggleDoneSection() {
@@ -874,11 +847,10 @@ class ListDetailController extends ChangeNotifier {
     bool value, {
     required bool disableAnimations,
   }) async {
-    unawaited(Haptics.light());
     final service = _service;
     if (service == null) return;
 
-    if (value && !disableAnimations && _searchQuery.isEmpty) {
+    if (value && !disableAnimations) {
       // Hold the row in place while the strike draws, then collapse it away
       // into the done section instead of jump-cutting on the next rebuild.
       _settleTimers.remove(item.id)?.cancel();
@@ -950,8 +922,6 @@ class ListDetailController extends ChangeNotifier {
   }
 
   Future<void> completeAll() => _setAllChecked(true);
-
-  Future<void> uncheckAll() => _setAllChecked(false);
 
   Future<void> _setAllChecked(bool checked) async {
     if (_service == null) return;

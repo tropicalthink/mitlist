@@ -590,8 +590,12 @@ void main() {
     );
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
-    // At rest: the household's usual buys sit at the end of the list.
-    expect(find.text(l10n.scanReviewYouMightNeed), findsOneWidget);
+    // At rest: the household's usual buys wait folded at the end of the
+    // list, one quiet row; opening it shows them.
+    expect(find.text(l10n.runningLowCount(1)), findsOneWidget);
+    expect(find.text('Coffee'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('running-low-toggle')));
+    await _settle(tester);
     expect(find.text('Coffee'), findsOneWidget);
 
     final addLine = find.byKey(const ValueKey('list-add-line'));
@@ -620,10 +624,10 @@ void main() {
     expect(find.text('Milk'), findsNothing);
   });
 
-  group('line editing with undo / redo', () {
+  group('line editing with undo', () {
     testWidgets(
         'amount, unit, price and note set in one edit are one undo step: '
-        'undo restores all four, redo reapplies them', (tester) async {
+        'undo restores all four', (tester) async {
       final (:repo, :db) = await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
@@ -655,7 +659,7 @@ void main() {
       expect((b.quantity, b.unit, b.priceCents), (3, 'kg', 350));
       expect((await _lastPatch(db, 'b'))['note'], 'ripe ones');
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      expect(_key('list-redo'), findsNothing);
 
       await tester.tap(_key('list-undo'));
       await _settle(tester);
@@ -664,15 +668,6 @@ void main() {
       expect((await _lastPatch(db, 'b'))['note'], '');
       // One step: nothing older is left to undo.
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      b = (await _stored(repo, 'b'))!;
-      expect((b.quantity, b.unit, b.priceCents), (3, 'kg', 350));
-      expect((await _lastPatch(db, 'b'))['note'], 'ripe ones');
-      expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
     });
 
     testWidgets(
@@ -707,19 +702,10 @@ void main() {
       expect(_addLineFocused(tester), isFalse);
       expect(tester.testTextInput.hasAnyClients, isFalse);
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
 
       await tester.tap(_key('list-undo'));
       await _settle(tester);
       expect((await _stored(repo, 'a'))!.checked, isFalse);
-
-      // Redo walks forward in order: the tick, then the edit.
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      expect((await _stored(repo, 'a'))!.checked, isTrue);
-      expect((await _stored(repo, 'b'))!.quantity, 2);
       expect(tester.takeException(), isNull);
     });
 
@@ -769,12 +755,11 @@ void main() {
       expect((b.name, b.quantity, b.unit), ('Bananas', 2, 'kg'));
       expect(find.text('Bananas'), findsOneWidget);
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
     });
 
     testWidgets(
-        'the arrows stay reachable and right while the keyboard and the '
-        'edit controls are up; an untouched edit is no step', (tester) async {
+        'the undo arrow stays reachable while the keyboard and the edit '
+        'controls are up; an untouched edit is no step', (tester) async {
       final (:repo, :db) = await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
@@ -789,22 +774,15 @@ void main() {
       await _startEditing(tester, 'Bananas');
       expect(_key('list-edit-accessory'), findsOneWidget);
       final undo = tester.getRect(_key('list-undo'));
-      final redo = tester.getRect(_key('list-redo'));
       final accessory = tester.getRect(_key('list-edit-accessory'));
       expect(undo.top, greaterThanOrEqualTo(0));
-      expect(redo.right, lessThanOrEqualTo(390));
-      expect(redo.bottom, lessThan(accessory.top));
+      expect(undo.right, lessThanOrEqualTo(390));
+      expect(undo.bottom, lessThan(accessory.top));
+      // Nothing was changed in the edit: committing it records no step.
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      // Nothing was changed in the edit: committing it records nothing, so
-      // the redo it would otherwise wipe is still there.
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      expect((await _stored(repo, 'a'))!.checked, isTrue);
+      await _tapOutside(tester);
       expect(_key('item-line-edit-b'), findsNothing);
-      expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      expect(_arrow(tester, 'list-undo').onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
   });
@@ -842,7 +820,82 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('undo / redo arrows', () {
+  group('header and menu', () {
+    testWidgets(
+        'progress sits on the title line; no search, rename, uncheck all, '
+        'or cost summary without prices', (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+
+      final progress = find.byKey(const ValueKey('list-progress'));
+      expect(tester.widget<Text>(progress).data, '1 of 2');
+      expect(
+        (tester.getCenter(progress).dy -
+                tester.getCenter(find.text('Groceries')).dy)
+            .abs(),
+        lessThan(4),
+        reason: 'on the title line, not a bar of its own',
+      );
+      expect(find.byTooltip('Search items'), findsNothing);
+      expect(find.byKey(const ValueKey('list-reminder')), findsNothing);
+
+      await tester.tap(find.byTooltip('List options'));
+      await _settle(tester);
+      for (final gone in ['Rename', 'Uncheck all', 'Cost summary']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      expect(find.text('Check all'), findsOneWidget);
+      expect(find.text('Archive'), findsOneWidget);
+    });
+  });
+
+  group('undo toasts', () {
+    testWidgets('a swiped-away line says so, and its Undo puts it back',
+        (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+
+      await tester.drag(find.text('Milk'), const Offset(-600, 0));
+      await _settle(tester);
+      expect(await _stored(repo, 'a'), isNull);
+      expect(find.text('Milk removed'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.position, 0);
+      expect(find.text('Milk'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a tick into a folded Checked off section offers Undo; a newer '
+        'change makes that Undo do nothing', (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2, checked: true),
+      ]);
+      // Fold the Checked off section.
+      await tester.tap(find.textContaining('Checked off'));
+      await _settle(tester);
+
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.checked, isTrue);
+      expect(find.text('Milk checked off'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.checked, isFalse);
+    });
+  });
+
+  group('undo arrow', () {
     testWidgets('appear with the first change and step through it',
         (tester) async {
       final (:repo, :db) = await _openReal(tester, [
@@ -854,7 +907,8 @@ void main() {
 
       await _menu(tester, 'Check all');
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      // No redo arrow taking the title's room.
+      expect(find.byKey(const ValueKey('list-redo')), findsNothing);
       expect(_arrow(tester, 'list-undo').tooltip, 'Undo');
       expect(tester.getSize(find.byKey(const ValueKey('list-undo'))).width,
           greaterThanOrEqualTo(44));
@@ -864,12 +918,7 @@ void main() {
       await _settle(tester);
       expect(await _checked(repo), {'a': false, 'b': false});
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      await tester.tap(find.byKey(const ValueKey('list-redo')));
-      await _settle(tester);
-      expect(await _checked(repo), {'a': true, 'b': true});
-      expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('list-redo')), findsNothing);
     });
 
     testWidgets('undoing a clear confirms how many rows came back',
@@ -918,7 +967,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
-      expect(find.byKey(const ValueKey('list-redo')), findsOneWidget);
       final undoBox = tester.getRect(find.byKey(const ValueKey('list-undo')));
       expect(undoBox.right, lessThanOrEqualTo(320));
     });

@@ -2113,22 +2113,6 @@
       }
     }
   },
-  "listDetailCloseSearch": "Cerrar búsqueda",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Buscar",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Filtrar artículos",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Nombre, ej. leche",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
   "listDetailAllCheckedOff": "Todo marcado",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
@@ -2140,10 +2124,6 @@
   "listDetailCheckedOff": "Marcados",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "Ningún artículo coincide con tu filtro",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "Esta lista no se ha cargado",
   "@listDetailCouldNotLoad": {
@@ -2254,10 +2234,6 @@
   "listDetailCheckAll": "Marcar todo",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Desmarcar todo",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Resumen de costes",
   "@listDetailCostSummary": {
@@ -3049,19 +3025,6 @@
   "shoppingTripAddExpense": "Añadir gasto",
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
-  },
-  "shoppingTripStampDone": "Hecho",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 artículo} other{{count} artículos}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "shoppingTripFallbackList": "Lista",
   "@shoppingTripFallbackList": {
@@ -4020,7 +3983,6 @@
   "authOnboardingResolving": "Abriendo tu hogar…",
   "hubQuickStartNextSemantic": "Siguiente paso: {label}",
   "hubChecklistTitle": "Pon la casa en marcha",
-  "hubChecklistProgress": "{done} de {total} hechos",
   "authOnboardingJoinDesc": "¿Ya tienes una invitación? Introduce el código y entra directamente.",
   "@authOnboardingJoinDesc": {
     "description": "Description for join household card"
@@ -4177,7 +4139,6 @@
   "listReminderSaved": "Recordatorio puesto para {label}.",
   "listReminderCleared": "Recordatorio quitado.",
   "listReminderCouldNotSave": "No se pudo guardar el recordatorio. Inténtalo de nuevo.",
-  "listReminderChipTooltip": "Recordatorio del hogar. Toca para cambiarlo.",
   "@commonView": {
     "description": "Generic view button"
   },
@@ -5640,7 +5601,7 @@
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
-  "hubChecklistLater": "Más tarde",
+  "hubChecklistOtherWays": "Otras formas de empezar",
   "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
@@ -6008,5 +5969,9 @@
   "loadErrorExpenses": "No se pudieron cargar los gastos",
   "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
   "loadErrorChores": "No se pudieron cargar las tareas",
-  "loadErrorCalendar": "No se pudo cargar el calendario"
+  "loadErrorCalendar": "No se pudo cargar el calendario",
+  "listItemCheckedToast": "{name} marcado",
+  "listItemRemovedToast": "{name} eliminado",
+  "runningLowCount": "{count, plural, =1{1 cosa se está acabando} other{{count} cosas se están acabando}}",
+  "listDetailProgressShort": "{done} de {total}"
 }

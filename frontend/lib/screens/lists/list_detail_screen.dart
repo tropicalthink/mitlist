@@ -13,10 +13,7 @@ import '../../providers/list_provider.dart' show syncSchedulerProvider;
 import '../../repositories/outbox_error_classifier.dart';
 import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
-import '../../theme/animations.dart';
-import '../../theme/list_tile_accent.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
@@ -80,7 +77,6 @@ class ListDetailScreen extends ConsumerStatefulWidget {
 
 class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   late ListDetailController _controller;
-  bool _showSearch = false;
 
   /// The outbox hold of this visit: while the list is the visible route its
   /// writes stay queued on the device, so undo stays exact, and they go out
@@ -180,7 +176,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _editPriceFocusNode,
       ];
   final TextEditingController _newItemController = TextEditingController();
-  final TextEditingController _searchController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _titleFocusNode = FocusNode();
   final FocusNode _composerFocusNode = FocusNode();
@@ -460,8 +455,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _releaseOutboxHold();
       _ownPath = _currentRouterPath();
       _syncOutboxHold();
-      _showSearch = false;
-      _searchController.clear();
       _controller = ListDetailController(
         ref: ref,
         listId: widget.listId,
@@ -501,7 +494,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ..dispose();
     _newItemController.dispose();
     _typing.dispose();
-    _searchController.dispose();
     _titleController.dispose();
     _composerFocusNode.dispose();
     _titleFocusNode.dispose();
@@ -569,9 +561,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final operation = _operationKey('toggle:${item.id}');
     if (!_beginOperation(operation)) return;
     final disableAnimations = MediaQuery.of(context).disableAnimations;
+    // A tick into a folded Done section leaves the view: its toast offers
+    // Undo (and plays the haptic). In view, unticking is the undo.
+    final offerUndo = value && !_controller.doneSectionExpanded;
+    if (!offerUndo) unawaited(Haptics.light());
     try {
       await _controller.toggleItem(item, value,
           disableAnimations: disableAnimations);
+      if (offerUndo && mounted) {
+        _offerUndo(
+            AppLocalizations.of(context)!.listItemCheckedToast(item.name));
+      }
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -586,21 +586,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!_beginOperation(operation)) return;
     try {
       await _controller.completeAll();
-    } catch (_) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        AppToast.error(context, l10n.listDetailCouldNotUpdate);
-      }
-    } finally {
-      _finishOperation(operation);
-    }
-  }
-
-  Future<void> _uncheckAll() async {
-    final operation = _operationKey('bulk');
-    if (!_beginOperation(operation)) return;
-    try {
-      await _controller.uncheckAll();
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
@@ -745,9 +730,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final operation = _operationKey('item:${item.id}');
     if (!_beginOperation(operation)) return;
     try {
-      // No per-delete undo toast: the app bar's undo arrow takes it back
-      // (with its id, position and photos), like every other change.
       await _controller.deleteItem(item);
+      // A swipe sits right beside tap-to-edit: every removal says so and
+      // can be taken back (with its id, position and photos).
+      if (mounted) {
+        _offerUndo(
+            AppLocalizations.of(context)!.listItemRemovedToast(item.name));
+      }
     } catch (e) {
       if (mounted) {
         AppToast.error(
@@ -756,6 +745,21 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } finally {
       _finishOperation(operation);
     }
+  }
+
+  /// A toast for the change just made, whose Undo takes back exactly that
+  /// change: nothing, when something newer has been recorded since.
+  void _offerUndo(String message) {
+    final step = _controller.undoStack.nextUndo;
+    if (step == null) return;
+    AppToast.undo(
+      context,
+      message: message,
+      onUndo: () {
+        if (!mounted || _controller.undoStack.nextUndo != step) return;
+        unawaited(_undoOrRedo(undo: true));
+      },
+    );
   }
 
   /// The app bar's undo / redo arrows. An open line or title edit is
@@ -807,44 +811,27 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  /// Undo and redo arrows, shown from the visit's first change on; each is
-  /// disabled while its history is empty.
-  Widget _buildUndoRedoActions(AppLocalizations l10n) {
+  /// The undo arrow, shown from the visit's first change on and disabled
+  /// once its history is empty. It takes back edits and older steps; a tick
+  /// that leaves the view and every removal also offer Undo in their toast.
+  /// There is no redo arrow: a grey arrow beside it cost the list name its
+  /// room and was rarely the thing anyone wanted.
+  Widget _buildUndoAction(AppLocalizations l10n) {
     return ListenableBuilder(
       listenable: _controller.undoStack,
       builder: (context, _) {
         final history = _controller.undoStack;
         if (!history.hasHistory) return const SizedBox.shrink();
-        final scheme = Theme.of(context).colorScheme;
-        final disabled = scheme.onSurface.withValues(alpha: 0.38);
-        Widget arrow({
-          required String icon,
-          required String tooltip,
-          required bool enabled,
-          required bool undo,
-        }) =>
-            IconButton(
-              key: ValueKey(undo ? 'list-undo' : 'list-redo'),
-              icon: AppIcon(name: icon, color: enabled ? null : disabled),
-              tooltip: tooltip,
-              onPressed: enabled ? () => _undoOrRedo(undo: undo) : null,
-            );
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            arrow(
-              icon: 'arrowUturnLeft',
-              tooltip: l10n.listUndoUndoTooltip,
-              enabled: history.canUndo,
-              undo: true,
-            ),
-            arrow(
-              icon: 'arrowUturnRight',
-              tooltip: l10n.listUndoRedoTooltip,
-              enabled: history.canRedo,
-              undo: false,
-            ),
-          ],
+        final disabled =
+            Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
+        return IconButton(
+          key: const ValueKey('list-undo'),
+          icon: AppIcon(
+            name: 'arrowUturnLeft',
+            color: history.canUndo ? null : disabled,
+          ),
+          tooltip: l10n.listUndoUndoTooltip,
+          onPressed: history.canUndo ? () => _undoOrRedo(undo: true) : null,
         );
       },
     );
@@ -852,14 +839,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   void _onMenuSelected(String value) {
     switch (value) {
-      case 'rename':
-        _startEditingTitle();
-        break;
       case 'complete_all':
         _completeAll();
-        break;
-      case 'uncheck_all':
-        _uncheckAll();
         break;
       case 'clear_all':
         _clearItems(onlyChecked: false);
@@ -1096,21 +1077,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // The search row hosts a text field, so its slot must grow with the
-    // user's font scale or the field clips.
-    final searchRowHeight = MediaQuery.textScalerOf(context).scale(52.0);
-    // The reminder banner sits inside the app bar's preferred size too, so
-    // the header must grow for it or the row overflows into the body.
-    final reminderRowHeight = _reminderRowHeight(context);
-    final headerHeight = kToolbarHeight +
-        6 +
-        (_controller.hasPendingReminder ? reminderRowHeight : 0) +
-        (_showSearch ? searchRowHeight : 0);
 
     return PopScope(
       // System back closes transient editing states (search, title edit)
       // before it may leave the screen, matching the in-app back arrow.
-      canPop: !_showSearch && !_editingTitle && _editingItemId == null,
+      canPop: !_editingTitle && _editingItemId == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_editingItemId != null) {
@@ -1121,22 +1092,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           // treat this cancel as a submit.
           setState(() => _editingTitle = false);
           _titleFocusNode.unfocus();
-        } else if (_showSearch) {
-          _closeSearch();
         }
       },
-      child: _buildScaffold(l10n, headerHeight),
+      child: _buildScaffold(l10n),
     );
   }
 
-  Widget _buildScaffold(AppLocalizations l10n, double headerHeight) {
-    final accent = ListTileAccent.fromSeed(
-      widget.listId,
-      Theme.of(context).brightness,
-    );
+  Widget _buildScaffold(AppLocalizations l10n) {
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(headerHeight),
+        preferredSize: const Size.fromHeight(kToolbarHeight),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1161,62 +1126,45 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       ),
                       onSubmitted: (_) => _submitTitleEdit(),
                     )
-                  : Semantics(
-                      button: true,
-                      label: l10n.listDetailEditName(_controller.listName),
-                      // The label already says the name once.
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _startEditingTitle,
-                        // A full 44 dp target, not just the line of text.
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minHeight: MitlistSpacing.space11,
-                          ),
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            _controller.listName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
+                  // How far along and when the house is reminded sit on the
+                  // title line, not as bars of their own above the first item.
+                  : Row(
+                      children: [
+                        Flexible(
+                            flex: 3,
+                            child: Semantics(
+                              button: true,
+                              label:
+                                  l10n.listDetailEditName(_controller.listName),
+                              // The label already says the name once.
+                              excludeSemantics: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _startEditingTitle,
+                                // A full 44 dp target, not just the line of text.
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minHeight: MitlistSpacing.space11,
+                                  ),
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Text(
+                                    _controller.listName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            )),
+                        ..._buildTitleStatus(l10n),
+                      ],
                     ),
               actions: [
-                _buildUndoRedoActions(l10n),
-                IconButton(
-                  icon: AppIcon(
-                    name: 'magnifyingGlass',
-                    color: _showSearch
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
-                  ),
-                  tooltip: _showSearch
-                      ? l10n.listDetailCloseSearch
-                      : l10n.listDetailSearchTooltip,
-                  onPressed: () {
-                    unawaited(Haptics.light());
-                    if (_showSearch) {
-                      _closeSearch();
-                    } else {
-                      setState(() => _showSearch = true);
-                    }
-                  },
-                ),
+                _buildUndoAction(l10n),
                 PopupMenuButton<String>(
                   icon: const AppIcon(name: 'ellipsisVertical'),
                   tooltip: l10n.listOptionsTooltip,
                   onSelected: _onMenuSelected,
                   itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'rename',
-                      child: Text(l10n.commonRename),
-                    ),
-                    PopupMenuItem(
-                      value: 'cost_summary',
-                      child: Text(l10n.listDetailCostSummary),
-                    ),
                     PopupMenuItem(
                       value: 'reminder',
                       child: Text(
@@ -1230,14 +1178,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                         value: 'clear_reminder',
                         child: Text(l10n.listReminderMenuClear),
                       ),
+                    // What the items cost is only a question once they
+                    // carry prices.
+                    if (_controller.items.any((i) => i.priceCents != null))
+                      PopupMenuItem(
+                        value: 'cost_summary',
+                        child: Text(l10n.listDetailCostSummary),
+                      ),
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: 'complete_all',
                       child: Text(l10n.listDetailCheckAll),
-                    ),
-                    PopupMenuItem(
-                      value: 'uncheck_all',
-                      child: Text(l10n.listDetailUncheckAll),
                     ),
                     PopupMenuItem(
                       value: 'archive',
@@ -1267,27 +1218,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 ),
               ],
             ),
-            _buildProgressStripe(accent),
-            if (_controller.hasPendingReminder) _buildReminderChip(),
-            if (_showSearch)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.xs,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.listDetailFilterLabel,
-                    hintText: l10n.listDetailFilterHint,
-                    isDense: true,
-                  ),
-                  onChanged: (value) => _controller.setSearchQuery(value),
-                ),
-              ),
           ],
         ),
       ),
@@ -1303,107 +1233,38 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  /// The list's 6px accent stripe doubling as a progress bar: the filled
-  /// portion tracks checked-off items so "how far along is this list" is
-  /// visible from the header ("what's due, clearly"). An empty list renders
-  /// the faint track only, keeping the stripe as the list's identity mark.
-  Widget _buildProgressStripe(ListTileAccent accent) {
-    final l10n = AppLocalizations.of(context)!;
+  /// "6 of 14" and, when one is set, a bell for the household reminder: the
+  /// list's progress and its reminder on the title line (they were a 6px
+  /// stripe and a banner row of their own above the first item).
+  List<Widget> _buildTitleStatus(AppLocalizations l10n) {
     final total = _controller.items.length;
     final done = _controller.items.where((i) => i.checked).length;
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
-    return Semantics(
-      label: total == 0 ? null : l10n.listDetailProgress(done, total),
-      child: Container(
-        height: 6,
-        width: double.infinity,
-        color: accent.stripe.withValues(alpha: 0.25),
-        alignment: Alignment.centerLeft,
-        child: AnimatedFractionallySizedBox(
-          duration:
-              disableAnimations ? Duration.zero : MitlistAnimations.medium,
-          curve: MitlistTheme.easeSettle,
-          alignment: Alignment.centerLeft,
-          widthFactor: total == 0 ? 0 : (done / total).clamp(0.0, 1.0),
-          heightFactor: 1,
-          child: ColoredBox(color: accent.stripe),
-        ),
-      ),
-    );
-  }
-
-  /// Height of the reminder banner. Hosts a single line of label text, so it
-  /// scales with the user's font size like the search row does.
-  double _reminderRowHeight(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(36.0);
-
-  /// A tinted banner under the stripe showing when the household will be
-  /// reminded about this list, styled like the "shared with" banner below
-  /// it. Tap to reschedule; the trailing button clears it.
-  Widget _buildReminderChip() {
-    final l10n = AppLocalizations.of(context)!;
     final remindAt = _controller.remindAt;
-    if (remindAt == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final label = l10n.pinwallReminderLabel(_formatReminder(remindAt));
-    return SizedBox(
-      height: _reminderRowHeight(context),
-      width: double.infinity,
-      child: Material(
-        color: scheme.primaryContainer,
-        child: InkWell(
-          onTap: _pickReminder,
-          child: Semantics(
-            button: true,
-            label: l10n.listReminderChipTooltip,
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: MitlistSpacing.md,
-                right: MitlistSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  AppIcon(
-                    name: 'bellOutline',
-                    size: 14,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: MitlistSpacing.xs),
-                  IconButton(
-                    icon: AppIcon(
-                      name: 'xMark',
-                      size: 16,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                    tooltip: l10n.listReminderMenuClear,
-                    onPressed: _clearReminder,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
-                  ),
-                ],
-              ),
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return [
+      if (total > 0)
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
+            child: Text(
+              l10n.listDetailProgressShort(done, total),
+              key: const ValueKey('list-progress'),
+              semanticsLabel: l10n.listDetailProgress(done, total),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(color: muted),
             ),
           ),
         ),
-      ),
-    );
+      if (remindAt != null)
+        IconButton(
+          key: const ValueKey('list-reminder'),
+          icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
+          tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
+          onPressed: _pickReminder,
+        ),
+    ];
   }
 
   Widget _buildBody() {
@@ -1451,15 +1312,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         // instead; cached lists never enter this full-screen error state.
         onDismiss: () => Navigator.of(context).maybePop(),
       ));
-    }
-
-    if (_controller.searchQuery.isNotEmpty) {
-      final ordered = _controller.searchOrderedItems;
-      if (ordered.isEmpty) {
-        return _wrapForRefresh(
-            ListDetailSearchEmptyView(onClearSearch: _clearSearch));
-      }
-      return _buildSearchResultItemList(ordered);
     }
 
     final open = _controller.openItemsSorted;
@@ -1582,17 +1434,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  Widget _buildSearchResultItemList(List<ListItem> items) {
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        return _buildDismissibleItemRow(items[index]);
-      },
-    );
-  }
-
   Widget _buildDismissibleItemRow(
     ListItem item, {
     int? reorderIndex,
@@ -1663,10 +1504,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           color: Theme.of(context).colorScheme.onError,
         ),
       ),
-      onDismissed: (_) {
-        Haptics.medium();
-        _deleteItem(item);
-      },
+      // The removal's toast plays the haptic.
+      onDismissed: (_) => _deleteItem(item),
       child: _buildItemRow(
         item,
         reorderIndex: reorderIndex,
@@ -2002,15 +1841,5 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final addedBy = item.addedBy;
     if (addedBy == null || addedBy == _controller.userId) return null;
     return _controller.memberName(addedBy);
-  }
-
-  void _clearSearch() {
-    _searchController.clear();
-    _controller.setSearchQuery('');
-  }
-
-  void _closeSearch() {
-    setState(() => _showSearch = false);
-    _clearSearch();
   }
 }
