@@ -21,9 +21,9 @@ DateTime? nextChoreDue(DateTime from, Chore chore, {DateTime? turnDue}) {
     case 'weekly':
       due = _nextWeekly(base, interval, chore.periodConfig);
     case 'monthly':
-      due = _plus(base, months: interval);
+      due = _plusMonths(base, interval, _anchorDay(base, start));
     case 'yearly':
-      due = _plus(base, years: interval);
+      due = _plusMonths(base, 12 * interval, _anchorDay(base, start));
     default:
       return null;
   }
@@ -69,3 +69,31 @@ DateTime _plus(DateTime d,
             d.minute, d.second, d.millisecond, d.microsecond)
         : DateTime(d.year + years, d.month + months, d.day + days, d.hour,
             d.minute, d.second, d.millisecond, d.microsecond);
+
+/// [d] moved by [months] onto [day], or the month's last day when it is
+/// shorter: Oct 31 + 1 month is Nov 30, not Dec 1 (which skipped November),
+/// as the server counts it (`choreschedule.addMonths`).
+DateTime _plusMonths(DateTime d, int months, int day) {
+  final first = DateTime.utc(d.year, d.month + months);
+  final last = _daysIn(first.year, first.month);
+  final dd = day > last ? last : day;
+  return d.isUtc
+      ? DateTime.utc(first.year, first.month, dd, d.hour, d.minute, d.second,
+          d.millisecond, d.microsecond)
+      : DateTime(first.year, first.month, dd, d.hour, d.minute, d.second,
+          d.millisecond, d.microsecond);
+}
+
+/// The day of the month the chore falls on: [base]'s, or the start date's
+/// when [base] is a short month's last day standing in for it, so a chore
+/// started on the 31st returns to the 31st.
+int _anchorDay(DateTime base, DateTime? start) {
+  if (start != null &&
+      start.day > base.day &&
+      base.day == _daysIn(base.year, base.month)) {
+    return start.day;
+  }
+  return base.day;
+}
+
+int _daysIn(int year, int month) => DateTime.utc(year, month + 1, 0).day;

@@ -73,9 +73,9 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	case FrequencyWeekly:
 		due = nextWeeklyDue(base, interval, rule.PeriodConfig)
 	case FrequencyMonthly:
-		due = base.AddDate(0, interval, 0)
+		due = addMonths(base, interval, anchorDay(base, rule.StartDate))
 	case FrequencyYearly:
-		due = base.AddDate(interval, 0, 0)
+		due = addMonths(base, 12*interval, anchorDay(base, rule.StartDate))
 	case FrequencyAdaptive:
 		if rule.AverageSpacing == nil || *rule.AverageSpacing <= 0 {
 			return nil
@@ -145,4 +145,33 @@ func nextWeeklyDue(from time.Time, interval int, days []string) time.Time {
 			return candidate
 		}
 	}
+}
+
+// addMonths moves t by months onto day, or the month's last day when it is
+// shorter: Oct 31 + 1 month is Nov 30, where AddDate gives Dec 1 and the
+// chore skips November.
+func addMonths(t time.Time, months, day int) time.Time {
+	first := time.Date(t.Year(), t.Month()+time.Month(months), 1, 0, 0, 0, 0, t.Location())
+	if last := daysIn(first.Year(), first.Month()); day > last {
+		day = last
+	}
+	return time.Date(first.Year(), first.Month(), day, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
+}
+
+// anchorDay is the day of the month a monthly or yearly chore falls on:
+// base's, or the start date's when base is a short month's last day that
+// stood in for it (Nov 30 for a chore started on the 31st), so the next
+// month returns to the 31st.
+func anchorDay(base time.Time, start *time.Time) int {
+	day := base.Day()
+	if start != nil {
+		if s := start.In(base.Location()).Day(); s > day && day == daysIn(base.Year(), base.Month()) {
+			return s
+		}
+	}
+	return day
+}
+
+func daysIn(year int, month time.Month) int {
+	return time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
 }
