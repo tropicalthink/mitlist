@@ -41,3 +41,14 @@ func TestCleanRecipeTitle(t *testing.T) {
 		assert.Equal(t, c.want, cleanRecipeTitle(doc, c.title), c.name)
 	}
 }
+
+func TestScrapeHTMLKeepsTheTotalTimeWithoutInventingASplit(t *testing.T) {
+	page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "Stew",
+	  "recipeIngredient": ["1 onion"], "recipeInstructions": "Cook it.", "totalTime": "PT1H30M"}</script></head><body></body></html>`
+	got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+	require.NoError(t, err)
+	assert.Nil(t, got.PrepTimeMinutes)
+	assert.Nil(t, got.CookTimeMinutes)
+	require.NotNil(t, got.TotalMinutes)
+	assert.Equal(t, 90, *got.TotalMinutes)
+}

@@ -91,12 +91,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		cook = perform
 	}
 	total := parseDurationMinutes(getString(data["totalTime"]))
-	if total != nil && prep == nil && cook == nil {
-		p := max(5, *total/4)
-		c := *total - p
-		prep = &p
-		cook = &c
-	}
 
 	var servings *string
 	if y := data["recipeYield"]; y != nil {
@@ -134,6 +128,7 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		InstructionsMD:  strings.Join(dedupeStrings(instructionsParts), "\n\n"),
 		PrepTimeMinutes: prep,
 		CookTimeMinutes: cook,
+		TotalMinutes:    total,
 		Servings:        servings,
 		Ingredients:     dedupeIngredients(ings),
 		ImageURL:        imageURL,
