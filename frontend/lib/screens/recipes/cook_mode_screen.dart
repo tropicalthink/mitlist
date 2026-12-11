@@ -252,13 +252,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     if (finished.isNotEmpty) _fireTimerComplete(finished);
   }
 
-  /// One buzz, and while the app is in front a quiet toast naming the
-  /// step's timer; the chip itself turns done.
+  /// One buzz: while the app is in front the success toast naming the
+  /// step's timer plays it, else a buzz alone. The chip itself turns done.
   void _fireTimerComplete(List<({int step, int timer})> finished) {
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.success());
     final state = WidgetsBinding.instance.lifecycleState;
-    if (state != null && state != AppLifecycleState.resumed) return;
+    if (state != null && state != AppLifecycleState.resumed) {
+      unawaited(Haptics.success());
+      return;
+    }
     var message = l10n.cookModeTimerDone;
     if (finished case [final one] when one.step < _steps.length) {
       final step = _steps[one.step];
@@ -269,7 +271,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
             one.step + 1, formatStepDuration(waits[one.timer], l10n));
       }
     }
-    AppToast.info(context, message);
+    AppToast.success(context, message);
   }
 
   void _startTimer(int stepIndex, int timerIndex, Duration duration) {
@@ -1031,7 +1033,7 @@ class _StepRow extends StatelessWidget {
                 AppIcon(
                     name: 'checkCircleOutline',
                     size: 16,
-                    color: colorScheme.primary),
+                    color: MitlistTones.of(context).primaryText),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
@@ -1075,7 +1077,7 @@ class _StepRow extends StatelessWidget {
                 Text(
                   l10n.cookModeStepLabel(stepNumber),
                   style: MitlistTypography.figure(
-                    color: colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                   ),
                 ),
                 const SizedBox(height: MitlistSpacing.sm),
@@ -1229,8 +1231,13 @@ class _TimerChip extends StatelessWidget {
             scheme.onTertiaryContainer,
             scheme.tertiary
           )
+        // Tonal while it runs: Next step is the screen's one solid.
         : running
-            ? (scheme.primary, scheme.onPrimary, scheme.primary)
+            ? (
+                scheme.primaryContainer,
+                scheme.onPrimaryContainer,
+                scheme.primary
+              )
             : (
                 scheme.surface,
                 MitlistTones.of(context).primaryText,
@@ -1416,12 +1423,14 @@ class _IngredientsHandle extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppIcon(name: 'listBullet', color: colorScheme.primary),
+              AppIcon(
+                  name: 'listBullet',
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(height: MitlistSpacing.xs),
               Text(
                 l10n.cookModeIngredients,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
               ),
             ],

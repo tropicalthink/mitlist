@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/screens/recipes/cook_mode_screen.dart';
+import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 import 'package:mitlist/widgets/item_icon.dart';
 
 // ---------------------------------------------------------------------------
@@ -71,10 +73,12 @@ Widget _buildScreen({
   List<RecipeStep>? steps,
   int? servings,
   Locale? locale,
+  ThemeData? theme,
 }) {
   return ProviderScope(
     child: MaterialApp(
       locale: locale,
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: CookModeScreen(
@@ -441,6 +445,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text(l10n.cookModeTimerDoneStep(2, '1 min')), findsOneWidget);
+      // Good news, not a warning: the toast carries the circled tick.
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.byWidgetPredicate(
+              (w) => w is AppIcon && w.name == 'checkCircle'),
+        ),
+        findsOneWidget,
+      );
       expect(buzzes, 1);
       final primary = Theme.of(tester.element(find.byType(CookModeScreen)))
           .colorScheme
@@ -453,6 +466,36 @@ void main() {
             e.size == screen;
       });
       expect(flashes, isEmpty);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets(
+        'a running timer is not a second solid orange beside Next step, and '
+        'the step label is the accent as text', (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        theme: MitlistTheme.light,
+        steps: [_fakeStep('s1', 'Simmer 1 min.', 0)],
+      ));
+      await tester.pump();
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      await tester.tap(find.text('1 min'));
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(CookModeScreen));
+      final primary = Theme.of(context).colorScheme.primary;
+      final chip = find.ancestor(
+        of: find
+            .byWidgetPredicate((w) => w is AppIcon && w.name == 'clockOutline'),
+        matching: find.byType(AnimatedContainer),
+      );
+      final fill = (tester.widget<AnimatedContainer>(chip.first).decoration!
+              as BoxDecoration)
+          .color;
+      expect(fill, isNot(primary));
+      expect(tester.widget<Text>(find.text('Step 1')).style?.color,
+          MitlistTones.of(context).primaryText);
+      await tester.pump(const Duration(seconds: 62));
       await tester.pump(const Duration(seconds: 5));
     });
 
