@@ -170,7 +170,11 @@ func getEvent(ctx context.Context, db rowQuerier, id string) (Event, error) {
 }
 
 // Watch listens for cross-instance event notifications. The listener is
-// automatically re-established after a connection failure.
+// re-established after a connection failure, retrying for as long as ctx
+// lives: a relay that gave up would leave this process's streams without the
+// other instances' events until a restart, and their keep-alives would hide
+// it from the clients. After a lost connection it reads every event written
+// since from the log, since a NOTIFY sent while nobody listened is gone.
 func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 	if s == nil || s.db == nil {
 		return nil, fmt.Errorf("sse postgres store is not configured")
@@ -178,47 +182,95 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 	out := make(chan Event, 128)
 	go func() {
 		defer close(out)
+		// The newest event handed on, or the log's head when listening began.
+		last := int64(-1)
+		wait := time.Second
 		for ctx.Err() == nil {
-			conn, err := s.db.Acquire(ctx)
-			if err != nil {
-				return
+			if s.listen(ctx, out, &last) {
+				wait = time.Second
+			} else if wait < 30*time.Second {
+				wait *= 2
 			}
-			_, err = conn.Exec(ctx, "LISTEN "+postgresNotifyChannel)
-			if err != nil {
-				conn.Release()
-				return
-			}
-			for ctx.Err() == nil {
-				notification, waitErr := conn.Conn().WaitForNotification(ctx)
-				if waitErr != nil {
-					break
-				}
-				event, getErr := getEvent(ctx, conn, notification.Payload)
-				if getErr != nil {
-					if getErr == pgx.ErrNoRows {
-						continue
-					}
-					break
-				}
-				select {
-				case out <- event:
-				case <-ctx.Done():
-					conn.Release()
-					return
-				}
-			}
-			conn.Release()
-			if ctx.Err() == nil {
-				timer := time.NewTimer(time.Second)
-				select {
-				case <-timer.C:
-				case <-ctx.Done():
-					timer.Stop()
-				}
+			timer := time.NewTimer(wait)
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
 			}
 		}
 	}()
 	return out, nil
+}
+
+// listen holds one LISTEN connection until it fails or ctx ends, handing on
+// every event it hears of, after the ones written since *last. It reports
+// whether it got as far as listening.
+func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int64) bool {
+	conn, err := s.db.Acquire(ctx)
+	if err != nil {
+		return false
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, "LISTEN "+postgresNotifyChannel); err != nil {
+		return false
+	}
+	if *last < 0 {
+		if err := conn.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM sse_events`).Scan(last); err != nil {
+			return true
+		}
+	} else {
+		for {
+			rows, err := conn.Query(ctx, `
+				SELECT id, version, origin, created_at, event_type, group_id::text, payload
+				FROM sse_events WHERE id > $1 ORDER BY id ASC LIMIT 1000`, *last)
+			if err != nil {
+				return true
+			}
+			missed, err := scanEvents(rows)
+			rows.Close()
+			if err != nil {
+				return true
+			}
+			for _, event := range missed {
+				if !send(ctx, out, event, last) {
+					return true
+				}
+			}
+			if len(missed) < 1000 {
+				break
+			}
+		}
+	}
+	for ctx.Err() == nil {
+		notification, err := conn.Conn().WaitForNotification(ctx)
+		if err != nil {
+			return true
+		}
+		event, err := getEvent(ctx, conn, notification.Payload)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
+			}
+			return true
+		}
+		if !send(ctx, out, event, last) {
+			return true
+		}
+	}
+	return true
+}
+
+// send hands event on and moves *last past it; false once ctx has ended.
+func send(ctx context.Context, out chan<- Event, event Event, last *int64) bool {
+	select {
+	case out <- event:
+	case <-ctx.Done():
+		return false
+	}
+	if id, err := strconv.ParseInt(event.ID, 10, 64); err == nil && id > *last {
+		*last = id
+	}
+	return true
 }
 
 type rows interface {
