@@ -198,17 +198,14 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
           }
         }
       } else {
-        // Same shape the server's share endpoint gave a recipe (the first
-        // line as title, the whole text as description), queued so it saves
-        // offline.
+        // Same shape the server's share endpoint gives a recipe (the first
+        // line as title, the whole text as description, the link as its
+        // source), queued so it saves offline.
         final shared = SharedText.parse(text);
         final repo = await ref.read(recipeRepositoryProvider.future);
         await repo.createRecipeOfflineFirst(CreateRecipeRequest(
           title: _clip(shared.title, 200),
-          description: _clip(
-            shared.url != null ? '$text\n\nSource: ${shared.url}' : text,
-            2000,
-          ),
+          description: _clip(text, 2000),
           sourceUrl: shared.url ?? '',
         ));
       }
@@ -399,9 +396,8 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         isSelected ? AppCardTint.primary : AppCardTint.neutral,
                     interactive: true,
                     onTap: () => _onDestinationTapped(option.id),
-                    semanticLabel: isSelected
-                        ? '${option.label}, selected'
-                        : '${option.label}, ${option.description}',
+                    semanticLabel: '${option.label}, ${option.description}',
+                    selected: isSelected,
                     padding: AppCardPadding.md,
                     child: Row(
                       children: [

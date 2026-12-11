@@ -75,7 +75,7 @@ void main() {
     expect(
       tester.getSemantics(
           find.bySemanticsLabel(RegExp(l10n.shareTargetDestRecipes)).first),
-      containsSemantics(isSelected: true),
+      isSemantics(isSelected: true),
     );
 
     await tester.tap(find.widgetWithText(AppButton, l10n.commonSave));
