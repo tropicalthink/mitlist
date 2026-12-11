@@ -63,8 +63,12 @@ leaders' help centres, so prices and caps are "as reported").
 | T4 split from household history | done: "Rent" split 3:2 last time comes back 3:2: 0 taps instead of 4+ (open split, Shares, two numbers); the person's own split always wins; a correction is what the next one reads | `expense_history_guess_test.dart`, `expense_history_split_test.dart` |
 | Delight: category icons, balance counts to zero | done: icons on rows, chips and the sheet's category line (fades in as guessed); the balance counts to its new value, reduced motion instant | `expense_row_share_test.dart`, `expense_balance_card_count_test.dart` |
 | Discoverability: receipt scan | done: "Scan receipt" in the add expense sheet (Money, Home, calendar) | `expense_history_split_test.dart` |
-| T5 month overview | not built (next) | |
-| Itemised receipt split | call | |
+| T5 month overview (D-52) | done: "Spent this month €X" row on the Money timeline, 1 tap to the month by category against the month before; a category opens its expenses; earlier months by arrows; works from the saved copy offline | `month_spending_test.dart`, `month_spending_screen_test.dart`, `expenses_screen_test.dart` |
+| Split a receipt by item (D-52) | done: a 12-line shared receipt where 3 lines are one person's: before 4 taps (split line, Exact, two amount fields) plus adding up 12 lines by hand; after, the first time 5 taps (Split by item, 3 lines, Done) and no arithmetic; once the household has split those lines, 0 taps (applied unasked). Default right: 64/71 lines (90.1%) against 46/71 (64.8%) for everyone equally, 2 confident wrong (gold set of 3 households read in order). An older server gets exact amounts only | `line_split_test.dart`, `receipt_line_split_gold_test.dart`, `line_split_source_test.dart`, `expense_split_by_item_test.dart`, `split_by_item_screen_test.dart` |
+| Make it repeat (D-52) | done: a bill added the last two times a month or a week apart for about the same amount offers "Make it repeat" in the add sheet: 1 tap makes the rule (before: open Repeat, pick monthly, pick the date, 3 taps, and only if the person thought of it); dismissed once, never again for that bill; no prompt-budget slot | `repeat_offer_test.dart`, `expense_history_split_test.dart` |
+| Labelled Repeating row (D-52) | done: "Repeating · 2 bills" on the Money timeline when the household has rules; the unlabelled app bar icon is gone | `expenses_screen_test.dart` |
+| Sentence case sweep | done: "SHARES" in the split editor and 6 more upper-cased labels (tour, premium, feature board, weekly summary, pinwall summary); a structure test keeps them out | `no_uppercase_labels_test.dart` |
+| Big households, comings and goings (D-55) | done: split by item is between the people in the split; past 6 people a line shows "Everyone" or "Ana, Mo +3" and opens a list instead of a row of names (small households unchanged); "like last time" reads an equal split among everyone then as everyone now, so a newcomer shares the rent and a leaver is dropped; remembered line choices keep only current members | `split_by_item_screen_test.dart`, `expense_history_guess_test.dart` |
 
 ## Discoverability audit (first-time person, steps to the job)
 
@@ -75,7 +79,9 @@ leaders' help centres, so prices and caps are "as reported").
 | Why do I owe this | impossible | the link under the balance | |
 | Settle up | "Settle up" on the balance card when you owe or are owed | unchanged | Already labelled in context |
 | Split by shares | the "Paid by you · split equally" line (a sentence with a caret), then the mode | unchanged; repeats need 0 taps | Fine as it is |
-| Recurring | "Repeat" in the add sheet (labelled); the list of rules only behind an unlabelled repeat icon | unchanged | Call 5 |
+| Recurring | "Repeat" in the add sheet (labelled); the list of rules only behind an unlabelled repeat icon | a labelled "Repeating" row on the timeline; "Make it repeat" offered on a bill that recurs | |
+| Month by category | impossible | "Spent this month" row on the timeline | |
+| Split a receipt by item | impossible | "Split by item" under the split line whenever the notes have priced lines | |
 | Confirm a payment | a "Needs you" row on Settlements plus a notification | unchanged | Already in context |
 | Export | You > Data | unchanged | Rare; fine where it is |
 
@@ -94,6 +100,19 @@ so it is left alone here.
 5. Receipt lines arriving one by one into the sheet (scan only).
 
 ## Calls for the user
+
+Calls 1, 3, 5 and 6 were approved and built (D-52); 2 and 4 stay as
+recommended. New calls:
+
+7. Big households: the month screen and the balance explainer list by
+   category and by expense, so they do not grow with the member count; a
+   per-person "what each spent" view was not added. Recommendation: leave
+   it out until a big household asks.
+8. Make it repeat looks at the last two times only. A bill that changes
+   amount (electricity) is not offered. Recommendation: keep it; a wrong
+   offer costs more than a missed one.
+
+Earlier calls:
 
 1. Itemised receipt split (assign the receipt's lines to people, guessed
    from what each usually buys). The OCR already reads priced lines and
