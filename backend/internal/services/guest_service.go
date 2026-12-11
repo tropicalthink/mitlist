@@ -174,8 +174,11 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if err := validation.Name(firstName, "first_name"); err != nil {
 		return nil, &api.ValidationError{Field: "first_name", Message: err.Error()}
 	}
-	if err := validation.Name(lastName, "last_name"); err != nil {
-		return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
+	// One name is a whole name, as at sign-up: the last name may be empty.
+	if lastName != "" {
+		if err := validation.Name(lastName, "last_name"); err != nil {
+			return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
+		}
 	}
 	user, err := s.userRepo.GetByID(ctx, guestID)
 	if err != nil {

@@ -152,6 +152,15 @@ class AuthService {
   static Map<String, Object> _rememberField(bool rememberMe) =>
       ApiConfig.isWeb ? {'remember_me': rememberMe} : const {};
 
+  /// The answer of a server that does not know [_rememberField]'s field.
+  static bool _refusedRememberField(DioException e) {
+    final data = e.response?.data;
+    return ApiConfig.isWeb &&
+        e.response?.statusCode == 400 &&
+        data is Map &&
+        data['message'] == 'invalid request body';
+  }
+
   /// Proves an address with an emailed code. Pass the [claim] the sign-up or
   /// sign-in answered with, so the code proves that
   /// claim and no other; a code from an email link comes without one.
@@ -326,14 +335,20 @@ class AuthService {
     String newPassword, {
     bool rememberMe = true,
   }) async {
+    final body = {'token': token, 'new_password': newPassword};
     try {
-      final response = await _dio.post(
-        '/auth/password-reset/confirm',
-        data: {
-          'token': token,
-          'new_password': newPassword,
-        },
-      );
+      Response<dynamic> response;
+      try {
+        response = await _dio.post(
+          '/auth/password-reset/confirm',
+          data: {...body, ..._rememberField(rememberMe)},
+        );
+      } on DioException catch (e) {
+        // A server from before the reset took Remember me refuses the field
+        // before it reads the code, so the code is still good without it.
+        if (!_refusedRememberField(e)) rethrow;
+        response = await _dio.post('/auth/password-reset/confirm', data: body);
+      }
       final tokenPair = TokenPair.fromJson(response.data);
       await _saveTokens(tokenPair, persistSession: rememberMe);
       return tokenPair;

@@ -609,7 +609,8 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 		user.FirstName = *input.FirstName
 	}
 	if input.LastName != nil {
-		if err := validation.Name(*input.LastName, "last_name"); err != nil {
+		// Empty is a one-word name, as at sign-up.
+		if err := validation.MaxLength(*input.LastName, validation.MaxNameLength, "last_name"); err != nil {
 			return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
 		}
 		user.LastName = *input.LastName

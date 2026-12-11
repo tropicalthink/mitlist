@@ -228,6 +228,7 @@ type resendVerificationReq struct {
 type passwordResetConfirmReq struct {
 	Token       string `json:"token"`
 	NewPassword string `json:"new_password"`
+	RememberMe  bool   `json:"remember_me"`
 }
 
 type updateMeReq struct {
@@ -591,7 +592,7 @@ func (h *AuthHandler) PasswordResetConfirm(w http.ResponseWriter, r *http.Reques
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 func (h *AuthHandler) GetMe(w http.ResponseWriter, r *http.Request) {
@@ -693,7 +694,15 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, nil, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, nil, access, refresh, h.sessionRemembered(r, userID))
+}
+
+// sessionRemembered reports whether the web session making this request was
+// signed in with Remember me, which its refresh cookie carries. A session
+// that replaces it keeps the choice.
+func (h *AuthHandler) sessionRemembered(r *http.Request, userID uuid.UUID) bool {
+	claims, err := h.jwtService.ParseRefreshToken(refreshCredential(r, ""))
+	return err == nil && claims.Remember && claims.Subject == userID.String()
 }
 
 func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {

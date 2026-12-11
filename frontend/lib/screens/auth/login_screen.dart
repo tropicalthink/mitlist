@@ -224,8 +224,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
           Future<void> confirmReset() async {
             final token = tokenController.text.trim();
-            final newPassword = newPasswordController.text.trim();
-            final confirmPassword = confirmPasswordController.text.trim();
+            final newPassword = newPasswordController.text;
+            final confirmPassword = confirmPasswordController.text;
 
             if (token.isEmpty ||
                 newPassword.isEmpty ||

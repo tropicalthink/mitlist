@@ -86,6 +86,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// yet: the account exists on the server, half-made.
   bool _isVerified = true;
 
+  /// False for an account a Google or Apple sign-in made: no password to
+  /// change.
+  bool _hasPassword = true;
+
   /// Provider whose upgrade round-trip is in flight, or null.
   String? _linkingProvider;
   bool _isEditingName = false;
@@ -207,6 +211,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _userId = user.id;
       _isGuest = user.isGuest;
       _isVerified = user.isVerified;
+      _hasPassword = user.hasPassword;
       _tipsEmailsEnabled = user.tipsEmailsEnabled;
       _households = households;
       _isLoading = false;
@@ -236,6 +241,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _userId = fresh.id;
       _isGuest = fresh.isGuest;
       _isVerified = fresh.isVerified;
+      _hasPassword = fresh.hasPassword;
       _tipsEmailsEnabled = fresh.tipsEmailsEnabled;
     });
   }
@@ -295,9 +301,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       body: StatefulBuilder(
         builder: (context, setSheetState) {
           Future<void> submit() async {
-            final currentPassword = currentPasswordController.text.trim();
-            final newPassword = newPasswordController.text.trim();
-            final confirmPassword = confirmPasswordController.text.trim();
+            final currentPassword = currentPasswordController.text;
+            final newPassword = newPasswordController.text;
+            final confirmPassword = confirmPasswordController.text;
 
             if (currentPassword.isEmpty ||
                 newPassword.isEmpty ||
@@ -929,7 +935,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               },
             ),
           ),
-          if (!_isGuest && _passwordAuthEnabled) ...[
+          if (!_isGuest && _hasPassword && _passwordAuthEnabled) ...[
             Divider(color: Theme.of(context).colorScheme.outlineVariant),
             _MenuRow(
               icon: const AppIcon(name: 'key'),
