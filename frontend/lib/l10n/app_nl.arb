@@ -5902,5 +5902,11 @@
   "monthSpendingNext": "Volgende maand",
   "repeatingRow": "{count, plural, =1{Terugkerend · 1 rekening} other{Terugkerend · {count} rekeningen}}",
   "splitByItemEveryone": "Iedereen",
-  "splitByItemSomeMore": "{names} +{more}"
+  "splitByItemSomeMore": "{names} +{more}",
+  "repeatOfferMonthly": "De laatste tijd elke maand toegevoegd",
+  "repeatOfferWeekly": "De laatste tijd elke week toegevoegd",
+  "repeatOfferAction": "Laten herhalen",
+  "repeatOfferDismiss": "Hiervoor niet voorstellen",
+  "repeatOfferDoneMonthly": "Herhaalt elke maand vanaf {date}",
+  "repeatOfferDoneWeekly": "Herhaalt elke week vanaf {date}"
 }

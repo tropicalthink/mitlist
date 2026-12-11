@@ -7756,4 +7756,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String splitByItemSomeMore(String names, int more) {
     return '$names +$more';
   }
+
+  @override
+  String get repeatOfferMonthly => 'Added every month lately';
+
+  @override
+  String get repeatOfferWeekly => 'Added every week lately';
+
+  @override
+  String get repeatOfferAction => 'Make it repeat';
+
+  @override
+  String get repeatOfferDismiss => 'Don\'t suggest for this';
+
+  @override
+  String repeatOfferDoneMonthly(String date) {
+    return 'Repeats every month from $date';
+  }
+
+  @override
+  String repeatOfferDoneWeekly(String date) {
+    return 'Repeats every week from $date';
+  }
 }

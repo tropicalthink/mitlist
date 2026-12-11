@@ -9839,5 +9839,17 @@
   "splitByItemEveryone": "Everyone",
   "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
   "splitByItemSomeMore": "{names} +{more}",
-  "@splitByItemSomeMore": {"description":"Who a receipt line is for when more than two people: two names and how many more","placeholders":{"names":{"type":"String"},"more":{"type":"int"}}}
+  "@splitByItemSomeMore": {"description":"Who a receipt line is for when more than two people: two names and how many more","placeholders":{"names":{"type":"String"},"more":{"type":"int"}}},
+  "repeatOfferMonthly": "Added every month lately",
+  "@repeatOfferMonthly": {"description":"Quiet line in the add expense sheet when the same bill was added a month apart"},
+  "repeatOfferWeekly": "Added every week lately",
+  "@repeatOfferWeekly": {"description":"Same line for a weekly bill"},
+  "repeatOfferAction": "Make it repeat",
+  "@repeatOfferAction": {"description":"Button: makes a repeating expense of this bill in one tap"},
+  "repeatOfferDismiss": "Don't suggest for this",
+  "@repeatOfferDismiss": {"description":"Tooltip: never offer repeating this bill again"},
+  "repeatOfferDoneMonthly": "Repeats every month from {date}",
+  "@repeatOfferDoneMonthly": {"description":"Toast after Make it repeat","placeholders":{"date":{"type":"String"}}},
+  "repeatOfferDoneWeekly": "Repeats every week from {date}",
+  "@repeatOfferDoneWeekly": {"description":"Toast after Make it repeat, weekly","placeholders":{"date":{"type":"String"}}}
 }

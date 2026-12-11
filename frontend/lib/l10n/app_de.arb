@@ -2627,5 +2627,11 @@
   "monthSpendingNext": "Nächster Monat",
   "repeatingRow": "{count, plural, =1{Wiederkehrend · 1 Rechnung} other{Wiederkehrend · {count} Rechnungen}}",
   "splitByItemEveryone": "Alle",
-  "splitByItemSomeMore": "{names} +{more}"
+  "splitByItemSomeMore": "{names} +{more}",
+  "repeatOfferMonthly": "Zuletzt jeden Monat eingetragen",
+  "repeatOfferWeekly": "Zuletzt jede Woche eingetragen",
+  "repeatOfferAction": "Wiederholen",
+  "repeatOfferDismiss": "Hierfür nicht vorschlagen",
+  "repeatOfferDoneMonthly": "Wiederholt sich monatlich ab {date}",
+  "repeatOfferDoneWeekly": "Wiederholt sich wöchentlich ab {date}"
 }

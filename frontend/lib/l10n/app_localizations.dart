@@ -12926,6 +12926,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{names} +{more}'**
   String splitByItemSomeMore(String names, int more);
+
+  /// Quiet line in the add expense sheet when the same bill was added a month apart
+  ///
+  /// In en, this message translates to:
+  /// **'Added every month lately'**
+  String get repeatOfferMonthly;
+
+  /// Same line for a weekly bill
+  ///
+  /// In en, this message translates to:
+  /// **'Added every week lately'**
+  String get repeatOfferWeekly;
+
+  /// Button: makes a repeating expense of this bill in one tap
+  ///
+  /// In en, this message translates to:
+  /// **'Make it repeat'**
+  String get repeatOfferAction;
+
+  /// Tooltip: never offer repeating this bill again
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t suggest for this'**
+  String get repeatOfferDismiss;
+
+  /// Toast after Make it repeat
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every month from {date}'**
+  String repeatOfferDoneMonthly(String date);
+
+  /// Toast after Make it repeat, weekly
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every week from {date}'**
+  String repeatOfferDoneWeekly(String date);
 }
 
 class _AppLocalizationsDelegate

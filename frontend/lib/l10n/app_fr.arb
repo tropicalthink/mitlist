@@ -5902,5 +5902,11 @@
   "monthSpendingNext": "Mois suivant",
   "repeatingRow": "{count, plural, =1{Récurrent · 1 facture} other{Récurrent · {count} factures}}",
   "splitByItemEveryone": "Tout le monde",
-  "splitByItemSomeMore": "{names} +{more}"
+  "splitByItemSomeMore": "{names} +{more}",
+  "repeatOfferMonthly": "Ajouté chaque mois ces derniers temps",
+  "repeatOfferWeekly": "Ajouté chaque semaine ces derniers temps",
+  "repeatOfferAction": "Répéter",
+  "repeatOfferDismiss": "Ne plus suggérer ici",
+  "repeatOfferDoneMonthly": "Se répète chaque mois à partir du {date}",
+  "repeatOfferDoneWeekly": "Se répète chaque semaine à partir du {date}"
 }
