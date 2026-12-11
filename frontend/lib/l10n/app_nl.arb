@@ -414,7 +414,6 @@
   },
   "choreSomeonesTurn": "{name} is aan de beurt",
   "choreRefreshFailed": "Vernieuwen mislukt. Opgeslagen taken worden getoond.",
-  "choreDoneLast30Days": "{count} gedaan, afgelopen 30 dagen",
   "choreYoureClear": "Nu niets te doen",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -458,10 +457,6 @@
   "choreHowItSplits": "Hoe het verdeelt",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Niets achterstallig in huis",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 taak achterstallig in huis} other{{count} taken achterstallig in huis}}",
   "@choreHouseOverdue": {
@@ -1011,15 +1006,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recepten",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "Alle",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1114,18 +1100,6 @@
   "cookbookRecipesAdded": "{count, plural, =1{1 recept toegevoegd} other{{count} recepten toegevoegd}}",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
-  },
-  "recipeSharedPrivate": "{shared} gedeeld · {private} privé",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
   },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
@@ -5572,9 +5546,6 @@
   "choreSuggestionBins": "Vuilnis buiten zetten",
   "choreSuggestionBathroom": "Badkamer schoonmaken",
   "choreSuggestionVacuum": "Stofzuigen",
-  "choreSuggestionKitchen": "Aanrecht schoonmaken",
-  "choreSuggestionPlants": "Planten water geven",
-  "choreSuggestionDishwasher": "Vaatwasser uitruimen",
   "listSuggestionGroceries": "Boodschappen",
   "listSuggestionSupplies": "Huishoudspullen",
   "listSuggestionTodo": "To-do",

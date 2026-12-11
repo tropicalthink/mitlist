@@ -609,7 +609,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _lastEvents!.any((e) => e.type == CalendarEventType.externalEvent);
     // The tour points at the same thing: never both.
     final tourRunning = ref.read(calendarTourProvider.notifier).active;
+    // Sharing a calendar is for housemates: alone in the household (or before
+    // the roster is known) there is no one to share with, so no hint.
     final showShareHint = !_shareHintDismissed &&
+        members.length > 1 &&
         !tourRunning &&
         iShare == false &&
         !anyoneShares;

@@ -688,15 +688,6 @@
   "@choreRefreshFailed": {
     "description": "Inline notice when a background refresh fails but cached chores are shown"
   },
-  "choreDoneLast30Days": "{count} done, last 30 days",
-  "@choreDoneLast30Days": {
-    "description": "Fairness strip summary of completed chores over 30 days",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "choreYoureClear": "Nothing due right now",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -740,10 +731,6 @@
   "choreHowItSplits": "How it splits",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Nothing overdue in the house",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 chore overdue in the house} other{{count} chores overdue in the house}}",
   "@choreHouseOverdue": {
@@ -1319,15 +1306,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recipes",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "All",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1563,18 +1541,6 @@
     "description": "Snackbar after adding recipes to a cookbook",
     "placeholders": {
       "count": {
-        "type": "num"
-      }
-    }
-  },
-  "recipeSharedPrivate": "{shared} shared · {private} private",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
         "type": "num"
       }
     }
@@ -8729,18 +8695,6 @@
   },
   "choreSuggestionVacuum": "Vacuum",
   "@choreSuggestionVacuum": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
-  "choreSuggestionKitchen": "Kitchen surfaces",
-  "@choreSuggestionKitchen": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
-  "choreSuggestionPlants": "Water plants",
-  "@choreSuggestionPlants": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
-  },
-  "choreSuggestionDishwasher": "Empty dishwasher",
-  "@choreSuggestionDishwasher": {
     "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
   },
   "listSuggestionGroceries": "Groceries",

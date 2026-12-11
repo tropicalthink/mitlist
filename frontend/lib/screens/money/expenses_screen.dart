@@ -369,21 +369,31 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             .sortedBy<num>((s) => -s.amount)
             .firstOrNull;
 
+    // Before the household's first expense (or without a household) the
+    // screen offers one thing, the add button in its empty state: the receipt
+    // camera, recurring expenses and the floating add button arrive with the
+    // first expense.
+    final beforeFirstExpense = !_controller.hasHousehold ||
+        (!_controller.isLoading &&
+            _controller.errorMessage == null &&
+            !_controller.hasMoneyActivity);
+
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.expenseAppBarTitle,
         actions: [
-          if (canReadDocumentPhotos)
+          if (canReadDocumentPhotos && !beforeFirstExpense)
             IconButton(
               icon: const AppIcon(name: 'camera'),
               tooltip: l10n.expenseScanReceiptTooltip,
               onPressed: _scanReceipt,
             ),
-          IconButton(
-            icon: const AppIcon(name: 'repeat'),
-            tooltip: l10n.expenseRecurringTooltip,
-            onPressed: () => context.pushNamed('recurringExpenses'),
-          ),
+          if (!beforeFirstExpense)
+            IconButton(
+              icon: const AppIcon(name: 'repeat'),
+              tooltip: l10n.expenseRecurringTooltip,
+              onPressed: () => context.pushNamed('recurringExpenses'),
+            ),
         ],
       ),
       // Stretch: the Scaffold hands its body a loose width, and an empty
@@ -476,10 +486,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
       // The "No expenses yet" state carries its own add button; one primary
       // action per screen, so the FAB waits for the first expense.
-      floatingActionButton: !_controller.hasHousehold ||
-              (!_controller.isLoading &&
-                  _controller.errorMessage == null &&
-                  !_controller.hasMoneyActivity)
+      floatingActionButton: beforeFirstExpense
           ? null
           : AppButton(
               size: AppButtonSize.lg,

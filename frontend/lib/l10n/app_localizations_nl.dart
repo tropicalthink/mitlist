@@ -521,11 +521,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vernieuwen mislukt. Opgeslagen taken worden getoond.';
 
   @override
-  String choreDoneLast30Days(num count) {
-    return '$count gedaan, afgelopen 30 dagen';
-  }
-
-  @override
   String get choreYoureClear => 'Nu niets te doen';
 
   @override
@@ -550,9 +545,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreHowItSplits => 'Hoe het verdeelt';
-
-  @override
-  String get choreHouseAllClear => 'Niets achterstallig in huis';
 
   @override
   String choreHouseOverdue(num count) {
@@ -979,11 +971,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeCountLabelAll(num total) {
-    return '$total recepten';
-  }
-
-  @override
   String get recipeFilterAll => 'Alle';
 
   @override
@@ -1176,11 +1163,6 @@ class AppLocalizationsNl extends AppLocalizations {
       one: '1 recept toegevoegd',
     );
     return '$_temp0';
-  }
-
-  @override
-  String recipeSharedPrivate(num shared, num private) {
-    return '$shared gedeeld · $private privé';
   }
 
   @override
@@ -6592,15 +6574,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreSuggestionVacuum => 'Stofzuigen';
-
-  @override
-  String get choreSuggestionKitchen => 'Aanrecht schoonmaken';
-
-  @override
-  String get choreSuggestionPlants => 'Planten water geven';
-
-  @override
-  String get choreSuggestionDishwasher => 'Vaatwasser uitruimen';
 
   @override
   String get listSuggestionGroceries => 'Boodschappen';

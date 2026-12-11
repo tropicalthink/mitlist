@@ -974,12 +974,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t refresh. Showing saved chores.'**
   String get choreRefreshFailed;
 
-  /// Fairness strip summary of completed chores over 30 days
-  ///
-  /// In en, this message translates to:
-  /// **'{count} done, last 30 days'**
-  String choreDoneLast30Days(num count);
-
   /// Hero text when user has no active chores
   ///
   /// In en, this message translates to:
@@ -1015,12 +1009,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How it splits'**
   String get choreHowItSplits;
-
-  /// House-wide verdict in the hero when no chore is overdue
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing overdue in the house'**
-  String get choreHouseAllClear;
 
   /// House-wide verdict in the hero counting overdue chores across all members
   ///
@@ -1760,12 +1748,6 @@ abstract class AppLocalizations {
   /// **'{visible} of {total} recipes'**
   String recipeCountLabel(num visible, num total);
 
-  /// Header count label when showing all
-  ///
-  /// In en, this message translates to:
-  /// **'{total} recipes'**
-  String recipeCountLabelAll(num total);
-
   /// Filter chip: all recipes
   ///
   /// In en, this message translates to:
@@ -2071,12 +2053,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 recipe added} other{{count} recipes added}}'**
   String cookbookRecipesAdded(num count);
-
-  /// Shared/private count detail
-  ///
-  /// In en, this message translates to:
-  /// **'{shared} shared · {private} private'**
-  String recipeSharedPrivate(num shared, num private);
 
   /// Rating value and count
   ///
@@ -11115,24 +11091,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vacuum'**
   String get choreSuggestionVacuum;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen surfaces'**
-  String get choreSuggestionKitchen;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Water plants'**
-  String get choreSuggestionPlants;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Empty dishwasher'**
-  String get choreSuggestionDishwasher;
 
   /// Lists empty state suggestion chip; opens the new-list sheet with this name (shopping list)
   ///

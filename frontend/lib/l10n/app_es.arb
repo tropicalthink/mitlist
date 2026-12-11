@@ -414,7 +414,6 @@
   },
   "choreSomeonesTurn": "Turno de {name}",
   "choreRefreshFailed": "No se pudo actualizar. Mostrando tareas guardadas.",
-  "choreDoneLast30Days": "{count} hechas, últimos 30 días",
   "choreYoureClear": "Nada pendiente ahora",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -458,10 +457,6 @@
   "choreHowItSplits": "Cómo se reparte",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Nada atrasado en la casa",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 tarea atrasada en la casa} other{{count} tareas atrasadas en la casa}}",
   "@choreHouseOverdue": {
@@ -1011,15 +1006,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recetas",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "Todas",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1114,18 +1100,6 @@
   "cookbookRecipesAdded": "{count, plural, =1{1 receta añadida} other{{count} recetas añadidas}}",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
-  },
-  "recipeSharedPrivate": "{shared} compartidas · {private} privadas",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
   },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
@@ -5572,9 +5546,6 @@
   "choreSuggestionBins": "Sacar la basura",
   "choreSuggestionBathroom": "Limpiar el baño",
   "choreSuggestionVacuum": "Pasar la aspiradora",
-  "choreSuggestionKitchen": "Limpiar la encimera",
-  "choreSuggestionPlants": "Regar las plantas",
-  "choreSuggestionDishwasher": "Vaciar el lavavajillas",
   "listSuggestionGroceries": "Compra",
   "listSuggestionSupplies": "Artículos del hogar",
   "listSuggestionTodo": "Pendientes",

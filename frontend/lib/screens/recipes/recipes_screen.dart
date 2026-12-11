@@ -160,6 +160,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     }
   }
 
+  /// From this many recipes on, the kitchen shows search, filters and tags
+  /// (and keeps them while any of them narrows the list).
+  static const int _findingToolsFrom = 7;
+
+  bool get _needsFindingTools =>
+      _recipes.length >= _findingToolsFrom || _hasActiveFilters;
+
   bool get _hasActiveFilters =>
       _filter != _FilterOption.all ||
       _selectedTags.isNotEmpty ||
@@ -640,20 +647,31 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 children: [
                   _QuickActions(
                     collectionCount: _collections.length,
+                    showCookbooks:
+                        _needsFindingTools || _collections.isNotEmpty,
                     groupId: _groupId,
                     onCookbooks: _openCookbooks,
                     onMealPlan: _openMealPlan,
                   ),
-                  const SizedBox(height: MitlistSpacing.md),
-                  _buildSearchField(),
-                  const SizedBox(height: MitlistSpacing.sm),
-                  _buildFilterRow(),
-                  if (_availableTags.isNotEmpty) ...[
+                  // Search, filters and tags arrive once there are enough
+                  // recipes to look for one; a short kitchen is read at a
+                  // glance.
+                  if (_needsFindingTools) ...[
+                    const SizedBox(height: MitlistSpacing.md),
+                    _buildSearchField(),
                     const SizedBox(height: MitlistSpacing.sm),
-                    _buildTagRow(),
+                    _buildFilterRow(),
+                    if (_availableTags.isNotEmpty) ...[
+                      const SizedBox(height: MitlistSpacing.sm),
+                      _buildTagRow(),
+                    ],
                   ],
-                  const SizedBox(height: MitlistSpacing.md),
-                  _buildCountLine(visible.length),
+                  // Only a narrowed list needs counting.
+                  if (visible.length != _recipes.length) ...[
+                    const SizedBox(height: MitlistSpacing.md),
+                    _buildCountLine(visible.length),
+                  ],
+                  const SizedBox(height: MitlistSpacing.sm),
                 ],
               ),
             ),
@@ -836,35 +854,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Widget _buildCountLine(int visibleCount) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final total = _recipes.length;
-    final shared = _recipes.where((r) => r.isSharedWithHousehold).length;
-    final countLabel = visibleCount == total
-        ? l10n.recipeCountLabelAll(total)
-        : l10n.recipeCountLabel(visibleCount, total);
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            countLabel,
-            style: Theme.of(context).textTheme.titleSmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (shared > 0 && shared < total) ...[
-          const SizedBox(width: MitlistSpacing.sm),
-          Text(
-            l10n.recipeSharedPrivate(shared, total - shared),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
+    return Text(
+      l10n.recipeCountLabel(visibleCount, _recipes.length),
+      style: Theme.of(context).textTheme.titleSmall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -1020,12 +1014,17 @@ class _SortPicker extends StatelessWidget {
 /// they hid behind an unlabelled grid icon.
 class _QuickActions extends ConsumerWidget {
   final int collectionCount;
+
+  /// Cookbooks sort a kitchen that has grown; before that the tile only
+  /// leads to an empty page.
+  final bool showCookbooks;
   final String? groupId;
   final VoidCallback onCookbooks;
   final VoidCallback onMealPlan;
 
   const _QuickActions({
     required this.collectionCount,
+    required this.showCookbooks,
     required this.groupId,
     required this.onCookbooks,
     required this.onMealPlan,
@@ -1044,15 +1043,17 @@ class _QuickActions extends ConsumerWidget {
 
     return Row(
       children: [
-        Expanded(
-          child: _QuickActionTile(
-            icon: 'squares2x2',
-            title: l10n.recipeQuickCookbooks,
-            subtitle: l10n.recipeQuickCookbooksDesc(collectionCount),
-            onTap: onCookbooks,
+        if (showCookbooks) ...[
+          Expanded(
+            child: _QuickActionTile(
+              icon: 'squares2x2',
+              title: l10n.recipeQuickCookbooks,
+              subtitle: l10n.recipeQuickCookbooksDesc(collectionCount),
+              onTap: onCookbooks,
+            ),
           ),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
+          const SizedBox(width: MitlistSpacing.sm),
+        ],
         Expanded(
           child: _QuickActionTile(
             icon: 'calendarDays',

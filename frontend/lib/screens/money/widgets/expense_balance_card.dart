@@ -8,7 +8,8 @@ import '../../../widgets/skeleton.dart';
 import '../expense_format.dart';
 
 /// The full-width balance header: "you owe" / "you are owed", the amount, and
-/// a "Settle up" button when a suggested payment involves the current user.
+/// a "Settle up" button when a suggested payment involves the current user,
+/// else a line on the household's open balances.
 /// Tapping the header opens the settlements tab when other suggestions exist.
 class ExpenseBalanceCard extends StatelessWidget {
   final double balance;
@@ -91,21 +92,30 @@ class ExpenseBalanceCard extends StatelessWidget {
             color: balanceColor,
           ),
         ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          _description(l10n),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        // With a Settle up button the button says it; the line would only
+        // repeat it.
+        if (onSettleUp == null) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            _description(l10n),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
 
     final settleUp = onSettleUp == null
         ? null
-        : AppButton(text: l10n.expenseSettleUp, onPressed: onSettleUp);
+        // Outline: the add button is the screen's one solid button.
+        : AppButton(
+            text: l10n.expenseSettleUp,
+            variant: AppButtonVariant.outline,
+            onPressed: onSettleUp,
+          );
     // Large text needs the whole width for the amount; the button goes under.
     final stacked = MediaQuery.textScalerOf(context).scale(1) >
         AppButtonPair.stackAboveTextScale;
