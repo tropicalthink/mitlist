@@ -752,10 +752,14 @@ class ListRepository {
   /// local write happens immediately (so the row appears instantly) and the
   /// additive server merge is replayed from the outbox.
   ///
-  /// Merge semantics mirror the backend: a matching local item (same trimmed
-  /// name + unit) has its quantity incremented; otherwise a new optimistic row
-  /// is created. Replaying through the `/items/add` endpoint keeps multi-device
-  /// increments additive server-side rather than last-write-wins.
+  /// Merge semantics mirror the backend: a matching local item (same name
+  /// and unit, ignoring case and spacing) has its quantity incremented and
+  /// keeps its spelling, unit and any note it has; otherwise a new optimistic
+  /// row is created. The queued add carries the matched row's name and unit,
+  /// and no note when the row has one, so a server that matches exactly and
+  /// replaces notes tops up the same line and keeps the note. Replaying
+  /// through the `/items/add` endpoint keeps multi-device increments additive
+  /// server-side rather than last-write-wins.
   Future<ListItem> addItemAmountOfflineFirst(
     String listId, {
     required String name,
@@ -778,13 +782,15 @@ class ListRepository {
       // An open line before one ticked off (two rows of a name exist when
       // housemates added it offline), as the server picks.
       final match = existingRows
-          .where((r) => r.name == name && r.unit == unit)
+          .where((r) =>
+              _sameItemWords(r.name, name) && _sameItemWords(r.unit, unit))
           .sorted((a, b) => a.checked != b.checked
               ? (a.checked ? 1 : -1)
               : a.position.compareTo(b.position))
           .firstOrNull;
 
       final String entityId;
+      var sent = (name: name, unit: unit, note: note);
       if (match != null) {
         final existing = _toListItem(match);
         local = ListItem(
@@ -795,7 +801,7 @@ class ListRepository {
           // counts it, not more of the old one.
           quantity: existing.checked ? amount : existing.quantity + amount,
           unit: existing.unit,
-          note: note.isNotEmpty ? note : existing.note,
+          note: existing.note.isNotEmpty ? existing.note : note,
           checked: false,
           position: existing.position,
           priceCents: existing.priceCents,
@@ -806,6 +812,11 @@ class ListRepository {
           updatedAt: now,
         );
         entityId = existing.id;
+        sent = (
+          name: existing.name,
+          unit: existing.unit,
+          note: existing.note.isNotEmpty ? '' : note,
+        );
       } else {
         tempId = _uuid.v4();
         var maxPos = -1;
@@ -837,10 +848,10 @@ class ListRepository {
         payload: {
           'listId': listId,
           if (tempId != null) 'tempId': tempId,
-          'name': name,
+          'name': sent.name,
           'amount': amount,
-          'unit': unit,
-          'note': note,
+          'unit': sent.unit,
+          'note': sent.note,
           if (canonicalItemId != null) 'canonicalItemId': canonicalItemId,
         },
         // Each add is a distinct additive op, so the key is unique per enqueue

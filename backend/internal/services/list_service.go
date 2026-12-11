@@ -569,7 +569,8 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 			item.Quantity += amount
 		}
 		item.Checked = false
-		if note != "" {
+		// A note someone wrote stays; an item without one takes this one.
+		if note != "" && strings.TrimSpace(item.Note) == "" {
 			item.Note = note
 		}
 		if err := s.listRepo.UpdateItem(ctx, item); err != nil {
@@ -666,7 +667,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 				item.Quantity += input.Amount
 			}
 			item.Checked = false
-			if note != "" {
+			if note != "" && strings.TrimSpace(item.Note) == "" {
 				item.Note = note
 			}
 			if err := s.listRepo.UpdateItem(ctx, item); err != nil {
