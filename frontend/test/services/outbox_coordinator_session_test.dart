@@ -204,6 +204,42 @@ void main() {
     await tearDownAll(tester);
   });
 
+  testWidgets('two flushes during a running drain both wait for a fresh one',
+      (tester) async {
+    build();
+    final gate = Completer<void>();
+    listRepo.gate = gate;
+    unawaited(coordinator.drain());
+    await tester.pump();
+
+    final second = Completer<void>();
+    var firstDone = false, secondDone = false;
+    unawaited(coordinator.flushSession(reason: 'idle').then((_) {
+      firstDone = true;
+    }));
+    unawaited(coordinator.flushSession(reason: 'share').then((_) {
+      secondDone = true;
+    }));
+    await tester.pump();
+    // The fresh pass the flushes wait for is slow too.
+    listRepo.gate = second;
+    gate.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+    expect(listRepo.drainCalls, 2);
+    expect(firstDone || secondDone, isFalse,
+        reason: 'neither returns while the pass that carries its ops runs');
+
+    listRepo.gate = null;
+    second.complete();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump();
+    }
+    expect(firstDone && secondDone, isTrue);
+    await tearDownAll(tester);
+  });
+
   testWidgets('a second write before the window elapses extends it',
       (tester) async {
     build();

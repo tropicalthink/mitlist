@@ -44,4 +44,14 @@ void main() {
     expect(choreLedgerWhen(en, DateTime(2026, 12, 9, 6), now: wednesday),
         en.choreLedgerHoursAgo(3));
   });
+
+  test('a chore done early on a 25-hour day is still "hours ago" that night',
+      () async {
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    // Run under TZ=Europe/Amsterdam: 25 October 2026 is 25 hours long.
+    final done = DateTime(2026, 10, 25, 0, 30);
+    final night = DateTime(2026, 10, 25, 23, 45);
+    expect(choreLedgerWhen(en, done, now: night),
+        en.choreLedgerHoursAgo(night.difference(done).inHours));
+  });
 }
