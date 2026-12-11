@@ -14,7 +14,14 @@ const _corpusGold = '../backend/internal/services/testdata/recipes/gold';
 
 /// Lowest scores the holdout may fall to. Raise one when the rules get
 /// better; never lower it.
-const _floors = <String, double>{};
+const _floors = <String, double>{
+  'meal precision': 0.95,
+  'meal coverage': 0.85,
+  'cuisine precision': 0.95,
+  'cuisine coverage': 0.8,
+  'time precision': 0.95,
+  'time coverage': 0.95,
+};
 
 class _Case {
   _Case(this.id, this.label, this.page);
@@ -28,10 +35,19 @@ class _Case {
   bool get cuisineOptional => label['cuisine_optional'] == true;
   int? get total => page['total_minutes'] as int?;
 
-  /// The time tag a person would add: quick when the page says 30 minutes
-  /// or less, for a dish (not a drink or a sauce).
-  String? get wantedTime => total != null &&
-          total! <= 30 &&
+  /// The time the page states: its total, else prep and cook when it gives
+  /// both and no total.
+  int? get minutes {
+    if (total != null) return total;
+    final prep = page['prep_minutes'] as int?;
+    final cook = page['cook_minutes'] as int?;
+    return prep != null && cook != null ? prep + cook : null;
+  }
+
+  /// The time tag a person would add: quick for a dish (not a drink or a
+  /// sauce) done in 30 minutes or less.
+  String? get wantedTime => minutes != null &&
+          minutes! <= 30 &&
           !meals.contains('drink') &&
           !meals.contains('other')
       ? 'quick'
