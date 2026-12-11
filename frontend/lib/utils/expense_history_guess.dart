@@ -5,10 +5,18 @@ import '../models/finance_models.dart';
 /// person's weight in that mode (1 for equal, a share count, or basis
 /// points of a percentage).
 class SplitPattern {
-  const SplitPattern(this.mode, this.weights);
+  const SplitPattern(this.mode, this.weights, {this.everyoneThen = false});
 
   final String mode;
   final Map<String, int> weights;
+
+  /// An equal split between everyone the household's records show was
+  /// around by then. Read as "everyone", so a person who has joined since
+  /// is in it and nobody who was left out on purpose is.
+  final bool everyoneThen;
+
+  SplitPattern withEveryoneThen() =>
+      SplitPattern(mode, weights, everyoneThen: true);
 }
 
 class HistoryGuess {
@@ -41,9 +49,24 @@ HistoryGuess? guessFromHistory(String description, List<Expense> history) {
   }
   if (last == null) return null;
   final category = last.category.trim().toLowerCase();
+  var split = splitPatternOf(last.splits);
+  if (split != null && split.mode == 'equal') {
+    // Who had shown up in the household's money by the last one's date.
+    final around = <String>{};
+    for (final e in history) {
+      if (e.date.isAfter(last.date)) continue;
+      around.add(e.payerId);
+      for (final s in e.splits ?? const <Split>[]) {
+        around.add(s.userId);
+      }
+    }
+    if (split.weights.keys.toSet().containsAll(around)) {
+      split = split.withEveryoneThen();
+    }
+  }
   return HistoryGuess(
     category: category.isEmpty || category == 'other' ? null : category,
-    split: splitPatternOf(last.splits),
+    split: split,
   );
 }
 

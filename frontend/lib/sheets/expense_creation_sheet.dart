@@ -863,7 +863,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     try {
       final defaults =
           await ref.read(lineSplitSourceProvider).load(groupId, lines);
-      final members = [for (final m in _members) m.userId];
+      final members = [for (final m in _itemParticipants) m.userId];
       if (!mounted || _splitTouched || !defaults.knowsAnyOf(members)) return;
       setState(() {
         _itemLines = lines;
@@ -884,7 +884,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       return;
     }
     unawaited(Haptics.light());
-    final members = [for (final m in _members) m.userId];
+    final members = [for (final m in _itemParticipants) m.userId];
     final same = _itemPeople != null &&
         _itemLines.length == lines.length &&
         [
@@ -904,7 +904,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final chosen = await SplitByItemScreen.open(
       context,
       lines: lines,
-      members: _members,
+      members: _itemParticipants,
       initial: initial!,
       totalCents: total,
       currency: _groupCurrency,
@@ -933,6 +933,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     ].join(', ');
   }
 
+  /// Who a split by item is between: the people in the split now (in a big
+  /// household, the few who shared this shop), everyone when that is fewer
+  /// than two.
+  List<GroupMemberProfile> get _itemParticipants {
+    final inSplit = _itemPeople == null
+        ? _selectedMemberIds
+        : {for (final who in _itemPeople!) ...who};
+    final chosen = [
+      for (final m in _members)
+        if (inSplit.contains(m.userId)) m,
+    ];
+    return chosen.length >= 2 ? chosen : _members;
+  }
+
   /// A saved split by item teaches the household who these lines are for.
   void _rememberItemSplit(String groupId) {
     final people = _itemPeople;
@@ -948,6 +962,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   void _applyHistorySplit(SplitPattern? pattern) {
     if (!_canUseHistorySplit) return;
     final active = {for (final m in _members) m.userId};
+    // "Everyone" last time is everyone now, people who joined since too:
+    // the plain split, nothing to copy.
+    if (pattern != null && pattern.everyoneThen) pattern = null;
     final people = pattern == null
         ? const <String>[]
         : pattern.weights.keys.where(active.contains).toList();
@@ -960,13 +977,14 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       _splitFromHistory = false;
       return;
     }
-    _splitMode = pattern!.mode;
+    final copied = pattern!;
+    _splitMode = copied.mode;
     _selectedMemberIds
       ..clear()
       ..addAll(people);
     for (final id in people) {
-      final weight = pattern.weights[id]!;
-      _splitControllers[id]?.text = switch (pattern.mode) {
+      final weight = copied.weights[id]!;
+      _splitControllers[id]?.text = switch (copied.mode) {
         'shares' => '$weight',
         'percentage' => _trimTrailingZeros(weight / 100),
         _ => '1',

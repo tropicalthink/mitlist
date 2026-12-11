@@ -7,6 +7,8 @@ import '../../theme/typography.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/line_split.dart';
+import '../../widgets/animated_check_toggle.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/chip.dart';
@@ -56,7 +58,74 @@ class SplitByItemScreen extends StatefulWidget {
   State<SplitByItemScreen> createState() => _SplitByItemScreenState();
 }
 
+/// Up to this many people, every line shows each name to tap; more, and a
+/// line shows who it is for and opens a list to pick from.
+const int kSplitByItemInlineNames = 6;
+
 class _SplitByItemScreenState extends State<SplitByItemScreen> {
+  bool get _manyPeople => widget.members.length > kSplitByItemInlineNames;
+
+  /// "Everyone", "Ana, Mo" or "Ana, Mo +3".
+  String _whoLabel(AppLocalizations l10n, Set<String> who) {
+    if (who.length == widget.members.length) return l10n.splitByItemEveryone;
+    final names = [
+      for (final m in widget.members)
+        if (who.contains(m.userId)) m.displayName,
+    ];
+    if (names.length <= 2) return names.join(', ');
+    return l10n.splitByItemSomeMore(names.take(2).join(', '), names.length - 2);
+  }
+
+  Future<void> _pickPeople(int line) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showAppBottomSheet<void>(
+      context: context,
+      title: widget.lines[line].name,
+      body: StatefulBuilder(
+        builder: (context, setSheetState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final member in widget.members)
+              InkWell(
+                onTap: () {
+                  _toggle(line, member.userId);
+                  setSheetState(() {});
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      AnimatedCheckToggle(
+                        value: _people[line].contains(member.userId),
+                        onChanged: (_) {
+                          _toggle(line, member.userId);
+                          setSheetState(() {});
+                        },
+                      ),
+                      const SizedBox(width: MitlistSpacing.md),
+                      Expanded(
+                        child: Text(
+                          member.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: MitlistSpacing.md),
+            AppButton(
+              text: l10n.commonDone,
+              variant: AppButtonVariant.outline,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   late final List<Set<String>> _people = [
     for (final set in widget.initial) {...set},
   ];
@@ -102,20 +171,25 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
               runSpacing: MitlistSpacing.xs,
               children: [
                 for (final member in widget.members)
-                  Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                        text: '${member.displayName} ',
-                        style: textTheme.titleSmall,
-                      ),
-                      TextSpan(
-                        text: formatCurrency(
-                            parts[member.userId] ?? 0, widget.currency),
-                        style: MitlistTypography.money(color: scheme.onSurface),
-                      ),
-                    ]),
-                    key: ValueKey('split-by-item-part-${member.userId}'),
-                  ),
+                  if (!_manyPeople ||
+                      _people.any((who) =>
+                          who.length < widget.members.length &&
+                          who.contains(member.userId)))
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: '${member.displayName} ',
+                          style: textTheme.titleSmall,
+                        ),
+                        TextSpan(
+                          text: formatCurrency(
+                              parts[member.userId] ?? 0, widget.currency),
+                          style:
+                              MitlistTypography.money(color: scheme.onSurface),
+                        ),
+                      ]),
+                      key: ValueKey('split-by-item-part-${member.userId}'),
+                    ),
               ],
             ),
           ),
@@ -150,18 +224,25 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
                     ],
                   ),
                   const SizedBox(height: MitlistSpacing.xs),
-                  Wrap(
-                    spacing: MitlistSpacing.xs,
-                    runSpacing: MitlistSpacing.xs,
-                    children: [
-                      for (final member in widget.members)
-                        AppChip(
-                          label: member.displayName,
-                          selected: _people[i].contains(member.userId),
-                          onSelected: (_) => _toggle(i, member.userId),
-                        ),
-                    ],
-                  ),
+                  if (_manyPeople)
+                    AppChip(
+                      key: ValueKey('split-by-item-who-$i'),
+                      label: _whoLabel(l10n, _people[i]),
+                      onSelected: (_) => _pickPeople(i),
+                    )
+                  else
+                    Wrap(
+                      spacing: MitlistSpacing.xs,
+                      runSpacing: MitlistSpacing.xs,
+                      children: [
+                        for (final member in widget.members)
+                          AppChip(
+                            label: member.displayName,
+                            selected: _people[i].contains(member.userId),
+                            onSelected: (_) => _toggle(i, member.userId),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),

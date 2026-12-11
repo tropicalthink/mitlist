@@ -88,4 +88,22 @@ void main() {
             .category,
         isNull);
   });
+
+  test('an equal split between everyone around then means everyone', () {
+    final rent =
+        past('Rent', {'me': 500, 'sam': 500}, date: DateTime(2026, 11, 1));
+    // Ana joined after November's rent: everyone, so she is in it now.
+    final guess = guessFromHistory('Rent', [
+      rent,
+      past('Pizza', {'me': 500, 'ana': 500}, date: DateTime(2026, 11, 20)),
+    ])!;
+    expect(guess.split!.everyoneThen, isTrue);
+
+    // Kim was around and was left out: not everyone, Kim stays out.
+    final leftOut = guessFromHistory('Rent', [
+      rent,
+      past('Pizza', {'me': 500, 'kim': 500}, date: DateTime(2026, 10, 3)),
+    ])!;
+    expect(leftOut.split!.everyoneThen, isFalse);
+  });
 }
