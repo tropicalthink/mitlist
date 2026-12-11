@@ -9,11 +9,12 @@ interface Props {
   eyebrow: string;
   heading: string;
   intro: string;
+  path: string;
 }
-const { title, description, eyebrow, heading, intro } = Astro.props;
+const { title, description, eyebrow, heading, intro, path } = Astro.props;
 ---
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} canonical={path}>
   <SiteHeader />
   <main id="main-content" tabindex="-1">
     <section class="info-hero">

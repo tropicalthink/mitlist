@@ -1,6 +1,6 @@
 ---
-// Public launch URL. The existing page remains importable so old /testing
-// links and bookmarks keep working during the beta transition.
-import TestingPage from "./testing.astro";
+// The mobile beta in the reader's language: English here, and a script sends
+// readers of the other languages to theirs (/de/mobile-beta, ...).
+import TestingPage from "../components/TestingPage.astro";
 ---
-<TestingPage />
+<TestingPage detectLanguage />

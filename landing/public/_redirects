@@ -1,0 +1,3 @@
+# Cloudflare Pages redirects. The beta page moved from /testing to /mobile-beta/.
+/testing /mobile-beta/ 301
+/testing/ /mobile-beta/ 301
