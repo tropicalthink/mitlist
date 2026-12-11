@@ -1349,6 +1349,21 @@ class FinanceRepository {
           : await _remote.declineSettlement(settlementId,
               idempotencyKey: idempotencyKey);
     } catch (e) {
+      if (_isNotFound(e)) {
+        // Its sender cancelled it meanwhile: there is nothing to answer.
+        _summaryDirty.add(groupId);
+        await _db.transaction(() async {
+          await _db.upsertSettlements(
+            groupId: groupId,
+            settlementsJson: jsonEncode([
+              for (final s in await getSettlementsOnce(groupId))
+                if (s.id != settlementId) s.toJson(),
+            ]),
+          );
+          await _db.deleteOutboxOp(opId);
+        });
+        return;
+      }
       if (classifyOutboxError(e) == OutboxErrorDisposition.permanent) {
         await _putSettlement(
             groupId, api.Settlement.fromJson(before.cast<String, dynamic>()));
@@ -1488,8 +1503,25 @@ class FinanceRepository {
           : DateTime.parse(payload['expectedUpdatedAt'] as String),
     );
 
-    final updated = await _remote.updateExpense(expenseId, req,
-        idempotencyKey: idempotencyKey);
+    final api.Expense updated;
+    try {
+      updated = await _remote.updateExpense(expenseId, req,
+          idempotencyKey: idempotencyKey);
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
+      // A housemate deleted it meanwhile: there is nothing left to edit.
+      await _db.transaction(() async {
+        final row = await (_db.select(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .getSingleOrNull();
+        if (row != null) _summaryDirty.add(row.groupId);
+        await (_db.delete(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .go();
+        await _db.deleteOutboxOp(opId);
+      });
+      return;
+    }
     _summaryDirty.add(updated.groupId);
     // A server that predates splits in its answer: the row's own stand. The
     // edits made here already rescaled them, the queued ones included.
@@ -1575,7 +1607,9 @@ class FinanceRepository {
       return;
     }
     final json = patch.cast<String, dynamic>();
-    final updated = await _remote.updateRecurringExpense(
+    final api.RecurringExpense updated;
+    try {
+      updated = await _remote.updateRecurringExpense(
       id,
       api.UpdateRecurringExpenseRequest(
         payerId: json['payer_id'] as String?,
@@ -1595,6 +1629,18 @@ class FinanceRepository {
       ),
       idempotencyKey: idempotencyKey,
     );
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
+      // A housemate deleted the rule meanwhile: nothing left to edit.
+      await _editRecurringCache(
+          groupId,
+          (items) => [
+                for (final r in items)
+                  if (r.id != id) r
+              ]);
+      await _db.deleteOutboxOp(opId);
+      return;
+    }
     await _editRecurringCache(
         groupId,
         (items) => [
@@ -1628,11 +1674,14 @@ class FinanceRepository {
   Future<void> _ignoringNotFound(Future<void> Function() call) async {
     try {
       await call();
-    } on ApiException catch (e) {
-      if (e.cause?.response?.statusCode != 404) rethrow;
-    } on DioException catch (e) {
-      if (e.response?.statusCode != 404) rethrow;
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
     }
+  }
+
+  static bool _isNotFound(Object e) {
+    final cause = e is ApiException ? e.cause : e;
+    return cause is DioException && cause.response?.statusCode == 404;
   }
 
   static Map<String, dynamic>? _decode(String payloadJson) {
