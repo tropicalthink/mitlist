@@ -2979,11 +2979,16 @@ class ListRepository {
       if (edited.isNotEmpty) {
         // The server's copy of an edit must not paint over a row deleted, or
         // edited again, while it was on the way.
-        final shown = (await (_db.select(_db.listItemsTable)
-                  ..where((t) => t.id.isIn(edited.keys)))
-                .get())
-            .map((row) => row.id)
-            .toSet();
+        final rows = await (_db.select(_db.listItemsTable)
+              ..where((t) => t.id.isIn(edited.keys)))
+            .get();
+        final shown = rows.map((row) => row.id).toSet();
+        // A link the phone found itself (after a rename the server drops
+        // the old one and sends none) stays, as on a refresh.
+        final localCanonical = {
+          for (final row in rows)
+            if (row.canonicalItemId != null) row.id: row.canonicalItemId!,
+        };
         final editedAgain = (await (_db.select(_db.outboxOps)
                   ..where((t) =>
                       t.type.equals('updateItem') &
@@ -2994,7 +2999,9 @@ class ListRepository {
         await _db.upsertListItemsRows([
           for (final item in edited.values)
             if (shown.contains(item.id) && !editedAgain.contains(item.id))
-              _toListItemsRow(item),
+              _toListItemsRow(item.canonicalItemId != null
+                  ? item
+                  : _withCanonicalItemId(item, localCanonical[item.id])),
         ]);
       }
       // A clear is not echoed back to this device (it skips its own
