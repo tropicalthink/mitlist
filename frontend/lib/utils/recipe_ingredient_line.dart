@@ -5,9 +5,12 @@ import 'list_composer_parser.dart';
 /// flour, "salt" is salt with no amount.
 CreateIngredientRequest ingredientFromLine(String line) {
   final parsed = parseComposerItem(line);
+  // The parser answers 1 both for "1 egg" and for "egg"; only a line it took
+  // a number off has an amount.
+  final typedAmount = parsed.name != line.trim();
   return CreateIngredientRequest(
     name: parsed.name,
-    quantity: parsed.quantity == 1
+    quantity: !typedAmount
         ? ''
         : parsed.quantity
             .toStringAsFixed(2)
