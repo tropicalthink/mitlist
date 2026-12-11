@@ -287,8 +287,15 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	if err := s.requireOwner(existing, userID); err != nil {
 		return err
 	}
-	_, err = s.recipeRepo.DeleteRecipe(ctx, recipeID)
-	return err
+	plans, err := s.recipeRepo.DeleteRecipe(ctx, recipeID)
+	if err != nil {
+		return err
+	}
+	// Its planned meals went with it; housemates' apps and widgets drop them.
+	for _, p := range plans {
+		publishDomainEvent(s.hub, "meal_plan:deleted", p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
+	}
+	return nil
 }
 
 // ShareRecipe shares a recipe with another user (owner only).
