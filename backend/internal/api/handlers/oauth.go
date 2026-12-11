@@ -88,6 +88,11 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // code: false where passwords are off or the server has no email provider
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
+// "email" is whether the server can send email at all (an email provider is
+// set up): without it the app hides email notifications. A missing key on an
+// older server means the app shows them as before.
+// "pinwall_reminder_edit" says a note's edit takes remind_at; an older
+// server refuses the field, so the app offers the change only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, map[string]any{
 		"google":         h.googleClient.Configured(),
@@ -95,6 +100,9 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"password":       h.passwordAuth,
 		"password_reset": h.passwordAuth && h.emailOn,
 		"guest":          h.guestAuth,
+		"email":          h.emailOn,
+		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
+		"pinwall_reminder_edit": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.
