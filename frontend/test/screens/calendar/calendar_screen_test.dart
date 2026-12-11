@@ -93,6 +93,7 @@ void main() {
     required List<CalendarEvent> events,
     List<CalendarConnection>? connections,
     bool largeTextGerman = false,
+    Locale? locale,
     Size size = const Size(1200, 2000),
   }) async {
     sse = _FakeSse();
@@ -131,7 +132,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: largeTextGerman ? MitlistTheme.light : null,
-          locale: largeTextGerman ? a11yLocale : null,
+          locale: largeTextGerman ? a11yLocale : locale,
           builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -178,6 +179,35 @@ void main() {
       (tester) async {
     await pumpCalendar(tester, events: [todayEvent()], largeTextGerman: true);
     await expectAccessibleTapTargets(tester);
+  });
+
+  // A meal from a housemate's private recipe has no title: it is named by its
+  // meal in the reader's language, never by the slot's code ("dinner").
+  testWidgets('a meal without a title is named by its meal, in German',
+      (tester) async {
+    CalendarEvent meal(String id, String slot) => CalendarEvent(
+          id: id,
+          type: CalendarEventType.mealPlan,
+          title: '',
+          date: DateTime.now(),
+          groupId: groupId,
+          mealPlan: CalendarMealPlan(
+            mealPlanId: id,
+            slot: slot,
+            recipeId: 'r-$id',
+            servings: 2,
+          ),
+        );
+    await pumpCalendar(
+      tester,
+      events: [meal('m1', 'dinner'), meal('m2', 'snack')],
+      locale: const Locale('de'),
+    );
+
+    expect(find.text('Abendessen'), findsWidgets);
+    expect(find.text('Mahlzeit'), findsWidgets);
+    expect(find.text('dinner'), findsNothing);
+    expect(find.text('snack'), findsNothing);
   });
 
   testWidgets('renders the loaded events (week view, no lingering skeleton)', (

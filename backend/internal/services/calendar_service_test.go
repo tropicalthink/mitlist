@@ -69,6 +69,46 @@ func TestCalendarService_GetCalendar_BatchesRecipeAndChoreLookups(t *testing.T) 
 	choreRepo.AssertNotCalled(t, "GetChoreByID", mock.Anything, choreID)
 }
 
+// A meal from a housemate's private recipe has no title of its own: the app
+// names it by its slot, and the export in the reader's language. It came as
+// the English "Meal", which the app and the export showed as it was.
+func TestCalendarService_MealFromAPrivateRecipeHasNoEnglishTitle(t *testing.T) {
+	ctx := context.Background()
+	groupID := uuid.New()
+	user := &models.User{ID: uuid.New()}
+	from := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	to := from.Add(7 * 24 * time.Hour)
+	recipeID := uuid.New()
+
+	mpRepo := new(mocks.MockMealPlanRepo)
+	recipeRepo := new(mocks.MockRecipeRepo)
+	choreRepo := new(mocks.MockChoreRepo)
+	financeRepo := new(mocks.MockFinanceRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	pinwallRepo := new(mocks.MockCalendarPinwallRepo)
+	listRepo := new(mocks.MockCalendarListRepo)
+
+	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
+		ID: uuid.New(), GroupID: groupID, Date: from, Slot: "dinner", RecipeID: recipeID,
+	}}, nil)
+	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).
+		Return(map[uuid.UUID]*models.Recipe{}, nil)
+	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
+	financeRepo.On("ListRecurringExpensesByDateRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
+	pinwallRepo.On("ListPostsByGroupAndRemindAtRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
+	financeRepo.On("ListExpensesByDateRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
+	listRepo.On("ListListsByGroupAndRemindAtRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
+
+	svc := NewCalendarService(mpRepo, recipeRepo, choreRepo, financeRepo, groupRepo, pinwallRepo, listRepo)
+	events, err := svc.GetCalendar(ctx, user, groupID, CalendarRange{Start: from, End: to.AddDate(0, 0, 1), FirstDay: from, LastDay: to})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, models.EventTypeMealPlan, events[0].Type)
+	assert.Empty(t, events[0].Title)
+	assert.Equal(t, "dinner", events[0].MealPlan.Slot)
+}
+
 func TestCalendarService_RunsIndependentQueriesConcurrently(t *testing.T) {
 	ctx := context.Background()
 	groupID := uuid.New()
