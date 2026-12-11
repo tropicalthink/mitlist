@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/spacing.dart';
+import '../utils/recipe_ingredient_sections.dart';
 
-/// An ingredient's words with its note muted after them, as in "onion,
-/// finely chopped". The note is never scaled or added to a list.
+/// An ingredient's words with its note muted after them, as in "Onion,
+/// finely chopped", starting with a capital in every language. The note is
+/// never scaled or added to a list.
 class RecipeIngredientLabel extends StatelessWidget {
   final String text;
   final String note;
@@ -22,7 +24,7 @@ class RecipeIngredientLabel extends StatelessWidget {
     final trimmed = note.trim();
     return Text.rich(
       TextSpan(
-        text: text,
+        text: displayIngredientName(text),
         children: [
           if (trimmed.isNotEmpty)
             TextSpan(

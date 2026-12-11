@@ -162,7 +162,7 @@ Future<void> _openDetail(
 void _expectStructure() {
   expect(find.text('For the sauce'), findsOneWidget);
   expect(find.text('For the pasta'), findsOneWidget);
-  expect(find.text('onion, finely chopped'), findsOneWidget);
+  expect(find.text('Onion, finely chopped'), findsOneWidget);
   expect(find.text('Total'), findsOneWidget);
   expect(find.text('45 min'), findsOneWidget);
 }

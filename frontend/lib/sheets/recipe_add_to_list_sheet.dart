@@ -8,6 +8,7 @@ import '../models/list_models.dart';
 import '../models/recipe_models.dart';
 import '../utils/cook_mode.dart';
 import '../utils/grocery_merge.dart';
+import '../utils/recipe_ingredient_sections.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
@@ -493,8 +494,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(ing.name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(
+                            displayIngredientName(
+                                ing.name.isNotEmpty ? ing.name : ing.rawText),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
                         Text(
                           qtyText.trim(),
                           style: MitlistTypography.labelXSmall(),
