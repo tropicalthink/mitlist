@@ -32,6 +32,7 @@ import '../../widgets/chip.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../widgets/recipe_import_queue_listener.dart';
 import '../scanner/document_photo_reader.dart';
 
 class RecipeCreationScreen extends ConsumerStatefulWidget {
@@ -276,13 +277,21 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       final l10n = AppLocalizations.of(context)!;
       setState(() => _isScraping = false);
       // Importing reads the page on the server, so it needs a connection;
-      // offline, say that rather than blaming the link. Writing the recipe
-      // by hand still works offline.
+      // offline, say that rather than blaming the link, and offer to import
+      // it once the connection is back. Writing the recipe by hand still
+      // works offline.
+      if (classifyOutboxError(e) != OutboxErrorDisposition.unreachable) {
+        AppToast.error(context, l10n.recipeCreationCouldNotFetch);
+        return;
+      }
       AppToast.error(
         context,
-        classifyOutboxError(e) == OutboxErrorDisposition.unreachable
-            ? l10n.commonCheckConnection
-            : l10n.recipeCreationCouldNotFetch,
+        l10n.commonCheckConnection,
+        actionLabel: l10n.recipeImportWhenOnline,
+        onAction: () async {
+          if (!await queueRecipeLinks(context, ref, [url])) return;
+          if (mounted) context.pop();
+        },
       );
     }
   }

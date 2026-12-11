@@ -1335,6 +1335,45 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get recipeImportWhenOnline => 'Later importeren';
+
+  @override
+  String recipeImportQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count links opgeslagen. De recepten worden geïmporteerd zodra je online bent.',
+      one:
+          'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recepten geïmporteerd uit opgeslagen links.',
+      one: '1 recept geïmporteerd uit een opgeslagen link.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueSavedAsLinks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pagina’s konden niet worden gelezen en zijn als links opgeslagen.',
+      one: '1 pagina kon niet worden gelezen en is als link opgeslagen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeCreationCouldNotFetch =>
       'Kon geen details ophalen van die link.';
 

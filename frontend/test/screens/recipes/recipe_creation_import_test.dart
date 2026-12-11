@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/recipe_import_queue_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/screens/recipes/recipe_creation_screen.dart';
+import 'package:mitlist/services/recipe_import_queue.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,9 +39,18 @@ const _clip = RecipeClipResponse(
 class _ClipRecipeService implements RecipeService {
   final List<String> clipped = [];
 
+  /// The server is out of reach while set.
+  bool offline = false;
+
   @override
   Future<RecipeClipResponse> clipRecipeFromUrl(String url) async {
     clipped.add(url);
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/recipes/clip'),
+        type: DioExceptionType.connectionError,
+      );
+    }
     return _clip;
   }
 
@@ -112,5 +125,77 @@ void main() {
 
     expect(service.clipped, [_url]);
     expect(find.text('Linsensuppe', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('offline, a link waits in the queue and imports once online',
+      (tester) async {
+    tester.view.physicalSize = const Size(1290, 2796);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final service = _ClipRecipeService()..offline = true;
+    final created = <CreateRecipeRequest>[];
+    final queue = RecipeImportQueue(
+      prefs: await SharedPreferences.getInstance(),
+      userId: 'user-1',
+      clip: service.clipRecipeFromUrl,
+      create: (request) async => created.add(request),
+      savedRecipes: () async => const [],
+    );
+    addTearDown(queue.dispose);
+    final router = GoRouter(
+      initialLocation:
+          Uri(path: '/create', queryParameters: {'url': _url}).toString(),
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const Text('Recipes'),
+          routes: [
+            GoRoute(
+              path: 'create',
+              builder: (context, state) => RecipeCreationScreen(
+                initialUrl: state.uri.queryParameters['url'],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          recipeServiceProviderAsync.overrideWith((ref) async => service),
+          cachedGroupsProvider.overrideWith((ref) async => const <Group>[]),
+          recipeImportQueueProvider.overrideWith((ref) async => queue),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await _settle(tester);
+
+    expect(find.text('Check your connection and try again.'), findsOneWidget);
+    await tester.tap(find.text('Import when online'));
+    await _settle(tester);
+
+    expect(find.text('Recipes'), findsOneWidget, reason: 'the screen closed');
+    expect(
+      find.text("Link saved. The recipe imports when you're online."),
+      findsOneWidget,
+    );
+    expect(queue.jobs.map((j) => j.url), [_url]);
+    expect(created, isEmpty);
+
+    service.offline = false;
+    final run = await queue.run();
+
+    expect(run.imported, 1);
+    expect(created.single.title, 'Linsensuppe');
+    expect(created.single.sourceUrl, _url);
+    expect(created.single.groupId, isNull);
+    expect(queue.jobs, isEmpty);
   });
 }

@@ -1231,6 +1231,37 @@
       }
     }
   },
+  "recipeImportWhenOnline": "Later importeren",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.} other{{count} links opgeslagen. De recepten worden geïmporteerd zodra je online bent.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{1 recept geïmporteerd uit een opgeslagen link.} other{{count} recepten geïmporteerd uit opgeslagen links.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 pagina kon niet worden gelezen en is als link opgeslagen.} other{{count} pagina’s konden niet worden gelezen en zijn als links opgeslagen.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recipeCreationCouldNotFetch": "Kon geen details ophalen van die link.",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"

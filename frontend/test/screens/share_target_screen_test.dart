@@ -3,11 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/providers/recipe_import_queue_provider.dart';
 import 'package:mitlist/screens/share_target_screen.dart';
+import 'package:mitlist/services/recipe_import_queue.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The share target as Android opens it: `mitlist:///share-target?text=…`,
 /// with the import screen it hands recipe links to.
-Future<void> _pumpShared(WidgetTester tester, String text) async {
+Future<void> _pumpShared(
+  WidgetTester tester,
+  String text, {
+  RecipeImportQueue? queue,
+}) async {
+  tester.view.physicalSize = const Size(1290, 2796);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final router = GoRouter(
     initialLocation:
         Uri(path: '/share-target', queryParameters: {'text': text}).toString(),
@@ -19,6 +29,10 @@ Future<void> _pumpShared(WidgetTester tester, String text) async {
         ),
       ),
       GoRoute(
+        path: '/recipes',
+        builder: (context, state) => const Text('Recipes list'),
+      ),
+      GoRoute(
         path: '/recipes/create',
         builder: (context, state) =>
             Text('import ${state.uri.queryParameters['url']}'),
@@ -28,6 +42,10 @@ Future<void> _pumpShared(WidgetTester tester, String text) async {
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        if (queue != null)
+          recipeImportQueueProvider.overrideWith((ref) async => queue),
+      ],
       child: MaterialApp.router(
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -67,6 +85,14 @@ void main() {
       expect(shared.lines, ['Milk']);
     });
 
+    test('every link in the text, each once', () {
+      final shared = SharedText.parse(
+        'Soups\nhttps://a.example/1\nhttps://b.example/2.\nhttps://a.example/1',
+      );
+      expect(shared.isLink, isFalse);
+      expect(shared.urls, ['https://a.example/1', 'https://b.example/2']);
+    });
+
     test('text without a link is not a link', () {
       expect(SharedText.parse('Milk\nEggs').isLink, isFalse);
       expect(SharedText.parse('Milk').url, isNull);
@@ -94,5 +120,36 @@ void main() {
 
     expect(find.byType(ShareTargetScreen), findsOneWidget);
     expect(find.textContaining('import'), findsNothing);
+  });
+
+  testWidgets('several shared links each queue for import', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final created = <String>[];
+    final queue = RecipeImportQueue(
+      prefs: await SharedPreferences.getInstance(),
+      userId: 'user-1',
+      clip: (url) async => throw StateError('not in this test'),
+      create: (request) async => created.add(request.sourceUrl),
+      savedRecipes: () async => const [],
+      isKnownOffline: () => true,
+    );
+    addTearDown(queue.dispose);
+    await _pumpShared(
+      tester,
+      'Soups to try\nhttps://a.example/1\nhttps://b.example/2',
+      queue: queue,
+    );
+
+    await tester.tap(find.text('Recipes'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recipes list'), findsOneWidget);
+    expect(
+      queue.jobs.map((j) => j.url),
+      ['https://a.example/1', 'https://b.example/2'],
+    );
+    expect(created, isEmpty, reason: 'offline: nothing imports yet');
   });
 }

@@ -1324,6 +1324,44 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get recipeImportWhenOnline => 'Importar al conectar';
+
+  @override
+  String recipeImportQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count enlaces guardados. Las recetas se importarán cuando tengas conexión.',
+      one: 'Enlace guardado. La receta se importará cuando tengas conexión.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recetas importadas de enlaces guardados.',
+      one: '1 receta importada de un enlace guardado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueSavedAsLinks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se pudieron leer $count páginas, así que se guardaron como enlaces.',
+      one: 'No se pudo leer 1 página, así que se guardó como enlace.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeCreationCouldNotFetch =>
       'No se pudieron obtener los detalles de ese enlace.';
 

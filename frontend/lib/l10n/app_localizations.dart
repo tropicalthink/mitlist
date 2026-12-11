@@ -2276,6 +2276,30 @@ abstract class AppLocalizations {
   /// **'Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}'**
   String recipeCreationImportedCounts(int ingredients, int steps);
 
+  /// Toast action when a recipe link could not be imported offline: import it once the connection is back
+  ///
+  /// In en, this message translates to:
+  /// **'Import when online'**
+  String get recipeImportWhenOnline;
+
+  /// Toast after recipe links were saved to import once the server can be reached
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Link saved. The recipe imports when you\'re online.} other{{count} links saved. The recipes import when you\'re online.}}'**
+  String recipeImportQueued(int count);
+
+  /// Toast after saved recipe links were imported in the background
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}'**
+  String recipeImportQueueImported(int count);
+
+  /// Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page couldn\'t be read, so it\'s saved as a link.} other{{count} pages couldn\'t be read, so they\'re saved as links.}}'**
+  String recipeImportQueueSavedAsLinks(int count);
+
   /// Snackbar when URL fetch fails
   ///
   /// In en, this message translates to:

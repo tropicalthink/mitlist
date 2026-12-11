@@ -1231,6 +1231,37 @@
       }
     }
   },
+  "recipeImportWhenOnline": "Importar al conectar",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Enlace guardado. La receta se importará cuando tengas conexión.} other{{count} enlaces guardados. Las recetas se importarán cuando tengas conexión.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{1 receta importada de un enlace guardado.} other{{count} recetas importadas de enlaces guardados.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{No se pudo leer 1 página, así que se guardó como enlace.} other{No se pudieron leer {count} páginas, así que se guardaron como enlaces.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recipeCreationCouldNotFetch": "No se pudieron obtener los detalles de ese enlace.",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"

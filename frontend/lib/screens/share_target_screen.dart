@@ -23,6 +23,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/mitlist_app_bar.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/recipe_import_queue_listener.dart';
 // ShareTargetService is provided via `shareTargetServiceProviderAsync`.
 
 class _DestinationOption {
@@ -150,15 +151,22 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
       return;
     }
 
-    final recipeLink =
-        _selectedDestination == 'recipes' ? SharedText.parse(text).url : null;
-    if (recipeLink != null) {
+    final recipeLinks = _selectedDestination == 'recipes'
+        ? SharedText.parse(text).urls
+        : <String>[];
+    if (recipeLinks.length == 1) {
       // A recipe link is imported rather than kept as text: the import
       // screen reads the page and shows what it found before saving.
       context.go(Uri(
         path: '/recipes/create',
-        queryParameters: {'url': recipeLink},
+        queryParameters: {'url': recipeLinks.single},
       ).toString());
+      return;
+    }
+    if (recipeLinks.length > 1) {
+      // Several links: each imports on its own, now or once online.
+      final queued = await queueRecipeLinks(context, ref, recipeLinks);
+      if (queued && mounted) context.go('/recipes');
       return;
     }
 
@@ -487,9 +495,17 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
 class SharedText {
   final String title;
   final List<String> lines;
-  final String? url;
 
-  const SharedText({required this.title, required this.lines, this.url});
+  /// Every link in the text, in order, each once.
+  final List<String> urls;
+
+  const SharedText({
+    required this.title,
+    required this.lines,
+    this.urls = const [],
+  });
+
+  String? get url => urls.firstOrNull;
 
   /// Only a link, perhaps with one line naming it: what a browser shares.
   bool get isLink => url != null && lines.isEmpty;
@@ -501,21 +517,29 @@ class SharedText {
 
   factory SharedText.parse(String text) {
     final match = _url.firstMatch(text)?.group(0);
-    final url = match?.replaceFirst(_trailing, '');
+    final urls = {
+      for (final m in _url.allMatches(text))
+        m.group(0)!.replaceFirst(_trailing, ''),
+    }.toList();
     final lines = [
       for (final raw in text.split('\n'))
         if (raw.trim().isNotEmpty && raw.trim() != match) raw.trim(),
     ];
     if (lines.isNotEmpty) {
-      return SharedText(title: lines.first, lines: lines.sublist(1), url: url);
+      return SharedText(
+        title: lines.first,
+        lines: lines.sublist(1),
+        urls: urls,
+      );
     }
+    final url = urls.firstOrNull;
     final host = url == null ? null : Uri.tryParse(url)?.host;
     return SharedText(
       title: host != null && host.isNotEmpty
           ? host
           : (url != null ? 'Shared link' : 'Shared items'),
       lines: const [],
-      url: url,
+      urls: urls,
     );
   }
 }
