@@ -51,6 +51,15 @@ CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
 class _RecordingChoreService extends FakeChoreService {
   bool offline = false;
   Exception? deleteError;
+
+  /// Chores a housemate deleted: a write naming one answers 404.
+  final Set<String> gone = {};
+
+  void _checkExists(String id) {
+    if (gone.contains(id)) {
+      throw apiException(fakeDioException(statusCode: 404));
+    }
+  }
   final List<String> calls = [];
   final List<String?> idempotencyKeys = [];
   final List<ChoreSubtask> serverSubtasks = [];
@@ -83,6 +92,7 @@ class _RecordingChoreService extends FakeChoreService {
   Future<Chore> updateChoreBody(String id, Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
     calls.add('update:$id:${body['name']}');
     return _chore(id, name: body['name'] as String);
   }
@@ -98,6 +108,7 @@ class _RecordingChoreService extends FakeChoreService {
   Future<void> completeChore(String id,
       {String? notes, String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
     calls.add('complete:$id');
     idempotencyKeys.add(idempotencyKey);
   }
@@ -106,6 +117,7 @@ class _RecordingChoreService extends FakeChoreService {
   Future<void> skipChore(String id,
       {String? skipReason, String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
     calls.add('skip:$id:$skipReason');
   }
 
@@ -239,6 +251,26 @@ void main() {
       await repo.drainOutboxOnce();
       expect(remote.calls, ['delete:c1']);
       expect(await db.outboxCount(), 0);
+    });
+
+    test('changes to a chore a housemate deleted are dropped, not failed',
+        () async {
+      await seedServer([_current('c1'), _current('c2')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.updateOfflineFirst(
+          _chore('c1'), const UpdateChoreRequest(name: 'Dishes & pans'));
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+
+      remote
+        ..offline = false
+        ..gone.add('c1')
+        ..currentChores = [_current('c2')];
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect((await cached()).map((c) => c.chore.id), ['c2']);
     });
 
     test('a chore already deleted on the server counts as deleted', () async {
