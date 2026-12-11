@@ -663,7 +663,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       if (chore == null || chore.completed || _settlingIds.contains(id)) {
         return;
       }
-      unawaited(Haptics.success());
       chore.completed = true; // guards re-taps while the card settles
       if (MediaQuery.of(context).disableAnimations) {
         _finishSettle(id);
