@@ -6060,5 +6060,15 @@
   "groceryCategoryHousehold": "Entretien",
   "groceryCategoryFish": "Poisson",
   "groceryCategorySnacks": "Snacks",
-  "groceryCategoryPet": "Animaux"
+  "groceryCategoryPet": "Animaux",
+  "captureHintClearerPhoto": "Essaie une photo plus nette",
+  "captureHintHoldSteady": "Ne bouge pas",
+  "captureHintMoreLight": "Cherche plus de lumière",
+  "captureHintReduceGlare": "Évite les reflets",
+  "captureHintMoveCloser": "Rapproche-toi",
+  "captureHintReady": "Prêt à scanner",
+  "captureHintUsable": "Ça semble lisible",
+  "captureHintFindEdges": "Trouve les bords de la liste",
+  "captureHintEdgesFound": "Bords trouvés",
+  "captureHintLeaveRoom": "Laisse de la marge autour"
 }

@@ -16,6 +16,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/spinner.dart';
+import 'capture_hint_text.dart';
 import 'smart_capture_screen.dart';
 
 class LiveSmartCaptureScreen extends StatefulWidget {
@@ -143,7 +144,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
         _quality ??= CaptureQualityResult(
           level: CaptureQualityLevel.okay,
           score: 0.5,
-          hint: AppLocalizations.of(context)!.liveSmartCaptureFrameList,
+          hint: CaptureHint.frameList,
           sharpness: 0,
           brightness: 0.5,
           contrast: 0,
@@ -506,10 +507,12 @@ class _LiveHint extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final q = quality;
     final b = boundary;
+    final hint =
+        (b?.level == CaptureBoundaryLevel.found ? q?.hint : b?.hint) ?? q?.hint;
     final text = error ??
-        (b?.level == CaptureBoundaryLevel.found ? q?.hint : b?.hint) ??
-        q?.hint ??
-        l10n.liveSmartCaptureFrameList;
+        (hint == null
+            ? l10n.liveSmartCaptureFrameList
+            : captureHintText(l10n, hint));
     final isReady = q?.level == CaptureQualityLevel.good &&
         b?.level == CaptureBoundaryLevel.found;
 

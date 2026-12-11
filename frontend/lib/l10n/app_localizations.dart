@@ -13204,6 +13204,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pet'**
   String get groceryCategoryPet;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Try a clearer photo'**
+  String get captureHintClearerPhoto;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Hold steady'**
+  String get captureHintHoldSteady;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Find more light'**
+  String get captureHintMoreLight;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce glare'**
+  String get captureHintReduceGlare;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Move closer'**
+  String get captureHintMoveCloser;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to scan'**
+  String get captureHintReady;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Looks usable'**
+  String get captureHintUsable;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Find the list edges'**
+  String get captureHintFindEdges;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Edges found'**
+  String get captureHintEdgesFound;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Leave room around the edges'**
+  String get captureHintLeaveRoom;
 }
 
 class _AppLocalizationsDelegate

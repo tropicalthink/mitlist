@@ -166,7 +166,7 @@ final _capture = SmartCaptureResult(
   quality: const CaptureQualityResult(
     level: CaptureQualityLevel.good,
     score: 1,
-    hint: '',
+    hint: CaptureHint.usable,
     sharpness: 1,
     brightness: 1,
     contrast: 1,

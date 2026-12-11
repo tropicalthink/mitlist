@@ -2682,5 +2682,15 @@
   "groceryCategoryHousehold": "Haushalt",
   "groceryCategoryFish": "Fisch",
   "groceryCategorySnacks": "Snacks",
-  "groceryCategoryPet": "Tierbedarf"
+  "groceryCategoryPet": "Tierbedarf",
+  "captureHintClearerPhoto": "Versuch ein schärferes Foto",
+  "captureHintHoldSteady": "Ruhig halten",
+  "captureHintMoreLight": "Mehr Licht suchen",
+  "captureHintReduceGlare": "Spiegelungen vermeiden",
+  "captureHintMoveCloser": "Näher rangehen",
+  "captureHintReady": "Bereit zum Scannen",
+  "captureHintUsable": "Sieht brauchbar aus",
+  "captureHintFindEdges": "Finde die Ränder der Liste",
+  "captureHintEdgesFound": "Ränder erkannt",
+  "captureHintLeaveRoom": "Lass Platz um die Ränder"
 }

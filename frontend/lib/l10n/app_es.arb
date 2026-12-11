@@ -6060,5 +6060,15 @@
   "groceryCategoryHousehold": "Hogar",
   "groceryCategoryFish": "Pescado",
   "groceryCategorySnacks": "Aperitivos",
-  "groceryCategoryPet": "Mascotas"
+  "groceryCategoryPet": "Mascotas",
+  "captureHintClearerPhoto": "Prueba con una foto más nítida",
+  "captureHintHoldSteady": "No te muevas",
+  "captureHintMoreLight": "Busca más luz",
+  "captureHintReduceGlare": "Evita los reflejos",
+  "captureHintMoveCloser": "Acércate más",
+  "captureHintReady": "Listo para escanear",
+  "captureHintUsable": "Parece legible",
+  "captureHintFindEdges": "Busca los bordes de la lista",
+  "captureHintEdgesFound": "Bordes encontrados",
+  "captureHintLeaveRoom": "Deja margen alrededor"
 }

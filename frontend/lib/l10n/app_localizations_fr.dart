@@ -7952,4 +7952,34 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groceryCategoryPet => 'Animaux';
+
+  @override
+  String get captureHintClearerPhoto => 'Essaie une photo plus nette';
+
+  @override
+  String get captureHintHoldSteady => 'Ne bouge pas';
+
+  @override
+  String get captureHintMoreLight => 'Cherche plus de lumière';
+
+  @override
+  String get captureHintReduceGlare => 'Évite les reflets';
+
+  @override
+  String get captureHintMoveCloser => 'Rapproche-toi';
+
+  @override
+  String get captureHintReady => 'Prêt à scanner';
+
+  @override
+  String get captureHintUsable => 'Ça semble lisible';
+
+  @override
+  String get captureHintFindEdges => 'Trouve les bords de la liste';
+
+  @override
+  String get captureHintEdgesFound => 'Bords trouvés';
+
+  @override
+  String get captureHintLeaveRoom => 'Laisse de la marge autour';
 }

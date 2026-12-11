@@ -5,6 +5,22 @@ import 'package:image/image.dart' as img;
 
 enum CaptureQualityLevel { poor, okay, good }
 
+/// What the camera advises about a photo, put into words by the screen
+/// (`captureHintText`).
+enum CaptureHint {
+  clearerPhoto,
+  holdSteady,
+  moreLight,
+  reduceGlare,
+  moveCloser,
+  ready,
+  usable,
+  frameList,
+  findEdges,
+  edgesFound,
+  leaveRoom,
+}
+
 class CaptureQualityResult {
   const CaptureQualityResult({
     required this.level,
@@ -18,7 +34,7 @@ class CaptureQualityResult {
 
   final CaptureQualityLevel level;
   final double score;
-  final String hint;
+  final CaptureHint hint;
   final double sharpness;
   final double brightness;
   final double contrast;
@@ -177,7 +193,7 @@ class CaptureQualityService {
     return const CaptureQualityResult(
       level: CaptureQualityLevel.poor,
       score: 0,
-      hint: 'Try a clearer photo',
+      hint: CaptureHint.clearerPhoto,
       sharpness: 0,
       brightness: 0,
       contrast: 0,
@@ -264,18 +280,18 @@ class CaptureQualityService {
     return 1.0 - d;
   }
 
-  static String _hint({
+  static CaptureHint _hint({
     required double score,
     required double brightness,
     required double contrast,
     required double sharpness,
     required double glareRatio,
   }) {
-    if (sharpness < 0.07) return 'Hold steady';
-    if (brightness < 0.28) return 'Find more light';
-    if (brightness > 0.86 || glareRatio > 0.16) return 'Reduce glare';
-    if (contrast < 0.22) return 'Move closer';
-    if (score >= 0.72) return 'Ready to scan';
-    return 'Looks usable';
+    if (sharpness < 0.07) return CaptureHint.holdSteady;
+    if (brightness < 0.28) return CaptureHint.moreLight;
+    if (brightness > 0.86 || glareRatio > 0.16) return CaptureHint.reduceGlare;
+    if (contrast < 0.22) return CaptureHint.moveCloser;
+    if (score >= 0.72) return CaptureHint.ready;
+    return CaptureHint.usable;
   }
 }

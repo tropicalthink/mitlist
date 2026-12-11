@@ -6060,5 +6060,15 @@
   "groceryCategoryHousehold": "Huishouden",
   "groceryCategoryFish": "Vis",
   "groceryCategorySnacks": "Snacks",
-  "groceryCategoryPet": "Huisdier"
+  "groceryCategoryPet": "Huisdier",
+  "captureHintClearerPhoto": "Probeer een scherpere foto",
+  "captureHintHoldSteady": "Houd stil",
+  "captureHintMoreLight": "Zoek meer licht",
+  "captureHintReduceGlare": "Vermijd schittering",
+  "captureHintMoveCloser": "Kom dichterbij",
+  "captureHintReady": "Klaar om te scannen",
+  "captureHintUsable": "Lijkt bruikbaar",
+  "captureHintFindEdges": "Zoek de randen van de lijst",
+  "captureHintEdgesFound": "Randen gevonden",
+  "captureHintLeaveRoom": "Laat ruimte rond de randen"
 }

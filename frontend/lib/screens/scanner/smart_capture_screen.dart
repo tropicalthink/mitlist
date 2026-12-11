@@ -11,6 +11,7 @@ import '../../theme/typography.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import 'capture_hint_text.dart';
 
 class SmartCaptureResult {
   const SmartCaptureResult({
@@ -217,7 +218,7 @@ class _QualityPanel extends StatelessWidget {
                       ),
                 ),
                 Text(
-                  quality.hint,
+                  captureHintText(l10n, quality.hint),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
