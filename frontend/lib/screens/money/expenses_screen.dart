@@ -13,7 +13,8 @@ import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
-import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
+import '../../providers/finance_provider.dart'
+    show financeRepositoryProvider, financeServiceProviderAsync;
 import '../../providers/onboarding_provider.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
@@ -163,10 +164,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       payer: expense.payer,
       createdAt: expense.createdAt,
       onDelete: () => _confirmDeleteExpense(expense),
+      onEdit: () => _editExpense(expense),
       currency: expense.currency,
       baseCurrency: expense.baseCurrency,
       userLabels: _controller.userLabels,
     );
+  }
+
+  /// Closes the details and opens the expense in the edit form.
+  Future<void> _editExpense(ExpenseDisplay expense) async {
+    final repo = await ref.read(financeRepositoryProvider.future);
+    final saved = await repo.cachedExpense(expense.id);
+    if (!mounted || saved == null) return;
+    Navigator.of(context).pop();
+    await _afterExpenseSheet(
+        await ExpenseCreationSheet.showEdit(context, saved));
   }
 
   Future<void> _confirmDeleteExpense(ExpenseDisplay expense) async {

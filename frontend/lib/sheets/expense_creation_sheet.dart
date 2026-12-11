@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../l10n/app_localizations.dart';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:intl/number_symbols.dart' show NumberSymbols;
@@ -77,6 +78,10 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
   /// the sheet silently stops managing the thing the caller opened it for.
   final bool recurringOnly;
 
+  /// The expense being edited, with its splits when known. Null means
+  /// "create".
+  final Expense? initialExpense;
+
   const ExpenseCreationSheet({
     super.key,
     this.initialDescription,
@@ -91,6 +96,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     this.dirtyNotifier,
     this.initialRecurring,
     this.recurringOnly = false,
+    this.initialExpense,
   });
 
   static Future<bool?> show(
@@ -123,6 +129,21 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         tickReceiptListItems: tickReceiptListItems,
         dirtyNotifier: dirty,
       ),
+    );
+    unawaited(future.whenComplete(dirty.dispose));
+    return future;
+  }
+
+  /// Opens the sheet on a saved expense: the same form, filled in, saving the
+  /// changes as one edit.
+  static Future<bool?> showEdit(BuildContext context, Expense expense) async {
+    final l10n = AppLocalizations.of(context)!;
+    final dirty = ValueNotifier<bool>(false);
+    final future = showAppBottomSheet<bool>(
+      context: context,
+      title: l10n.expenseEditTitle,
+      isDirtyListenable: dirty,
+      body: ExpenseCreationSheet(dirtyNotifier: dirty, initialExpense: expense),
     );
     unawaited(future.whenComplete(dirty.dispose));
     return future;
@@ -252,7 +273,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
   /// Receipts attach to a recorded expense, not to a schedule, so the scan flow
   /// never offers a repeat toggle rather than silently dropping the image.
-  bool get _canOfferRepeat => widget.receiptImage == null;
+  bool get _canOfferRepeat =>
+      widget.receiptImage == null && widget.initialExpense == null;
 
   @override
   void initState() {
@@ -292,6 +314,32 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       };
     } else if (widget.recurringOnly) {
       _repeatFrequency = 'monthly';
+    }
+    final expense = widget.initialExpense;
+    if (expense != null) {
+      _descriptionController.text = expense.description;
+      _amountController.text = (expense.amount / 100).toStringAsFixed(2);
+      _category = expense.category;
+      _categoryWasChosen = true;
+      _payerId = expense.payerId;
+      _date = expense.date.toLocal();
+      _notesController.text = expense.notes;
+      _currency = expense.currency;
+      if (expense.fxRate > 0 && expense.fxRate != 1.0) {
+        _fxRate = expense.fxRate;
+        _fxRateController.text = _trimTrailingZeros(expense.fxRate);
+      }
+      final splits = expense.splits ?? const <Split>[];
+      final amounts = [for (final s in splits) s.amount];
+      // The mode a split was made with is not stored: amounts no more than
+      // a cent apart read as an equal split, anything else as exact amounts.
+      final even = amounts.isEmpty ||
+          amounts.reduce(math.max) - amounts.reduce(math.min) <= 1;
+      _splitMode = even ? 'equal' : 'amount';
+      _initialSplitInputs = {
+        for (final s in splits)
+          s.userId: RecurringSplitInput(userId: s.userId, amount: s.amount),
+      };
     }
     _loadGroupContext();
   }
@@ -399,7 +447,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (rosterFromCache) _showSplitEditor = true;
       _groupId = groupId;
       _groupCurrency = group.currency;
-      if (firstApply || _currency == previousGroupCurrency) {
+      if (widget.initialExpense == null &&
+          (firstApply || _currency == previousGroupCurrency)) {
         _currency = group.currency;
       }
       // Former members stay in the roster for history; a new split only
@@ -691,7 +740,130 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
   }
 
-  Future<void> _onSubmit() => _isRecurring ? _onSaveRecurring() : _onCreate();
+  Future<void> _onSubmit() => _isRecurring
+      ? _onSaveRecurring()
+      : widget.initialExpense != null
+          ? _onSaveEdit()
+          : _onCreate();
+
+  /// Saves the changes to [ExpenseCreationSheet.initialExpense] as one edit:
+  /// only what changed is sent, and the split only when the people or their
+  /// amounts differ from what the server would make of the old split anyway.
+  Future<void> _onSaveEdit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final before = widget.initialExpense!;
+    if (!_canCreate) return;
+    final amount = _parseAmountToCents(_amountController.text);
+    if (amount == null) {
+      setState(() => _amountError = _amountErrorText(l10n));
+      return;
+    }
+    if (_isForeignCurrency && _fxRate <= 0) {
+      setState(() => _fxRateError = l10n.expenseCreationValidationRate);
+      return;
+    }
+    final fxRate = _isForeignCurrency ? _fxRate : 1.0;
+    final baseAmount = _isForeignCurrency ? (amount * _fxRate).round() : amount;
+    final summary = computeSplitSummary(
+      l10n: l10n,
+      mode: _splitMode,
+      selectedIds: _selectedMemberIds,
+      controllers: _splitControllers,
+      totalCents: baseAmount,
+      currency: _groupCurrency,
+    );
+    if (!summary.isValid) {
+      _revealSplitProblem();
+      return;
+    }
+
+    final payerId = await _resolvePayerId();
+    if (!mounted) return;
+    final description = _descriptionController.text.trim();
+    final notes = _notesController.text.trim();
+    final moneyChanged = amount != before.amount ||
+        _currency != before.currency ||
+        (_isForeignCurrency && fxRate != before.fxRate);
+    final dateChanged =
+        DateUtils.dateOnly(_date) != DateUtils.dateOnly(before.date.toLocal());
+
+    final splitRequests = _buildSplitRequests();
+    final wanted = FinanceRepository.localExpenseSplits(
+      expenseId: before.id,
+      request: {
+        'amount': amount,
+        'base_amount': baseAmount,
+        'payer_id': payerId,
+        'split_mode': _splitMode,
+        'splits': [for (final s in splitRequests) s.toJson()],
+      },
+      createdAt: before.createdAt,
+    );
+    final kept = FinanceRepository.splitsAfterEdit(
+      before,
+      Expense(
+        id: before.id,
+        groupId: before.groupId,
+        payerId: payerId,
+        amount: amount,
+        baseAmount: baseAmount,
+        fxRate: fxRate,
+        description: description,
+        category: _category,
+        currency: _currency,
+        notes: notes,
+        date: _date,
+        createdAt: before.createdAt,
+      ),
+    );
+    final splitChanged = kept == null || !_sameShares(kept, wanted);
+
+    final request = UpdateExpenseRequest(
+      payerId: payerId != before.payerId ? payerId : null,
+      amount: moneyChanged ? amount : null,
+      baseAmount: moneyChanged ? baseAmount : null,
+      fxRate: moneyChanged ? fxRate : null,
+      currency: _currency != before.currency ? _currency : null,
+      description: description != before.description ? description : null,
+      category: _category != before.category ? _category : null,
+      notes: notes != before.notes ? notes : null,
+      date: dateChanged ? _date.toUtc() : null,
+      splitMode: splitChanged ? _splitMode : null,
+      splits: splitChanged ? splitRequests : null,
+    );
+    if (request.toJson().isEmpty) {
+      widget.dirtyNotifier?.value = false;
+      Navigator.of(context).pop(false);
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final financeRepo = await ref.read(financeRepositoryProvider.future);
+      await financeRepo.updateExpenseOfflineFirst(before.id, request);
+      if (!mounted) return;
+      widget.dirtyNotifier?.value = false;
+      Navigator.of(context).pop(true);
+      AppToast.success(context, l10n.expenseEditSaved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// Whether [a] and [b] charge the same people the same amounts.
+  static bool _sameShares(List<Split> a, List<Split> b) {
+    final owed = <String, int>{};
+    for (final s in a) {
+      owed[s.userId] = (owed[s.userId] ?? 0) + s.amount;
+    }
+    for (final s in b) {
+      owed[s.userId] = (owed[s.userId] ?? 0) - s.amount;
+    }
+    return owed.values.every((v) => v == 0);
+  }
 
   /// Creates or updates the recurring rule. Splits go over as a stored config
   /// the job rebuilds on every occurrence, so a rule charges the same people
@@ -1491,7 +1663,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// A schedule is saved, not added — which also keeps the submit button from
   /// echoing the recurring screen's "Add recurring" FAB behind the sheet.
   String _submitLabel(AppLocalizations l10n) {
-    if (_isRecurring) {
+    if (_isRecurring || widget.initialExpense != null) {
       return _isSaving ? l10n.commonSaving : l10n.commonSave;
     }
     return _isSaving ? l10n.commonAdding : l10n.expenseAddExpense;
