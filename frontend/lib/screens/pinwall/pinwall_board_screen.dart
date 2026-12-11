@@ -661,10 +661,11 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
               child: Padding(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
+                    // Takes the room, so add and close stay together at the
+                    // right however wide the presence bar is.
+                    Expanded(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
