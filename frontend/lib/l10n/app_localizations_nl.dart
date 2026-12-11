@@ -2004,7 +2004,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get listDetailAllCheckedOff => 'Alles afgevinkt';
+  String get listDetailAllCheckedOff => 'Alles gedaan';
 
   @override
   String get listDetailClearChecked => 'Afgevinkte wissen';

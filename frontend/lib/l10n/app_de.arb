@@ -535,7 +535,7 @@
   "listOptionsTooltip": "Listenoptionen",
   "listSharedWith": "Geteilt mit {name}",
   "listDetailEditName": "Listenname bearbeiten, {name}",
-  "listDetailAllCheckedOff": "Alles abgehakt",
+  "listDetailAllCheckedOff": "Alles erledigt",
   "listDetailClearChecked": "Erledigte leeren",
   "listDetailCheckedOff": "Erledigt",
   "listDetailCouldNotLoad": "Diese Liste wurde nicht geladen",

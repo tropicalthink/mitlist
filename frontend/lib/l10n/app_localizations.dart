@@ -3468,7 +3468,7 @@ abstract class AppLocalizations {
   /// Panel shown when all items are checked
   ///
   /// In en, this message translates to:
-  /// **'All checked off'**
+  /// **'All done'**
   String get listDetailAllCheckedOff;
 
   /// Button to clear checked items

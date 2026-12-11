@@ -2113,7 +2113,7 @@
       }
     }
   },
-  "listDetailAllCheckedOff": "Todo marcado",
+  "listDetailAllCheckedOff": "Todo hecho",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },

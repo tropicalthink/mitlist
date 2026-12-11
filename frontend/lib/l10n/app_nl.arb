@@ -2113,7 +2113,7 @@
       }
     }
   },
-  "listDetailAllCheckedOff": "Alles afgevinkt",
+  "listDetailAllCheckedOff": "Alles gedaan",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },

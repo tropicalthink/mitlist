@@ -2675,7 +2675,7 @@
       }
     }
   },
-  "listDetailAllCheckedOff": "All checked off",
+  "listDetailAllCheckedOff": "All done",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },

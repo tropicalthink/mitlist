@@ -1993,7 +1993,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get listDetailAllCheckedOff => 'Todo marcado';
+  String get listDetailAllCheckedOff => 'Todo hecho';
 
   @override
   String get listDetailClearChecked => 'Limpiar marcados';

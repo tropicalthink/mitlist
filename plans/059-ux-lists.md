@@ -11,7 +11,7 @@ Branch `ux/059-lists-home` from 872fbb48a. Lenses, in order: a newcomer's first 
 5. **Running low competes with the list.** A "You might also need" heading and up to 3 guessed lines sit under the household's own list. Fixed: one folded row, "2 things running low". A new household has no purchase history, so it sees nothing.
 6. **The empty Lists screen has a menu with 7 entries** before any list exists. Fixed: no menu until there is a list.
 7. **Haptics were bypassed.** Raw `HapticFeedback` calls sat outside `utils/haptics.dart`. Fixed, and `test/structure/haptics_vocabulary_test.dart` keeps it that way.
-8. Open (not done here): a checked line still appears in Checked off without motion after its collapse; a new line appears at the end of the open list, not where the person is looking; the all-done panel; a first-time drag hint. See the calls below.
+8. **List lines jumped instead of moving.** A ticked line folded away and reappeared in Checked off with no motion. A line added to a long list landed below the fold, out of sight. Tapping an "on the list" match only showed a toast. The last tick showed a bold panel with an outline button. Fixed: a ticked line folds away and grows open in Checked off. A new line grows open where it lands, and the list scrolls to it when it is below the fold. An "on the list" match scrolls to its line and washes it in the accent for 0.9 s, with no toast. The last tick fades in a quiet "All done" line (green check, ghost "Clear checked"). These use the shared motion tokens; with reduced motion, lines appear at once and the wash comes and goes without fading. A row keeps one key while its id moves from pending to local to the server's (`ListDetailController.rowKeyFor`), so it is not rebuilt mid-animation.
 
 ## Counts per screen, before and after
 
@@ -30,6 +30,7 @@ Screenshots (not in the repo): `/tmp/claude-1000/s/338431829971/scratchpad/ux-05
 - `078592f9f` feat(trip): finishing folds the ticked lines away instead of a stamp
 - `ae33a9971` feat(home): a calmer first Home (needs the strings in the next commit to build)
 - `09aae1c82` feat(lists): fewer bars and choices on a list
+- (next) feat(lists): lines arrive where the person is looking
 
 The day-one gate (`services/home_first_visit.dart`) holds Home's prompts until the calendar day after the first Home visit. The shared once-per-session `PromptBudget` (branch `ux/059-motion-entry`) holds them for the session in which a person signs up, sets up or joins a household, and it allows one prompt per session after that. The two fit together: the gate also covers a newcomer who reopens the app on day one.
 
@@ -37,7 +38,6 @@ The day-one gate (`services/home_first_visit.dart`) holds Home's prompts until t
 
 1. **Redo.** The arrow is gone from the screen, but the controller and `ListUndoStack` still carry redo. Recommendation: remove redo from the stack in a follow-up, which also removes the "redo queues the create again" path in the outbox journal.
 2. **The undo arrow.** The toasts cover removals and ticks that leave the view, but not edits, Check all or Clear. Recommendation: keep the arrow, shown only after a change, until those also say "… · Undo".
-3. **List filter for long lists.** Search mode is removed. The add line already lists matches that are on the list ("On the list" / "Checked off"). Tapping one should scroll to the line and highlight it. That part is not built yet. Recommendation: build it, and add a filter only if a list of 40+ items turns out to need one. No data here shows such lists are common.
+3. **List filter for long lists.** Search mode is removed. Tapping an "on the list" match in the add line now scrolls to that line and highlights it. Recommendation: add a filter only if lists of 40+ items turn out to be common. No data here shows that they are.
 4. **First-time drag hint.** It needs a new `AppPrompt` kind in the shared budget, which is on another branch. Recommendation: skip it. Swipe-to-remove now explains itself through the toast, and a hint is one more thing on the first visit.
 5. **Needs you tiles and the joiner checklist.** They are cut back, not removed. Recommendation: remove the tiles entirely (rows say the same thing), and keep the folded joiner checklist for one more release to see whether it is opened.
-6. **The all-done panel.** It is already a single row with one outline button ("Clear checked"). Recommendation: leave it.

@@ -2003,7 +2003,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get listDetailAllCheckedOff => 'Tout est coché';
+  String get listDetailAllCheckedOff => 'Tout est fait';
 
   @override
   String get listDetailClearChecked => 'Effacer les éléments cochés';

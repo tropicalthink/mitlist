@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../providers/list_provider.dart' show syncSchedulerProvider;
 import '../../repositories/outbox_error_classifier.dart';
 import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
@@ -34,6 +36,7 @@ import '../../widgets/list/list_group_banner.dart';
 import '../../widgets/list/list_item_edit_accessory.dart';
 import '../../widgets/list/list_item_photo_viewer.dart';
 import '../../widgets/list/list_item_line.dart';
+import '../../widgets/list/list_line_motion.dart';
 import '../../widgets/list/list_scan_launcher.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list/running_low_lines.dart';
@@ -119,6 +122,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           int? index,
           bool canMoveDown,
           bool collapsing,
+          bool enters,
+          bool flashes,
           ListItemPhoto? photo,
           Uint8List? photoBytes,
           bool photoSending,
@@ -127,6 +132,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         }) inputs,
         Widget line,
       })> _lineCache = {};
+
+  /// The items list's scroll, so an add or a jump can bring its line into
+  /// view.
+  final ScrollController _itemsScroll = ScrollController();
+
+  /// Each built line's context, for scrolling it into view.
+  final Map<String, BuildContext> _lineContexts = {};
+
+  /// Lines that grow open where they land: just added from the add line, or
+  /// just ticked into an open Checked off section.
+  final Set<String> _entering = {};
+
+  /// The line a tap in the add line pointed at, washed for a moment.
+  String? _flashId;
+  Timer? _flashTimer;
+
+  /// The line to bring into view again once it has finished growing open.
+  String? _revealAfterEnter;
 
   bool get _typingAnItem =>
       _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
@@ -493,6 +516,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ..onItemIdAdopted = null
       ..dispose();
     _newItemController.dispose();
+    _flashTimer?.cancel();
+    _itemsScroll.dispose();
     _typing.dispose();
     _titleController.dispose();
     _composerFocusNode.dispose();
@@ -609,6 +634,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _pendingCanonicalId = null;
     _pendingTypedQuery = null;
     unawaited(Haptics.light());
+    final before = {for (final item in _controller.items) item.id};
     // addItem publishes a pending row synchronously before its first database
     // await, so by the time this returns the future the row is already visible.
     // Clear only after that publish, so there is never a frame where the value
@@ -620,6 +646,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
     if (_newItemController.text.trim() == text) {
       _newItemController.clear();
+    }
+    // A new line grows open where it lands, and the list brings it into view
+    // when that is below the fold.
+    final added = _controller.items
+        .where((item) => !before.contains(item.id))
+        .map((item) => item.id)
+        .toList();
+    if (added.isNotEmpty) {
+      _entering.addAll(added.map(_controller.rowKeyFor));
+      _reveal(added.last);
     }
     if (mounted) _composerFocusNode.requestFocus();
     // Release the submit guard now — the row is on screen and the field is
@@ -634,7 +670,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final outcome = await addFuture;
       if (!mounted) return;
-      _reportAddOutcome(outcome, parseComposerItem(text).name);
+      final parsed = parseComposerItem(text);
+      if (outcome != AddItemOutcome.created) {
+        // The words named a line the list already has: point at it.
+        final match =
+            _controller.findMatchingItem(parsed.name, unit: parsed.unit);
+        if (match != null) _reveal(match.id, flash: true);
+      }
+      _reportAddOutcome(outcome, parsed.name);
     } catch (e) {
       if (!mounted) return;
       // Only restore if the field is still empty — the user may have already
@@ -651,13 +694,89 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
+  static const Duration _flashHold = Duration(milliseconds: 900);
+
+  /// Brings [itemId]'s line into view (only when it is not already), and with
+  /// [flash] washes it for a moment so the eye lands on it.
+  void _reveal(String itemId, {bool flash = false}) {
+    final key = _controller.rowKeyFor(itemId);
+    if (flash) {
+      _flashTimer?.cancel();
+      setState(() => _flashId = key);
+      _flashTimer = Timer(_flashHold, () {
+        if (mounted) setState(() => _flashId = null);
+      });
+    }
+    if (_entering.contains(key)) _revealAfterEnter = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(key, 3));
+  }
+
+  /// [key] is a row key ([ListDetailController.rowKeyFor]).
+  void _scrollTo(String key, int attempts) {
+    if (!mounted || !_itemsScroll.hasClients) return;
+    final position = _itemsScroll.position;
+    final box = _lineContexts[key]?.findRenderObject();
+    if (box is RenderBox && box.attached) {
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) return;
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      final bottom = viewport.getOffsetToReveal(box, 1).offset;
+      final double target;
+      if (position.pixels > top) {
+        target = top;
+      } else if (position.pixels < bottom) {
+        target = bottom;
+      } else {
+        return;
+      }
+      final clamped =
+          target.clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (MediaQuery.of(context).disableAnimations) {
+        position.jumpTo(clamped);
+      } else {
+        unawaited(position.animateTo(
+          clamped,
+          duration: MitlistAnimations.medium,
+          curve: MitlistAnimations.easeMove,
+        ));
+      }
+      return;
+    }
+    if (attempts <= 0) return;
+    // A long list builds its lines lazily: jump near the line by its place
+    // among the open lines, then aim exactly once it is built.
+    final index = _controller.openItemsSorted
+        .indexWhere((item) => _controller.rowKeyFor(item.id) == key);
+    final estimate =
+        index < 0 ? position.maxScrollExtent : index * _averageLineHeight();
+    position.jumpTo(
+        estimate.clamp(position.minScrollExtent, position.maxScrollExtent));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollTo(key, attempts - 1));
+  }
+
+  double _averageLineHeight() {
+    var total = 0.0;
+    var count = 0;
+    for (final context in _lineContexts.values) {
+      final box = context.findRenderObject();
+      if (box is RenderBox && box.hasSize) {
+        total += box.size.height;
+        count++;
+      }
+    }
+    return count == 0 ? MitlistSpacing.space11 : total / count;
+  }
+
   /// Surfaces the adds that landed on a row the list already had — silence
-  /// there reads as a dropped add, since no new row appears.
+  /// there reads as a dropped add, since no new row appears. A line already
+  /// open needs no words when it was just pointed at on screen.
   void _reportAddOutcome(AddItemOutcome outcome, String name) {
     final l10n = AppLocalizations.of(context)!;
     final message = switch (outcome) {
       AddItemOutcome.restored => l10n.listDetailItemRestored(name),
-      AddItemOutcome.alreadyOnList => l10n.listDetailItemAlreadyOnList(name),
+      AddItemOutcome.alreadyOnList =>
+        _flashId == null ? l10n.listDetailItemAlreadyOnList(name) : null,
       AddItemOutcome.created || AddItemOutcome.increased => null,
     };
     if (message == null) return;
@@ -667,9 +786,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Future<void> _addRestockSuggestion(RestockSuggestion suggestion) async {
     final operation = _operationKey('restock:${suggestion.canonicalItemId}');
     if (!_beginOperation(operation)) return;
+    final before = {for (final item in _controller.items) item.id};
     try {
       final outcome = await _controller.addRestockSuggestion(suggestion);
       if (!mounted) return;
+      final added = _controller.items
+          .where((item) => !before.contains(item.id))
+          .map((item) => item.id)
+          .toList();
+      if (added.isNotEmpty) {
+        setState(() => _entering.addAll(added.map(_controller.rowKeyFor)));
+        _reveal(added.last);
+      }
       _reportAddOutcome(outcome, suggestion.name);
       unawaited(Haptics.light());
     } catch (_) {
@@ -1318,6 +1446,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final done = _controller.doneItemsSorted;
 
     final items = CustomScrollView(
+      controller: _itemsScroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (open.isNotEmpty)
@@ -1451,6 +1580,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       index: reorderIndex,
       canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
       collapsing: _controller.isCollapsing(item.id),
+      enters: _entering.contains(_controller.rowKeyFor(item.id)),
+      flashes: _flashId == _controller.rowKeyFor(item.id),
       photo: (photos != null && photos.isNotEmpty) ? photos.first : null,
       photoBytes: _controller.photoBytesFor(item.id),
       photoSending: pending != null && !pending.failed,
@@ -1466,14 +1597,36 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildLine(ListItem item, {int? reorderIndex, int openCount = 0}) {
+    final rowKey = _controller.rowKeyFor(item.id);
     return SettleCollapse(
-      key: ValueKey(item.id),
+      key: ValueKey(rowKey),
       collapsed: _controller.isCollapsing(item.id),
-      onCollapsed: () => _controller.finishSettle(item.id),
-      child: _buildDismissibleCore(
-        item,
-        reorderIndex: reorderIndex,
-        openCount: openCount,
+      onCollapsed: () {
+        // It folds away here and grows open in Checked off, so the eye can
+        // follow it there.
+        if (_controller.doneSectionExpanded) _entering.add(rowKey);
+        _controller.finishSettle(item.id);
+      },
+      child: ListLineMotion(
+        itemId: rowKey,
+        enters: _entering.contains(rowKey),
+        flashes: _flashId == rowKey,
+        onAttach: (id, context) => _lineContexts[id] = context,
+        onDetach: (id, context) {
+          if (identical(_lineContexts[id], context)) _lineContexts.remove(id);
+        },
+        onEntered: () {
+          _entering.remove(rowKey);
+          if (_revealAfterEnter == rowKey) {
+            _revealAfterEnter = null;
+            _scrollTo(rowKey, 0);
+          }
+        },
+        child: _buildDismissibleCore(
+          item,
+          reorderIndex: reorderIndex,
+          openCount: openCount,
+        ),
       ),
     );
   }

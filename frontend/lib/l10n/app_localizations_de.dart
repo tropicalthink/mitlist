@@ -2010,7 +2010,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get listDetailAllCheckedOff => 'Alles abgehakt';
+  String get listDetailAllCheckedOff => 'Alles erledigt';
 
   @override
   String get listDetailClearChecked => 'Erledigte leeren';

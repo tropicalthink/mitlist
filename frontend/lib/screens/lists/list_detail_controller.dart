@@ -152,6 +152,10 @@ class ListDetailController extends ChangeNotifier {
   String _listName;
   final List<ListItem> _items = [];
   final Map<String, ListItem> _pendingCreates = {};
+
+  /// The id a row was first shown under, for rows whose id has since moved
+  /// (a pending add saved locally, a local create synced to the server id).
+  final Map<String, String> _rowKeys = {};
   StreamSubscription<List<ListItem>>? _itemsSub;
   GroceryRepository? _groceryRepo;
   ListService? _service;
@@ -284,6 +288,11 @@ class ListDetailController extends ChangeNotifier {
   }
 
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
+
+  /// A key that stays the same for one row on screen while its id moves from
+  /// pending to local to the server's, so the row keeps its place and its
+  /// motion instead of being rebuilt.
+  String rowKeyFor(String itemId) => _rowKeys[itemId] ?? itemId;
 
   /// True once the initial load has resolved the list service — guards actions
   /// (cost summary) that should no-op silently before the list is ready.
@@ -473,6 +482,7 @@ class ListDetailController extends ChangeNotifier {
         if (_disposed) return;
         undoStack.remapItemId(change.from, change.to);
         _adoptedItemIds[change.from] = change.to;
+        _rowKeys[change.to] = rowKeyFor(change.from);
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
         // Created just now: the server has no photos for it that this
@@ -1051,6 +1061,9 @@ class ListDetailController extends ChangeNotifier {
       }
       if (_disposed) return outcome;
       _pendingCreates.remove(pending.id);
+      if (created.id != pending.id && match == null) {
+        _rowKeys[created.id] = pending.id;
+      }
       _items.removeWhere((item) => item.id == pending.id);
       final idx = _items.indexWhere((item) => item.id == created.id);
       if (idx >= 0) {

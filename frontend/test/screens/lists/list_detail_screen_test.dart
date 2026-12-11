@@ -25,6 +25,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/a11y.dart';
@@ -853,6 +854,136 @@ void main() {
     });
   });
 
+  group('motion', () {
+    List<ListItemsTableCompanion> longList(String last) => [
+          for (var i = 0; i < 29; i++) _row('r$i', 'Line $i', i),
+          _row('s', last, 29),
+        ];
+
+    ListLineMotion motionOf(WidgetTester tester, String itemId) =>
+        tester.widget<ListLineMotion>(find.byWidgetPredicate(
+            (w) => w is ListLineMotion && w.itemId == itemId));
+
+    bool onScreen(WidgetTester tester, String text) {
+      final rect = tester.getRect(find.text(text));
+      final addLine =
+          tester.getRect(find.byKey(const ValueKey('list-add-line')));
+      return rect.top >= addLine.bottom && rect.bottom <= 844;
+    }
+
+    testWidgets(
+        'tapping an "on the list" match scrolls to that line and washes it '
+        'for a moment, instead of a toast', (tester) async {
+      await _openReal(tester, longList('Saffron'), type: 'shopping');
+      expect(find.text('Saffron'), findsNothing, reason: 'below the fold');
+
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'saff');
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('suggestion-Saffron')));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text('Saffron'), findsOneWidget);
+      expect(onScreen(tester, 'Saffron'), isTrue);
+      expect(motionOf(tester, 's').flashes, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await _settle(tester);
+      expect(motionOf(tester, 's').flashes, isFalse, reason: 'only a moment');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a new line grows open where it lands, and the list brings it into '
+        'view when that is below the fold', (tester) async {
+      await _openReal(tester, longList('Saffron'));
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Lemons');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final growing = find.ancestor(
+          of: find.text('Lemons'), matching: find.byType(SizeTransition));
+      expect(growing, findsOneWidget);
+      expect(
+          tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+
+      await _settle(tester);
+      expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+      expect(onScreen(tester, 'Lemons'), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a ticked line folds away and grows open in Checked off',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2, checked: true),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+
+      var sawGrowing = false;
+      for (var i = 0; i < 90 && !sawGrowing; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final growing = find.ancestor(
+            of: find.text('Milk'), matching: find.byType(SizeTransition));
+        if (growing.evaluate().isNotEmpty) {
+          final t = tester.widget<SizeTransition>(growing).sizeFactor.value;
+          sawGrowing = t > 0 && t < 1;
+        }
+      }
+      expect(sawGrowing, isTrue);
+      await _settle(tester);
+      expect(
+        tester.getTopLeft(find.text('Milk')).dy,
+        greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
+      );
+    });
+
+    testWidgets(
+        'with reduced motion a ticked line moves at once, without growing',
+        (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('Milk')).dy,
+        greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
+      );
+      expect(
+          find.ancestor(
+              of: find.text('Milk'), matching: find.byType(SizeTransition)),
+          findsNothing);
+    });
+
+    testWidgets('the last tick ends on a quiet "All done" line',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('c', 'Coffee', 1, checked: true),
+      ]);
+      expect(find.text('All done'), findsNothing);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+      expect(find.text('All done'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Clear checked'), findsOneWidget);
+    });
+  });
+
   group('undo toasts', () {
     testWidgets('a swiped-away line says so, and its Undo puts it back',
         (tester) async {
@@ -1094,6 +1225,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   List<ListItemsTableCompanion> rows, {
   double width = 390,
   String listName = 'Groceries',
+  String type = 'todo',
   SyncScheduler? scheduler,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -1110,7 +1242,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       id: const Value(_lid),
       groupId: const Value(_gid),
       name: Value(listName),
-      type: const Value('todo'),
+      type: Value(type),
       createdAt: Value(DateTime.utc(2026, 1, 1)),
       updatedAt: Value(DateTime.utc(2026, 1, 1)),
     ),

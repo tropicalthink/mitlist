@@ -1983,7 +1983,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listDetailAllCheckedOff => 'All checked off';
+  String get listDetailAllCheckedOff => 'All done';
 
   @override
   String get listDetailClearChecked => 'Clear checked';

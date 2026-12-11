@@ -2113,7 +2113,7 @@
       }
     }
   },
-  "listDetailAllCheckedOff": "Tout est coché",
+  "listDetailAllCheckedOff": "Tout est fait",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
