@@ -1610,25 +1610,25 @@ class FinanceRepository {
     final api.RecurringExpense updated;
     try {
       updated = await _remote.updateRecurringExpense(
-      id,
-      api.UpdateRecurringExpenseRequest(
-        payerId: json['payer_id'] as String?,
-        amount: (json['amount'] as num?)?.toInt(),
-        description: json['description'] as String?,
-        category: json['category'] as String?,
-        currency: json['currency'] as String?,
-        frequency: json['frequency'] as String?,
-        nextDue: json['next_due'] == null
-            ? null
-            : DateTime.parse(json['next_due'] as String),
-        isActive: json['is_active'] as bool?,
-        splitMode: json['split_mode'] as String?,
-        splitInputs: json['split_inputs'] is List
-            ? _recurringSplitInputs(json['split_inputs'] as List)
-            : null,
-      ),
-      idempotencyKey: idempotencyKey,
-    );
+        id,
+        api.UpdateRecurringExpenseRequest(
+          payerId: json['payer_id'] as String?,
+          amount: (json['amount'] as num?)?.toInt(),
+          description: json['description'] as String?,
+          category: json['category'] as String?,
+          currency: json['currency'] as String?,
+          frequency: json['frequency'] as String?,
+          nextDue: json['next_due'] == null
+              ? null
+              : DateTime.parse(json['next_due'] as String),
+          isActive: json['is_active'] as bool?,
+          splitMode: json['split_mode'] as String?,
+          splitInputs: json['split_inputs'] is List
+              ? _recurringSplitInputs(json['split_inputs'] as List)
+              : null,
+        ),
+        idempotencyKey: idempotencyKey,
+      );
     } catch (e) {
       if (!_isNotFound(e)) rethrow;
       // A housemate deleted the rule meanwhile: nothing left to edit.

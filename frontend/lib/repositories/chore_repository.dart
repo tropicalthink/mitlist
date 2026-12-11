@@ -1014,8 +1014,7 @@ class ChoreRepository {
           }
           await _sendUnlessGone(
               op,
-              () => _remote.updateChoreBody(
-                  id, request.cast<String, dynamic>(),
+              () => _remote.updateChoreBody(id, request.cast<String, dynamic>(),
                   idempotencyKey: op.idempotencyKey));
         },
         'deleteChore': (op, payload) async {

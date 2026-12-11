@@ -60,6 +60,7 @@ class _RecordingChoreService extends FakeChoreService {
       throw apiException(fakeDioException(statusCode: 404));
     }
   }
+
   final List<String> calls = [];
   final List<String?> idempotencyKeys = [];
   final List<ChoreSubtask> serverSubtasks = [];
