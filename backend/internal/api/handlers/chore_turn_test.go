@@ -235,3 +235,27 @@ func TestAnUndoNamingAnOlderTurnUndoesNothing(t *testing.T) {
 	back := pendingTurn(t, choreRouter, adminTok, gid, choreID)
 	require.Equal(t, second.ID, back.ID)
 }
+
+// A Done sent late is dated when it was done, so the turn it starts can be
+// older than the one it finished. Undo still takes back the latest Done.
+func TestAnUndoAfterADoneSentLateTakesBackTheLatestTurn(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "undolate-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Undo Late House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	base := "/api/v1/chores/" + choreID.String()
+
+	late := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete?completed_at="+late, map[string]any{}, adminTok), http.StatusNoContent)
+	second := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, second)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/complete", map[string]any{}, adminTok), http.StatusNoContent)
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/undo?assignment_id="+second.ID.String(), nil, adminTok), http.StatusNoContent)
+	back := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, back)
+	require.Equal(t, second.ID, back.ID)
+}
