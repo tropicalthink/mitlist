@@ -2581,9 +2581,10 @@ class ListRepository {
   /// one request each from then on.
   bool _listOpsBatchSupported = true;
 
-  /// False once the server refused the grocery link on an added amount (a
-  /// v1.0.5 server decodes bodies strictly): adds go without it from then on.
-  bool _addAmountTakesLink = true;
+  /// Whether the server takes the grocery link on an added amount, null until
+  /// it answered one this run. False once it refused one (a v1.0.5 server
+  /// decodes bodies strictly): adds go without it from then on.
+  bool? _addAmountTakesLink;
 
   /// [op] as the request that sends it, or null when its payload lacks what
   /// that request needs.
@@ -2636,7 +2637,7 @@ class ListRepository {
         final amount = (payload['amount'] as num?)?.toDouble();
         if (name is! String || amount == null) return null;
         final link = payload['canonicalItemId'] as String?;
-        final unlinked = isApiUuid(link) && !_addAmountTakesLink;
+        final unlinked = isApiUuid(link) && _addAmountTakesLink == false;
         return ListOp.addItemAmount(
           listId,
           AddListItemAmountRequest(
@@ -2676,6 +2677,7 @@ class ListRepository {
       OutboxOp op, Map<String, dynamic> payload, List<_QueuedListOp> gathered) {
     if (!_batchedOpTypes.contains(op.type)) return null;
     if (_waitsForItemAdd(op, payload)) return null;
+    if (gathered.any(_asksWhetherAddsTakeLinks)) return null;
     final listId = payload['listId'];
     if (listId is! String || isLocalListId(listId)) return null;
     final request = _listOpFor(op, payload);
@@ -2710,24 +2712,14 @@ class ListRepository {
   /// Sends [ops] in one request and stores what went through (see
   /// [OutboxBatch.send]).
   Future<List<Object?>> _sendListOps(List<_QueuedListOp> ops) async {
-    final requests = [for (final op in ops) op.request];
-    List<ListOpOutcome> outcomes;
-    if (_listOpsBatchSupported) {
-      try {
-        outcomes = await _remote.sendListOps(requests);
-      } catch (error) {
-        if (!_isMissingRoute(error)) rethrow;
-        _listOpsBatchSupported = false;
-        outcomes = await sendListOpsOneByOne(_remote, requests);
-      }
-    } else {
-      outcomes = await sendListOpsOneByOne(_remote, requests);
-    }
+    ops = List.of(ops);
+    final outcomes =
+        List.of(await _sendListOpRequests([for (final op in ops) op.request]));
+    await _settleAddLinks(ops, outcomes);
     await _storeListOpOutcomes(ops, outcomes);
     // The server stops at an op to retry later: the ops after it have no
     // answer and stay queued as they are.
     final errors = [for (final outcome in outcomes) outcome.error];
-    _resendAddsRefusedForTheirLink(ops, errors);
     for (var i = 0; i < errors.length; i++) {
       if (errors[i] == null) continue;
       final added = _itemAddedBy(ops[i].op.type, ops[i].payload);
@@ -2738,23 +2730,57 @@ class ListRepository {
     return errors;
   }
 
-  /// An older server refused an added amount over its grocery link and
-  /// applied nothing: the add stays queued and goes again in the next pass,
-  /// without the link, as every add does for the rest of the run.
-  void _resendAddsRefusedForTheirLink(
-      List<_QueuedListOp> ops, List<Object?> errors) {
-    for (var i = 0; i < errors.length; i++) {
-      final error = errors[i];
-      if (ops[i].op.type != 'addItemAmount' ||
-          ops[i].request.body?['canonical_item_id'] == null ||
-          error is! ApiException ||
+  /// [requests] in one request, or one request each on a server without
+  /// the batch route.
+  Future<List<ListOpOutcome>> _sendListOpRequests(List<ListOp> requests) async {
+    if (_listOpsBatchSupported) {
+      try {
+        return await _remote.sendListOps(requests);
+      } catch (error) {
+        if (!_isMissingRoute(error)) rethrow;
+        _listOpsBatchSupported = false;
+      }
+    }
+    return sendListOpsOneByOne(_remote, requests);
+  }
+
+  /// An added amount carrying its grocery link before the server answered
+  /// one this run. It ends its request (see [_takeListOp]), so that when the
+  /// server refuses the link it goes again before anything queued after it.
+  bool _asksWhetherAddsTakeLinks(_QueuedListOp queued) =>
+      _addAmountTakesLink == null &&
+      queued.op.type == 'addItemAmount' &&
+      queued.request.body?['canonical_item_id'] != null;
+
+  /// Learns from the linked adds in [ops] whether the server takes the link.
+  /// An add it refused over its link (a v1.0.5 server applies nothing) goes
+  /// again at once without it, in its place in [ops] and [outcomes].
+  Future<void> _settleAddLinks(
+      List<_QueuedListOp> ops, List<ListOpOutcome> outcomes) async {
+    for (var i = 0; i < outcomes.length; i++) {
+      final queued = ops[i];
+      if (queued.op.type != 'addItemAmount' ||
+          queued.request.body?['canonical_item_id'] == null) {
+        continue;
+      }
+      final error = outcomes[i].error;
+      if (error == null) {
+        _addAmountTakesLink = true;
+        continue;
+      }
+      if (error is! ApiException ||
           error.cause == null ||
           !refusedUnknownField(error.cause!)) {
         continue;
       }
       _addAmountTakesLink = false;
-      errors[i] = null;
-      _drainRequested = true;
+      final unlinked = _listOpFor(queued.op, queued.payload)!;
+      ops[i] = (op: queued.op, payload: queued.payload, request: unlinked);
+      try {
+        outcomes[i] = (await _sendListOpRequests([unlinked])).single;
+      } catch (error) {
+        outcomes[i] = (value: null, error: error);
+      }
     }
   }
 
