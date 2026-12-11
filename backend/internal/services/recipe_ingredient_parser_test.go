@@ -78,11 +78,15 @@ func TestParseIngredient(t *testing.T) {
 		{"Media cucharadita de vainilla", 0.5, 0, "tsp", "vainilla", ""},
 		{"sal al gusto", 0, 0, "", "sal", "al gusto"},
 		{"400 gramos de garbanzos secos", 400, 0, "g", "garbanzos secos", ""},
+		{"Aceite de oliva c/n", 0, 0, "", "Aceite de oliva", "c/n"},
+		{"1 huevo M", 1, 0, "", "huevo", "M"},
 		// Dutch
 		{"1 teen knoflook", 1, 0, "clove", "knoflook", ""},
 		{"2 eetlepels peterselie", 2, 0, "tbsp", "peterselie", ""},
 		{"1 tot 2 theelepels zout", 1, 2, "tsp", "zout", ""},
 		{"Snufje zout", 0, 0, "pinch", "zout", ""},
+		{"Klontje boter", 0, 0, "knob", "boter", ""},
+		{"Nuez moscada", 0, 0, "", "Nuez moscada", ""},
 		{"peper naar smaak", 0, 0, "", "peper", "naar smaak"},
 		{"een snufje nootmuskaat", 1, 0, "pinch", "nootmuskaat", ""},
 		// No amount, no unit

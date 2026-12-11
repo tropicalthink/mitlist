@@ -50,7 +50,7 @@ func ParseIngredient(raw string) RecipeClipIngredient {
 }
 
 var (
-	leadingBulletRe = regexp.MustCompile(`^[\s\-–—•*▢☐☑✓✔►◦·]+`)
+	leadingBulletRe = regexp.MustCompile(`^[\s\-–—•*▢☐☑✓✔►◦·+]+`)
 	lineSpaceRe     = regexp.MustCompile(`[\s\x{00a0}\x{2009}\x{202f}\x{2007}]+`)
 )
 
@@ -142,7 +142,7 @@ func tokenizeIngredient(s string) []ingTok {
 // pluralMarkerLen is the length of a plural marker glued to a word:
 // "Zwiebel(n)", "verre(s)".
 func pluralMarkerLen(s string) int {
-	for _, m := range []string{"(s)", "(n)", "(e)", "(es)", "(en)", "(x)", "(nen)"} {
+	for _, m := range []string{"(s)", "(n)", "(e)", "(es)", "(en)", "(er)", "(x)", "(nen)"} {
 		if strings.HasPrefix(s, m) {
 			return len(m)
 		}
@@ -154,7 +154,7 @@ var foldReplacer = strings.NewReplacer(
 	"à", "a", "á", "a", "â", "a", "ä", "a", "ã", "a", "ç", "c", "è", "e", "é", "e", "ê", "e", "ë", "e",
 	"ì", "i", "í", "i", "î", "i", "ï", "i", "ñ", "n", "ò", "o", "ó", "o", "ô", "o", "ö", "o", "õ", "o",
 	"ù", "u", "ú", "u", "û", "u", "ü", "u", "ß", "ss", "’", "'", "œ", "oe",
-	"(s)", "", "(n)", "", "(e)", "", "(es)", "", "(en)", "", "(x)", "", "(nen)", "",
+	"(s)", "", "(n)", "", "(e)", "", "(es)", "", "(en)", "", "(er)", "", "(x)", "", "(nen)", "",
 )
 
 // foldWord is a word as the tables key it: lowercase, no accents, no plural marker.
@@ -273,7 +273,6 @@ var (
 			4:   {"four", "vier", "quatre", "cuatro"},
 			5:   {"five", "fünf", "cinq", "cinco", "vijf"},
 			6:   {"six", "sechs", "seis", "zes"},
-			12:  {"dozen", "a dozen", "douzaine", "une douzaine", "docena", "una docena"},
 		} {
 			for _, f := range forms {
 				t.add(f, v)
@@ -314,7 +313,7 @@ var (
 	conjunctions = wordSet("and", "or", "and/or", "&", "und", "oder", "et", "ou", "y", "o", "e", "en", "of")
 	// leadMods open a name but describe the piece or its state: they go to the note.
 	leadMods = wordSet(
-		"whole", "ripe", "raw", "good", "good-quality", "good quality", "hot", "cold", "warm", "boiling", "lukewarm", "room-temperature", "room temperature",
+		"whole", "ripe", "raw", "uncooked", "good", "good-quality", "good quality", "hot", "cold", "warm", "boiling", "lukewarm", "room-temperature", "room temperature",
 		"minced", "chopped", "cubed", "shredded", "grated",
 		"kalt", "kalte", "kalten", "kalter", "kaltes", "warme", "warmen", "warmes", "lauwarm", "lauwarme", "lauwarmes", "lauwarmen", "reif", "reife", "reifen",
 		"tiède", "tièdes", "bien mûr", "bien mûrs", "mûr", "mûrs", "mûre", "mûres",
@@ -346,22 +345,22 @@ var (
 	// "Öl zum Braten", "sel selon goût", "aceite para freír", "zout naar smaak".
 	remarkWords = wordSet(
 		"to taste", "to serve", "to garnish", "to decorate", "to sprinkle", "to finish", "to dust", "to brush", "to grease", "to fry", "to top",
-		"for", "plus", "optional", "divided", "as needed", "if needed", "if desired", "such as", "at room temperature", "or more", "or to taste",
+		"for", "plus", "optional", "divided", "or both", "or a combination", "or similar", "as needed", "if needed", "if desired", "such as", "at room temperature", "or more", "or to taste",
 		"chopped", "minced", "diced", "sliced", "grated", "shredded", "peeled", "juiced", "zested", "deseeded", "seeded", "cored", "pitted", "stoned",
 		"halved", "quartered", "drained", "rinsed", "softened", "melted", "beaten", "whisked", "trimmed", "cut", "torn", "removed", "smashed",
 		"cubed", "julienned", "warmed", "chilled", "thawed", "sifted", "crumbled", "squeezed", "scrubbed", "washed", "finely", "thinly",
 		"roughly", "coarsely", "freshly", "lightly", "about", "approximately", "approx", "room temperature",
 		"zum", "zur", "für", "nach belieben", "nach bedarf", "nach geschmack", "gehackt", "gewürfelt", "geschnitten", "gerieben", "geraspelt", "geschält",
 		"geschmolzen", "zerlassen", "zimmerwarm", "weich", "halbiert", "geviertelt", "abgerieben", "ausgepresst", "entkernt", "zerdrückt", "gepresst",
-		"gestiftelt", "gehobelt", "aufgetaut", "fein", "grob", "frisch gerieben", "frisch gemahlen", "ca", "etwa", "optional", "evtl",
-		"pour", "selon", "selon goût", "facultatif", "facultative", "à température ambiante", "environ", "un peu",
+		"gestiftelt", "gehobelt", "aufgetaut", "aus der mühle", "frisch aus der mühle", "fein", "grob", "frisch gerieben", "frisch gemahlen", "ca", "etwa", "optional", "evtl",
+		"pour", "selon", "selon goût", "du moulin", "rassis", "rassie", "facultatif", "facultative", "à température ambiante", "environ", "un peu",
 		"haché", "hachée", "hachés", "hachées", "ciselé", "ciselée", "ciselés", "ciselées", "émincé", "émincée", "émincés", "émincées",
 		"coupé", "coupée", "coupés", "coupées", "râpé", "râpée", "râpés", "râpées", "pelé", "pelée", "pelés", "pelées",
 		"épluché", "épluchée", "épluchés", "épluchées", "fondu", "fondue", "fondus", "fondues", "tiède", "tièdes",
 		"ramolli", "ramollie", "ramollis", "ramollies", "mou", "molle", "tamisé", "tamisée", "écrasé", "écrasée", "écrasés", "écrasées",
 		"pressé", "pressée", "égoutté", "égouttée", "égouttés", "égouttées", "dénoyauté", "dénoyautée", "dénoyautés", "dénoyautées",
 		"taillé", "taillée", "taillés", "taillées", "concassé", "concassée", "battu", "battue", "battus", "battues",
-		"para", "al gusto", "a gusto", "a temperatura ambiente", "opcional", "aproximadamente", "recién",
+		"para", "al gusto", "a gusto", "c/n", "c n", "cn", "a temperatura ambiente", "opcional", "aproximadamente", "recién",
 		"picado", "picada", "picados", "picadas", "cortado", "cortada", "cortados", "cortadas", "rallado", "rallada", "rallados", "ralladas",
 		"pelado", "pelada", "pelados", "peladas", "troceado", "troceada", "troceados", "troceadas", "machacado", "machacada", "machacados", "machacadas",
 		"derretido", "derretida", "batido", "batida", "batidos", "batidas", "escurrido", "escurrida", "escurridos", "escurridas", "tamizado", "tamizada",
@@ -793,6 +792,14 @@ func isModifier(toks []ingTok, i int) bool {
 	return unitMods.has(toks, i) || leadMods.has(toks, i) || sizeWords.has(toks, i)
 }
 
+func isSizeCode(w string) bool {
+	switch w {
+	case "S", "M", "L", "XL":
+		return true
+	}
+	return false
+}
+
 func isAdjective(w string) bool {
 	w = strings.ToLower(w)
 	return strings.HasSuffix(w, "less") || strings.HasSuffix(w, "ed")
@@ -841,6 +848,21 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 		break
 	}
 	for end-1 > n && name[end-1].kind == tokPunct {
+		end--
+	}
+	for k := n + 1; k < end; k++ {
+		// "aardappel sterretjes 450 g": a second measure at the end is a remark.
+		if name[k].kind == tokNum {
+			if e, ok := readMeasure(name, k); ok && e == end {
+				p.note(name[k].start, p.spanText(name[k:end]))
+				end = k
+			}
+			break
+		}
+	}
+	if end-1 > n && isSizeCode(name[end-1].text) {
+		// "1 huevo M": the egg size.
+		p.note(name[end-1].start, name[end-1].text)
 		end--
 	}
 	if res.UnitCode == "" && end-1 > n {
