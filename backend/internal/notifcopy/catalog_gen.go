@@ -41,6 +41,12 @@ type messages struct {
 	notificationWeeklyDigestBody                 string
 	notificationPinwallReminderTitle             string
 	pinwallPhotoNote                             string
+	calendarEventMeal                            string
+	calendarEventChore                           string
+	calendarEventRecurring                       string
+	calendarEventExpense                         string
+	calendarEventListReminder                    string
+	calendarExternalBusy                         string
 	notificationListReminderTitle                string
 	notificationListReminderBody                 string
 	recipeListItemNote                           string
@@ -84,6 +90,12 @@ var catalog = map[string]messages{
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Diese Woche gab es keine Haushaltsaktivität} =1{Dein Haushalt hatte diese Woche 1 Aktivität} other{Dein Haushalt hatte diese Woche {count} Aktivitäten}}",
 		notificationPinwallReminderTitle:             "Erinnerung",
 		pinwallPhotoNote:                             "Fotonotiz",
+		calendarEventMeal:                            "Mahlzeit",
+		calendarEventChore:                           "Aufgabe",
+		calendarEventRecurring:                       "Wiederkehrend",
+		calendarEventExpense:                         "Ausgabe",
+		calendarEventListReminder:                    "Listen-Erinnerung",
+		calendarExternalBusy:                         "Beschäftigt",
 		notificationListReminderTitle:                "Listen-Erinnerung",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 Eintrag offen} other{{listName} · {count} Einträge offen}}",
 		recipeListItemNote:                           "Aus dem Rezept: {title}",
@@ -125,6 +137,12 @@ var catalog = map[string]messages{
 		notificationWeeklyDigestBody:                 "{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}",
 		notificationPinwallReminderTitle:             "Reminder",
 		pinwallPhotoNote:                             "Photo note",
+		calendarEventMeal:                            "Meal",
+		calendarEventChore:                           "Chore",
+		calendarEventRecurring:                       "Recurring",
+		calendarEventExpense:                         "Expense",
+		calendarEventListReminder:                    "List reminder",
+		calendarExternalBusy:                         "Busy",
 		notificationListReminderTitle:                "List reminder",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 item left} other{{listName} · {count} items left}}",
 		recipeListItemNote:                           "From recipe: {title}",
@@ -166,6 +184,12 @@ var catalog = map[string]messages{
 		notificationWeeklyDigestBody:                 "{count, plural, =0{No hubo actividad en el hogar esta semana} =1{Tu hogar tuvo 1 actividad esta semana} other{Tu hogar tuvo {count} actividades esta semana}}",
 		notificationPinwallReminderTitle:             "Recordatorio",
 		pinwallPhotoNote:                             "Nota con foto",
+		calendarEventMeal:                            "Comida",
+		calendarEventChore:                           "Tarea",
+		calendarEventRecurring:                       "Recurrente",
+		calendarEventExpense:                         "Gasto",
+		calendarEventListReminder:                    "Recordatorio de lista",
+		calendarExternalBusy:                         "Ocupado",
 		notificationListReminderTitle:                "Recordatorio de lista",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 artículo pendiente} other{{listName} · {count} artículos pendientes}}",
 		recipeListItemNote:                           "De la receta: {title}",
@@ -207,6 +231,12 @@ var catalog = map[string]messages{
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Aucune activité du foyer cette semaine} =1{Ton foyer a eu 1 activité cette semaine} other{Ton foyer a eu {count} activités cette semaine}}",
 		notificationPinwallReminderTitle:             "Rappel",
 		pinwallPhotoNote:                             "Note photo",
+		calendarEventMeal:                            "Repas",
+		calendarEventChore:                           "Tâche",
+		calendarEventRecurring:                       "Récurrent",
+		calendarEventExpense:                         "Dépense",
+		calendarEventListReminder:                    "Rappel de liste",
+		calendarExternalBusy:                         "Occupé",
 		notificationListReminderTitle:                "Rappel de liste",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 article restant} other{{listName} · {count} articles restants}}",
 		recipeListItemNote:                           "De la recette : {title}",
@@ -248,6 +278,12 @@ var catalog = map[string]messages{
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Deze week was er geen huishoudactiviteit} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
 		notificationPinwallReminderTitle:             "Herinnering",
 		pinwallPhotoNote:                             "Fotonotitie",
+		calendarEventMeal:                            "Maaltijd",
+		calendarEventChore:                           "Klus",
+		calendarEventRecurring:                       "Terugkerend",
+		calendarEventExpense:                         "Uitgave",
+		calendarEventListReminder:                    "Lijstherinnering",
+		calendarExternalBusy:                         "Bezet",
 		notificationListReminderTitle:                "Lijstherinnering",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 item open} other{{listName} · {count} items open}}",
 		recipeListItemNote:                           "Uit het recept: {title}",

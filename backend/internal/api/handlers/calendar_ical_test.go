@@ -18,7 +18,7 @@ func TestICal_MealPlansAreAllDayAndEveryEventIsStamped(t *testing.T) {
 	out := writeICal([]models.CalendarEvent{
 		{ID: "m1", Type: models.EventTypeMealPlan, Title: "Lasagne", Date: time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)},
 		{ID: "c1", Type: models.EventTypeChore, Title: "Bins", Date: time.Date(2026, 12, 12, 9, 30, 0, 0, time.UTC)},
-	}, now)
+	}, "en", now)
 
 	assert.Contains(t, out, "DTSTART;VALUE=DATE:20261211\r\n")
 	assert.Contains(t, out, "DTSTART:20261212T093000Z\r\n")
@@ -29,6 +29,6 @@ func TestICal_MealPlansAreAllDayAndEveryEventIsStamped(t *testing.T) {
 func TestICal_APhotoNoteReminderHasAName(t *testing.T) {
 	out := writeICal([]models.CalendarEvent{
 		{ID: "p1", Type: models.EventTypePinwallReminder, Title: "", Date: time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)},
-	}, time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC))
+	}, "en", time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC))
 	assert.Contains(t, out, "SUMMARY:Photo note\r\n")
 }
