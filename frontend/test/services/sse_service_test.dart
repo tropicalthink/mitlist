@@ -68,6 +68,31 @@ void main() {
     expect(attempts, 1);
   });
 
+  test('a household the person no longer belongs to is not asked again',
+      () async {
+    final refusing = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => refusing.close(force: true));
+    var refused = 0;
+    refusing.listen((request) {
+      refused++;
+      request.response
+        ..statusCode = HttpStatus.forbidden
+        ..headers.contentType = ContentType.json
+        ..write('{"error":"permission_denied"}')
+        ..close();
+    });
+    ApiConfig.setRuntimeBaseUrl('http://127.0.0.1:${refusing.port}');
+    final sse = SseService(_MemoryTokenStore());
+    addTearDown(sse.dispose);
+
+    await sse.connect('g1');
+    await _waitFor(() => refused == 1);
+    // A failed connect retries within 1-3 s; a refusal waits for a screen
+    // to connect again.
+    await Future<void>.delayed(const Duration(milliseconds: 3500));
+    expect(refused, 1);
+  });
+
   group('in the background', () {
     late HttpServer live;
     final lastEventIds = <String?>[];
