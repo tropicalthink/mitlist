@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/widgets/home_widget_kind.dart';
-import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import 'app_icon.dart';
 
@@ -103,7 +102,6 @@ class HomeWidgetPreview extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: scheme.surface,
                     border: Border.all(color: scheme.outlineVariant),
-                    boxShadow: MitlistShadows.shadowMedium,
                   ),
                   child: body,
                 ),

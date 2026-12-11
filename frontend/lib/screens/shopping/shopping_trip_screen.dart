@@ -19,8 +19,8 @@ import '../../storage/app_database.dart'
     show StoreAislesTableData, kGlobalGroupId;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/animations.dart';
-import '../../theme/shadows.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
@@ -1085,9 +1085,10 @@ class _AisleSection extends StatelessWidget {
   }
 }
 
-/// The completion "stamp" — a rotated, hard-bordered DONE mark that thwacks
-/// onto the screen, holds, then lifts away. With reduced motion it simply
-/// appears and fades, no scale or rotation.
+/// The trip's "Done" card: fades in where it stands, holds, fades out
+/// quicker than it came. No turn, zoom or heavy frame (AGENTS.md: no
+/// celebrations outside the pinwall board). With reduced motion it appears
+/// and goes without fading.
 class _DoneStamp extends StatefulWidget {
   const _DoneStamp({
     required this.count,
@@ -1150,45 +1151,27 @@ class _DoneStampState extends State<_DoneStamp>
         animation: _controller,
         builder: (context, child) {
           final t = _controller.value;
-          double opacity;
-          double scale;
-          double rotation;
-
+          const enter = 0.16;
+          const exitStart = 0.84;
+          final double opacity;
           if (_reduceMotion) {
-            // Appear, hold, fade. No movement.
-            opacity = t < 0.75 ? 1.0 : (1.0 - (t - 0.75) / 0.25);
-            scale = 1.0;
-            rotation = -0.08;
+            opacity = 1.0;
+          } else if (t < enter) {
+            opacity = MitlistAnimations.easeEnter.transform(t / enter);
+          } else if (t < exitStart) {
+            opacity = 1.0;
           } else {
-            const enter = 0.22;
-            const exitStart = 0.72;
-            if (t < enter) {
-              final p = Curves.easeOutBack.transform(t / enter);
-              opacity = (t / enter).clamp(0.0, 1.0);
-              scale = 1.5 - 0.5 * p;
-              rotation = -0.20 + 0.12 * p;
-            } else if (t < exitStart) {
-              opacity = 1.0;
-              scale = 1.0;
-              rotation = -0.08;
-            } else {
-              final p = (t - exitStart) / (1.0 - exitStart);
-              opacity = (1.0 - p).clamp(0.0, 1.0);
-              scale = 1.0 + 0.08 * p;
-              rotation = -0.08;
-            }
+            opacity = 1.0 -
+                MitlistAnimations.easeExit
+                    .transform((t - exitStart) / (1.0 - exitStart));
           }
-
           return Opacity(
             opacity: opacity.clamp(0.0, 1.0),
             child: Container(
               color: colorScheme.scrim
                   .withValues(alpha: 0.18 * opacity.clamp(0.0, 1.0)),
               alignment: Alignment.center,
-              child: Transform.rotate(
-                angle: rotation,
-                child: Transform.scale(scale: scale, child: child),
-              ),
+              child: child,
             ),
           );
         },
@@ -1199,18 +1182,15 @@ class _DoneStampState extends State<_DoneStamp>
           ),
           decoration: BoxDecoration(
             color: colorScheme.surface,
-            border: Border.all(color: colorScheme.primary, width: 4),
-            boxShadow: MitlistShadows.shadowStrong,
+            border: Border.all(color: colorScheme.outlineVariant),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 l10n.shoppingTripStampDone,
-                style: textTheme.displaySmall?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
+                style: textTheme.headlineSmall?.copyWith(
+                  color: MitlistTones.of(context).primaryText,
                 ),
               ),
               const SizedBox(height: MitlistSpacing.xs),
