@@ -443,7 +443,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
               if (ingredientListName(ing) case final name when name.isNotEmpty)
                 MealIngredient(
                   name: name,
-                  quantity: ing.quantity,
+                  quantity: ing.listQuantity,
                   unit: ing.unit,
                   canonicalItemId: await link(name),
                 ),
@@ -614,7 +614,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         else
           ..._ingredients.map((ing) {
             final isSelected = _selectedIngredientIds.contains(ing.id);
-            final qtyText = formatAmount(ing.quantity, ing.unit,
+            final qtyText = formatAmount(ing.listQuantity, ing.unit,
                 scale: _scale, locale: l10n.localeName);
             final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
             return Padding(

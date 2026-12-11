@@ -184,6 +184,31 @@ void main() {
         [('red lentils', 300.0, 'g')]);
   });
 
+  testWidgets('a range shows and adds its top end', (tester) async {
+    final sheet = await open(
+      tester,
+      [
+        const RecipeIngredient(
+            id: 'potatoes',
+            recipeId: 'r1',
+            name: 'potatoes',
+            quantity: 2,
+            quantityMax: 3),
+      ],
+      recipeServings: 2,
+      servings: 4,
+    );
+    expect(find.descendant(of: sheet, matching: find.text('6')),
+        findsAtLeastNWidgets(1));
+    await tester.tap(find.text('Add to list'));
+    await pumpUntil(
+        tester, () => find.byType(RecipeAddToListSheet).evaluate().isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    final items =
+        await tester.runAsync(() => lists.getItemsByListOnce(_listId));
+    expect([for (final i in items!) (i.name, i.quantity)], [('potatoes', 6.0)]);
+  });
+
   testWidgets('amounts read the way the recipe page writes them, in German',
       (tester) async {
     final sheet = await open(

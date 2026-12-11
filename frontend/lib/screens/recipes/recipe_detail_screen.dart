@@ -795,8 +795,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   static Widget _ingredientRow(
       RecipeIngredient ing, ThemeData theme, ColorScheme colorScheme,
       {required double scale, required String locale}) {
-    final amount =
-        formatAmount(ing.quantity, ing.unit, scale: scale, locale: locale);
+    final amount = formatAmount(ing.quantity, ing.unit,
+        quantityMax: ing.quantityMax, scale: scale, locale: locale);
     final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),

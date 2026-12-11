@@ -645,7 +645,7 @@ class MealPlanRepository {
                       when name.isNotEmpty)
                     MealIngredient(
                       name: name,
-                      quantity: ing.quantity,
+                      quantity: ing.listQuantity,
                       unit: ing.unit,
                       canonicalItemId: await link(name),
                     ),

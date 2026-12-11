@@ -349,6 +349,24 @@ void main() {
       ]);
     });
 
+    test('a range goes on the list at its top end', () async {
+      await dinner('2026-10-13', 4);
+
+      final draft = await plan(const [
+        RecipeIngredient(
+            id: 'i1',
+            recipeId: _recipeId,
+            name: 'Tomatoes',
+            quantity: 2,
+            quantityMax: 3),
+      ]);
+      final result = await repo.addShoppingList(draft,
+          lists: lists, newListName: 'Groceries');
+
+      // 2-3 tomatoes for two, cooked for four: 6.
+      expect(await itemsOf(result.listId), [('Tomatoes', 6.0, '', '')]);
+    });
+
     test('adds into the open shopping list used last instead of a new one',
         () async {
       await openList('old', 'Old groceries', updatedAt: DateTime(2026, 9));

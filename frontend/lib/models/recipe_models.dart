@@ -671,7 +671,14 @@ class RecipeIngredient {
   final String id;
   final String recipeId;
   final String name;
+
+  /// The amount, or the low end of a range ("2-3 tbsp" is 2).
   final double quantity;
+
+  /// The high end of a range ("2-3 tbsp" is 3), null for one amount. Read
+  /// from the server's `quantity_max`; a server that does not send it gives
+  /// one amount.
+  final double? quantityMax;
   final String unit;
   final String rawText;
 
@@ -688,6 +695,7 @@ class RecipeIngredient {
     required this.recipeId,
     required this.name,
     this.quantity = 0,
+    this.quantityMax,
     this.unit = '',
     this.rawText = '',
     this.note = '',
@@ -695,18 +703,25 @@ class RecipeIngredient {
     this.position = 0,
   });
 
-  factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
-      RecipeIngredient(
-        id: json['id'] as String,
-        recipeId: json['recipe_id'] as String,
-        name: json['name'] as String? ?? '',
-        quantity: _parseQuantity(json['quantity']),
-        unit: json['unit'] as String? ?? '',
-        rawText: json['raw_text'] as String? ?? '',
-        note: json['note'] as String? ?? '',
-        section: json['section'] as String? ?? '',
-        position: json['position'] as int? ?? 0,
-      );
+  /// What goes on a shopping list: the top of a range, so there is enough.
+  double get listQuantity => quantityMax ?? quantity;
+
+  factory RecipeIngredient.fromJson(Map<String, dynamic> json) {
+    final quantity = _parseQuantity(json['quantity']);
+    final max = _parseQuantity(json['quantity_max']);
+    return RecipeIngredient(
+      id: json['id'] as String,
+      recipeId: json['recipe_id'] as String,
+      name: json['name'] as String? ?? '',
+      quantity: quantity,
+      quantityMax: quantity > 0 && max > quantity ? max : null,
+      unit: json['unit'] as String? ?? '',
+      rawText: json['raw_text'] as String? ?? '',
+      note: json['note'] as String? ?? '',
+      section: json['section'] as String? ?? '',
+      position: json['position'] as int? ?? 0,
+    );
+  }
 
   static double _parseQuantity(dynamic raw) {
     if (raw == null) return 0;

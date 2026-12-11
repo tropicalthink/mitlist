@@ -231,7 +231,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   String _scaledLabel(RecipeIngredient ing) {
     if (ing.quantity > 0) {
       final amount = formatAmount(ing.quantity, ing.unit,
-          scale: _scale, locale: AppLocalizations.of(context)!.localeName);
+          quantityMax: ing.quantityMax,
+          scale: _scale,
+          locale: AppLocalizations.of(context)!.localeName);
       return '$amount ${ing.name}'.trim();
     }
     // No amount ("salt to taste"): the line as written at any servings, or
@@ -1264,6 +1266,7 @@ class _StepRow extends StatelessWidget {
         final amount = formatAmount(
           ing.quantity,
           ing.unit,
+          quantityMax: ing.quantityMax,
           scale: scale,
           locale: AppLocalizations.of(context)!.localeName,
         );
