@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1337,8 +1338,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other:
           '$count Links gespeichert. Die Rezepte werden importiert, sobald du online bist.',
-      one:
-          'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
+      one: 'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
     );
     return '$_temp0';
   }
@@ -1404,8 +1404,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other:
           '$count Videos haben kein geschriebenes Rezept und sind mit ihren Links gespeichert.',
-      one:
-          '1 Video hat kein geschriebenes Rezept und ist mit seinem Link gespeichert.',
+      one: '1 Video hat kein geschriebenes Rezept und ist mit seinem Link gespeichert.',
     );
     return '$_temp0';
   }
@@ -2866,10 +2865,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notifPrefGroupName => 'Benachrichtigungen';
 
   @override
-  String get notifPrefChoreDueReminders => 'Erinnerungen an fällige Aufgaben';
-
-  @override
-  String get notifPrefChoreDueDayOf => 'Aufgaben am Fälligkeitstag';
+  String get notifPrefChoreDueDayOf =>
+      'Meine Aufgaben, morgens am Fälligkeitstag';
 
   @override
   String get notifPrefListItemAdded => 'Listeneintrag hinzugefügt';
@@ -4663,7 +4660,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
+    String name,
+    String before,
+    String after,
+    String when,
+  ) {
     return '$name von $before auf $after geändert · $when';
   }
 
@@ -4890,19 +4891,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName hat $itemName zu $listName in $groupName hinzugefügt.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName) {
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt: $itemNames';
   }
 
@@ -4911,7 +4925,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName) {
+    String actorName,
+    String expenseName,
+    String groupName,
+  ) {
     return '$actorName hat $expenseName in $groupName hinzugefügt.';
   }
 
@@ -4929,13 +4946,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName sagt, dir $amount in $groupName gezahlt zu haben. Bestätige, um die Salden zu aktualisieren.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName sagt, du hättest $amount in $groupName gezahlt. Bestätige, um die Salden zu aktualisieren.';
   }
 
@@ -4944,7 +4967,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName hat deinen Ausgleich über $amount in $groupName bestätigt.';
   }
 
@@ -4953,7 +4979,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName hat deinen Ausgleich über $amount in $groupName abgelehnt.';
   }
 
@@ -4967,13 +4996,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName hat $count Änderungen am Essensplan in $groupName vorgenommen.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName hat $count Änderungen am Essensplan in $groupName vorgenommen: $itemNames';
   }
 
@@ -4982,13 +5018,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName hat $count Ausgaben in $groupName hinzugefügt.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  ) {
     return '$actorName hat $count Ausgaben in $groupName hinzugefügt: $expenseNames';
   }
 
@@ -7169,7 +7212,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-      String person, String what, String when) {
+    String person,
+    String what,
+    String when,
+  ) {
     return '$person: $what, $when, als frei markiert';
   }
 
