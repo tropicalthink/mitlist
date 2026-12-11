@@ -2998,10 +2998,13 @@ class ListRepository {
             .get();
         final shown = rows.map((row) => row.id).toSet();
         // A link the phone found itself (after a rename the server drops
-        // the old one and sends none) stays, as on a refresh.
+        // the old one and sends none) stays while the words are the same;
+        // an answer carrying a housemate's rename takes it away.
         final localCanonical = {
           for (final row in rows)
-            if (row.canonicalItemId != null) row.id: row.canonicalItemId!,
+            if (row.canonicalItemId != null &&
+                _sameItemWords(row.name, edited[row.id]!.name))
+              row.id: row.canonicalItemId!,
         };
         final editedAgain = (await (_db.select(_db.outboxOps)
                   ..where((t) =>
