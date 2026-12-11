@@ -35,7 +35,8 @@ final _group = Group(
 CurrentChore _chore(String id, String name,
     {bool mine = false,
     int periodInterval = 1,
-    List<String> weekdays = const []}) {
+    List<String> weekdays = const [],
+    String status = 'pending'}) {
   final now = DateTime.now();
   return CurrentChore(
     chore: Chore(
@@ -54,10 +55,11 @@ CurrentChore _chore(String id, String name,
       id: 'a-$id',
       choreId: id,
       userId: mine ? 'me' : _aylin,
-      status: 'pending',
+      status: status,
       dueDate: now.add(const Duration(days: 2)),
       assignedAt: now,
-      completedAt: null,
+      // Done on this device and not sent yet: the cache marks the turn.
+      completedAt: status == 'completed' ? now : null,
     ),
     dueStatus: 'due_soon',
     assignedToMe: mine,
@@ -388,6 +390,37 @@ void main() {
       );
     });
   }
+
+  // Done here, not yet sent: the cache marks the turn completed (that is
+  // what the screen redraws from right after Done), and Done recently
+  // still says whose turn is next and when it is back.
+  testWidgets('a turn done but not yet sent keeps its next turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'completed'),
+    ]);
+
+    expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+    final now = DateTime.now();
+    final back = DateFormat.MMMd()
+        .format(DateTime(now.year, now.month, now.day + 7));
+    expect(find.textContaining(back), findsWidgets);
+  });
+
+  // Skipped here, not yet sent: the chore stays on the list as the next
+  // person's turn (as the server will make it), so its sheet, and Undo,
+  // are still there.
+  testWidgets('a turn skipped but not yet sent shows the next turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'skipped'),
+    ]);
+
+    expect(find.text('Clean the bathroom'), findsOneWidget);
+    expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+  });
 
   testWidgets('skipping says who is next and can be undone', (tester) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);

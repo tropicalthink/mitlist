@@ -105,20 +105,35 @@ class _RecordingChoreService extends FakeChoreService {
     if (deleteError != null) throw deleteError!;
   }
 
+  /// The turn each chore is on now, when a housemate has moved it on; a
+  /// write naming an older turn answers 409 like the server.
+  final Map<String, String> turnNow = {};
+
+  void _checkTurn(String id, String? assignmentId) {
+    final now = turnNow[id];
+    if (now != null && assignmentId != null && assignmentId != now) {
+      throw apiException(fakeDioException(statusCode: 409));
+    }
+  }
+
   @override
   Future<void> completeChore(String id,
-      {String? notes, String? idempotencyKey}) async {
+      {String? notes, String? assignmentId, String? idempotencyKey}) async {
     _check();
     _checkExists(id);
+    _checkTurn(id, assignmentId);
     calls.add('complete:$id');
     idempotencyKeys.add(idempotencyKey);
   }
 
   @override
   Future<void> skipChore(String id,
-      {String? skipReason, String? idempotencyKey}) async {
+      {String? skipReason,
+      String? assignmentId,
+      String? idempotencyKey}) async {
     _check();
     _checkExists(id);
+    _checkTurn(id, assignmentId);
     calls.add('skip:$id:$skipReason');
   }
 
@@ -330,6 +345,31 @@ void main() {
       await repo.refreshCurrentChores(_groupId);
       expect((await cached()).single.pendingAssignment?.status, 'completed');
     });
+
+    // A housemate finished the turn (it moved on to the next person) while
+    // this device's tap waited in the queue: sending it would complete or
+    // skip the next person's turn. The server refuses a stale turn; the op
+    // is done, not failed.
+    for (final action in ['complete', 'skip']) {
+      test('a queued $action of a turn that has moved on changes nothing',
+          () async {
+        await seedServer([_current('c1')]);
+        remote.offline = true;
+        if (action == 'complete') {
+          await repo.completeOfflineFirst('c1', groupId: _groupId);
+        } else {
+          await repo.skipOfflineFirst('c1', groupId: _groupId);
+        }
+
+        remote.turnNow['c1'] = 'a-next';
+        remote.offline = false;
+        await repo.drainOutboxOnce();
+
+        expect(remote.calls, isEmpty);
+        expect(await db.outboxCount(), 0);
+        expect(await db.getFailedOutboxOps(), isEmpty);
+      });
+    }
 
     test('skip with a reason is queued (no direct request)', () async {
       await seedServer([_current('c1')]);
