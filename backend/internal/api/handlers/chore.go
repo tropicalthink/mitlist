@@ -401,13 +401,16 @@ func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
 
 	var req struct {
 		SkipReason *string `json:"skip_reason"`
+		// The turn the caller skipped, so a skip replayed late does not skip
+		// whoever holds the turn now.
+		AssignmentID *uuid.UUID `json:"assignment_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil && err != io.EOF {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	if err := h.service.SkipChore(r.Context(), user, id, req.SkipReason); err != nil {
+	if err := h.service.SkipChoreTurn(r.Context(), user, id, req.AssignmentID, req.SkipReason); err != nil {
 		api.RespondError(w, err)
 		return
 	}

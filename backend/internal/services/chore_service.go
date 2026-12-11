@@ -511,6 +511,13 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 
 // SkipChore marks the current pending assignment as skipped and rotates.
 func (s *ChoreService) SkipChore(ctx context.Context, user *models.User, choreID uuid.UUID, skipReason *string) error {
+	return s.SkipChoreTurn(ctx, user, choreID, nil, skipReason)
+}
+
+// SkipChoreTurn skips the chore's pending turn. With [turn], only that turn:
+// one already done or skipped (the chore moved on to the next person)
+// answers a conflict instead of skipping the next person's turn.
+func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, skipReason *string) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
@@ -528,12 +535,18 @@ func (s *ChoreService) SkipChore(ctx context.Context, user *models.User, choreID
 	assignment, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			if turn != nil {
+				return &api.ConflictError{Message: "that turn of the chore is already done"}
+			}
 			if chore.AssignmentType == "no-assignment" {
 				return &api.ValidationError{Field: "assignment_type", Message: "unassigned chores cannot be skipped"}
 			}
 			return &api.NotFoundError{Resource: "pending assignment", ID: choreID.String()}
 		}
 		return fmt.Errorf("failed to get pending assignment: %w", err)
+	}
+	if turn != nil && *turn != assignment.ID {
+		return &api.ConflictError{Message: "that turn of the chore is already done"}
 	}
 
 	now, err := s.householdNow(ctx, chore.GroupID)
