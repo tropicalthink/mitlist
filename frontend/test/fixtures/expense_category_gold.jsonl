@@ -1,0 +1,235 @@
+{"text":"Lidl","lang":"de","category":"groceries","split":"tune"}
+{"text":"REWE Einkauf","lang":"de","category":"groceries","split":"tune"}
+{"text":"Wocheneinkauf","lang":"de","category":"groceries","split":"tune"}
+{"text":"Edeka","lang":"de","category":"groceries","split":"tune"}
+{"text":"Aldi Süd","lang":"de","category":"groceries","split":"tune"}
+{"text":"Netto","lang":"de","category":"groceries","split":"tune"}
+{"text":"Kaufland","lang":"de","category":"groceries","split":"tune"}
+{"text":"dm Drogerie","lang":"de","category":"household","split":"tune"}
+{"text":"Albert Heijn","lang":"nl","category":"groceries","split":"tune"}
+{"text":"Jumbo boodschappen","lang":"nl","category":"groceries","split":"tune"}
+{"text":"boodschappen","lang":"nl","category":"groceries","split":"tune"}
+{"text":"AH to go","lang":"nl","category":"groceries","split":"tune"}
+{"text":"Dirk","lang":"nl","category":"groceries","split":"tune"}
+{"text":"Weekly shop","lang":"en","category":"groceries","split":"tune"}
+{"text":"Tesco","lang":"en","category":"groceries","split":"tune"}
+{"text":"Sainsbury's","lang":"en","category":"groceries","split":"tune"}
+{"text":"Groceries","lang":"en","category":"groceries","split":"tune"}
+{"text":"Trader Joe's","lang":"en","category":"groceries","split":"tune"}
+{"text":"Costco run","lang":"en","category":"groceries","split":"tune"}
+{"text":"Whole Foods","lang":"en","category":"groceries","split":"tune"}
+{"text":"Supermarket","lang":"en","category":"groceries","split":"tune"}
+{"text":"Asda","lang":"en","category":"groceries","split":"tune"}
+{"text":"Carrefour","lang":"fr","category":"groceries","split":"tune"}
+{"text":"courses","lang":"fr","category":"groceries","split":"tune"}
+{"text":"Monoprix","lang":"fr","category":"groceries","split":"tune"}
+{"text":"Leclerc","lang":"fr","category":"groceries","split":"tune"}
+{"text":"Mercadona","lang":"es","category":"groceries","split":"tune"}
+{"text":"compra semanal","lang":"es","category":"groceries","split":"tune"}
+{"text":"supermercado","lang":"es","category":"groceries","split":"tune"}
+{"text":"Pizza night","lang":"en","category":"dining","split":"tune"}
+{"text":"Dinner at Luigi's","lang":"en","category":"dining","split":"tune"}
+{"text":"Takeaway","lang":"en","category":"dining","split":"tune"}
+{"text":"Sushi delivery","lang":"en","category":"dining","split":"tune"}
+{"text":"Brunch","lang":"en","category":"dining","split":"tune"}
+{"text":"Drinks at the pub","lang":"en","category":"dining","split":"tune"}
+{"text":"Deliveroo","lang":"en","category":"dining","split":"tune"}
+{"text":"Uber Eats","lang":"en","category":"dining","split":"tune"}
+{"text":"McDonald's","lang":"en","category":"dining","split":"tune"}
+{"text":"Restaurant","lang":"en","category":"dining","split":"tune"}
+{"text":"Lieferando","lang":"de","category":"dining","split":"tune"}
+{"text":"Pizza bestellt","lang":"de","category":"dining","split":"tune"}
+{"text":"Abendessen","lang":"de","category":"dining","split":"tune"}
+{"text":"Döner","lang":"de","category":"dining","split":"tune"}
+{"text":"Restaurant Bella","lang":"de","category":"dining","split":"tune"}
+{"text":"Thuisbezorgd","lang":"nl","category":"dining","split":"tune"}
+{"text":"uit eten","lang":"nl","category":"dining","split":"tune"}
+{"text":"restaurant","lang":"fr","category":"dining","split":"tune"}
+{"text":"dîner","lang":"fr","category":"dining","split":"tune"}
+{"text":"resto","lang":"fr","category":"dining","split":"tune"}
+{"text":"cena","lang":"es","category":"dining","split":"tune"}
+{"text":"restaurante","lang":"es","category":"dining","split":"tune"}
+{"text":"tapas","lang":"es","category":"dining","split":"tune"}
+{"text":"Train tickets","lang":"en","category":"transport","split":"tune"}
+{"text":"Uber to the airport","lang":"en","category":"transport","split":"tune"}
+{"text":"Taxi","lang":"en","category":"transport","split":"tune"}
+{"text":"Fuel","lang":"en","category":"transport","split":"tune"}
+{"text":"Petrol","lang":"en","category":"transport","split":"tune"}
+{"text":"Parking","lang":"en","category":"transport","split":"tune"}
+{"text":"Oyster top-up","lang":"en","category":"transport","split":"tune"}
+{"text":"Bus pass","lang":"en","category":"transport","split":"tune"}
+{"text":"Car rental","lang":"en","category":"transport","split":"tune"}
+{"text":"Tanken","lang":"de","category":"transport","split":"tune"}
+{"text":"Deutsche Bahn","lang":"de","category":"transport","split":"tune"}
+{"text":"Bahnticket","lang":"de","category":"transport","split":"tune"}
+{"text":"Deutschlandticket","lang":"de","category":"transport","split":"tune"}
+{"text":"Parkhaus","lang":"de","category":"transport","split":"tune"}
+{"text":"NS treinkaartjes","lang":"nl","category":"transport","split":"tune"}
+{"text":"benzine","lang":"nl","category":"transport","split":"tune"}
+{"text":"parkeren","lang":"nl","category":"transport","split":"tune"}
+{"text":"OV-chipkaart","lang":"nl","category":"transport","split":"tune"}
+{"text":"essence","lang":"fr","category":"transport","split":"tune"}
+{"text":"billets de train","lang":"fr","category":"transport","split":"tune"}
+{"text":"SNCF","lang":"fr","category":"transport","split":"tune"}
+{"text":"gasolina","lang":"es","category":"transport","split":"tune"}
+{"text":"billete de tren","lang":"es","category":"transport","split":"tune"}
+{"text":"Renfe","lang":"es","category":"transport","split":"tune"}
+{"text":"Electricity bill","lang":"en","category":"utilities","split":"tune"}
+{"text":"Internet","lang":"en","category":"utilities","split":"tune"}
+{"text":"Water bill","lang":"en","category":"utilities","split":"tune"}
+{"text":"Gas and electric","lang":"en","category":"utilities","split":"tune"}
+{"text":"Council tax","lang":"en","category":"utilities","split":"tune"}
+{"text":"Phone bill","lang":"en","category":"utilities","split":"tune"}
+{"text":"Broadband","lang":"en","category":"utilities","split":"tune"}
+{"text":"Rent","lang":"en","category":"utilities","split":"tune"}
+{"text":"TV licence","lang":"en","category":"utilities","split":"tune"}
+{"text":"Strom","lang":"de","category":"utilities","split":"tune"}
+{"text":"Miete","lang":"de","category":"utilities","split":"tune"}
+{"text":"Nebenkosten","lang":"de","category":"utilities","split":"tune"}
+{"text":"Internetrechnung","lang":"de","category":"utilities","split":"tune"}
+{"text":"Rundfunkbeitrag","lang":"de","category":"utilities","split":"tune"}
+{"text":"Gasrechnung","lang":"de","category":"utilities","split":"tune"}
+{"text":"Vodafone","lang":"de","category":"utilities","split":"tune"}
+{"text":"huur","lang":"nl","category":"utilities","split":"tune"}
+{"text":"energierekening","lang":"nl","category":"utilities","split":"tune"}
+{"text":"Ziggo","lang":"nl","category":"utilities","split":"tune"}
+{"text":"waterrekening","lang":"nl","category":"utilities","split":"tune"}
+{"text":"loyer","lang":"fr","category":"utilities","split":"tune"}
+{"text":"électricité","lang":"fr","category":"utilities","split":"tune"}
+{"text":"facture internet","lang":"fr","category":"utilities","split":"tune"}
+{"text":"EDF","lang":"fr","category":"utilities","split":"tune"}
+{"text":"alquiler","lang":"es","category":"utilities","split":"tune"}
+{"text":"luz","lang":"es","category":"utilities","split":"tune"}
+{"text":"factura del agua","lang":"es","category":"utilities","split":"tune"}
+{"text":"Toilet paper","lang":"en","category":"household","split":"tune"}
+{"text":"Cleaning supplies","lang":"en","category":"household","split":"tune"}
+{"text":"IKEA","lang":"en","category":"household","split":"tune"}
+{"text":"New vacuum","lang":"en","category":"household","split":"tune"}
+{"text":"Light bulbs","lang":"en","category":"household","split":"tune"}
+{"text":"Bin bags","lang":"en","category":"household","split":"tune"}
+{"text":"Washing powder","lang":"en","category":"household","split":"tune"}
+{"text":"Hardware store","lang":"en","category":"household","split":"tune"}
+{"text":"Putzmittel","lang":"de","category":"household","split":"tune"}
+{"text":"Klopapier","lang":"de","category":"household","split":"tune"}
+{"text":"Baumarkt","lang":"de","category":"household","split":"tune"}
+{"text":"Spülmittel","lang":"de","category":"household","split":"tune"}
+{"text":"schoonmaakspullen","lang":"nl","category":"household","split":"tune"}
+{"text":"Hema","lang":"nl","category":"household","split":"tune"}
+{"text":"produits ménagers","lang":"fr","category":"household","split":"tune"}
+{"text":"papier toilette","lang":"fr","category":"household","split":"tune"}
+{"text":"productos de limpieza","lang":"es","category":"household","split":"tune"}
+{"text":"papel higiénico","lang":"es","category":"household","split":"tune"}
+{"text":"Netflix","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Spotify","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Cinema tickets","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Concert","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Disney+","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Board game","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Bowling","lang":"en","category":"entertainment","split":"tune"}
+{"text":"Kino","lang":"de","category":"entertainment","split":"tune"}
+{"text":"Konzertkarten","lang":"de","category":"entertainment","split":"tune"}
+{"text":"bioscoop","lang":"nl","category":"entertainment","split":"tune"}
+{"text":"cinéma","lang":"fr","category":"entertainment","split":"tune"}
+{"text":"cine","lang":"es","category":"entertainment","split":"tune"}
+{"text":"entradas concierto","lang":"es","category":"entertainment","split":"tune"}
+{"text":"Pharmacy","lang":"en","category":"health","split":"tune"}
+{"text":"Doctor","lang":"en","category":"health","split":"tune"}
+{"text":"Painkillers","lang":"en","category":"health","split":"tune"}
+{"text":"Gym membership","lang":"en","category":"health","split":"tune"}
+{"text":"Apotheke","lang":"de","category":"health","split":"tune"}
+{"text":"Arzt","lang":"de","category":"health","split":"tune"}
+{"text":"apotheek","lang":"nl","category":"health","split":"tune"}
+{"text":"huisarts","lang":"nl","category":"health","split":"tune"}
+{"text":"pharmacie","lang":"fr","category":"health","split":"tune"}
+{"text":"farmacia","lang":"es","category":"health","split":"tune"}
+{"text":"Birthday present for Ana","lang":"en","category":"other","split":"tune"}
+{"text":"Sam's share","lang":"en","category":"other","split":"tune"}
+{"text":"Misc","lang":"en","category":"other","split":"tune"}
+{"text":"Stuff","lang":"en","category":"other","split":"tune"}
+{"text":"Geschenk für Oma","lang":"de","category":"other","split":"tune"}
+{"text":"Kleinkram","lang":"de","category":"other","split":"tune"}
+{"text":"cadeau","lang":"fr","category":"other","split":"tune"}
+{"text":"regalo","lang":"es","category":"other","split":"tune"}
+{"text":"diversen","lang":"nl","category":"other","split":"tune"}
+{"text":"Party","lang":"en","category":"other","split":"tune"}
+{"text":"Aldi Nord","lang":"de","category":"groceries","split":"holdout"}
+{"text":"Penny Markt","lang":"de","category":"groceries","split":"holdout"}
+{"text":"Getränkemarkt","lang":"de","category":"groceries","split":"holdout"}
+{"text":"Edeka Center","lang":"de","category":"groceries","split":"holdout"}
+{"text":"Lidl shop","lang":"en","category":"groceries","split":"holdout"}
+{"text":"Morrisons","lang":"en","category":"groceries","split":"holdout"}
+{"text":"Waitrose","lang":"en","category":"groceries","split":"holdout"}
+{"text":"Safeway","lang":"en","category":"groceries","split":"holdout"}
+{"text":"Plus supermarkt","lang":"nl","category":"groceries","split":"holdout"}
+{"text":"Intermarché","lang":"fr","category":"groceries","split":"holdout"}
+{"text":"Lidl compra","lang":"es","category":"groceries","split":"holdout"}
+{"text":"Eroski","lang":"es","category":"groceries","split":"holdout"}
+{"text":"Thai takeaway","lang":"en","category":"dining","split":"holdout"}
+{"text":"Nandos","lang":"en","category":"dining","split":"holdout"}
+{"text":"Wagamama","lang":"en","category":"dining","split":"holdout"}
+{"text":"Breakfast at the cafe","lang":"en","category":"dining","split":"holdout"}
+{"text":"Burger King","lang":"en","category":"dining","split":"holdout"}
+{"text":"Pizzeria","lang":"de","category":"dining","split":"holdout"}
+{"text":"Sushi bestellt","lang":"de","category":"dining","split":"holdout"}
+{"text":"Biergarten","lang":"de","category":"dining","split":"holdout"}
+{"text":"Frietje","lang":"nl","category":"dining","split":"holdout"}
+{"text":"Boulangerie","lang":"fr","category":"dining","split":"holdout"}
+{"text":"Cañas y tapas","lang":"es","category":"dining","split":"holdout"}
+{"text":"Glovo","lang":"es","category":"dining","split":"holdout"}
+{"text":"Bus tickets","lang":"en","category":"transport","split":"holdout"}
+{"text":"Lime scooter","lang":"en","category":"transport","split":"holdout"}
+{"text":"Train to Leeds","lang":"en","category":"transport","split":"holdout"}
+{"text":"Car insurance","lang":"en","category":"transport","split":"holdout"}
+{"text":"Fahrkarte","lang":"de","category":"transport","split":"holdout"}
+{"text":"Monatskarte","lang":"de","category":"transport","split":"holdout"}
+{"text":"Taxi Fahrt","lang":"de","category":"transport","split":"holdout"}
+{"text":"Shell tanken","lang":"de","category":"transport","split":"holdout"}
+{"text":"NS kaartjes","lang":"nl","category":"transport","split":"holdout"}
+{"text":"Navigo","lang":"fr","category":"transport","split":"holdout"}
+{"text":"Taxi aeropuerto","lang":"es","category":"transport","split":"holdout"}
+{"text":"Gas bill","lang":"en","category":"utilities","split":"holdout"}
+{"text":"Wifi","lang":"en","category":"utilities","split":"holdout"}
+{"text":"Mobile phone","lang":"en","category":"utilities","split":"holdout"}
+{"text":"Rent December","lang":"en","category":"utilities","split":"holdout"}
+{"text":"Stromabschlag","lang":"de","category":"utilities","split":"holdout"}
+{"text":"Warmmiete","lang":"de","category":"utilities","split":"holdout"}
+{"text":"GEZ","lang":"de","category":"utilities","split":"holdout"}
+{"text":"Telekom Rechnung","lang":"de","category":"utilities","split":"holdout"}
+{"text":"Eneco","lang":"nl","category":"utilities","split":"holdout"}
+{"text":"waterschapsbelasting","lang":"nl","category":"utilities","split":"holdout"}
+{"text":"Free box internet","lang":"fr","category":"utilities","split":"holdout"}
+{"text":"Iberdrola","lang":"es","category":"utilities","split":"holdout"}
+{"text":"factura de la luz","lang":"es","category":"utilities","split":"holdout"}
+{"text":"Kitchen roll","lang":"en","category":"household","split":"holdout"}
+{"text":"Dish soap","lang":"en","category":"household","split":"holdout"}
+{"text":"Bleach","lang":"en","category":"household","split":"holdout"}
+{"text":"Shower curtain","lang":"en","category":"household","split":"holdout"}
+{"text":"Müllbeutel","lang":"de","category":"household","split":"holdout"}
+{"text":"Glühbirnen","lang":"de","category":"household","split":"holdout"}
+{"text":"Wasmiddel","lang":"nl","category":"household","split":"holdout"}
+{"text":"Lessive","lang":"fr","category":"household","split":"holdout"}
+{"text":"Lejía","lang":"es","category":"household","split":"holdout"}
+{"text":"Netflix subscription","lang":"en","category":"entertainment","split":"holdout"}
+{"text":"Theatre tickets","lang":"en","category":"entertainment","split":"holdout"}
+{"text":"PlayStation Plus","lang":"en","category":"entertainment","split":"holdout"}
+{"text":"Kinokarten","lang":"de","category":"entertainment","split":"holdout"}
+{"text":"Pathé","lang":"nl","category":"entertainment","split":"holdout"}
+{"text":"Deezer","lang":"fr","category":"entertainment","split":"holdout"}
+{"text":"Entradas cine","lang":"es","category":"entertainment","split":"holdout"}
+{"text":"Vitamins","lang":"en","category":"health","split":"holdout"}
+{"text":"Dentist","lang":"en","category":"health","split":"holdout"}
+{"text":"Physio","lang":"en","category":"health","split":"holdout"}
+{"text":"Zahnarzt","lang":"de","category":"health","split":"holdout"}
+{"text":"Hausarzt","lang":"de","category":"health","split":"holdout"}
+{"text":"Fitnessstudio Beitrag","lang":"de","category":"health","split":"holdout"}
+{"text":"Drogist","lang":"nl","category":"household","split":"holdout"}
+{"text":"Médecin","lang":"fr","category":"health","split":"holdout"}
+{"text":"Médico","lang":"es","category":"health","split":"holdout"}
+{"text":"Present for Sam","lang":"en","category":"other","split":"holdout"}
+{"text":"Holiday deposit","lang":"en","category":"other","split":"holdout"}
+{"text":"Moving boxes","lang":"en","category":"household","split":"holdout"}
+{"text":"Hochzeitsgeschenk","lang":"de","category":"other","split":"holdout"}
+{"text":"Spende","lang":"de","category":"other","split":"holdout"}
+{"text":"Verjaardag","lang":"nl","category":"other","split":"holdout"}
+{"text":"Anniversaire","lang":"fr","category":"other","split":"holdout"}
+{"text":"Cumpleaños","lang":"es","category":"other","split":"holdout"}

@@ -50,7 +50,7 @@ void main() {
         (text, groupId) async => null,
       );
 
-      expect(await service.suggest('Train ticket', 'group-1'), isNull);
+      expect(await service.suggest('Birthday present', 'group-1'), isNull);
       expect(await service.suggest(' ', 'group-1'), isNull);
     });
 
@@ -60,15 +60,34 @@ void main() {
         (text, groupId) async => 'canonical-anything',
       );
 
-      for (final description in [
-        'Water bill',
-        'Coffee at the café',
-        'Beers at the bar',
-        'Pizza takeaway',
-        'Wasserrechnung',
-        'Abendessen Pizza',
+      for (final (description, category) in [
+        ('Water bill', 'utilities'),
+        ('Coffee at the café', 'dining'),
+        ('Beers at the bar', 'dining'),
+        ('Pizza takeaway', 'dining'),
+        ('Wasserrechnung', 'utilities'),
+        ('Abendessen Pizza', 'dining'),
       ]) {
-        expect(await service.suggest(description, 'group-1'), isNull,
+        expect(await service.suggest(description, 'group-1'), category,
+            reason: description);
+      }
+    });
+
+    test('names the other categories from the words alone', () async {
+      final service = GroceryExpenseCategoryService.withResolver(
+        (text, groupId) async => null,
+      );
+
+      for (final (description, category) in [
+        ('Train ticket', 'transport'),
+        ('Uber Eats', 'dining'),
+        ('Uber to the station', 'transport'),
+        ('Internetrechnung', 'utilities'),
+        ('Netflix', 'entertainment'),
+        ('Apotheke', 'health'),
+        ('Klopapier', 'household'),
+      ]) {
+        expect(await service.suggest(description, 'group-1'), category,
             reason: description);
       }
     });
