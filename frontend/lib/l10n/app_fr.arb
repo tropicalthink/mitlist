@@ -1219,12 +1219,15 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImported": "{parts}",
-  "@recipeCreationImported": {
-    "description": "Snackbar when recipe is imported",
+  "recipeCreationImportedCounts": "Importé : {ingredients, plural, =0{aucun ingrédient} =1{1 ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =0{aucune étape} =1{1 étape} other{{steps} étapes}}",
+  "@recipeCreationImportedCounts": {
+    "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
-      "parts": {
-        "type": "String"
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
       }
     }
   },

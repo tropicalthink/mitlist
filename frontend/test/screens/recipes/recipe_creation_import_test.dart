@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/recipe_provider.dart';
+import 'package:mitlist/screens/recipes/recipe_creation_screen.dart';
+import 'package:mitlist/services/recipe_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _url = 'https://www.chefkoch.de/rezepte/123/linsensuppe.html';
+
+/// The server's clip of [_url]: five ingredients, two steps.
+const _clip = RecipeClipResponse(
+  title: 'Linsensuppe',
+  sourceUrl: _url,
+  instructionsMd: 'Zwiebeln anschwitzen.\n\nLinsen zugeben und köcheln.',
+  prepTimeMinutes: 10,
+  cookTimeMinutes: 30,
+  servings: '4',
+  ingredients: [
+    RecipeClipIngredient(rawText: '200 g rote Linsen'),
+    RecipeClipIngredient(rawText: '1 Zwiebel'),
+    RecipeClipIngredient(rawText: '1 l Gemüsebrühe'),
+    RecipeClipIngredient(rawText: '1 EL Tomatenmark'),
+    RecipeClipIngredient(rawText: 'Salz'),
+  ],
+  imageUrl: null,
+  imageOptions: [],
+  tags: [],
+);
+
+class _ClipRecipeService implements RecipeService {
+  final List<String> clipped = [];
+
+  @override
+  Future<RecipeClipResponse> clipRecipeFromUrl(String url) async {
+    clipped.add(url);
+    return _clip;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+Future<void> _pumpCreation(
+  WidgetTester tester,
+  _ClipRecipeService service, {
+  Locale locale = const Locale('en'),
+  RecipeCreationScreen screen = const RecipeCreationScreen(),
+}) async {
+  // A large phone: at 360 wide the German step header overflows (plan 061
+  // reworks that layout).
+  tester.view.physicalSize = const Size(1290, 2796);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        recipeServiceProviderAsync.overrideWith((ref) async => service),
+        cachedGroupsProvider.overrideWith((ref) async => const <Group>[]),
+      ],
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: screen,
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('the import toast counts in the reader\'s language',
+      (tester) async {
+    final service = _ClipRecipeService();
+    await _pumpCreation(tester, service, locale: const Locale('de'));
+
+    await tester.enterText(find.byType(TextField).first, _url);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Details abrufen'));
+    await tester.tap(find.text('Details abrufen'));
+    await _settle(tester);
+
+    expect(service.clipped, [_url]);
+    expect(find.text('5 Zutaten und 2 Schritte importiert'), findsOneWidget);
+    expect(find.textContaining('ingredient'), findsNothing);
+  });
+}

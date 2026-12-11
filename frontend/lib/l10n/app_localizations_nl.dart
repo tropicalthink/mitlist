@@ -1316,8 +1316,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationDiscard => 'Weggooien';
 
   @override
-  String recipeCreationImported(String parts) {
-    return '$parts';
+  String recipeCreationImportedCounts(int ingredients, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients ingrediënten',
+      one: '1 ingrediënt',
+      zero: 'geen ingrediënten',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      steps,
+      locale: localeName,
+      other: '$steps stappen',
+      one: '1 stap',
+      zero: 'geen stappen',
+    );
+    return 'Geïmporteerd: $_temp0 en $_temp1';
   }
 
   @override

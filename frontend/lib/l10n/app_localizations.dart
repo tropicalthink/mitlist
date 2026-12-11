@@ -2270,11 +2270,11 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get recipeCreationDiscard;
 
-  /// Snackbar when recipe is imported
+  /// Toast after a recipe link filled the form: how many ingredients and steps it brought
   ///
   /// In en, this message translates to:
-  /// **'{parts}'**
-  String recipeCreationImported(String parts);
+  /// **'Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}'**
+  String recipeCreationImportedCounts(int ingredients, int steps);
 
   /// Snackbar when URL fetch fails
   ///

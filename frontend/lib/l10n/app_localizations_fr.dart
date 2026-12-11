@@ -1313,8 +1313,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeCreationDiscard => 'Abandonner';
 
   @override
-  String recipeCreationImported(String parts) {
-    return '$parts';
+  String recipeCreationImportedCounts(int ingredients, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients ingrédients',
+      one: '1 ingrédient',
+      zero: 'aucun ingrédient',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      steps,
+      locale: localeName,
+      other: '$steps étapes',
+      one: '1 étape',
+      zero: 'aucune étape',
+    );
+    return 'Importé : $_temp0 et $_temp1';
   }
 
   @override

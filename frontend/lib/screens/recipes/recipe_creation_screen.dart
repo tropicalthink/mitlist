@@ -250,17 +250,15 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         if (_currentStep == 0) _currentStep = 1;
       });
 
-      final ingCount = clip.ingredients.length;
       final stepCount = clip.instructionsMd
           .split('\n\n')
           .where((s) => s.trim().isNotEmpty)
           .length;
-      final parts = <String>[
-        if (ingCount > 0) '$ingCount ingredient${ingCount == 1 ? '' : 's'}',
-        if (stepCount > 0) '$stepCount step${stepCount == 1 ? '' : 's'}',
-      ];
       final l10n = AppLocalizations.of(context)!;
-      AppToast.success(context, l10n.recipeCreationImported(parts.join(', ')));
+      AppToast.success(
+        context,
+        l10n.recipeCreationImportedCounts(clip.ingredients.length, stepCount),
+      );
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
