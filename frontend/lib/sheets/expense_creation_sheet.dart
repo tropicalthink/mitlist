@@ -273,7 +273,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final recurring = widget.initialRecurring;
     if (recurring != null) {
       _descriptionController.text = recurring.description;
-      _amountController.text = (recurring.amount / 100).toStringAsFixed(2);
+      _amountController.text = deviceDecimalText(recurring.amount / 100, 2);
       _category = recurring.category;
       _categoryWasChosen = true; // never re-suggest over a saved category
       _payerId = recurring.payerId;
@@ -410,17 +410,29 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       _membersLoading = false;
       _membersFailed = false;
       _myId = me.id;
+      // A rule the job paused because its payer left still names them, and
+      // the server will not take it back that way: it reopens paid by the
+      // person editing it, with the payer row unfolded to show the change.
+      if (_payerId != null && !active.any((m) => m.userId == _payerId)) {
+        _payerId = me.id;
+        _showSplitEditor = true;
+      }
       _payerId ??= me.id;
       if (firstApply) {
         // Editing a rule restores its own participants; everything else
-        // starts with the whole household selected.
+        // starts with the whole household selected. A roster rebuilt from
+        // cached balances also names people who left, and nothing says who
+        // did, so it starts with only the person adding.
         final restored = _initialSplitInputs.keys
             .where((id) => active.any((m) => m.userId == id))
             .toSet();
         _selectedMemberIds
           ..clear()
-          ..addAll(
-              restored.isNotEmpty ? restored : active.map((m) => m.userId));
+          ..addAll(restored.isNotEmpty
+              ? restored
+              : rosterFromCache
+                  ? {me.id}
+                  : active.map((m) => m.userId));
       } else {
         final ids = {for (final m in active) m.userId};
         _selectedMemberIds
@@ -440,7 +452,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
   /// Members the device can name without the server: everyone in the cached
   /// balances plus the current user. Only used when the member list itself
-  /// was never loaded online.
+  /// was never loaded online. Balances also name people who left, so these
+  /// are offered, not put in the split.
   Future<List<GroupMemberProfile>> _membersFromCache(
       String groupId, User me) async {
     final byId = <String, GroupMemberProfile>{};
@@ -517,11 +530,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (lookup != _rateEdits || _currency != from) return;
       setState(() {
         _fxRate = rate;
-        _fxRateController.text = rate
-            .toStringAsFixed(6)
+        _fxRateController.text = deviceDecimalText(rate, 6)
             .replaceAll(RegExp(r'0+$'), '')
-            .replaceAll(RegExp(r'\.$'), '')
-            .replaceAll('.', _deviceNumberSymbols().DECIMAL_SEP);
+            .replaceAll(RegExp(r'[.,]$'), '');
         _rateAutoFilled = true;
         _fxRateError = null;
       });
@@ -536,7 +547,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String _initialSplitText(RecurringSplitInput? input) {
     if (input == null) return '1';
     return switch (_splitMode) {
-      'amount' => (input.amount / 100).toStringAsFixed(2),
+      'amount' => deviceDecimalText(input.amount / 100, 2),
       'percentage' => _trimTrailingZeros(input.percentage / 100),
       'shares' => input.shares == 0 ? '1' : '${input.shares}',
       _ => '1',
@@ -546,7 +557,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   static String _trimTrailingZeros(double value) =>
       value == value.roundToDouble()
           ? value.toStringAsFixed(0)
-          : value.toStringAsFixed(2);
+          : deviceDecimalText(value, 2);
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -1507,6 +1518,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 /// than guess; it holds the whole-number reading.
 typedef TypedNumber = ({double? value, String? ambiguousWhole});
 
+/// [value] with [fractionDigits] decimals and the device's decimal point
+/// ("12.50", "12,50"), so a prefilled number reads like one the person types
+/// and [parseTypedNumber] reads it back.
+String deviceDecimalText(num value, int fractionDigits) => value
+    .toStringAsFixed(fractionDigits)
+    .replaceAll('.', _deviceNumberSymbols().DECIMAL_SEP);
+
 /// The device's number symbols: the device locale sets which separator the
 /// keyboard offers as the decimal point, whatever language the app shows.
 NumberSymbols _deviceNumberSymbols() {
@@ -1685,7 +1703,7 @@ SplitSummary computeSplitSummary({
         sum += v;
       }
       final sumLabel =
-          sum % 1 == 0 ? sum.toStringAsFixed(0) : sum.toStringAsFixed(1);
+          sum % 1 == 0 ? sum.toStringAsFixed(0) : deviceDecimalText(sum, 1);
       if (outOfRange) {
         return SplitSummary(
           l10n.expenseCreationSplitPercentRange(sumLabel),

@@ -93,7 +93,7 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
       initialDescription: reading.store,
       initialAmount: amount == null || amount <= 0
           ? null
-          : (amount / 100).toStringAsFixed(2),
+          : deviceDecimalText(amount / 100, 2),
       initialDate: date,
       initialNotes: receiptNotes(reading),
       receiptImage: File(photo.capture.originalPath),
@@ -176,7 +176,7 @@ String? receiptNotes(ReceiptReading reading) {
   if (reading.items.isEmpty) return null;
   return reading.items
       .map((item) =>
-          '${item.name} ${(item.amountCents / 100).toStringAsFixed(2)}')
+          '${item.name} ${deviceDecimalText(item.amountCents / 100, 2)}')
       .join('\n');
 }
 
