@@ -121,8 +121,10 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		}
 	}
 
-	if input.TimeZone != "" && !householdtime.Valid(input.TimeZone) {
-		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+	// The zone is the creator's device's, sent unasked: one this server
+	// cannot read is left to the fallbacks rather than blocking the household.
+	if !householdtime.Valid(input.TimeZone) {
+		input.TimeZone = ""
 	}
 
 	currency := input.Currency

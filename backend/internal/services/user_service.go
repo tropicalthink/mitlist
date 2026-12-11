@@ -623,8 +623,10 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if input.TipsEmailsEnabled != nil {
 		user.TipsEmailsEnabled = *input.TipsEmailsEnabled
 	}
+	// The device's zone, sent unasked with the language: one this server
+	// cannot read is dropped rather than refusing the whole update.
 	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
-		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+		input.TimeZone = nil
 	}
 	var language *string
 	if input.Language != nil && *input.Language != "" {
