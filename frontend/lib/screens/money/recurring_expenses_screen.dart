@@ -8,13 +8,16 @@ import '../../l10n/app_localizations.dart';
 import '../../models/finance_models.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/sse_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
@@ -54,6 +57,12 @@ class _RecurringExpensesScreenState
   String? _groupId;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
 
+  /// Housemates' rules and the job's runs arrive as SSE events carrying only
+  /// ids; a burst of them reads the list once.
+  late final CoalescedRefresh<String> _live = CoalescedRefresh((_) => _load());
+  StreamSubscription<SseEvent>? _liveSub;
+  String? _liveGroupId;
+
   @override
   void initState() {
     super.initState();
@@ -62,8 +71,24 @@ class _RecurringExpensesScreenState
 
   @override
   void dispose() {
+    _liveSub?.cancel();
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
+  }
+
+  void _listenLive(String groupId) {
+    if (_liveGroupId == groupId) return;
+    _liveGroupId = groupId;
+    _liveSub?.cancel();
+    final sse = ref.read(sseServiceProvider);
+    unawaited(sse.connect(groupId));
+    _liveSub = sse.events.listen((event) {
+      if (event.groupId != groupId) return;
+      if (event.type.startsWith('recurring_expense:') || event.isResync) {
+        _live.schedule(groupId);
+      }
+    });
   }
 
   /// Offline-first: the stored list (with queued local changes laid over
@@ -97,6 +122,7 @@ class _RecurringExpensesScreenState
           groups.where((g) => g.id == groupId).firstOrNull?.currency;
       final repo = await ref.read(financeRepositoryProvider.future);
       final labels = await _payerLabels(groupId!);
+      _listenLive(groupId);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() => _userLabels = labels);
       unawaited(_loadMembers(groupId, request));
