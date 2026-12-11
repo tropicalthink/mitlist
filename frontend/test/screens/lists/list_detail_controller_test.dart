@@ -1566,6 +1566,29 @@ void main() {
       expect(remote.groceryPurchaseCalls, isEmpty);
     });
 
+    // Tick, untick, tick, then undo twice: the item is ticked again and was
+    // bought once. The second tick forgot that the untick had taken a
+    // purchase back, so undoing the untick withdrew the one it recorded.
+    testWidgets('undoing a re-tick and the untick before it keeps one purchase',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Milk', canonicalItemId: 'milk'),
+      ]);
+      await canonical('milk', 'Milk');
+
+      for (final value in [true, false, true]) {
+        await c.toggleItem((await rows())['a']!, value,
+            disableAnimations: true);
+      }
+      await c.undo();
+      await c.undo();
+
+      expect((await rows())['a']!.checked, isTrue);
+      expect(await count('purchase_history_table'), 1);
+      expect((await queued()).where((type) => type == 'recordPurchase'),
+          hasLength(1));
+    });
+
     testWidgets('uncheck all takes back the purchases ticked on this visit',
         (tester) async {
       final c = await open(tester, [
