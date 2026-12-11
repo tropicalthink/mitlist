@@ -14,6 +14,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/onboarding_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/onboarding_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,6 +96,21 @@ void main() {
       };
 
   group('HubQuickStart', () {
+    // Home's one solid button: the next step until the house is in use, then
+    // Quick add (which arrives with the first list, chore or expense).
+    testWidgets('the next step is solid only while Quick add is not on Home',
+        (tester) async {
+      AppButtonVariant nextVariant() => tester
+          .widget<AppButton>(find.byKey(const ValueKey('quick-start-next-invite')))
+          .variant;
+
+      await pump(tester);
+      expect(nextVariant(), AppButtonVariant.solid);
+
+      await pump(tester, lists: [_list]);
+      expect(nextVariant(), AppButtonVariant.outline);
+    });
+
     testWidgets(
         'a new household shows one next step, invite first, '
         'and the rest behind a fold', (tester) async {
