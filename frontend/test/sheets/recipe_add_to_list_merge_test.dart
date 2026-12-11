@@ -138,6 +138,7 @@ void main() {
           'Weizenmehl': 'flour',
           'Mehl': 'flour',
           'Butter': 'butter',
+          'Eier': 'egg',
         })),
       ],
       child: MaterialApp(
@@ -229,6 +230,28 @@ void main() {
           ('Mehl', 1.0, 'kg', ''),
           ('Weizenmehl', 500.0, 'g', 'From recipe: Pasta'),
         ]));
+  });
+
+  testWidgets('a line bought before keeps its tick beside the open one',
+      (tester) async {
+    await onList('Zwiebel', 1, canonicalItemId: 'onion', checked: true);
+    await onList('Zwiebel', 1, canonicalItemId: 'onion');
+
+    final list = await addRecipe(tester, [_ing('Zwiebeln', 2)]);
+
+    expect(list, [('Zwiebel', 1.0, '', ''), ('Zwiebel', 3.0, '', '')]);
+    final bought =
+        (await tester.runAsync(() => lists.getItemsByListOnce(_listId)))!
+            .firstWhere((i) => i.quantity == 1);
+    expect(bought.checked, isTrue);
+  });
+
+  testWidgets('a dozen is twelve', (tester) async {
+    await onList('Eier', 6, canonicalItemId: 'egg');
+
+    final list = await addRecipe(tester, [_ing('Eier', 1, 'dozen')]);
+
+    expect(list, [('Eier', 18.0, '', '')]);
   });
 
   testWidgets('only what is missing: the same grocery item counts as there',
