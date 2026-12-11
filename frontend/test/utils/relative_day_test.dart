@@ -36,8 +36,7 @@ void main() {
   test('a chore done two calendar days ago is not "yesterday"', () async {
     final en = await AppLocalizations.delegate.load(const Locale('en'));
     final wednesday = DateTime(2026, 12, 9, 9);
-    expect(
-        choreLedgerWhen(en, DateTime(2026, 12, 7, 10), now: wednesday),
+    expect(choreLedgerWhen(en, DateTime(2026, 12, 7, 10), now: wednesday),
         isNot(en.choreLedgerYesterday));
     expect(choreLedgerWhen(en, DateTime(2026, 12, 8, 7), now: wednesday),
         en.choreLedgerYesterday);

@@ -394,8 +394,7 @@ void main() {
       expect(at, isNotNull);
       expect(at!.isBefore(sent), isTrue,
           reason: 'the time of the tap, not of the send');
-      expect(
-          at.difference(tapped).abs(), lessThan(const Duration(seconds: 1)));
+      expect(at.difference(tapped).abs(), lessThan(const Duration(seconds: 1)));
     });
 
     // Skipped here, the row shows the next person's turn; Done on it is
