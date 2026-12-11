@@ -62,6 +62,19 @@ Top complaints across the category (sources counted): paywalls and price rises (
 | Tags recipes by hand | Meal type, cuisine and total time inferred on import (gold set from the 062 corpus titles) | accuracy on gold set |
 | Chooses the slot | Infer the slot from the recipe's meal type | taps saved |
 
+## Findable without poking around (newcomer walk, from code)
+
+| Job | Way in today | Steps for a newcomer | Verdict |
+|---|---|---|---|
+| Cook mode | Recipe page, labelled "Cook" button at the bottom | 2 (recipe, Cook) | findable |
+| Scaling | Only inside cook mode and the add-to-list sheet; the recipe page has no stepper | not findable on the recipe page | fix: stepper on the recipe page (A) |
+| Shopping list from the plan | Icon-only cart in the meal plan app bar | found only by guessing the icon | fix: labelled "Shop for this week" in the week (A) |
+| Plan a recipe from its page | None; only from the meal plan picker | not possible | fix: "Plan" from the recipe page (B, after A lands) |
+| Import from a link or photo | Recipes tab, "Add recipe", then the choice of how to start | 2 | findable |
+| Share a recipe | Share glyph in the recipe app bar, with tooltip | 2, glyph only | acceptable (platform glyph) |
+| Cookbooks | Recipes tab tile once there are recipes; add a recipe via the overflow menu | add: overflow menu only | low frequency; leave |
+| Meal plan | Recipes tab tile, Home "tonight", calendar meal tap | 2 | findable; calendar tap opened the wrong week (B) |
+
 ## Build order
 
 A. Correctness the household hits weekly: plan to list (amount-less lines, count rounding, add to the open list, skip past days, localized name, skipped recipes shown, "probably have"); recipe page servings stepper with planned servings and readable amounts; cook mode text size, l10n, motion tokens.
