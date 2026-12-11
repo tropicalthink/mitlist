@@ -197,9 +197,6 @@ class ListDetailController extends ChangeNotifier {
   final Set<String> _photoLoadAttempted = {};
   bool _batchPhotosSupported = true;
   bool _canonicalBackfillStarted = false;
-  final Map<String, String> _categoryByCanonicalId = {};
-  final Set<String> _resolvedCategoryIds = {};
-  final Set<String> _categoryIdsInFlight = {};
 
   /// Max in-flight photo-metadata requests while hydrating a list's
   /// thumbnails (see [_loadPhotosForItems]).
@@ -398,9 +395,6 @@ class ListDetailController extends ChangeNotifier {
       }
       _applyQueuedReminder(queuedReminder);
       _notify();
-      if (_listType == 'shopping') {
-        unawaited(_ensureGroceryCategories());
-      }
       // An add made before the refresh answers still records its author.
       unawaited(_adoptSavedUser());
 
@@ -525,7 +519,6 @@ class ListDetailController extends ChangeNotifier {
       }
       _notify();
       unawaited(_loadPhotosForItems(repo, items));
-      unawaited(_ensureGroceryCategories());
     });
   }
 
@@ -573,12 +566,14 @@ class ListDetailController extends ChangeNotifier {
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
     Future<void> attachGrocerySse() async {
+      if (_listType != 'shopping') return;
       try {
-        await _ensureGroceryCategories();
-        final groceryRepo = _groceryRepo;
-        if (!_disposed) {
-          groceryRepo?.attachSse(sseService, groupId);
-        }
+        await ref.read(grocerySeedProvider.future);
+        if (_disposed) return;
+        final GroceryRepository groceryRepo =
+            _groceryRepo ?? await ref.read(groceryRepositoryProvider.future);
+        _groceryRepo = groceryRepo;
+        if (!_disposed) groceryRepo.attachSse(sseService, groupId);
       } catch (_) {}
     }
 
@@ -662,50 +657,6 @@ class ListDetailController extends ChangeNotifier {
         await saved;
       }
     } catch (_) {}
-  }
-
-  Future<void> _ensureGroceryCategories() async {
-    if (_disposed || _listType != 'shopping') return;
-    if (!_items.any((item) => item.canonicalItemId != null)) return;
-    try {
-      await ref.read(grocerySeedProvider.future);
-      if (_disposed) return;
-      _groceryRepo ??= await ref.read(groceryRepositoryProvider.future);
-      if (_disposed) return;
-      await _loadGroceryCategories(_items);
-    } catch (_) {
-      // The visual category layer must never block cached/offline list data.
-    }
-  }
-
-  Future<void> _loadGroceryCategories(List<ListItem> items) async {
-    final groceryRepo = _groceryRepo;
-    if (groceryRepo == null || _listType != 'shopping') return;
-
-    final ids = items
-        .map((item) => item.canonicalItemId)
-        .whereType<String>()
-        .where((id) =>
-            !_resolvedCategoryIds.contains(id) &&
-            !_categoryIdsInFlight.contains(id))
-        .toSet();
-    if (ids.isEmpty) return;
-    _categoryIdsInFlight.addAll(ids);
-
-    try {
-      final categories = await groceryRepo.getCanonicalCategories(ids);
-      if (_disposed) return;
-      _resolvedCategoryIds.addAll(ids);
-      if (categories.isNotEmpty) {
-        _categoryByCanonicalId.addAll(categories);
-        _notify();
-      }
-    } catch (_) {
-      // Category decoration is fail-soft. Leave these ids retryable after a
-      // transient reference-database failure; the list itself remains usable.
-    } finally {
-      _categoryIdsInFlight.removeAll(ids);
-    }
   }
 
   /// Returns and clears the fail-soft refresh signal so the screen can explain
