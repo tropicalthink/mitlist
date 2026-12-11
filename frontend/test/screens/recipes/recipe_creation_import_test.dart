@@ -97,4 +97,20 @@ void main() {
     expect(find.text('5 Zutaten und 2 Schritte importiert'), findsOneWidget);
     expect(find.textContaining('ingredient'), findsNothing);
   });
+
+  testWidgets(
+      'opened with a link, it imports that link once and fills the form',
+      (tester) async {
+    final service = _ClipRecipeService();
+    await _pumpCreation(
+      tester,
+      service,
+      screen: const RecipeCreationScreen(initialUrl: '  $_url\n'),
+    );
+    await _settle(tester);
+    await tester.pump(const Duration(seconds: 4));
+
+    expect(service.clipped, [_url]);
+    expect(find.text('Linsensuppe', skipOffstage: false), findsOneWidget);
+  });
 }

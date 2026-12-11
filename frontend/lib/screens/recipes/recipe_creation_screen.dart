@@ -39,12 +39,16 @@ class RecipeCreationScreen extends ConsumerStatefulWidget {
   final String? initialIngredients;
   final String? initialSteps;
 
+  /// A recipe link to import as the screen opens, from a share or a link.
+  final String? initialUrl;
+
   const RecipeCreationScreen({
     super.key,
     this.startManual = false,
     this.initialTitle,
     this.initialIngredients,
     this.initialSteps,
+    this.initialUrl,
   });
 
   /// Open on "write it yourself" instead of "import from a link".
@@ -96,6 +100,14 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
     if (widget.initialSteps != null) {
       _stepsController.text = widget.initialSteps!;
+    }
+    final initialUrl = widget.initialUrl?.trim() ?? '';
+    if (initialUrl.isNotEmpty) {
+      _mode = _RecipeEntryMode.url;
+      _urlController.text = initialUrl;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_onScrape());
+      });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadGroups());
   }

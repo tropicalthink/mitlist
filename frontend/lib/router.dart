@@ -398,6 +398,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         initialTitle: extra?['initialTitle'],
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
+                        initialUrl: state.uri.queryParameters['url'],
                       );
                     },
                   ),
