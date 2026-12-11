@@ -75,6 +75,30 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
   return false;
 }
 
+/// Whether [op] must wait for a queued [createType] op of [entityId]: true
+/// while one is queued. [op] stays queued without spending an attempt; when
+/// that create has failed for good, [op] is parked with it, so "Retry" sends
+/// both in order.
+Future<bool> waitsForQueuedCreate(
+  AppDatabase db,
+  OutboxOp op, {
+  required String createType,
+  required String entityId,
+}) async {
+  final creates = (await db.getOutboxOpsByType(createType))
+      .where((c) => c.entityId == entityId)
+      .toList();
+  if (creates.isEmpty) return false;
+  if (creates.every((c) => c.attemptCount >= kOutboxMaxAttempts)) {
+    await db.markOutboxPermanentFailure(
+      op.id,
+      error: creates.first.lastError,
+      threshold: kOutboxMaxAttempts,
+    );
+  }
+  return true;
+}
+
 /// Ops a drain sends together in one request instead of one call each (see
 /// [OutboxDrainer.drain]). [T] is the request [take] makes of an op.
 class OutboxBatch<T> {

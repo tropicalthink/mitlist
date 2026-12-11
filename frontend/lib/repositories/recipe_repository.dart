@@ -784,7 +784,9 @@ class RecipeRepository {
     if (_isDraining) return;
     _isDraining = true;
     try {
-      await OutboxDrainer(_db).drain(
+      // A full batch may have more behind it: a meal planned with a recipe
+      // made offline waits until that recipe's create has gone out.
+      while (await OutboxDrainer(_db).drain(
         types: const [...recipeOpTypes, ...collectionOpTypes],
         handlers: {
           'createRecipe': (op, payload) =>
@@ -852,7 +854,7 @@ class RecipeRepository {
             await _db.deleteOutboxOp(op.id);
           },
         },
-      );
+      )) {}
     } finally {
       _isDraining = false;
     }

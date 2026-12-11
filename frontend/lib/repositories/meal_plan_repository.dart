@@ -653,6 +653,15 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            // A recipe made offline: the server knows it only once its own
+            // create lands, which rewrites its id in here. Sent before, the
+            // meal is refused (404) and its key keeps that answer.
+            final recipeId = request['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
+              return;
+            }
             final created = await _remote.createMealPlanRaw(
               request.cast<String, dynamic>(),
               idempotencyKey: op.idempotencyKey,
