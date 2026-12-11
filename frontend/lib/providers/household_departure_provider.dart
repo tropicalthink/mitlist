@@ -25,6 +25,10 @@ final moveOffHouseholdProvider = Provider<Future<void> Function()>((ref) {
 /// person's (its name), for the app to say so; null otherwise.
 final householdGoneNoticeProvider = StateProvider<String?>((ref) => null);
 
+/// Households being left or deleted on this device right now: the settings
+/// sheet moves the app off them and says so itself.
+final householdsEndingHereProvider = Provider<Set<String>>((ref) => <String>{});
+
 /// Moves the app off its household when the live stream says it is no longer
 /// this person's: the household was deleted, this person was removed or left
 /// it on another device, or the stream was refused because they are no
@@ -40,7 +44,10 @@ final householdDepartureProvider = Provider<void>((ref) {
             await ref.read(currentUserIdProvider.future),
         _ => false,
       };
-      if (!ended) return;
+      if (!ended ||
+          ref.read(householdsEndingHereProvider).contains(event.groupId)) {
+        return;
+      }
       final groups = ref.read(cachedGroupsProvider).valueOrNull ?? const [];
       final name = groups
           .where((g) => g.id == event.groupId)

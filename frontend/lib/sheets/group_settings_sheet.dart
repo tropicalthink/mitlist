@@ -387,15 +387,19 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isLeaving = true);
+    final endingHere = ref.read(householdsEndingHereProvider)
+      ..add(widget.groupId);
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
       await ref.read(moveOffHouseholdProvider)();
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
           context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
     } catch (e) {
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isLeaving = false);
       AppToast.error(
@@ -426,14 +430,18 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isDeleting = true);
+    final endingHere = ref.read(householdsEndingHereProvider)
+      ..add(widget.groupId);
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
       await ref.read(moveOffHouseholdProvider)();
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
     } catch (e) {
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isDeleting = false);
       AppToast.error(
