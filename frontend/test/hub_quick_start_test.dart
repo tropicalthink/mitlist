@@ -48,6 +48,7 @@ void main() {
     List<CurrentChore> chores = const [],
     List<Expense> expenses = const [],
     Map<String, Object> prefs = const {},
+    bool reduceMotion = false,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     await tester.pumpWidget(
@@ -67,6 +68,11 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
           home: const Scaffold(
             body: SingleChildScrollView(
               child: HubQuickStart(groupId: groupId),
@@ -137,6 +143,21 @@ void main() {
       }
       // Its own invite step asks, so no second invite card alongside it.
       expect(find.text('You\'re the only one here'), findsNothing);
+    });
+
+    testWidgets('with reduced motion the other ways open and close at once',
+        (tester) async {
+      await pump(tester, reduceMotion: true);
+
+      await tester.tap(find.text('Other ways to start'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(later('Create a list'), findsOneWidget);
+
+      await tester.tap(find.text('Other ways to start'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(later('Create a list'), findsNothing);
     });
 
     testWidgets('steps tick as real things appear', (tester) async {
