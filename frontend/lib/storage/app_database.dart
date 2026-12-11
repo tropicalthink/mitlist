@@ -2503,63 +2503,52 @@ INSERT INTO item_aliases_table
         .get();
   }
 
-  /// Bounded history for the household-prior scorer.
-  ///
-  /// The recent window supplies decay and weekday features. The per-item tail
-  /// retains enough older observations to estimate sparse or quarterly cadence
-  /// without loading the household's unbounded event history.
-  Future<List<PurchaseHistoryTableData>> getGroupPurchaseHistoryForPrior({
+  /// What the household-prior scorer reads of [groupId]'s purchases, one
+  /// entry per canonical item: how often it was ever bought, and the times
+  /// it uses (its newest [perItem] purchases for cadence, and every purchase
+  /// since [since] for decay and weekday). Aggregated in SQL, so a household
+  /// two years in sends a few hundred entries across, not every purchase.
+  Future<List<({String canonicalItemId, int count, List<DateTime> times})>>
+      getGroupPurchaseTimesForPrior({
     required String groupId,
     required DateTime since,
-    int recentLimit = 5000,
-    int cadencePerItemLimit = 10,
+    int perItem = 10,
   }) async {
-    final recent = await (select(purchaseHistoryTable)
-          ..where((t) =>
-              t.groupId.equals(groupId) &
-              t.canonicalItemId.isNotNull() &
-              t.purchasedAt.isBiggerOrEqualValue(since))
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.purchasedAt),
-            (t) => OrderingTerm.desc(t.id),
-          ])
-          ..limit(recentLimit))
-        .get();
-
-    final cadenceRows = await customSelect(
-      '''SELECT id, group_id, canonical_item_id, list_item_id, quantity, unit,
-                version, purchased_at
+    final rows = await customSelect(
+      '''SELECT canonical_item_id, COUNT(*) AS purchase_count,
+                group_concat(CASE WHEN prior_row_number <= ?2
+                                    OR purchased_at >= ?3
+                                  THEN purchased_at END) AS times
            FROM (
-             SELECT ph.*,
+             SELECT canonical_item_id, purchased_at,
                     ROW_NUMBER() OVER (
                       PARTITION BY canonical_item_id
                       ORDER BY purchased_at DESC, id DESC
                     ) AS prior_row_number
-               FROM purchase_history_table ph
-              WHERE group_id = ? AND canonical_item_id IS NOT NULL
-           ) ranked
-          WHERE prior_row_number <= ?
-          ORDER BY purchased_at DESC, id DESC''',
+               FROM purchase_history_table
+              WHERE group_id = ?1 AND canonical_item_id IS NOT NULL
+           )
+          GROUP BY canonical_item_id''',
       variables: [
         Variable.withString(groupId),
-        Variable.withInt(cadencePerItemLimit),
+        Variable.withInt(perItem),
+        Variable.withDateTime(since),
       ],
       readsFrom: {purchaseHistoryTable},
     ).get();
-
-    final byId = <String, PurchaseHistoryTableData>{
-      for (final row in recent) row.id: row,
-    };
-    for (final row in cadenceRows) {
-      final purchase = purchaseHistoryTable.map(row.data);
-      byId.putIfAbsent(purchase.id, () => purchase);
-    }
-    final merged = byId.values.toList()
-      ..sort((a, b) {
-        final dateOrder = b.purchasedAt.compareTo(a.purchasedAt);
-        return dateOrder != 0 ? dateOrder : b.id.compareTo(a.id);
-      });
-    return merged;
+    return [
+      for (final row in rows)
+        (
+          canonicalItemId: row.read<String>('canonical_item_id'),
+          count: row.read<int>('purchase_count'),
+          times: [
+            for (final seconds
+                in (row.readNullable<String>('times') ?? '').split(','))
+              if (seconds.isNotEmpty)
+                DateTime.fromMillisecondsSinceEpoch(int.parse(seconds) * 1000),
+          ],
+        ),
+    ];
   }
 
   /// A value that changes whenever the household's purchase history does

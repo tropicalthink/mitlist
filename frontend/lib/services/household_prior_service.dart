@@ -320,26 +320,25 @@ class HouseholdPriorService {
       Duration(days: (defaults.decayDays * 4).round()),
     );
     final results = await Future.wait<Object>([
-      _db.getGroupPurchaseHistoryForPrior(
-        groupId: groupId,
-        since: recentSince,
-      ),
-      _db.getGroupPurchaseCountsForPrior(groupId: groupId),
+      _db.getGroupPurchaseTimesForPrior(groupId: groupId, since: recentSince),
       _db.getGroupCooccurrences(groupId: groupId),
     ]);
-    final history = results[0] as List<PurchaseHistoryTableData>;
-    final lifetimeCounts = results[1] as Map<String, int>;
-    final cooccurrences = results[2] as List<ItemCooccurrenceTableData>;
+    final purchases = results[0]
+        as List<({String canonicalItemId, int count, List<DateTime> times})>;
+    final cooccurrences = results[1] as List<ItemCooccurrenceTableData>;
+    final lifetimeCounts = {
+      for (final item in purchases) item.canonicalItemId: item.count,
+    };
 
     final cadenceByItem = <String, List<DateTime>>{};
     final recentByItem = <String, List<DateTime>>{};
-    for (final row in history) {
-      final id = row.canonicalItemId;
-      if (id == null) continue;
-      cadenceByItem.putIfAbsent(id, () => []).add(row.purchasedAt);
-      if (!row.purchasedAt.isBefore(recentSince)) {
-        recentByItem.putIfAbsent(id, () => []).add(row.purchasedAt);
-      }
+    for (final item in purchases) {
+      if (item.times.isEmpty) continue;
+      cadenceByItem[item.canonicalItemId] = [...item.times];
+      recentByItem[item.canonicalItemId] = [
+        for (final at in item.times)
+          if (!at.isBefore(recentSince)) at,
+      ];
     }
 
     final observedMedianByItem = <String, double>{};
