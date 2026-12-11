@@ -261,16 +261,25 @@ func TestListReminder_ResetDuringItsSendStillGoesOff(t *testing.T) {
 // flakyPush fails for some people, as a phone that only takes pushes
 // signed with other credentials does every time.
 type flakyPush struct {
-	failFor map[uuid.UUID]bool
-	sent    map[uuid.UUID]int
+	failFor  map[uuid.UUID]bool
+	noDevice map[uuid.UUID]bool
+	sent     map[uuid.UUID]int
 }
 
-func (p *flakyPush) SendToUser(userID uuid.UUID, _ string) error {
-	if p.failFor[userID] {
-		return errors.New("SENDER_ID_MISMATCH")
+func (p *flakyPush) SendToUser(userID uuid.UUID, payload string) error {
+	_, err := p.SendToUserReach(userID, payload)
+	return err
+}
+
+func (p *flakyPush) SendToUserReach(userID uuid.UUID, _ string) (int, error) {
+	switch {
+	case p.failFor[userID]:
+		return 0, errors.New("SENDER_ID_MISMATCH")
+	case p.noDevice[userID]:
+		return 0, nil
 	}
 	p.sent[userID]++
-	return nil
+	return 1, nil
 }
 
 func (p *flakyPush) BroadcastToGroup(uuid.UUID, string) error { return nil }
@@ -385,4 +394,70 @@ func TestChoreReminder_UndeliverablePushIsLeftToTheInbox(t *testing.T) {
 		`SELECT reminder_sent_at IS NOT NULL FROM chore_assignments WHERE chore_id = $1 AND status = 'pending'`, choreID).Scan(&reminded))
 	require.True(t, reminded)
 	require.Equal(t, 1, householdNotifications(t, admin.ID, gid))
+}
+
+// A housemate with no phone does not make a push outage look delivered: the
+// reminder is tried again for the one who has a phone.
+func TestListReminder_HousemateWithoutAPhoneDoesNotCountAsReached(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-outage@example.com", "Password123!")
+	ben := createTestUser(t, "ben-nophone@example.com", "Password123!")
+	listID := listDueAgo(t, time.Minute, ana.ID, ben.ID)
+	push := &flakyPush{failFor: map[uuid.UUID]bool{ana.ID: true}, noDevice: map[uuid.UUID]bool{ben.ID: true}, sent: map[uuid.UUID]int{}}
+
+	runListReminder(push)
+
+	require.True(t, listReminderPending(t, listID), "nobody was reached: tried again")
+}
+
+// With two servers, a reminder the other one claimed while this one was
+// still working through its batch goes out once.
+func TestListReminder_ClaimTakenOverMidBatchIsSentOnce(t *testing.T) {
+	clearTables(t)
+	ana := createTestUser(t, "ana-batch@example.com", "Password123!")
+	first := listDueAgo(t, 2*time.Minute, ana.ID)
+	var groupID uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT group_id FROM lists WHERE id = $1`, first).Scan(&groupID))
+	second := &models.List{ID: uuid.New(), GroupID: groupID, Name: "Hardware", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestListRepo().CreateList(context.Background(), second))
+	_, err := testDB.Exec(context.Background(), `UPDATE lists SET remind_at = now() - interval '1 minute' WHERE id = $1`, second.ID)
+	require.NoError(t, err)
+
+	nodeB := &reminderHook{}
+	nodeA := &reminderHook{during: func() {
+		// Node A is slow: its lease on the rest of the batch runs out and
+		// node B claims the second list.
+		_, err := testDB.Exec(context.Background(), `UPDATE lists SET reminder_claimed_at = now() - interval '6 minutes' WHERE id = $1`, second.ID)
+		require.NoError(t, err)
+		jobs.NewListReminderWithDispatcher(testDB, nodeB, logger.New("test")).Run()
+	}}
+	jobs.NewListReminderWithDispatcher(testDB, nodeA, logger.New("test")).Run()
+
+	require.Equal(t, 3, nodeA.sent+nodeB.sent+1, "first list once, second list once")
+	require.Equal(t, 1, nodeB.sent, "node B sent the second list")
+	require.Equal(t, 1, nodeA.sent, "node A did not send it again")
+}
+
+// A timed turn first reminded after its time (due 07:00, the due-soon
+// reminder off) says overdue, as the app shows it.
+func TestChoreReminder_TurnPastItsTimeSaysOverdue(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "early-admin@example.com", "Password123!")
+	tok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, tok, "Early House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
+	householdAtNine(t, gid)
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE chore_assignments SET due_date = now() - interval '2 hours' WHERE chore_id = $1 AND status = 'pending'`, choreID)
+	require.NoError(t, err)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+
+	var title string
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT title FROM notifications WHERE user_id = $1 AND group_id = $2`, admin.ID, gid).Scan(&title))
+	require.Equal(t, "Chore overdue", title)
 }

@@ -275,6 +275,24 @@ func TestSendToUser_ReturnsProviderFailure(t *testing.T) {
 	}
 }
 
+// A person with no phone and no browser subscribed was not reached, and
+// nothing failed: the caller can tell that apart from a delivery.
+func TestSendToUserReach_NoDeviceReachesNobodyWithoutFailing(t *testing.T) {
+	svc := newTestService(t, &stubAuthRepo{}, &stubHTTPClient{status: http.StatusCreated})
+
+	reached, err := svc.SendToUserReach(uuid.New(), `{"title":"hi"}`)
+	if err != nil || reached != 0 {
+		t.Fatalf("got reached=%d err=%v, want 0, nil", reached, err)
+	}
+
+	sub := validSub()
+	svc = newTestService(t, &stubAuthRepo{subscriptions: []models.PushSubscription{sub}}, &stubHTTPClient{status: http.StatusCreated})
+	reached, err = svc.SendToUserReach(sub.UserID, `{"title":"hi"}`)
+	if err != nil || reached != 1 {
+		t.Fatalf("got reached=%d err=%v, want 1, nil", reached, err)
+	}
+}
+
 func TestSendWebPush_TransientFailureRetriesOnce(t *testing.T) {
 	stub := &stubAuthRepo{}
 	httpStub := &stubHTTPClient{statuses: []int{http.StatusTooManyRequests, http.StatusCreated}}
