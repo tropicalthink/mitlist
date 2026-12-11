@@ -140,4 +140,49 @@ void main() {
     // The type is the server's name for it, never something to read.
     expect(find.textContaining('household_renamed'), findsNothing);
   });
+
+  testWidgets('a swiped-away notification says so and can come back',
+      (tester) async {
+    final server = await _pumpInbox(tester, [
+      _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
+    ]);
+
+    await tester.drag(find.text('Chore due tomorrow'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Chore due tomorrow'), findsNothing);
+    expect(find.text('Notification removed'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chore due tomorrow'), findsOneWidget);
+
+    // Undone: nothing reaches the server, even after the toast is gone.
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(server.deleted, isEmpty);
+  });
+
+  testWidgets('without Undo, the delete reaches the server', (tester) async {
+    final server = await _pumpInbox(tester, [
+      _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
+    ]);
+
+    await tester.drag(find.text('Chore due tomorrow'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(server.deleted, isEmpty);
+
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(server.deleted, ['n1']);
+    expect(find.text('Chore due tomorrow'), findsNothing);
+  });
+
+  testWidgets('what to be told about is one tap from the inbox',
+      (tester) async {
+    await _pumpInbox(tester, [
+      _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
+    ]);
+
+    expect(find.byTooltip('Notification preferences'), findsOneWidget);
+  });
 }
