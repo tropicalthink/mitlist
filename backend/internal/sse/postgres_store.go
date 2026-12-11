@@ -232,13 +232,19 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 
 // listen holds one LISTEN connection until it fails or ctx ends, handing on
 // every event it hears of, after the ones written since *last. It reports
-// whether it got as far as listening.
+// whether it got as far as listening. The connection is closed, never handed
+// back to the pool: a session still listening would buffer every
+// notification of the cluster for whoever got it next.
 func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int64) bool {
 	conn, err := s.db.Acquire(ctx)
 	if err != nil {
 		return false
 	}
-	defer conn.Release()
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = conn.Hijack().Close(closeCtx)
+	}()
 	if _, err := conn.Exec(ctx, "LISTEN "+postgresNotifyChannel); err != nil {
 		return false
 	}
