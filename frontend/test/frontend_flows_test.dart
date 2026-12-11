@@ -2055,6 +2055,49 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('an empty Lists tab starts a shopping list in one tap',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: []);
+    final listRepo = FakeListRepository(listService);
+    final db = AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (c, s) => const ListsScreen()),
+      GoRoute(
+        path: '/lists/:listId',
+        name: 'listDetail',
+        builder: (c, s) =>
+            Scaffold(body: Text('LIST ${s.pathParameters['listId']}')),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith((ref) => true),
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+      child: _testMaterialAppRouter(router),
+    ));
+    await _pumpUi(tester);
+
+    await tester.tap(find.text('Start a shopping list'));
+    await _pumpUi(tester);
+
+    expect(find.widgetWithText(AppButton, 'Create'), findsNothing);
+    expect(listService.lastCreateRequest?.name, 'Shopping list');
+    expect(listService.lastCreateRequest?.type, 'shopping');
+    expect(
+        find.text('LIST cccccccc-cccc-cccc-cccc-cccccccccccc'), findsOneWidget);
+  });
+
   testWidgets('list creation prevents submitting with empty name',
       (tester) async {
     await _setLargeSurface(tester);
@@ -2076,7 +2119,8 @@ void main() {
     // menu of things done to lists (trip, scan, view, sort) waits too.
     expect(find.byTooltip('New list'), findsNothing);
     expect(find.byTooltip('Options'), findsNothing);
-    await tester.tap(find.text('Create your first list'));
+    // Any other list: the blank sheet behind the "New list" suggestion.
+    await tester.tap(find.text('New list'));
     await _pumpAfter(tester);
 
     final createButton = find.widgetWithText(AppButton, 'Create');
@@ -2303,8 +2347,10 @@ void main() {
         GoRoute(
           path: '/join/:code',
           name: 'joinLanding',
-          builder: (context, state) =>
-              JoinLandingScreen(code: state.pathParameters['code']!),
+          builder: (context, state) => JoinLandingScreen(
+            code: state.pathParameters['code']!,
+            autoAccept: state.uri.queryParameters['accept'] == '1',
+          ),
         ),
         GoRoute(
           path: '/home',
@@ -2397,11 +2443,10 @@ void main() {
     await _pumpUi(tester);
     expect(authService.lastVerifyToken, 'ABCD2345');
 
-    // 3. Straight to the invite, never household setup.
+    // 3. Straight into the household: they said yes on the invite page, so
+    // there is no second yes and never household setup.
     expect(find.text('ONBOARDING'), findsNothing);
-    expect(find.text('Flat 3B'), findsOneWidget);
-    await tester.tap(find.text('Accept invite'));
-    await _pumpUi(tester);
+    expect(find.text('Accept invite'), findsNothing);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
     expect(find.text("You're in."), findsOneWidget);
     expect(find.text('SR'), findsOneWidget);

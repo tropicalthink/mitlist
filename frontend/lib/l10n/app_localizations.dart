@@ -3404,6 +3404,18 @@ abstract class AppLocalizations {
   /// **'Create your first list'**
   String get listCreateFirst;
 
+  /// Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shopping list'**
+  String get listStartShopping;
+
+  /// Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping list'**
+  String get listNewShoppingName;
+
   /// Search empty result
   ///
   /// In en, this message translates to:
@@ -6415,6 +6427,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign up with email'**
   String get authSignupWithEmailButton;
+
+  /// Account step: quiet line before 'Continue as guest', for people who want to try the app without an account
+  ///
+  /// In en, this message translates to:
+  /// **'Just looking?'**
+  String get authSignupGuestPrompt;
 
   /// Title of the email verification sheet
   ///
@@ -10065,6 +10083,12 @@ abstract class AppLocalizations {
   /// **'I have an account'**
   String get welcomeHaveAccount;
 
+  /// Welcome screen: quiet button under the two doors that opens the three sample pages
+  ///
+  /// In en, this message translates to:
+  /// **'See how it works'**
+  String get welcomeSeeHowItWorks;
+
   /// Top-right button on tour pages that jumps to the last page
   ///
   /// In en, this message translates to:
@@ -11103,6 +11127,30 @@ abstract class AppLocalizations {
   /// **'Share a link or a code with the people you live with'**
   String get hubChecklistInviteSub;
 
+  /// Quick-start checklist step: makes a shopping list in one tap and opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shopping list'**
+  String get hubChecklistShoppingList;
+
+  /// Quick-start checklist: line under 'Start a shopping list'
+  ///
+  /// In en, this message translates to:
+  /// **'One tap, then add what you need'**
+  String get hubChecklistShoppingListSub;
+
+  /// Quick-start checklist step: opens the sheet that hides parts of the app this person will not use
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what you use'**
+  String get hubChecklistAreas;
+
+  /// Quick-start checklist: line under 'Choose what you use'
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the parts you won’t use; change it any time'**
+  String get hubChecklistAreasSub;
+
   /// Quick-start checklist: line under 'Create a list'
   ///
   /// In en, this message translates to:
@@ -11168,6 +11216,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Currency: {code}'**
   String authOnboardingCurrency(String code);
+
+  /// Onboarding: the household name suggested from the person's first name
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s home'**
+  String authOnboardingNameSuggestion(String name);
 
   /// First run, naming the household: button that reveals the currency picker
   ///
@@ -11306,6 +11360,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask whoever sent it for a new link.'**
   String get welcomeInviteExpiredBody;
+
+  /// Invite page: label of the one field an invitee fills in to join as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get inviteJoinNameLabel;
+
+  /// Invite page: hint inside the name field
+  ///
+  /// In en, this message translates to:
+  /// **'What the house calls you'**
+  String get inviteJoinNameHint;
+
+  /// Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name
+  ///
+  /// In en, this message translates to:
+  /// **'Join {household}'**
+  String inviteJoinHousehold(String household);
+
+  /// Invite page: line under the Join button, saying no account is needed now
+  ///
+  /// In en, this message translates to:
+  /// **'No email or password needed. You can add them later.'**
+  String get inviteJoinGuestNote;
 
   /// Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'
   ///

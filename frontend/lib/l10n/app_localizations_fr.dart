@@ -2010,6 +2010,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listCreateFirst => 'Créer ta première liste';
 
   @override
+  String get listStartShopping => 'Commencer une liste de courses';
+
+  @override
+  String get listNewShoppingName => 'Liste de courses';
+
+  @override
   String listNoMatch(String query) {
     return 'Aucune liste ne correspond à « $query »';
   }
@@ -3746,6 +3752,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'S\'inscrire par e-mail';
+
+  @override
+  String get authSignupGuestPrompt => 'Juste pour voir ?';
 
   @override
   String get authVerifyTitle => 'Vérifie ton e-mail';
@@ -6044,6 +6053,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcomeHaveAccount => 'J\'ai déjà un compte';
 
   @override
+  String get welcomeSeeHowItWorks => 'Voir comment ça marche';
+
+  @override
   String get tourSkip => 'Passer';
 
   @override
@@ -6652,6 +6664,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Partage un lien ou un code avec les personnes qui vivent avec toi';
 
   @override
+  String get hubChecklistShoppingList => 'Commencer une liste de courses';
+
+  @override
+  String get hubChecklistShoppingListSub =>
+      'Un geste, puis ajoute ce qu’il te faut';
+
+  @override
+  String get hubChecklistAreas => 'Choisis ce que tu utilises';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Masque ce dont tu ne te sers pas ; modifiable à tout moment';
+
+  @override
   String get hubChecklistListSub =>
       'Courses, choses à faire, tout ce qui se coche';
 
@@ -6688,6 +6714,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String authOnboardingCurrency(String code) {
     return 'Devise : $code';
+  }
+
+  @override
+  String authOnboardingNameSuggestion(String name) {
+    return 'Chez $name';
   }
 
   @override
@@ -6776,6 +6807,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get welcomeInviteExpiredBody =>
       'Demande un nouveau lien à la personne qui te l\'a envoyé.';
+
+  @override
+  String get inviteJoinNameLabel => 'Ton nom';
+
+  @override
+  String get inviteJoinNameHint => 'Comme on t’appelle à la maison';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Rejoindre $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.';
 
   @override
   String activityMemberJoined(String name, String when) {

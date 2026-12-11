@@ -1987,6 +1987,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listCreateFirst => 'Create your first list';
 
   @override
+  String get listStartShopping => 'Start a shopping list';
+
+  @override
+  String get listNewShoppingName => 'Shopping list';
+
+  @override
   String listNoMatch(String query) {
     return 'No lists match \"$query\"';
   }
@@ -3702,6 +3708,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'Sign up with email';
+
+  @override
+  String get authSignupGuestPrompt => 'Just looking?';
 
   @override
   String get authVerifyTitle => 'Verify your email';
@@ -5972,6 +5981,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeHaveAccount => 'I have an account';
 
   @override
+  String get welcomeSeeHowItWorks => 'See how it works';
+
+  @override
   String get tourSkip => 'Skip';
 
   @override
@@ -6576,6 +6588,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Share a link or a code with the people you live with';
 
   @override
+  String get hubChecklistShoppingList => 'Start a shopping list';
+
+  @override
+  String get hubChecklistShoppingListSub => 'One tap, then add what you need';
+
+  @override
+  String get hubChecklistAreas => 'Choose what you use';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Hide the parts you won’t use; change it any time';
+
+  @override
   String get hubChecklistListSub => 'Groceries, to-dos, anything to tick off';
 
   @override
@@ -6611,6 +6636,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String authOnboardingCurrency(String code) {
     return 'Currency: $code';
+  }
+
+  @override
+  String authOnboardingNameSuggestion(String name) {
+    return '$name\'s home';
   }
 
   @override
@@ -6698,6 +6728,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeInviteExpiredBody => 'Ask whoever sent it for a new link.';
+
+  @override
+  String get inviteJoinNameLabel => 'Your name';
+
+  @override
+  String get inviteJoinNameHint => 'What the house calls you';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Join $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'No email or password needed. You can add them later.';
 
   @override
   String activityMemberJoined(String name, String when) {

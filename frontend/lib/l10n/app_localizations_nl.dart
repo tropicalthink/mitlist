@@ -2011,6 +2011,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listCreateFirst => 'Maak je eerste lijst';
 
   @override
+  String get listStartShopping => 'Begin een boodschappenlijst';
+
+  @override
+  String get listNewShoppingName => 'Boodschappenlijst';
+
+  @override
   String listNoMatch(String query) {
     return 'Geen lijsten komen overeen met \"$query\"';
   }
@@ -3737,6 +3743,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'Registreren met e-mail';
+
+  @override
+  String get authSignupGuestPrompt => 'Eerst even rondkijken?';
 
   @override
   String get authVerifyTitle => 'Bevestig je e-mail';
@@ -6032,6 +6041,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get welcomeHaveAccount => 'Ik heb al een account';
 
   @override
+  String get welcomeSeeHowItWorks => 'Bekijk hoe het werkt';
+
+  @override
   String get tourSkip => 'Overslaan';
 
   @override
@@ -6638,6 +6650,20 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deel een link of code met de mensen met wie je woont';
 
   @override
+  String get hubChecklistShoppingList => 'Begin een boodschappenlijst';
+
+  @override
+  String get hubChecklistShoppingListSub =>
+      'Eén tik, dan zet je erop wat je nodig hebt';
+
+  @override
+  String get hubChecklistAreas => 'Kies wat je gebruikt';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Verberg wat je niet gebruikt; altijd te wijzigen';
+
+  @override
   String get hubChecklistListSub =>
       'Boodschappen, to-do\'s, alles om af te vinken';
 
@@ -6674,6 +6700,11 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String authOnboardingCurrency(String code) {
     return 'Valuta: $code';
+  }
+
+  @override
+  String authOnboardingNameSuggestion(String name) {
+    return 'Huis van $name';
   }
 
   @override
@@ -6763,6 +6794,21 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get welcomeInviteExpiredBody =>
       'Vraag degene die hem stuurde om een nieuwe link.';
+
+  @override
+  String get inviteJoinNameLabel => 'Je naam';
+
+  @override
+  String get inviteJoinNameHint => 'Hoe het huis je noemt';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Word lid van $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.';
 
   @override
   String activityMemberJoined(String name, String when) {

@@ -2603,6 +2603,14 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Start a shopping list",
+  "@listStartShopping": {
+    "description": "Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it"
+  },
+  "listNewShoppingName": "Shopping list",
+  "@listNewShoppingName": {
+    "description": "Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)"
+  },
   "listNoMatch": "No lists match \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -4828,6 +4836,10 @@
   "authSignupWithEmailButton": "Sign up with email",
   "@authSignupWithEmailButton": {
     "description": "Button on the signup screen that unfolds the name/email/password form"
+  },
+  "authSignupGuestPrompt": "Just looking?",
+  "@authSignupGuestPrompt": {
+    "description": "Account step: quiet line before 'Continue as guest', for people who want to try the app without an account"
   },
   "authVerifyTitle": "Verify your email",
   "@authVerifyTitle": {
@@ -7935,6 +7947,10 @@
   "@welcomeHaveAccount": {
     "description": "Secondary button on the welcome screen; goes to sign in"
   },
+  "welcomeSeeHowItWorks": "See how it works",
+  "@welcomeSeeHowItWorks": {
+    "description": "Welcome screen: quiet button under the two doors that opens the three sample pages"
+  },
   "tourSkip": "Skip",
   "@tourSkip": {
     "description": "Top-right button on tour pages that jumps to the last page"
@@ -8742,6 +8758,22 @@
   "@hubChecklistInviteSub": {
     "description": "Quick-start checklist: line under 'Invite someone'"
   },
+  "hubChecklistShoppingList": "Start a shopping list",
+  "@hubChecklistShoppingList": {
+    "description": "Quick-start checklist step: makes a shopping list in one tap and opens it"
+  },
+  "hubChecklistShoppingListSub": "One tap, then add what you need",
+  "@hubChecklistShoppingListSub": {
+    "description": "Quick-start checklist: line under 'Start a shopping list'"
+  },
+  "hubChecklistAreas": "Choose what you use",
+  "@hubChecklistAreas": {
+    "description": "Quick-start checklist step: opens the sheet that hides parts of the app this person will not use"
+  },
+  "hubChecklistAreasSub": "Hide the parts you won’t use; change it any time",
+  "@hubChecklistAreasSub": {
+    "description": "Quick-start checklist: line under 'Choose what you use'"
+  },
   "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
   "@hubChecklistListSub": {
     "description": "Quick-start checklist: line under 'Create a list'"
@@ -8795,6 +8827,15 @@
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authOnboardingNameSuggestion": "{name}'s home",
+  "@authOnboardingNameSuggestion": {
+    "description": "Onboarding: the household name suggested from the person's first name",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -8918,6 +8959,27 @@
   "welcomeInviteExpiredBody": "Ask whoever sent it for a new link.",
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
+  },
+  "inviteJoinNameLabel": "Your name",
+  "@inviteJoinNameLabel": {
+    "description": "Invite page: label of the one field an invitee fills in to join as a guest"
+  },
+  "inviteJoinNameHint": "What the house calls you",
+  "@inviteJoinNameHint": {
+    "description": "Invite page: hint inside the name field"
+  },
+  "inviteJoinHousehold": "Join {household}",
+  "@inviteJoinHousehold": {
+    "description": "Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoinGuestNote": "No email or password needed. You can add them later.",
+  "@inviteJoinGuestNote": {
+    "description": "Invite page: line under the Join button, saying no account is needed now"
   },
   "activityMemberJoined": "{name} joined · {when}",
   "@activityMemberJoined": {
