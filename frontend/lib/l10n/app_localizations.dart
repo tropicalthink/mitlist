@@ -13216,6 +13216,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
   String choreEveryYear(int count);
+
+  /// Continue as guest: this build has no device or browser check set up
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-up isn\'t available in this version of the app. Create an account instead.'**
+  String get guestCheckNotConfigured;
+
+  /// Continue as guest on the web: the browser check script was blocked
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-up check couldn\'t load. Check for a blocker and try again.'**
+  String get guestCheckBlocked;
+
+  /// Continue as guest: the device or browser check did not pass
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-up couldn\'t be verified. Try again.'**
+  String get guestCheckFailed;
 }
 
 class _AppLocalizationsDelegate

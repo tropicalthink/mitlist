@@ -3,17 +3,18 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../l10n/app_localizations.dart';
-import '../services/app_check_service.dart';
 import '../services/api_error_mapper.dart';
-import '../services/turnstile_provider.dart';
+import '../services/guest_check.dart';
 
 String friendlyErrorMessage(Object error, AppLocalizations l10n) {
-  // Attestation failures carry their own already-user-facing message; both
-  // reach the user before any request is sent, so there is no server message
-  // to prefer over them.
-  if (error is AppCheckUnavailableException ||
-      error is TurnstileUnavailableException) {
-    return _sentenceCase((error as ApiException).message);
+  // The guest check fails before any request is sent, so there is no server
+  // message to prefer over it.
+  if (error is GuestCheckException) {
+    return switch (error.failure) {
+      GuestCheckFailure.notConfigured => l10n.guestCheckNotConfigured,
+      GuestCheckFailure.blocked => l10n.guestCheckBlocked,
+      GuestCheckFailure.failed => l10n.guestCheckFailed,
+    };
   }
 
   // Services wrap transport errors in ApiException. The backend's specific

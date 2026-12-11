@@ -8061,4 +8061,16 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'Der Gastzugang ist in dieser Version der App nicht verfügbar. Erstelle stattdessen ein Konto.';
+
+  @override
+  String get guestCheckBlocked =>
+      'Die Prüfung für die Anmeldung konnte nicht geladen werden. Prüfe, ob ein Blocker aktiv ist, und versuche es erneut.';
+
+  @override
+  String get guestCheckFailed =>
+      'Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut.';
 }

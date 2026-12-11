@@ -6002,5 +6002,8 @@
   "choreEveryDay": "{count, plural, =1{Elke dag} other{Elke {count} dagen}}",
   "choreEveryWeek": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
   "choreEveryMonth": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
-  "choreEveryYear": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}"
+  "choreEveryYear": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}",
+  "guestCheckNotConfigured": "Gasttoegang is niet beschikbaar in deze versie van de app. Maak in plaats daarvan een account aan.",
+  "guestCheckBlocked": "De aanmeldcontrole kon niet laden. Controleer of er een blocker actief is en probeer het opnieuw.",
+  "guestCheckFailed": "Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw."
 }

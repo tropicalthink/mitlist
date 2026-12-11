@@ -8048,4 +8048,16 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'L\'accès invité n\'est pas disponible dans cette version de l\'app. Crée plutôt un compte.';
+
+  @override
+  String get guestCheckBlocked =>
+      'La vérification d\'inscription n\'a pas pu se charger. Vérifie qu\'aucun bloqueur n\'est actif et réessaie.';
+
+  @override
+  String get guestCheckFailed =>
+      'L\'accès invité n\'a pas pu être vérifié. Réessaie.';
 }

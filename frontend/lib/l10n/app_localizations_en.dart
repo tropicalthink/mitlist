@@ -7939,4 +7939,16 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'Guest sign-up isn\'t available in this version of the app. Create an account instead.';
+
+  @override
+  String get guestCheckBlocked =>
+      'The sign-up check couldn\'t load. Check for a blocker and try again.';
+
+  @override
+  String get guestCheckFailed =>
+      'Guest sign-up couldn\'t be verified. Try again.';
 }

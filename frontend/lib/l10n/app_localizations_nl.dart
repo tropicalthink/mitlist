@@ -8027,4 +8027,16 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'Gasttoegang is niet beschikbaar in deze versie van de app. Maak in plaats daarvan een account aan.';
+
+  @override
+  String get guestCheckBlocked =>
+      'De aanmeldcontrole kon niet laden. Controleer of er een blocker actief is en probeer het opnieuw.';
+
+  @override
+  String get guestCheckFailed =>
+      'Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.';
 }

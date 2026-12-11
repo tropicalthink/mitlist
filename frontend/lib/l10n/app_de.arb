@@ -2684,5 +2684,8 @@
   "choreEveryDay": "{count, plural, =1{Jeden Tag} other{Alle {count} Tage}}",
   "choreEveryWeek": "{count, plural, =1{Jede Woche} other{Alle {count} Wochen}}",
   "choreEveryMonth": "{count, plural, =1{Jeden Monat} other{Alle {count} Monate}}",
-  "choreEveryYear": "{count, plural, =1{Jedes Jahr} other{Alle {count} Jahre}}"
+  "choreEveryYear": "{count, plural, =1{Jedes Jahr} other{Alle {count} Jahre}}",
+  "guestCheckNotConfigured": "Der Gastzugang ist in dieser Version der App nicht verfügbar. Erstelle stattdessen ein Konto.",
+  "guestCheckBlocked": "Die Prüfung für die Anmeldung konnte nicht geladen werden. Prüfe, ob ein Blocker aktiv ist, und versuche es erneut.",
+  "guestCheckFailed": "Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut."
 }
