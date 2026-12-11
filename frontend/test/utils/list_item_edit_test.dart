@@ -104,6 +104,6 @@ void main() {
     expect(formatItemPrice(50000, 'JPY', locale: 'en'), '¥500');
     expect(formatPriceInput(50000, currency: 'JPY', locale: 'en'), '500');
     expect(parsePriceCents('500'), 50000);
-    expect(formatItemPrice(350, 'EUR', locale: 'de'), '3,50 €');
+    expect(formatItemPrice(350, 'EUR', locale: 'de'), '3,50\u{a0}€');
   });
 }

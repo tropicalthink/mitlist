@@ -569,8 +569,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       onAction: () => ExpenseCreationSheet.show(
         context,
         initialDescription: description,
-        initialAmount:
-            totalCents > 0 ? deviceDecimalText(totalCents / 100, 2) : null,
+        initialAmount: totalCents > 0
+            ? deviceDecimalText(
+                totalCents / 100, currencyDecimalDigits(_currency))
+            : null,
       ),
     );
   }
@@ -739,7 +741,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
             listName: listName,
             items: items,
             checkedIds: _checkedItemIds,
-            currencySymbol: currencySymbol(_currency),
+            currency: _currency,
             onToggle: _toggleItem,
             onTapList: () => context
                 .pushNamed('listDetail', pathParameters: {'listId': listId}),
@@ -824,7 +826,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           aisle: group.aisle,
           items: group.items,
           checkedIds: _checkedItemIds,
-          currencySymbol: currencySymbol(_currency),
+          currency: _currency,
           onToggle: _toggleItem,
         );
       },
@@ -1020,7 +1022,7 @@ List<Widget> _tripLines(
   List<ListItem> items,
   Set<String> checkedIds,
   ValueChanged<String> onToggle,
-  String currencySymbol,
+  String currency,
 ) =>
     [
       for (final item in items)
@@ -1028,7 +1030,7 @@ List<Widget> _tripLines(
           key: ValueKey(item.id),
           item: item,
           checked: checkedIds.contains(item.id),
-          currencySymbol: currencySymbol,
+          currency: currency,
           onToggle: (_) => onToggle(item.id),
           onEdit: () => onToggle(item.id),
         ),
@@ -1040,7 +1042,7 @@ class _ListSection extends StatelessWidget {
   final Set<String> checkedIds;
   final ValueChanged<String> onToggle;
   final VoidCallback onTapList;
-  final String currencySymbol;
+  final String currency;
 
   const _ListSection({
     required this.listName,
@@ -1048,7 +1050,7 @@ class _ListSection extends StatelessWidget {
     required this.checkedIds,
     required this.onToggle,
     required this.onTapList,
-    required this.currencySymbol,
+    required this.currency,
   });
 
   @override
@@ -1059,7 +1061,7 @@ class _ListSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TripHeading(title: listName, onTap: onTapList),
-          ..._tripLines(items, checkedIds, onToggle, currencySymbol),
+          ..._tripLines(items, checkedIds, onToggle, currency),
         ],
       ),
     );
@@ -1073,14 +1075,14 @@ class _AisleSection extends StatelessWidget {
   final List<ListItem> items;
   final Set<String> checkedIds;
   final ValueChanged<String> onToggle;
-  final String currencySymbol;
+  final String currency;
 
   const _AisleSection({
     required this.aisle,
     required this.items,
     required this.checkedIds,
     required this.onToggle,
-    required this.currencySymbol,
+    required this.currency,
   });
 
   @override
@@ -1091,7 +1093,7 @@ class _AisleSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TripHeading(title: aisle, icon: 'tagOutline'),
-          ..._tripLines(items, checkedIds, onToggle, currencySymbol),
+          ..._tripLines(items, checkedIds, onToggle, currency),
         ],
       ),
     );

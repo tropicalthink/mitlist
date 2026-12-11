@@ -47,7 +47,7 @@ void main() {
         createdAt: DateTime.utc(2026),
         updatedAt: DateTime.utc(2026),
       ),
-      currencySymbol: '€',
+      currency: 'EUR',
       onToggle: (_) {},
       onEdit: () {},
     )));
@@ -83,7 +83,7 @@ void main() {
         priceController: controllers[2],
         priceFocusNode: focus[2],
         noteController: controllers[3],
-        currencySymbol: '€',
+        currency: 'EUR',
         onNote: () {},
         onDelete: () {},
         onDone: () {},

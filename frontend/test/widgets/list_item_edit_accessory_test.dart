@@ -74,7 +74,7 @@ Future<_Harness> _pump(
             priceController: h.price,
             priceFocusNode: h.priceFocus,
             noteController: h.note,
-            currencySymbol: '€',
+            currency: 'EUR',
             onNote: () => h.notes++,
             onDelete: () => h.deletes++,
             onDone: () => h.dones++,

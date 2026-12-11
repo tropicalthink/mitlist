@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
@@ -38,7 +39,7 @@ class ListItemEditAccessory extends StatefulWidget {
     required this.priceController,
     required this.priceFocusNode,
     required this.noteController,
-    required this.currencySymbol,
+    required this.currency,
     required this.onNote,
     required this.onDelete,
     required this.onDone,
@@ -64,7 +65,9 @@ class ListItemEditAccessory extends StatefulWidget {
 
   /// Read for the note chip's label; the note field itself sits in the line.
   final TextEditingController noteController;
-  final String currencySymbol;
+
+  /// The household's currency code.
+  final String currency;
 
   /// Show the note field under the name and move the keyboard there.
   final VoidCallback onNote;
@@ -265,7 +268,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final priceCents = parsePriceCents(widget.priceController.text);
     final hasPrice = priceCents != null && priceCents > 0;
     final price = hasPrice
-        ? formatItemPrice(priceCents, widget.currencySymbol,
+        ? formatItemPrice(priceCents, widget.currency,
             locale: Localizations.maybeLocaleOf(context)?.toString())
         : null;
     final note = widget.noteController.text.trim();
@@ -508,7 +511,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
         groupId: _group,
         label: l10n.listDetailPriceInput,
         hint: l10n.listDetailPriceHint,
-        prefix: widget.currencySymbol,
+        prefix: currencySymbol(widget.currency),
         numeric: true,
         onSubmitted: widget.onDone,
       ),

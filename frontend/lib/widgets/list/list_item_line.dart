@@ -50,7 +50,7 @@ class ListItemLine extends ConsumerWidget {
     this.photoSending = false,
     this.photoFailed = false,
     this.onPhotoTap,
-    this.currencySymbol = '\$',
+    this.currency = 'USD',
     this.claimed = false,
     this.reorderIndex,
     this.onMoveUp,
@@ -101,7 +101,9 @@ class ListItemLine extends ConsumerWidget {
   /// retries.
   final bool photoFailed;
   final VoidCallback? onPhotoTap;
-  final String currencySymbol;
+
+  /// The household's currency code: the price's symbol and decimals.
+  final String currency;
   final bool claimed;
 
   /// Index in the open items' reorderable list; null where lines don't move.
@@ -166,7 +168,7 @@ class ListItemLine extends ConsumerWidget {
         ? (item.unit.isNotEmpty ? '$quantity ${item.unit}' : '$quantity×')
         : null;
     final price = item.priceCents != null && item.priceCents! > 0
-        ? formatItemPrice(item.priceCents!, currencySymbol, locale: locale)
+        ? formatItemPrice(item.priceCents!, currency, locale: locale)
         : null;
     final parts = [amount, price].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
