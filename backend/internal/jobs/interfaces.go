@@ -46,12 +46,14 @@ type choreSchedulerRepo interface {
 }
 
 type choreReminderRepo interface {
-	ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error)
-	GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error)
-	// GetChoreHousehold is a chore's household and its time zone.
-	GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error)
+	// ListUnremindedTurns lists pending turns due by cutoff that nobody has
+	// been reminded of or is reminding now.
+	ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]choreTurn, error)
+	// ClaimTurns marks the turns as being reminded and returns those this
+	// run won.
+	ClaimTurns(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
-	MarkReminderSent(ctx context.Context, assignmentID uuid.UUID, sentAt time.Time) error
+	MarkRemindersSent(ctx context.Context, ids []uuid.UUID, sentAt time.Time) error
 }
 
 type recurringExpenseRepo interface {
@@ -62,6 +64,8 @@ type recurringExpenseRepo interface {
 type groupActivity struct {
 	GroupID uuid.UUID
 	Count   int
+	// TimeZone is the household's zone.
+	TimeZone string
 }
 
 type weeklySummaryRepo interface {
