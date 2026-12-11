@@ -283,6 +283,10 @@ func scoreCorpusPage(s *corpusScores, e corpusEntry, gold goldRecipe, got *Recip
 	var servings *float64
 	if got.Servings != nil {
 		servings = firstNumber(*got.Servings)
+		if got.ServingsCount != nil {
+			c := float64(*got.ServingsCount)
+			servings = &c
+		}
 	}
 	servOK := floatPtrEqual(servings, gold.Servings)
 	s.m("servings").add(servOK)

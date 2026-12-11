@@ -222,3 +222,32 @@ func TestScrapeRecipeSendsAVideoSiteLinkToTheVideoReader(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "is not a video")
 }
+
+func TestScrapeHTMLCountsServingsTheWayAPersonReadsTheYield(t *testing.T) {
+	for yield, want := range map[string]int{
+		"4":                                    4,
+		"4 servings":                           4,
+		"Serves 6":                             6,
+		"9 slices, 4 serving(s)":               4,
+		"Makes one 9x5\" loaf (8–10 servings)": 8,
+		"ten rolls or one loaf":                10,
+		"one 13\" x 18\" pizza":                1,
+		"Für 4 Personen":                       4,
+		"6 personnes":                          6,
+		"4-6 raciones":                         4,
+		"Voor 2 personen":                      2,
+		"12 Stück":                             12,
+		"6 to 8 servings":                      6,
+		"3 à 4 personen":                       3,
+	} {
+		y, _ := json.Marshal(yield)
+		page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "R",
+		  "recipeIngredient": ["1 egg", "2 g salt"], "recipeInstructions": "Mix.", "recipeYield": ` + string(y) + `}</script></head><body></body></html>`
+		got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+		require.NoError(t, err)
+		require.NotNil(t, got.ServingsCount, yield)
+		assert.Equal(t, want, *got.ServingsCount, yield)
+		require.NotNil(t, got.Servings)
+		assert.Equal(t, yield, *got.Servings, "the yield as written stays")
+	}
+}

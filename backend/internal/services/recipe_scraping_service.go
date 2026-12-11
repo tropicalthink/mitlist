@@ -45,24 +45,26 @@ type RecipeClipIngredient struct {
 }
 
 type RecipeClipResponse struct {
-	Title           string                 `json:"title"`
-	SourceURL       string                 `json:"source_url"`
-	Description     string                 `json:"description,omitempty"`
-	Author          string                 `json:"author,omitempty"`
-	RatingValue     float64                `json:"rating_value,omitempty"`
-	RatingCount     int                    `json:"rating_count,omitempty"`
-	Nutrition       map[string]string      `json:"nutrition,omitempty"`
-	VideoURL        string                 `json:"video_url,omitempty"`
-	Equipment       []string               `json:"equipment,omitempty"`
-	InstructionsMD  string                 `json:"instructions_md"`
-	PrepTimeMinutes *int                   `json:"prep_time_minutes,omitempty"`
-	CookTimeMinutes *int                   `json:"cook_time_minutes,omitempty"`
-	TotalMinutes    *int                   `json:"total_time_minutes,omitempty"`
-	Servings        *string                `json:"servings,omitempty"`
-	Ingredients     []RecipeClipIngredient `json:"ingredients,omitempty"`
-	ImageURL        *string                `json:"image_url,omitempty"`
-	ImageOptions    []string               `json:"image_options,omitempty"`
-	Tags            []string               `json:"tags,omitempty"`
+	Title           string            `json:"title"`
+	SourceURL       string            `json:"source_url"`
+	Description     string            `json:"description,omitempty"`
+	Author          string            `json:"author,omitempty"`
+	RatingValue     float64           `json:"rating_value,omitempty"`
+	RatingCount     int               `json:"rating_count,omitempty"`
+	Nutrition       map[string]string `json:"nutrition,omitempty"`
+	VideoURL        string            `json:"video_url,omitempty"`
+	Equipment       []string          `json:"equipment,omitempty"`
+	InstructionsMD  string            `json:"instructions_md"`
+	PrepTimeMinutes *int              `json:"prep_time_minutes,omitempty"`
+	CookTimeMinutes *int              `json:"cook_time_minutes,omitempty"`
+	TotalMinutes    *int              `json:"total_time_minutes,omitempty"`
+	Servings        *string           `json:"servings,omitempty"`
+	// ServingsCount is how many servings Servings names ("Serves 4" is 4).
+	ServingsCount *int                   `json:"servings_count,omitempty"`
+	Ingredients   []RecipeClipIngredient `json:"ingredients,omitempty"`
+	ImageURL      *string                `json:"image_url,omitempty"`
+	ImageOptions  []string               `json:"image_options,omitempty"`
+	Tags          []string               `json:"tags,omitempty"`
 }
 
 // RecipeScrapingService scrapes a URL into a "clip" payload suitable for prefill.
@@ -213,6 +215,9 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	merged := mergeTierResults(results)
 	merged.Title = cleanRecipeTitle(doc, merged.Title)
 	merged.InstructionsMD = withoutStepAsides(merged.InstructionsMD)
+	if merged.Servings != nil {
+		merged.ServingsCount = servingsCount(*merged.Servings)
+	}
 	merged.Ingredients = liftHeaderLines(merged.Ingredients)
 	if !hasSections(merged.Ingredients) {
 		merged.Ingredients = withPageSections(merged.Ingredients, ingredientGroupsAround(doc, merged.Title, rawLines(merged.Ingredients)))
