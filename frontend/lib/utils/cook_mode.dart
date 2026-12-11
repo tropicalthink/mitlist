@@ -430,10 +430,14 @@ final _alternativesRe = RegExp(
   caseSensitive: false,
 );
 
-// Starts what an ingredient comes with ("tuna in olive oil") or without
-// ("leche condensada sin azúcar"): what follows is not the ingredient.
-const _withWords = {'with', 'in', 'mit', 'avec', 'con', 'met'};
-const _withoutWords = {'without', 'ohne', 'sans', 'sin', 'zonder'};
+// Starts what an ingredient comes with ("tuna in olive oil"), without
+// ("leche condensada sin azúcar") or is for ("Baguette zum Aufbacken"): what
+// follows is not the ingredient.
+const _modifierWords = {
+  'with', 'in', 'mit', 'avec', 'con', 'met', 'without', 'ohne', 'sans',
+  'sin', //
+  'zonder', 'for', 'zum', 'zur', 'fur', 'pour', 'para', 'voor',
+};
 
 // Articles, linking words and pronouns (folded): never an ingredient.
 const _functionWords = {
@@ -579,11 +583,12 @@ Iterable<_Key> _keysOf(RecipeIngredient ing, int order,
   }
   for (final part in name.split(_alternativesRe)) {
     final all = folded(part);
-    final cut = all
-        .indexWhere((w) => _withWords.contains(w) || _withoutWords.contains(w));
+    final cut = all.indexWhere(_modifierWords.contains);
     final words = cut > 0 ? all.sublist(0, cut) : all;
     if (words.isEmpty) continue;
-    if (words.length != whole.length) yield _Key(stems(words), ing, 1, order);
+    if (words.length != whole.length && words.any(content)) {
+      yield _Key(stems(words), ing, 1, order);
+    }
     if (words.length == 1) continue;
     final directions = switch (family) {
       _Family.romance => [true],

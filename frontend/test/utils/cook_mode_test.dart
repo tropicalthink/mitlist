@@ -267,6 +267,16 @@ void main() {
       });
     });
 
+    test('a shared or purpose word does not name an ingredient', () {
+      final broth = [ing('1', 'vegetable or chicken broth')];
+      expect(
+          matchIngredients('Cook the vegetables until soft.', broth), isEmpty);
+      final baguette = [ing('1', 'Baguette zum Aufbacken')];
+      final hits = matchIngredients(
+          'Die Baguettes im Ofen 10 Minuten backen.', baguette);
+      expect(hits.map((h) => h.start), ['Die '.length]);
+    });
+
     test('a word only part of another word is no hit in English', () {
       final ings = [ing('1', 'butter'), ing('2', 'onion')];
       expect(
