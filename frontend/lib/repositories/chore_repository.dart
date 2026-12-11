@@ -13,6 +13,7 @@ import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
 import '../utils/calendar_days.dart';
+import '../utils/chore_next_due.dart';
 import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
@@ -405,12 +406,89 @@ class ChoreRepository {
         payload: {'dueDate': dueDate.toUtc().toIso8601String()},
       );
 
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) =>
-      _queueChoreOp(
-        type: 'undoChore',
-        choreId: choreId,
-        groupId: groupId,
-      );
+  /// Takes back the last Done or Skip of [choreId].
+  ///
+  /// One not sent yet is withdrawn: nothing goes out, so it cannot take
+  /// back a housemate's Done made meanwhile. Otherwise an undo is queued
+  /// naming the turn it takes back, which the server refuses once the
+  /// chore has moved past it.
+  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
+    final id = _resolveId(choreId);
+    // Claimed like a drain (no await before the claim), so no drain can
+    // pick the op up while it is being withdrawn. During a drain the op may
+    // be on its way: undo it on the server instead.
+    if (_draining == null) {
+      final withdrawal = _withdrawUnsentFinish(id, groupId);
+      _draining = withdrawal;
+      try {
+        if (await withdrawal) {
+          _finishedTurn.remove(id);
+          return;
+        }
+      } finally {
+        if (identical(_draining, withdrawal)) _draining = null;
+      }
+    }
+    final turn = _finishedTurn.remove(id);
+    await _queueChoreOp(
+      type: 'undoChore',
+      choreId: choreId,
+      groupId: groupId,
+      payload: {if (turn != null) 'assignmentId': turn},
+    );
+  }
+
+  /// The turn each chore's last Done or Skip finished, for its undo.
+  final Map<String, String> _finishedTurn = {};
+
+  /// Deletes the chore's last queued Done or Skip if it was never tried
+  /// (one tried may have reached the server) and puts the cache back.
+  /// Whether it did.
+  Future<bool> _withdrawUnsentFinish(String id, String? groupId) async {
+    var withdrawn = false;
+    await _db.transaction(() async {
+      final ops = [
+        for (final op in await _pendingOps(_choreOpTypes))
+          if (op.entityId == id) op,
+      ];
+      if (ops.isEmpty) return;
+      final last = ops.last;
+      if (last.type != 'completeChore' && last.type != 'skipChore') return;
+      if (last.attemptCount > 0 || last.lastAttemptAt != null) return;
+      final payload = _decodePayload(last.payloadJson) ?? const {};
+      final afterSkip = last.type == 'completeChore' &&
+          ops.length > 1 &&
+          ops[ops.length - 2].type == 'skipChore';
+      await _db.deleteOutboxOp(last.id);
+      if (groupId != null) {
+        await _patchCache(groupId, (entries) {
+          final entry = _entryFor(entries, id);
+          if (entry == null) return false;
+          return afterSkip
+              ? _unDoneAfterSkip(entry, payload)
+              : _setAssignmentStatus(entry, id, 'pending');
+        });
+      }
+      withdrawn = true;
+    });
+    return withdrawn;
+  }
+
+  /// Puts back a turn skipped here whose next turn was then marked done.
+  static bool _unDoneAfterSkip(Map entry, Map payload) {
+    final pending = entry['pending_assignment'];
+    if (pending is! Map) return false;
+    if (payload['skippedBy'] is String) {
+      entry['next_assignee_user_id'] = pending['user_id'];
+      pending['user_id'] = payload['skippedBy'];
+    }
+    if (payload.containsKey('skippedDue')) {
+      pending['due_date'] = payload['skippedDue'];
+    }
+    pending['status'] = 'skipped';
+    pending['completed_at'] = null;
+    return true;
+  }
 
   /// Patches the cached chores of [groupId] with the op and queues it, as one
   /// atomic local change, then opens the sync session.
@@ -462,6 +540,14 @@ class ChoreRepository {
         entityId: id,
       );
     });
+    if (namesTurn) {
+      final turn = full['assignmentId'];
+      if (turn is String) {
+        _finishedTurn[id] = turn;
+      } else {
+        _finishedTurn.remove(id);
+      }
+    }
     if (groupId != null) _afterLocalWrite(groupId);
   }
 
@@ -530,11 +616,19 @@ class ChoreRepository {
       case 'completeChore':
         // Done on a turn skipped here: the row shows the next person's turn,
         // and that is the turn the server will complete.
+        // Its day is the one the skip gave it (recorded with the op, so a
+        // replay keeps it), which the next turn after this Done counts from.
         final pending = entry['pending_assignment'];
         if (pending is Map &&
             pending['status'] == 'skipped' &&
             entry['next_assignee_user_id'] is String) {
+          payload['skippedBy'] ??= pending['user_id'];
+          if (!payload.containsKey('skippedDue')) {
+            payload['skippedDue'] = pending['due_date'];
+          }
+          payload['nextTurnDue'] ??= _turnAfterSkip(entry, pending['due_date']);
           pending['user_id'] = entry['next_assignee_user_id'];
+          pending['due_date'] = payload['nextTurnDue'] ?? pending['due_date'];
           entry['next_assignee_user_id'] = null;
         }
         return _setAssignmentStatus(entry, choreId, 'completed');
@@ -614,6 +708,23 @@ class ChoreRepository {
   /// Sets the pending assignment's status. A chore the server has not
   /// assigned yet (created offline) gets a placeholder assignment so it
   /// settles out of the queue like any other; undoing removes it again.
+  /// The day of the turn a skip passes on: the chore's next occasion after
+  /// the skipped turn's day (or now, when that has passed), as the server
+  /// counts it.
+  static String? _turnAfterSkip(Map entry, Object? skippedDue) {
+    final raw = entry['chore'];
+    if (raw is! Map) return null;
+    try {
+      final chore = Chore.fromJson(raw.cast<String, dynamic>());
+      final due = skippedDue is String ? DateTime.tryParse(skippedDue) : null;
+      return nextChoreDue(DateTime.now(), chore, turnDue: due)
+          ?.toUtc()
+          .toIso8601String();
+    } catch (_) {
+      return null;
+    }
+  }
+
   static bool _setAssignmentStatus(Map entry, String choreId, String status) {
     final now = DateTime.now();
     final pending = entry['pending_assignment'];
@@ -939,6 +1050,9 @@ class ChoreRepository {
   /// drain takes the chore off this device). With [staleTurnIsDone], a 409
   /// too: the turn the op named was finished by someone else meanwhile, and
   /// the refresh shows whose turn it is now.
+  ///
+  /// A Done or Skip refused that way never happened, so the undo queued
+  /// after it is dropped too: sent, it would take back the housemate's.
   Future<void> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
       {bool staleTurnIsDone = false}) async {
     try {
@@ -952,8 +1066,30 @@ class ChoreRepository {
           status == 409 &&
           response?.headers.value('retry-after') == null;
       if (status != 404 && !staleTurn) rethrow;
+      if (staleTurn &&
+          (op.type == 'completeChore' || op.type == 'skipChore')) {
+        await _dropUndoAfter(op);
+      }
     }
     await _db.deleteOutboxOp(op.id);
+  }
+
+  /// Deletes the first undo of [op]'s chore queued after it.
+  Future<void> _dropUndoAfter(OutboxOp op) async {
+    var after = false;
+    for (final queued in await _pendingOps(_choreOpTypes)) {
+      if (queued.id == op.id) {
+        after = true;
+        continue;
+      }
+      if (!after || queued.entityId != op.entityId) continue;
+      if (queued.type == 'undoChore') await _db.deleteOutboxOp(queued.id);
+      if (queued.type == 'undoChore' ||
+          queued.type == 'completeChore' ||
+          queued.type == 'skipChore') {
+        return;
+      }
+    }
   }
 
   static Response<dynamic>? _responseOf(Object e) {
@@ -1097,6 +1233,8 @@ class ChoreRepository {
                     id,
                     skipReason: payload['reason'] as String?,
                     assignmentId: payload['assignmentId'] as String?,
+                    // When it was skipped, as for Done.
+                    completedAt: op.createdAt,
                     idempotencyKey: op.idempotencyKey,
                   ));
         },
@@ -1116,9 +1254,13 @@ class ChoreRepository {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
+          // Naming a turn the chore has moved past answers 409: a
+          // housemate finished the next one, which is theirs to keep.
           await _sendUnlessGone(
               op,
+              staleTurnIsDone: true,
               () => _remote.undoLastChoreExecution(id,
+                  assignmentId: payload['assignmentId'] as String?,
                   idempotencyKey: op.idempotencyKey));
         },
         'createChoreSubtask': (op, payload) async {

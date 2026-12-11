@@ -291,8 +291,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
       if (pendingStatus == 'skipped') {
         // Skipped here and not sent yet: the row shows the turn the server
-        // will make (the next person, due by the chore's rule), so the chore
-        // and its sheet stay on screen.
+        // will make (the next person, due by the chore's rule after the
+        // skipped turn's day), so the chore and its sheet stay on screen.
+        final skippedTurnDue = _nextDue(now, entry.chore,
+            turnDue: entry.pendingAssignment?.dueDate);
         chores.add(_Chore(
           id: entry.chore.id,
           title: entry.chore.name,
@@ -301,7 +303,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           assigneeName: nextName,
           hasAssignee: entry.nextAssigneeUserId != null ||
               entry.pendingAssignment?.userId != null,
-          dueDate: _nextDue(now, entry.chore),
+          dueDate: skippedTurnDue,
+          turnDue: skippedTurnDue,
           frequency: entry.chore.frequency,
           schedule: entry.chore,
           periodInterval: entry.chore.periodInterval,

@@ -148,8 +148,8 @@ class ChoreService {
   /// [assignmentId] names the turn the person saw: a turn finished
   /// meanwhile answers 409 rather than the next person's being completed.
   /// [completedAt] is when it was done, for a tap sent later: the server
-  /// dates it then and counts the next turn from then. It goes as a query
-  /// parameter, which a server that predates it ignores (an unknown body
+  /// dates it then and counts the next turn from then. Both go as query
+  /// parameters, which a server that predates them ignores (an unknown body
   /// field is refused).
   Future<void> completeChore(String id,
       {String? notes,
@@ -161,9 +161,9 @@ class ChoreService {
           queryParameters: {
             if (completedAt != null)
               'completed_at': completedAt.toUtc().toIso8601String(),
+            if (assignmentId != null) 'assignment_id': assignmentId,
           },
-          data: CompleteChoreRequest(notes: notes, assignmentId: assignmentId)
-              .toJson(),
+          data: CompleteChoreRequest(notes: notes).toJson(),
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
@@ -171,16 +171,19 @@ class ChoreService {
     }
   }
 
-  /// [assignmentId] names the turn skipped, as for [completeChore]; a query
-  /// parameter too, which a server that predates it ignores.
+  /// [assignmentId] names the turn skipped and [completedAt] when, as for
+  /// [completeChore].
   Future<void> skipChore(String id,
       {String? skipReason,
       String? assignmentId,
+      DateTime? completedAt,
       String? idempotencyKey}) async {
     try {
       await _dio.post('/chores/$id/skip',
           queryParameters: {
             if (assignmentId != null) 'assignment_id': assignmentId,
+            if (completedAt != null)
+              'completed_at': completedAt.toUtc().toIso8601String(),
           },
           data: SkipChoreRequest(skipReason: skipReason).toJson(),
           options: outboxOptions(idempotencyKey));
@@ -211,10 +214,16 @@ class ChoreService {
     }
   }
 
+  /// [assignmentId] names the turn taken back (a query parameter, ignored
+  /// by a server that predates it): one the chore has moved past answers
+  /// 409 instead of taking back a housemate's.
   Future<void> undoLastChoreExecution(String id,
-      {String? idempotencyKey}) async {
+      {String? assignmentId, String? idempotencyKey}) async {
     try {
       await _dio.post('/chores/$id/undo',
+          queryParameters: {
+            if (assignmentId != null) 'assignment_id': assignmentId,
+          },
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Undo chore execution failed: ${e.response?.data}');

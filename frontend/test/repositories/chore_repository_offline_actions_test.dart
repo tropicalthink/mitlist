@@ -136,6 +136,7 @@ class _RecordingChoreService extends FakeChoreService {
   Future<void> skipChore(String id,
       {String? skipReason,
       String? assignmentId,
+      DateTime? completedAt,
       String? idempotencyKey}) async {
     _check();
     _checkExists(id);
@@ -342,6 +343,9 @@ void main() {
       // of a recurring chore for every later one within its 7-day window.
       await seedServer([_current('c1')]);
       await repo.completeOfflineFirst('c1', groupId: _groupId);
+      // Tried already, so the undo is sent rather than withdrawing it.
+      final first = (await db.getOutboxOpsByType('completeChore')).single;
+      await db.markOutboxAttempt(first.id, error: 'offline');
       await repo.undoOfflineFirst('c1', groupId: _groupId);
       await repo.completeOfflineFirst('c1', groupId: _groupId);
 
@@ -450,6 +454,26 @@ void main() {
 
       remote.offline = false;
       await repo.drainOutboxOnce();
+      expect(remote.calls, isEmpty);
+      expect(await db.outboxCount(), 0);
+    });
+
+    // A Done refused because a housemate finished the turn first never
+    // happened: the undo queued after it is not sent either (it would take
+    // back theirs).
+    test('undo after a Done a housemate beat is not sent', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      // Tried once while offline: it may have reached the server, so undo
+      // cannot simply withdraw it.
+      final done = (await db.getOutboxOpsByType('completeChore')).single;
+      await db.markOutboxAttempt(done.id, error: 'offline');
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+
+      remote.turnNow['c1'] = 'a-c1-next';
+      await db.customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+      await repo.drainOutboxOnce();
+
       expect(remote.calls, isEmpty);
       expect(await db.outboxCount(), 0);
     });

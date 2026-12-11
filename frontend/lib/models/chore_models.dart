@@ -228,13 +228,9 @@ class UpdateChoreRequest {
 
 class CompleteChoreRequest {
   final String? notes;
-
-  /// The turn being completed (see `ChoreService.completeChore`).
-  final String? assignmentId;
-  const CompleteChoreRequest({this.notes, this.assignmentId});
+  const CompleteChoreRequest({this.notes});
   Map<String, dynamic> toJson() => {
         if (notes != null) 'notes': notes,
-        if (assignmentId != null) 'assignment_id': assignmentId,
       };
 }
 
