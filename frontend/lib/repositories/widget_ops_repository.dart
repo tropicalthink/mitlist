@@ -243,6 +243,7 @@ class WidgetOpsRepository {
       // the person left the household): undo the optimistic change.
       await _db.deleteOutboxOp(op.id);
       await _rollBack(type, payload, op.id);
+      await _afterChoreDone(type, payload, refused: true);
       return;
     }
 
@@ -256,6 +257,17 @@ class WidgetOpsRepository {
       case WidgetOp.completeChore:
         await _bestEffort(() => _choreRepo.refreshCurrentChores(householdId));
     }
+    await _afterChoreDone(type, payload, refused: false);
+  }
+
+  /// Lets an undo of this Done queued in the app go (or drops it when the
+  /// Done was refused); see `ChoreRepository.afterWidgetDone`.
+  Future<void> _afterChoreDone(String type, Map<String, dynamic> payload,
+      {required bool refused}) async {
+    final choreId = payload['choreId'];
+    if (type != WidgetOp.completeChore || choreId is! String) return;
+    await _bestEffort(
+        () => _choreRepo.afterWidgetDone(choreId, refused: refused));
   }
 
   /// 4xx answers that retrying cannot change. A 409 is one too, unless it is

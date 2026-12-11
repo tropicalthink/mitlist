@@ -486,6 +486,33 @@ class ChoreRepository {
       op.entityType == 'chore' &&
       payload?['type'] == 'chore.complete';
 
+  /// Whether a widget's Done of [choreId] is still queued.
+  Future<bool> _widgetDoneQueued(String choreId) async {
+    for (final op in await _db.getOutboxOpsByType(_widgetOpType)) {
+      if (op.entityId == choreId &&
+          _isWidgetDone(op, _decodePayload(op.payloadJson))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// A widget's Done of [choreId] was answered. Refused, it never
+  /// happened, so the undo queued after it is dropped; accepted, that undo
+  /// goes now.
+  Future<void> afterWidgetDone(String choreId, {required bool refused}) async {
+    final undos = [
+      for (final op in await _db.getOutboxOpsByType('undoChore'))
+        if (op.entityId == choreId) op,
+    ];
+    if (undos.isEmpty) return;
+    if (refused) {
+      await _db.deleteOutboxOp(undos.first.id);
+      return;
+    }
+    await drainOutboxOnce();
+  }
+
   /// The chore's last queued Done or Skip, the app's or a widget's.
   Future<OutboxOp?> _lastFinish(String id) async {
     OutboxOp? last;
@@ -1352,6 +1379,10 @@ class ChoreRepository {
           final id =
               await _targetId(op, payload['choreId'] as String, 'createChore');
           if (id == null) return;
+          // A widget's Done of the chore still queued goes first (the widget
+          // queue drains after this one): sent ahead of it, the undo would
+          // take back the Done before. It goes once that Done is answered.
+          if (await _widgetDoneQueued(id)) return;
           // Naming a turn the chore has moved past answers 409: a
           // housemate finished the next one, which is theirs to keep.
           await _sendUnlessGone(
