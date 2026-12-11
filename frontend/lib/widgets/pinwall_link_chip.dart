@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/spacing.dart';
+import 'app_icon.dart';
 
 /// A small tappable chip shown on a pinwall note that links to a chore, list, or
 /// expense. Navigation-agnostic: the parent supplies [onTap]. Renders nothing for
@@ -33,13 +35,16 @@ class PinwallLinkChip extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: MitlistSpacing.space11,
+            minHeight: MitlistSpacing.space11,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.link, size: 12, color: color),
-              const SizedBox(width: 4),
+              AppIcon(name: 'link', size: 12, color: color),
+              const SizedBox(width: MitlistSpacing.xs),
               Flexible(
                 child: Text(
                   label,

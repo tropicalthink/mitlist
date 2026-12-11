@@ -1335,9 +1335,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   /// Height of the reminder banner. Hosts a single line of label text, so it
-  /// scales with the user's font size like the search row does.
-  double _reminderRowHeight(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(36.0);
+  /// scales with the user's font size like the search row does, and never
+  /// less than its clear button's 44 dp.
+  double _reminderRowHeight(BuildContext context) => math.max(
+      MitlistSpacing.space11, MediaQuery.textScalerOf(context).scale(36.0));
 
   /// A tinted banner under the stripe showing when the household will be
   /// reminded about this list, styled like the "shared with" banner below
@@ -1392,11 +1393,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     ),
                     tooltip: l10n.listReminderMenuClear,
                     onPressed: _clearReminder,
-                    visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
+                      width: MitlistSpacing.space11,
+                      height: MitlistSpacing.space11,
                     ),
                   ),
                 ],
