@@ -26,6 +26,17 @@ import 'token_refresh_coordinator.dart';
 /// after signing back in.
 typedef LocalDataWipe = Future<void> Function({required bool keepQueuedWrites});
 
+/// Whether the server refused a request over a field it does not know: a
+/// self-hosted server older than the field (v1.0.5 decodes bodies strictly)
+/// answers it with this 400 and applies nothing, so the caller may send the
+/// request again without the newer field.
+bool refusedUnknownField(DioException e) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 &&
+      data is Map &&
+      data['message'] == 'invalid request body';
+}
+
 /// Authentication service for managing user authentication.
 ///
 /// This service handles:
@@ -129,10 +140,25 @@ class AuthService {
     bool rememberMe = true,
   }) async {
     try {
-      final response = await _dio.post(
-        '/auth/register',
-        data: {...request.toJson(), ..._rememberField(rememberMe)},
-      );
+      final body = {...request.toJson(), ..._rememberField(rememberMe)};
+      // What a server from before invite-only sign-up and Remember me
+      // (v1.0.5) accepts. It lets anyone sign up, so the invite is not
+      // needed there.
+      final olderBody = RegisterRequest(
+        email: request.email,
+        password: request.password,
+        firstName: request.firstName,
+        lastName: request.lastName,
+      ).toJson();
+      Response<dynamic> response;
+      try {
+        response = await _dio.post('/auth/register', data: body);
+      } on DioException catch (e) {
+        if (body.length == olderBody.length || !refusedUnknownField(e)) {
+          rethrow;
+        }
+        response = await _dio.post('/auth/register', data: olderBody);
+      }
 
       final result = RegistrationResult.fromJson(response.data);
       final session = result.session;
@@ -153,13 +179,8 @@ class AuthService {
       ApiConfig.isWeb ? {'remember_me': rememberMe} : const {};
 
   /// The answer of a server that does not know [_rememberField]'s field.
-  static bool _refusedRememberField(DioException e) {
-    final data = e.response?.data;
-    return ApiConfig.isWeb &&
-        e.response?.statusCode == 400 &&
-        data is Map &&
-        data['message'] == 'invalid request body';
-  }
+  static bool _refusedRememberField(DioException e) =>
+      ApiConfig.isWeb && refusedUnknownField(e);
 
   /// Proves an address with an emailed code. Pass the [claim] the sign-up or
   /// sign-in answered with, so the code proves that
@@ -584,10 +605,18 @@ class AuthService {
   /// Updates the current user's profile.
   Future<User> updateMe(UpdateUserRequest request) async {
     try {
-      final response = await _dio.patch(
-        '/auth/me',
-        data: request.toJson(),
-      );
+      Response<dynamic> response;
+      try {
+        response = await _dio.patch('/auth/me', data: request.toJson());
+      } on DioException catch (e) {
+        // A server without household time zones (v1.0.5) refuses the
+        // device's zone; the rest of the change still applies there.
+        if (request.timeZone == null || !refusedUnknownField(e)) rethrow;
+        response = await _dio.patch(
+          '/auth/me',
+          data: (request.toJson()..remove('time_zone')),
+        );
+      }
       _fetchedMe = null;
       return User.fromJson(response.data);
     } on DioException catch (e) {

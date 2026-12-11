@@ -99,9 +99,9 @@ Future<(ProviderContainer, _V105Server)> _app() async {
   addTearDown(db.close);
   final container = ProviderContainer(overrides: [
     appDatabaseProvider.overrideWithValue(db),
-    dioProvider.overrideWithValue(Dio(
-        BaseOptions(baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}'))
-      ..httpClientAdapter = server),
+    dioProvider.overrideWithValue(
+        Dio(BaseOptions(baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}'))
+          ..httpClientAdapter = server),
   ]);
   addTearDown(container.dispose);
   return (container, server);
