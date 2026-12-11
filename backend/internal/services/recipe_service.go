@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
+	"math"
 	"strings"
 
 	"github.com/google/uuid"
@@ -117,8 +119,38 @@ func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, 
 	if recipe.Title == "" {
 		return api.ErrValidation
 	}
+	if err := fitRecipeNumbers(recipe); err != nil {
+		return err
+	}
 	recipe.Tags = normalizeTags(recipe.Tags)
 	return s.applyVisibility(ctx, userID, recipe)
+}
+
+// maxRecipeNumber bounds servings and minutes: far past any real recipe, well
+// inside the INTEGER columns that hold them.
+const maxRecipeNumber = 100_000
+
+// fitRecipeNumbers refuses servings and times a recipe cannot have, and drops
+// a rating that is not on a five-point scale. The rating is the clipped
+// site's, carried by the app into the recipe it saves: a site rating out of
+// 100 sent "87", which NUMERIC(3,2) cannot hold, and the whole recipe failed
+// to save over it.
+func fitRecipeNumbers(recipe *models.Recipe) error {
+	for _, n := range []struct {
+		field string
+		value int
+	}{{"servings", recipe.Servings}, {"prep_time", recipe.PrepTime}, {"cook_time", recipe.CookTime}} {
+		if n.value < 0 || n.value > maxRecipeNumber {
+			return &api.ValidationError{Field: n.field, Message: fmt.Sprintf("%s must be between 0 and %d", n.field, maxRecipeNumber)}
+		}
+	}
+	if recipe.RatingValue < 0 || recipe.RatingValue > 5 {
+		recipe.RatingValue = 0
+	}
+	if recipe.RatingCount < 0 || recipe.RatingCount > math.MaxInt32 {
+		recipe.RatingCount = 0
+	}
+	return nil
 }
 
 // normalizeTags folds tags to trimmed lowercase and drops empties and
@@ -260,6 +292,9 @@ func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, reci
 		return err
 	}
 	if err := s.requireOwner(existing, userID); err != nil {
+		return err
+	}
+	if err := fitRecipeNumbers(recipe); err != nil {
 		return err
 	}
 	recipe.Tags = normalizeTags(recipe.Tags)
@@ -468,7 +503,11 @@ func (s *RecipeService) RemoveFromCollection(ctx context.Context, userID, collec
 	if err := s.requireCollectionReader(ctx, collection, userID); err != nil {
 		return err
 	}
-	return s.recipeRepo.DeleteCollectionRecipe(ctx, collectionID, recipeID)
+	err = s.recipeRepo.DeleteCollectionRecipe(ctx, collectionID, recipeID)
+	if err != nil && err.Error() == "collection recipe not found" {
+		return &api.NotFoundError{Resource: "collection recipe", ID: recipeID.String()}
+	}
+	return err
 }
 
 // compile-time interface check helpers

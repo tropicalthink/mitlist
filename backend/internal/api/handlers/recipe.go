@@ -459,8 +459,8 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "list_id", Message: "list_id is required"})
 		return
 	}
-	if req.Servings != nil && *req.Servings <= 0 {
-		api.RespondError(w, &api.ValidationError{Field: "servings", Message: "servings must be at least 1"})
+	if req.Servings != nil && (*req.Servings <= 0 || *req.Servings > 1000) {
+		api.RespondError(w, &api.ValidationError{Field: "servings", Message: "servings must be between 1 and 1000"})
 		return
 	}
 
