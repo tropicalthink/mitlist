@@ -394,7 +394,7 @@ class _HouseholdCard extends StatelessWidget {
       padding: const EdgeInsets.all(MitlistSpacing.md),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         children: [
@@ -457,7 +457,7 @@ class _MemberCircles extends StatelessWidget {
             color: more
                 ? colorScheme.surfaceContainerHigh
                 : colorScheme.primaryContainer,
-            border: Border.all(color: colorScheme.outline, width: 2),
+            border: Border.all(color: colorScheme.outline),
           ),
           child: Text(
             label,

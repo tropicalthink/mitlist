@@ -428,7 +428,7 @@ class _AnimatedSegment extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerLow,
-            border: Border.all(color: colorScheme.outline, width: 2),
+            border: Border.all(color: colorScheme.outlineVariant),
           ),
           child: Text(
             text,

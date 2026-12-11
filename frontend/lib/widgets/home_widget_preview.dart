@@ -102,7 +102,7 @@ class HomeWidgetPreview extends StatelessWidget {
                   padding: const EdgeInsets.all(MitlistSpacing.space3),
                   decoration: BoxDecoration(
                     color: scheme.surface,
-                    border: Border.all(color: scheme.outline, width: 2),
+                    border: Border.all(color: scheme.outlineVariant),
                     boxShadow: MitlistShadows.shadowMedium,
                   ),
                   child: body,
@@ -181,7 +181,7 @@ class _AddBox extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: scheme.primary,
-        border: Border.all(color: scheme.outline, width: 2),
+        border: Border.all(color: scheme.outline),
       ),
       child: AppIcon(name: 'plus', size: size * 0.55, color: scheme.onPrimary),
     );
@@ -236,7 +236,7 @@ class _CheckRow extends StatelessWidget {
                 horizontal: MitlistSpacing.xs + MitlistSpacing.space0_5,
               ),
               decoration: BoxDecoration(
-                border: Border.all(color: scheme.outline, width: 2),
+                border: Border.all(color: scheme.outline),
               ),
               child: Text(
                 trailing!,
@@ -318,7 +318,7 @@ class _QuickAddBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              border: Border.all(color: scheme.outline, width: 2),
+              border: Border.all(color: scheme.outline),
             ),
             child: Text(
               l10n.widgetsPageSampleAddHint,

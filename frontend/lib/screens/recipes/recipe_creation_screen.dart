@@ -609,7 +609,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     return Container(
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: colorScheme.outline, width: 2),
+          bottom: BorderSide(color: colorScheme.outlineVariant),
         ),
       ),
       padding: const EdgeInsets.symmetric(
@@ -1076,7 +1076,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: colorScheme.outline, width: 2),
+            top: BorderSide(color: colorScheme.outlineVariant),
           ),
         ),
         padding: const EdgeInsets.all(MitlistSpacing.md),

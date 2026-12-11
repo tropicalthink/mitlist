@@ -763,7 +763,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           color: Theme.of(context).colorScheme.primaryContainer,
           border: Border.all(
             color: Theme.of(context).colorScheme.outlineVariant,
-            width: 2,
           ),
         ),
         alignment: Alignment.center,

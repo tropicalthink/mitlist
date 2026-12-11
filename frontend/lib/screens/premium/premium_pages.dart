@@ -101,7 +101,7 @@ class _SeatStrip extends StatelessWidget {
             height: MitlistSpacing.space11,
             decoration: BoxDecoration(
               color: scheme.primaryContainer,
-              border: Border.all(color: scheme.outline, width: 2),
+              border: Border.all(color: scheme.outline),
             ),
             alignment: Alignment.center,
             child: AppIcon(
@@ -454,7 +454,7 @@ class PremiumMoneyPage extends ConsumerWidget {
               ),
               decoration: BoxDecoration(
                 color: colorScheme.primary,
-                border: Border.all(color: colorScheme.outline, width: 2),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Text(
                 l10n.premiumMoneySplitLine(

@@ -319,7 +319,7 @@ class TourMoneyPage extends ConsumerWidget {
             ),
             decoration: BoxDecoration(
               color: net >= 0 ? colorScheme.primary : colorScheme.error,
-              border: Border.all(color: colorScheme.outline, width: 2),
+              border: Border.all(color: colorScheme.outlineVariant),
             ),
             child: Text(
               _overallLine(l10n, net),
@@ -536,10 +536,7 @@ class _TourChoreRow extends StatelessWidget {
                     color: isMine
                         ? colorScheme.primary
                         : colorScheme.primaryContainer,
-                    border: Border.all(
-                      color: colorScheme.outlineVariant,
-                      width: 2,
-                    ),
+                    border: Border.all(color: colorScheme.outlineVariant),
                   ),
                   alignment: Alignment.center,
                   child: Text(

@@ -1983,7 +1983,7 @@ class _StaleNotice extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer,
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       padding: const EdgeInsets.fromLTRB(
         MitlistSpacing.md,

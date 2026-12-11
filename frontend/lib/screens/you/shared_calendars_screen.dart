@@ -1322,7 +1322,7 @@ class ShareSegmentedChoice extends StatelessWidget {
     final cs = theme.colorScheme;
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: cs.outline, width: 2),
+        border: Border.all(color: cs.outline),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -1330,7 +1330,7 @@ class ShareSegmentedChoice extends StatelessWidget {
           children: [
             for (final (i, choice) in ShareChoice.values.indexed) ...[
               if (i > 0)
-                VerticalDivider(width: 2, thickness: 2, color: cs.outline),
+                VerticalDivider(width: 1, thickness: 1, color: cs.outline),
               Expanded(
                 child: Semantics(
                   button: true,
@@ -1527,7 +1527,7 @@ class IosPrivacyNote extends StatelessWidget {
       padding: const EdgeInsets.all(MitlistSpacing.sm),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outline, width: 2),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
