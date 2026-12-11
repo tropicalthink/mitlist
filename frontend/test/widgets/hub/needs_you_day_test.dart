@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/calendar_models.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
@@ -16,6 +17,7 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/calendar_provider.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -23,6 +25,7 @@ import 'package:mitlist/providers/home_day_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -122,6 +125,8 @@ Future<void> _pump(
   List<TodayMeal> today = const [],
   List<TodayMeal> tomorrow = const [],
   List<RecurringExpense> bills = const [],
+  List<GroupMemberProfile> members = const [],
+  List<CalendarEvent> calendar = const [],
 }) async {
   await tester.binding.setSurfaceSize(const Size(800, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -146,6 +151,8 @@ Future<void> _pump(
             .overrideWith((ref) async => tomorrow),
         homeRecurringExpensesProvider(_groupId)
             .overrideWith((ref) async => bills),
+        boardMembersProvider(_groupId).overrideWith((ref) async => members),
+        calendarEventsProvider.overrideWith((ref, range) async => calendar),
         pinwallPostsByGroupProvider(_groupId)
             .overrideWith((ref) => Stream.value(const <PinwallPost>[])),
         cachedGroupsProvider.overrideWith((ref) async => [
@@ -184,6 +191,26 @@ void _at(String description, int hour, int minute,
     await withClock(Clock(() => _now), () => body(tester));
   });
 }
+
+GroupMemberProfile _member(String id, String name) =>
+    GroupMemberProfile(userId: id, displayName: name, role: 'member');
+
+/// [userId] busy in their shared calendar from [from] to [until] today.
+CalendarEvent _busy(String userId, int from, int until) => CalendarEvent(
+      id: 'busy-$userId',
+      type: CalendarEventType.externalEvent,
+      title: '',
+      date: _day,
+      groupId: _groupId,
+      external: CalendarExternalEvent(
+        userId: userId,
+        startsAt: DateTime(_day.year, _day.month, _day.day, from).toUtc(),
+        endsAt: DateTime(_day.year, _day.month, _day.day, until).toUtc(),
+        allDay: false,
+        busyOnly: true,
+        free: false,
+      ),
+    );
 
 DateTime _plusDays(int days) =>
     DateTime(_day.year, _day.month, _day.day + days);
@@ -229,6 +256,40 @@ void main() {
     expect(find.text('Lasagne'), findsOneWidget);
     expect(find.text('Tomorrow'), findsOneWidget);
     expect(find.text('Pasta'), findsNothing);
+  });
+
+  final house = [
+    _member(_meId, 'Me Test'),
+    _member('jonas', 'Jonas Weber'),
+    _member('lea', 'Lea'),
+    _member('tom', 'Tom'),
+  ];
+
+  _at('the meal row says who is home tonight, as the planner does', 17, 0,
+      (t) async {
+    await _pump(t,
+        today: [pasta],
+        members: house,
+        calendar: [_busy('jonas', 17, 23), _busy('lea', 7, 9)]);
+    expect(find.text('Tonight · 3 of 4 home · Jonas away'), findsOneWidget);
+  });
+
+  _at('a house where everyone is home, or nobody shares, says only tonight',
+      17, 0, (t) async {
+    await _pump(t,
+        today: [pasta], members: house, calendar: [_busy('lea', 7, 9)]);
+    expect(find.text('Tonight'), findsOneWidget);
+  });
+
+  _at('a house of 40 says how many are home, not who', 17, 0, (t) async {
+    await _pump(t, today: [pasta], members: [
+      for (var i = 0; i < 40; i++) _member('m$i', 'Member $i'),
+    ], calendar: [
+      _busy('m1', 17, 23),
+      _busy('m2', 17, 23),
+      _busy('m3', 16, 22),
+    ]);
+    expect(find.text('Tonight · 37 of 40 home'), findsOneWidget);
   });
 
   _at('a repeating bill due within three days is on Home', 9, 0, (t) async {

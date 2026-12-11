@@ -13,6 +13,7 @@ import '../../models/chore_models.dart';
 import '../../models/finance_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/app_areas_provider.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
@@ -21,6 +22,7 @@ import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/pinwall_provider.dart';
+import '../../providers/presence_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../screens/money/expense_format.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
@@ -31,6 +33,8 @@ import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
 import '../../utils/home_summary.dart';
+import '../../utils/meal_home_line.dart';
+import '../../utils/meal_servings.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_toast.dart';
@@ -366,7 +370,11 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         kind: l10n.navKitchen,
         accent: scheme.tertiary,
         title: tonight.recipe?.title ?? l10n.tonightRecipe,
-        detail: mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
+        detail: [
+          mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
+          if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)
+            home,
+        ].join(' · '),
         action: l10n.needsYouOpen,
         onAction: openMealPlan,
         onTap: openMealPlan,
@@ -458,6 +466,27 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
 
   /// Dinner first, then breakfast or lunch: the same pick the old "Tonight"
   /// line made.
+  /// Who is home for the meal, as the meal planner says it ("3 of 4 home ·
+  /// Jonas away"), from the calendars the household shares; null when
+  /// everyone is home or nobody shares a calendar, so a small house that
+  /// shares nothing sees the row as before.
+  String? _whoIsHome(DateTime day, String slot, AppLocalizations l10n) {
+    final members = ref.watch(boardMembersProvider(_groupId)).valueOrNull;
+    final events = ref
+        .watch(calendarEventsProvider((groupId: _groupId, from: day, to: day)))
+        .valueOrNull;
+    if (members == null || events == null) return null;
+    final home = mealHome(day, slot, events, [
+      for (final m in members)
+        if (m.isActive) m.userId,
+    ]);
+    if (home == null || home.away.isEmpty) return null;
+    final names = {
+      for (final m in members) m.userId: memberFirstName(m.displayName, l10n),
+    };
+    return mealHomeLine(home, (id) => names[id] ?? '', l10n);
+  }
+
   TodayMeal? _tonightsMeal(List<TodayMeal> meals) {
     for (final slot in const ['dinner', 'breakfast', 'lunch']) {
       final meal = meals.firstWhereOrNull((m) => m.plan.slot == slot);
