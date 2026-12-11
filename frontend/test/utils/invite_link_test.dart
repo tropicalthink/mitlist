@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations_de.dart';
 import 'package:mitlist/l10n/app_localizations_en.dart';
+import 'package:mitlist/l10n/app_localizations_es.dart';
+import 'package:mitlist/l10n/app_localizations_fr.dart';
+import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/invite_link.dart';
 
 void main() {
@@ -62,6 +66,28 @@ void main() {
 
     test('returns null for arbitrary non-code text', () {
       expect(extractInviteCode('hey, join my household!'), isNull);
+      expect(extractInviteCode('Dinner on 2026-12-11 at 7'), isNull);
+    });
+
+    test('finds the code in the invite message the app shares', () {
+      const code = 'SUNNY-TACO-ABCDEFGHJKMNP';
+      for (final l10n in [
+        AppLocalizationsEn(),
+        AppLocalizationsDe(),
+        AppLocalizationsEs(),
+        AppLocalizationsFr(),
+        AppLocalizationsNl(),
+      ]) {
+        expect(extractInviteCode(inviteShareText(code, l10n)), code,
+            reason: l10n.localeName);
+      }
+    });
+
+    test('finds a code in a message that has no link', () {
+      expect(
+        extractInviteCode('Our code is SUNNY-TACO-42, see you soon'),
+        'SUNNY-TACO-42',
+      );
     });
   });
 
