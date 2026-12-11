@@ -24,3 +24,20 @@ func TestPinwallCreate_KeepsANoteWhoseReminderPassedWhileQueued(t *testing.T) {
 	require.True(t, stored.RemindAt.Equal(passed))
 	require.Nil(t, stored.ReminderSentAt, "the reminder is still due, so the job sends it")
 }
+
+// A note can be just a photo: the composer pins it with no text (the photo
+// is attached once the note exists). Refused, the note never reached
+// anyone and its photo never attached.
+func TestPinwallCreate_KeepsANoteWithNoText(t *testing.T) {
+	f := newPinwallLinkFixture(t)
+	created := f.create(t, map[string]any{"content": " "})
+
+	stored, err := f.pinRepo.GetPostByID(context.Background(), uuid.MustParse(created.ID))
+	require.NoError(t, err)
+	require.Equal(t, "", stored.Content)
+
+	// Its text can be cleared again later, as for a photo note.
+	rec := execRequest(t, f.router, "PUT", "/pinwall/posts/"+created.ID,
+		map[string]any{"group_id": f.group.ID.String(), "content": ""}, f.token)
+	requireStatus(t, rec, 200)
+}

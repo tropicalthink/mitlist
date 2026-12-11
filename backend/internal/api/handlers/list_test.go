@@ -568,6 +568,36 @@ func TestList_AddRemoveAndClearItems(t *testing.T) {
 	assert.EqualValues(t, 1, cleared["deleted"])
 }
 
+// Bought last time (ticked off), an item added again is a fresh need: "2
+// milk" makes the open line 2, not 2 more on top of what was bought.
+func TestList_AddingATickedItemStartsAFreshAmount(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "addticked@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	groupRepo := newTestGroupRepo()
+	group := &models.Group{ID: uuid.New(), Name: "Home", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, groupRepo.CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Shopping", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestListRepo().CreateList(context.Background(), list))
+	base := "/api/v1/lists/" + list.ID.String()
+
+	addBody := map[string]any{"name": "Milk", "amount": 2, "unit": "L"}
+	rec := execRequest(t, router, "POST", base+"/items/add", addBody, token)
+	requireStatus(t, rec, http.StatusOK)
+	var milk map[string]any
+	parseJSONResponse(t, rec, &milk)
+	requireStatus(t, execRequest(t, router, "PATCH", base+"/items/"+milk["id"].(string), map[string]any{"checked": true}, token), http.StatusOK)
+
+	rec = execRequest(t, router, "POST", base+"/items/add", addBody, token)
+	requireStatus(t, rec, http.StatusOK)
+	var again map[string]any
+	parseJSONResponse(t, rec, &again)
+	assert.EqualValues(t, 2, again["quantity"])
+	assert.Equal(t, false, again["checked"])
+}
+
 func TestList_ReorderItems(t *testing.T) {
 	clearTables(t)
 	router, _ := newListRouter(t)

@@ -672,7 +672,7 @@ void main() {
           name: const drift.Value('Milk'),
           quantity: const drift.Value(1.0),
           unit: const drift.Value('L'),
-          checked: const drift.Value(true),
+          checked: const drift.Value(false),
           position: const drift.Value(3),
           createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
           updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
@@ -686,7 +686,7 @@ void main() {
         unit: 'L',
       );
 
-      // No new row; the existing row is incremented and un-checked.
+      // No new row; the existing row is incremented.
       expect(local.id, equals(existingId));
       final after = await db.getItemsByListOnce(listId);
       expect(after.length, equals(1));
@@ -705,6 +705,35 @@ void main() {
       expect(synced.first.id, equals(existingId));
       expect(synced.first.quantity, equals(3.0));
       expect(await db.outboxCount(), equals(0));
+    });
+
+    // Bought last time (ticked off), the item added again is a fresh need,
+    // as the server counts it: the open line is the new amount, not the
+    // new amount on top of what was bought.
+    test('addItemAmountOfflineFirst: a ticked line starts a fresh amount',
+        () async {
+      const listId = 'list-009b';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value('item-ticked-1'),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(2.0),
+          unit: const drift.Value('L'),
+          checked: const drift.Value(true),
+          position: const drift.Value(0),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+        ),
+      ]);
+
+      await repo.addItemAmountOfflineFirst(listId,
+          name: 'Milk', amount: 2, unit: 'L');
+
+      final after = (await db.getItemsByListOnce(listId)).single;
+      expect(after.quantity, equals(2.0));
+      expect(after.checked, isFalse);
     });
 
     // -------------------------------------------------------------------------
