@@ -12,6 +12,7 @@ import '../models/list_models.dart';
 import '../models/meal_plan_models.dart';
 import '../models/recipe_models.dart';
 import '../services/api_error_mapper.dart';
+import '../services/household_staples.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -572,7 +573,8 @@ class MealPlanRepository {
   /// or a new one when it has none. Ingredients are scaled by planned over
   /// recipe servings, linked to the household's grocery items ([linkName])
   /// and merged with that list's open lines by [planList], with purchases
-  /// of the last days from this device's history. Nothing is written.
+  /// of the last days from this device's history and the staples the
+  /// household buys after all ([HouseholdStaples]). Nothing is written.
   Future<MealPlanShoppingDraft> planShoppingList({
     required String groupId,
     required String from,
@@ -648,6 +650,7 @@ class MealPlanRepository {
           if (p.canonicalItemId case final id?)
             (canonicalItemId: id, at: p.purchasedAt),
       ],
+      buysStaples: await HouseholdStaples.read(groupId),
     );
     if (plan.isEmpty) {
       throw MealPlanShoppingListException(plan.skippedRecipes.isNotEmpty
@@ -660,14 +663,17 @@ class MealPlanRepository {
   static final _none = Future<String?>.value();
 
   /// Writes [draft] through the list outbox, so it shows at once and syncs
-  /// later: its lines, plus the "Probably have" lines at [addAnyway], into
-  /// its list, or a new shopping list named [newListName].
+  /// later: its lines, plus the "Probably have" lines at [addAnyway] (by
+  /// default the ones it starts ticked), into its list, or a new shopping
+  /// list named [newListName]. A staple added anyway is learned for the
+  /// household, and a learned one left off is unlearned.
   Future<MealPlanShoppingListResult> addShoppingList(
     MealPlanShoppingDraft draft, {
     required ListRepository lists,
     required String newListName,
-    Set<int> addAnyway = const {},
+    Set<int>? addAnyway,
   }) async {
+    final added = addAnyway ?? draft.plan.learned;
     final list = draft.list ??
         await lists.createListOfflineFirst(CreateListRequest(
           groupId: draft.groupId,
@@ -677,9 +683,22 @@ class MealPlanRepository {
     final lines = [
       ...draft.plan.toAdd,
       for (final (i, p) in draft.plan.probablyHave.indexed)
-        if (addAnyway.contains(i)) p.line,
+        if (added.contains(i)) p.line,
     ];
     await writeListLines(lists, list.id, lines);
+    StapleLine staple(ListLine l) =>
+        (name: l.name, canonicalItemId: l.canonicalItemId);
+    await HouseholdStaples.update(
+      draft.groupId,
+      bought: [
+        for (final (i, p) in draft.plan.probablyHave.indexed)
+          if (p.reason is PantryStaple && added.contains(i)) staple(p.line),
+      ],
+      leftOff: [
+        for (final (i, p) in draft.plan.probablyHave.indexed)
+          if (p.learned && !added.contains(i)) staple(p.line),
+      ],
+    );
     return MealPlanShoppingListResult(
       listId: list.id,
       listName: list.name,

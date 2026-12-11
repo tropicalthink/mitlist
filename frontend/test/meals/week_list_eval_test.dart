@@ -11,6 +11,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
@@ -236,6 +237,7 @@ void main() {
       DateTime(today.year, today.month, today.day + offset);
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase(drift.DatabaseConnection(
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,

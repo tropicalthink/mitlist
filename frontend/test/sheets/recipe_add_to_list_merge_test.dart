@@ -255,6 +255,59 @@ void main() {
         ]));
   });
 
+  testWidgets(
+      'salt added anyway once starts ticked next time; unticking it '
+      'leaves it unticked after that', (tester) async {
+    Future<void> shopped() => tester.runAsync(() => db
+        .update(db.listItemsTable)
+        .write(const ListItemsTableCompanion(checked: drift.Value(true))));
+    Future<List<String>> openNames() async => [
+          for (final i in (await tester
+              .runAsync(() => lists.getItemsByListOnce(_listId)))!)
+            if (!i.checked) i.name,
+        ];
+    final recipe = [_ing('Salz', 0), _ing('Basilikum', 1)];
+
+    await addRecipe(tester, recipe, before: () async {
+      await tester.tap(find.bySemanticsLabel('Add Salz to selection'));
+      await tester.pump();
+    });
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      expect(
+          find.bySemanticsLabel('Remove Salz from selection'), findsOneWidget);
+      expect(find.text('Usually in the cupboard'), findsOneWidget);
+    });
+    expect(await openNames(), unorderedEquals(['Salz', 'Basilikum']));
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      await tester.tap(find.bySemanticsLabel('Remove Salz from selection'));
+      await tester.pump();
+    });
+    expect(await openNames(), ['Basilikum']);
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      expect(find.bySemanticsLabel('Add Salz to selection'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a staple the household buys goes on with "only what\'s missing"',
+      (tester) async {
+    await addRecipe(tester, [_ing('Pfeffer', 0)], before: () async {
+      await tester.tap(find.bySemanticsLabel('Add Pfeffer to selection'));
+      await tester.pump();
+    });
+    await tester.runAsync(() => db.delete(db.listItemsTable).go());
+
+    final list = await addRecipe(tester, [_ing('Pfeffer', 0)],
+        button: "Add only what's missing");
+
+    expect(list, [('Pfeffer', 1.0, '', 'From recipe: Pasta')]);
+  });
+
   testWidgets('something bought yesterday starts unticked, with when',
       (tester) async {
     await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(

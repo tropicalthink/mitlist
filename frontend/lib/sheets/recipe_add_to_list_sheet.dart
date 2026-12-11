@@ -20,6 +20,7 @@ import '../providers/recipe_provider.dart';
 import '../repositories/list_repository.dart';
 import '../repositories/meal_plan_repository.dart'
     show ingredientListName, writeListLines;
+import '../services/household_staples.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -122,6 +123,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   /// Ingredients the person ticked or unticked themselves.
   final Set<String> _touched = {};
 
+  /// What the household taught about staples ([HouseholdStaples]), and the
+  /// "Probably have" staples it buys after all, by id: these start ticked.
+  Set<String> _lessons = const {};
+  final Set<String> _learned = {};
+
   /// The household's grocery item each linked ingredient is, by id.
   final Map<String, String> _canonicalIds = {};
 
@@ -160,6 +166,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       if (groupId != null) {
         final prefs = await SharedPreferences.getInstance();
         lastUsed = prefs.getString(_lastListPref(groupId));
+        _lessons = await HouseholdStaples.read(groupId);
       }
       List<ItemList> lists = [];
       if (groupId != null) {
@@ -182,9 +189,8 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       ingredients = _forList(ingredients);
       setState(() {
         _ingredients.addAll(ingredients);
-        _selectedIngredientIds.addAll(ingredients
-            .map((i) => i.id)
-            .where((id) => !_probablyHave.containsKey(id)));
+        _selectedIngredientIds.addAll(ingredients.map((i) => i.id).where(
+            (id) => !_probablyHave.containsKey(id) || _learned.contains(id)));
         _lists.addAll(lists);
         _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
@@ -223,13 +229,16 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         ..clear()
         ..addAll(ingredients.map((i) => i.id).where((id) =>
             !unticked.contains(id) &&
-            (_touched.contains(id) || !_probablyHave.containsKey(id))));
+            (_touched.contains(id) ||
+                !_probablyHave.containsKey(id) ||
+                _learned.contains(id))));
     });
     unawaited(_linkAndMarkBought());
   }
 
   /// The recipe's lines as a list sees them: water never goes on one, and
-  /// salt, pepper or oil with no amount start unticked as "Probably have".
+  /// salt, pepper or oil with no amount start unticked as "Probably have",
+  /// unless the household buys them after all.
   List<RecipeIngredient> _forList(List<RecipeIngredient> ingredients) {
     final kept = [
       for (final ing in ingredients)
@@ -238,16 +247,19 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     for (final ing in kept) {
       final bare =
           ing.quantity <= 0 || (ingredientUnit(ing.unit)?.loose ?? false);
-      if (bare && isPantryStaple(ingredientListName(ing))) {
+      final name = ingredientListName(ing);
+      if (bare && isPantryStaple(name)) {
         _probablyHave[ing.id] = const PantryStaple();
+        if (buysStaple(_lessons, name, null)) _learned.add(ing.id);
       }
     }
     return kept;
   }
 
   /// Links the ingredients to the household's grocery items (their
-  /// pictures follow), then unticks the ones it bought in the last days; a
-  /// line the person already ticked or unticked stays as they left it.
+  /// pictures follow), ticks the staples the household buys after all by
+  /// that item, then unticks the ones it bought in the last days; a line
+  /// the person already ticked or unticked stays as they left it.
   Future<void> _linkAndMarkBought() async {
     final groupId = _groupId;
     if (groupId == null) return;
@@ -259,7 +271,21 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         if (id != null) linked[ing.id] = id;
       }
       if (!mounted) return;
-      if (linked.isNotEmpty) setState(() => _canonicalIds.addAll(linked));
+      final learned = [
+        for (final ing in _ingredients)
+          if (_probablyHave[ing.id] is PantryStaple &&
+              !_touched.contains(ing.id) &&
+              !_learned.contains(ing.id) &&
+              buysStaple(_lessons, ingredientListName(ing), linked[ing.id]))
+            ing.id,
+      ];
+      if (linked.isNotEmpty || learned.isNotEmpty) {
+        setState(() {
+          _canonicalIds.addAll(linked);
+          _learned.addAll(learned);
+          if (!_isBusy) _selectedIngredientIds.addAll(learned);
+        });
+      }
       final now = DateTime.now();
       final rows = await ref.read(appDatabaseProvider).getGroupPurchasesSince(
           groupId: groupId, since: now.subtract(kProbablyHaveWindow));
@@ -329,6 +355,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       ];
       await _write(listRepo, lines, note);
       _rememberList();
+      await _learnStaples();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
@@ -371,6 +398,8 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       final lines = [
         for (final line in plan.toAdd)
           if (line.into == null) line,
+        for (final p in plan.probablyHave)
+          if (p.learned) p.line,
       ];
       await _write(listRepo, lines, note);
       _rememberList();
@@ -423,6 +452,31 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       ],
       open: lines,
       now: now,
+      buysStaples: _lessons,
+    );
+  }
+
+  /// A staple ticked is one the household buys after all; a learned one
+  /// unticked no longer is.
+  Future<void> _learnStaples() async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    StapleLine staple(RecipeIngredient ing) =>
+        (name: ingredientListName(ing), canonicalItemId: _canonicalIds[ing.id]);
+    final staples =
+        _ingredients.where((i) => _probablyHave[i.id] is PantryStaple);
+    await HouseholdStaples.update(
+      groupId,
+      bought: [
+        for (final ing in staples)
+          if (_selectedIngredientIds.contains(ing.id)) staple(ing),
+      ],
+      leftOff: [
+        for (final ing in staples)
+          if (_learned.contains(ing.id) &&
+              !_selectedIngredientIds.contains(ing.id))
+            staple(ing),
+      ],
     );
   }
 

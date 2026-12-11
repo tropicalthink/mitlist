@@ -15,8 +15,9 @@ import '../widgets/item_icon.dart';
 
 /// The short review before a week's ingredients go on a list: how many go
 /// into which list, how many are already on it, the "Probably have" lines
-/// each with a toggle to add it anyway, and the recipes that could not be
-/// read. Pops with the indexes of the "Probably have" lines to add.
+/// each with a toggle to add it anyway (staples the household buys after
+/// all start ticked), and the recipes that could not be read. Pops with the
+/// indexes of the "Probably have" lines to add.
 class ListPlanReviewSheet extends StatefulWidget {
   const ListPlanReviewSheet({
     super.key,
@@ -48,7 +49,7 @@ class ListPlanReviewSheet extends StatefulWidget {
 }
 
 class _ListPlanReviewSheetState extends State<ListPlanReviewSheet> {
-  final _addAnyway = <int>{};
+  late final _addAnyway = widget.plan.learned;
 
   @override
   Widget build(BuildContext context) {

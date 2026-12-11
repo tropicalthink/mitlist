@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/models/calendar_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
@@ -14,6 +15,7 @@ import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/services/calendar_service.dart';
 import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/grocery_merge.dart';
 
 import '../support/fakes.dart';
 
@@ -263,6 +265,7 @@ void main() {
     late ListRepository lists;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       lists =
           ListRepository(db: db, remote: FakeListService(), autoSync: false);
       remote.offline = true;
@@ -395,6 +398,132 @@ void main() {
         // Cups and grams: one line, the grams in its note.
         ('Reis', 1.0, 'cup', '+ 200 g'),
       ]);
+    });
+
+    group('a staple added anyway', () {
+      const salt =
+          RecipeIngredient(id: 'i2', recipeId: _recipeId, name: 'Salt');
+      const week = [
+        RecipeIngredient(
+            id: 'i1',
+            recipeId: _recipeId,
+            name: 'Pasta',
+            quantity: 200,
+            unit: 'g'),
+        salt,
+      ];
+
+      /// The week's list for [groupId], added with the "Probably have"
+      /// lines named [addAnyway] (null: as the review starts), then
+      /// shopped: what went on it, by name.
+      Future<List<String>> shopWeek({
+        String groupId = _groupId,
+        List<String>? addAnyway,
+        List<RecipeIngredient> ingredients = week,
+        Future<String?> Function(String)? linkName,
+        DateTime? at,
+      }) async {
+        final draft = await repo.planShoppingList(
+          groupId: groupId,
+          from: from,
+          to: to,
+          now: at ?? now,
+          lists: lists,
+          recipeOf: (_) async => pasta(),
+          ingredientsOf: (_) async => ingredients,
+          linkName: linkName,
+        );
+        final result = await repo.addShoppingList(draft,
+            lists: lists,
+            newListName: 'Einkauf',
+            addAnyway: addAnyway == null
+                ? null
+                : {
+                    for (final (i, p) in draft.plan.probablyHave.indexed)
+                      if (addAnyway.contains(p.line.name)) i,
+                  });
+        final added = [
+          for (final i in await lists.getItemsByListOnce(result.listId))
+            if (!i.checked) i.name,
+        ];
+        await db
+            .update(db.listItemsTable)
+            .write(const ListItemsTableCompanion(checked: drift.Value(true)));
+        return added;
+      }
+
+      test('goes on next week\'s list without asking again', () async {
+        await dinner('2026-10-13', 2);
+
+        expect(await shopWeek(), ['Pasta']);
+        expect(await shopWeek(addAnyway: ['Salt']), ['Pasta', 'Salt']);
+        expect(await shopWeek(), ['Pasta', 'Salt']);
+      });
+
+      test('the review still says why it would be left out', () async {
+        await dinner('2026-10-13', 2);
+        await shopWeek(addAnyway: ['Salt']);
+
+        final draft = await plan(week);
+        expect([
+          for (final p in draft.plan.probablyHave)
+            (p.line.name, p.reason is PantryStaple)
+        ], [
+          ('Salt', true)
+        ]);
+      });
+
+      test('is learned by grocery item, whatever the spelling', () async {
+        await dinner('2026-10-13', 2);
+        Future<String?> link(String name) async =>
+            {'Salt': 'salt', 'Meersalz': 'salt'}[name];
+
+        await shopWeek(addAnyway: ['Salt'], linkName: link);
+        expect(
+          await shopWeek(linkName: link, ingredients: const [
+            RecipeIngredient(id: 'i3', recipeId: _recipeId, name: 'Meersalz'),
+          ]),
+          ['Meersalz'],
+        );
+      });
+
+      test('another household is not taught', () async {
+        await dinner('2026-10-13', 2);
+        await repo.createOfflineFirst(const CreateMealPlanRequest(
+            groupId: 'g2', date: '2026-10-13', recipeId: _recipeId));
+
+        await shopWeek(addAnyway: ['Salt']);
+        expect(await shopWeek(groupId: 'g2'), ['Pasta']);
+        expect(await shopWeek(), ['Pasta', 'Salt']);
+      });
+
+      test('leaving it off in the review unlearns it', () async {
+        await dinner('2026-10-13', 2);
+        await shopWeek(addAnyway: ['Salt']);
+
+        expect(await shopWeek(addAnyway: []), ['Pasta']);
+        expect(await shopWeek(), ['Pasta']);
+      });
+
+      test('a staple bought recently and added anyway is not learned',
+          () async {
+        await dinner('2026-10-16', 2);
+        await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
+          id: 'p1',
+          groupId: _groupId,
+          canonicalItemId: const drift.Value('salt'),
+          purchasedAt: now.subtract(const Duration(days: 1)),
+        ));
+        Future<String?> link(String name) async => {'Salt': 'salt'}[name];
+
+        expect(await shopWeek(addAnyway: ['Salt'], linkName: link),
+            ['Pasta', 'Salt']);
+        // Four days on, the purchase is old news: salt is a staple again.
+        expect(
+            await shopWeek(
+                linkName: link, at: now.add(const Duration(days: 3))),
+            ['Pasta']);
+      });
     });
 
     test('reports missing ingredients instead of an empty list', () async {

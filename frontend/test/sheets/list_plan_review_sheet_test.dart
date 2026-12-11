@@ -49,4 +49,54 @@ void main() {
     expect(find.byType(ItemIcon), findsNWidgets(2));
     expect(find.text(milk!.glyph.emoji), findsOneWidget);
   });
+
+  testWidgets(
+      'a staple the household buys starts ticked, still saying why, and '
+      'unticking leaves it off', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.binding.setSurfaceSize(const Size(360, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const Scaffold(body: Text('week')),
+    ));
+    Future<Set<int>?> review() {
+      final result = nav.currentState!.push(MaterialPageRoute<Set<int>>(
+        builder: (_) => Scaffold(
+          body: SingleChildScrollView(
+            child: ListPlanReviewSheet(
+              listName: 'Groceries',
+              now: DateTime(2026, 12, 11, 18),
+              plan: const ListPlan(
+                toAdd: [ListLine(name: 'Pasta', amount: 200, unit: 'g')],
+                probablyHave: [
+                  ProbablyHave(ListLine(name: 'Salt'), PantryStaple(),
+                      learned: true),
+                  ProbablyHave(ListLine(name: 'Pepper'), PantryStaple()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ));
+      return result;
+    }
+
+    var popped = review();
+    await tester.pumpAndSettle();
+    expect(find.text('Usually in the cupboard'), findsNWidgets(2));
+    await tester.tap(find.text('Add 2 items'));
+    await tester.pumpAndSettle();
+    expect(await popped, {0});
+
+    popped = review();
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Leave Salt off'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 item'));
+    await tester.pumpAndSettle();
+    expect(await popped, isEmpty);
+  });
 }

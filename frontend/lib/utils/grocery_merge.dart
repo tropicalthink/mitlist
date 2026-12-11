@@ -194,9 +194,13 @@ class PantryStaple extends ProbablyHaveReason {
 }
 
 class ProbablyHave {
-  const ProbablyHave(this.line, this.reason);
+  const ProbablyHave(this.line, this.reason, {this.learned = false});
   final ListLine line;
   final ProbablyHaveReason reason;
+
+  /// A staple the household added anyway before: it starts ticked, and
+  /// leaving it off unlearns that.
+  final bool learned;
 }
 
 /// What adding a plan to a list does: [toAdd] goes on it, [alreadyOnList]
@@ -215,6 +219,13 @@ class ListPlan {
   final List<String> alreadyOnList;
   final List<ProbablyHave> probablyHave;
   final List<String> skippedRecipes;
+
+  /// The [probablyHave] lines that start ticked: staples the household
+  /// buys after all.
+  Set<int> get learned => {
+        for (final (i, p) in probablyHave.indexed)
+          if (p.learned) i,
+      };
 
   /// Nothing to add, nothing found on the list, nothing to offer.
   bool get isEmpty =>
@@ -235,12 +246,15 @@ const kProbablyHaveWindow = Duration(days: 3);
 /// lines, an amount tops up the line when the units add up; otherwise the
 /// line is already there and stays as it is. A new line bought within
 /// [kProbablyHaveWindow] ([purchases], by grocery item) or a pantry staple
-/// with no amount is "Probably have"; water never goes on a list.
+/// with no amount is "Probably have", the staples the household buys after
+/// all ([buysStaples], [stapleLessonKey]) starting ticked; water never goes
+/// on a list.
 ListPlan planList({
   required List<PlannedMeal> meals,
   required List<GroceryLine> open,
   required DateTime now,
   List<({String canonicalItemId, DateTime at})> purchases = const [],
+  Set<String> buysStaples = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final skipped = <String>[];
@@ -336,7 +350,9 @@ ListPlan planList({
     if (reason == null) {
       toAdd.add(line);
     } else {
-      probablyHave.add(ProbablyHave(line, reason));
+      probablyHave.add(ProbablyHave(line, reason,
+          learned: reason is PantryStaple &&
+              buysStaple(buysStaples, d.name, d.canonicalItemId)));
     }
   }
   return ListPlan(
@@ -411,6 +427,24 @@ void _mergeDraft(
   }
   first.alsoNeeded.add((amount, unit));
 }
+
+/// What a household's lesson about a staple is kept under: its grocery item
+/// when it is linked, else its name without remarks ("Salz nach Geschmack"
+/// is "salz").
+String stapleLessonKey(String name, String? canonicalItemId) =>
+    canonicalItemId != null
+        ? 'id:$canonicalItemId'
+        : 'name:${_stapleKey(name)}';
+
+/// Every key a lesson about this staple could be kept under.
+List<String> stapleLessonKeys(String name, String? canonicalItemId) => [
+      'name:${_stapleKey(name)}',
+      if (canonicalItemId != null) 'id:$canonicalItemId',
+    ];
+
+/// Whether [lessons] say the household buys this staple after all.
+bool buysStaple(Set<String> lessons, String name, String? canonicalItemId) =>
+    stapleLessonKeys(name, canonicalItemId).any(lessons.contains);
 
 /// Water, in any of the app's languages, hot or cold: never bought.
 bool isWater(String name) => _water.contains(_stapleKey(name));
