@@ -31,6 +31,7 @@ import '../app_button.dart';
 import '../app_card.dart';
 import '../app_toast.dart';
 import '../pinwall/pinwall_stat_rows.dart';
+import '../motion_size.dart';
 import '../skeleton.dart';
 
 /// At most this many rows; everything else lives on its tab.
@@ -522,7 +523,9 @@ class _NeedsYouCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: MitlistSpacing.xs),
-          child,
+          // A row that is done (here, on its tab or by a housemate) leaves
+          // and the card folds shut over it rather than jumping.
+          MotionSize(child: child),
         ],
       ),
     );

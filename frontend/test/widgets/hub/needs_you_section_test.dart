@@ -279,8 +279,8 @@ Future<void> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(disableAnimations: reduceMotion),
+          data:
+              MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
           child: child!,
         ),
         home: Scaffold(
@@ -634,12 +634,12 @@ void main() {
       ];
       chores.add(two);
       await _pump(tester,
-          chores: two,
-          choreStream: chores.stream,
-          reduceMotion: reduceMotion);
+          chores: two, choreStream: chores.stream, reduceMotion: reduceMotion);
       final before = cardHeight(tester);
 
       chores.add([two.last]);
+      // One frame delivers the new list, the next builds it and starts the fold.
+      await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       final during = cardHeight(tester);
@@ -657,8 +657,7 @@ void main() {
 
     testWidgets('with reduced motion the card is its new size at once',
         (tester) async {
-      final (before, during, after) =
-          await heights(tester, reduceMotion: true);
+      final (before, during, after) = await heights(tester, reduceMotion: true);
       expect(after, lessThan(before));
       expect(during, after);
     });
