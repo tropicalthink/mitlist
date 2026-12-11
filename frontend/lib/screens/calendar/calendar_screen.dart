@@ -55,9 +55,13 @@ enum _CalendarView { week, month, agenda }
 /// Shared by the month dots, the agenda rows, and the week-view event rows so
 /// the three never drift apart.
 ({IconData icon, Color color}) _eventVisual(
-    ColorScheme cs, CalendarEventType type) {
+    BuildContext context, CalendarEventType type) {
+  final cs = Theme.of(context).colorScheme;
   return switch (type) {
-    CalendarEventType.mealPlan => (icon: Icons.restaurant, color: cs.primary),
+    CalendarEventType.mealPlan => (
+        icon: Icons.restaurant,
+        color: MitlistTones.of(context).primaryText
+      ),
     CalendarEventType.chore => (
         icon: Icons.cleaning_services,
         color: cs.secondary
@@ -1107,7 +1111,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 Text(
                   '$dayNum',
                   style: MitlistTypography.labelXSmall(
-                    color: isToday ? cs.primary : cs.onSurface,
+                    color: isToday ? cs.onPrimaryContainer : cs.onSurface,
                   ),
                 ),
                 if (dayEvents.isNotEmpty)
@@ -1371,7 +1375,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   (IconData, Color, String) _eventMeta(
       BuildContext context, CalendarEvent event, AppLocalizations l10n) {
-    final visual = _eventVisual(Theme.of(context).colorScheme, event.type);
+    final visual = _eventVisual(context, event.type);
     final label = switch (event.type) {
       CalendarEventType.mealPlan => _mealLabel(event, l10n),
       CalendarEventType.chore => l10n.calendarEventChore,
@@ -1485,7 +1489,7 @@ class _MonthDots extends StatelessWidget {
               width: 5,
               height: 5,
               decoration: BoxDecoration(
-                color: _eventVisual(cs, t).color,
+                color: _eventVisual(context, t).color,
                 shape: BoxShape.circle,
               ),
             ),
@@ -2193,7 +2197,7 @@ class _EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final visual = _eventVisual(Theme.of(context).colorScheme, event.type);
+    final visual = _eventVisual(context, event.type);
     final icon = visual.icon;
     final color = visual.color;
     final label = switch (event.type) {
@@ -2275,7 +2279,8 @@ class _ViewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = selected ? cs.primary : cs.onSurfaceVariant;
+    final color =
+        selected ? MitlistTones.of(context).primaryText : cs.onSurfaceVariant;
 
     return Semantics(
       button: true,

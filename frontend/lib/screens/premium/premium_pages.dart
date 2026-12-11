@@ -324,7 +324,7 @@ class _PremiumItemRow extends StatelessWidget {
                         // The newcomer's contribution is the one the page is
                         // arguing for, so it is the one that is coloured in.
                         color: byNewcomer
-                            ? colorScheme.primary
+                            ? MitlistTones.of(context).primaryText
                             : colorScheme.onSurfaceVariant,
                       ).copyWith(
                         fontWeight: byNewcomer ? FontWeight.w700 : null,
@@ -542,8 +542,9 @@ class _PremiumChoreRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final turnColor =
-        isMine ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final turnColor = isMine
+        ? MitlistTones.of(context).primaryText
+        : colorScheme.onSurfaceVariant;
 
     return AppCard(
       variant: AppCardVariant.outlined,

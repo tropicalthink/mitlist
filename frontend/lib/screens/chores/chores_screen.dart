@@ -2215,7 +2215,7 @@ class _DoneEntryRow extends StatelessWidget {
                         nextTurn,
                         style: MitlistTypography.labelXSmall(
                           color: entry.nextTurnIsMine
-                              ? colorScheme.primary
+                              ? MitlistTones.of(context).primaryText
                               : colorScheme.onSurfaceVariant,
                         ).copyWith(
                           fontWeight: entry.nextTurnIsMine

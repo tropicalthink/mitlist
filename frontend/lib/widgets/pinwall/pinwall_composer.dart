@@ -468,9 +468,7 @@ class _PinwallComposerNote extends StatelessWidget {
     final border = dark
         ? MitlistColors.composerBorderDark
         : MitlistColors.composerBorderLight;
-    final pinColor = dark
-        ? Theme.of(context).colorScheme.primaryContainer
-        : Theme.of(context).colorScheme.primary;
+    final pinColor = MitlistTones.of(context).primaryText;
     final textColor = dark
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.9)
         : MitlistColors.pinwallNoteTextLight;

@@ -688,8 +688,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           Text(
             label,
             style: MitlistTypography.labelXSmall(
-              color:
-                  isActive ? colorScheme.primary : colorScheme.onSurfaceVariant,
+              color: isActive
+                  ? MitlistTones.of(context).primaryText
+                  : colorScheme.onSurfaceVariant,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

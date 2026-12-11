@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/animated_strikethrough.dart';
@@ -458,8 +459,9 @@ class _TourChoreRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final done = chore.done;
     final overdue = chore.overdue;
-    final turnColor =
-        isMine ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final turnColor = isMine
+        ? MitlistTones.of(context).primaryText
+        : colorScheme.onSurfaceVariant;
 
     return AppCard(
       variant: AppCardVariant.outlined,
