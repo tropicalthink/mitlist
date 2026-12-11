@@ -35,9 +35,14 @@ class RuneLimitFormatter extends TextInputFormatter {
     }
     // Already full: more typed anywhere is refused, rather than pushing the
     // last letters off the end. A paste into a shorter text, or over a
-    // selection, is cut to fit.
-    if (oldValue.text.runes.length >= maxRunes &&
-        oldValue.selection.isCollapsed) {
+    // selection, is cut to fit, and so is a word an input method composed
+    // past the limit once it commits it (the text before it is over the
+    // limit then, and must not be kept).
+    final oldComposing =
+        oldValue.composing.isValid && !oldValue.composing.isCollapsed;
+    if (oldValue.text.runes.length == maxRunes &&
+        oldValue.selection.isCollapsed &&
+        !oldComposing) {
       return oldValue;
     }
     final text = String.fromCharCodes(runes.take(maxRunes));
