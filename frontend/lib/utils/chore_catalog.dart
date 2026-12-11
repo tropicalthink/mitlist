@@ -1202,7 +1202,7 @@ class ChoreCatalog {
     }
     for (final token in tokens) {
       if (word.length <= 4) {
-        if (token == word || token == word + 's' || token == word + 'en') {
+        if (token == word || token == '${word}s' || token == '${word}en') {
           return true;
         }
       } else if (token.contains(word)) {
@@ -1212,7 +1212,7 @@ class ChoreCatalog {
     return false;
   }
 
-  static final _separators = RegExp(r"[^\p{L}\p{N}\-]+", unicode: true);
+  static final _separators = RegExp(r'[^\p{L}\p{N}\-]+', unicode: true);
 
   /// Lower case, apostrophes and punctuation to single spaces.
   static String fold(String s) => _fold(s);

@@ -14,6 +14,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/sheets/chore_creation_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
 
@@ -89,9 +90,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Clean kitchen');
     await tester.tap(find.text('More options'));
     await tester.pump(const Duration(milliseconds: 250));
+    // Name, how many weeks (the name suggests weekly), supply, notes.
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(3));
-    await tester.enterText(fields.at(1), 'Dish soap');
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(2), 'Dish soap');
     await tester.ensureVisible(find.text('Add'));
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.text('Add'));
@@ -111,6 +113,134 @@ void main() {
         reason: 'the sheet closes on the local write, without waiting for '
             'the server');
   });
+
+  // 064: the sheet fills in what a chore's name tells.
+  {
+    final zoned = Group(
+      id: groupId,
+      name: 'Test Household',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+      choreZones: const ['Kitchen', 'Bathroom'],
+    );
+
+    Future<_FakeChoreService> pumpSheet(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final groceryDb = memoryDb();
+      addTearDown(groceryDb.close);
+      final chores = _FakeChoreService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cachedGroupsProvider.overrideWith((ref) async => [zoned]),
+            groupServiceProviderAsync.overrideWith(
+              (ref) async => _FakeGroupService(),
+            ),
+            choreServiceProviderAsync.overrideWith((ref) async => chores),
+            choreRepositoryProvider
+                .overrideWith((ref) async => _FakeChoreRepository(chores)),
+            grocerySeedProvider.overrideWith((ref) async {}),
+            grocerySuggestionServiceProvider
+                .overrideWithValue(_CapturingSuggestions(groceryDb)),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(child: ChoreCreationSheet()),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      return chores;
+    }
+
+    // The folds open with a size animation; let it finish before tapping.
+    Future<void> settleSheet(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Add chore'));
+      await tester.pump();
+      await tester.tap(find.text('Add chore'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('a known chore is saved with its rhythm and zone, no taps',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+
+      expect(find.textContaining('From the name: '), findsOneWidget);
+      expect(find.textContaining('Kitchen'), findsWidgets);
+
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'monthly');
+      expect(chores.lastCreate?.periodInterval, 1);
+      expect(chores.lastCreate?.category, 'Kitchen');
+      expect(chores.lastCreate?.supplies, isEmpty,
+          reason: 'supplies are offered, never added unasked');
+    });
+
+    testWidgets('a name it does not know is left as a one-off with no zone',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'Call the landlord');
+      await tester.pump();
+
+      expect(find.textContaining('From the name: '), findsNothing);
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'none');
+      expect(chores.lastCreate?.category, isNull);
+    });
+
+    testWidgets('a rhythm the person picked is kept when the name changes',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      await tester.ensureVisible(find.text('Weekly'));
+      await tester.pump();
+      await tester.tap(find.text('Weekly'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byType(TextField).first, 'Clean the oven and hob');
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'weekly');
+      expect(chores.lastCreate?.category, 'Kitchen');
+    });
+
+    testWidgets('the chore\'s usual supplies are one tap to add',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+      await tester.tap(find.text('More options'));
+      await settleSheet(tester);
+
+      await tester.ensureVisible(find.text('Oven cleaner'));
+      await tester.tap(find.text('Oven cleaner'));
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.supplies, ['Oven cleaner']);
+    });
+  }
 
   testWidgets('editing sends the full chore back through updateChore',
       (tester) async {
