@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/screens/money/receipt_scan.dart';
 import 'package:mitlist/services/scan/receipt_parser.dart';
@@ -55,5 +56,18 @@ void main() {
       'Gemüsemais 0.98\nOFFER -1.98',
     );
     expect(receiptNotes(const ReceiptReading()), isNull);
+  });
+
+  testWidgets('on a German device the prices in the notes take a comma',
+      (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    expect(
+      receiptNotes(const ReceiptReading(items: [
+        ReceiptItem(name: 'Gemüsemais', amountCents: 98),
+        ReceiptItem(name: 'OFFER', amountCents: -198, isAdjustment: true),
+      ])),
+      'Gemüsemais 0,98\nOFFER -1,98',
+    );
   });
 }

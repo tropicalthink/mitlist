@@ -743,7 +743,8 @@ void main() {
     expect(request, isNotNull);
     expect(request!.payerId, userId, reason: 'payer from the saved user');
     expect(request.currency, 'USD', reason: 'currency from the cached group');
-    expect(request.splitUserIds.toSet(), {userId, otherId});
+    expect(request.splitUserIds.toSet(), {userId},
+        reason: 'the cached balances do not say who still lives there');
   });
 
   // Someone who left stays in the roster for history, but a new split only
@@ -800,6 +801,96 @@ void main() {
     expect(
         finance.lastRecurringCreate!.splitInputs.map((s) => s.userId).toSet(),
         {userId, otherId});
+  });
+
+  // The job pauses a rule whose payer left, and the server will not resume
+  // it while it names them. Opening it must show who pays now, not "you"
+  // over a payer that is still the former member.
+  testWidgets('a rule paused because its payer left reopens paid by you',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        initialRecurring: RecurringExpense(
+          id: 'rule-1',
+          groupId: groupId,
+          payerId: formerId,
+          amount: 5000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 40)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'equal',
+        ),
+        recurringOnly: true,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+
+    final mine = find.byWidgetPredicate(
+        (w) => w is AppChip && w.label == 'Test User',
+        description: 'the "Test User" payer chip');
+    expect(mine, findsWidgets, reason: 'the new payer is shown, not folded');
+    expect(tester.widget<AppChip>(mine.first).selected, isTrue);
+    await tapSubmit(tester, 'Save');
+    expect(finance.lastRecurringUpdate?.payerId, userId);
+  });
+
+  // Cached balances also name people who left (they may still owe), and
+  // nothing on the device says who did. Only the person adding is known to
+  // be in the household.
+  testWidgets(
+      'offline first open: the split starts with you, not everyone the '
+      'cached balances name', (tester) async {
+    final finance = FakeFinanceRepository(
+      summary: const FinanceSummary(
+        balances: [
+          BalanceEntry(
+              userId: userId,
+              displayName: 'Test User',
+              paid: 0,
+              owed: 0,
+              total: 0),
+          BalanceEntry(
+              userId: formerId,
+              displayName: 'Alex',
+              paid: 0,
+              owed: 1200,
+              total: -1200),
+        ],
+        reimbursements: [],
+      ),
+    );
+    await pumpSheet(
+      tester,
+      groupService: _OfflineGroupService(),
+      authService: FakeAuthService(currentUser: user, offline: true),
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ],
+    );
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Add expense');
+
+    expect(finance.lastCreate?.splitUserIds.toSet(), {userId});
+  });
+
+  testWidgets('a rule opened on a German device shows a decimal comma',
+      (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await pumpSheet(tester,
+        initialRecurring: rule(DateTime.now().add(const Duration(days: 40))),
+        recurringOnly: true);
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+      '50,00',
+    );
   });
 
   _splitTooSmallTests();
