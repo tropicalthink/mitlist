@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -65,9 +69,11 @@ Widget _buildScreen({
   List<RecipeIngredient>? ingredients,
   List<RecipeStep>? steps,
   int? servings,
+  Locale? locale,
 }) {
   return ProviderScope(
     child: MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: CookModeScreen(
@@ -145,8 +151,7 @@ void main() {
       await tester.pumpWidget(_buildScreen(recipe: _fakeRecipe(servings: 4)));
       await tester.pump();
       // Find plus button via Semantics widget wrapping it.
-      final plusWidgets = find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Increase servings');
+      final plusWidgets = find.byTooltip('More servings');
       expect(plusWidgets, findsOneWidget);
       await tester.tap(plusWidgets);
       await tester.pump();
@@ -160,8 +165,7 @@ void main() {
       // At 4 servings, flour is 300g.
       expect(find.textContaining('300'), findsAtLeastNWidgets(1));
       // Tap + to 5 servings: 300 * (5/4) = 375.
-      final plusWidgets = find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Increase servings');
+      final plusWidgets = find.byTooltip('More servings');
       await tester.tap(plusWidgets);
       await tester.pump();
       expect(find.textContaining('375'), findsAtLeastNWidgets(1));
@@ -301,6 +305,104 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('recipe page'), findsOneWidget);
+    });
+  });
+
+  // Amounts, text size, timers and motion: cook mode with messy hands.
+  group('reads well at the stove', () {
+    testWidgets('amounts follow the reader\'s language', (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        recipe: _fakeRecipe(servings: 4),
+        servings: 5,
+        locale: const Locale('de'),
+      ));
+      await tester.pump();
+      // 50 g butter for 4 is 62.5 g for 5, written the German way.
+      expect(find.textContaining('62,5 g'), findsOneWidget);
+    });
+
+    testWidgets('a line without an amount reads as written when scaled',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(
+        recipe: _fakeRecipe(servings: 4),
+        servings: 8,
+        ingredients: [
+          ..._ingredients,
+          _fakeIngredient('i4', 'salt', qty: 0, unit: ''),
+        ],
+      ));
+      await tester.pump();
+      expect(
+        find.textContaining(RegExp(r'^salt$', caseSensitive: false),
+            findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('unscaled'), findsNothing);
+    });
+
+    testWidgets('a step naming ingredients follows the system text size',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_buildScreen());
+      await tester.pump();
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+
+      // "Mix the flour and sugar together." names two ingredients.
+      final step = find.byWidgetPredicate((w) =>
+          w is RichText && w.text.toPlainText().startsWith('Mix the flour'));
+      expect(step, findsOneWidget);
+      expect(
+          tester.renderObject<RenderParagraph>(step).textScaler.scale(10), 20);
+    });
+
+    testWidgets('two timers ending together buzz once and both chips show done',
+        (tester) async {
+      var buzzes = 0;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') buzzes++;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(_buildScreen(steps: [
+        _fakeStep('s1', 'Simmer 1 min, then rest 1 min.', 0),
+      ]));
+      await tester.pump();
+      final l10n =
+          AppLocalizations.of(tester.element(find.text('Start cooking')))!;
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+
+      expect(find.text('1 min'), findsNWidgets(2));
+      final chip = find.ancestor(
+        of: find.text('1 min').first,
+        matching: find.byType(GestureDetector),
+      );
+      expect(tester.getSize(chip.first).height, greaterThanOrEqualTo(44));
+      await tester.tap(find.text('1 min').first);
+      await tester.pump();
+      await tester.tap(find.text('1 min'));
+      await tester.pump();
+      buzzes = 0;
+
+      await tester.pump(const Duration(seconds: 62));
+      await tester.pump(const Duration(seconds: 1));
+      expect(buzzes, 1);
+      expect(
+        find.byWidgetPredicate((w) =>
+            w is Semantics && w.properties.label == l10n.cookModeTimerDone),
+        findsNWidgets(2),
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    test('cook mode times its motion with the motion tokens', () {
+      final source =
+          File('lib/screens/recipes/cook_mode_screen.dart').readAsStringSync();
+      expect(RegExp(r'Duration\(milliseconds').hasMatch(source), isFalse);
     });
   });
 }
