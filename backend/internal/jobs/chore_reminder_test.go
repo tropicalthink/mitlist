@@ -428,3 +428,50 @@ func TestChoreReminder_RemindsOnTheTurnsDay(t *testing.T) {
 		})
 	}
 }
+
+// On the weekends the clocks change, "due soon" still means before the next
+// 09:00: a turn due Sunday 09:30 after the spring change is reminded on its
+// day, and one due Sunday 08:30 after the autumn change the day before.
+func TestChoreReminder_DueSoonAcrossAClockChange(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		saturday time.Time
+		due      time.Time
+		want     []string
+	}{
+		{"spring", time.Date(2027, time.March, 27, 9, 0, 0, 0, berlin),
+			time.Date(2027, time.March, 28, 9, 30, 0, 0, berlin), []string{"sunday: Chore due today"}},
+		{"autumn", time.Date(2027, time.October, 30, 9, 0, 0, 0, berlin),
+			time.Date(2027, time.October, 31, 8, 30, 0, 0, berlin), []string{"saturday: Chore due soon"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			due := tc.due
+			repo := &reminderTurnsFake{turns: []*fakeTurn{{
+				assignment: models.ChoreAssignment{
+					ID: uuid.New(), ChoreID: uuid.New(), UserID: uuid.New(), Status: "pending", DueDate: &due,
+				},
+				groupID: uuid.New(),
+				zone:    "Europe/Berlin",
+			}}}
+			pusher := &titlePusher{}
+			reminder := newChoreReminder(repo, pusher, logger.New("test"))
+			var got []string
+			for _, run := range []struct {
+				label string
+				at    time.Time
+			}{{"saturday", tc.saturday}, {"sunday", tc.saturday.AddDate(0, 0, 1)}} {
+				reminder.now = func() time.Time { return run.at }
+				before := len(pusher.titles)
+				reminder.Run()
+				for _, title := range pusher.titles[before:] {
+					got = append(got, run.label+": "+title)
+				}
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
