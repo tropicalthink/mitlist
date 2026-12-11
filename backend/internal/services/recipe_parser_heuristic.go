@@ -48,10 +48,9 @@ var pluginInstructionSelectors = []string{
 	".comp.mntl-sc-block-startgroup li",
 }
 
-var universalUnits = []string{
-	"g", "kg", "mg", "ml", "cl", "dl", "l",
-	"oz", "lb", "lbs", "tsp", "tbsp", "cup", "cups", "pt", "qt",
-}
+// universalUnitRe finds a unit every language writes the same way, as a
+// word of its own (RE2 has no lookbehind, so the edges are matched).
+var universalUnitRe = regexp.MustCompile(`(^|[^A-Za-z0-9_])(g|kg|mg|ml|cl|dl|l|oz|lb|lbs|tsp|tbsp|cup|cups|pt|qt)([^A-Za-z0-9_]|$)`)
 
 func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse {
 	title := extractTitleHeuristic(doc)
@@ -579,17 +578,10 @@ func scoreIngredientText(text string) int {
 	if fractionRe.MatchString(text) {
 		score += 30
 	}
-	lower := strings.ToLower(text)
-	for _, unit := range universalUnits {
-		// Go regex (RE2) doesn't support lookbehind. Approximate word boundaries:
-		// unit must be separated by non-word chars (or edges).
-		re := regexp.MustCompile(`(^|[^A-Za-z0-9_])` + regexp.QuoteMeta(unit) + `([^A-Za-z0-9_]|$)`)
-		if re.MatchString(lower) {
-			score += 20
-			break
-		}
+	if universalUnitRe.MatchString(strings.ToLower(text)) {
+		score += 20
 	}
-	score -= len(regexp.MustCompile(`[.!?]`).FindAllString(text, -1)) * 8
+	score -= strings.Count(text, ".")*8 + strings.Count(text, "!")*8 + strings.Count(text, "?")*8
 	if len(text) > 200 {
 		score -= 30
 	}
