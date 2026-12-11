@@ -55,6 +55,16 @@ void main() {
       }
     });
 
+    // Joining a household at its free member limit answers 402.
+    test('joining a full household says so in German', () {
+      final message = friendlyErrorMessage(
+          _refusal(402, 'payment_required',
+              "households of more than 4 members need premium — one member's subscription covers this household"),
+          de);
+      expect(message,
+          'Dieser Haushalt ist voll. Erst wenn jemand darin Premium hat, können weitere Personen beitreten.');
+    });
+
     test('any other refusal falls back to German, never the server text', () {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'role must be admin or member'),
