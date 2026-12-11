@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/providers/notification_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
@@ -102,6 +103,7 @@ Future<void> pumpGuestAccount(WidgetTester tester, GuestAuth auth) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authStateProvider.overrideWith((ref) => true),
+      cachedGroupsProvider.overrideWith((ref) async => const []),
       appDatabaseProvider.overrideWithValue(db),
       authServiceProviderAsync.overrideWith((ref) async => auth),
       notificationServiceProviderAsync
