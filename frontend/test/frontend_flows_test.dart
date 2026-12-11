@@ -2303,8 +2303,10 @@ void main() {
         GoRoute(
           path: '/join/:code',
           name: 'joinLanding',
-          builder: (context, state) =>
-              JoinLandingScreen(code: state.pathParameters['code']!),
+          builder: (context, state) => JoinLandingScreen(
+            code: state.pathParameters['code']!,
+            autoAccept: state.uri.queryParameters['accept'] == '1',
+          ),
         ),
         GoRoute(
           path: '/home',
@@ -2397,11 +2399,10 @@ void main() {
     await _pumpUi(tester);
     expect(authService.lastVerifyToken, 'ABCD2345');
 
-    // 3. Straight to the invite, never household setup.
+    // 3. Straight into the household: they said yes on the invite page, so
+    // there is no second yes and never household setup.
     expect(find.text('ONBOARDING'), findsNothing);
-    expect(find.text('Flat 3B'), findsOneWidget);
-    await tester.tap(find.text('Accept invite'));
-    await _pumpUi(tester);
+    expect(find.text('Accept invite'), findsNothing);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
     expect(find.text("You're in."), findsOneWidget);
     expect(find.text('SR'), findsOneWidget);

@@ -12,6 +12,7 @@ import '../utils/friendly_error.dart';
 import '../utils/haptics.dart';
 import 'app_button.dart';
 import 'app_toast.dart';
+import '../router_redirect.dart';
 
 /// "Continue as guest": creates a guest account and queues the post-auth hop
 /// to household setup (or to an invite, when one is being carried). The one
@@ -54,7 +55,7 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
       final invite = widget.inviteCode;
       if (invite != null && invite.isNotEmpty) {
         ref.read(pendingAuthNavigationProvider.notifier).state =
-            '/join/${Uri.encodeComponent(invite)}';
+            acceptInvitePath(invite);
       } else {
         ref.read(pendingAuthNavigationProvider.notifier).state = '/onboarding';
         ref.read(newAccountProvider.notifier).state = true;

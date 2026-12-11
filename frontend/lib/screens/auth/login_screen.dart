@@ -25,6 +25,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
+import '../../router_redirect.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -160,7 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final invite = inviteCode;
     if (invite != null && invite.isNotEmpty) {
       ref.read(pendingAuthNavigationProvider.notifier).state =
-          '/join/${Uri.encodeComponent(invite)}';
+          acceptInvitePath(invite);
     }
     ref.read(authStateProvider.notifier).state = true;
   }

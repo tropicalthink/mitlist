@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import 'browser_redirect.dart';
 import 'friendly_error.dart';
 import 'native_oauth_launcher.dart';
+import '../router_redirect.dart';
 
 /// How a provider round-trip will come back to the app, if at all.
 enum OAuthLaunchOutcome {
@@ -175,7 +176,7 @@ mixin OAuthLaunchHandler<T extends ConsumerStatefulWidget>
     final invite = inviteCode;
     if (invite != null && invite.isNotEmpty) {
       ref.read(pendingAuthNavigationProvider.notifier).state =
-          '/join/${Uri.encodeComponent(invite)}';
+          acceptInvitePath(invite);
     }
     setState(() => _oauthProvider = provider);
     showOAuthError(null);

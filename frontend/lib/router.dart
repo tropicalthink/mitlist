@@ -338,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => JoinLandingScreen(
           code: state.pathParameters['code']!,
+          autoAccept: state.uri.queryParameters['accept'] == '1',
         ),
       ),
       StatefulShellRoute.indexedStack(
