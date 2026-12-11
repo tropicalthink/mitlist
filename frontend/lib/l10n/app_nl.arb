@@ -4140,6 +4140,8 @@
   "notificationChoreDueSoonBody": "{choreName} moet binnenkort gebeuren",
   "notificationChoreDueTodayTitle": "Taak voor vandaag",
   "notificationChoreDueTodayBody": "{choreName} moet vandaag gebeuren",
+  "notificationChoreOverdueTitle": "Taak te laat",
+  "notificationChoreOverdueBody": "{choreName} is te laat",
   "notificationListUpdatedTitle": "{listName} bijgewerkt",
   "notificationListUpdatedOneBody": "{actorName} voegde {itemName} toe aan {listName} in {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} voegde {count} items toe aan {listName} in {groupName}.",

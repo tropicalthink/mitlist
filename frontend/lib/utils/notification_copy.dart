@@ -59,6 +59,15 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'chore_overdue':
+      final chore = value('chore_name');
+      if (chore != null) {
+        return NotificationText(
+          title: l10n.notificationChoreOverdueTitle,
+          body: l10n.notificationChoreOverdueBody(chore),
+        );
+      }
+      break;
     case 'list_items_added':
       final list = value('list_name');
       final item = value('last_item_name');

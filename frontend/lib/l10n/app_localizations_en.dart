@@ -4773,6 +4773,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get notificationChoreOverdueTitle => 'Chore overdue';
+
+  @override
+  String notificationChoreOverdueBody(String choreName) {
+    return '$choreName is overdue';
+  }
+
+  @override
   String notificationListUpdatedTitle(String listName) {
     return '$listName updated';
   }

@@ -8332,6 +8332,18 @@ abstract class AppLocalizations {
   /// **'{choreName} is due today'**
   String notificationChoreDueTodayBody(String choreName);
 
+  /// No description provided for @notificationChoreOverdueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chore overdue'**
+  String get notificationChoreOverdueTitle;
+
+  /// No description provided for @notificationChoreOverdueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{choreName} is overdue'**
+  String notificationChoreOverdueBody(String choreName);
+
   /// No description provided for @notificationListUpdatedTitle.
   ///
   /// In en, this message translates to:

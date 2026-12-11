@@ -4140,6 +4140,8 @@
   "notificationChoreDueSoonBody": "{choreName} arrive bientôt à échéance",
   "notificationChoreDueTodayTitle": "Tâche due aujourd’hui",
   "notificationChoreDueTodayBody": "{choreName} est à faire aujourd’hui",
+  "notificationChoreOverdueTitle": "Tâche en retard",
+  "notificationChoreOverdueBody": "{choreName} est en retard",
   "notificationListUpdatedTitle": "{listName} mise à jour",
   "notificationListUpdatedOneBody": "{actorName} a ajouté {itemName} à {listName} dans {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} a ajouté {count} éléments à {listName} dans {groupName}.",

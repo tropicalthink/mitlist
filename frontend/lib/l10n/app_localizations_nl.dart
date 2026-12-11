@@ -4819,6 +4819,14 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get notificationChoreOverdueTitle => 'Taak te laat';
+
+  @override
+  String notificationChoreOverdueBody(String choreName) {
+    return '$choreName is te laat';
+  }
+
+  @override
   String notificationListUpdatedTitle(String listName) {
     return '$listName bijgewerkt';
   }

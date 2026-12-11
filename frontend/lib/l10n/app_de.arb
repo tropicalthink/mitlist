@@ -1251,6 +1251,8 @@
   "notificationChoreDueSoonBody": "{choreName} ist bald fällig",
   "notificationChoreDueTodayTitle": "Aufgabe heute fällig",
   "notificationChoreDueTodayBody": "{choreName} ist heute fällig",
+  "notificationChoreOverdueTitle": "Aufgabe überfällig",
+  "notificationChoreOverdueBody": "{choreName} ist überfällig",
   "notificationListUpdatedTitle": "{listName} aktualisiert",
   "notificationListUpdatedOneBody": "{actorName} hat {itemName} zu {listName} in {groupName} hinzugefügt.",
   "notificationListUpdatedManyBody": "{actorName} hat {count} Einträge zu {listName} in {groupName} hinzugefügt.",

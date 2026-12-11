@@ -6310,6 +6310,8 @@
   "notificationChoreDueSoonBody": "{choreName} is due soon",
   "notificationChoreDueTodayTitle": "Chore due today",
   "notificationChoreDueTodayBody": "{choreName} is due today",
+  "notificationChoreOverdueTitle": "Chore overdue",
+  "notificationChoreOverdueBody": "{choreName} is overdue",
   "notificationListUpdatedTitle": "{listName} updated",
   "notificationListUpdatedOneBody": "{actorName} added {itemName} to {listName} in {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} added {count} items to {listName} in {groupName}.",
@@ -6392,6 +6394,13 @@
     }
   },
   "@notificationChoreDueTodayBody": {
+    "placeholders": {
+      "choreName": {
+        "type": "String"
+      }
+    }
+  },
+  "@notificationChoreOverdueBody": {
     "placeholders": {
       "choreName": {
         "type": "String"
