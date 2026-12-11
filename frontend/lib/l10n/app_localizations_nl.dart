@@ -3434,6 +3434,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Prikbordnotitie bewerken';
 
   @override
+  String get pinwallPhotoNote => 'Fotonotitie';
+
+  @override
   String get pinwallAddPhotoMenu => 'Foto toevoegen';
 
   @override

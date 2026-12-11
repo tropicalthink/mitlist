@@ -217,7 +217,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         id: 'reminder:${reminder.id}',
         kind: l10n.needsYouKindReminder,
         accent: scheme.primary,
-        title: reminder.content.split('\n').first,
+        // A note can be just a photo.
+        title: reminder.content.trim().isEmpty
+            ? l10n.pinwallPhotoNote
+            : reminder.content.trim().split('\n').first,
         detail: l10n.needsYouReminderAt(
           DateFormat.jm(Localizations.localeOf(context).toString())
               .format(reminder.remindAt!.toLocal()),

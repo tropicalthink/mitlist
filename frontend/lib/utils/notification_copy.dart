@@ -200,14 +200,11 @@ NotificationText resolveNotificationText({
       }
       break;
     case 'pinwall_reminder':
-      final content = value('content');
-      if (content != null) {
-        return NotificationText(
-          title: l10n.notificationPinwallReminderTitle,
-          body: content,
-        );
-      }
-      break;
+      // A note can be just a photo: no text, still a reminder.
+      return NotificationText(
+        title: l10n.notificationPinwallReminderTitle,
+        body: value('content') ?? l10n.pinwallPhotoNote,
+      );
     case 'list_reminder':
       final list = value('list_name');
       final count = int.tryParse(value('item_count') ?? '');

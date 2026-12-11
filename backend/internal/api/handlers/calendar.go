@@ -122,7 +122,9 @@ func writeICal(events []models.CalendarEvent, now time.Time) string {
 
 	for _, e := range events {
 		summary := e.Title
-		if summary == "" {
+		if summary == "" && e.Type == models.EventTypePinwallReminder {
+			summary = "Photo note"
+		} else if summary == "" {
 			summary = string(e.Type)
 		}
 		b.WriteString("BEGIN:VEVENT\r\n")

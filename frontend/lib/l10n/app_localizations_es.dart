@@ -3420,6 +3420,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetFailedChangesOpUpdatePinwallPost => 'Editar nota del tablón';
 
   @override
+  String get pinwallPhotoNote => 'Nota con foto';
+
+  @override
   String get pinwallAddPhotoMenu => 'Añadir foto';
 
   @override

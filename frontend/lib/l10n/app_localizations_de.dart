@@ -3460,6 +3460,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Pinnwand-Notiz bearbeiten';
 
   @override
+  String get pinwallPhotoNote => 'Fotonotiz';
+
+  @override
   String get pinwallAddPhotoMenu => 'Foto hinzufügen';
 
   @override

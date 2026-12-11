@@ -3441,6 +3441,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Modifier la note du tableau';
 
   @override
+  String get pinwallPhotoNote => 'Note photo';
+
+  @override
   String get pinwallAddPhotoMenu => 'Ajouter une photo';
 
   @override

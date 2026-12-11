@@ -5961,6 +5961,12 @@ abstract class AppLocalizations {
   /// **'Edit pinwall post'**
   String get sheetFailedChangesOpUpdatePinwallPost;
 
+  /// What a pinwall note with only a photo and no text is called, in its reminder and in Needs you
+  ///
+  /// In en, this message translates to:
+  /// **'Photo note'**
+  String get pinwallPhotoNote;
+
   /// Menu item to add photo to post
   ///
   /// In en, this message translates to:

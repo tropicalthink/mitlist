@@ -3400,6 +3400,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetFailedChangesOpUpdatePinwallPost => 'Edit pinwall post';
 
   @override
+  String get pinwallPhotoNote => 'Photo note';
+
+  @override
   String get pinwallAddPhotoMenu => 'Add photo';
 
   @override

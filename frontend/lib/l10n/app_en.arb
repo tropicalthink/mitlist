@@ -4529,6 +4529,10 @@
   "@sheetFailedChangesOpUpdatePinwallPost": {
     "description": "Outbox op label: edit pinwall post"
   },
+  "pinwallPhotoNote": "Photo note",
+  "@pinwallPhotoNote": {
+    "description": "What a pinwall note with only a photo and no text is called, in its reminder and in Needs you"
+  },
   "pinwallAddPhotoMenu": "Add photo",
   "@pinwallAddPhotoMenu": {
     "description": "Menu item to add photo to post"

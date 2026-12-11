@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -100,6 +101,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 	}
 
 	sentAt := time.Now().UTC()
+	body := pinwallReminderBody(post.Content)
 
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenHouseholdHub,
@@ -108,6 +110,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		GroupID:    post.GroupID.String(),
 		DedupeKey:  "pinwall-reminder:" + post.ID.String(),
 		Copy: models.NewNotificationCopy(models.NotificationTemplatePinwallReminder, map[string]string{
+			// Raw: the app says "Photo note" in the reader's language.
 			"content": post.Content,
 		}),
 	}
@@ -119,10 +122,10 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		var dispatchErr error
 		if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
 			dispatchErr = reliable.DispatchToGroupAndWait(ctx, post.GroupID, uuid.Nil, models.NotificationTypePinwallReminder,
-				"Reminder", post.Content, notifPayload)
+				"Reminder", body, notifPayload)
 		} else {
 			dispatchErr = r.dispatcher.DispatchToGroup(ctx, post.GroupID, uuid.Nil, models.NotificationTypePinwallReminder,
-				"Reminder", post.Content, notifPayload)
+				"Reminder", body, notifPayload)
 		}
 		if dispatchErr != nil && (!errors.Is(dispatchErr, models.ErrPushUndelivered) || !reminderOverdueForRetry(*post.RemindAt, sentAt)) {
 			return fmt.Errorf("dispatch pinwall reminder: %w", dispatchErr)
@@ -166,7 +169,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 			GroupID:   post.GroupID,
 			Type:      models.NotificationTypePinwallReminder,
 			Title:     "Reminder",
-			Body:      post.Content,
+			Body:      body,
 			Data:      data,
 			CreatedAt: sentAt,
 		})
@@ -182,7 +185,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 
 	pushPayload := map[string]interface{}{
 		"title": "Reminder",
-		"body":  post.Content,
+		"body":  body,
 		"data":  notifPayload,
 	}
 	pushBytes, _ := json.Marshal(pushPayload)
@@ -357,4 +360,13 @@ func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID u
 		return false, err
 	}
 	return ct.RowsAffected() > 0, nil
+}
+
+// pinwallReminderBody is what a reminder says: the note, or for a note
+// that is just a photo, that it is one.
+func pinwallReminderBody(content string) string {
+	if strings.TrimSpace(content) == "" {
+		return "Photo note"
+	}
+	return content
 }

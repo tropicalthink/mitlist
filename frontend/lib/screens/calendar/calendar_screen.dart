@@ -1142,7 +1142,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             final label = e.type == CalendarEventType.externalEvent
                 ? '${_personName(e.external!.userId, l10n)}: '
                     '${_externalEventText(e, l10n)}'
-                : (e.title.isNotEmpty ? e.title : e.type.name);
+                : (e.title.isNotEmpty
+                    ? e.title
+                    : _eventMeta(context, e, l10n).$3);
             return PopupMenuItem<String>(
               value: 'event_${e.id}',
               onTap: () => _showEventDetail(context, e),
