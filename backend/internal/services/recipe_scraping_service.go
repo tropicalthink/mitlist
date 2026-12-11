@@ -205,6 +205,7 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	}
 
 	merged := mergeTierResults(results)
+	merged.Title = cleanRecipeTitle(doc, merged.Title)
 	return &merged, nil
 }
 
@@ -664,4 +665,42 @@ func dedupeStrings(in []string) []string {
 		out = append(out, t)
 	}
 	return out
+}
+
+var titleDashes = strings.NewReplacer("–", "-", "—", "-", "|", "-")
+
+func titleKey(s string) string {
+	return strings.ToLower(strings.Join(strings.Fields(titleDashes.Replace(s)), " "))
+}
+
+// cleanRecipeTitle drops what sites add around a recipe's name: the site's
+// name ("Gnocchi - Culy"), the author ("Laugen-Stiefel von felix") or a
+// word like "Recette". The page's own heading wins when the title is that
+// heading plus decoration, since a person reads the heading as the name.
+func cleanRecipeTitle(doc *goquery.Document, title string) string {
+	if site, ok := doc.Find(`meta[property="og:site_name"]`).Attr("content"); ok {
+		site = strings.TrimSpace(site)
+		key, siteKey := titleKey(title), titleKey(site)
+		for _, sep := range []string{" - ", " : ", " · "} {
+			if siteKey != "" && strings.HasSuffix(key, sep+siteKey) {
+				title = strings.TrimSpace(title[:len(title)-len(strings.TrimSpace(sep))-len(site)-1])
+				title = strings.TrimRight(title, " -|–—:·")
+				break
+			}
+		}
+	}
+	key := titleKey(title)
+	best := ""
+	doc.Find("h1").EachWithBreak(func(_ int, sel *goquery.Selection) bool {
+		h := strings.Join(strings.Fields(sel.Text()), " ")
+		if len(h) >= 3 && len(h) < len(title) && strings.Contains(key, titleKey(h)) {
+			best = h
+			return false
+		}
+		return true
+	})
+	if best != "" {
+		return best
+	}
+	return title
 }

@@ -106,7 +106,7 @@ func TestRecipeScraping_OpenGraph_Fallback(t *testing.T) {
   <meta property="og:image" content="https://example.com/pancakes.jpg">
 </head>
 <body>
-<h1>Pancakes</h1>
+<h1>Breakfast ideas</h1>
 <ul>
   <li>1 cup flour</li>
   <li>1 egg</li>
