@@ -24,7 +24,6 @@ import '../../screens/money/expense_format.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
-import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_summary.dart';
@@ -236,41 +235,15 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         myBalance(finance.value, userId).hasExpenses ||
         items.total > 0;
 
-    // Someone who joined a household in use has nothing on them yet; show
-    // what the house is working on instead of an empty card (plans/048
-    // stage 7). Joining an empty household reads "Not set up yet", as it
-    // does for its creator.
+    // Someone who joined a household in use has nothing on them yet; the
+    // house's open list and tonight's meal follow (plans/048 stage 7).
+    // Housemates' chores do not: nothing a newcomer can act on, and an
+    // overdue one reads as who is behind. Joining an empty household reads
+    // "Not set up yet", as it does for its creator.
     final joined =
         ref.watch(hubQuickStartPrefsProvider(_groupId)).valueOrNull?.joined ??
             false;
     final freshJoiner = onYou == 0 && hasData && joined;
-    if (freshJoiner && areas.contains(AppArea.chores)) {
-      final houseChores = [
-        for (final c in chores.value!)
-          if (!c.assignedToMe &&
-              c.pendingAssignment?.status != 'completed' &&
-              c.pendingAssignment?.dueDate != null &&
-              c.pendingAssignment!.dueDate!.isBefore(addDays(today, 1)))
-            c,
-      ]..sort((a, b) => a.pendingAssignment!.dueDate!
-          .compareTo(b.pendingAssignment!.dueDate!));
-      for (final c in houseChores.take(2)) {
-        final due = c.pendingAssignment!.dueDate!.toLocal();
-        final daysLate =
-            today.difference(DateTime(due.year, due.month, due.day)).inDays;
-        rows.add(_RowData(
-          id: 'house-chore:${c.chore.id}',
-          kind: l10n.needsYouKindChore,
-          accent: scheme.onSurfaceVariant,
-          title: c.chore.name,
-          detail:
-              '${daysLate > 0 ? l10n.needsYouOverdueDays(daysLate) : l10n.needsYouDueToday}'
-              ' · ${l10n.needsYouNotYourTurn}',
-          onTap: () => context.goNamed('chores'),
-        ));
-      }
-    }
-
     final busiest = areas.contains(AppArea.lists) ? items.busiest : null;
     if (busiest != null) {
       void openList() {
@@ -350,7 +323,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
               key: const ValueKey('needs-you-nothing-yet'),
               icon: Icons.waving_hand_outlined,
               title: l10n.needsYouNothingYet,
-              description: l10n.needsYouNothingYetDesc,
+              // Introduces the rows below; with none, it promises nothing.
+              description: rows.isEmpty ? null : l10n.needsYouNothingYetDesc,
             )
           else if (onYou == 0)
             _ZeroState(
@@ -636,12 +610,12 @@ class _ZeroState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.description,
+    this.description,
   });
 
   final IconData icon;
   final String title;
-  final String description;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
@@ -665,13 +639,14 @@ class _ZeroState extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  description,
-                  style: textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                if (description != null)
+                  Text(
+                    description!,
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),
