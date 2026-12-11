@@ -37,6 +37,9 @@ func (m *mockWeeklySummaryRepo) GetUserPreference(ctx context.Context, userID, g
 	return nil, args.Error(1)
 }
 
+// mondayNineUTC is Monday 09:00 in a household on UTC.
+func mondayNineUTC() time.Time { return time.Date(2027, time.January, 11, 9, 0, 0, 0, time.UTC) }
+
 func TestWeeklySummary_Run(t *testing.T) {
 	log := logger.New("test")
 	repo := new(mockWeeklySummaryRepo)
@@ -58,6 +61,7 @@ func TestWeeklySummary_Run(t *testing.T) {
 	pusher.On("SendToUser", userID, mock.AnythingOfType("string")).Return(nil)
 
 	summary := newWeeklySummary(repo, pusher, log)
+	summary.now = mondayNineUTC
 	summary.Run()
 
 	repo.AssertExpectations(t)
@@ -95,7 +99,9 @@ func TestWeeklySummary_Run_SendsOnlyToHouseholdsNotYetSent(t *testing.T) {
 		pusher.On("SendToUser", user, mock.AnythingOfType("string")).Return(nil).Maybe()
 	}
 
-	newWeeklySummary(weeklySummaryRepoWithLedger{repo, map[uuid.UUID]bool{doneGroup: true}}, pusher, logger.New("test")).Run()
+	summary := newWeeklySummary(weeklySummaryRepoWithLedger{repo, map[uuid.UUID]bool{doneGroup: true}}, pusher, logger.New("test"))
+	summary.now = mondayNineUTC
+	summary.Run()
 
 	pusher.AssertNotCalled(t, "SendToUser", doneUser, mock.AnythingOfType("string"))
 	pusher.AssertCalled(t, "SendToUser", waitingUser, mock.AnythingOfType("string"))
@@ -125,6 +131,7 @@ func TestWeeklySummary_Run_ListError(t *testing.T) {
 	repo.On("ListWeeklyActivity", mock.Anything, mock.AnythingOfType("time.Time")).Return([]groupActivity{}, assert.AnError)
 
 	summary := newWeeklySummary(repo, pusher, log)
+	summary.now = mondayNineUTC
 	summary.Run()
 
 	repo.AssertExpectations(t)
@@ -151,6 +158,7 @@ func TestWeeklySummary_Run_RespectsWeeklyDigestOptOut(t *testing.T) {
 	}, nil)
 
 	summary := newWeeklySummary(repo, pusher, log)
+	summary.now = mondayNineUTC
 	summary.Run()
 
 	repo.AssertExpectations(t)
@@ -177,6 +185,7 @@ func TestWeeklySummary_Run_RespectsPushDisabled(t *testing.T) {
 	}, nil)
 
 	summary := newWeeklySummary(repo, pusher, log)
+	summary.now = mondayNineUTC
 	summary.Run()
 
 	repo.AssertExpectations(t)

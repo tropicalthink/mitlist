@@ -63,6 +63,10 @@ func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispat
 	}
 }
 
+// morningHour is the household hour (09:00 to 09:59) the chore reminder and,
+// on Mondays, the weekly summary go out in. Both jobs run hourly.
+const morningHour = 9
+
 // RegisterAll registers all background jobs with their schedules.
 func (r *Runner) RegisterAll() {
 	// T82: Chore scheduler — daily at 00:01
@@ -78,23 +82,23 @@ func (r *Runner) RegisterAll() {
 	}
 	r.register("recurring-expense", "0 * * * *", re.Run, true)
 
-	// T86: Chore reminder — daily at 09:00
+	// T86: Chore reminder — hourly; each household's at its 09:00
 	var cr *ChoreReminder
 	if r.dispatcher != nil {
 		cr = NewChoreReminderWithDispatcher(r.db, r.dispatcher, r.log)
 	} else {
 		cr = NewChoreReminder(r.db, r.push, r.log)
 	}
-	r.register("chore-reminder", "0 9 * * *", cr.Run, true)
+	r.register("chore-reminder", "0 * * * *", cr.Run, true)
 
-	// T87: Weekly summary — disabled by default (Monday 09:00)
+	// T87: Weekly summary — hourly; each household's on Monday at its 09:00
 	var ws *WeeklySummary
 	if r.dispatcher != nil {
 		ws = NewWeeklySummaryWithDispatcher(r.db, r.dispatcher, r.log)
 	} else {
 		ws = NewWeeklySummary(r.db, r.push, r.log)
 	}
-	r.register("weekly-summary", "0 9 * * 1", ws.Run, true)
+	r.register("weekly-summary", "0 * * * *", ws.Run, true)
 
 	// Pinwall reminders — every minute
 	var pr *PinwallReminder

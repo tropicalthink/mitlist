@@ -17,10 +17,18 @@ type mockChoreReminderRepo struct {
 	mock.Mock
 }
 
-func (m *mockChoreReminderRepo) ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error) {
+func (m *mockChoreReminderRepo) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error) {
 	args := m.Called(ctx, cutoff)
+	return args.Get(0).([]unremindedTurn), args.Error(1)
+}
+
+func (m *mockChoreReminderRepo) ClaimReminders(ctx context.Context, ids []uuid.UUID) ([]models.ChoreAssignment, error) {
+	args := m.Called(ctx, ids)
 	return args.Get(0).([]models.ChoreAssignment), args.Error(1)
 }
+
+// nineUTC is 09:00 in a household on UTC.
+func nineUTC() time.Time { return time.Date(2027, time.January, 11, 9, 0, 0, 0, time.UTC) }
 
 func (m *mockChoreReminderRepo) GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error) {
 	args := m.Called(ctx, choreID)
@@ -78,7 +86,8 @@ func TestChoreReminder_Run(t *testing.T) {
 		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
 	}
 
-	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
+	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
+	repo.On("ClaimReminders", mock.Anything, []uuid.UUID{assignmentID}).Return(assignments, nil)
 	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
@@ -92,6 +101,7 @@ func TestChoreReminder_Run(t *testing.T) {
 	pusher.On("SendToUser", userID, mock.AnythingOfType("string")).Return(nil)
 
 	reminder := newChoreReminder(repo, pusher, log)
+	reminder.now = nineUTC
 	reminder.Run()
 
 	repo.AssertExpectations(t)
@@ -103,9 +113,10 @@ func TestChoreReminder_Run_ListError(t *testing.T) {
 	repo := new(mockChoreReminderRepo)
 	pusher := new(mockPusher)
 
-	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return([]models.ChoreAssignment{}, assert.AnError)
+	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{}, assert.AnError)
 
 	reminder := newChoreReminder(repo, pusher, log)
+	reminder.now = nineUTC
 	reminder.Run()
 
 	repo.AssertExpectations(t)
@@ -126,7 +137,8 @@ func TestChoreReminder_Run_RespectsChoreDueOptOut(t *testing.T) {
 		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
 	}
 
-	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
+	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
+	repo.On("ClaimReminders", mock.Anything, []uuid.UUID{assignmentID}).Return(assignments, nil)
 	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
@@ -138,6 +150,7 @@ func TestChoreReminder_Run_RespectsChoreDueOptOut(t *testing.T) {
 	repo.On("MarkReminderSent", mock.Anything, assignmentID, mock.AnythingOfType("time.Time")).Return(nil)
 
 	reminder := newChoreReminder(repo, pusher, log)
+	reminder.now = nineUTC
 	reminder.Run()
 
 	repo.AssertExpectations(t)
@@ -158,7 +171,8 @@ func TestChoreReminder_Run_RespectsPushDisabled(t *testing.T) {
 		{ID: assignmentID, ChoreID: choreID, UserID: userID, DueDate: pointerToTime(time.Now().UTC().Add(12 * time.Hour))},
 	}
 
-	repo.On("ListPendingAssignmentsDueSoon", mock.Anything, mock.AnythingOfType("time.Time")).Return(assignments, nil)
+	repo.On("ListUnremindedTurns", mock.Anything, mock.AnythingOfType("time.Time")).Return([]unremindedTurn{{ID: assignmentID, TimeZone: "UTC"}}, nil)
+	repo.On("ClaimReminders", mock.Anything, []uuid.UUID{assignmentID}).Return(assignments, nil)
 	repo.On("GetChoreHousehold", mock.Anything, choreID).Return(groupID, "UTC", nil)
 	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
 		UserID:        userID,
@@ -171,6 +185,7 @@ func TestChoreReminder_Run_RespectsPushDisabled(t *testing.T) {
 	repo.On("MarkReminderSent", mock.Anything, assignmentID, mock.AnythingOfType("time.Time")).Return(nil)
 
 	reminder := newChoreReminder(repo, pusher, log)
+	reminder.now = nineUTC
 	reminder.Run()
 
 	repo.AssertExpectations(t)
@@ -211,14 +226,26 @@ func (f *reminderTurnsFake) byChore(choreID uuid.UUID) *fakeTurn {
 	return nil
 }
 
-func (f *reminderTurnsFake) ListPendingAssignmentsDueSoon(_ context.Context, cutoff time.Time) ([]models.ChoreAssignment, error) {
-	var due []models.ChoreAssignment
+func (f *reminderTurnsFake) ListUnremindedTurns(_ context.Context, cutoff time.Time) ([]unremindedTurn, error) {
+	var due []unremindedTurn
 	for _, t := range f.turns {
 		if !t.sent && !t.assignment.DueDate.After(cutoff) {
-			due = append(due, t.assignment)
+			due = append(due, unremindedTurn{ID: t.assignment.ID, TimeZone: t.zone})
 		}
 	}
 	return due, nil
+}
+
+func (f *reminderTurnsFake) ClaimReminders(_ context.Context, ids []uuid.UUID) ([]models.ChoreAssignment, error) {
+	var claimed []models.ChoreAssignment
+	for _, t := range f.turns {
+		for _, id := range ids {
+			if t.assignment.ID == id && !t.sent {
+				claimed = append(claimed, t.assignment)
+			}
+		}
+	}
+	return claimed, nil
 }
 
 func (f *reminderTurnsFake) GetChoreName(context.Context, uuid.UUID) (string, error) {

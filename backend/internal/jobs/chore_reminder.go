@@ -16,8 +16,8 @@ import (
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// ChoreReminder queries pending chore assignments due within 24 hours (or
-// overdue) and sends push notifications to assignees. Run daily at 09:00.
+// ChoreReminder reminds assignees of their pending turns due within 24 hours
+// (or overdue), once per turn, at 09:00 in the turn's household. Run hourly.
 type ChoreReminder struct {
 	repo       choreReminderRepo
 	push       Pusher
@@ -51,10 +51,24 @@ func (r *ChoreReminder) Run() {
 	ctx := context.Background()
 	r.log.Info().Msg("chore reminder job started")
 
-	cutoff := r.now().UTC().Add(24 * time.Hour)
-	assignments, err := r.repo.ListPendingAssignmentsDueSoon(ctx, cutoff)
+	now := r.now()
+	turns, err := r.repo.ListUnremindedTurns(ctx, now.UTC().Add(24*time.Hour))
 	if err != nil {
 		r.log.Error().Err(err).Msg("failed to list pending assignments")
+		return
+	}
+	var morning []uuid.UUID
+	for _, t := range turns {
+		if now.In(householdtime.Location(t.TimeZone)).Hour() == morningHour {
+			morning = append(morning, t.ID)
+		}
+	}
+	if len(morning) == 0 {
+		return
+	}
+	assignments, err := r.repo.ClaimReminders(ctx, morning)
+	if err != nil {
+		r.log.Error().Err(err).Msg("failed to claim chore reminders")
 		return
 	}
 
@@ -163,14 +177,49 @@ type choreReminderRepoImpl struct {
 	db repositories.DBTX
 }
 
-func (r *choreReminderRepoImpl) ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error) {
+// unremindedTurn is a pending turn whose reminder has not gone out, with its
+// household's time zone.
+type unremindedTurn struct {
+	ID       uuid.UUID
+	TimeZone string
+}
+
+func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT a.id, household_time_zone(c.group_id)
+		FROM chore_assignments a
+		JOIN chores c ON c.id = a.chore_id
+		WHERE a.status = 'pending'
+		  AND a.due_date IS NOT NULL
+		  AND a.due_date <= $1
+		  AND a.reminder_sent_at IS NULL
+	`, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("query unreminded turns: %w", err)
+	}
+	defer rows.Close()
+	var turns []unremindedTurn
+	for rows.Next() {
+		var t unremindedTurn
+		if err := rows.Scan(&t.ID, &t.TimeZone); err != nil {
+			return nil, fmt.Errorf("scan unreminded turn: %w", err)
+		}
+		turns = append(turns, t)
+	}
+	return turns, rows.Err()
+}
+
+// ClaimReminders claims the reminders of the given turns that are still
+// pending and unsent, skipping any another node holds, so two nodes never
+// remind the same turn.
+func (r *choreReminderRepoImpl) ClaimReminders(ctx context.Context, ids []uuid.UUID) ([]models.ChoreAssignment, error) {
 	query := `
 		WITH due AS (
 			SELECT id
 			FROM chore_assignments
-			WHERE status = 'pending'
+			WHERE id = ANY($1)
+			  AND status = 'pending'
 			  AND due_date IS NOT NULL
-			  AND due_date <= $1
 			  AND reminder_sent_at IS NULL
 			  AND (reminder_claimed_at IS NULL OR reminder_claimed_at < NOW() - INTERVAL '5 minutes')
 			ORDER BY due_date ASC
@@ -187,7 +236,7 @@ func (r *choreReminderRepoImpl) ListPendingAssignmentsDueSoon(ctx context.Contex
 		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, reminder_sent_at
 		FROM claimed
 	`
-	rows, err := r.db.Query(ctx, query, cutoff)
+	rows, err := r.db.Query(ctx, query, ids)
 	if err != nil {
 		return nil, fmt.Errorf("query pending assignments: %w", err)
 	}

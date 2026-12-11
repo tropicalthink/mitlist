@@ -10,13 +10,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// WeeklySummary aggregates activity for the past week and sends a summary push
-// to group admins. Disabled by default.
+// WeeklySummary aggregates each household's activity for the past week and
+// sends it a summary on Monday at 09:00 its time. Run hourly.
 type WeeklySummary struct {
 	repo       weeklySummaryRepo
 	push       Pusher
@@ -56,6 +57,11 @@ func newWeeklySummary(repo weeklySummaryRepo, push Pusher, log *logger.Logger) *
 // Run executes the weekly summary job.
 func (s *WeeklySummary) Run() {
 	ctx := context.Background()
+	now := s.now()
+	// Monday 09:00 anywhere (UTC+14 to UTC-12) is a Sunday or Monday in UTC.
+	if day := now.UTC().Weekday(); day != time.Sunday && day != time.Monday {
+		return
+	}
 	s.log.Info().Msg("weekly summary job started")
 	if claimer, ok := s.repo.(weeklySummaryClaimer); ok {
 		release, acquired, err := claimer.TryClaim(ctx)
@@ -77,14 +83,14 @@ func (s *WeeklySummary) Run() {
 	var sent map[uuid.UUID]bool
 	if ledger, ok := s.repo.(weeklySummaryLedger); ok {
 		var err error
-		sent, err = ledger.HouseholdsSentSince(ctx, s.now().UTC().Add(-24*time.Hour))
+		sent, err = ledger.HouseholdsSentSince(ctx, now.UTC().Add(-24*time.Hour))
 		if err != nil {
 			s.log.Error().Err(err).Msg("failed to check for an earlier weekly summary")
 			return
 		}
 	}
 
-	since := s.now().UTC().Add(-7 * 24 * time.Hour)
+	since := now.UTC().Add(-7 * 24 * time.Hour)
 
 	activities, err := s.repo.ListWeeklyActivity(ctx, since)
 	if err != nil {
@@ -94,7 +100,10 @@ func (s *WeeklySummary) Run() {
 
 	for _, act := range activities {
 		if sent[act.GroupID] {
-			continue // sent by another replica
+			continue // sent by another replica or an earlier run
+		}
+		if local := now.In(householdtime.Location(act.TimeZone)); local.Weekday() != time.Monday || local.Hour() != morningHour {
+			continue
 		}
 		s.log.Info().
 			Str("group_id", act.GroupID.String()).
@@ -205,7 +214,7 @@ func (r *weeklySummaryRepoImpl) HouseholdsSentSince(ctx context.Context, t time.
 
 func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT group_id, COUNT(*) as count FROM (
+		SELECT group_id, household_time_zone(group_id), COUNT(*) as count FROM (
 			SELECT l.group_id FROM list_items li JOIN lists l ON l.id = li.list_id WHERE li.created_at >= $1
 			UNION ALL
 			SELECT group_id FROM expenses WHERE created_at >= $1
@@ -229,7 +238,7 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 	var activities []groupActivity
 	for rows.Next() {
 		var ga groupActivity
-		if err := rows.Scan(&ga.GroupID, &ga.Count); err != nil {
+		if err := rows.Scan(&ga.GroupID, &ga.TimeZone, &ga.Count); err != nil {
 			return nil, fmt.Errorf("scan activity: %w", err)
 		}
 		activities = append(activities, ga)

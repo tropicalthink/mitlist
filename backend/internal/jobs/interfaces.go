@@ -46,7 +46,8 @@ type choreSchedulerRepo interface {
 }
 
 type choreReminderRepo interface {
-	ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error)
+	ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error)
+	ClaimReminders(ctx context.Context, ids []uuid.UUID) ([]models.ChoreAssignment, error)
 	GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error)
 	// GetChoreHousehold is a chore's household and its time zone.
 	GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error)
