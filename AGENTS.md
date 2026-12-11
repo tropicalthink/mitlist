@@ -321,8 +321,10 @@ showAppDialog<bool>(
 | 000104 | Fills `splits.group_id` (000097 adds only the column and its trigger) 5,000 rows a transaction, so no long lock on splits |
 | 000105 | `idx_splits_group_user`, built concurrently |
 | 000106 | `recipe_ingredients.note`, `recipe_ingredients.section` and `recipes.total_time`: what a recipe link import reads survives saving (plans/062) |
+| 000107 | `member_away`: a member's time away (household dates, both ends included); chore turns pass over them (plans/064) |
+| 000108 | `chores.effort` (1 to 3, empty counts as 2): the split and "whoever has done least" count effort points (plans/064) |
 
-Latest migration: `000106_recipe_import_structure`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000108_chore_effort`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
@@ -344,6 +346,8 @@ Latest migration: `000106_recipe_import_structure`. A file runs as one transacti
 | `POST` | `/lists/{id}/items/clear` | Answers `deleted` and `deleted_ids`, the rows it removed, so a device drops checked items it never heard of |
 | various | `/calendar/external/*` | Shared calendars (session auth only): `connections` (GET/POST/PATCH/DELETE, `/{id}/sync`, `/{id}/device-sync`), `calendars/{id}/shares` (PUT), `events/mine` (GET), `overrides` (GET/PUT); `GET /calendar?include=external` adds housemates' events |
 | `GET` | `/chores/current`, `/chores/{id}/details` | A done turn carries `completed_by` (who did it; a housemate who covered differs from `user_id`). Additive: older apps ignore it, and the app reads a missing one as the assignee. New chores start their rotation with whoever holds the fewest open turns, and "whoever has done it least" counts the doer (plans/064) |
+| `GET`/`PUT`/`DELETE` | `/chores/away` | Away mode (plans/064), the member's own only: `PUT {group_id, starts_on, ends_on}` (household dates) passes their open turns due then to housemates; rotations and "whoever has done least" skip them on a turn's due day, reminders and the weekly summary skip them. "Whoever has done least" (`choreschedule.Ledger`) weighs each member's effort points, done and open, against their even share of the work due on the days they were home, so time away leaves no debt. The app hides "I'm away" when `GET` answers 404/405 |
+| `POST`/`PATCH` | `/chores`, `/chores/{id}` | Take an optional `effort` (1 to 3); `GET /chores/load` adds `points`. An older server refuses the field (400), so the app sends the save again without it under a fresh idempotency key: no deploy order |
 | `POST` | `/chores/{id}/complete` | Takes an optional `assignment_id` (the widget snapshot's chores carry the turn they show): a completion naming a turn that is no longer pending answers 409 and completes nothing |
 | `POST` | `/auth/guest/convert` | Answers with `claim`: the emailed code proves that conversion only, so the app passes it to verify |
 | `POST` | `/auth/register`, `/auth/verify-email`, `/oauth/google/callback`, `/oauth/apple/callback` (JSON), `/oauth/handoff/exchange` | Accept `remember_me` (sent by the web app only, as login already did). An older server refuses the unknown field, so deploy the server before the app |
