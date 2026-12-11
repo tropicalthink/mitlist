@@ -4807,7 +4807,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationChoreOverdueBody(String choreName) {
-    return '$choreName está atrasada';
+    return '$choreName va con retraso';
   }
 
   @override
