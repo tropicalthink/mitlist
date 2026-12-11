@@ -14,6 +14,7 @@ import (
 type WeeklySummaryRepo interface {
 	CountWeeklyEvents(ctx context.Context, groupID uuid.UUID, start, currentStart, end time.Time, zone string) ([]models.WeeklyEventBucket, int, error)
 	HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error)
+	WeekStory(ctx context.Context, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error)
 }
 
 // WeeklySummaryService builds the household's week-over-week activity summary.
@@ -111,6 +112,11 @@ func (s *WeeklySummaryService) GetWeeklySummary(
 		summary.Total += c.Count
 		summary.Previous += c.Previous
 	}
+	story, err := s.repo.WeekStory(ctx, groupID, end, zone)
+	if err != nil {
+		return nil, err
+	}
+	summary.Story = &story
 	return summary, nil
 }
 

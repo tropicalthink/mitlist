@@ -72,4 +72,6 @@ type weeklySummaryRepo interface {
 	ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error)
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
+	// WeekStory is what the household's week comes to (repositories.LoadWeekStory).
+	WeekStory(ctx context.Context, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error)
 }

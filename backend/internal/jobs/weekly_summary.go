@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -85,12 +86,21 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 		if !mondayMorning(now.In(householdtime.Location(act.TimeZone))) {
 			continue
 		}
+		story, err := s.repo.WeekStory(ctx, act.GroupID, now, act.TimeZone)
+		if err != nil {
+			s.log.Error().Err(err).Str("group_id", act.GroupID.String()).Msg("failed to read the week's story")
+			continue
+		}
+		// A week with nothing done and nothing coming says nothing.
+		if !story.Done() && !story.Ahead() {
+			continue
+		}
 		s.log.Info().
 			Str("group_id", act.GroupID.String()).
 			Int("activity_count", act.Count).
 			Msg("weekly activity summary")
 
-		if err := s.notifyMembers(ctx, act.GroupID, act.Count); err != nil {
+		if err := s.notifyMembers(ctx, act.GroupID, story, now.In(householdtime.Location(act.TimeZone))); err != nil {
 			s.log.Error().Err(err).Str("group_id", act.GroupID.String()).Msg("failed to notify members")
 		}
 	}
@@ -113,20 +123,91 @@ func mondayMorningSomewhere(now time.Time) bool {
 	return false
 }
 
-func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, count int) error {
+// weekStoryTitle heads the Monday push; the app says it in its own language.
+const weekStoryTitle = "Your week at home"
+
+// weekStoryText says the week in English, as the app's template does in each
+// language: "Last week: 6 chores done, 14 things bought. This week: Rent due
+// Friday, 4 meals planned." Older apps show it as sent.
+func weekStoryText(s models.WeekStory, local time.Time) string {
+	plural := func(n int, one, many string) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return fmt.Sprintf("%d %s", n, many)
+	}
+	var done []string
+	if s.ChoresDone > 0 {
+		done = append(done, plural(s.ChoresDone, "chore done", "chores done"))
+	}
+	if s.ItemsBought > 0 {
+		done = append(done, plural(s.ItemsBought, "thing bought", "things bought"))
+	}
+	if s.MealsHad > 0 {
+		done = append(done, plural(s.MealsHad, "meal on the plan", "meals on the plan"))
+	}
+	var ahead []string
+	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+	for _, bill := range s.BillsAhead {
+		due, err := time.Parse("2006-01-02", bill.Due)
+		if err != nil {
+			continue
+		}
+		switch days := int(due.Sub(today).Hours() / 24); days {
+		case 0:
+			ahead = append(ahead, bill.Name+" due today")
+		case 1:
+			ahead = append(ahead, bill.Name+" due tomorrow")
+		default:
+			ahead = append(ahead, bill.Name+" due "+due.Weekday().String())
+		}
+	}
+	if s.ChoresAhead > 0 {
+		ahead = append(ahead, plural(s.ChoresAhead, "chore due", "chores due"))
+	}
+	if s.MealsAhead > 0 {
+		ahead = append(ahead, plural(s.MealsAhead, "meal planned", "meals planned"))
+	}
+	var parts []string
+	if len(done) > 0 {
+		parts = append(parts, "Last week: "+strings.Join(done, ", ")+".")
+	}
+	if len(ahead) > 0 {
+		parts = append(parts, "This week: "+strings.Join(ahead, ", ")+".")
+	}
+	return strings.Join(parts, " ")
+}
+
+// weekStoryParams are the weekly_week template's parameters: the counts as
+// numbers and the bills as JSON [{"name","due"}].
+func weekStoryParams(s models.WeekStory) map[string]string {
+	bills := s.BillsAhead
+	if bills == nil {
+		bills = []models.WeekBill{}
+	}
+	billsJSON, _ := json.Marshal(bills)
+	return map[string]string{
+		"chores_done":  fmt.Sprintf("%d", s.ChoresDone),
+		"items_bought": fmt.Sprintf("%d", s.ItemsBought),
+		"meals_had":    fmt.Sprintf("%d", s.MealsHad),
+		"chores_ahead": fmt.Sprintf("%d", s.ChoresAhead),
+		"meals_ahead":  fmt.Sprintf("%d", s.MealsAhead),
+		"bills":        string(billsJSON),
+	}
+}
+
+func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, story models.WeekStory, local time.Time) error {
 	members, err := s.repo.ListGroupMembers(ctx, groupID)
 	if err != nil {
 		return fmt.Errorf("query members: %w", err)
 	}
 
-	title := "Weekly Summary"
-	body := fmt.Sprintf("Your household had %d activities this week", count)
+	title := weekStoryTitle
+	body := weekStoryText(story, local)
 	notifPayload := models.NotificationPayload{
 		Screen:  models.ScreenWeeklySummary,
 		GroupID: groupID.String(),
-		Copy: models.NewNotificationCopy(models.NotificationTemplateWeeklyDigest, map[string]string{
-			"activity_count": fmt.Sprintf("%d", count),
-		}),
+		Copy:    models.NewNotificationCopy(models.NotificationTemplateWeeklyWeek, weekStoryParams(story)),
 	}
 
 	if s.dispatcher != nil {
@@ -224,6 +305,10 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 		return nil, fmt.Errorf("rows error: %w", err)
 	}
 	return activities, nil
+}
+
+func (r *weeklySummaryRepoImpl) WeekStory(ctx context.Context, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error) {
+	return repositories.LoadWeekStory(ctx, r.db, groupID, now, zone)
 }
 
 func (r *weeklySummaryRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
