@@ -63,49 +63,56 @@ func TestWeeklySummary_Run(t *testing.T) {
 	pusher.AssertExpectations(t)
 }
 
-// weeklySummaryRepoWithLedger answers whether a digest already went out.
+// weeklySummaryRepoWithLedger knows which households already had their digest.
 type weeklySummaryRepoWithLedger struct {
 	*mockWeeklySummaryRepo
-	sent bool
+	sent map[uuid.UUID]bool
 }
 
-func (r weeklySummaryRepoWithLedger) SentSince(context.Context, time.Time) (bool, error) {
+func (r weeklySummaryRepoWithLedger) HouseholdsSentSince(context.Context, time.Time) (map[uuid.UUID]bool, error) {
 	return r.sent, nil
 }
 
 // With two API nodes, one can claim the job right after the other finished
-// it (clock drift, a slow tick, a restart at 09:00): it must not send the
-// household's weekly summary a second time.
-func TestWeeklySummary_Run_SendsNothingWhenAnotherNodeAlreadyDid(t *testing.T) {
+// it (clock drift, a slow tick, a restart at 09:00), or after the other died
+// partway: households that had their summary do not get it twice, and the
+// ones still waiting get theirs.
+func TestWeeklySummary_Run_SendsOnlyToHouseholdsNotYetSent(t *testing.T) {
 	repo := new(mockWeeklySummaryRepo)
 	pusher := new(mockPusher)
-	groupID, userID := uuid.New(), uuid.New()
+	doneGroup, doneUser := uuid.New(), uuid.New()
+	waitingGroup, waitingUser := uuid.New(), uuid.New()
 	repo.On("ListWeeklyActivity", mock.Anything, mock.AnythingOfType("time.Time")).Return([]groupActivity{
-		{GroupID: groupID, Count: 5},
-	}, nil).Maybe()
-	repo.On("ListGroupMembers", mock.Anything, groupID).Return([]uuid.UUID{userID}, nil).Maybe()
-	repo.On("GetUserPreference", mock.Anything, userID, groupID).Return(&models.NotificationPreference{
-		UserID: userID, GroupID: groupID, WeeklyDigest: true, PushEnabled: true,
-	}, nil).Maybe()
-	pusher.On("SendToUser", userID, mock.AnythingOfType("string")).Return(nil).Maybe()
+		{GroupID: doneGroup, Count: 5},
+		{GroupID: waitingGroup, Count: 2},
+	}, nil)
+	for group, user := range map[uuid.UUID]uuid.UUID{doneGroup: doneUser, waitingGroup: waitingUser} {
+		repo.On("ListGroupMembers", mock.Anything, group).Return([]uuid.UUID{user}, nil).Maybe()
+		repo.On("GetUserPreference", mock.Anything, user, group).Return(&models.NotificationPreference{
+			UserID: user, GroupID: group, WeeklyDigest: true, PushEnabled: true,
+		}, nil).Maybe()
+		pusher.On("SendToUser", user, mock.AnythingOfType("string")).Return(nil).Maybe()
+	}
 
-	newWeeklySummary(weeklySummaryRepoWithLedger{repo, true}, pusher, logger.New("test")).Run()
+	newWeeklySummary(weeklySummaryRepoWithLedger{repo, map[uuid.UUID]bool{doneGroup: true}}, pusher, logger.New("test")).Run()
 
-	pusher.AssertNotCalled(t, "SendToUser", userID, mock.AnythingOfType("string"))
+	pusher.AssertNotCalled(t, "SendToUser", doneUser, mock.AnythingOfType("string"))
+	pusher.AssertCalled(t, "SendToUser", waitingUser, mock.AnythingOfType("string"))
 }
 
-func TestWeeklySummaryRepoSentSince(t *testing.T) {
+func TestWeeklySummaryRepoHouseholdsSentSince(t *testing.T) {
 	pool, err := pgxmock.NewPool()
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
 	since := time.Date(2026, 12, 13, 9, 0, 0, 0, time.UTC)
-	pool.ExpectQuery(`SELECT EXISTS \(SELECT 1 FROM notifications WHERE type = \$1 AND created_at >= \$2\)`).
+	groupID := uuid.New()
+	pool.ExpectQuery(`SELECT DISTINCT group_id FROM notifications WHERE type = \$1 AND created_at >= \$2 AND group_id IS NOT NULL`).
 		WithArgs(models.NotificationTypeWeeklyDigest, since).
-		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id"}).AddRow(groupID))
 
-	sent, err := (&weeklySummaryRepoImpl{db: pool}).SentSince(context.Background(), since)
+	sent, err := (&weeklySummaryRepoImpl{db: pool}).HouseholdsSentSince(context.Background(), since)
 	require.NoError(t, err)
-	require.True(t, sent)
+	require.Equal(t, map[uuid.UUID]bool{groupID: true}, sent)
 	require.NoError(t, pool.ExpectationsWereMet())
 }
 
