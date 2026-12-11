@@ -101,7 +101,12 @@ class CostSummarySheet extends StatelessWidget {
                 variant: AppButtonVariant.solid,
                 color: AppButtonColor.primary,
                 text: l10n.costSummaryGenerateExpense,
-                onPressed: onGenerateExpense,
+                // Done here: the summary closes, so a second press cannot
+                // record the same shopping twice.
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  onGenerateExpense!();
+                },
               ),
             ),
         ],
