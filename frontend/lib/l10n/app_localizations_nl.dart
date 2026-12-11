@@ -1400,6 +1400,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Recept aanmaken';
 
   @override
+  String get recipeDetailEdit => 'Bewerken';
+
+  @override
+  String get recipeEditTitle => 'Recept bewerken';
+
+  @override
+  String get recipeEditSaved => 'Recept opgeslagen';
+
+  @override
+  String get recipeEditCouldNotSave => 'Recept kon niet worden opgeslagen.';
+
+  @override
   String recipeCreationStepLabel(String type) {
     return '$type';
   }

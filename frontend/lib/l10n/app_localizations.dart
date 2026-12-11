@@ -2420,6 +2420,30 @@ abstract class AppLocalizations {
   /// **'Create recipe'**
   String get recipeCreationCreateRecipe;
 
+  /// Recipe detail menu item that opens the recipe in the form for editing
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get recipeDetailEdit;
+
+  /// Title of the recipe form when editing a saved recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Edit recipe'**
+  String get recipeEditTitle;
+
+  /// Toast after an edited recipe is saved
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe saved'**
+  String get recipeEditSaved;
+
+  /// Toast when an edited recipe could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the recipe.'**
+  String get recipeEditCouldNotSave;
+
   /// Step/ingredient label
   ///
   /// In en, this message translates to:

@@ -1397,6 +1397,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Créer la recette';
 
   @override
+  String get recipeDetailEdit => 'Modifier';
+
+  @override
+  String get recipeEditTitle => 'Modifier la recette';
+
+  @override
+  String get recipeEditSaved => 'Recette enregistrée';
+
+  @override
+  String get recipeEditCouldNotSave => 'Impossible d\'enregistrer la recette.';
+
+  @override
   String recipeCreationStepLabel(String type) {
     return '$type';
   }

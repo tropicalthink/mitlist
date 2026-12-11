@@ -1331,6 +1331,22 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
+  "recipeDetailEdit": "Modifier",
+  "@recipeDetailEdit": {
+    "description": "Recipe detail menu item that opens the recipe in the form for editing"
+  },
+  "recipeEditTitle": "Modifier la recette",
+  "@recipeEditTitle": {
+    "description": "Title of the recipe form when editing a saved recipe"
+  },
+  "recipeEditSaved": "Recette enregistrée",
+  "@recipeEditSaved": {
+    "description": "Toast after an edited recipe is saved"
+  },
+  "recipeEditCouldNotSave": "Impossible d'enregistrer la recette.",
+  "@recipeEditCouldNotSave": {
+    "description": "Toast when an edited recipe could not be saved"
+  },
   "recipeCreationStepLabel": "{type}",
   "@recipeCreationStepLabel": {
     "description": "Step/ingredient label",
