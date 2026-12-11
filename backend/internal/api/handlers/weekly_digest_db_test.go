@@ -125,3 +125,27 @@ func TestWeeklyDigest_PushesOnlyCurrentMembers(t *testing.T) {
 	assert.True(t, digest.pushed[w.bob.ID])
 	assert.False(t, digest.pushed[carol.ID], "a former member got the household's weekly digest")
 }
+
+// A private recipe is its author's own: it is not activity in any household
+// they belong to, as the activity feed already says. Alice is in both flats
+// and keeps a private recipe; Flat 2 did nothing else this week.
+func TestWeeklyDigest_LeavesPrivateRecipesOut(t *testing.T) {
+	w := newRecipeVisWorld(t)
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET time_zone = 'UTC' WHERE id = ANY($1)`, []uuid.UUID{w.flat1.ID, w.flat2.ID})
+	require.NoError(t, err)
+	w.recipe(t, w.alice, "Soup", &w.flat1.ID)
+	w.recipe(t, w.alice, "Diary", nil)
+
+	digest := newDigestRecorder()
+	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).WithClock(digestMorning).Run()
+
+	assert.Equal(t, "Flat 1 had 1 activity this week", digest.bodies[w.flat1.ID])
+	assert.NotContains(t, digest.bodies, w.flat2.ID, "Flat 2 got a digest for Alice's private recipe")
+
+	summaries := services.NewWeeklySummaryService(repositories.NewWeeklySummaryRepository(testDB), newTestGroupRepo())
+	for group, want := range map[uuid.UUID]int{w.flat1.ID: 1, w.flat2.ID: 0} {
+		summary, err := summaries.GetWeeklySummary(context.Background(), w.alice, group, "")
+		require.NoError(t, err)
+		assert.Equal(t, want, summary.Total, "weekly summary of %s", group)
+	}
+}
