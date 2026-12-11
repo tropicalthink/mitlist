@@ -762,11 +762,17 @@ func (r *ListRepository) SearchProducts(ctx context.Context, groupID uuid.UUID, 
 func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (totalCents int, equalShareCents int, userContributions map[uuid.UUID]int, err error) {
 	userContributions = make(map[uuid.UUID]int)
 	query := `SELECT COALESCE(SUM(price_cents), 0), COUNT(DISTINCT added_by) FROM list_items WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL`
-	if err := r.pool.QueryRow(ctx, query, listID).Scan(&totalCents, &equalShareCents); err != nil {
+	var adders int
+	if err := r.pool.QueryRow(ctx, query, listID).Scan(&totalCents, &adders); err != nil {
 		return 0, 0, nil, err
 	}
-	if totalCents == 0 || equalShareCents == 0 {
+	if totalCents == 0 {
 		return 0, 0, userContributions, nil
+	}
+	// Items whose adders' accounts are gone (added_by is set to NULL) still
+	// count in the total; the share is over the adders still known.
+	if adders > 0 {
+		equalShareCents = totalCents / adders
 	}
 
 	userRows, err := r.pool.Query(ctx, `SELECT COALESCE(added_by, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(SUM(price_cents), 0) FROM list_items WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL GROUP BY added_by`, listID)
@@ -787,5 +793,5 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 		return 0, 0, nil, err
 	}
 
-	return totalCents, totalCents / equalShareCents, userContributions, nil
+	return totalCents, equalShareCents, userContributions, nil
 }
