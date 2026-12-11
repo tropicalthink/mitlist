@@ -340,6 +340,8 @@
   "recipeCreationDiscardBody": "Du hast ungespeicherte Inhalte in diesem Rezept.",
   "recipeCreationKeepEditing": "Weiter bearbeiten",
   "recipeCreationDiscard": "Verwerfen",
+  "recipeListItemNote": "Aus dem Rezept: {title}",
+  "cookModeUnscaled": "{ingredient} (nicht umgerechnet)",
   "recipeCreationImported": "{parts}",
   "recipeCreationCouldNotFetch": "Details konnten von diesem Link nicht abgerufen werden.",
   "recipeCreationCreated": "Rezept erstellt",

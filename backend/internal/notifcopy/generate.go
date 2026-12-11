@@ -12,9 +12,10 @@ import (
 	"strings"
 )
 
-// catalogKeys are the app strings (frontend/lib/l10n/app_*.arb) that
-// notification copy is written with, as notification_copy.dart uses them.
-// Each becomes a field of messages in catalog_gen.go.
+// catalogKeys are the app strings (frontend/lib/l10n/app_*.arb) the server
+// writes with: notification copy, as notification_copy.dart uses them, and
+// the note on a list item added from a recipe. Each becomes a field of
+// messages in catalog_gen.go.
 var catalogKeys = []string{
 	"notificationChoreDueSoonTitle",
 	"notificationChoreDueSoonBody",
@@ -54,6 +55,7 @@ var catalogKeys = []string{
 	"pinwallPhotoNote",
 	"notificationListReminderTitle",
 	"notificationListReminderBody",
+	"recipeListItemNote",
 }
 
 // Generate reads the app's ARB files in l10nDir and returns the source of

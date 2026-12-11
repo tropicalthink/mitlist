@@ -2294,6 +2294,18 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get recipeCreationDiscard;
 
+  /// Note on a shopping list item added from a recipe, naming the recipe
+  ///
+  /// In en, this message translates to:
+  /// **'From recipe: {title}'**
+  String recipeListItemNote(String title);
+
+  /// Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written
+  ///
+  /// In en, this message translates to:
+  /// **'{ingredient} (unscaled)'**
+  String cookModeUnscaled(String ingredient);
+
   /// Snackbar when recipe is imported
   ///
   /// In en, this message translates to:

@@ -1754,6 +1754,24 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "From recipe: {title}",
+  "@recipeListItemNote": {
+    "description": "Note on a shopping list item added from a recipe, naming the recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeUnscaled": "{ingredient} (unscaled)",
+  "@cookModeUnscaled": {
+    "description": "Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written",
+    "placeholders": {
+      "ingredient": {
+        "type": "String"
+      }
+    }
+  },
   "recipeCreationImported": "{parts}",
   "@recipeCreationImported": {
     "description": "Snackbar when recipe is imported",

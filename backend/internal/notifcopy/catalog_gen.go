@@ -43,6 +43,7 @@ type messages struct {
 	pinwallPhotoNote                             string
 	notificationListReminderTitle                string
 	notificationListReminderBody                 string
+	recipeListItemNote                           string
 }
 
 var catalog = map[string]messages{
@@ -85,6 +86,7 @@ var catalog = map[string]messages{
 		pinwallPhotoNote:                             "Fotonotiz",
 		notificationListReminderTitle:                "Listen-Erinnerung",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 Eintrag offen} other{{listName} · {count} Einträge offen}}",
+		recipeListItemNote:                           "Aus dem Rezept: {title}",
 	},
 	"en": {
 		notificationChoreDueSoonTitle:                "Chore due soon",
@@ -125,6 +127,7 @@ var catalog = map[string]messages{
 		pinwallPhotoNote:                             "Photo note",
 		notificationListReminderTitle:                "List reminder",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 item left} other{{listName} · {count} items left}}",
+		recipeListItemNote:                           "From recipe: {title}",
 	},
 	"es": {
 		notificationChoreDueSoonTitle:                "Tarea próxima",
@@ -165,6 +168,7 @@ var catalog = map[string]messages{
 		pinwallPhotoNote:                             "Nota con foto",
 		notificationListReminderTitle:                "Recordatorio de lista",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 artículo pendiente} other{{listName} · {count} artículos pendientes}}",
+		recipeListItemNote:                           "De la receta: {title}",
 	},
 	"fr": {
 		notificationChoreDueSoonTitle:                "Tâche bientôt due",
@@ -205,6 +209,7 @@ var catalog = map[string]messages{
 		pinwallPhotoNote:                             "Note photo",
 		notificationListReminderTitle:                "Rappel de liste",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 article restant} other{{listName} · {count} articles restants}}",
+		recipeListItemNote:                           "De la recette : {title}",
 	},
 	"nl": {
 		notificationChoreDueSoonTitle:                "Taak binnenkort verwacht",
@@ -245,5 +250,6 @@ var catalog = map[string]messages{
 		pinwallPhotoNote:                             "Fotonotitie",
 		notificationListReminderTitle:                "Lijstherinnering",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · 1 item open} other{{listName} · {count} items open}}",
+		recipeListItemNote:                           "Uit het recept: {title}",
 	},
 }

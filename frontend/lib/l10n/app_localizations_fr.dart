@@ -1331,6 +1331,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeCreationDiscard => 'Abandonner';
 
   @override
+  String recipeListItemNote(String title) {
+    return 'De la recette : $title';
+  }
+
+  @override
+  String cookModeUnscaled(String ingredient) {
+    return '$ingredient (non ajusté)';
+  }
+
+  @override
   String recipeCreationImported(String parts) {
     return '$parts';
   }

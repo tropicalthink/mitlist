@@ -1245,6 +1245,8 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "De la recette : {title}",
+  "cookModeUnscaled": "{ingredient} (non ajusté)",
   "recipeCreationImported": "{parts}",
   "@recipeCreationImported": {
     "description": "Snackbar when recipe is imported",

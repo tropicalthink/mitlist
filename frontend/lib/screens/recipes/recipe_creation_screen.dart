@@ -256,11 +256,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           .split('\n\n')
           .where((s) => s.trim().isNotEmpty)
           .length;
-      final parts = <String>[
-        if (ingCount > 0) '$ingCount ingredient${ingCount == 1 ? '' : 's'}',
-        if (stepCount > 0) '$stepCount step${stepCount == 1 ? '' : 's'}',
-      ];
       final l10n = AppLocalizations.of(context)!;
+      final parts = <String>[
+        if (ingCount > 0) l10n.recipeDetailIngredientCount(ingCount),
+        if (stepCount > 0) l10n.recipeDetailStepCount(stepCount),
+      ];
       AppToast.success(context, l10n.recipeCreationImported(parts.join(', ')));
     } catch (e) {
       if (!mounted) return;

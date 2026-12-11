@@ -1334,6 +1334,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationDiscard => 'Weggooien';
 
   @override
+  String recipeListItemNote(String title) {
+    return 'Uit het recept: $title';
+  }
+
+  @override
+  String cookModeUnscaled(String ingredient) {
+    return '$ingredient (niet omgerekend)';
+  }
+
+  @override
   String recipeCreationImported(String parts) {
     return '$parts';
   }

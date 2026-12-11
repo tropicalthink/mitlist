@@ -212,7 +212,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
         return ing.rawText.isNotEmpty ? ing.rawText : ing.name;
       }
       final base = ing.rawText.isNotEmpty ? ing.rawText : ing.name;
-      return '$base (unscaled)';
+      return AppLocalizations.of(context)!.cookModeUnscaled(base);
     }
   }
 

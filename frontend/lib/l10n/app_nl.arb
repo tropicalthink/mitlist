@@ -1245,6 +1245,8 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "Uit het recept: {title}",
+  "cookModeUnscaled": "{ingredient} (niet omgerekend)",
   "recipeCreationImported": "{parts}",
   "@recipeCreationImported": {
     "description": "Snackbar when recipe is imported",

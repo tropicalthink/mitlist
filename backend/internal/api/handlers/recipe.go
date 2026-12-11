@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/pkg/parsing"
@@ -506,7 +507,7 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	batchInputs := make([]services.ListItemAmountInput, 0, len(selected))
-	note := "From recipe: " + recipe.Title
+	note := recipeListNote(user, recipe.Title)
 	for _, ing := range selected {
 		qty := parseIngredientAmount(ing.Quantity) * scale
 		if qty <= 0 {
@@ -602,7 +603,7 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 
 	skipped := make([]string, 0)
 	batchInputs := make([]services.ListItemAmountInput, 0)
-	note := "From recipe: " + recipe.Title
+	note := recipeListNote(user, recipe.Title)
 	for _, ing := range ingredients {
 		if _, exists := existingNames[normalizeName(ing.Name)]; exists {
 			skipped = append(skipped, ing.Name)
@@ -635,6 +636,16 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped})
+}
+
+// recipeListNote is the note on list items added from a recipe, in the
+// adder's language, as the app writes it.
+func recipeListNote(user *models.User, title string) string {
+	language := ""
+	if user.Language != nil {
+		language = *user.Language
+	}
+	return notifcopy.RecipeListNote(language, title)
 }
 
 func normalizeName(name string) string {
