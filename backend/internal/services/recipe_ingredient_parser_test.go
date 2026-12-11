@@ -56,6 +56,8 @@ func TestParseIngredient(t *testing.T) {
 		{"Salz und Pfeffer", 0, 0, "", "Salz und Pfeffer", ""},
 		{"Öl zum Braten", 0, 0, "", "Öl", "zum Braten"},
 		{"3 Knoblauchzehen", 3, 0, "clove", "Knoblauch", ""},
+		{"175 g Philadelphia®", 175, 0, "g", "Philadelphia®", ""},
+		{"150 g Sauerkirsch- Konfitüre", 150, 0, "g", "Sauerkirsch-Konfitüre", ""},
 		{"300 g Weizenmehl (Type 405)", 300, 0, "g", "Weizenmehl Type 405", ""},
 		{"4 whole cloves", 4, 0, "", "whole cloves", ""},
 		{"1 whole head garlic", 1, 0, "head", "garlic", "whole"},

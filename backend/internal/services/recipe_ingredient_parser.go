@@ -741,6 +741,8 @@ func (p *ingParser) spanText(toks []ingTok) string {
 			prev := toks[k-1]
 			switch gap := p.line[prev.end:t.start]; {
 			case gap == "":
+			case strings.TrimSpace(gap) == "" && prev.text == "-" && k >= 2 && toks[k-2].end == prev.start:
+				// "Sauerkirsch- Konfitüre": a word broken at its hyphen.
 			case strings.TrimSpace(gap) == "":
 				b.WriteString(gap)
 			default:
@@ -847,7 +849,7 @@ func (p *ingParser) readName(name []ingTok, res *RecipeClipIngredient) string {
 		end = m
 		break
 	}
-	for end-1 > n && name[end-1].kind == tokPunct {
+	for end-1 > n && name[end-1].kind == tokPunct && !isPunct(name[end-1], "®™") {
 		end--
 	}
 	for k := n + 1; k < end; k++ {
