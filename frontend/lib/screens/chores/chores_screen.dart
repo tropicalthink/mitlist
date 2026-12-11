@@ -28,6 +28,7 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/chore_next_due.dart';
 import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show choreLedgerWhen;
@@ -289,9 +290,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               _initialsFor(entry.pendingAssignment?.userId, _memberNames),
           assigneeName: _memberNames[entry.pendingAssignment?.userId ?? ''],
           hasAssignee: entry.pendingAssignment?.userId != null,
-          dueDate: entry.pendingAssignment?.dueDate ??
-              _fallbackDueDate(now, entry.chore.frequency),
+          dueDate:
+              entry.pendingAssignment?.dueDate ?? _nextDue(now, entry.chore),
           frequency: entry.chore.frequency,
+          schedule: entry.chore,
           periodInterval: entry.chore.periodInterval,
           category: entry.chore.category,
           isMine: entry.assignedToMe,
@@ -685,8 +687,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       if (!mounted) return;
       // Says where the turn went, so the rotation moving on is confirmed
       // where the person is looking.
-      final back =
-          _formatDate(_fallbackDueDate(DateTime.now(), chore.frequency));
+      final back = _formatDate(_nextDue(DateTime.now(), chore.schedule));
       final next = _nextTurnFirstName(chore);
       final backLabel = !chore.recurs
           ? l10n.choreDoneSnackbar(chore.title)
@@ -729,9 +730,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           byIsMe: true,
           // The server rotates the real turn; until it answers, the ledger
           // shows the turn the queue row already named as next.
-          nextDueDate: chore.recurs
-              ? _fallbackDueDate(DateTime.now(), chore.frequency)
-              : null,
+          nextDueDate:
+              chore.recurs ? _nextDue(DateTime.now(), chore.schedule) : null,
           nextTurnName: chore.recurs ? chore.nextTurnName : null,
           nextTurnIsMine: chore.recurs && chore.nextTurnIsMine,
           restoreChore: chore,
@@ -1611,6 +1611,10 @@ class _Chore {
   final DateTime dueDate;
   final String frequency;
   final int periodInterval;
+
+  /// The chore as the server has it, for its schedule (interval, weekdays,
+  /// start date); null for a ledger row opened on its own.
+  final Chore? schedule;
   final String? category;
   final bool isMine;
   bool completed;
@@ -1635,6 +1639,7 @@ class _Chore {
     required this.dueDate,
     this.frequency = 'none',
     this.periodInterval = 1,
+    this.schedule,
     this.category,
     this.isMine = true,
     this.completed = false,
@@ -2444,19 +2449,8 @@ String _initialsFor(String? userId, Map<String, String> names) {
   return '?';
 }
 
-DateTime _fallbackDueDate(DateTime now, String frequency) {
-  switch (frequency) {
-    case 'hourly':
-      return now.add(const Duration(hours: 1));
-    case 'daily':
-      return now.add(const Duration(days: 1));
-    case 'weekly':
-      return now.add(const Duration(days: 7));
-    case 'monthly':
-      return DateTime(now.year, now.month + 1, now.day);
-    case 'yearly':
-      return DateTime(now.year + 1, now.month, now.day);
-    default:
-      return DateTime(now.year, now.month, now.day);
-  }
-}
+/// The next turn's day by the chore's own rule; today for a chore with no
+/// schedule.
+DateTime _nextDue(DateTime now, Chore? schedule) =>
+    (schedule == null ? null : nextChoreDue(now, schedule)) ??
+    DateTime(now.year, now.month, now.day);
