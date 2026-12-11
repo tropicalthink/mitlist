@@ -3,6 +3,10 @@ import '../models/recipe_models.dart';
 /// A planned meal as the ranker reads it.
 typedef PlannedMeal = ({DateTime date, String slot, String recipeId});
 
+/// What the household planned and what it cooked (plans/064), both as the
+/// ranker reads them.
+typedef MealHistory = ({List<PlannedMeal> plans, List<PlannedMeal> cooks});
+
 /// Why a recipe is suggested, with the numbers its line is written from.
 sealed class SuggestionReason {
   const SuggestionReason();
@@ -25,10 +29,12 @@ final class NewRecipe extends SuggestionReason {
   const NewRecipe();
 }
 
-/// Planned [timesPlanned] times in the last twelve weeks, not due yet.
+/// Had [times] times in the last twelve weeks, not due yet: [cooked] when
+/// the household's cooks say so, else its plans.
 final class Favourite extends SuggestionReason {
-  final int timesPlanned;
-  const Favourite(this.timesPlanned);
+  final int times;
+  final bool cooked;
+  const Favourite(this.times, {this.cooked = false});
 }
 
 class MealSuggestion {
@@ -65,12 +71,19 @@ enum _Tier { due, fresh, known, unplanned, recent }
 /// 5. last, anything planned in the six days before [date] or already in
 ///    [week].
 ///
-/// Only [history] before [date] and within twelve weeks counts. The newest
+/// What the household ate is [cooks] (plans/064) once it records any before
+/// [date]: a planned meal then counts only when it was cooked, and plans
+/// before the first cook fill the time before it. Without cooks, [history]
+/// (the plans) stands in. Anything planned or cooked in the six days before
+/// still ranks last.
+///
+/// Only meals before [date] and within twelve weeks count. The newest
 /// never-planned recipe always gets a place among the first
 /// [suggestionCount]. Pure and deterministic: ties keep [recipes]' order.
 List<MealSuggestion> rankMealSuggestions({
   required List<Recipe> recipes,
   required Iterable<PlannedMeal> history,
+  Iterable<PlannedMeal> cooks = const [],
   required Iterable<PlannedMeal> week,
   required DateTime date,
   required String slot,
@@ -78,11 +91,32 @@ List<MealSuggestion> rankMealSuggestions({
   final today = _day(date);
   int daysBefore(DateTime d) => today.difference(_day(d)).inDays;
 
+  final cooked = [
+    for (final c in cooks)
+      if (daysBefore(c.date) > 0) c,
+  ];
+  final firstCook = cooked.isEmpty
+      ? null
+      : cooked.map((c) => _day(c.date)).reduce((a, b) => a.isBefore(b) ? a : b);
+  final eaten = firstCook == null
+      ? history
+      : [
+          ...cooked,
+          for (final m in history)
+            if (_day(m.date).isBefore(firstCook)) m,
+        ];
+
   final inSlot = <String, List<int>>{};
   final lastAny = <String, int>{};
   final everPlanned = <String>{};
   final recent = {for (final m in week) m.recipeId};
   for (final m in history) {
+    final ago = daysBefore(m.date);
+    if (ago <= 0) continue;
+    everPlanned.add(m.recipeId);
+    if (ago <= _recentDays) recent.add(m.recipeId);
+  }
+  for (final m in eaten) {
     final ago = daysBefore(m.date);
     if (ago <= 0) continue;
     everPlanned.add(m.recipeId);
@@ -130,12 +164,13 @@ List<MealSuggestion> rankMealSuggestions({
     if (since != null) {
       scored.add((
         s: MealSuggestion(
-            recipe,
-            uses.length >= 3
-                ? Favourite(uses.length)
-                : since >= 14
-                    ? NotHadInWeeks(since ~/ 7)
-                    : null),
+          recipe,
+          uses.length >= 3
+              ? Favourite(uses.length, cooked: firstCook != null)
+              : since >= 14
+                  ? NotHadInWeeks(since ~/ 7)
+                  : null,
+        ),
         tier: _Tier.known,
         keys: [-uses.length, -since],
         at: at,
@@ -169,6 +204,27 @@ List<MealSuggestion> rankMealSuggestions({
     ranked.insert(suggestionCount - 1, ranked.removeAt(newest));
   }
   return ranked;
+}
+
+/// [cook] as the ranker reads it: on its local day, in the slot of the meal
+/// it was ([slotOfMeal] names it), else by the hour it was cooked.
+PlannedMeal cookedMeal(
+  RecipeCook cook, {
+  String? Function(String)? slotOfMeal,
+}) {
+  final at = cook.cookedAt.toLocal();
+  final meal = cook.mealPlanId;
+  final slot = (meal == null ? null : slotOfMeal?.call(meal)) ??
+      (at.hour < 11
+          ? 'breakfast'
+          : at.hour < 16
+              ? 'lunch'
+              : 'dinner');
+  return (
+    date: DateTime(at.year, at.month, at.day),
+    slot: slot,
+    recipeId: cook.recipeId,
+  );
 }
 
 /// [d]'s calendar day, free of clock changes.

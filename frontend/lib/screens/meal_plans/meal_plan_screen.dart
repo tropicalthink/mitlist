@@ -33,6 +33,7 @@ import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/household_cooks.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../utils/meal_servings.dart';
@@ -97,11 +98,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   MealHome? _homeFor(DateTime day, String slot) =>
       mealHome(day, slot, _calendar, [
         for (final m in _members)
-          if (m.isActive) m.userId
+          if (m.isActive) m.userId,
       ]);
 
   /// The household's meals over the last twelve weeks, for suggestions.
   Future<List<MealPlan>>? _history;
+
+  /// Meals marked or unmarked cooked this visit (null: taken back), shown
+  /// until the household's cooks are read again.
+  final Map<String, RecipeCook?> _cookedNow = {};
 
   /// Days Fill empty dinners just planned, and which fill it was, so those
   /// days enter once.
@@ -412,12 +417,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           if (_planned(p) case final meal?) meal,
       ];
 
-  /// The history with the shown week as it is on screen.
-  Future<List<PlannedMeal>> _knownMeals() async {
+  /// The history with the shown week as it is on screen, and what the
+  /// household cooked (plans/064).
+  Future<MealHistory> _knownMeals() async {
     final groupId = _resolvedGroupId;
-    final history = groupId == null || groupId.isEmpty
-        ? const <MealPlan>[]
-        : await _historyFor(groupId);
+    final hasGroup = groupId != null && groupId.isNotEmpty;
+    final history = hasGroup ? await _historyFor(groupId) : const <MealPlan>[];
+    final cooks = hasGroup ? await _cooksFor(groupId) : HouseholdCooks.empty;
     final from = _formatDate(_weekStart);
     final to = _formatDate(addDays(_weekStart, 6));
     bool shown(MealPlan p) {
@@ -425,12 +431,30 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       return day.compareTo(from) >= 0 && day.compareTo(to) <= 0;
     }
 
-    return [
-      for (final p in history)
-        if (!shown(p))
-          if (_planned(p) case final meal?) meal,
-      ..._weekMeals,
-    ];
+    final slotOf = {
+      for (final p in [...history, ..._plans]) p.id: p.slot,
+    };
+    return (
+      plans: [
+        for (final p in history)
+          if (!shown(p))
+            if (_planned(p) case final meal?) meal,
+        ..._weekMeals,
+      ],
+      cooks: [
+        for (final c in cooks.cooks)
+          cookedMeal(c, slotOfMeal: (id) => slotOf[id]),
+      ],
+    );
+  }
+
+  /// The household's cooks; empty when they cannot be read.
+  Future<HouseholdCooks> _cooksFor(String groupId) async {
+    try {
+      return await ref.read(householdCooksProvider(groupId).future);
+    } catch (_) {
+      return HouseholdCooks.empty;
+    }
   }
 
   /// The days from today to the end of the shown week with no dinner.
@@ -468,7 +492,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       for (final day in _emptyDinnerDays) {
         final best = rankMealSuggestions(
           recipes: recipes,
-          history: known,
+          history: known.plans,
+          cooks: known.cooks,
           week: week,
           date: day,
           slot: 'dinner',
@@ -495,7 +520,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     recipe.servings,
           ),
           recipeTitle: recipe.title,
-        ));
+          ),
+        );
         picked.add(recipe);
       }
       _editedWith = repo;
@@ -721,6 +747,43 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
+  /// Marks a past planned meal cooked, or takes that back (plans/064): one
+  /// tap, shown at once, synced like any edit. Only a cooked meal counts in
+  /// the household's history.
+  Future<void> _toggleCooked(MealPlan plan, RecipeCook? cooked) async {
+    final groupId = _resolvedGroupId;
+    if (groupId == null || groupId.isEmpty) return;
+    unawaited(Haptics.selection());
+    final repo = await ref.read(recipeRepositoryProvider.future);
+    if (cooked != null) {
+      setState(() => _cookedNow[plan.id] = null);
+      await repo.undoCookOfflineFirst(cooked);
+    } else {
+      final cook = await repo.recordCookOfflineFirst(
+        groupId: groupId,
+        recipeId: plan.recipeId,
+        cookedAt: _cookedAt(plan),
+        servings: plan.servings,
+        mealPlanId: plan.id,
+      );
+      if (mounted) setState(() => _cookedNow[plan.id] = cook);
+    }
+    if (mounted) ref.invalidate(householdCooksProvider(groupId));
+  }
+
+  /// When a planned meal was eaten: its day at the meal's usual hour, never
+  /// later than now.
+  static DateTime _cookedAt(MealPlan plan) {
+    final hour = switch (plan.slot) {
+      'breakfast' => 8,
+      'lunch' => 12,
+      _ => 19,
+    };
+    final at = DateTime(plan.date.year, plan.date.month, plan.date.day, hour);
+    final now = DateTime.now();
+    return at.isAfter(now) ? now : at;
+  }
+
   /// Asks for the servings, or sets [to] straight away (the day's "Make it
   /// 3" for the people home).
   Future<void> _changeServings(String planId, [int? to]) async {
@@ -930,6 +993,13 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final weekEnd = addDays(_weekStart, 6);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final groupId = _resolvedGroupId;
+    final cooks = groupId == null || groupId.isEmpty
+        ? HouseholdCooks.empty
+        : ref.watch(householdCooksProvider(groupId)).valueOrNull ??
+            HouseholdCooks.empty;
+    RecipeCook? cookOf(String planId) => _cookedNow.containsKey(planId)
+        ? _cookedNow[planId]
+        : cooks.forMeal(planId);
     if (groupId != null && groupId.isNotEmpty) {
       // Saved copies first (the calendar's offline cache), so who is home
       // shows offline too.
@@ -1058,6 +1128,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       onEdit: _editPlan,
                       onNote: _editNote,
                       onServings: _changeServings,
+                      cookOf: cookOf,
+                      onCooked: (plan) => _toggleCooked(plan, cookOf(plan.id)),
                       home: {
                         for (final slot in _DayCard.slots)
                           if (_homeFor(date, slot) case final home?) slot: home,
@@ -1133,6 +1205,11 @@ class _DayCard extends StatelessWidget {
   final ValueChanged<String> onNote;
   final void Function(String planId, [int? to]) onServings;
 
+  /// The cook of a planned meal, if it was cooked; a meal from today back
+  /// can be marked cooked with [onCooked].
+  final RecipeCook? Function(String planId) cookOf;
+  final ValueChanged<MealPlan> onCooked;
+
   /// Who is home for each meal, where the household's calendars tell.
   final Map<String, MealHome> home;
   final String Function(String userId) nameOf;
@@ -1146,6 +1223,8 @@ class _DayCard extends StatelessWidget {
     required this.onEdit,
     required this.onNote,
     required this.onServings,
+    required this.cookOf,
+    required this.onCooked,
     this.home = const {},
     required this.nameOf,
   });
@@ -1161,6 +1240,8 @@ class _DayCard extends StatelessWidget {
     final now = DateTime.now();
     final isToday =
         now.year == date.year && now.month == date.month && now.day == date.day;
+    // From today back a meal can be marked cooked.
+    final past = !date.isAfter(now);
     final free = slots.where((s) => !plans.any((p) => p.slot == s)).toList();
     final dinner = home['dinner'];
     final homeLine = dinner == null || dinner.away.isEmpty
@@ -1230,6 +1311,8 @@ class _DayCard extends StatelessWidget {
                   _ => null,
                 },
                 onMatchHome: (count) => onServings(plan.id, count),
+                cooked: past ? cookOf(plan.id) != null : null,
+                onCooked: () => onCooked(plan),
                 // The planned servings go along, so cooking and adding to a
                 // list start from the amount the household planned for.
                 // Leftovers open the recipe they reuse as it is; a meal with
@@ -1238,7 +1321,10 @@ class _DayCard extends StatelessWidget {
                   RecipeMeal(:final recipeId) => () => context.pushNamed(
                       'recipeDetail',
                       pathParameters: {'recipeId': recipeId},
-                      queryParameters: {'servings': '${plan.servings}'},
+                      queryParameters: {
+                        'servings': '${plan.servings}',
+                        'meal': plan.id,
+                      },
                       extra: recipeCache[recipeId]),
                   MealEntry(recipeId: final recipeId?) => () =>
                       context.pushNamed('recipeDetail',
@@ -1373,6 +1459,11 @@ class _MealRow extends StatelessWidget {
   final int? homeCount;
   final ValueChanged<int> onMatchHome;
 
+  /// Whether it was cooked, for a meal from today back; null hides the
+  /// "Cooked" toggle (a meal still ahead).
+  final bool? cooked;
+  final VoidCallback onCooked;
+
   const _MealRow({
     required this.slot,
     required this.plan,
@@ -1384,6 +1475,8 @@ class _MealRow extends StatelessWidget {
     required this.onRemove,
     required this.homeCount,
     required this.onMatchHome,
+    required this.cooked,
+    required this.onCooked,
   });
 
   @override
@@ -1440,6 +1533,7 @@ class _MealRow extends StatelessWidget {
                             slotLabel,
                             if (isRecipe) l10n.mealPlanServings(plan.servings),
                             if (note != null) note,
+                            if (cooked == true) l10n.mealPlanCooked,
                           ].indexed) ...[
                             if (i > 0) Text(' · ', style: muted),
                             Text(part,
@@ -1456,6 +1550,21 @@ class _MealRow extends StatelessWidget {
             ),
           ),
         ),
+        if (cooked case final cooked?)
+          IconButton(
+            tooltip:
+                cooked ? l10n.mealPlanUnmarkCooked : l10n.mealPlanMarkCooked,
+            isSelected: cooked,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            onPressed: onCooked,
+            icon: AppIcon(
+              name: cooked ? 'checkCircle' : 'checkCircleOutline',
+              size: 22,
+              color: cooked
+                  ? Theme.of(context).colorScheme.tertiary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         PopupMenuButton<_MealAction>(
           icon: const AppIcon(name: 'ellipsisVertical', size: 20),
           tooltip: l10n.commonOptions,
@@ -1545,7 +1654,7 @@ class _RecipePickerSheet extends ConsumerStatefulWidget {
 
   /// What the household planned before, for the suggestions; they show
   /// once it has been read.
-  final Future<List<PlannedMeal>> known;
+  final Future<MealHistory> known;
 
   /// The meals already in the shown week.
   final List<PlannedMeal> week;
@@ -1562,7 +1671,7 @@ class _RecipePickerSheet extends ConsumerStatefulWidget {
   static Future<_PickedMeal?> show(
     BuildContext context, {
     required DateTime date,
-    required Future<List<PlannedMeal>> known,
+    required Future<MealHistory> known,
     required List<PlannedMeal> week,
     MealEntry? selected,
     List<String>? slots,
@@ -1597,7 +1706,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
   bool _isLoading = true;
   String? _error;
   String? _slot;
-  List<PlannedMeal>? _known;
+  MealHistory? _known;
 
   @override
   void initState() {
@@ -1673,7 +1782,8 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     if (known == null || _searchQuery.isNotEmpty) return const [];
     return rankMealSuggestions(
       recipes: _recipes,
-      history: known,
+      history: known.plans,
+      cooks: known.cooks,
       week: widget.week,
       date: widget.date,
       slot: _slot ?? widget.slot ?? 'dinner',
@@ -2044,8 +2154,11 @@ String _reasonText(SuggestionReason reason, AppLocalizations l10n) =>
       UsuallyEvery(:final weeks) => l10n.mealSuggestionUsuallyEvery(weeks),
       NotHadInWeeks(:final weeks) => l10n.mealSuggestionNotHadInWeeks(weeks),
       NewRecipe() => l10n.mealSuggestionNew,
-      Favourite(:final timesPlanned) =>
-        l10n.mealSuggestionFavourite(timesPlanned),
+      Favourite(:final times, cooked: false) => l10n.mealSuggestionFavourite(
+          times,
+        ),
+      Favourite(:final times, cooked: true) =>
+        l10n.mealSuggestionFavouriteCooked(times),
     };
 
 class _ServingsPickerSheet extends StatefulWidget {

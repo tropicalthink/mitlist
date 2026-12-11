@@ -1,0 +1,1221 @@
+{
+  "synthetic": true,
+  "about": "Synthetic (plans/064), derived from household_12w.json by fixed rules: the same household and recipes; 'cooks' are the dinners it actually cooked (household_12w's dinners). Its plans differ the way a real week does: on 16 days the plan named something aspirational it never cooked (beef wellington, risotto, moussaka, bibimbap, quiche, mostly Thursdays and Saturdays) and the household cooked its usual instead, and 5 dinners were cooked with no plan at all. Scored against what was cooked. Not real data.",
+  "members": 4,
+  "recipes": [
+    {
+      "id": "bolognese",
+      "title": "Spaghetti bolognese",
+      "tags": [
+        "pasta",
+        "family"
+      ],
+      "created_at": "2025-11-02T19:00:00Z",
+      "updated_at": "2025-11-02T19:30:00Z"
+    },
+    {
+      "id": "pizza",
+      "title": "Homemade pizza",
+      "tags": [
+        "friday",
+        "family"
+      ],
+      "created_at": "2025-10-12T19:00:00Z",
+      "updated_at": "2025-10-12T19:30:00Z"
+    },
+    {
+      "id": "curry",
+      "title": "Chicken curry",
+      "tags": [
+        "curry",
+        "spicy"
+      ],
+      "created_at": "2026-01-18T19:00:00Z",
+      "updated_at": "2026-01-18T19:30:00Z"
+    },
+    {
+      "id": "chili",
+      "title": "Chili con carne",
+      "tags": [
+        "beef",
+        "batch"
+      ],
+      "created_at": "2025-12-07T19:00:00Z",
+      "updated_at": "2025-12-07T19:30:00Z"
+    },
+    {
+      "id": "lasagne",
+      "title": "Lasagne",
+      "tags": [
+        "pasta",
+        "oven"
+      ],
+      "created_at": "2026-02-01T19:00:00Z",
+      "updated_at": "2026-02-01T19:30:00Z"
+    },
+    {
+      "id": "fishpie",
+      "title": "Fish pie",
+      "tags": [
+        "fish",
+        "oven"
+      ],
+      "created_at": "2026-03-15T19:00:00Z",
+      "updated_at": "2026-03-15T19:30:00Z"
+    },
+    {
+      "id": "roast",
+      "title": "Roast chicken",
+      "tags": [
+        "sunday"
+      ],
+      "created_at": "2025-09-21T19:00:00Z",
+      "updated_at": "2025-09-21T19:30:00Z"
+    },
+    {
+      "id": "ramen",
+      "title": "Miso ramen",
+      "tags": [
+        "noodles"
+      ],
+      "created_at": "2026-04-26T19:00:00Z",
+      "updated_at": "2026-04-26T19:30:00Z"
+    },
+    {
+      "id": "paella",
+      "title": "Paella",
+      "tags": [
+        "rice",
+        "special"
+      ],
+      "created_at": "2026-05-10T19:00:00Z",
+      "updated_at": "2026-05-10T19:30:00Z"
+    },
+    {
+      "id": "stirfry",
+      "title": "Veggie stir fry",
+      "tags": [
+        "quick",
+        "vegetarian"
+      ],
+      "created_at": "2026-02-22T19:00:00Z",
+      "updated_at": "2026-02-22T19:30:00Z"
+    },
+    {
+      "id": "salmon",
+      "title": "Salmon with rice",
+      "tags": [
+        "fish",
+        "quick"
+      ],
+      "created_at": "2026-06-07T19:00:00Z",
+      "updated_at": "2026-06-07T19:30:00Z"
+    },
+    {
+      "id": "shakshuka",
+      "title": "Shakshuka",
+      "tags": [
+        "eggs",
+        "vegetarian"
+      ],
+      "created_at": "2026-03-29T19:00:00Z",
+      "updated_at": "2026-03-29T19:30:00Z"
+    },
+    {
+      "id": "fajitas",
+      "title": "Chicken fajitas",
+      "tags": [
+        "mexican"
+      ],
+      "created_at": "2026-04-05T19:00:00Z",
+      "updated_at": "2026-04-05T19:30:00Z"
+    },
+    {
+      "id": "burgers",
+      "title": "Smash burgers",
+      "tags": [
+        "beef",
+        "weekend"
+      ],
+      "created_at": "2026-07-19T19:00:00Z",
+      "updated_at": "2026-07-19T19:30:00Z"
+    },
+    {
+      "id": "soup",
+      "title": "Tomato soup and toast",
+      "tags": [
+        "quick",
+        "vegetarian"
+      ],
+      "created_at": "2026-01-04T19:00:00Z",
+      "updated_at": "2026-01-04T19:30:00Z"
+    },
+    {
+      "id": "thaigreen",
+      "title": "Thai green curry",
+      "tags": [
+        "curry",
+        "new"
+      ],
+      "created_at": "2026-09-30T19:00:00Z",
+      "updated_at": "2026-09-30T19:30:00Z"
+    },
+    {
+      "id": "gnocchi",
+      "title": "Gnocchi bake",
+      "tags": [
+        "oven",
+        "vegetarian"
+      ],
+      "created_at": "2026-10-12T19:00:00Z",
+      "updated_at": "2026-10-12T19:30:00Z"
+    },
+    {
+      "id": "dal",
+      "title": "Red lentil dal",
+      "tags": [
+        "vegetarian",
+        "curry"
+      ],
+      "created_at": "2026-10-28T19:00:00Z",
+      "updated_at": "2026-10-28T19:30:00Z"
+    },
+    {
+      "id": "tacos",
+      "title": "Fish tacos",
+      "tags": [
+        "fish",
+        "mexican"
+      ],
+      "created_at": "2026-11-12T19:00:00Z",
+      "updated_at": "2026-11-12T19:30:00Z"
+    },
+    {
+      "id": "wellington",
+      "title": "Beef wellington",
+      "tags": [
+        "special"
+      ],
+      "created_at": "2025-12-20T19:00:00Z",
+      "updated_at": "2026-09-16T19:30:00Z"
+    },
+    {
+      "id": "moussaka",
+      "title": "Moussaka",
+      "tags": [
+        "oven"
+      ],
+      "created_at": "2026-01-25T19:00:00Z",
+      "updated_at": "2026-09-15T19:30:00Z"
+    },
+    {
+      "id": "bibimbap",
+      "title": "Bibimbap",
+      "tags": [
+        "rice",
+        "korean"
+      ],
+      "created_at": "2026-02-15T19:00:00Z",
+      "updated_at": "2026-02-15T19:30:00Z"
+    },
+    {
+      "id": "risotto",
+      "title": "Mushroom risotto",
+      "tags": [
+        "rice",
+        "vegetarian"
+      ],
+      "created_at": "2026-03-08T19:00:00Z",
+      "updated_at": "2026-03-08T19:30:00Z"
+    },
+    {
+      "id": "quiche",
+      "title": "Leek quiche",
+      "tags": [
+        "eggs",
+        "oven"
+      ],
+      "created_at": "2026-04-19T19:00:00Z",
+      "updated_at": "2026-04-19T19:30:00Z"
+    },
+    {
+      "id": "pho",
+      "title": "Beef pho",
+      "tags": [
+        "noodles"
+      ],
+      "created_at": "2026-05-24T19:00:00Z",
+      "updated_at": "2026-05-24T19:30:00Z"
+    },
+    {
+      "id": "falafel",
+      "title": "Falafel wraps",
+      "tags": [
+        "vegetarian"
+      ],
+      "created_at": "2026-06-21T19:00:00Z",
+      "updated_at": "2026-06-21T19:30:00Z"
+    },
+    {
+      "id": "carbonara",
+      "title": "Carbonara",
+      "tags": [
+        "pasta",
+        "quick"
+      ],
+      "created_at": "2026-07-05T19:00:00Z",
+      "updated_at": "2026-07-05T19:30:00Z"
+    },
+    {
+      "id": "tagine",
+      "title": "Lamb tagine",
+      "tags": [
+        "slow"
+      ],
+      "created_at": "2026-08-02T19:00:00Z",
+      "updated_at": "2026-08-02T19:30:00Z"
+    },
+    {
+      "id": "enchiladas",
+      "title": "Bean enchiladas",
+      "tags": [
+        "mexican",
+        "vegetarian"
+      ],
+      "created_at": "2026-08-16T19:00:00Z",
+      "updated_at": "2026-08-16T19:30:00Z"
+    },
+    {
+      "id": "sushi",
+      "title": "Sushi bowls",
+      "tags": [
+        "fish",
+        "rice"
+      ],
+      "created_at": "2026-08-30T19:00:00Z",
+      "updated_at": "2026-08-30T19:30:00Z"
+    }
+  ],
+  "plans": [
+    {
+      "date": "2026-09-07",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-08",
+      "slot": "dinner",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-09",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-10",
+      "slot": "dinner",
+      "recipe_id": "salmon",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-11",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-12",
+      "slot": "dinner",
+      "recipe_id": "wellington",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-13",
+      "slot": "dinner",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-14",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-15",
+      "slot": "dinner",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-16",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-17",
+      "slot": "dinner",
+      "recipe_id": "risotto",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-18",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-19",
+      "slot": "dinner",
+      "recipe_id": "fajitas",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-20",
+      "slot": "dinner",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-22",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-23",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-25",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-26",
+      "slot": "dinner",
+      "recipe_id": "moussaka",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-27",
+      "slot": "dinner",
+      "recipe_id": "wellington",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-28",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-29",
+      "slot": "dinner",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "date": "2026-09-30",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-01",
+      "slot": "dinner",
+      "recipe_id": "risotto",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-02",
+      "slot": "dinner",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-03",
+      "slot": "dinner",
+      "recipe_id": "bibimbap",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-04",
+      "slot": "dinner",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-05",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-07",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-08",
+      "slot": "dinner",
+      "recipe_id": "risotto",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-09",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-10",
+      "slot": "dinner",
+      "recipe_id": "ramen",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-12",
+      "slot": "dinner",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-13",
+      "slot": "dinner",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-14",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-15",
+      "slot": "dinner",
+      "recipe_id": "gnocchi",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-16",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-17",
+      "slot": "dinner",
+      "recipe_id": "wellington",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-18",
+      "slot": "dinner",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-19",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-20",
+      "slot": "dinner",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-21",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-22",
+      "slot": "dinner",
+      "recipe_id": "quiche",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-23",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-24",
+      "slot": "dinner",
+      "recipe_id": "moussaka",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-25",
+      "slot": "dinner",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-26",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-28",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-29",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-30",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-10-31",
+      "slot": "dinner",
+      "recipe_id": "bibimbap",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-02",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-03",
+      "slot": "dinner",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-04",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-05",
+      "slot": "dinner",
+      "recipe_id": "risotto",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-06",
+      "slot": "dinner",
+      "recipe_id": "dal",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-07",
+      "slot": "dinner",
+      "recipe_id": "ramen",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-11",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-12",
+      "slot": "dinner",
+      "recipe_id": "quiche",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-13",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-14",
+      "slot": "dinner",
+      "recipe_id": "wellington",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-15",
+      "slot": "dinner",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-16",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-17",
+      "slot": "dinner",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-18",
+      "slot": "dinner",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-19",
+      "slot": "dinner",
+      "recipe_id": "risotto",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-20",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-21",
+      "slot": "dinner",
+      "recipe_id": "moussaka",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-22",
+      "slot": "dinner",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-23",
+      "slot": "dinner",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-25",
+      "slot": "dinner",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-26",
+      "slot": "dinner",
+      "recipe_id": "bibimbap",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-27",
+      "slot": "dinner",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-28",
+      "slot": "dinner",
+      "recipe_id": "paella",
+      "servings": 4
+    },
+    {
+      "date": "2026-11-29",
+      "slot": "dinner",
+      "recipe_id": "tacos",
+      "servings": 4
+    }
+  ],
+  "cooks": [
+    {
+      "id": "cook-001",
+      "date": "2026-09-07",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-002",
+      "date": "2026-09-08",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "id": "cook-003",
+      "date": "2026-09-09",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-004",
+      "date": "2026-09-10",
+      "recipe_id": "salmon",
+      "servings": 4
+    },
+    {
+      "id": "cook-005",
+      "date": "2026-09-11",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-006",
+      "date": "2026-09-12",
+      "recipe_id": "ramen",
+      "servings": 4
+    },
+    {
+      "id": "cook-007",
+      "date": "2026-09-13",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "id": "cook-008",
+      "date": "2026-09-14",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-009",
+      "date": "2026-09-15",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "id": "cook-010",
+      "date": "2026-09-16",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-011",
+      "date": "2026-09-17",
+      "recipe_id": "fishpie",
+      "servings": 4
+    },
+    {
+      "id": "cook-012",
+      "date": "2026-09-18",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-013",
+      "date": "2026-09-19",
+      "recipe_id": "fajitas",
+      "servings": 4
+    },
+    {
+      "id": "cook-014",
+      "date": "2026-09-20",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "id": "cook-015",
+      "date": "2026-09-22",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-016",
+      "date": "2026-09-23",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-017",
+      "date": "2026-09-24",
+      "recipe_id": "soup",
+      "servings": 4
+    },
+    {
+      "id": "cook-018",
+      "date": "2026-09-25",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-019",
+      "date": "2026-09-26",
+      "recipe_id": "paella",
+      "servings": 4
+    },
+    {
+      "id": "cook-020",
+      "date": "2026-09-27",
+      "recipe_id": "wellington",
+      "servings": 4
+    },
+    {
+      "id": "cook-021",
+      "date": "2026-09-28",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-022",
+      "date": "2026-09-29",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "id": "cook-023",
+      "date": "2026-09-30",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-024",
+      "date": "2026-10-01",
+      "recipe_id": "salmon",
+      "servings": 4
+    },
+    {
+      "id": "cook-025",
+      "date": "2026-10-02",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "id": "cook-026",
+      "date": "2026-10-03",
+      "recipe_id": "burgers",
+      "servings": 4
+    },
+    {
+      "id": "cook-027",
+      "date": "2026-10-04",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "id": "cook-028",
+      "date": "2026-10-05",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-029",
+      "date": "2026-10-06",
+      "recipe_id": "soup",
+      "servings": 4
+    },
+    {
+      "id": "cook-030",
+      "date": "2026-10-07",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-031",
+      "date": "2026-10-08",
+      "recipe_id": "fishpie",
+      "servings": 4
+    },
+    {
+      "id": "cook-032",
+      "date": "2026-10-09",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-033",
+      "date": "2026-10-10",
+      "recipe_id": "ramen",
+      "servings": 4
+    },
+    {
+      "id": "cook-034",
+      "date": "2026-10-12",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "id": "cook-035",
+      "date": "2026-10-13",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "id": "cook-036",
+      "date": "2026-10-14",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-037",
+      "date": "2026-10-15",
+      "recipe_id": "gnocchi",
+      "servings": 4
+    },
+    {
+      "id": "cook-038",
+      "date": "2026-10-16",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-039",
+      "date": "2026-10-17",
+      "recipe_id": "fajitas",
+      "servings": 4
+    },
+    {
+      "id": "cook-040",
+      "date": "2026-10-18",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "id": "cook-041",
+      "date": "2026-10-19",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-042",
+      "date": "2026-10-20",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "id": "cook-043",
+      "date": "2026-10-21",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-044",
+      "date": "2026-10-22",
+      "recipe_id": "salmon",
+      "servings": 4
+    },
+    {
+      "id": "cook-045",
+      "date": "2026-10-23",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-046",
+      "date": "2026-10-24",
+      "recipe_id": "burgers",
+      "servings": 4
+    },
+    {
+      "id": "cook-047",
+      "date": "2026-10-25",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "id": "cook-048",
+      "date": "2026-10-26",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-049",
+      "date": "2026-10-27",
+      "recipe_id": "soup",
+      "servings": 4
+    },
+    {
+      "id": "cook-050",
+      "date": "2026-10-28",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-051",
+      "date": "2026-10-29",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-052",
+      "date": "2026-10-30",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-053",
+      "date": "2026-10-31",
+      "recipe_id": "fishpie",
+      "servings": 4
+    },
+    {
+      "id": "cook-054",
+      "date": "2026-11-02",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-055",
+      "date": "2026-11-03",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "id": "cook-056",
+      "date": "2026-11-04",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-057",
+      "date": "2026-11-05",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "id": "cook-058",
+      "date": "2026-11-06",
+      "recipe_id": "dal",
+      "servings": 4
+    },
+    {
+      "id": "cook-059",
+      "date": "2026-11-07",
+      "recipe_id": "ramen",
+      "servings": 4
+    },
+    {
+      "id": "cook-060",
+      "date": "2026-11-10",
+      "recipe_id": "soup",
+      "servings": 4
+    },
+    {
+      "id": "cook-061",
+      "date": "2026-11-11",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-062",
+      "date": "2026-11-12",
+      "recipe_id": "salmon",
+      "servings": 4
+    },
+    {
+      "id": "cook-063",
+      "date": "2026-11-13",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-064",
+      "date": "2026-11-14",
+      "recipe_id": "fajitas",
+      "servings": 4
+    },
+    {
+      "id": "cook-065",
+      "date": "2026-11-15",
+      "recipe_id": "lasagne",
+      "servings": 4
+    },
+    {
+      "id": "cook-066",
+      "date": "2026-11-16",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-067",
+      "date": "2026-11-17",
+      "recipe_id": "shakshuka",
+      "servings": 4
+    },
+    {
+      "id": "cook-068",
+      "date": "2026-11-18",
+      "recipe_id": "curry",
+      "servings": 4
+    },
+    {
+      "id": "cook-069",
+      "date": "2026-11-19",
+      "recipe_id": "fishpie",
+      "servings": 4
+    },
+    {
+      "id": "cook-070",
+      "date": "2026-11-20",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-071",
+      "date": "2026-11-21",
+      "recipe_id": "dal",
+      "servings": 4
+    },
+    {
+      "id": "cook-072",
+      "date": "2026-11-22",
+      "recipe_id": "roast",
+      "servings": 4
+    },
+    {
+      "id": "cook-073",
+      "date": "2026-11-23",
+      "recipe_id": "bolognese",
+      "servings": 4
+    },
+    {
+      "id": "cook-074",
+      "date": "2026-11-24",
+      "recipe_id": "stirfry",
+      "servings": 4
+    },
+    {
+      "id": "cook-075",
+      "date": "2026-11-25",
+      "recipe_id": "chili",
+      "servings": 4
+    },
+    {
+      "id": "cook-076",
+      "date": "2026-11-26",
+      "recipe_id": "thaigreen",
+      "servings": 4
+    },
+    {
+      "id": "cook-077",
+      "date": "2026-11-27",
+      "recipe_id": "pizza",
+      "servings": 4
+    },
+    {
+      "id": "cook-078",
+      "date": "2026-11-28",
+      "recipe_id": "paella",
+      "servings": 4
+    },
+    {
+      "id": "cook-079",
+      "date": "2026-11-29",
+      "recipe_id": "tacos",
+      "servings": 4
+    }
+  ]
+}

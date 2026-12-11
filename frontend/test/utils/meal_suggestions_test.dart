@@ -116,10 +116,14 @@ void main() {
       slot: 'dinner',
     );
     MealSuggestion of(String id) => ranked.firstWhere((s) => s.recipe.id == id);
-    expect(of('once').reason,
-        isA<NotHadInWeeks>().having((r) => r.weeks, 'weeks', 5));
-    expect(of('favourite').reason,
-        isA<Favourite>().having((r) => r.timesPlanned, 'times', 4));
+    expect(
+      of('once').reason,
+      isA<NotHadInWeeks>().having((r) => r.weeks, 'weeks', 5),
+    );
+    expect(
+      of('favourite').reason,
+      isA<Favourite>().having((r) => r.times, 'times', 4),
+    );
   });
 
   test('the same history in any order ranks the same', () {
@@ -157,5 +161,93 @@ void main() {
       slot: 'dinner',
     );
     expect(ranked.first.recipe.id, 'stew');
+  });
+
+  group('cooks (plans/064)', () {
+    test('once cooks are recorded, a planned meal counts only when cooked', () {
+      // Lasagne is planned every week but cooked once; curry is cooked
+      // every week without being planned.
+      final ranked = rankMealSuggestions(
+        recipes: [_recipe('lasagne'), _recipe('curry')],
+        history: [
+          for (final d in [7, 14, 21, 28]) _dinner('lasagne', d),
+        ],
+        cooks: [
+          _dinner('lasagne', 28),
+          for (final d in [7, 14, 21]) _dinner('curry', d),
+        ],
+        week: const [],
+        date: _monday,
+        slot: 'dinner',
+      );
+      expect(_ids(ranked), ['curry', 'lasagne']);
+      expect(
+        ranked.first.reason,
+        isA<UsuallyEvery>().having((r) => r.weeks, 'weeks', 1),
+      );
+    });
+
+    test('plans from before the first cook still count', () {
+      // Cooks start 10 days ago; before that only plans tell.
+      final ranked = rankMealSuggestions(
+        recipes: [_recipe('soup'), _recipe('pie')],
+        history: [
+          for (final d in [17, 24, 31, 38]) _dinner('pie', d),
+          _dinner('soup', 3),
+        ],
+        cooks: [_dinner('soup', 10)],
+        week: const [],
+        date: _monday,
+        slot: 'dinner',
+      );
+      expect(ranked.first.recipe.id, 'pie');
+      // Planned three days ago, even uncooked, is too soon again.
+      expect(ranked.last.recipe.id, 'soup');
+      expect(ranked.last.recent, isTrue);
+    });
+
+    test('a favourite by cooks says it was cooked', () {
+      final ranked = rankMealSuggestions(
+        recipes: [_recipe('dal')],
+        history: const [],
+        cooks: [
+          for (final d in [10, 40, 70]) _dinner('dal', d),
+        ],
+        week: const [],
+        date: _monday,
+        slot: 'dinner',
+      );
+      expect(
+        ranked.single.reason,
+        isA<Favourite>()
+            .having((r) => r.times, 'times', 3)
+            .having((r) => r.cooked, 'cooked', isTrue),
+      );
+    });
+
+    test('a cook lands in the slot of the meal it was, else by its hour', () {
+      final cook = RecipeCook(
+        id: 'c',
+        groupId: 'g',
+        recipeId: 'r',
+        cookedAt: DateTime(2026, 12, 10, 12, 30),
+      );
+      expect(cookedMeal(cook).slot, 'lunch');
+      expect(cookedMeal(cook).date, DateTime(2026, 12, 10));
+      final planned = RecipeCook(
+        id: 'c',
+        groupId: 'g',
+        recipeId: 'r',
+        cookedAt: DateTime(2026, 12, 10, 12, 30),
+        mealPlanId: 'm',
+      );
+      expect(
+        cookedMeal(
+          planned,
+          slotOfMeal: (id) => id == 'm' ? 'dinner' : null,
+        ).slot,
+        'dinner',
+      );
+    });
   });
 }
