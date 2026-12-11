@@ -3497,6 +3497,9 @@ class FakeChoreRepository implements ChoreRepository {
   final ChoreService _service;
   final bool assignedToMe;
 
+  @override
+  Future<bool> Function(String choreId)? withdrawWidgetDone;
+
   /// How many times a screen subscribed to the chore list.
   int watchCalls = 0;
   final StreamController<List<CurrentChore>> _controller;

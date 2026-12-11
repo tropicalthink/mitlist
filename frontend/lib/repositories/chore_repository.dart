@@ -420,13 +420,26 @@ class ChoreRepository {
     if (_draining == null) {
       final withdrawal = _withdrawUnsentFinish(id, groupId);
       _draining = withdrawal;
+      bool? withdrawn;
       try {
-        if (await withdrawal) {
-          _finishedTurn.remove(id);
-          return;
-        }
+        withdrawn = await withdrawal;
       } finally {
         if (identical(_draining, withdrawal)) _draining = null;
+      }
+      // Nothing of the app's queued: a home screen widget's Done may be.
+      if (withdrawn == null &&
+          await (withdrawWidgetDone?.call(id) ?? Future.value(false))) {
+        if (groupId != null) {
+          await _patchCache(groupId, (entries) {
+            final entry = _entryFor(entries, id);
+            return entry != null && _unfinish(entry, id);
+          });
+        }
+        withdrawn = true;
+      }
+      if (withdrawn == true) {
+        _finishedTurn.remove(id);
+        return;
       }
     }
     final turn = _finishedTurn.remove(id);
@@ -441,17 +454,22 @@ class ChoreRepository {
   /// The turn each chore's last Done or Skip finished, for its undo.
   final Map<String, String> _finishedTurn = {};
 
+  /// Withdraws a home screen widget's Done of a chore not sent yet (set by
+  /// the widget ops repository, which owns those ops). Whether it did.
+  Future<bool> Function(String choreId)? withdrawWidgetDone;
+
   /// Deletes the chore's last queued Done or Skip if it was never tried
   /// (one tried may have reached the server) and puts the cache back.
-  /// Whether it did.
-  Future<bool> _withdrawUnsentFinish(String id, String? groupId) async {
-    var withdrawn = false;
+  /// Whether it did; null when the chore has no queued op at all.
+  Future<bool?> _withdrawUnsentFinish(String id, String? groupId) async {
+    bool? withdrawn;
     await _db.transaction(() async {
       final ops = [
         for (final op in await _pendingOps(_choreOpTypes))
           if (op.entityId == id) op,
       ];
       if (ops.isEmpty) return;
+      withdrawn = false;
       final last = ops.last;
       if (last.type != 'completeChore' && last.type != 'skipChore') return;
       if (last.attemptCount > 0 || last.lastAttemptAt != null) return;
@@ -466,7 +484,7 @@ class ChoreRepository {
           if (entry == null) return false;
           return afterSkip
               ? _unDoneAfterSkip(entry, payload)
-              : _setAssignmentStatus(entry, id, 'pending');
+              : _unfinish(entry, id);
         });
       }
       withdrawn = true;
@@ -482,12 +500,22 @@ class ChoreRepository {
       entry['next_assignee_user_id'] = pending['user_id'];
       pending['user_id'] = payload['skippedBy'];
     }
-    if (payload.containsKey('skippedDue')) {
-      pending['due_date'] = payload['skippedDue'];
-    }
     pending['status'] = 'skipped';
     pending['completed_at'] = null;
     return true;
+  }
+
+  /// Where a turn skipped here keeps its own day while the cache shows the
+  /// next turn's (raw cache only; the models ignore it).
+  static const _skippedDueKey = 'skipped_due_date';
+
+  /// Puts a turn done or skipped here back as pending, on its own day.
+  static bool _unfinish(Map entry, String choreId) {
+    final pending = entry['pending_assignment'];
+    if (pending is Map && pending.containsKey(_skippedDueKey)) {
+      pending['due_date'] = pending.remove(_skippedDueKey);
+    }
+    return _setAssignmentStatus(entry, choreId, 'pending');
   }
 
   /// Patches the cached chores of [groupId] with the op and queues it, as one
@@ -616,26 +644,36 @@ class ChoreRepository {
       case 'completeChore':
         // Done on a turn skipped here: the row shows the next person's turn,
         // and that is the turn the server will complete.
-        // Its day is the one the skip gave it (recorded with the op, so a
-        // replay keeps it), which the next turn after this Done counts from.
+        // Its day is already that turn's (see skipChore).
         final pending = entry['pending_assignment'];
         if (pending is Map &&
             pending['status'] == 'skipped' &&
             entry['next_assignee_user_id'] is String) {
           payload['skippedBy'] ??= pending['user_id'];
-          if (!payload.containsKey('skippedDue')) {
-            payload['skippedDue'] = pending['due_date'];
-          }
-          payload['nextTurnDue'] ??= _turnAfterSkip(entry, pending['due_date']);
           pending['user_id'] = entry['next_assignee_user_id'];
-          pending['due_date'] = payload['nextTurnDue'] ?? pending['due_date'];
           entry['next_assignee_user_id'] = null;
         }
         return _setAssignmentStatus(entry, choreId, 'completed');
       case 'skipChore':
+        // The turn now shown is the one the server makes for the skip (the
+        // next person's, on the chore's next occasion after the skipped
+        // day), so the row, Move to tomorrow and a Done after it work on
+        // that turn. The skipped day is kept for an undo. The day is
+        // recorded with the op, so a replay keeps it.
+        final pending = entry['pending_assignment'];
+        if (pending is Map && pending['status'] != 'skipped') {
+          if (!payload.containsKey('nextTurnDue')) {
+            payload['nextTurnDue'] = _turnAfterSkip(entry, pending['due_date']);
+          }
+          final next = payload['nextTurnDue'];
+          if (next is String) {
+            pending[_skippedDueKey] = pending['due_date'];
+            pending['due_date'] = next;
+          }
+        }
         return _setAssignmentStatus(entry, choreId, 'skipped');
       case 'undoChore':
-        return _setAssignmentStatus(entry, choreId, 'pending');
+        return _unfinish(entry, choreId);
       case 'rescheduleChore':
         final due = DateTime.tryParse(payload['dueDate'] as String? ?? '');
         if (due == null) return false;
@@ -710,7 +748,7 @@ class ChoreRepository {
   /// settles out of the queue like any other; undoing removes it again.
   /// The day of the turn a skip passes on: the chore's next occasion after
   /// the skipped turn's day (or now, when that has passed), as the server
-  /// counts it.
+  /// counts it. Null for a chore with no schedule.
   static String? _turnAfterSkip(Map entry, Object? skippedDue) {
     final raw = entry['chore'];
     if (raw is! Map) return null;

@@ -56,7 +56,8 @@ CurrentChore _chore(String id, String name,
       choreId: id,
       userId: mine ? 'me' : _aylin,
       status: status,
-      dueDate: now.add(const Duration(days: 2)),
+      // Skipped here, the cache holds the next turn's day (a week on).
+      dueDate: now.add(Duration(days: status == 'skipped' ? 9 : 2)),
       assignedAt: now,
       // Done on this device and not sent yet: the cache marks the turn.
       completedAt: status == 'completed' ? now : null,
@@ -427,6 +428,11 @@ void main() {
     // The row's line names whose turn it is by first name.
     expect(find.textContaining('Theo'), findsOneWidget);
     expect(find.textContaining('Aylin'), findsNothing);
+    // On the day the cache holds for it (Move to tomorrow changes that day).
+    final now = DateTime.now();
+    final day =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
+    expect(find.textContaining(day), findsWidgets);
 
     // Its sheet agrees: Theo's turn, not the one Aylin skipped.
     await tester.tap(find.text('Clean the bathroom'));
@@ -449,8 +455,8 @@ void main() {
     await settle(tester);
 
     final now = DateTime.now();
-    final back = DateFormat.MMMd()
-        .format(DateTime(now.year, now.month, now.day + 16));
+    final back =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 16));
     expect(find.textContaining(back), findsWidgets);
   });
 

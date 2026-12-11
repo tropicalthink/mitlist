@@ -227,6 +227,7 @@ class CalendarRepository {
     final deleted = <String>{};
     final done = <String>{};
     final doneAt = <String, DateTime>{};
+    final skippedLast = <String>{};
     final movedTo = <String, DateTime>{};
     for (final op in await _db.getOutboxOpsByTypes(_choreOpTypes)) {
       // Malformed ops are the drainer's problem.
@@ -239,6 +240,11 @@ class CalendarRepository {
         case 'completeChore' || 'skipChore':
           done.add(id);
           doneAt[id] = op.createdAt.toLocal();
+          if (op.type == 'skipChore') {
+            skippedLast.add(id);
+          } else {
+            skippedLast.remove(id);
+          }
         case 'undoChore':
           done.remove(id);
         case 'rescheduleChore':
@@ -283,8 +289,11 @@ class CalendarRepository {
       if (!done.contains(id) || deleted.contains(id) || at == null) continue;
       // The server makes no next turn for a chore nobody is assigned to.
       if (entry.chore.assignmentType == 'no-assignment') continue;
-      final next = nextChoreDue(at, entry.chore,
-          turnDue: entry.pendingAssignment?.dueDate);
+      // A skip here leaves the next turn, on its own day, in the cache.
+      final next = skippedLast.contains(id)
+          ? entry.pendingAssignment?.dueDate?.toLocal()
+          : nextChoreDue(at, entry.chore,
+              turnDue: entry.pendingAssignment?.dueDate);
       if (next == null) continue;
       final day = DateTime(next.year, next.month, next.day);
       if (day.isBefore(first) || day.isAfter(last)) continue;
