@@ -672,7 +672,7 @@ void main() {
           name: const drift.Value('Milk'),
           quantity: const drift.Value(1.0),
           unit: const drift.Value('L'),
-          checked: const drift.Value(true),
+          checked: const drift.Value(false),
           position: const drift.Value(3),
           createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
           updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
@@ -686,7 +686,7 @@ void main() {
         unit: 'L',
       );
 
-      // No new row; the existing row is incremented and un-checked.
+      // No new row; the existing open row is incremented.
       expect(local.id, equals(existingId));
       final after = await db.getItemsByListOnce(listId);
       expect(after.length, equals(1));

@@ -740,10 +740,12 @@ class ListRepository {
   /// local write happens immediately (so the row appears instantly) and the
   /// additive server merge is replayed from the outbox.
   ///
-  /// Merge semantics mirror the backend: a matching local item (same trimmed
-  /// name + unit) has its quantity incremented; otherwise a new optimistic row
-  /// is created. Replaying through the `/items/add` endpoint keeps multi-device
-  /// increments additive server-side rather than last-write-wins.
+  /// Merge semantics mirror the backend: a matching open item (same name +
+  /// unit) has its quantity incremented; otherwise a new optimistic row is
+  /// created. A checked item was bought last time and never takes the amount,
+  /// where it would stay out of sight. Replaying through the `/items/add`
+  /// endpoint keeps multi-device increments additive server-side rather than
+  /// last-write-wins.
   Future<ListItem> addItemAmountOfflineFirst(
     String listId, {
     required String name,
@@ -764,7 +766,7 @@ class ListRepository {
     await _db.transaction(() async {
       final existingRows = await _db.getItemsByListOnce(listId);
       final match = existingRows
-          .where((r) => r.name == name && r.unit == unit)
+          .where((r) => !r.checked && r.name == name && r.unit == unit)
           .sorted((a, b) => a.position.compareTo(b.position))
           .firstOrNull;
 
