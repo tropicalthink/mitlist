@@ -335,6 +335,33 @@ void main() {
     expect(result.body.trim(), isNotEmpty);
   });
 
+  // A payment to someone who has left goes to the admins to confirm.
+  test('a settlement to a former member asks an admin, in the reader language',
+      () {
+    final result = resolveNotificationText(
+      l10n: AppLocalizationsEn(),
+      fallbackTitle: 'Settlement to confirm',
+      fallbackBody: 'fallback',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'settlement_counterparty_left',
+          'params': {
+            'actor_name': 'Mina',
+            'other_name': 'Sam',
+            'amount_minor': '3000',
+            'currency': 'EUR',
+            'amount': '€30.00',
+            'group_name': 'Flat',
+          },
+        },
+      },
+    );
+    expect(result.body, isNot('fallback'));
+    expect(result.body, contains('Sam'));
+    expect(result.body, contains('Mina'));
+  });
+
   test('malformed or incomplete structured copy fails safely', () {
     final result = resolveNotificationText(
       l10n: AppLocalizationsEn(),

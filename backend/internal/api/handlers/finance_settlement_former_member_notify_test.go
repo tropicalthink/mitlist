@@ -44,6 +44,10 @@ func TestFinanceSettlementToFormerMemberTellsTheAdmins(t *testing.T) {
 	require.Equal(t, []uuid.UUID{h.admin.ID}, sent.sent[0].to)
 	require.Equal(t, s.ID.String(), sent.sent[0].payload.ID)
 	require.Equal(t, models.ScreenSettlements, sent.sent[0].payload.Screen)
+	// In the admin's own language, like every other settlement notice.
+	require.NotNil(t, sent.sent[0].payload.Copy)
+	require.Equal(t, "settlement_counterparty_left", sent.sent[0].payload.Copy.Template)
+	require.Equal(t, "3000", sent.sent[0].payload.Copy.Params["amount_minor"])
 
 	// And the admin's confirmation is accepted.
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, generateTestToken(h.admin.ID))
