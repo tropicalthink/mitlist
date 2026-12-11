@@ -1,0 +1,80 @@
+# 064 Meals loop: plan a week in a minute, one tap to a right list, cook with messy hands
+
+Goal (the user's): make mitlist the best household recipe manager and meal planner, by outcomes, not by copying anyone. Deepen what exists (recipes, cookbooks, meal plan, cook mode, plan to list); new feature areas are the user's call. Includes delight (small well-made moments, calm direction D-20) and the app working things out itself (on-device, explainable, easy to correct).
+
+Branch `feat/064-meals` from a2f1d41eb. Build on 062 (recipe import), do not redo it.
+
+## Teardown (2026-12-11)
+
+Sources: app store listings, help docs, release notes, review sites (Reddit was not reachable from the research agent, so complaint counts lean on reviews and help docs). Competitors are named here only to compare outcomes.
+
+| Job | Best today elsewhere | mitlist today (code walk) | Gap |
+|---|---|---|---|
+| Plan a week | Auto-fill a week from your own saved dinners; an AI planner that learns dislikes and time per day. Users complain of repetition ("same bowl 4 weeks running"). | Rolling 7 days, breakfast/lunch/dinner slots, 2 taps per dinner, picker in cache order with no suggestions; `cookUserId` exists but is never set. | No suggestions, no rotation, no use of history, purchases or who's home. |
+| Plan to list | Merge by title + unit + category; plan edits update the list. Merging fails when units differ. | On the phone (D-33): merges by canonical id then name, converts mass/volume/count. But an amount-less ingredient becomes "2x salt", every tap makes a new English-named list, nothing checks the open list, skipped recipes are hidden, past days are included. | Wrong lines and duplicate lists. |
+| Pantry | Receipt-scan or loyalty-card pantry; expiry tracking. People don't keep pantries up by hand. | Nothing. Purchase history (`PurchaseHistoryTable`, canonical id + time) and receipt purchases exist. | Infer "probably have it" from what was bought, no manual pantry. |
+| Leftovers | "Plan as leftover", frozen-meal tracking; a "use up leftovers" search. | Nothing; `meal_plans.recipe_id NOT NULL`. | Schema call (see Calls). |
+| Cook mode | Time detection with tap-to-start timers, timers visible everywhere, multiple recipes at once, voice next-step. Complaints: screen dims, ads over timers, paywalled cook mode. | Wakelock on, step timers in 5 languages, ingredients per step, mise en place. Bugs: matched steps drawn with `RichText` ignore system text size; timers silent outside the app; "(unscaled)" English; raw durations instead of motion tokens. | Text size, alarms outside the app, finish moment records nothing. |
+| Scaling and units | Scale by servings, metric/imperial toggle; "scaling is not perfect" disclaimers. | Recipe page has no stepper and ignores planned servings; 1/3 shows "0.33", "0.5" in German, 1.5 eggs, 4 1/2 tsp never 1 1/2 tbsp. | Correct, readable amounts everywhere. |
+| Library | Keywords, deep search, search by ingredient, ratings, duplicates are a top complaint. | Search filters only loaded pages (server `q` unused), no ingredient search, no household favourites or cook history, no duplicate check. | Search that finds everything; cooked history. |
+| Household | Shared library across logins; nobody assigns who cooks. | private/household visibility, share links, household cookbooks; who cooks unused. | Who cooks, who's home. |
+| Calendar | iCal feed out; nobody reads the household calendar back in. | Meals show on the calendar; tapping opens today's window not the tapped week; raw slot "dinner" untranslated; no add from a day; who's around unused by meals. | Calendar is a dead end for meals. |
+
+Top complaints across the category (sources counted): paywalls and price rises (10), import fails (5), plan does not feed the list or duplicates don't merge (5), sync/data loss/offline (5), repetitive suggestions (5), rigid lists (5), screen dims or ads in cook mode (4), one platform only (4), lock-in on shutdown (3), missing unit conversion (3).
+
+## Unfair advantages (what single-purpose apps cannot do)
+
+1. Who is home tonight: the shared calendar's availability sets servings and marks nights for leftovers or easy meals.
+2. What is already in the house without a pantry to maintain: list check-offs and receipt purchases record what was bought, linked to grocery items on device.
+3. Merge by what an item is, not its text: canonical grocery ids, into the household's own offline list.
+4. Free, offline-first, self-hostable, no paywall on cook mode or scaling, no lock-in.
+5. Later: cooking as a chore (who cooks from the rotation), a meal's cost from receipt prices.
+
+## Targets and baselines
+
+| Target | How measured | Baseline | Now |
+|---|---|---|---|
+| Plan to list: wrong lines on a realistic week (7 dinners, 2 overlap with the open list) | `test/meals/week_list_eval_test.dart` | pending | |
+| Plan to list: new lists created per generate when a shopping list is open | same | 1 per tap | |
+| Scaled amounts read right (gold set, en/de) | `test/fixtures/scaling/gold.json` scored by a test | pending | |
+| Recipe page shows planned servings | widget test | no | |
+| Taps to plan 7 dinners from the Recipes tab | counted in a widget test | about 15 | |
+| Suggested recipe is the one picked (top-3), on a household history fixture | eval test | n/a (cache order) | |
+| Cook mode step text follows system text size | widget test | no on matched steps | |
+
+## Delight candidates, by how often a person meets them
+
+1. Ingredient and list item icons (every list and recipe view): reuse the lists agent's item icon system when it lands (Heed).
+2. Picking tonight's meal: suggestions with a short reason ("Not had in 3 weeks", "Uses the spinach from Tuesday").
+3. Plan to list arrives merged: one toast "12 added to Groceries, 4 already there", no new list.
+4. Servings follow who is home ("4 home tonight").
+5. A week filling in: days enter with `ListEntrance`, reduced motion respected.
+6. The cook-mode timer finishing: one haptic, the step's chip turns done, a notification when the app is in the background.
+7. Amounts that read like a cook writes them (1/3 cup, 1 1/2 tbsp, 2 eggs).
+
+## Worked out by the app (on device, explainable, correctable)
+
+| Today the person... | The app will | Measure |
+|---|---|---|
+| Picks a recipe from an unordered list | Rank by household history (rotation, favourites), what was bought recently, time since last cooked; show the reason | top-3 hit rate on a history fixture |
+| Sets servings per meal | Default from who is home that evening (calendar) and usual servings | taps saved |
+| Removes salt, oil, what they bought yesterday from the list | Leave recently bought items and amount-less staples out, listed under "Probably have" with one tap to add back | wrong lines on the eval week |
+| Tags recipes by hand | Meal type, cuisine and total time inferred on import (gold set from the 062 corpus titles) | accuracy on gold set |
+| Chooses the slot | Infer the slot from the recipe's meal type | taps saved |
+
+## Build order
+
+A. Correctness the household hits weekly: plan to list (amount-less lines, count rounding, add to the open list, skip past days, localized name, skipped recipes shown, "probably have"); recipe page servings stepper with planned servings and readable amounts; cook mode text size, l10n, motion tokens.
+B. Planning in a minute: ranked picker with reasons, "fill the week" from suggestions, servings from who's home, calendar opens the tapped week and adds a meal from a day.
+C. Library: server search, ingredient search, cooked history.
+D. Inference on import: meal type, cuisine, time.
+
+## Scoreboard
+
+(updated as work lands)
+
+## Calls for the user
+
+- Leftovers and free-text meals ("eating out", "leftovers") need `meal_plans.recipe_id` nullable plus a note column. Recommendation: yes, plain SQL migration, older apps skip rows without a recipe.
+- Cook-mode timers that alarm with the app in the background need a local notifications package and Android/iOS permission wiring. Recommendation: yes.
+- Who cooks tonight from the chore rotation (cooking as a chore). Recommendation: later, after the planner lands.
