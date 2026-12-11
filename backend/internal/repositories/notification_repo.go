@@ -436,9 +436,14 @@ func (r *NotificationRepository) CreateNotificationsBatchIdempotent(ctx context.
 		)
 		ON CONFLICT (user_id, type, (data->>'dedupe_key'))
 			WHERE data->>'dedupe_key' IS NOT NULL
-		-- Sent again (a reminder for a turn handed away and back): new again.
+		-- A retry within the hour is the same notification; sent again later
+		-- (a turn handed away and back) it is new again.
 		DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, data = EXCLUDED.data,
-			is_read = false, read_at = NULL, created_at = EXCLUDED.created_at
+			is_read = notifications.is_read AND notifications.created_at > EXCLUDED.created_at - interval '1 hour',
+			read_at = CASE WHEN notifications.created_at > EXCLUDED.created_at - interval '1 hour'
+				THEN notifications.read_at END,
+			created_at = CASE WHEN notifications.created_at > EXCLUDED.created_at - interval '1 hour'
+				THEN notifications.created_at ELSE EXCLUDED.created_at END
 		RETURNING id, user_id
 	`, ids, userIDs, groupIDs, types, titles, bodies, data, isRead, createdAt)
 	if err != nil {
