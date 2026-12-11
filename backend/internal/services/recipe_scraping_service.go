@@ -200,7 +200,7 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 		}
 	}
 
-	if len(results) == 0 {
+	if len(results) == 0 || !anyStructured(results) && !looksLikeIngredientList(results[0].R.Ingredients) {
 		return nil, fmt.Errorf("could not extract recipe data from this url")
 	}
 
@@ -707,4 +707,29 @@ func cleanRecipeTitle(doc *goquery.Document, title string) string {
 		return best
 	}
 	return title
+}
+
+func anyStructured(results []tierResult) bool {
+	for _, r := range results {
+		if r.Name != "heuristic" {
+			return true
+		}
+	}
+	return false
+}
+
+// looksLikeIngredientList tells a recipe's ingredients from the other lists
+// a page without structured data has (a roundup's recipe titles, an A to Z
+// index, a blog post's links): most ingredient lines carry an amount.
+func looksLikeIngredientList(ings []RecipeClipIngredient) bool {
+	if len(ings) < 2 {
+		return false
+	}
+	measured := 0
+	for _, ing := range ings {
+		if ing.Quantity > 0 {
+			measured++
+		}
+	}
+	return measured*2 >= len(ings)
 }

@@ -11,7 +11,7 @@
  "ing_range": -0.001,
  "ing_section": 0.911,
  "ing_unit": 0.75,
- "non_recipe_rejected": 0.299,
+ "non_recipe_rejected": 0.999,
  "page_imported": 0.999,
  "servings": 0.871,
  "steps_count": 0.808,

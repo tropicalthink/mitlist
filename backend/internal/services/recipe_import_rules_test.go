@@ -159,3 +159,15 @@ func TestScrapeHTMLReadsAPageWithoutStructuredDataByItsHeadings(t *testing.T) {
 		assert.Equal(t, c.steps, strings.Split(got.InstructionsMD, "\n\n"), c.name)
 	}
 }
+
+func TestScrapeHTMLRefusesAPageOfListsThatAreNotIngredients(t *testing.T) {
+	pages := map[string]string{
+		"en roundup": `<h1>25 easy dinners</h1><h2>Weeknight favourites</h2><ul><li><a href="/a">Lemon chicken traybake</a></li>
+			<li><a href="/b">Creamy tomato pasta</a></li><li><a href="/c">Beef and broccoli stir fry</a></li></ul>`,
+		"de index": `<h1>Rezepte von A bis Z</h1><ul><li>Apfelkuchen</li><li>Bratkartoffeln</li><li>Käsespätzle</li><li>Zwiebelkuchen</li></ul>`,
+	}
+	for name, body := range pages {
+		_, err := (&RecipeScrapingService{}).scrapeHTML("<html><body>"+body+"</body></html>", "https://example.com/r")
+		assert.Error(t, err, name)
+	}
+}

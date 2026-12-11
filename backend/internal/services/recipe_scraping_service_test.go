@@ -456,7 +456,7 @@ func TestRecipeScraping_TwitterCard_Fallback(t *testing.T) {
 </head>
 <body>
 <h1>Twitter Tart</h1>
-<ul><li>1 crust</li></ul>
+<ul><li>1 crust</li><li>500 g apples</li></ul>
 <ol><li>Bake.</li></ol>
 </body>
 </html>`
@@ -479,7 +479,7 @@ func TestRecipeScraping_Heuristic_Times(t *testing.T) {
 <h1>Text Timing</h1>
 <p>Prep time: 10 minutes</p>
 <p>Cooking time: 25 mins</p>
-<ul><li>1 egg</li></ul>
+<ul><li>1 egg</li><li>1 tbsp butter</li></ul>
 <ol><li>Fry.</li></ol>
 </body>
 </html>`
@@ -501,7 +501,7 @@ func TestRecipeScraping_Heuristic_Rating(t *testing.T) {
 <body>
 <h1>Rated Dish</h1>
 <p>Rating: 4.5 (123 votes)</p>
-<ul><li>1 fish</li></ul>
+<ul><li>1 fish</li><li>1 lemon</li></ul>
 <ol><li>Grill.</li></ol>
 </body>
 </html>`
