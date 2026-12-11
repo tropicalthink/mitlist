@@ -125,6 +125,12 @@ class _Server implements HttpClientAdapter {
       items[id] = item;
       return (status: 201, body: item);
     }
+    if (method == 'DELETE' && seg.length == 5 && seg[3] == 'items') {
+      if (items.remove(seg[4]) == null) {
+        return (status: 404, body: {'error': 'not_found'});
+      }
+      return (status: 204, body: null);
+    }
     if (method == 'PATCH' && seg.length == 5) {
       final item = items[seg[4]];
       if (item == null) return (status: 404, body: {'error': 'not_found'});
@@ -354,6 +360,31 @@ void main() {
             .get(),
         isEmpty);
     expect(await f.repo.getItemsByListOnce(_listId), isEmpty);
+    await f.dispose();
+  });
+
+  test('changes to items a housemate removed are dropped, not failed',
+      () async {
+    final f = await _open(_Server());
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-2', const UpdateListItemRequest(checked: true));
+    await f.repo.deleteItemOfflineFirst(_listId, 'old-3');
+    await f.repo.updateItemOfflineFirst(
+        _listId, 'old-4', const UpdateListItemRequest(checked: true));
+    // A housemate deleted the first two, or ticked and cleared them.
+    f.server.items
+      ..remove('old-2')
+      ..remove('old-3');
+
+    await f.repo.drainOutboxOnce();
+
+    expect(await f.db.select(f.db.outboxOps).get(), isEmpty,
+        reason: 'nothing left to retry or to show as failed');
+    final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
+    expect(left, isNot(contains('old-2')));
+    expect(left, isNot(contains('old-3')));
+    expect(f.server.items['old-4']!['checked'], isTrue);
+    expect(left, hasLength(10));
     await f.dispose();
   });
 
