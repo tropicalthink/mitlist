@@ -1,0 +1,124 @@
+{
+  "id": "cap-es-1",
+  "is_recipe": true,
+  "title": "POLLO EN CREMA DE CHIPOTLE",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "500 gr. pechuga de pollo",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pechuga de pollo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 cebolla blanca picada",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla blanca",
+      "note": "picada",
+      "section": ""
+    },
+    {
+      "raw": "1 cdita. ajo picado",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ajo",
+      "note": "picado",
+      "section": ""
+    },
+    {
+      "raw": "2 cdas. @Oléico®",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Oléico®",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 gr. media crema",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "media crema",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 rebanadas de queso americano",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "queso americano",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 taza media crema",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "media crema",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 taza leche",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "leche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 chiles chipotle de lata",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "chiles chipotle de lata",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cdita. consomé vegetal",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "consomé vegetal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "sal y pimienta al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sal y pimienta",
+      "note": "al gusto",
+      "section": ""
+    },
+    {
+      "raw": "tocino frito y queso para gratinar al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "tocino frito y queso",
+      "note": "para gratinar, al gusto",
+      "section": "opcional"
+    }
+  ],
+  "steps": [
+    "comienza cortando la pechuga en cubitos. añádela en un recipiente junto con el ajo picado, mezcla y reserva en el refrigerador.",
+    "licúa los siguientes ingredientes: media crema, rebanadas de queso americano, leche, chipotles, y consomé. reserva la mezcla. añade el aceite en un sartén a fuego medio bajo. integra la cebolla picada y sofríe por un par de minutos. integra la pechuga de pollo y dórala hasta que quede cocida. baja el fuego y agrega la crema de chipotle. prueba rectifica la sal y cuando comience a hervir apaga el fuego. inmediatamente agrega el tocino frito y el queso rallado. tapa y espera a que gratine. acompaña con arroz y ensalada."
+  ]
+}

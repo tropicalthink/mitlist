@@ -1,0 +1,49 @@
+{
+  "id": "cuisineactuelle-2",
+  "is_recipe": true,
+  "title": "Glaçage de sablés",
+  "servings": 6,
+  "yield_text": "6 pers.",
+  "prep_minutes": 10,
+  "cook_minutes": null,
+  "total_minutes": 10,
+  "ingredients": [
+    {
+      "raw": "Sucre glace 200 g",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre glace",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Blanc d’oeuf 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Blanc d’oeuf",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Gouttes de jus de citron",
+      "amount": null,
+      "amount_max": null,
+      "unit": "drop",
+      "name": "jus de citron",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Versez le blanc d’œuf dans un saladier et fouettez légèrement pour le faire mousser.",
+    "Ajoutez progressivement le sucre glace et le jus de citron et lissez le mélange au fouet jusqu’à obtenir une texture assez épaisse.",
+    "Utilisez ce glaçage pour napper des cakes ou des sablés, et laissez sécher avant de déguster."
+  ],
+  "images": [
+    "https://img.cuisineactuelle.fr/1200x675/2018/09/25/i15641-glacage-de-sables.jpg",
+    "https://img.cuisineactuelle.fr/867x867/2018/09/25/i15641-glacage-de-sables.jpg",
+    "https://img.cuisineactuelle.fr/1156x867/2018/09/25/i15641-glacage-de-sables.jpg"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "jumbo-2",
+  "is_recipe": true,
+  "title": "Ceviche van coquilles met passievrucht en kokos",
+  "servings": 4,
+  "yield_text": "4 personen",
+  "prep_minutes": null,
+  "cook_minutes": 40,
+  "total_minutes": 40,
+  "ingredients": [
+    {
+      "raw": "100 ml kokosmelk",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "kokosmelk",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 stuks limoen",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "limoen",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 stuk rode ui",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "rode ui",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "15 g koriander",
+      "amount": 15,
+      "amount_max": null,
+      "unit": "g",
+      "name": "koriander",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 stuk granny smith appel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "granny smith appel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "0.5 stuk jalapeno",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "jalapeno",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 g crunchy corn sweet chilli",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "crunchy corn sweet chilli",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 stuks passievrucht",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "passievrucht",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 stuks sint-jakobsschelpen met coquilles",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "sint-jakobsschelpen met coquilles",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Halveer 3 passievruchten en schep het vruchtvlees in een zeef boven een kom. Druk het sap door de zeef en gooi de pitjes weg. Bewaar de overige passievrucht voor de garnering.",
+    "Meng het passievruchtsap, kokosmelk en het sap van 2 limoenen tot een gladde marinade. Breng naar wens op smaak met peper.",
+    "Snipper de rode ui en snijd een halve jalapeño in flinterdunne plakken. Hak de koriander fijn, roer door de marinade en laat 15 min. in de koelkast staan.",
+    "Haal de coquilles uit de schelp en snijd deze met een scherp mes in dunne plakjes. Was de schelpen goed schoon en dep droog.",
+    "Snijd de appel in kleine blokjes en meng met het sap van de laatste limoen.",
+    "Verdeel de plakjes coquille over de schoongemaakte schelpen en schenk de marinade eroverheen. Laat 5 min. staan.",
+    "Garneer met de appelblokjes, gepofte mais en een lepeltje van de passievrucht. Garneer met een takje koriander en serveer direct in de schelp."
+  ],
+  "images": [
+    "https://recipe-service.prod.cloud.jumbo.com/recipes/1001306/Ceviche-van-coquilles-met-passievrucht-en-kokos_1001306-0_560x560"
+  ]
+}

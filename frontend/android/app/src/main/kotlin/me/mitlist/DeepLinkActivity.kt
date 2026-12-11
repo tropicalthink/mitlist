@@ -2,6 +2,7 @@ package me.mitlist
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 
 /**
@@ -25,6 +26,10 @@ import android.os.Bundle
  * the existing MainActivity, delivering the link to its `onNewIntent` for
  * Flutter's router to pick up. From a cold start there is nothing to clear
  * and MainActivity simply launches with the link as its initial route.
+ *
+ * It also takes text shared from another app (`ACTION_SEND`, `text/plain`,
+ * such as a link from the browser) and forwards it the same way, as
+ * `mitlist:///share-target?text=…`, where the person picks where it goes.
  */
 class DeepLinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,7 +44,7 @@ class DeepLinkActivity : Activity() {
     }
 
     private fun forward(source: Intent) {
-        val link = source.data
+        val link = if (source.action == Intent.ACTION_SEND) sharedTextLink(source) else source.data
         if (link != null) {
             startActivity(
                 Intent(this, MainActivity::class.java).apply {
@@ -50,5 +55,26 @@ class DeepLinkActivity : Activity() {
             )
         }
         finish()
+    }
+
+    /** The share target's link for the text in a SEND intent, null without text. */
+    private fun sharedTextLink(source: Intent): Uri? {
+        val text = source.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
+        if (text.isNullOrEmpty()) return null
+        // Browsers share the page title as the subject and the address as the
+        // text; the title names the recipe or the list.
+        val subject = source.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
+        val shared = if (subject.isNullOrEmpty() || text.contains(subject)) text else "$subject\n$text"
+        return Uri.Builder()
+            .scheme("mitlist")
+            .authority("")
+            .path("/share-target")
+            .appendQueryParameter("text", shared.take(MAX_SHARED_TEXT))
+            .build()
+    }
+
+    private companion object {
+        /** Enough for a list or a link with its title; a shared article is cut. */
+        const val MAX_SHARED_TEXT = 8000
     }
 }

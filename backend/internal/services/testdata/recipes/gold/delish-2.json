@@ -1,0 +1,175 @@
+{
+  "id": "delish-2",
+  "is_recipe": true,
+  "title": "Gingerbread Millionaire Shortbread Bars",
+  "servings": 24,
+  "yield_text": "24 serving(s)",
+  "prep_minutes": 10,
+  "cook_minutes": null,
+  "total_minutes": 240,
+  "ingredients": [
+    {
+      "raw": "1 cup (2 sticks) unsalted butter, softened",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsalted butter",
+      "note": "2 sticks, softened",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1/2 cup (107 g.) packed dark brown sugar",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dark brown sugar",
+      "note": "107 g., packed",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1/4 cup molasses",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "molasses",
+      "note": "",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "2 tsp. ground ginger",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground ginger",
+      "note": "",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1 tsp. ground cinnamon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground cinnamon",
+      "note": "",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1/4 tsp. ground cloves",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground cloves",
+      "note": "",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1/4 tsp. kosher salt",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "2 3/4 cups (330 g.) all-purpose flour",
+      "amount": 2.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "all-purpose flour",
+      "note": "330 g.",
+      "section": "Shortbread"
+    },
+    {
+      "raw": "1 (14-oz.) can sweetened condensed milk",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "sweetened condensed milk",
+      "note": "14-oz.",
+      "section": "Caramel"
+    },
+    {
+      "raw": "2/3 cup (142 g.) dark brown sugar",
+      "amount": 0.6667,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dark brown sugar",
+      "note": "142 g.",
+      "section": "Caramel"
+    },
+    {
+      "raw": "6 Tbsp. unsalted butter",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "",
+      "section": "Caramel"
+    },
+    {
+      "raw": "1 tsp. ground ginger",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground ginger",
+      "note": "",
+      "section": "Caramel"
+    },
+    {
+      "raw": "1/4 tsp. kosher salt",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": "Caramel"
+    },
+    {
+      "raw": "10 oz. chocolate (preferably 60%), chopped",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "chocolate",
+      "note": "preferably 60%, chopped",
+      "section": "Chocolate Topping"
+    },
+    {
+      "raw": "1 oz. gingersnaps, crushed",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "gingersnaps",
+      "note": "crushed",
+      "section": "Chocolate Topping"
+    },
+    {
+      "raw": "Flaky sea salt (optional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "flaky sea salt",
+      "note": "optional",
+      "section": "Chocolate Topping"
+    }
+  ],
+  "steps": [
+    "Arrange a rack in center of oven; preheat to 350°. Line a 13” x 9” metal baking pan with parchment, leaving an overhang on 2 opposite long sides.",
+    "In a large bowl, using a handheld mixer on high speed, beat butter, brown sugar, molasses, ginger, cinnamon, cloves, and salt until light and fluffy, 2 to 3 minutes. Add flour and beat on low speed just until combined. Spread dough in prepared pan.",
+    "Bake shortbread until lightly browned around the edges, 20 to 22 minutes. Let cool at room temperature in pan at least 30 minutes before making caramel.",
+    "In a small pot, combine condensed milk, brown sugar, butter, ginger, and salt. Cook over medium-low heat, stirring often, until sugar is dissolved, 2 to 3 minutes.",
+    "Increase heat to medium-high and bring to a simmer. Reduce heat to medium and cook, stirring constantly, until slightly thickened and darkened in color (an instant-read thermometer should register 235°), 5 to 6 minutes more. (As it simmers, the caramel will froth up and form lots of honeycomb-like bubbles, but these will smooth out as you stir.)",
+    "Remove pan from heat and carefully pour caramel over cooled shortbread. Using a nonstick spatula, spread caramel to an even thickness. (Careful, caramel will be hot!)",
+    "Let cool at room temperature until firm and set, at least 30 minutes and up to overnight.",
+    "In a medium microwave-safe bowl, microwave chocolate in 30-second increments, stirring between each, until melted and smooth, about 1 minute 30 seconds total.",
+    "Pour chocolate over set caramel layer. Using the back of a spoon or an offset spatula, spread chocolate into an even layer. Top with gingersnaps and sea salt (if using). Refrigerate until set, about 2 hours.",
+    "Using parchment overhang, lift out bar and transfer to a cutting board. Using a sharp knife, cut into squares."
+  ],
+  "images": [
+    "https://hips.hearstapps.com/hmg-prod/images/del099924-gingerbreadmillionaireshortbreadbars-stacked-web-051-mh-index-66fad9a760610.jpg?crop=1.00xw:1.00xh;0,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del099924-gingerbreadmillionaireshortbreadbars-stacked-web-051-mh-index-66fad9a760610.jpg?crop=1.00xw:1.00xh;0,0&resize=640:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del099924-gingerbreadmillionaireshortbreadbars-stacked-web-051-mh-index-66fad9a760610.jpg?crop=0.502xw:1.00xh;0.184xw,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del099924-gingerbreadmillionaireshortbreadbars-stacked-web-051-mh-index-66fad9a760610.jpg?crop=0.6666666666666666xw:1xh;center,top&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del099924-gingerbreadmillionaireshortbreadbars-stacked-web-051-mh-index-66fad9a760610.jpg?crop=0.8888888888888888xw:1xh;center,top&resize=1200:*"
+  ]
+}

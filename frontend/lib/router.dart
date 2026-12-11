@@ -307,7 +307,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/share-target',
         name: 'shareTarget',
-        builder: (context, state) => const ShareTargetScreen(),
+        builder: (context, state) => ShareTargetScreen(
+          initialText: state.uri.queryParameters['text'],
+        ),
       ),
       GoRoute(
         // Public: a shared recipe renders for signed-out visitors too, so
@@ -399,6 +401,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                         initialTitle: extra?['initialTitle'],
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
+                        initialUrl: state.uri.queryParameters['url'],
+                        initialText: extra?['importText'],
                       );
                     },
                   ),

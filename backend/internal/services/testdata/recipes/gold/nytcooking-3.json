@@ -1,0 +1,92 @@
+{
+  "id": "nytcooking-3",
+  "is_recipe": true,
+  "title": "Garlic Butter With Bread",
+  "servings": 6,
+  "yield_text": "6 to 8 servings (about 1 cup garlic butter)",
+  "prep_minutes": 5,
+  "cook_minutes": 25,
+  "total_minutes": 30,
+  "ingredients": [
+    {
+      "raw": "1 loaf Italian bread, baguette or sourdough loaf",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "loaf",
+      "name": "Italian bread",
+      "note": "baguette or sourdough loaf",
+      "section": ""
+    },
+    {
+      "raw": "1 cup/227 grams unsalted butter, softened",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsalted butter",
+      "note": "227 grams, softened",
+      "section": ""
+    },
+    {
+      "raw": "4 roasted garlic cloves, smashed into a paste (about 1 tablespoon)",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "roasted, smashed into a paste, about 1 tablespoon",
+      "section": ""
+    },
+    {
+      "raw": "6 raw garlic cloves, minced (about 2 tablespoons)",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "raw, minced, about 2 tablespoons",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon flaky sea salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "flaky sea salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 teaspoons freshly ground black pepper",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "black pepper",
+      "note": "freshly ground",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons minced chives",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "chives",
+      "note": "minced",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Heat oven to 400 degrees.",
+    "Cut deep slits into the loaf 1-inch apart without cutting all the way through the loaf — leave the bottom intact. Place the loaf on a large piece of foil.",
+    "In a medium bowl, combine the butter, roasted garlic, minced garlic, salt and pepper. Crush and mix together with a fork until well-combined. Mix in the chives.",
+    "Use a spoon or small spatula to spread about 1 ½ teaspoons of the seasoned butter into each slit. (Reserve any remaining butter for another use.) Wrap the loaf in the foil, place on a baking sheet and bake for 10 minutes. Remove the loaf from the oven and unwrap to expose the top, leaving the bottom of the bread on the foil.",
+    "Return the bread to the oven and bake until crisp and golden on top, another 5 minutes. Pull apart with your hands or slice with a serrated knife. Serve immediately."
+  ],
+  "images": [
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb-facebookJumbo.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb-videoSixteenByNineJumbo1600.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb-googleFourByThree.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-1-vlqb-mediumSquareAt3X.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf-videoSixteenByNineJumbo1600.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf-googleFourByThree.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf-mediumSquareAt3X.jpg",
+    "https://static01.nyt.com/images/2026/12/07/multimedia/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf/08COOK-KOMOLAFE-NONNASREX2-YK-Garlic-Bread-2-lvqf-facebookJumbo.jpg"
+  ]
+}

@@ -144,6 +144,10 @@ class RecipesTable extends Table {
   TextColumn get description => text()();
   IntColumn get prepTime => integer().named('prep_time')();
   IntColumn get cookTime => integer().named('cook_time')();
+
+  /// The source's total time in minutes, 0 when unknown (schema 21).
+  IntColumn get totalTime =>
+      integer().named('total_time').withDefault(const Constant(0))();
   IntColumn get servings => integer()();
   TextColumn get imageUrl => text().named('image_url').nullable()();
 
@@ -468,7 +472,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -863,6 +867,22 @@ FROM recipes_table;
             ).get();
             if (hasExpenses.isNotEmpty) {
               await m.addColumn(expensesTable, expensesTable.splitsJson);
+            }
+          }
+          if (from < 21) {
+            // A recipe's total time as its source gave it. Rows cached before
+            // read 0 until the next refresh. Guarded like v19, and skipped
+            // when an earlier step here created the table whole.
+            final hasRecipes = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'recipes_table';",
+            ).get();
+            final hasTotal = await customSelect(
+              "SELECT 1 FROM pragma_table_info('recipes_table') "
+              "WHERE name = 'total_time';",
+            ).get();
+            if (hasRecipes.isNotEmpty && hasTotal.isEmpty) {
+              await m.addColumn(recipesTable, recipesTable.totalTime);
             }
           }
         },

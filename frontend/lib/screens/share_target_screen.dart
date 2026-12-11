@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/spacing.dart';
@@ -22,6 +23,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/mitlist_app_bar.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/recipe_import_queue_listener.dart';
 // ShareTargetService is provided via `shareTargetServiceProviderAsync`.
 
 class _DestinationOption {
@@ -39,7 +41,10 @@ class _DestinationOption {
 }
 
 class ShareTargetScreen extends ConsumerStatefulWidget {
-  const ShareTargetScreen({super.key});
+  const ShareTargetScreen({super.key, this.initialText});
+
+  /// Text another app shared (Android's share sheet), to place in the field.
+  final String? initialText;
 
   @override
   ConsumerState<ShareTargetScreen> createState() => _ShareTargetScreenState();
@@ -53,6 +58,17 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
   final List<XFile> _pendingMedia = [];
 
   late final List<_DestinationOption> _options = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final text = widget.initialText?.trim() ?? '';
+    if (text.isEmpty) return;
+    _textController.text = text;
+    // A shared link (a browser shares the address and the page title) is
+    // almost always a recipe to keep.
+    if (SharedText.parse(text).isLink) _selectedDestination = 'recipes';
+  }
 
   void _onDestinationTapped(String id) {
     unawaited(Haptics.light());
@@ -132,6 +148,32 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
     }
     if (isPinwall && text.isEmpty && _pendingMedia.isEmpty) {
       setState(() => _error = l10n.shareTargetValidationNote);
+      return;
+    }
+
+    final recipeLinks = _selectedDestination == 'recipes'
+        ? SharedText.parse(text).urls
+        : <String>[];
+    if (recipeLinks.length == 1) {
+      // A recipe link is imported rather than kept as text: the import
+      // screen reads the page and shows what it found before saving.
+      context.go(Uri(
+        path: '/recipes/create',
+        queryParameters: {'url': recipeLinks.single},
+      ).toString());
+      return;
+    }
+    if (recipeLinks.length > 1) {
+      // Several links: each imports on its own, now or once online.
+      final queued = await queueRecipeLinks(context, ref, recipeLinks);
+      if (queued && mounted) context.go('/recipes');
+      return;
+    }
+    if (_selectedDestination == 'recipes' &&
+        SharedText.parse(text).lines.length >= 2) {
+      // A recipe written out (a caption, a message) is imported like a
+      // link: the import screen reads it and shows what it found.
+      context.go('/recipes/create', extra: {'importText': text});
       return;
     }
 
@@ -215,7 +257,12 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       AppToast.success(context, l10n.shareTargetSaved);
-      Navigator.of(context).pop();
+      // Opened from another app's share sheet, this screen is the only one.
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/home');
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -455,28 +502,51 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
 class SharedText {
   final String title;
   final List<String> lines;
-  final String? url;
 
-  const SharedText({required this.title, required this.lines, this.url});
+  /// Every link in the text, in order, each once.
+  final List<String> urls;
 
-  static final RegExp _url = RegExp(r'https?://[^\s]+');
+  const SharedText({
+    required this.title,
+    required this.lines,
+    this.urls = const [],
+  });
+
+  String? get url => urls.firstOrNull;
+
+  /// Only a link, perhaps with one line naming it: what a browser shares.
+  bool get isLink => url != null && lines.isEmpty;
+
+  static final RegExp _url = RegExp(r'https?://[^\s<>"]+');
+
+  /// Punctuation that ends the sentence around a link, not the link.
+  static final RegExp _trailing = RegExp(r'''[.,;:!?'"]+$''');
 
   factory SharedText.parse(String text) {
-    final url = _url.firstMatch(text)?.group(0);
+    final match = _url.firstMatch(text)?.group(0);
+    final urls = {
+      for (final m in _url.allMatches(text))
+        m.group(0)!.replaceFirst(_trailing, ''),
+    }.toList();
     final lines = [
       for (final raw in text.split('\n'))
-        if (raw.trim().isNotEmpty && raw.trim() != url) raw.trim(),
+        if (raw.trim().isNotEmpty && raw.trim() != match) raw.trim(),
     ];
     if (lines.isNotEmpty) {
-      return SharedText(title: lines.first, lines: lines.sublist(1), url: url);
+      return SharedText(
+        title: lines.first,
+        lines: lines.sublist(1),
+        urls: urls,
+      );
     }
+    final url = urls.firstOrNull;
     final host = url == null ? null : Uri.tryParse(url)?.host;
     return SharedText(
       title: host != null && host.isNotEmpty
           ? host
           : (url != null ? 'Shared link' : 'Shared items'),
       lines: const [],
-      url: url,
+      urls: urls,
     );
   }
 }

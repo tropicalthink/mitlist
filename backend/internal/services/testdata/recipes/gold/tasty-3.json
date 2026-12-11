@@ -1,0 +1,107 @@
+{
+  "id": "tasty-3",
+  "is_recipe": true,
+  "title": "Tteokbokki (Korean Rice Cakes)",
+  "servings": 3,
+  "yield_text": "for 3 servings",
+  "prep_minutes": 5,
+  "cook_minutes": 25,
+  "total_minutes": 40,
+  "ingredients": [
+    {
+      "raw": "1 lb frozen tteokbokki rice cake sticks",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "frozen tteokbokki rice cake sticks",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 cups anchovy stock",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "anchovy stock",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons gochujang",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "gochujang",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon soy sauce",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "soy sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 teaspoons granulated sugar",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "granulated sugar",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon gochugaru flakes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "gochugaru flakes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 small garlic cloves, finely grated",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "small, finely grated",
+      "section": ""
+    },
+    {
+      "raw": "2 scallions (greens only)s, sliced",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "scallions",
+      "note": "greens only, sliced",
+      "section": ""
+    },
+    {
+      "raw": "2 teaspoons white sesame seeds",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "white sesame seeds",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Place the frozen rice cakes in a large bowl of room-temperature water, and let soak for 10–15 minutes, until thawed. Drain and set aside.",
+    "Pour the stock into a deep skillet. Bring to a simmer over medium heat. Add the rice cake sticks, and simmer for 3 minutes.",
+    "While the rice cakes simmer, whisk together the gochujang, soy sauce, sugar, gochugaru flakes, and garlic in a small bowl.",
+    "Add the gochujang mixture to the rice cake sticks in the skillet, and stir to combine. Reduce the heat to low, and simmer, stirring every minute or so, for 10–15 minutes, until the sauce reduces and clings to the rice cakes.",
+    "Remove from heat, and top the mixture with scallion greens and sesame seeds.",
+    "Enjoy!"
+  ],
+  "images": [
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/539993.jpg",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/539993.jpg?fill=1600:900;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/539993.jpg?fill=1600:1200;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/539993.jpg?fill=1600:1600;center,center"
+  ]
+}

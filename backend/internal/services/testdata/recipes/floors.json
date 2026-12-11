@@ -1,0 +1,23 @@
+{
+  "image": 0.975,
+  "ing_amount": 0.972,
+  "ing_line_exact": 0.889,
+  "ing_line_precision": 0.979,
+  "ing_line_recall": 0.982,
+  "ing_name": 0.902,
+  "ing_name_tokens": 0.946,
+  "ing_note": 0.907,
+  "ing_note_found": 0.925,
+  "ing_range": 0.999,
+  "ing_section": 0.954,
+  "ing_unit": 0.962,
+  "non_recipe_rejected": 0.999,
+  "page_imported": 0.999,
+  "servings": 0.926,
+  "steps_count": 0.834,
+  "steps_text": 0.937,
+  "time_cook": 0.907,
+  "time_prep": 0.975,
+  "time_total": 0.883,
+  "title": 0.944
+}

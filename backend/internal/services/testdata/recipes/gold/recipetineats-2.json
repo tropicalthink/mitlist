@@ -1,0 +1,239 @@
+{
+  "id": "recipetineats-2",
+  "is_recipe": true,
+  "title": "Oven Baked Ribs with Chipotle BBQ Sauce",
+  "servings": 10,
+  "yield_text": "10",
+  "prep_minutes": 15,
+  "cook_minutes": 2,
+  "total_minutes": 17,
+  "ingredients": [
+    {
+      "raw": "1 1/2 tbsp sweet paprika",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "sweet paprika",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1 tbsp salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "salt",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1 1/2 tbsp garlic powder",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "garlic powder",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1/2 tbsp black pepper",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "black pepper",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1 tbsp onion powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "onion powder",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1/2 tbsp cayenne pepper",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "cayenne pepper",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1/2 tbsp dried thyme",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "dried thyme",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "1/2 tbsp dried oregano",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "dried oregano",
+      "note": "",
+      "section": "Rub"
+    },
+    {
+      "raw": "5 lb / 2.5 kg American style pork ribs , cut into individual ribs (to fit into one baking dish)",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "American style pork ribs",
+      "note": "2.5 kg, cut into individual ribs, to fit into one baking dish",
+      "section": "Ribs"
+    },
+    {
+      "raw": "1 bottle dark beer (About 12 oz / 375 ml. Stout, porter or a dark ale)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bottle",
+      "name": "dark beer",
+      "note": "About 12 oz / 375 ml. Stout, porter or a dark ale",
+      "section": "Ribs"
+    },
+    {
+      "raw": "14 oz / 400g can crushed tomato",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "crushed tomato",
+      "note": "14 oz / 400g",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "3.5 oz / 100g can Chipotle in Adobo Sauce , chipotle and sauce (1/2 a standard can) (Note 1)",
+      "amount": 3.5,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "Chipotle in Adobo Sauce",
+      "note": "100g, can, chipotle and sauce, 1/2 a standard can, Note 1",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "1 large onion (brown, white or yellow), diced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "onion",
+      "note": "large, brown, white or yellow, diced",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "2 garlic cloves , minced",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "minced",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "1 tbsp tomato paste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tomato paste",
+      "note": "",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "2 tbsp brown sugar",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "brown sugar",
+      "note": "",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "1/4 cup white wine vinegar (or 2 tbsp normal white vinegar + 1 tsp sugar)",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "white wine vinegar",
+      "note": "or 2 tbsp normal white vinegar + 1 tsp sugar",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "1/3 cup Worcestershire sauce",
+      "amount": 0.333,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Worcestershire sauce",
+      "note": "",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "2 tbsp Tabasco sauce , or other hot sauce. Adjust to taste.",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Tabasco sauce",
+      "note": "or other hot sauce. Adjust to taste.",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "1/2 tbsp salt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "salt",
+      "note": "",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "Black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Black pepper",
+      "note": "",
+      "section": "Chipotle BBQ Sauce (\"Sauce\")"
+    },
+    {
+      "raw": "Fresh coriander/cilantro leaves",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fresh coriander/cilantro leaves",
+      "note": "",
+      "section": "To Serve"
+    },
+    {
+      "raw": "Lime wedges",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lime wedges",
+      "note": "",
+      "section": "To Serve"
+    }
+  ],
+  "steps": [
+    "Combine the Rub ingredients in a bowl.",
+    "Pat the ribs dry, then rub with the Rub. If time permits, refrigerate, covered, for at least 2 hours or overnight.",
+    "Take ribs out of the fridge, place in a large baking dish in a single layer (squished is ok, they will shrink slightly).",
+    "Preheat oven to 160C/325F.",
+    "Pour beer into the baking dish and cover with a lid (use foil if you don't have a lid). Place in the oven and cook for 1 hour.",
+    "Meanwhile, make the Sauce.",
+    "Take out of the oven and remove lid. Pour the sauce over the ribs, then return to the oven (uncovered).",
+    "Bake for 45 minutes to 1 hour 15 minutes, turning once or twice, until the ribs are cooked to your liking. The meat should be very tender and comes off the bone easily, and the sauce should be thick and \"jam-like\". If the pan starts looking dry, add a splash of water.",
+    "To finish the ribs off, grill/broil for 5 to 10 minutes to get a nice browned finish on top (this is an optional step).",
+    "Serve, garnished with fresh coriander/cilantro leaves and wedges of lime.",
+    "Blend or process the canned tomato in a food processor, Chipotle in Adobo Sauce, onion and garlic.",
+    "Stir through remaining ingredients. Set aside until required."
+  ],
+  "images": [
+    "https://www.recipetineats.com/tachyon/2015/01/DSC_0424.jpg",
+    "https://www.recipetineats.com/tachyon/2015/01/DSC_0424.jpg?resize=500%2C500",
+    "https://www.recipetineats.com/tachyon/2015/01/DSC_0424.jpg?resize=500%2C375",
+    "https://www.recipetineats.com/tachyon/2015/01/DSC_0424.jpg?resize=480%2C270"
+  ]
+}

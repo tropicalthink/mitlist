@@ -1179,11 +1179,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationMoreDetails => 'Meer details';
 
   @override
-  String get recipeCreationImportURL => 'Importeren van URL';
+  String get recipeCreationImportURL => 'Link of recept plakken';
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Plak een receptlink en wij halen de details op';
+      'Plak een link, een videobeschrijving of een recept dat je kreeg';
 
   @override
   String get recipeCreationTypeItIn => 'Zelf typen';
@@ -1266,10 +1266,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationURLInput => 'Recept-URL';
+  String get recipeCreationURLInput => 'Link of recepttekst';
 
   @override
-  String get recipeCreationURLHint => 'https://example.com/recept';
+  String get recipeCreationURLHint =>
+      'Plak een link, een videobeschrijving of een heel recept';
 
   @override
   String get recipeCreationFetching => 'Ophalen…';
@@ -1305,13 +1306,105 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationDiscard => 'Weggooien';
 
   @override
-  String recipeCreationImported(String parts) {
-    return '$parts';
+  String recipeCreationImportedCounts(int ingredients, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients ingrediënten',
+      one: '1 ingrediënt',
+      zero: 'geen ingrediënten',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      steps,
+      locale: localeName,
+      other: '$steps stappen',
+      one: '1 stap',
+      zero: 'geen stappen',
+    );
+    return 'Geïmporteerd: $_temp0 en $_temp1';
+  }
+
+  @override
+  String get recipeImportWhenOnline => 'Later importeren';
+
+  @override
+  String recipeImportQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count links opgeslagen. De recepten worden geïmporteerd zodra je online bent.',
+      one:
+          'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recepten geïmporteerd uit opgeslagen links.',
+      one: '1 recept geïmporteerd uit een opgeslagen link.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueSavedAsLinks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pagina’s konden niet worden gelezen en zijn als links opgeslagen.',
+      one: '1 pagina kon niet worden gelezen en is als link opgeslagen.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get recipeCreationCouldNotFetch =>
       'Kon geen details ophalen van die link.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'Deze video heeft geen uitgeschreven recept. Kopieer de beschrijving en plak die hier.';
+
+  @override
+  String get recipeImportPasteCaption => 'Beschrijving plakken';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Nog niets om te plakken. Kopieer eerst de beschrijving van de video.';
+
+  @override
+  String get recipeImportTextNoRecipe => 'Geen recept gevonden in die tekst.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'Deze server kan geplakte recepten nog niet lezen. Plak een link of typ het recept in.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'Deze server kan geplakte recepten nog niet lezen, dus de app heeft het gelezen. Controleer wat ze vond.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'Je bent offline, dus de app heeft het gelezen. Controleer wat ze vond.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.',
+      one:
+          '1 video heeft geen uitgeschreven recept en is met de link opgeslagen.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Recept aangemaakt';
@@ -1453,6 +1546,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String recipeDetailBy(String author) {
     return 'Door $author';
   }
+
+  @override
+  String get recipeDetailTotal => 'Totaal';
 
   @override
   String get recipeDetailPrep => 'Voorbereiding';
@@ -4840,6 +4936,36 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get commonPhoto => 'Foto';
+
+  @override
+  String cookModeTimerSeconds(String seconds) {
+    return '$seconds sec';
+  }
+
+  @override
+  String cookModeTimerMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String cookModeTimerHours(String hours) {
+    return '$hours uur';
+  }
+
+  @override
+  String cookModeTimerHoursMinutes(String hours, String minutes) {
+    return '$hours uur $minutes min';
+  }
+
+  @override
+  String cookModeTimerRange(String low, String high) {
+    return '$low–$high';
+  }
+
+  @override
+  String cookModeTimerGlance(int step, String time) {
+    return 'S$step · $time';
+  }
 
   @override
   String cookModeTimerStart(String label) {

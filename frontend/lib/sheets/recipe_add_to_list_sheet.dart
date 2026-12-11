@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/list_models.dart';
 import '../models/recipe_models.dart';
 import '../utils/cook_mode.dart';
+import '../utils/grocery_merge.dart';
+import '../providers/grocery_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../providers/recipe_provider.dart';
@@ -206,15 +208,23 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     setState(() => _isSubmitting = true);
     try {
-      // Added locally and queued, like typing the items in by hand: same
-      // scaling and note as the server's add-to-list, and amounts merge into
-      // an item already on the list.
+      // Added locally and queued, like typing the items in by hand, with
+      // the server's scaling and note. Each ingredient is linked to the
+      // household's grocery item and tops up the open line that is the same
+      // thing, its amount converted into that line's unit.
       final listRepo = await ref.read(listRepositoryProvider.future);
       final scale =
           widget.defaultServings > 0 ? _servings / widget.defaultServings : 1.0;
+      final lines = [
+        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+          if (!item.checked) GroceryLine.of(item),
+      ];
+      final link = await _groceryLinker(lines);
       for (final ing in _ingredients) {
         if (!_selectedIngredientIds.contains(ing.id)) continue;
-        await _addIngredient(listRepo, ing, scale);
+        final name = _ingredientName(ing);
+        if (name.isEmpty) continue;
+        await _addIngredient(listRepo, lines, ing, scale, await link(name));
       }
       _rememberList();
       if (mounted) {
@@ -233,9 +243,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
   }
 
-  /// Adds only the ingredients not already present on the target list — the
-  /// backend diffs the recipe against the list, so servings/selection don't
-  /// apply here. Handy when you already have some of the ingredients.
+  /// Adds only the ingredients not already on the target list, as the same
+  /// grocery item or under the same name; servings and selection don't apply
+  /// here. Handy when you already have some of the ingredients.
   Future<void> _submitMissing() async {
     if (_selectedListId == null) return;
 
@@ -244,14 +254,24 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // Diffed against the local copy of the list, which also holds items
       // added offline that the server has not seen yet.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final existing = {
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
-          _normalize(item.name),
-      };
+      final items = await listRepo.getItemsByListOnce(_selectedListId!);
+      final present = [for (final item in items) GroceryLine.of(item)];
+      final lines = [
+        for (final item in items)
+          if (!item.checked) GroceryLine.of(item),
+      ];
+      final link = await _groceryLinker(present);
       var added = 0;
       for (final ing in _ingredients) {
-        if (existing.contains(_normalize(_ingredientName(ing)))) continue;
-        await _addIngredient(listRepo, ing, 1.0);
+        final name = _ingredientName(ing);
+        if (name.isEmpty) continue;
+        final canonicalItemId = await link(name);
+        if (sameGroceryLine(present,
+                name: name, canonicalItemId: canonicalItemId) !=
+            null) {
+          continue;
+        }
+        await _addIngredient(listRepo, lines, ing, 1.0, canonicalItemId);
         added++;
       }
       _rememberList();
@@ -278,30 +298,64 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         .then((p) => p.setString(_lastListPref(groupId), listId));
   }
 
-  static String _normalize(String name) => name.trim().toLowerCase();
-
   static String _ingredientName(RecipeIngredient ing) =>
       ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText.trim();
 
+  /// Links ingredient names to the household's grocery items, with the
+  /// grocery catalog ready and [lines]' items as context.
+  Future<Future<String?> Function(String name)> _groceryLinker(
+      List<GroceryLine> lines) async {
+    final groupId = _groupId;
+    if (groupId == null) return (_) async => null;
+    try {
+      await ref.read(grocerySeedProvider.future);
+    } catch (_) {
+      // Without the catalog only names already on the list match.
+    }
+    return ref.read(canonicalLinkServiceProvider).batchLinker(
+          groupId,
+          listContext: lines
+              .map((l) => l.canonicalItemId)
+              .whereType<String>()
+              .toSet()
+              .toList(growable: false),
+        );
+  }
+
+  /// Adds [ing] onto the open [lines] of the target list: onto the line that
+  /// is the same thing when the amounts add up, else as a line of its own
+  /// that later ingredients can top up.
   Future<void> _addIngredient(
     ListRepository listRepo,
+    List<GroceryLine> lines,
     RecipeIngredient ing,
     double scale,
+    String? canonicalItemId,
   ) async {
-    final name = _ingredientName(ing);
-    if (name.isEmpty) return;
-    var amount = ing.quantity * scale;
+    final measured = ing.quantity > 0;
     // No parsable amount counts as one portion, as on the server.
-    if (amount <= 0) amount = scale;
-    await listRepo.addItemAmountOfflineFirst(
-      _selectedListId!,
-      name: name,
+    final amount = measured ? ing.quantity * scale : scale;
+    final add = planGroceryAdd(
+      lines,
+      name: _ingredientName(ing),
       amount: (amount * 100).roundToDouble() / 100,
       unit: ing.unit,
-      // The server's wording for the same action, so items look alike
-      // whichever path added them.
-      note: 'From recipe: ${widget.recipeTitle}',
+      canonicalItemId: canonicalItemId,
+      measured: measured,
     );
+    if (add == null) return;
+    final item = await listRepo.addItemAmountOfflineFirst(
+      _selectedListId!,
+      name: add.name,
+      amount: add.amount,
+      unit: add.unit,
+      canonicalItemId: add.canonicalItemId,
+      // The server's wording for the same action, so items look alike
+      // whichever path added them. A line the person already had keeps
+      // their note.
+      note: add.into == null ? 'From recipe: ${widget.recipeTitle}' : '',
+    );
+    if (add.into == null) lines.add(GroceryLine.of(item));
   }
 
   @override

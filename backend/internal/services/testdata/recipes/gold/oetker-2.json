@@ -1,0 +1,156 @@
+{
+  "id": "oetker-2",
+  "is_recipe": true,
+  "title": "Erdbeer-Cupcakes",
+  "servings": 12,
+  "yield_text": "etwa 12 Stück",
+  "prep_minutes": 60,
+  "cook_minutes": 30,
+  "total_minutes": 90,
+  "ingredients": [
+    {
+      "raw": "200 g Weizenmehl",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "2 gestr. TL Dr. Oetker Original Backin",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Dr. Oetker Original Backin",
+      "note": "gestr.",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "100 g Dr. Oetker gemahlene Mandeln",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Dr. Oetker gemahlene Mandeln",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "100 g Zucker",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "1 TL Dr. Oetker Bourbon-Vanille-Paste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Dr. Oetker Bourbon-Vanille-Paste",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "1 Pr. Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "150 g weiche Butter oder Margarine",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter oder Margarine",
+      "note": "weiche",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "4 Eier (Größe M)",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eier",
+      "note": "Größe M",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "125 ml Milch",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Milch",
+      "note": "",
+      "section": "All-in-Teig für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "250 g Erdbeeren",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Erdbeeren",
+      "note": "",
+      "section": "Topping für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "4 Bl. Dr. Oetker Gelatine weiß",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "Dr. Oetker Gelatine weiß",
+      "note": "",
+      "section": "Topping für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "125 g Speisequark (Magerstufe)",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Speisequark",
+      "note": "Magerstufe",
+      "section": "Topping für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "50 g Zucker",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "Topping für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "1 TL Dr. Oetker Bourbon-Vanille-Paste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Dr. Oetker Bourbon-Vanille-Paste",
+      "note": "",
+      "section": "Topping für Erdbeer-Cupcakes"
+    },
+    {
+      "raw": "200 g kalte Schlagsahne",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schlagsahne",
+      "note": "kalte",
+      "section": "Topping für Erdbeer-Cupcakes"
+    }
+  ],
+  "steps": [
+    "Papierbackförmchen in die Muffinform geben. Backofen vorheizen. Ober- und Unterhitze: etwa 180 °C Heißluft: etwa 160 °C",
+    "Mehl mit Backin in einer Rührschüssel mischen. Übrige Zutaten hinzufügen und alles mit einem Mixer (Rührstäbe) kurz auf niedrigster, dann auf höchster Stufe 2 Min. zu einem glatten Teig verarbeiten. Teig gleichmäßig in die Papierbackförmchen füllen. Form auf dem Rost in den Backofen schieben. Einschub: unteres Drittel Backzeit: etwa 30 Min. Das Gebäck aus der Muffinform nehmen und auf einem Kuchenrost und erkalten lassen.",
+    "Erdbeeren vorsichtig waschen, einige Erdbeeren zum Verzieren beiseitelegen und die übrigen putzen. Gelatine nach Packungsanleitung einweichen. Erdbeeren pürieren und mit Quark, Zucker und Vanille-Paste verrühren. Sahne steif schlagen. Gelatine nach Packungsanleitung auflösen und zunächst mit etwa 4 EL von der Quarkmasse mit Hilfe eines Schneebesens verrühren, dann unter die übrige Quarkmasse rühren und in den Kühlschrank stellen. Wenn die Masse zu gelieren beginnt, Sahne unterheben und wieder in den Kühlschrank stellen. Wenn die Quarkmasse fast vollständig fest geworden ist, diese in einen Spritzbeutel mit Sterntülle (Ø etwa 10 mm) geben und auf das Gebäck spritzen.",
+    "Vor dem Verzehr die Erdbeer-Cupcakes mit den zurückgelassenen Erdbeeren (je nach Größe halbieren oder vierteln) verzieren."
+  ],
+  "images": [
+    "https://www.oetker.de/assets/recipes/assets/f2088f75503e4710896a4990c2ae812c/1272x764/erdbeer-cupcakes-qf-hero-16156.jpg"
+  ]
+}

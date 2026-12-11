@@ -43,8 +43,7 @@ class _Recipe {
   final String id;
   final String title;
   final String description;
-  final int prepTime;
-  final int cookTime;
+  final int totalMinutes;
   final int servings;
   final String? imageUrl;
 
@@ -64,8 +63,7 @@ class _Recipe {
     required this.id,
     required this.title,
     required this.description,
-    required this.prepTime,
-    required this.cookTime,
+    required this.totalMinutes,
     required this.servings,
     this.imageUrl,
     required this.isSharedWithHousehold,
@@ -79,8 +77,6 @@ class _Recipe {
     this.equipmentJson = '',
     this.tags = const [],
   });
-
-  int get totalMinutes => prepTime + cookTime;
 }
 
 enum _ViewState { loading, error, empty, loaded }
@@ -395,8 +391,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         id: api.id,
         title: api.title,
         description: api.description,
-        prepTime: api.prepTime,
-        cookTime: api.cookTime,
+        totalMinutes: api.totalMinutes,
         servings: api.servings,
         imageUrl: api.imageUrl,
         isSharedWithHousehold: api.isSharedWithHousehold,

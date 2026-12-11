@@ -1,0 +1,39 @@
+{
+  "id": "chefkoch-3",
+  "is_recipe": true,
+  "title": "Laugen-Stiefel",
+  "servings": 1,
+  "yield_text": "Für 1 Portion",
+  "prep_minutes": 10,
+  "cook_minutes": 15,
+  "total_minutes": 25,
+  "ingredients": [
+    {
+      "raw": "1 Pck. Laugenstange(n) TK",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Laugenstange(n)",
+      "note": "TK",
+      "section": ""
+    },
+    {
+      "raw": "1 Pck. Hagelsalz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Hagelsalz",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Die TK-Laugenstangen etwa 10 bis 15 Minuten bei Zimmertemperatur antauen lassen, bis sie sich gut schneiden lassen, aber noch formstabil sind.",
+    "Von jeder Stange zunächst einen ca. 1 bis 1,5 cm breiten Streifen für den späteren Stiefelrand (Manschette) abschneiden. Den restlichen Teigling schräg halbieren. Die längere Teighälfte bildet den Stiefelschaft. Die kürzere Hälfte umdrehen und als Fußteil an die schräge Schnittkante des Schafts anlegen und leicht andrücken.",
+    "An der Unterseite der Sohle ein kleines Dreieck herausschneiden, um den Absatz anzudeuten. Den anfangs abgeschnittenen dünnen Teigstreifen in grobes Salz drücken, oben um den Stiefelschaft legen und die Enden unter dem Teig gut festdrücken.",
+    "Im vorgeheizten Backofen bei ca. 200–210 °C (Ober-/Unterhitze) für etwa 12 bis 15 Minuten goldbraun backen. Aus dem Ofen nehmen, kurz abkühlen lassen und genießen."
+  ],
+  "images": [
+    "https://img.chefkoch-cdn.de/rezepte/4470621796806883/bilder/1640764/crop-960x540/laugen-stiefel.jpg"
+  ]
+}

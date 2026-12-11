@@ -282,7 +282,7 @@ void main() {
       await openCookMode(tester);
       await tester.tap(find.text('Bake for 25 min.').first);
       await tester.pump();
-      await tester.tap(find.text('25:00'));
+      await tester.tap(find.text('25 min'));
       await tester.pump();
 
       await tester.tap(find.byTooltip(l10n.cookModeExitTooltip));

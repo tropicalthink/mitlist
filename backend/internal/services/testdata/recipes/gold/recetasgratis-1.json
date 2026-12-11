@@ -1,0 +1,80 @@
+{
+  "id": "recetasgratis-1",
+  "is_recipe": true,
+  "title": "Receta de Flan de huevo sin azúcar: el postre de toda la vida, pero más ligero y delicioso",
+  "servings": 8,
+  "yield_text": "8 comensales",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 90,
+  "ingredients": [
+    {
+      "raw": "Caramelo elaborado con alulosa para cubrir el molde",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Caramelo elaborado con alulosa",
+      "note": "para cubrir el molde",
+      "section": ""
+    },
+    {
+      "raw": "4 huevos",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "huevos",
+      "note": "",
+      "section": "Para el flan"
+    },
+    {
+      "raw": "400 gramos de leche condensada sin azúcar",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "leche condensada sin azúcar",
+      "note": "",
+      "section": "Para el flan"
+    },
+    {
+      "raw": "200 gramos de queso crema a temperatura ambiente",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "queso crema",
+      "note": "a temperatura ambiente",
+      "section": "Para el flan"
+    },
+    {
+      "raw": "500 mililitros de leche",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "leche",
+      "note": "",
+      "section": "Para el flan"
+    },
+    {
+      "raw": "Esencia de vainilla c/n",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Esencia de vainilla",
+      "note": "c/n",
+      "section": "Para el flan"
+    }
+  ],
+  "steps": [
+    "Empieza preparando el molde. Para ello es importante añadir el caramelo que va a recubrir el fondo y parte de las paredes, aportándole al flan su característico color dorado. Para mantener esta versión sin azúcar, puedes utilizar un caramelo elaborado con alulosa o recurrir a sobres de caramelo ya preparados endulzados con este ingrediente, que hoy se encuentran con relativa facilidad en muchos supermercados.",
+    "Vierte el caramelo en el molde y muévelo cuidadosamente para que cubra por completo el fondo y parte de las paredes. Luego déjalo reposar mientras preparas la mezcla del flan.",
+    "Para hacer el flan, coloca en un bol la leche condensada sin azúcar y el queso crema a temperatura ambiente. Este último aportará una textura más firme y una cremosidad extra al flan. Si no consigues leche condensada sin azúcar, también puedes utilizar una combinación de leche evaporada o crema bien endulzada con alulosa, monkfruit u otro edulcorante de tu preferencia. Remueve bien utilizando un batidor de globo hasta integrar ambas preparaciones y obtener una mezcla uniforme.",
+    "Incorpora los huevos y vuelve a mezclar con el batidor hasta conseguir una preparación completamente homogénea.",
+    "Añade la leche y aromatiza la mezcla con un chorrito de esencia de vainilla para darle más sabor. Continúa batiendo suavemente hasta obtener una crema lisa y uniforme.",
+    "Vierte la preparación en el molde previamente caramelizado, pasándola antes por un colador. Este paso ayudará a eliminar cualquier resto de clara mal integrada o pequeños grumos que puedan afectar la textura suave y sedosa del flan.",
+    "Cubre el molde con papel de aluminio y colócalo dentro de una fuente o bandeja más grande. Llena esta última con agua caliente para cocinar el flan al baño María. Si preparas flanes individuales, cúbrelos también con papel de aluminio. Hornea a 150 °C durante aproximadamente 1 hora o hasta que al retirar el papel observes que los bordes están firmes, mientras que el centro permanece ligeramente tembloroso.",
+    "Apaga el horno, deja que el flan se enfríe gradualmente y luego retíralo del baño María. Una vez atemperado, llévalo al refrigerador. Al día siguiente ya podrás desmoldarlo. Coloca un plato sobre el molde y dale la vuelta con cuidado. Si el flan no se desprende por sí solo, pasa suavemente una espátula por los bordes para ayudar a despegarlo, evitando hacer demasiada fuerza para no estropear su forma.",
+    "Termina cubriéndolo con el caramelo que quedó en el molde y sirve inmediatamente. ¡A disfrutar!"
+  ],
+  "images": [
+    "https://cdn0.recetasgratis.net/es/posts/2/2/3/flan_de_huevo_sin_azucar_el_postre_de_toda_la_vida_pero_mas_ligero_y_delicioso_79322_1200.jpg"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "marmiton-6",
+  "is_recipe": true,
+  "title": "Fondant au chocolat",
+  "servings": 8,
+  "yield_text": "8 personnes",
+  "prep_minutes": 15,
+  "cook_minutes": 20,
+  "total_minutes": 35,
+  "ingredients": [
+    {
+      "raw": "200 g de chocolat pâtissier",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "chocolat pâtissier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g de beurre doux",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre doux",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g de sucre semoule",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sucre semoule",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 cuillères à soupe de farine",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "5 oeufs",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeufs",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Préchauffer le four à 180°C (thermostat 6). Faire fondre le chocolat et le beurre au bain-marie à feu doux, ou au micro-ondes sur le programme \"décongélation\".",
+    "Pendant ce temps, séparer les jaunes des blancs d'oeuf.",
+    "Monter les blancs en neige ferme. Réserver.",
+    "Quand le mélange chocolat-beurre est bien fondu, ajouter les jaunes d’oeufs et fouetter.",
+    "Incorporer le sucre et la farine, puis ajouter les blancs d’oeufs sans les casser.",
+    "Beurrer et fariner un moule à manqué et y verser la pâte à gâteau.",
+    "Enfourner pendant 20 minutes.",
+    "Quand le gâteau est cuit, le laisser refroidir avant de le démouler."
+  ],
+  "images": [
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024cx3072cy1728cxt0cyt0cxb6144cyb3456.webp",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h1024c1cx3072cy1728cxt0cyt0cxb6144cyb3456.jpg",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h1024c1cx3072cy1728cxt0cyt0cxb6144cyb3456.webp",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h768c1cx3072cy1728cxt0cyt0cxb6144cyb3456.jpg",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h768c1cx3072cy1728cxt0cyt0cxb6144cyb3456.webp",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h576c1cx3072cy1728cxt0cyt0cxb6144cyb3456.jpg",
+    "https://assets.afcdn.com/recipe/20230620/143629_w1024h576c1cx3072cy1728cxt0cyt0cxb6144cyb3456.webp"
+  ]
+}

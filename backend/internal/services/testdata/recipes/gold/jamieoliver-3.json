@@ -1,0 +1,115 @@
+{
+  "id": "jamieoliver-3",
+  "is_recipe": true,
+  "title": "Pizza fritte duo",
+  "servings": 2,
+  "yield_text": "serves 2",
+  "prep_minutes": null,
+  "cook_minutes": 20,
+  "total_minutes": 20,
+  "ingredients": [
+    {
+      "raw": "150g self-raising flour, plus extra for dusting",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "self-raising flour",
+      "note": "plus extra for dusting",
+      "section": ""
+    },
+    {
+      "raw": "80g frozen broad beans",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "frozen broad beans",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 ripe tomato (100g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "tomato",
+      "note": "ripe, 100g",
+      "section": ""
+    },
+    {
+      "raw": "½ a small clove of garlic",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "small",
+      "section": ""
+    },
+    {
+      "raw": "½ teaspoon dried oregano",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "dried oregano",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ a fresh red chilli",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "fresh red chilli",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 sprig of basil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "basil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ a lemon",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ x 125g ball of mozzarella cheese",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "ball",
+      "name": "mozzarella cheese",
+      "note": "125g",
+      "section": ""
+    },
+    {
+      "raw": "20g pecorino or Parmesan cheese",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pecorino or Parmesan cheese",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Boil the kettle. Put the flour into a bowl with a pinch of sea salt and make a well in the middle, then gradually add 90ml of water, stirring constantly with a fork until it becomes too hard to mix. Get your clean hands in there and bring together as a dough, then divide into 4 balls and leave to rest for a moment.",
+    "Cook the broad beans in boiling water for 2 minutes, then drain. Meanwhile, halve the tomato and finely grate cut side down into a bowl so you get a slurry, discarding the skin. Peel and finely grate in the garlic, then mix with the oregano and 1 teaspoon of extra virgin olive oil, and season to perfection with salt and black pepper. Finely chop the chilli. Pick the basil.",
+    "Place the broad beans in a small food processor or blender with 1 teaspoon of extra virgin olive oil. Finely grate and reserve the lemon zest, then squeeze the juice into the processor. Blitz to a coarse paste, loosening with a splash of water, if needed, then season to perfection.",
+    "Put a large frying pan on a medium-high heat with ½cm of olive oil and let it get hot while you roll out each dough ball on a clean floured surface into a 14cm round. Working two at a time, gently place the dough rounds in the oil and cook for 3 minutes, or until golden, puffed up and cooked through, turning halfway, then drain on kitchen paper and move to your plates.",
+    "Top two fritte with the broad bean smash, torn mozzarella, reserved lemon zest, chilli and basil leaves. Spoon the tomato sauce over the other two, grating over the Parmesan. Finish with a drizzle of extra virgin olive oil, if you like."
+  ],
+  "images": [
+    "https://cdn.sanity.io/images/cq7w2e71/production/5a7331e7cae43d5f6debb560235ef68e6ba3c3e7-1333x2000.jpg",
+    "https://asset.jamieoliver.com/images/cq7w2e71/production/5a7331e7cae43d5f6debb560235ef68e6ba3c3e7-1333x2000.jpg/20MM_Day9_039_Pizza_Fritte.webp?rect=138,395,1179,1179&w=1200&h=1200&fm=webp&q=75&fit=crop&auto=format",
+    "https://asset.jamieoliver.com/images/cq7w2e71/production/5a7331e7cae43d5f6debb560235ef68e6ba3c3e7-1333x2000.jpg/20MM_Day9_039_Pizza_Fritte.webp?rect=138,542,1179,884&w=1200&h=900&fm=webp&q=75&fit=crop&auto=format",
+    "https://asset.jamieoliver.com/images/cq7w2e71/production/5a7331e7cae43d5f6debb560235ef68e6ba3c3e7-1333x2000.jpg/20MM_Day9_039_Pizza_Fritte.webp?rect=138,653,1179,663&w=1280&h=720&fm=webp&q=75&fit=crop&auto=format"
+  ]
+}

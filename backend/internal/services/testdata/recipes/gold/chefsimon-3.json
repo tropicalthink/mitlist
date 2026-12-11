@@ -1,0 +1,128 @@
+{
+  "id": "chefsimon-3",
+  "is_recipe": true,
+  "title": "Pain d'épices",
+  "servings": 1,
+  "yield_text": "Recette pour un pain d'épices dans un petit moule à cake (8 cm x 15 cm)",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "20 cl de litre de lait",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "lait",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "125 g de miel liquide",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "miel liquide",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 g de beurre doux",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre doux",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 g de farine de blé",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine de blé",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 g de farine de seigle",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine de seigle",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 oeuf",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeuf",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "une petite pincée de sel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "sel",
+      "note": "petite",
+      "section": ""
+    },
+    {
+      "raw": "10 g de vergeoise brune",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "g",
+      "name": "vergeoise brune",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 sachet de levure chimique",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "levure chimique",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "30 g d’écorces d’oranges confites taillées en petits dès",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "écorces d’oranges confites",
+      "note": "taillées en petits dès",
+      "section": ""
+    },
+    {
+      "raw": "10 g d’épices spéciales pain d’épices",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "g",
+      "name": "épices spéciales pain d’épices",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Commencer par faire fondre le beurre avec le lait et le miel.",
+    "Pendant ce temps mettre dans la cuve du batteur les ingrédients secs ainsi que les oranges confites.",
+    "Mélanger à la feuille (ou fouet plat).",
+    "Le beurre est fondu avec le miel et le lait. Le mélange est tiède.",
+    "Ajouter le liquide et l'oeuf aux ingrédients secs en mélangeant à petite vitesse.",
+    "Chemiser le moule avec deux bandes de papier sulfurisé.",
+    "Verser l'appareil dans le moule et enfourner dans le four (préchauffé) à 160°C pendant 1h15 environ.",
+    "Piquer pour vérifier la cuisson et démouler après refroidissement.",
+    "Nous avons réalisé dans cette fiche la recette du pain (sans oeuf) on voit bien sur la photo la texture de celui-ci."
+  ],
+  "images": [
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_675,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/688/pain-epices-3000x2000.jpg",
+    "https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/688/pain-epices-3000x2000.jpg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_1200,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/688/pain-epices-3000x2000.jpg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_900,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/688/pain-epices-3000x2000.jpg"
+  ]
+}

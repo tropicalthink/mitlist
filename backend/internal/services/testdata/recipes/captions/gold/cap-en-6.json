@@ -1,0 +1,91 @@
+{
+  "id": "cap-en-6",
+  "is_recipe": true,
+  "title": "Garlic Butter Chicken",
+  "servings": 4,
+  "yield_text": "serves 4",
+  "prep_minutes": 10,
+  "cook_minutes": 20,
+  "total_minutes": 30,
+  "ingredients": [
+    {
+      "raw": "4 boneless chicken thighs",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "boneless chicken thighs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp smoked paprika",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "smoked paprika",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Salt and pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Salt and pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 tbsp butter",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "butter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "6 cloves garlic, minced",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "minced",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cup chicken stock",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "chicken stock",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/3 cup heavy cream",
+      "amount": 0.3333333333333333,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "heavy cream",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 handful fresh parsley, chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "fresh parsley",
+      "note": "chopped",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Season the chicken with paprika, salt and pepper.",
+    "Melt 1 tbsp butter in a large pan and sear the chicken for 5 minutes on each side. Set aside.",
+    "Melt the rest of the butter, add the garlic and cook for 1 minute.",
+    "Pour in the stock and cream, bring to a simmer and return the chicken to the pan.",
+    "Simmer for 10 minutes until the sauce thickens, then scatter over the parsley."
+  ]
+}

@@ -1122,11 +1122,11 @@
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
-  "recipeCreationImportURL": "Importar desde URL",
+  "recipeCreationImportURL": "Pegar un enlace o una receta",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Pega un enlace de receta y extraeremos los detalles",
+  "recipeCreationImportURLDesc": "Pega un enlace, la descripción de un vídeo o una receta que te enviaron",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1151,11 +1151,11 @@
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
   },
-  "recipeCreationURLInput": "URL de la receta",
+  "recipeCreationURLInput": "Enlace o texto de la receta",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
   },
-  "recipeCreationURLHint": "https://ejemplo.com/receta",
+  "recipeCreationURLHint": "Pega un enlace, la descripción de un vídeo o una receta entera",
   "@recipeCreationURLHint": {
     "description": "Placeholder for recipe URL"
   },
@@ -1204,16 +1204,58 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImported": "{parts}",
-  "@recipeCreationImported": {
-    "description": "Snackbar when recipe is imported",
+  "recipeCreationImportedCounts": "Importado: {ingredients, plural, =0{ningún ingrediente} =1{1 ingrediente} other{{ingredients} ingredientes}} y {steps, plural, =0{ningún paso} =1{1 paso} other{{steps} pasos}}",
+  "@recipeCreationImportedCounts": {
+    "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
-      "parts": {
-        "type": "String"
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportWhenOnline": "Importar al conectar",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Enlace guardado. La receta se importará cuando tengas conexión.} other{{count} enlaces guardados. Las recetas se importarán cuando tengas conexión.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{1 receta importada de un enlace guardado.} other{{count} recetas importadas de enlaces guardados.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{No se pudo leer 1 página, así que se guardó como enlace.} other{No se pudieron leer {count} páginas, así que se guardaron como enlaces.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
   "recipeCreationCouldNotFetch": "No se pudieron obtener los detalles de ese enlace.",
+  "recipeImportVideoNoRecipe": "Este vídeo no tiene la receta escrita. Copia su descripción y pégala aquí.",
+  "recipeImportPasteCaption": "Pegar descripción",
+  "recipeImportCopyCaptionFirst": "Aún no hay nada que pegar. Copia primero la descripción del vídeo.",
+  "recipeImportTextNoRecipe": "No se encontró ninguna receta en ese texto.",
+  "recipeImportTextUnsupported": "Este servidor aún no puede leer recetas pegadas. Pega un enlace o escribe la receta.",
+  "recipeImportTextReadOnDevice": "Este servidor aún no puede leer recetas pegadas, así que la app la leyó. Revisa lo que encontró.",
+  "recipeImportTextReadOffline": "Estás sin conexión, así que la app la leyó. Revisa lo que encontró.",
+  "recipeImportQueueVideos": "{count, plural, =1{1 vídeo no tiene la receta escrita, así que se guardó con su enlace.} other{{count} vídeos no tienen la receta escrita, así que se guardaron con sus enlaces.}}",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
   },
@@ -1409,6 +1451,10 @@
         "type": "String"
       }
     }
+  },
+  "recipeDetailTotal": "Total",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
   },
   "recipeDetailPrep": "Preparación",
   "@recipeDetailPrep": {
@@ -4007,6 +4053,12 @@
   "@commonView": {
     "description": "Generic view button"
   },
+  "cookModeTimerSeconds": "{seconds} s",
+  "cookModeTimerMinutes": "{minutes} min",
+  "cookModeTimerHours": "{hours} h",
+  "cookModeTimerHoursMinutes": "{hours} h {minutes} min",
+  "cookModeTimerRange": "{low}–{high}",
+  "cookModeTimerGlance": "P{step} · {time}",
   "cookModeTimerStart": "Temporizador: {label}. Toca para iniciar",
   "@cookModeTimerStart": {
     "description": "Timer semantics label",

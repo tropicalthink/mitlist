@@ -1182,11 +1182,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationMoreDetails => 'Weitere Angaben';
 
   @override
-  String get recipeCreationImportURL => 'Von URL importieren';
+  String get recipeCreationImportURL => 'Link oder Rezept einfügen';
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Füge einen Rezeptlink ein und wir holen die Details';
+      'Füge einen Link, eine Videobeschreibung oder ein geschicktes Rezept ein';
 
   @override
   String get recipeCreationTypeItIn => 'Selbst eintippen';
@@ -1269,10 +1269,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationURLInput => 'Rezept-URL';
+  String get recipeCreationURLInput => 'Link oder Rezepttext';
 
   @override
-  String get recipeCreationURLHint => 'https://example.com/rezept';
+  String get recipeCreationURLHint =>
+      'Link, Videobeschreibung oder ganzes Rezept einfügen';
 
   @override
   String get recipeCreationFetching => 'Wird abgerufen…';
@@ -1308,13 +1309,106 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreationDiscard => 'Verwerfen';
 
   @override
-  String recipeCreationImported(String parts) {
-    return '$parts';
+  String recipeCreationImportedCounts(int ingredients, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients Zutaten',
+      one: '1 Zutat',
+      zero: 'Keine Zutaten',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      steps,
+      locale: localeName,
+      other: '$steps Schritte',
+      one: '1 Schritt',
+      zero: 'keine Schritte',
+    );
+    return '$_temp0 und $_temp1 importiert';
+  }
+
+  @override
+  String get recipeImportWhenOnline => 'Später importieren';
+
+  @override
+  String recipeImportQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Links gespeichert. Die Rezepte werden importiert, sobald du online bist.',
+      one:
+          'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Rezepte aus gespeicherten Links importiert.',
+      one: '1 Rezept aus einem gespeicherten Link importiert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueSavedAsLinks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Seiten konnten nicht gelesen werden und sind als Links gespeichert.',
+      one: '1 Seite konnte nicht gelesen werden und ist als Link gespeichert.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get recipeCreationCouldNotFetch =>
       'Details konnten von diesem Link nicht abgerufen werden.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'Dieses Video hat kein geschriebenes Rezept. Kopiere die Beschreibung und füge sie hier ein.';
+
+  @override
+  String get recipeImportPasteCaption => 'Beschreibung einfügen';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Noch nichts zum Einfügen. Kopiere zuerst die Beschreibung des Videos.';
+
+  @override
+  String get recipeImportTextNoRecipe =>
+      'In diesem Text wurde kein Rezept gefunden.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'Dieser Server kann eingefügte Rezepte noch nicht lesen. Füge einen Link ein oder tippe das Rezept ab.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'Dieser Server kann eingefügte Rezepte noch nicht lesen, also hat die App es gelesen. Prüfe, was sie gefunden hat.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'Du bist offline, also hat die App es gelesen. Prüfe, was sie gefunden hat.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Videos haben kein geschriebenes Rezept und sind mit ihren Links gespeichert.',
+      one:
+          '1 Video hat kein geschriebenes Rezept und ist mit seinem Link gespeichert.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Rezept erstellt';
@@ -1458,6 +1552,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String recipeDetailBy(String author) {
     return 'Von $author';
   }
+
+  @override
+  String get recipeDetailTotal => 'Gesamt';
 
   @override
   String get recipeDetailPrep => 'Vorbereitung';
@@ -4867,6 +4964,36 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get commonPhoto => 'Foto';
+
+  @override
+  String cookModeTimerSeconds(String seconds) {
+    return '$seconds Sek.';
+  }
+
+  @override
+  String cookModeTimerMinutes(String minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String cookModeTimerHours(String hours) {
+    return '$hours Std.';
+  }
+
+  @override
+  String cookModeTimerHoursMinutes(String hours, String minutes) {
+    return '$hours Std. $minutes Min.';
+  }
+
+  @override
+  String cookModeTimerRange(String low, String high) {
+    return '$low–$high';
+  }
+
+  @override
+  String cookModeTimerGlance(int step, String time) {
+    return 'S$step · $time';
+  }
 
   @override
   String cookModeTimerStart(String label) {

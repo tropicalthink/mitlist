@@ -1,0 +1,130 @@
+{
+  "id": "bbcfood-2",
+  "is_recipe": true,
+  "title": "Whipped ricotta dip with roasted grapes, thyme and hot honey",
+  "servings": 6,
+  "yield_text": "Serves 6–8",
+  "prep_minutes": 30,
+  "cook_minutes": 30,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1kg/2lb 4oz black and red grapes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "black and red grapes",
+      "note": "2lb 4oz",
+      "section": "For the roasted grapes"
+    },
+    {
+      "raw": "1 tbsp oil (we used rapeseed)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "oil",
+      "note": "we used rapeseed",
+      "section": "For the roasted grapes"
+    },
+    {
+      "raw": "1 tbsp runny honey",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "runny honey",
+      "note": "",
+      "section": "For the roasted grapes"
+    },
+    {
+      "raw": "3 fresh thyme sprigs, leaves picked",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "fresh thyme",
+      "note": "leaves picked",
+      "section": "For the roasted grapes"
+    },
+    {
+      "raw": "sea salt and freshly ground black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sea salt and black pepper",
+      "note": "freshly ground",
+      "section": "For the roasted grapes"
+    },
+    {
+      "raw": "500g/1lb 2oz ricotta",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "ricotta",
+      "note": "1lb 2oz",
+      "section": "For the whipped ricotta"
+    },
+    {
+      "raw": "1 tsp onion powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "onion powder",
+      "note": "",
+      "section": "For the whipped ricotta"
+    },
+    {
+      "raw": "1 tsp garlic powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "garlic powder",
+      "note": "",
+      "section": "For the whipped ricotta"
+    },
+    {
+      "raw": "sea salt and freshly ground black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sea salt and black pepper",
+      "note": "freshly ground",
+      "section": "For the whipped ricotta"
+    },
+    {
+      "raw": "50g/1¾oz runny honey",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "runny honey",
+      "note": "1¾oz",
+      "section": "For the hot honey"
+    },
+    {
+      "raw": "1 tsp dried chilli flakes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "dried chilli flakes",
+      "note": "",
+      "section": "For the hot honey"
+    },
+    {
+      "raw": "bread, crackers or crostini",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "bread, crackers or crostini",
+      "note": "",
+      "section": "To serve"
+    }
+  ],
+  "steps": [
+    "Preheat the oven to 200C/180C Fan/Gas 6. Place the grapes in a roasting tin, then drizzle over the oil and honey. Season with salt and pepper and scatter over the thyme leaves. Roast in the oven for 10 minutes, then carefully turn the grapes and roast for a further 5 minutes. Remove from the oven and allow to cool slightly.",
+    "Meanwhile, to make the ricotta dip, put all the ingredients in a bowl and season generously with salt and pepper, then use a whisk to whip until light and smooth. Alternatively, blend the ricotta for 30 seconds–1 minute in a food processor until smooth and nicely whipped.",
+    "Spoon the ricotta onto a large serving plate or platter, then use the back of a spoon to spread evenly. Gently place the roasted grapes, stalks intact, on top of the ricotta.",
+    "Place the honey and chilli flakes in a heavy-bottomed saucepan over a medium heat and warm for 1–2 minutes until the chilli starts to infuse. Spoon the hot honey, along with any remaining roasting juices, over the grapes and ricotta. Finish the dish with bread, crackers or crostini for dipping."
+  ],
+  "images": [
+    "https://ichef.bbci.co.uk/food/ic/food_16x9_448/recipes/whipped_ricotta_dip_with_79801_16x9.jpg",
+    "https://ichef.bbci.co.uk/food/ic/food_16x9_1600/recipes/whipped_ricotta_dip_with_79801_16x9.jpg"
+  ]
+}

@@ -553,13 +553,12 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		return nil, err
 	}
 
-	item, err := s.listRepo.GetItemByListNameUnit(ctx, listID, name, unit)
+	item, err := s.listRepo.GetOpenItemByListNameUnit(ctx, listID, name, unit)
 	if err != nil && err != pgx.ErrNoRows {
 		return nil, fmt.Errorf("failed to find item: %w", err)
 	}
 	if err == nil {
 		item.Quantity += amount
-		item.Checked = false
 		if note != "" {
 			item.Note = note
 		}
@@ -725,7 +724,7 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 		return nil, false, err
 	}
 
-	item, err := s.listRepo.GetItemByListNameUnit(ctx, listID, name, unit)
+	item, err := s.listRepo.GetOpenItemByListNameUnit(ctx, listID, name, unit)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, false, nil

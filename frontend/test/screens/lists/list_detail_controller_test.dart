@@ -1286,7 +1286,7 @@ void main() {
     });
 
     testWidgets('a merged add takes the quantity back', (tester) async {
-      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+      final c = await open(tester, [row('a', name: 'Milk')]);
 
       await c.addItem('2 Milk');
       var milk = (await rows())['a']!;
@@ -1296,11 +1296,26 @@ void main() {
       await c.undo();
       milk = (await rows())['a']!;
       expect(milk.quantity, 1);
-      expect(milk.checked, isTrue);
+      expect(milk.checked, isFalse);
       await c.redo();
       milk = (await rows())['a']!;
       expect(milk.quantity, 3);
       expect(milk.checked, isFalse);
+    });
+
+    testWidgets('an amount typed for a bought item is a new open line',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+
+      await c.addItem('2 Milk');
+
+      final all = await rows();
+      expect(all['a']!.checked, isTrue);
+      expect(all['a']!.quantity, 1);
+      final added = all.values.singleWhere((r) => r.id != 'a');
+      expect(added.name, 'Milk');
+      expect(added.quantity, 2);
+      expect(added.checked, isFalse);
     });
 
     testWidgets('re-adding a ticked item undoes to ticked, in place',

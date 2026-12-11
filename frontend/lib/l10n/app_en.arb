@@ -1569,11 +1569,11 @@
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
-  "recipeCreationImportURL": "Import from URL",
+  "recipeCreationImportURL": "Paste a link or recipe",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Paste a recipe link and we'll pull the details",
+  "recipeCreationImportURLDesc": "Paste a link, a video's caption or a recipe someone sent you",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1655,11 +1655,11 @@
       }
     }
   },
-  "recipeCreationURLInput": "Recipe URL",
+  "recipeCreationURLInput": "Link or recipe text",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
   },
-  "recipeCreationURLHint": "https://example.com/recipe",
+  "recipeCreationURLHint": "Paste a link, a video's caption or a whole recipe",
   "@recipeCreationURLHint": {
     "description": "Placeholder for recipe URL"
   },
@@ -1708,18 +1708,89 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImported": "{parts}",
-  "@recipeCreationImported": {
-    "description": "Snackbar when recipe is imported",
+  "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}",
+  "@recipeCreationImportedCounts": {
+    "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
-      "parts": {
-        "type": "String"
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportWhenOnline": "Import when online",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Link saved. The recipe imports when you're online.} other{{count} links saved. The recipes import when you're online.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 page couldn't be read, so it's saved as a link.} other{{count} pages couldn't be read, so they're saved as links.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
   "recipeCreationCouldNotFetch": "Couldn't fetch details from that link.",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
+  },
+  "recipeImportVideoNoRecipe": "This video has no written recipe. Copy its caption, then paste it here.",
+  "@recipeImportVideoNoRecipe": {
+    "description": "Inline note on the recipe import screen when a TikTok or YouTube link has no recipe text; the title, picture and link are filled"
+  },
+  "recipeImportPasteCaption": "Paste caption",
+  "@recipeImportPasteCaption": {
+    "description": "Button under the video-without-recipe note: imports the copied caption"
+  },
+  "recipeImportCopyCaptionFirst": "Nothing to paste yet. Copy the video's caption first.",
+  "@recipeImportCopyCaptionFirst": {
+    "description": "Toast when Paste caption finds no text on the clipboard"
+  },
+  "recipeImportTextNoRecipe": "Couldn't find a recipe in that text.",
+  "@recipeImportTextNoRecipe": {
+    "description": "Toast when the server read pasted text and found no recipe"
+  },
+  "recipeImportTextUnsupported": "This server can't read pasted recipes yet. Paste a link, or type the recipe in.",
+  "@recipeImportTextUnsupported": {
+    "description": "Toast when an older server cannot read pasted recipe text and the app found nothing in it either"
+  },
+  "recipeImportTextReadOnDevice": "This server can't read pasted recipes yet, so the app read it. Check what it found.",
+  "@recipeImportTextReadOnDevice": {
+    "description": "Toast when an older server cannot read pasted recipe text, so the app read it on the device and filled the form"
+  },
+  "recipeImportTextReadOffline": "You're offline, so the app read it. Check what it found.",
+  "@recipeImportTextReadOffline": {
+    "description": "Toast when pasted recipe text was read on the device because the server is out of reach"
+  },
+  "recipeImportQueueVideos": "{count, plural, =1{1 video has no written recipe, so it's saved with its link.} other{{count} videos have no written recipe, so they're saved with their links.}}",
+  "@recipeImportQueueVideos": {
+    "description": "Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "recipeCreationCreated": "Recipe created",
   "@recipeCreationCreated": {
@@ -1913,6 +1984,10 @@
         "type": "String"
       }
     }
+  },
+  "recipeDetailTotal": "Total",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
   },
   "recipeDetailPrep": "Prep",
   "@recipeDetailPrep": {
@@ -6401,6 +6476,69 @@
   "commonPhoto": "Photo",
   "@commonPhoto": {
     "description": "Generic photo label"
+  },
+  "cookModeTimerSeconds": "{seconds} s",
+  "@cookModeTimerSeconds": {
+    "description": "A step timer of seconds, or a range of them (\"30–45\")",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerMinutes": "{minutes} min",
+  "@cookModeTimerMinutes": {
+    "description": "A step timer of minutes, or a range of them (\"10–12\")",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHours": "{hours} h",
+  "@cookModeTimerHours": {
+    "description": "A step timer of whole hours, or a range of them (\"1–1½\")",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHoursMinutes": "{hours} h {minutes} min",
+  "@cookModeTimerHoursMinutes": {
+    "description": "A step timer of hours and minutes",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerRange": "{low}–{high}",
+  "@cookModeTimerRange": {
+    "description": "A step timer range whose ends need different units",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerGlance": "S{step} · {time}",
+  "@cookModeTimerGlance": {
+    "description": "A running timer in the top bar: its step number and time left; the letter abbreviates \"Step\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "cookModeTimerStart": "Timer: {label}. Tap to start",
   "@cookModeTimerStart": {

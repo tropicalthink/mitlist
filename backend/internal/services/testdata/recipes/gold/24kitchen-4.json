@@ -1,0 +1,116 @@
+{
+  "id": "24kitchen-4",
+  "is_recipe": true,
+  "title": "Romige tagliatelle met zalm",
+  "servings": 4,
+  "yield_text": "4 Personen",
+  "prep_minutes": 25,
+  "cook_minutes": null,
+  "total_minutes": 25,
+  "ingredients": [
+    {
+      "raw": "500 g verse tagliatelle",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "verse tagliatelle",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 zalmfilets zonder huid",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "zalmfilets zonder huid",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 tenen knoflook",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g babyspinazie",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "babyspinazie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 ml kookroom",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "kookroom",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tl gedroogde chilivlokken",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "gedroogde chilivlokken",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 bos verse oregano",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "verse oregano",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "10 zongedroogde tomaten",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "",
+      "name": "zongedroogde tomaten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "olijfolie",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "olijfolie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "zout en peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "zout en peper",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Kook de tagliatelle volgens de aanwijzingen op de verpakking.",
+    "Hak de oregano grof en houd wat losse blaadjes apart om te garneren. Hak de knoflook fijn en snijd de zongedroogde tomaten in stukken.",
+    "Dep de zalmfilets droog met keukenpapier en bestrooi royaal met zout en peper.",
+    "Giet een scheut olijfolie in een hapjespan en bak de zalmfilets hierin 5 minuten op medium hoog vuur. Draai om en bak de andere kant nog eens 3 minuten met het deksel op de pan.",
+    "Haal de zalmfilets uit de pan en leg apart op een bord.",
+    "Bak in dezelfde pan de knoflook samen met de tomaten en de oregano.",
+    "Voeg een snuf zout en de gedroogde chilivlokken toe. Blus af met de kookroom. Voeg de spinazie toe en roer om totdat de spinazie helemaal geslonken is.",
+    "Leg de zalmfilets in de saus en laat met het deksel op de pan nog een minuut doorwarmen.",
+    "Verdeel de tagliatelle over 4 diepe borden en leg er de zalmfilets op. Schep er een lepel saus overheen en garneer met blaadjes verse oregano."
+  ],
+  "images": [
+    "https://www.24kitchen.nl/files/styles/social_media_share/public/2020-08/tagliatelle-zalm-spinazie-recept.jpg.webp?itok=WqKZkzuK"
+  ]
+}

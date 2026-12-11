@@ -1122,11 +1122,11 @@
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
-  "recipeCreationImportURL": "Importeren van URL",
+  "recipeCreationImportURL": "Link of recept plakken",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Plak een receptlink en wij halen de details op",
+  "recipeCreationImportURLDesc": "Plak een link, een videobeschrijving of een recept dat je kreeg",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1151,11 +1151,11 @@
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
   },
-  "recipeCreationURLInput": "Recept-URL",
+  "recipeCreationURLInput": "Link of recepttekst",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
   },
-  "recipeCreationURLHint": "https://example.com/recept",
+  "recipeCreationURLHint": "Plak een link, een videobeschrijving of een heel recept",
   "@recipeCreationURLHint": {
     "description": "Placeholder for recipe URL"
   },
@@ -1204,16 +1204,58 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImported": "{parts}",
-  "@recipeCreationImported": {
-    "description": "Snackbar when recipe is imported",
+  "recipeCreationImportedCounts": "Geïmporteerd: {ingredients, plural, =0{geen ingrediënten} =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =0{geen stappen} =1{1 stap} other{{steps} stappen}}",
+  "@recipeCreationImportedCounts": {
+    "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
-      "parts": {
-        "type": "String"
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportWhenOnline": "Later importeren",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.} other{{count} links opgeslagen. De recepten worden geïmporteerd zodra je online bent.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{1 recept geïmporteerd uit een opgeslagen link.} other{{count} recepten geïmporteerd uit opgeslagen links.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 pagina kon niet worden gelezen en is als link opgeslagen.} other{{count} pagina’s konden niet worden gelezen en zijn als links opgeslagen.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
   "recipeCreationCouldNotFetch": "Kon geen details ophalen van die link.",
+  "recipeImportVideoNoRecipe": "Deze video heeft geen uitgeschreven recept. Kopieer de beschrijving en plak die hier.",
+  "recipeImportPasteCaption": "Beschrijving plakken",
+  "recipeImportCopyCaptionFirst": "Nog niets om te plakken. Kopieer eerst de beschrijving van de video.",
+  "recipeImportTextNoRecipe": "Geen recept gevonden in die tekst.",
+  "recipeImportTextUnsupported": "Deze server kan geplakte recepten nog niet lezen. Plak een link of typ het recept in.",
+  "recipeImportTextReadOnDevice": "Deze server kan geplakte recepten nog niet lezen, dus de app heeft het gelezen. Controleer wat ze vond.",
+  "recipeImportTextReadOffline": "Je bent offline, dus de app heeft het gelezen. Controleer wat ze vond.",
+  "recipeImportQueueVideos": "{count, plural, =1{1 video heeft geen uitgeschreven recept en is met de link opgeslagen.} other{{count} video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.}}",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
   },
@@ -1409,6 +1451,10 @@
         "type": "String"
       }
     }
+  },
+  "recipeDetailTotal": "Totaal",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
   },
   "recipeDetailPrep": "Voorbereiding",
   "@recipeDetailPrep": {
@@ -4007,6 +4053,12 @@
   "@commonView": {
     "description": "Generic view button"
   },
+  "cookModeTimerSeconds": "{seconds} sec",
+  "cookModeTimerMinutes": "{minutes} min",
+  "cookModeTimerHours": "{hours} uur",
+  "cookModeTimerHoursMinutes": "{hours} uur {minutes} min",
+  "cookModeTimerRange": "{low}–{high}",
+  "cookModeTimerGlance": "S{step} · {time}",
   "cookModeTimerStart": "Timer: {label}. Tik om te starten",
   "@cookModeTimerStart": {
     "description": "Timer semantics label",

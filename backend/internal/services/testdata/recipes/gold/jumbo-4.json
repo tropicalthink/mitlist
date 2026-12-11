@@ -1,0 +1,122 @@
+{
+  "id": "jumbo-4",
+  "is_recipe": true,
+  "title": "Winterbowl met Beyond Hack",
+  "servings": 4,
+  "yield_text": "4 personen",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 30,
+  "ingredients": [
+    {
+      "raw": "400 g pompoen Blokjes",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pompoen Blokjes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Jumbo Biologische Kikkererwten",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Jumbo Biologische Kikkererwten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g Bulgur",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Bulgur",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "600 ml groentebouillon",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "groentebouillon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "400 g Beyond Hack Original Plantaardig Gehakt",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beyond Hack Original Plantaardig Gehakt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g rucola (zak)",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "rucola",
+      "note": "zak",
+      "section": ""
+    },
+    {
+      "raw": "30 g pompoenpitten (zakje à 125 g)",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "pompoenpitten",
+      "note": "zakje à 125 g",
+      "section": ""
+    },
+    {
+      "raw": "4 el Ras el Hanout",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Ras el Hanout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tl sumak (specerijen)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sumak",
+      "note": "specerijen",
+      "section": ""
+    },
+    {
+      "raw": "1 scheutje Olijfolie",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "splash",
+      "name": "Olijfolie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 el alpro plantaardige yoghurt",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "alpro plantaardige yoghurt",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Maak de ingelegde rode ui: Meng de rode ui ringen met de rode wijnazijn en het kokend water en zet apart.",
+    "Rooster de pompoen: Meng de pompoen met een beetje olie, zout en peper. Rooster 20 min. op 190 °C (hetelucht). Voeg de pompoenpitten toe en rooster nog 10 min.",
+    "Bereid de bulgur: Schenk de hete groentebouillon over de bulgur, dek af en laat 15 min. staan. Roer de bulgur los en voeg een scheutje olijfolie toe.",
+    "Bak de Beyond Hack: Verhit een beetje olie in een koekenpan. Voeg de Beyond Hack, ras el hanout, sumak en een snufje zout toe. Bak 5 min. en maak de Beyond Hack tijdens het bakken los. Voeg de kikkererwten toe en bak nog 5 min. tot alles goudbruin is.",
+    "Maak de dressing: Meng de tahini, plantaardige yoghurt en het water tot een gladde dressing. Breng op smaak met zout en peper.",
+    "Maak de bowls: Verdeel de bulgur over vier kommen. Verdeel de Beyond Hack met kikkererwten, geroosterde pompoen met pompoenpitten, rucola en ingelegde rode ui erover. Serveer met de tahinidressing."
+  ],
+  "images": [
+    "https://recipe-service.prod.cloud.jumbo.com/recipes/1001303/Winterbowl-met-Beyond-Hack_1001303-0_560x560"
+  ]
+}

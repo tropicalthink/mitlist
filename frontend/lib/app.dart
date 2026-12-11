@@ -35,6 +35,7 @@ import 'services/iap_service.dart';
 import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/recipe_import_queue_listener.dart';
 
 import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
@@ -480,7 +481,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           child: Column(
             children: [
               const OfflineBanner(),
-              Expanded(child: content),
+              Expanded(child: RecipeImportQueueListener(child: content)),
             ],
           ),
         );

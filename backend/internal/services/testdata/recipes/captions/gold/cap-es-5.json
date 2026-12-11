@@ -1,0 +1,63 @@
+{
+  "id": "cap-es-5",
+  "is_recipe": true,
+  "title": "Tortilla de patatas jugosa",
+  "servings": 4,
+  "yield_text": "4 personas",
+  "prep_minutes": 15,
+  "cook_minutes": 30,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "600 g de patatas",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "patatas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cebolla grande",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "grande",
+      "section": ""
+    },
+    {
+      "raw": "6 huevos",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "",
+      "name": "huevos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 ml de aceite de oliva virgen extra",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "aceite de oliva virgen extra",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sal al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal",
+      "note": "al gusto",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Pela las patatas y córtalas en láminas finas. Pica la cebolla.",
+    "Fríe las patatas y la cebolla a fuego medio-bajo en el aceite durante 20 minutos, hasta que estén tiernas.",
+    "Bate los huevos con sal, escurre las patatas y mézclalas con el huevo. Deja reposar 5 minutos.",
+    "Cuaja la tortilla en una sartén con un poco de aceite, 3 minutos por cada lado."
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "id": "tastecomau-2",
+  "is_recipe": true,
+  "title": "Easy Turkish beef pasta",
+  "servings": 4,
+  "yield_text": "Serves 4",
+  "prep_minutes": 30,
+  "cook_minutes": 20,
+  "total_minutes": 50,
+  "ingredients": [
+    {
+      "raw": "300g Cucina Matese Fusilli",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Cucina Matese Fusilli",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tbsp olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500g Coles No Added Hormone Beef 3 Star Regular Mince",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Coles No Added Hormone Beef 3 Star Regular Mince",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 brown onion, finely chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "brown onion",
+      "note": "finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "4 garlic cloves, crushed",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "crushed",
+      "section": ""
+    },
+    {
+      "raw": "90g (1/3 cup) Coles Simply Tomato Paste",
+      "amount": 90,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Coles Simply Tomato Paste",
+      "note": "1/3 cup",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp sweet paprika",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sweet paprika",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 tsp cayenne pepper",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cayenne pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Lebanese cucumber, finely chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lebanese cucumber",
+      "note": "finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "250g punnet cherry tomatoes, quartered",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cherry tomatoes",
+      "note": "punnet, quartered",
+      "section": ""
+    },
+    {
+      "raw": "100g feta, crumbled",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "feta",
+      "note": "crumbled",
+      "section": ""
+    },
+    {
+      "raw": "Chopped fresh continental parsley, to sprinkle",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "fresh continental parsley",
+      "note": "Chopped, to sprinkle",
+      "section": ""
+    },
+    {
+      "raw": "260g (1 cup) Coles Greek Style Natural Yoghurt",
+      "amount": 260,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Coles Greek Style Natural Yoghurt",
+      "note": "1 cup",
+      "section": "Yoghurt sauce"
+    },
+    {
+      "raw": "1 garlic clove, crushed",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "crushed",
+      "section": "Yoghurt sauce"
+    },
+    {
+      "raw": "2 tsp fresh lemon juice",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "fresh lemon juice",
+      "note": "",
+      "section": "Yoghurt sauce"
+    },
+    {
+      "raw": "80g butter, chopped",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "butter",
+      "note": "chopped",
+      "section": "Spiced butter"
+    },
+    {
+      "raw": "1 tsp sweet paprika",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sweet paprika",
+      "note": "",
+      "section": "Spiced butter"
+    },
+    {
+      "raw": "1/8 tsp cayenne pepper",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cayenne pepper",
+      "note": "",
+      "section": "Spiced butter"
+    }
+  ],
+  "steps": [
+    "Cook pasta in a saucepan of salted boiling water following packet directions or until al dente. Drain well.",
+    "Meanwhile, heat oil in a large frying pan over medium-high heat. Add beef and cook, breaking up the mince with a wooden spoon, for 5 minutes or until just browned. Add onion and reduce the heat to medium. Cook, stirring, for 4-5 minutes or until the onion has softened. Add garlic, tomato paste, paprika and cayenne, then cook, stirring, for 5 minutes or until the mixture darkens slightly.",
+    "To make the yoghurt sauce, combine yoghurt, garlic and lemon juice in a bowl. Season.",
+    "To make the spiced butter, melt butter in a small saucepan over low heat. Add paprika and cayenne, and cook, stirring, for 30 seconds or until aromatic. Remove from the heat.",
+    "Place the pasta in a large serving bowl. Top with the beef, yoghurt sauce, spiced butter, cucumber and tomato. Sprinkle with feta and parsley."
+  ],
+  "images": [
+    "https://img.taste.com.au/Kws0LbEh/w1200-h675-cfill-q80/taste/2025/02/easy-turkish-beef-pasta-207007-2.jpg",
+    "https://img.taste.com.au/trZI_xCs/w1200-h900-cfill-q80/taste/2025/02/easy-turkish-beef-pasta-207007-2.jpg",
+    "https://img.taste.com.au/Pe4d2yrI/w1200-h1200-cfill-q80/taste/2025/02/easy-turkish-beef-pasta-207007-2.jpg"
+  ]
+}

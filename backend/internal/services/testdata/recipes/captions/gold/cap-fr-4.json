@@ -1,0 +1,109 @@
+{
+  "id": "cap-fr-4",
+  "is_recipe": true,
+  "title": "Quiche lorraine",
+  "servings": 6,
+  "yield_text": "Pour 6 personnes",
+  "prep_minutes": 15,
+  "cook_minutes": 40,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "250 g de farine",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine",
+      "note": "",
+      "section": "Pour la pâte"
+    },
+    {
+      "raw": "125 g de beurre mou",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "mou",
+      "section": "Pour la pâte"
+    },
+    {
+      "raw": "1 pincée de sel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "sel",
+      "note": "",
+      "section": "Pour la pâte"
+    },
+    {
+      "raw": "5 cl d'eau",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "eau",
+      "note": "",
+      "section": "Pour la pâte"
+    },
+    {
+      "raw": "200 g de lardons fumés",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "lardons fumés",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "3 œufs",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "œufs",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "20 cl de crème fraîche épaisse",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "crème fraîche épaisse",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "20 cl de lait",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "lait",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "Poivre",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Poivre",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "1 pincée de noix de muscade",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "noix de muscade",
+      "note": "",
+      "section": "Pour la garniture"
+    }
+  ],
+  "steps": [
+    "Préchauffez le four à 180 °C (th. 6).",
+    "Mélangez la farine, le beurre et le sel, puis ajoutez l'eau et formez une boule. Étalez la pâte dans un moule.",
+    "Faites revenir les lardons à la poêle sans matière grasse.",
+    "Battez les œufs avec la crème et le lait, poivrez et ajoutez la muscade.",
+    "Répartissez les lardons sur la pâte, versez l'appareil et enfournez 40 minutes."
+  ]
+}

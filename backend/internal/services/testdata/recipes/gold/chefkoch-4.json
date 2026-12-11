@@ -1,0 +1,66 @@
+{
+  "id": "chefkoch-4",
+  "is_recipe": true,
+  "title": "Entenbraten mit Gelinggarantie",
+  "servings": 4,
+  "yield_text": "Für 4 Portionen",
+  "prep_minutes": 20,
+  "cook_minutes": 180,
+  "total_minutes": 200,
+  "ingredients": [
+    {
+      "raw": "1 Ente(n) ca. 3 kg, frisch oder TK, küchenfertig",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ente",
+      "note": "ca. 3 kg, frisch oder TK, küchenfertig",
+      "section": ""
+    },
+    {
+      "raw": "2 EL Salz",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Bund Beifuß",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "Beifuß",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 evtl. Äpfel optional",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Äpfel",
+      "note": "evtl., optional",
+      "section": ""
+    },
+    {
+      "raw": "1 Liter Wasser kochendes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "Wasser",
+      "note": "kochendes",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Die (vollständig aufgetaute) Ente abtupfen. Mit reichlich Salz innen und außen einreiben. Den Beifuß in die Ente füllen und bei Bedarf auch kleingeschnittene Äpfel dazugeben.",
+    "Die Ente in einen Bräter geben und mit kochendem Wasser übergießen. Den Bräter mit dem Deckel verschließen und ca. 1 Stunde auf dem Herd köcheln lassen.",
+    "Danach den Deckel abnehmen und den Bräter bei ca. 150 °C (Umluft) in den Backofen schieben. Die Ente ab und zu mit der Flüssigkeit beschöpfen und wenden.",
+    "Ca. 2 Stunden im Ofen braten. Die letzte halbe Stunde die Ente nur auf dem Rost goldbraun braten. Inzwischen die Bratenflüssigkeit im Bräter mit Stärkemehl andicken und als Sauce zum Entenbraten servieren."
+  ],
+  "images": [
+    "https://img.chefkoch-cdn.de/rezepte/1867671303219966/bilder/1527974/crop-960x540/entenbraten-mit-gelinggarantie.jpg"
+  ]
+}

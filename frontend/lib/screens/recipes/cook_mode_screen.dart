@@ -13,12 +13,14 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
+import '../../utils/recipe_ingredient_sections.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/recipe_ingredient_rows.dart';
 
 import '../../widgets/app_toast.dart';
 // ---------------------------------------------------------------------------
@@ -206,11 +208,12 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
       return '$qty$unit ${ing.name}'.trim();
     } else {
-      // rawText only
-      if (_scale == 1.0) {
-        return ing.rawText.isNotEmpty ? ing.rawText : ing.name;
-      }
-      final base = ing.rawText.isNotEmpty ? ing.rawText : ing.name;
+      // No amount: the line as written, or the name when the note is shown
+      // apart (see noteBesideName).
+      final base = noteBesideName(ing).isNotEmpty || ing.rawText.isEmpty
+          ? ing.name
+          : ing.rawText;
+      if (_scale == 1.0) return base;
       return '$base (unscaled)';
     }
   }
@@ -288,27 +291,17 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     setState(() {});
   }
 
-  String _timerLabel(int stepIndex, int timerIndex, Duration baseDuration) {
+  String _timerLabel(int stepIndex, int timerIndex, StepDuration wait) {
     final l10n = AppLocalizations.of(context)!;
     if ((_timers[stepIndex]?.length ?? 0) <= timerIndex) {
-      return _durationLabel(baseDuration);
+      return formatStepDuration(wait, l10n);
     }
     final t = _timers[stepIndex]![timerIndex];
     if (t.completed) return l10n.commonDone;
-    if (!t.running) return _durationLabel(baseDuration);
+    if (!t.running) return formatStepDuration(wait, l10n);
     final remaining = t.endTime!.difference(DateTime.now());
-    return _durationLabel(
+    return formatCountdown(
         remaining < Duration.zero ? Duration.zero : remaining);
-  }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) {
-      return '${h}h ${m.toString().padLeft(2, '0')}m';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   // Active timers for glance bar.
@@ -681,20 +674,28 @@ class _MiseEnPlaceView extends StatelessWidget {
             const Divider(height: 1, thickness: 1),
             // Ingredient gather list
             Expanded(
-              child: ListView.builder(
+              child: ListView(
                 padding: const EdgeInsets.only(
                   bottom: MitlistSpacing.md,
                 ),
-                itemCount: ingredients.length,
-                itemBuilder: (context, index) {
-                  final ing = ingredients[index];
-                  final isGathered = gathered.contains(ing.id);
-                  return _GatherRow(
-                    label: scaledLabel(ing),
-                    isGathered: isGathered,
-                    onTap: () => onGatherToggle(ing.id),
-                  );
-                },
+                children: [
+                  for (final group in groupIngredients(ingredients)) ...[
+                    if (group.heading.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        child: RecipeIngredientGroupHeading(group.heading),
+                      ),
+                    for (final ing in group.items)
+                      _GatherRow(
+                        label: scaledLabel(ing),
+                        note: noteBesideName(ing),
+                        isGathered: gathered.contains(ing.id),
+                        onTap: () => onGatherToggle(ing.id),
+                      ),
+                  ],
+                ],
               ),
             ),
             // Start cooking button
@@ -728,11 +729,13 @@ class _MiseEnPlaceView extends StatelessWidget {
 
 class _GatherRow extends StatelessWidget {
   final String label;
+  final String note;
   final bool isGathered;
   final VoidCallback onTap;
 
   const _GatherRow({
     required this.label,
+    this.note = '',
     required this.isGathered,
     required this.onTap,
   });
@@ -744,7 +747,7 @@ class _GatherRow extends StatelessWidget {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     return Semantics(
       label:
-          '$label, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
+          '${note.isEmpty ? label : '$label, $note'}, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
       button: true,
       child: InkWell(
         onTap: onTap,
@@ -781,8 +784,9 @@ class _GatherRow extends StatelessWidget {
               ),
               const SizedBox(width: MitlistSpacing.md),
               Expanded(
-                child: Text(
+                child: RecipeIngredientLabel(
                   label,
+                  note: note,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         decoration:
                             isGathered ? TextDecoration.lineThrough : null,
@@ -818,7 +822,7 @@ class _CookFlowView extends StatelessWidget {
   final ValueChanged<int> onJumpToStep;
   final VoidCallback onScrollToCurrentStep;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
 
   const _CookFlowView({
     required this.recipe,
@@ -1009,7 +1013,8 @@ class _GlanceBar extends StatelessWidget {
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Text(
-                          'S${t.step} · ${_durationLabel(t.remaining)}',
+                          l10n.cookModeTimerGlance(
+                              t.step, formatCountdown(t.remaining)),
                           style: MitlistTypography.figure(
                             color: colorScheme.onPrimaryContainer,
                           ).copyWith(fontSize: 11),
@@ -1031,14 +1036,6 @@ class _GlanceBar extends StatelessWidget {
       ),
     );
   }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1057,7 +1054,7 @@ class _StepRow extends StatelessWidget {
   final Map<int, List<_StepTimer>> timers;
   final VoidCallback onJump;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
   final ColorScheme colorScheme;
   final ThemeData theme;
 
@@ -1165,7 +1162,7 @@ class _StepRow extends StatelessWidget {
                         child: GestureDetector(
                           onTap: isRunning || isDoneTimer
                               ? null
-                              : () => onStartTimer(stepIndex, ti, dur),
+                              : () => onStartTimer(stepIndex, ti, dur.low),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: MitlistSpacing.md,
@@ -1421,15 +1418,21 @@ class _IngredientsHandle extends StatelessWidget {
           title: l10n.cookModeIngredients,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: ingredients.map((ing) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: Text(
-                  scaledLabel(ing),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              );
-            }).toList(),
+            children: [
+              for (final group in groupIngredients(ingredients)) ...[
+                if (group.heading.isNotEmpty)
+                  RecipeIngredientGroupHeading(group.heading),
+                for (final ing in group.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+                    child: RecipeIngredientLabel(
+                      scaledLabel(ing),
+                      note: noteBesideName(ing),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+              ],
+            ],
           ),
         ),
         child: Container(

@@ -136,6 +136,7 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 		Tags:             src.Tags,
 		PrepTime:         src.PrepTime,
 		CookTime:         src.CookTime,
+		TotalTime:        src.TotalTime,
 		Servings:         src.Servings,
 		Visibility:       visibility,
 		GroupID:          groupID,
@@ -148,6 +149,8 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
+			Note:     ing.Note,
+			Section:  ing.Section,
 		})
 	}
 	steps := make([]models.RecipeStep, 0, len(shared.Steps))

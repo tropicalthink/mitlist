@@ -2081,13 +2081,13 @@ abstract class AppLocalizations {
   /// Card title: import from URL
   ///
   /// In en, this message translates to:
-  /// **'Import from URL'**
+  /// **'Paste a link or recipe'**
   String get recipeCreationImportURL;
 
   /// Card subtitle: import from URL
   ///
   /// In en, this message translates to:
-  /// **'Paste a recipe link and we\'ll pull the details'**
+  /// **'Paste a link, a video\'s caption or a recipe someone sent you'**
   String get recipeCreationImportURLDesc;
 
   /// Card title: type recipe manually
@@ -2183,13 +2183,13 @@ abstract class AppLocalizations {
   /// Input label for recipe URL
   ///
   /// In en, this message translates to:
-  /// **'Recipe URL'**
+  /// **'Link or recipe text'**
   String get recipeCreationURLInput;
 
   /// Placeholder for recipe URL
   ///
   /// In en, this message translates to:
-  /// **'https://example.com/recipe'**
+  /// **'Paste a link, a video\'s caption or a whole recipe'**
   String get recipeCreationURLHint;
 
   /// Button text while fetching
@@ -2252,17 +2252,89 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get recipeCreationDiscard;
 
-  /// Snackbar when recipe is imported
+  /// Toast after a recipe link filled the form: how many ingredients and steps it brought
   ///
   /// In en, this message translates to:
-  /// **'{parts}'**
-  String recipeCreationImported(String parts);
+  /// **'Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}'**
+  String recipeCreationImportedCounts(int ingredients, int steps);
+
+  /// Toast action when a recipe link could not be imported offline: import it once the connection is back
+  ///
+  /// In en, this message translates to:
+  /// **'Import when online'**
+  String get recipeImportWhenOnline;
+
+  /// Toast after recipe links were saved to import once the server can be reached
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Link saved. The recipe imports when you\'re online.} other{{count} links saved. The recipes import when you\'re online.}}'**
+  String recipeImportQueued(int count);
+
+  /// Toast after saved recipe links were imported in the background
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}'**
+  String recipeImportQueueImported(int count);
+
+  /// Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page couldn\'t be read, so it\'s saved as a link.} other{{count} pages couldn\'t be read, so they\'re saved as links.}}'**
+  String recipeImportQueueSavedAsLinks(int count);
 
   /// Snackbar when URL fetch fails
   ///
   /// In en, this message translates to:
   /// **'Couldn\'t fetch details from that link.'**
   String get recipeCreationCouldNotFetch;
+
+  /// Inline note on the recipe import screen when a TikTok or YouTube link has no recipe text; the title, picture and link are filled
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no written recipe. Copy its caption, then paste it here.'**
+  String get recipeImportVideoNoRecipe;
+
+  /// Button under the video-without-recipe note: imports the copied caption
+  ///
+  /// In en, this message translates to:
+  /// **'Paste caption'**
+  String get recipeImportPasteCaption;
+
+  /// Toast when Paste caption finds no text on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to paste yet. Copy the video\'s caption first.'**
+  String get recipeImportCopyCaptionFirst;
+
+  /// Toast when the server read pasted text and found no recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find a recipe in that text.'**
+  String get recipeImportTextNoRecipe;
+
+  /// Toast when an older server cannot read pasted recipe text and the app found nothing in it either
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t read pasted recipes yet. Paste a link, or type the recipe in.'**
+  String get recipeImportTextUnsupported;
+
+  /// Toast when an older server cannot read pasted recipe text, so the app read it on the device and filled the form
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t read pasted recipes yet, so the app read it. Check what it found.'**
+  String get recipeImportTextReadOnDevice;
+
+  /// Toast when pasted recipe text was read on the device because the server is out of reach
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline, so the app read it. Check what it found.'**
+  String get recipeImportTextReadOffline;
+
+  /// Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 video has no written recipe, so it\'s saved with its link.} other{{count} videos have no written recipe, so they\'re saved with their links.}}'**
+  String recipeImportQueueVideos(int count);
 
   /// Snackbar when recipe is created
   ///
@@ -2515,6 +2587,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By {author}'**
   String recipeDetailBy(String author);
+
+  /// Detail row: the recipe's total time as its source gave it (not prep plus cook)
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get recipeDetailTotal;
 
   /// Detail row: prep time
   ///
@@ -8324,6 +8402,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo'**
   String get commonPhoto;
+
+  /// A step timer of seconds, or a range of them ("30–45")
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String cookModeTimerSeconds(String seconds);
+
+  /// A step timer of minutes, or a range of them ("10–12")
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String cookModeTimerMinutes(String minutes);
+
+  /// A step timer of whole hours, or a range of them ("1–1½")
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String cookModeTimerHours(String hours);
+
+  /// A step timer of hours and minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String cookModeTimerHoursMinutes(String hours, String minutes);
+
+  /// A step timer range whose ends need different units
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String cookModeTimerRange(String low, String high);
+
+  /// A running timer in the top bar: its step number and time left; the letter abbreviates "Step"
+  ///
+  /// In en, this message translates to:
+  /// **'S{step} · {time}'**
+  String cookModeTimerGlance(int step, String time);
 
   /// Timer semantics label
   ///

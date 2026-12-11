@@ -1,0 +1,82 @@
+{
+  "id": "marmiton-2",
+  "is_recipe": true,
+  "title": "Moelleux sapin au chocolat au lait Nestlé Dessert®",
+  "servings": 8,
+  "yield_text": "8 personnes",
+  "prep_minutes": 15,
+  "cook_minutes": 20,
+  "total_minutes": 35,
+  "ingredients": [
+    {
+      "raw": "1 tablette de chocolat NESTLÉ DESSERT Lait",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bar",
+      "name": "chocolat NESTLÉ DESSERT Lait",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "80 g de beurre",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "80 g de farine",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 g de sucre",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sucre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 oeufs",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeufs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ sachet de levure chimique",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "levure chimique",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Préchauffer le four à 180 °C en mode traditionnel.",
+    "Faire fondre la tablette de chocolat avec les 80g de beurre au micro-ondes pendant 2 minutes à 500 W.",
+    "Dans un saladier, mélanger le chocolat fondu avec les 4 œufs, les 60g sucre, les 80g farine et la levure.",
+    "Faire cuire dans un moule à manqué beurré et fariné pendant 20 minutes. Vérifier la cuisson : le gâteau est prêt lorsque la lame d’un couteau ressort sèche après l’avoir insérée au centre.",
+    "Attendre que le gâteau refroidisse, puis démouler et couper en parts inégales. Avec un couteau, couper le bord pour que les sapins puissent tenir debout, puis saupoudrer de sucre glace."
+  ],
+  "images": [
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024cx714cy475cxt0cyt0cxb1428cyb950.webp",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h1024c1cx714cy475cxt0cyt0cxb1428cyb950.jpg",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h1024c1cx714cy475cxt0cyt0cxb1428cyb950.webp",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h768c1cx714cy475cxt0cyt0cxb1428cyb950.jpg",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h768c1cx714cy475cxt0cyt0cxb1428cyb950.webp",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h576c1cx714cy475cxt0cyt0cxb1428cyb950.jpg",
+    "https://assets.afcdn.com/recipe/20251014/163331_w1024h576c1cx714cy475cxt0cyt0cxb1428cyb950.webp"
+  ]
+}
