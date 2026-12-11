@@ -2444,17 +2444,17 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the recipe.'**
   String get recipeEditCouldNotSave;
 
-  /// Step/ingredient label
+  /// Tooltip of the button that removes an ingredient line
   ///
   /// In en, this message translates to:
-  /// **'{type}'**
-  String recipeCreationStepLabel(String type);
+  /// **'Remove ingredient {index}'**
+  String recipeCreationRemoveIngredient(int index);
 
-  /// Tooltip for removing a step/ingredient
+  /// Tooltip of the button that removes a step line
   ///
   /// In en, this message translates to:
-  /// **'Remove {type} {index}'**
-  String recipeCreationRemoveItem(String type, num index);
+  /// **'Remove step {index}'**
+  String recipeCreationRemoveStep(int index);
 
   /// AppBar title for recipe detail
   ///

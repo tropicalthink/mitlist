@@ -1851,24 +1851,21 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
-  "recipeCreationStepLabel": "{type}",
-  "@recipeCreationStepLabel": {
-    "description": "Step/ingredient label",
+  "recipeCreationRemoveIngredient": "Remove ingredient {index}",
+  "@recipeCreationRemoveIngredient": {
+    "description": "Tooltip of the button that removes an ingredient line",
     "placeholders": {
-      "type": {
-        "type": "String"
+      "index": {
+        "type": "int"
       }
     }
   },
-  "recipeCreationRemoveItem": "Remove {type} {index}",
-  "@recipeCreationRemoveItem": {
-    "description": "Tooltip for removing a step/ingredient",
+  "recipeCreationRemoveStep": "Remove step {index}",
+  "@recipeCreationRemoveStep": {
+    "description": "Tooltip of the button that removes a step line",
     "placeholders": {
-      "type": {
-        "type": "String"
-      },
       "index": {
-        "type": "num"
+        "type": "int"
       }
     }
   },

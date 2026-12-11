@@ -1394,13 +1394,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Couldn\'t save the recipe.';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Remove ingredient $index';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return 'Remove $type $index';
+  String recipeCreationRemoveStep(int index) {
+    return 'Remove step $index';
   }
 
   @override

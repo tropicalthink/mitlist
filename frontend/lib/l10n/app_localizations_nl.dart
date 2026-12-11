@@ -1412,13 +1412,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Recept kon niet worden opgeslagen.';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Ingrediënt $index verwijderen';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return 'Verwijder $type $index';
+  String recipeCreationRemoveStep(int index) {
+    return 'Stap $index verwijderen';
   }
 
   @override

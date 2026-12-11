@@ -1417,13 +1417,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Rezept konnte nicht gespeichert werden.';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Zutat $index entfernen';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return '$type $index entfernen';
+  String recipeCreationRemoveStep(int index) {
+    return 'Schritt $index entfernen';
   }
 
   @override

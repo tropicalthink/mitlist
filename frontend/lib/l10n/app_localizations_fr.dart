@@ -1409,13 +1409,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Impossible d\'enregistrer la recette.';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Retirer l\'ingrédient $index';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return 'Retirer $type $index';
+  String recipeCreationRemoveStep(int index) {
+    return 'Retirer l\'étape $index';
   }
 
   @override

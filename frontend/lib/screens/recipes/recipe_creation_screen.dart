@@ -1382,13 +1382,16 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
 
   bool get _canAddDraft => _draftController.text.trim().isNotEmpty;
 
-  String get _itemLabel => widget.numbered ? 'step' : 'ingredient';
-
   String _countLabel(AppLocalizations l10n) {
     final count = _controllers.length;
-    final type = l10n.recipeCreationStepLabel(_itemLabel);
-    return '$count $type${count == 1 ? '' : 's'}';
+    return widget.numbered
+        ? l10n.recipeDetailStepCount(count)
+        : l10n.recipeDetailIngredientCount(count);
   }
+
+  String _removeLabel(AppLocalizations l10n, int index) => widget.numbered
+      ? l10n.recipeCreationRemoveStep(index)
+      : l10n.recipeCreationRemoveIngredient(index);
 
   bool _sameLines(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
@@ -1497,7 +1500,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 ),
               ),
               IconButton(
-                tooltip: l10n.recipeCreationRemoveItem(_itemLabel, i + 1),
+                tooltip: _removeLabel(l10n, i + 1),
                 icon: const AppIcon(name: 'xMark', size: 18),
                 onPressed: () => _removeAt(i),
               ),
