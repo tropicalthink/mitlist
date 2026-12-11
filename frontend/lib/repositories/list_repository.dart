@@ -2692,8 +2692,10 @@ class ListRepository {
       outcomes = await sendListOpsOneByOne(_remote, requests);
     }
     await _storeListOpOutcomes(ops, outcomes);
+    // The server stops at an op to retry later: the ops after it have no
+    // answer and stay queued as they are.
     final errors = [for (final outcome in outcomes) outcome.error];
-    for (var i = 0; i < ops.length; i++) {
+    for (var i = 0; i < errors.length; i++) {
       if (errors[i] == null) continue;
       final added = _itemAddedBy(ops[i].op.type, ops[i].payload);
       if (added != null) _addsNotOnServer.add(added);
