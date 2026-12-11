@@ -154,12 +154,18 @@ class ChoreRepository {
     String groupId,
     List<dynamic> serverEntries,
   ) async {
-    final ops = await _pendingOps(_choreOpTypes);
+    final ops = await _pendingOps([..._choreOpTypes, _widgetOpType]);
     for (final op in ops) {
       final payload = _decodePayload(op.payloadJson);
       if (payload == null) continue;
       if (op.type == 'createChore' && payload['groupId'] != groupId) continue;
+      if (op.type == _widgetOpType && !_isWidgetDone(op, payload)) continue;
       try {
+        if (op.type == _widgetOpType) {
+          _applyChoreOp(
+              serverEntries, 'completeChore', {'choreId': op.entityId});
+          continue;
+        }
         _applyChoreOp(serverEntries, op.type, payload);
       } catch (_) {
         // A malformed op is the drainer's problem, not the cache's.
@@ -414,6 +420,35 @@ class ChoreRepository {
   /// chore has moved past it.
   Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
     final id = _resolveId(choreId);
+    // The last Done may be a home screen widget's: those go out after the
+    // app's own ops, so an undo queued here would reach the server first
+    // and take back the Done before it.
+    final widgetDone = await _lastFinish(id);
+    if (widgetDone != null && widgetDone.type == _widgetOpType) {
+      if (await (withdrawWidgetDone?.call(id) ?? Future.value(false))) {
+        if (groupId != null) {
+          await _patchCache(groupId, (entries) {
+            final entry = _entryFor(entries, id);
+            return entry != null && _unfinish(entry, id);
+          });
+        }
+        _finishedTurn.remove(id);
+        return;
+      }
+      // Tried already, so maybe done on the server: undo that turn only.
+      final path = _decodePayload(widgetDone.payloadJson)?['path'];
+      final turn = path is String
+          ? Uri.tryParse(path)?.queryParameters['assignment_id']
+          : null;
+      _finishedTurn.remove(id);
+      await _queueChoreOp(
+        type: 'undoChore',
+        choreId: choreId,
+        groupId: groupId,
+        payload: {if (turn != null) 'assignmentId': turn},
+      );
+      return;
+    }
     // Claimed like a drain (no await before the claim), so no drain can
     // pick the op up while it is being withdrawn. During a drain the op may
     // be on its way: undo it on the server instead.
@@ -425,17 +460,6 @@ class ChoreRepository {
         withdrawn = await withdrawal;
       } finally {
         if (identical(_draining, withdrawal)) _draining = null;
-      }
-      // Nothing of the app's queued: a home screen widget's Done may be.
-      if (withdrawn == null &&
-          await (withdrawWidgetDone?.call(id) ?? Future.value(false))) {
-        if (groupId != null) {
-          await _patchCache(groupId, (entries) {
-            final entry = _entryFor(entries, id);
-            return entry != null && _unfinish(entry, id);
-          });
-        }
-        withdrawn = true;
       }
       if (withdrawn == true) {
         _finishedTurn.remove(id);
@@ -451,6 +475,31 @@ class ChoreRepository {
     );
   }
 
+  /// The outbox type of a home screen widget's request
+  /// (`WidgetOpsRepository.outboxType`); a chore Done among them is
+  /// replayed and undone like the app's own.
+  static const _widgetOpType = 'widgetRequest';
+
+  /// A queued widget request that is a chore Done.
+  static bool _isWidgetDone(OutboxOp op, Map<String, dynamic>? payload) =>
+      op.type == _widgetOpType &&
+      op.entityType == 'chore' &&
+      payload?['type'] == 'chore.complete';
+
+  /// The chore's last queued Done or Skip, the app's or a widget's.
+  Future<OutboxOp?> _lastFinish(String id) async {
+    OutboxOp? last;
+    for (final op in await _pendingOps([..._choreOpTypes, _widgetOpType])) {
+      if (op.entityId != id) continue;
+      if (op.type == 'completeChore' ||
+          op.type == 'skipChore' ||
+          _isWidgetDone(op, _decodePayload(op.payloadJson))) {
+        last = op;
+      }
+    }
+    return last;
+  }
+
   /// The turn each chore's last Done or Skip finished, for its undo.
   final Map<String, String> _finishedTurn = {};
 
@@ -462,6 +511,7 @@ class ChoreRepository {
   /// (one tried may have reached the server) and puts the cache back.
   /// Whether it did; null when the chore has no queued op at all.
   Future<bool?> _withdrawUnsentFinish(String id, String? groupId) async {
+    // (A widget's Done is handled by undoOfflineFirst.)
     bool? withdrawn;
     await _db.transaction(() async {
       final ops = [
@@ -669,6 +719,10 @@ class ChoreRepository {
           if (next is String) {
             pending[_skippedDueKey] = pending['due_date'];
             pending['due_date'] = next;
+          } else if (!_hasSchedule(entry)) {
+            // No schedule: the server's next turn has no day.
+            pending[_skippedDueKey] = pending['due_date'];
+            pending['due_date'] = null;
           }
         }
         return _setAssignmentStatus(entry, choreId, 'skipped');
@@ -761,6 +815,13 @@ class ChoreRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  static bool _hasSchedule(Map entry) {
+    final chore = entry['chore'];
+    return chore is Map &&
+        const {'hourly', 'daily', 'weekly', 'monthly', 'yearly'}
+            .contains(chore['frequency']);
   }
 
   static bool _setAssignmentStatus(Map entry, String choreId, String status) {
@@ -1104,8 +1165,7 @@ class ChoreRepository {
           status == 409 &&
           response?.headers.value('retry-after') == null;
       if (status != 404 && !staleTurn) rethrow;
-      if (staleTurn &&
-          (op.type == 'completeChore' || op.type == 'skipChore')) {
+      if (staleTurn && (op.type == 'completeChore' || op.type == 'skipChore')) {
         await _dropUndoAfter(op);
       }
     }

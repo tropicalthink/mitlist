@@ -208,6 +208,8 @@ class CalendarRepository {
     'skipChore',
     'undoChore',
     'rescheduleChore',
+    // A home screen widget's request; its chore Done counts like the app's.
+    'widgetRequest',
   ];
 
   /// [events] with the chore changes still in the outbox laid over them, in
@@ -234,13 +236,16 @@ class CalendarRepository {
       final payload = _decodeMap(op.payloadJson);
       final id = payload?['choreId'];
       if (id is! String) continue;
-      switch (op.type) {
+      final type = op.type == 'widgetRequest'
+          ? (payload?['type'] == 'chore.complete' ? 'completeChore' : null)
+          : op.type;
+      switch (type) {
         case 'deleteChore':
           deleted.add(id);
         case 'completeChore' || 'skipChore':
           done.add(id);
           doneAt[id] = op.createdAt.toLocal();
-          if (op.type == 'skipChore') {
+          if (type == 'skipChore') {
             skippedLast.add(id);
           } else {
             skippedLast.remove(id);
