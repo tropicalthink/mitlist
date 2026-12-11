@@ -2633,5 +2633,6 @@
   "repeatOfferAction": "Wiederholen",
   "repeatOfferDismiss": "Hierfür nicht vorschlagen",
   "repeatOfferDoneMonthly": "Wiederholt sich monatlich ab {date}",
-  "repeatOfferDoneWeekly": "Wiederholt sich wöchentlich ab {date}"
+  "repeatOfferDoneWeekly": "Wiederholt sich wöchentlich ab {date}",
+  "splitByItemHintMany": "Tippe auf einen Posten, um zu wählen, für wen er ist. Ein Posten gehört allen, bis du es änderst."
 }

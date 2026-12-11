@@ -5908,5 +5908,6 @@
   "repeatOfferAction": "Repetir",
   "repeatOfferDismiss": "No sugerir para esto",
   "repeatOfferDoneMonthly": "Se repite cada mes desde el {date}",
-  "repeatOfferDoneWeekly": "Se repite cada semana desde el {date}"
+  "repeatOfferDoneWeekly": "Se repite cada semana desde el {date}",
+  "splitByItemHintMany": "Toca un artículo para elegir de quién es. Un artículo es de todos hasta que lo cambies."
 }

@@ -66,7 +66,7 @@ import 'app_localizations_nl.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -89,11 +89,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -101,7 +101,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('es'),
     Locale('fr'),
-    Locale('nl')
+    Locale('nl'),
   ];
 
   /// Generic cancel button
@@ -7831,7 +7831,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed {name} from {before} to {after} · {when}'**
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when);
+    String name,
+    String before,
+    String after,
+    String when,
+  );
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
@@ -8192,21 +8196,34 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName);
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  );
 
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName);
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  );
 
   /// No description provided for @notificationListUpdatedManyNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames);
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  );
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8219,7 +8236,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {expenseName} in {groupName}.'**
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName);
+    String actorName,
+    String expenseName,
+    String groupName,
+  );
 
   /// No description provided for @notificationRecurringExpenseTitle.
   ///
@@ -8244,14 +8264,20 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementYouPaidBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
@@ -8264,7 +8290,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementDeclinedTitle.
   ///
@@ -8277,7 +8306,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8296,14 +8328,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}.'**
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName);
+    String actorName,
+    num count,
+    String groupName,
+  );
 
   /// Meal plan digest body listing the recipes involved
   ///
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}'**
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames);
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  );
 
   /// Title when one person added several expenses in a row
   ///
@@ -8316,14 +8355,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}.'**
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName);
+    String actorName,
+    num count,
+    String groupName,
+  );
 
   /// No description provided for @notificationExpensesDigestNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames);
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  );
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -12962,6 +13008,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repeats every week from {date}'**
   String repeatOfferDoneWeekly(String date);
+
+  /// Hint on the split by item page when the split has more than six people
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to choose who it is for. A line is shared by everyone unless you change it.'**
+  String get splitByItemHintMany;
 }
 
 class _AppLocalizationsDelegate
@@ -12997,8 +13049,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

@@ -9851,5 +9851,7 @@
   "repeatOfferDoneMonthly": "Repeats every month from {date}",
   "@repeatOfferDoneMonthly": {"description":"Toast after Make it repeat","placeholders":{"date":{"type":"String"}}},
   "repeatOfferDoneWeekly": "Repeats every week from {date}",
-  "@repeatOfferDoneWeekly": {"description":"Toast after Make it repeat, weekly","placeholders":{"date":{"type":"String"}}}
+  "@repeatOfferDoneWeekly": {"description":"Toast after Make it repeat, weekly","placeholders":{"date":{"type":"String"}}},
+  "splitByItemHintMany": "Tap a line to choose who it is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHintMany": {"description":"Hint on the split by item page when the split has more than six people"}
 }

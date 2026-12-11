@@ -5908,5 +5908,6 @@
   "repeatOfferAction": "Laten herhalen",
   "repeatOfferDismiss": "Hiervoor niet voorstellen",
   "repeatOfferDoneMonthly": "Herhaalt elke maand vanaf {date}",
-  "repeatOfferDoneWeekly": "Herhaalt elke week vanaf {date}"
+  "repeatOfferDoneWeekly": "Herhaalt elke week vanaf {date}",
+  "splitByItemHintMany": "Tik op een artikel om te kiezen voor wie het is. Een artikel is van iedereen tot je het verandert."
 }

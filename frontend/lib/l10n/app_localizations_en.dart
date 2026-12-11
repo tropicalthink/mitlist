@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4507,7 +4508,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
+    String name,
+    String before,
+    String after,
+    String when,
+  ) {
     return 'Changed $name from $before to $after · $when';
   }
 
@@ -4730,19 +4735,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName added $itemName to $listName in $groupName.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName) {
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName added $count items to $listName in $groupName.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName added $count items to $listName in $groupName: $itemNames';
   }
 
@@ -4751,7 +4769,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName) {
+    String actorName,
+    String expenseName,
+    String groupName,
+  ) {
     return '$actorName added $expenseName in $groupName.';
   }
 
@@ -4768,13 +4789,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName says they paid you $amount in $groupName. Confirm to update balances.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName says you paid them $amount in $groupName. Confirm to update balances.';
   }
 
@@ -4783,7 +4810,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName confirmed your settlement of $amount in $groupName.';
   }
 
@@ -4792,7 +4822,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName declined your settlement of $amount in $groupName.';
   }
 
@@ -4806,13 +4839,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName made $count changes to the meal plan in $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName made $count changes to the meal plan in $groupName: $itemNames';
   }
 
@@ -4821,13 +4861,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName added $count expenses in $groupName.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  ) {
     return '$actorName added $count expenses in $groupName: $expenseNames';
   }
 
@@ -6943,7 +6990,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-      String person, String what, String when) {
+    String person,
+    String what,
+    String when,
+  ) {
     return '$person: $what, $when, marked free';
   }
 
@@ -7778,4 +7828,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String repeatOfferDoneWeekly(String date) {
     return 'Repeats every week from $date';
   }
+
+  @override
+  String get splitByItemHintMany =>
+      'Tap a line to choose who it is for. A line is shared by everyone unless you change it.';
 }

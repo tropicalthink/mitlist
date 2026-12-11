@@ -5892,7 +5892,7 @@
   "splitByItemTitle": "Partager par article",
   "splitByItemLine": "Partager par article · {count} articles",
   "splitByItemLineParts": "Par article · {parts}",
-  "splitByItemHint": "Touchez les noms pour dire à qui est chaque article. Un article est partagé par tous tant que vous ne le changez pas.",
+  "splitByItemHint": "Touche les noms pour dire à qui est chaque article. Un article est partagé par tous tant que tu ne le changes pas.",
   "monthSpendingTitle": "Dépenses",
   "monthSpendingLink": "Dépensé ce mois-ci · {amount}",
   "monthSpendingLinkPlain": "Dépenses du mois",
@@ -5908,5 +5908,6 @@
   "repeatOfferAction": "Répéter",
   "repeatOfferDismiss": "Ne plus suggérer ici",
   "repeatOfferDoneMonthly": "Se répète chaque mois à partir du {date}",
-  "repeatOfferDoneWeekly": "Se répète chaque semaine à partir du {date}"
+  "repeatOfferDoneWeekly": "Se répète chaque semaine à partir du {date}",
+  "splitByItemHintMany": "Touche un article pour choisir à qui il est. Un article est partagé par tous tant que tu ne le changes pas."
 }
