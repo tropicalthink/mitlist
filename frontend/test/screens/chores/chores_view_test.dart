@@ -352,7 +352,10 @@ void main() {
       find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
       findsOneWidget,
     );
-    // The ledger row shows the turn has moved on before the server answers.
+    // The ledger row shows the turn has moved on before the server answers
+    // (the ledger starts folded).
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
   });
 

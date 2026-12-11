@@ -75,7 +75,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// Chore ids mid-settle: just marked done, card collapsing out of the queue
   /// before landing in the ledger.
   final Set<String> _settlingIds = {};
-  bool _doneSectionExpanded = true;
+  /// Folded at first: the queue is what a visit is for, and to someone new
+  /// the ledger is rows of other people's work. One tap opens it.
+  bool _doneSectionExpanded = false;
 
   /// The chore that just settled into the ledger, so its new row can land
   /// visibly (grow + highlight fade) instead of popping in.
