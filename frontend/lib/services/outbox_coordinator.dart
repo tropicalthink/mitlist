@@ -347,7 +347,8 @@ class OutboxCoordinator {
 
     final entityType = op.entityType;
     final entityId = op.entityId;
-    final isCreate = op.type.startsWith('create') || _isWidgetAdd(op);
+    final isCreate =
+        op.type.startsWith('create') || _isWidgetAdd(op) || _isItemAdd(op);
 
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
@@ -360,6 +361,17 @@ class OutboxCoordinator {
 
     if (!isCreate) {
       await _reconcileAfterDiscard(op);
+    }
+  }
+
+  /// "2 milk" for a word the list does not have yet: it adds the item.
+  static bool _isItemAdd(OutboxOp op) {
+    if (op.type != 'addItemAmount' || op.entityId == null) return false;
+    try {
+      final payload = jsonDecode(op.payloadJson);
+      return payload is Map && payload['tempId'] == op.entityId;
+    } catch (_) {
+      return false;
     }
   }
 
