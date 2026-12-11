@@ -12836,6 +12836,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Button under the meal plan week: puts the week's ingredients on the shopping list
+  ///
+  /// In en, this message translates to:
+  /// **'Shop for this week'**
+  String get mealPlanShopForWeek;
+
+  /// Name of the shopping list made from the meal plan when the household has none
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get mealPlanNewListName;
+
+  /// Review sheet: how many lines go onto which list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item into {list}} other{{count} items into {list}}}'**
+  String listPlanItemsInto(int count, String list);
+
+  /// Review sheet: open lines that already cover a planned ingredient
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already on it'**
+  String listPlanAlreadyOn(int count);
+
+  /// Review sheet heading: ingredients left off the list unless added anyway
+  ///
+  /// In en, this message translates to:
+  /// **'Probably have'**
+  String get listPlanProbablyHave;
+
+  /// Why an ingredient is probably at home
+  ///
+  /// In en, this message translates to:
+  /// **'Bought today'**
+  String get listPlanBoughtToday;
+
+  /// Why an ingredient is probably at home
+  ///
+  /// In en, this message translates to:
+  /// **'Bought yesterday'**
+  String get listPlanBoughtYesterday;
+
+  /// Why an ingredient is probably at home; weekday name
+  ///
+  /// In en, this message translates to:
+  /// **'Bought {weekday}'**
+  String listPlanBoughtOn(String weekday);
+
+  /// Why salt, pepper or oil without an amount is left off
+  ///
+  /// In en, this message translates to:
+  /// **'Usually in the cupboard'**
+  String get listPlanStaple;
+
+  /// Review sheet: recipes whose ingredients could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Not read on this device, so left out: {recipes}'**
+  String listPlanSkipped(String recipes);
+
+  /// Solid button of the review sheet
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to add} =1{Add 1 item} other{Add {count} items}}'**
+  String listPlanAddButton(int count);
+
+  /// Toast after adding planned ingredients to a list
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added to {list}'**
+  String listPlanAdded(int count, String list);
+
+  /// Toast after adding planned ingredients to a list, some already on it
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added to {list}, {already} already there'**
+  String listPlanAddedAlready(int count, String list, int already);
+
+  /// Toast when the planned ingredients are all on the list already
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is already on {list}'**
+  String listPlanAllThere(String list);
+
+  /// Action that opens the thing a toast is about
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get commonOpen;
+
+  /// Screen reader label of a Probably have toggle that is off
+  ///
+  /// In en, this message translates to:
+  /// **'Add {item} anyway'**
+  String listPlanAddAnyway(String item);
+
+  /// Screen reader label of a Probably have toggle that is on
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {item} off'**
+  String listPlanLeaveOff(String item);
+
+  /// Note on a list item added from a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'From recipe: {title}'**
+  String recipeAddToListFromRecipe(String title);
 }
 
 class _AppLocalizationsDelegate

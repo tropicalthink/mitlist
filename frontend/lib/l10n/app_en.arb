@@ -9814,5 +9814,144 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "mealPlanShopForWeek": "Shop for this week",
+  "@mealPlanShopForWeek": {
+    "description": "Button under the meal plan week: puts the week's ingredients on the shopping list"
+  },
+  "mealPlanNewListName": "Groceries",
+  "@mealPlanNewListName": {
+    "description": "Name of the shopping list made from the meal plan when the household has none"
+  },
+  "listPlanItemsInto": "{count, plural, =1{1 item into {list}} other{{count} items into {list}}}",
+  "@listPlanItemsInto": {
+    "description": "Review sheet: how many lines go onto which list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAlreadyOn": "{count} already on it",
+  "@listPlanAlreadyOn": {
+    "description": "Review sheet: open lines that already cover a planned ingredient",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanProbablyHave": "Probably have",
+  "@listPlanProbablyHave": {
+    "description": "Review sheet heading: ingredients left off the list unless added anyway"
+  },
+  "listPlanBoughtToday": "Bought today",
+  "@listPlanBoughtToday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtYesterday": "Bought yesterday",
+  "@listPlanBoughtYesterday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtOn": "Bought {weekday}",
+  "@listPlanBoughtOn": {
+    "description": "Why an ingredient is probably at home; weekday name",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanStaple": "Usually in the cupboard",
+  "@listPlanStaple": {
+    "description": "Why salt, pepper or oil without an amount is left off"
+  },
+  "listPlanSkipped": "Not read on this device, so left out: {recipes}",
+  "@listPlanSkipped": {
+    "description": "Review sheet: recipes whose ingredients could not be loaded",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddButton": "{count, plural, =0{Nothing to add} =1{Add 1 item} other{Add {count} items}}",
+  "@listPlanAddButton": {
+    "description": "Solid button of the review sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAdded": "{count} added to {list}",
+  "@listPlanAdded": {
+    "description": "Toast after adding planned ingredients to a list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddedAlready": "{count} added to {list}, {already} already there",
+  "@listPlanAddedAlready": {
+    "description": "Toast after adding planned ingredients to a list, some already on it",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      },
+      "already": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAllThere": "Everything is already on {list}",
+  "@listPlanAllThere": {
+    "description": "Toast when the planned ingredients are all on the list already",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOpen": "Open",
+  "@commonOpen": {
+    "description": "Action that opens the thing a toast is about"
+  },
+  "listPlanAddAnyway": "Add {item} anyway",
+  "@listPlanAddAnyway": {
+    "description": "Screen reader label of a Probably have toggle that is off",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanLeaveOff": "Leave {item} off",
+  "@listPlanLeaveOff": {
+    "description": "Screen reader label of a Probably have toggle that is on",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAddToListFromRecipe": "From recipe: {title}",
+  "@recipeAddToListFromRecipe": {
+    "description": "Note on a list item added from a recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -7711,4 +7711,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get mealPlanShopForWeek => 'Shop for this week';
+
+  @override
+  String get mealPlanNewListName => 'Groceries';
+
+  @override
+  String listPlanItemsInto(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items into $list',
+      one: '1 item into $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAlreadyOn(int count) {
+    return '$count already on it';
+  }
+
+  @override
+  String get listPlanProbablyHave => 'Probably have';
+
+  @override
+  String get listPlanBoughtToday => 'Bought today';
+
+  @override
+  String get listPlanBoughtYesterday => 'Bought yesterday';
+
+  @override
+  String listPlanBoughtOn(String weekday) {
+    return 'Bought $weekday';
+  }
+
+  @override
+  String get listPlanStaple => 'Usually in the cupboard';
+
+  @override
+  String listPlanSkipped(String recipes) {
+    return 'Not read on this device, so left out: $recipes';
+  }
+
+  @override
+  String listPlanAddButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count items',
+      one: 'Add 1 item',
+      zero: 'Nothing to add',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAdded(int count, String list) {
+    return '$count added to $list';
+  }
+
+  @override
+  String listPlanAddedAlready(int count, String list, int already) {
+    return '$count added to $list, $already already there';
+  }
+
+  @override
+  String listPlanAllThere(String list) {
+    return 'Everything is already on $list';
+  }
+
+  @override
+  String get commonOpen => 'Open';
+
+  @override
+  String listPlanAddAnyway(String item) {
+    return 'Add $item anyway';
+  }
+
+  @override
+  String listPlanLeaveOff(String item) {
+    return 'Leave $item off';
+  }
+
+  @override
+  String recipeAddToListFromRecipe(String title) {
+    return 'From recipe: $title';
+  }
 }

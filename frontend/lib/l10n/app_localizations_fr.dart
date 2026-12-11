@@ -7800,4 +7800,93 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get mealPlanShopForWeek => 'Faire les courses de la semaine';
+
+  @override
+  String get mealPlanNewListName => 'Courses';
+
+  @override
+  String listPlanItemsInto(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articles dans $list',
+      one: '1 article dans $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAlreadyOn(int count) {
+    return '$count déjà dans la liste';
+  }
+
+  @override
+  String get listPlanProbablyHave => 'Sans doute à la maison';
+
+  @override
+  String get listPlanBoughtToday => 'Acheté aujourd\'hui';
+
+  @override
+  String get listPlanBoughtYesterday => 'Acheté hier';
+
+  @override
+  String listPlanBoughtOn(String weekday) {
+    return 'Acheté $weekday';
+  }
+
+  @override
+  String get listPlanStaple => 'Souvent dans le placard';
+
+  @override
+  String listPlanSkipped(String recipes) {
+    return 'Non lues sur cet appareil, donc omises : $recipes';
+  }
+
+  @override
+  String listPlanAddButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $count articles',
+      one: 'Ajouter 1 article',
+      zero: 'Rien à ajouter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAdded(int count, String list) {
+    return '$count ajoutés à $list';
+  }
+
+  @override
+  String listPlanAddedAlready(int count, String list, int already) {
+    return '$count ajoutés à $list, $already déjà dedans';
+  }
+
+  @override
+  String listPlanAllThere(String list) {
+    return 'Tout est déjà dans $list';
+  }
+
+  @override
+  String get commonOpen => 'Ouvrir';
+
+  @override
+  String listPlanAddAnyway(String item) {
+    return 'Ajouter $item quand même';
+  }
+
+  @override
+  String listPlanLeaveOff(String item) {
+    return 'Laisser $item de côté';
+  }
+
+  @override
+  String recipeAddToListFromRecipe(String title) {
+    return 'De la recette : $title';
+  }
 }
