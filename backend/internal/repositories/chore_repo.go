@@ -502,15 +502,16 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 // assignment was done, so an assignment set to any other status (undo puts
 // it back to pending) loses its completion in the same statement, and stops
 // counting in the chore's history, the household's load and the feed. A turn
-// given a new holder, due date or status is a turn to remind again.
+// given a new holder or due date is a turn to remind again; one put back by
+// an undo was reminded already.
 func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
 	query := `
 		WITH updated AS (
 			UPDATE chore_assignments
 			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5,
-				reminder_sent_at = CASE WHEN (user_id, status, due_date) IS NOT DISTINCT FROM ($1::uuid, $2::text, $3::timestamptz)
+				reminder_sent_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
 					THEN reminder_sent_at END,
-				reminder_claimed_at = CASE WHEN (user_id, status, due_date) IS NOT DISTINCT FROM ($1::uuid, $2::text, $3::timestamptz)
+				reminder_claimed_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
 					THEN reminder_claimed_at END
 			WHERE id = $6
 			RETURNING id, status
