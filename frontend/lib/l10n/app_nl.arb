@@ -527,27 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreDoneToday": "Vandaag gedaan",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Gisteren gedaan",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "{days}d geleden gedaan",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Overgeslagen",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Markeer {title} als niet gedaan",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -4366,7 +4345,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} aandelen · {perShare} per aandeel",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} aandeel} other{{count} aandelen}} · {perShare} per aandeel",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {

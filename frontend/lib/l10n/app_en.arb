@@ -809,27 +809,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreDoneToday": "Done today",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Done yesterday",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "Done {days}d ago",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Skipped",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Mark {title} as not done",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -6842,7 +6821,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} shares · {perShare} per share",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} share} other{{count} shares}} · {perShare} per share",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {

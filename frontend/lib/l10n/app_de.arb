@@ -139,10 +139,6 @@
   "choreFrequencyYearly": "Jährlich",
   "choreFrequencyAsNeeded": "Nach Bedarf",
   "choreFrequencyOneOff": "Einmalig",
-  "choreDoneToday": "Heute erledigt",
-  "choreDoneYesterday": "Gestern erledigt",
-  "choreDoneDaysAgo": "Vor {days} Tagen erledigt",
-  "choreSkipped": "Übersprungen",
   "choreMarkNotDone": "{title} als unerledigt markieren",
   "choreMarkDone": "{title} als erledigt markieren",
   "choreAllCaughtUp": "Du hast alles erledigt",
@@ -1580,7 +1576,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} Anteile · {perShare} pro Anteil",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} Anteil} other{{count} Anteile}} · {perShare} pro Anteil",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {

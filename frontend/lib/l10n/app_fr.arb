@@ -527,27 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreDoneToday": "Faite aujourd'hui",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Faite hier",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "Faite il y a {days} j",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Passée",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Marquer {title} comme non faite",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -4366,7 +4345,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} parts · {perShare} par part",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} part} other{{count} parts}} · {perShare} par part",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -5125,7 +5104,7 @@
   "billingAccountCardUnassigned": "Premium est actif mais n’est encore attribué à aucun foyer.",
   "billingRenewsOn": "Renouvellement le {date}",
   "billingEndsOn": "Se termine le {date}",
-  "billingMemberUsage": "{count} place(s) gratuite(s) sur {limit} utilisée(s)",
+  "billingMemberUsage": "{count, plural, =0{{count} place gratuite sur {limit} utilisée} =1{{count} place gratuite sur {limit} utilisée} other{{count} places gratuites sur {limit} utilisées}}",
   "billingUnlimitedMembers": "Membres illimités",
   "premiumSeatsEyebrow": "Ton foyer",
   "premiumSeatsHeadline": "De la place pour une personne de plus",

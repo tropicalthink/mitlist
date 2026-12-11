@@ -527,27 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreDoneToday": "Hecha hoy",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Hecha ayer",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "Hecha hace {days}d",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Saltada",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Marcar {title} como no hecha",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -4366,7 +4345,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} partes · {perShare} por parte",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} parte} other{{count} partes}} · {perShare} por parte",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -5483,7 +5462,7 @@
   "shortcutScan": "Escanear",
   "shortcutLogExpense": "Registrar gasto",
   "shortcutChoresToday": "Tareas de hoy",
-  "hubStatsOverdueCount": "{count} atrasadas",
+  "hubStatsOverdueCount": "{count, plural, =1{{count} atrasada} other{{count} atrasadas}}",
   "hubStatsNothingOnYou": "Nada para ti",
   "hubBalanceYouOwe": "Debes {amount}",
   "hubBalanceSettledUp": "Todo saldado",

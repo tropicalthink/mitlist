@@ -1088,30 +1088,6 @@ abstract class AppLocalizations {
   /// **'One-off'**
   String get choreFrequencyOneOff;
 
-  /// Last action label: done today
-  ///
-  /// In en, this message translates to:
-  /// **'Done today'**
-  String get choreDoneToday;
-
-  /// Last action label: done yesterday
-  ///
-  /// In en, this message translates to:
-  /// **'Done yesterday'**
-  String get choreDoneYesterday;
-
-  /// Last action label for days ago
-  ///
-  /// In en, this message translates to:
-  /// **'Done {days}d ago'**
-  String choreDoneDaysAgo(num days);
-
-  /// Last action label: skipped
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped'**
-  String get choreSkipped;
-
   /// Semantics: toggle chore undone
   ///
   /// In en, this message translates to:
@@ -8798,7 +8774,7 @@ abstract class AppLocalizations {
   /// Split summary: shares mode
   ///
   /// In en, this message translates to:
-  /// **'{count} shares · {perShare} per share'**
+  /// **'{count, plural, =1{{count} share} other{{count} shares}} · {perShare} per share'**
   String expenseCreationSplitSharesPerShare(num count, String perShare);
 
   /// Equal split per person

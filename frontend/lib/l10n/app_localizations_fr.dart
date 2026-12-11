@@ -606,20 +606,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreFrequencyOneOff => 'Ponctuelle';
 
   @override
-  String get choreDoneToday => 'Faite aujourd\'hui';
-
-  @override
-  String get choreDoneYesterday => 'Faite hier';
-
-  @override
-  String choreDoneDaysAgo(num days) {
-    return 'Faite il y a $days j';
-  }
-
-  @override
-  String get choreSkipped => 'Passée';
-
-  @override
   String choreMarkNotDone(String title) {
     return 'Marquer $title comme non faite';
   }
@@ -5218,7 +5204,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String expenseCreationSplitSharesPerShare(num count, String perShare) {
-    return '$count parts · $perShare par part';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parts',
+      one: '$count part',
+    );
+    return '$_temp0 · $perShare par part';
   }
 
   @override
@@ -5565,7 +5557,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String billingMemberUsage(num count, num limit) {
-    return '$count place(s) gratuite(s) sur $limit utilisée(s)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places gratuites sur $limit utilisées',
+      one: '$count place gratuite sur $limit utilisée',
+      zero: '$count place gratuite sur $limit utilisée',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5659,6 +5658,7 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
   @override
   String get composerSuggestionCheckedOff => 'Coché';
 

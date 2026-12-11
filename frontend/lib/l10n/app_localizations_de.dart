@@ -605,20 +605,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreFrequencyOneOff => 'Einmalig';
 
   @override
-  String get choreDoneToday => 'Heute erledigt';
-
-  @override
-  String get choreDoneYesterday => 'Gestern erledigt';
-
-  @override
-  String choreDoneDaysAgo(num days) {
-    return 'Vor $days Tagen erledigt';
-  }
-
-  @override
-  String get choreSkipped => 'Übersprungen';
-
-  @override
   String choreMarkNotDone(String title) {
     return '$title als unerledigt markieren';
   }
@@ -5228,7 +5214,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String expenseCreationSplitSharesPerShare(num count, String perShare) {
-    return '$count Anteile · $perShare pro Anteil';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Anteile',
+      one: '$count Anteil',
+    );
+    return '$_temp0 · $perShare pro Anteil';
   }
 
   @override
@@ -5666,6 +5658,7 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
   @override
   String get composerSuggestionCheckedOff => 'Abgehakt';
 
