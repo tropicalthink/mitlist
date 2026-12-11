@@ -74,6 +74,8 @@ type createIngredientRequest struct {
 	Quantity string `json:"quantity"`
 	Unit     string `json:"unit"`
 	RawText  string `json:"raw_text"`
+	Note     string `json:"note"`
+	Section  string `json:"section"`
 }
 
 type createStepRequest struct {
@@ -132,6 +134,7 @@ type createRecipeRequest struct {
 	Tags             []string                  `json:"tags"`
 	PrepTime         int                       `json:"prep_time"`
 	CookTime         int                       `json:"cook_time"`
+	TotalTime        int                       `json:"total_time"`
 	Servings         int                       `json:"servings"`
 	Ingredients      []createIngredientRequest `json:"ingredients,omitempty"`
 	Steps            []createStepRequest       `json:"steps,omitempty"`
@@ -166,6 +169,7 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 		Tags:             req.Tags,
 		PrepTime:         req.PrepTime,
 		CookTime:         req.CookTime,
+		TotalTime:        req.TotalTime,
 		Servings:         req.Servings,
 		GroupID:          req.GroupID,
 		Visibility:       req.Visibility,
@@ -178,6 +182,8 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
+			Note:     ing.Note,
+			Section:  ing.Section,
 		})
 	}
 	steps := make([]models.RecipeStep, 0, len(req.Steps))
@@ -284,6 +290,7 @@ type updateRecipeRequest struct {
 	Tags             []string `json:"tags,omitempty"`
 	PrepTime         *int     `json:"prep_time,omitempty"`
 	CookTime         *int     `json:"cook_time,omitempty"`
+	TotalTime        *int     `json:"total_time,omitempty"`
 	Servings         *int     `json:"servings,omitempty"`
 	// Visibility and GroupID move a recipe between private and household.
 	// Sending visibility "private" clears the group server-side.
@@ -360,6 +367,9 @@ func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.CookTime != nil {
 		existing.CookTime = *req.CookTime
+	}
+	if req.TotalTime != nil {
+		existing.TotalTime = *req.TotalTime
 	}
 	if req.Servings != nil {
 		existing.Servings = *req.Servings

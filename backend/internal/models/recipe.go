@@ -41,7 +41,10 @@ type Recipe struct {
 	Tags             []string   `json:"tags"`
 	PrepTime         int        `json:"prep_time"`
 	CookTime         int        `json:"cook_time"`
-	Servings         int        `json:"servings"`
+	// TotalTime is the whole time in minutes as the source gave it, 0 when
+	// unknown. Not prep plus cook: many pages give only a total.
+	TotalTime int `json:"total_time"`
+	Servings  int `json:"servings"`
 	// ShareToken is the capability that makes a share link work. Deliberately
 	// never serialised with the recipe: a household member can already read the
 	// recipe, but handing them the token would let them reshare it to the
@@ -74,7 +77,12 @@ type RecipeIngredient struct {
 	Quantity string    `json:"quantity"`
 	Unit     string    `json:"unit"`
 	RawText  string    `json:"raw_text"`
-	Position int       `json:"position"`
+	// Note is the preparation or remark after the name ("finely chopped");
+	// Section is the group heading the line sits under ("For the sauce").
+	// Empty when the source had none.
+	Note     string `json:"note"`
+	Section  string `json:"section"`
+	Position int    `json:"position"`
 }
 
 // RecipeStep is a step in a recipe.

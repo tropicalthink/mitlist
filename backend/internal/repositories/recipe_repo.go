@@ -88,7 +88,7 @@ func recipeColumns(alias string) string {
 	       %[1]simage_url,
 	       COALESCE(%[1]simage_options, '[]'::jsonb)::text,
 	       COALESCE(%[1]stags, '[]'::jsonb)::text,
-	       %[1]sprep_time, %[1]scook_time, %[1]sservings,
+	       %[1]sprep_time, %[1]scook_time, %[1]stotal_time, %[1]sservings,
 	       %[1]sshare_token, %[1]sshare_token_created_at,
 	       %[1]screated_at, %[1]supdated_at`, alias)
 }
@@ -123,6 +123,7 @@ func scanRecipe(s recipeRowScanner) (models.Recipe, error) {
 		&tagsJSON,
 		&rec.PrepTime,
 		&rec.CookTime,
+		&rec.TotalTime,
 		&rec.Servings,
 		&rec.ShareToken,
 		&rec.ShareTokenCreatedAt,
@@ -204,9 +205,9 @@ func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	tags := mustJSONArrayText(rec.Tags)
 
 	_, err := db.Exec(ctx, `
-		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22)
-	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt)
+		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at, total_time)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22, $23)
+	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt, rec.TotalTime)
 	return err
 }
 
@@ -443,9 +444,9 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipes
-		SET title = $1, description = $2, description_short = $3, author = $4, rating_value = $5, rating_count = $6, nutrition_json = $7::jsonb, video_url = $8, equipment_json = $9::jsonb, source_url = $10, image_url = $11, image_options = $12::jsonb, tags = $13::jsonb, prep_time = $14, cook_time = $15, servings = $16, group_id = $17, visibility = $18, updated_at = $19
+		SET title = $1, description = $2, description_short = $3, author = $4, rating_value = $5, rating_count = $6, nutrition_json = $7::jsonb, video_url = $8, equipment_json = $9::jsonb, source_url = $10, image_url = $11, image_options = $12::jsonb, tags = $13::jsonb, prep_time = $14, cook_time = $15, servings = $16, group_id = $17, visibility = $18, updated_at = $19, total_time = $21
 		WHERE id = $20
-	`, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.GroupID, rec.Visibility, rec.UpdatedAt, rec.ID)
+	`, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.GroupID, rec.Visibility, rec.UpdatedAt, rec.ID, rec.TotalTime)
 	if err != nil {
 		return err
 	}
@@ -495,16 +496,16 @@ func (r *RecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIng
 	}
 
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position)
+		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position, note, section)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.Note, ing.Section)
 	return err
 }
 
 // ListIngredients returns all ingredients for a recipe ordered by position.
 func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, recipe_id, name, quantity, unit, raw_text, position
+		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
 		WHERE recipe_id = $1
 		ORDER BY position ASC, id ASC
@@ -524,7 +525,7 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, recipe_id, name, quantity, unit, raw_text, position
+		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
 		WHERE recipe_id = ANY($1)
 		ORDER BY recipe_id ASC, position ASC, id ASC
@@ -535,7 +536,7 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 	defer rows.Close()
 	for rows.Next() {
 		var ing models.RecipeIngredient
-		if err := rows.Scan(&ing.ID, &ing.RecipeID, &ing.Name, &ing.Quantity, &ing.Unit, &ing.RawText, &ing.Position); err != nil {
+		if err := rows.Scan(&ing.ID, &ing.RecipeID, &ing.Name, &ing.Quantity, &ing.Unit, &ing.RawText, &ing.Note, &ing.Section, &ing.Position); err != nil {
 			return nil, fmt.Errorf("scan ingredient: %w", err)
 		}
 		out[ing.RecipeID] = append(out[ing.RecipeID], ing)
@@ -547,9 +548,9 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 func (r *RecipeRepo) UpdateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipe_ingredients
-		SET name = $1, quantity = $2, unit = $3, raw_text = $4, position = $5
+		SET name = $1, quantity = $2, unit = $3, raw_text = $4, position = $5, note = $7, section = $8
 		WHERE id = $6
-	`, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.ID)
+	`, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.ID, ing.Note, ing.Section)
 	if err != nil {
 		return err
 	}
