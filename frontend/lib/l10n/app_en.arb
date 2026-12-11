@@ -2041,10 +2041,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Servings",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Decrease servings",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2603,6 +2599,14 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Start a shopping list",
+  "@listStartShopping": {
+    "description": "Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it"
+  },
+  "listNewShoppingName": "Shopping list",
+  "@listNewShoppingName": {
+    "description": "Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)"
+  },
   "listNoMatch": "No lists match \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -2971,6 +2975,133 @@
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
+  "mealPlanSuggested": "Suggested",
+  "@mealPlanSuggested": {
+    "description": "Picker heading above the recipes ranked for this meal"
+  },
+  "mealPlanAllRecipes": "All recipes",
+  "@mealPlanAllRecipes": {
+    "description": "Picker heading above every recipe, below the suggestions"
+  },
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Usually every week} other{Usually every {weeks} weeks}}",
+  "@mealSuggestionUsuallyEvery": {
+    "description": "Why a recipe is suggested: the household plans it about this often and it is due",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Not had in a week} other{Not had in {weeks} weeks}}",
+  "@mealSuggestionNotHadInWeeks": {
+    "description": "Why a recipe is suggested: weeks since it was last planned",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "mealSuggestionNew": "New, not planned yet",
+  "@mealSuggestionNew": {
+    "description": "Why a recipe is suggested: saved recently and never planned"
+  },
+  "mealSuggestionFavourite": "A favourite, planned {count} times",
+  "@mealSuggestionFavourite": {
+    "description": "Why a recipe is suggested: planned this often in the last twelve weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanFillDinners": "Fill empty dinners",
+  "@mealPlanFillDinners": {
+    "description": "Button: plans every empty dinner from today to the end of the shown week from the suggestions"
+  },
+  "mealPlanHomeCount": "{home} of {total} home",
+  "@mealPlanHomeCount": {
+    "description": "Day line on the meal plan: how many of the household are home for dinner, from shared calendars",
+    "placeholders": {
+      "home": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanHomeAway": "{count, plural, other{{names} away}}",
+  "@mealPlanHomeAway": {
+    "description": "Day line on the meal plan, after the count: who is away for dinner (one or two first names)",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanHomeNamesPair": "{first} and {second}",
+  "@mealPlanHomeNamesPair": {
+    "description": "Two first names joined, as in \"Jonas and Lea away\"",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanOnlyHome": "Only {name} home",
+  "@mealPlanOnlyHome": {
+    "description": "Day line on the meal plan when one person is home for dinner (first name)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanNobodyHome": "Nobody home",
+  "@mealPlanNobodyHome": {
+    "description": "Day line on the meal plan when everyone is away for dinner"
+  },
+  "mealPlanMakeServings": "Make it {count}",
+  "@mealPlanMakeServings": {
+    "description": "Button next to a planned meal: set its servings to the number of people home",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanMakeServingsHint": "{count, plural, =1{Plan for the one person home} other{Plan for the {count} people home}}",
+  "@mealPlanMakeServingsHint": {
+    "description": "Tooltip of the Make it button",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "mealPlanFilledDinners": "{count, plural, =1{Planned 1 dinner} other{Planned {count} dinners}}",
+  "@mealPlanFilledDinners": {
+    "description": "Toast after filling empty dinners; it carries Undo",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanNothingToFill": "No recipe left to suggest this week",
+  "@mealPlanNothingToFill": {
+    "description": "Toast when every recipe is already planned this week or in the last six days"
+  },
+  "calendarPlanMeal": "Plan a meal",
+  "@calendarPlanMeal": {
+    "description": "Calendar day action: opens the meal plan on that day to add a meal"
+  },
   "calendarEventChore": "Chore",
   "@calendarEventChore": {
     "description": "Default event label: chore"
@@ -3036,10 +3167,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Generate shopping list",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Previous week",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -3076,19 +3203,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Shopping list created with {count} items",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Track costs",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
@@ -4829,6 +4943,10 @@
   "@authSignupWithEmailButton": {
     "description": "Button on the signup screen that unfolds the name/email/password form"
   },
+  "authSignupGuestPrompt": "Just looking?",
+  "@authSignupGuestPrompt": {
+    "description": "Account step: quiet line before 'Continue as guest', for people who want to try the app without an account"
+  },
   "authVerifyTitle": "Verify your email",
   "@authVerifyTitle": {
     "description": "Title of the email verification sheet"
@@ -5499,15 +5617,6 @@
   "sheetRecipeAddToListTitle": "Add to list",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
-  },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item added} other{{count} items added}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "sheetJoinTitle": "Join household",
   "@sheetJoinTitle": {
@@ -7935,6 +8044,10 @@
   "@welcomeHaveAccount": {
     "description": "Secondary button on the welcome screen; goes to sign in"
   },
+  "welcomeSeeHowItWorks": "See how it works",
+  "@welcomeSeeHowItWorks": {
+    "description": "Welcome screen: quiet button under the two doors that opens the three sample pages"
+  },
   "tourSkip": "Skip",
   "@tourSkip": {
     "description": "Top-right button on tour pages that jumps to the last page"
@@ -8742,6 +8855,22 @@
   "@hubChecklistInviteSub": {
     "description": "Quick-start checklist: line under 'Invite someone'"
   },
+  "hubChecklistShoppingList": "Start a shopping list",
+  "@hubChecklistShoppingList": {
+    "description": "Quick-start checklist step: makes a shopping list in one tap and opens it"
+  },
+  "hubChecklistShoppingListSub": "One tap, then add what you need",
+  "@hubChecklistShoppingListSub": {
+    "description": "Quick-start checklist: line under 'Start a shopping list'"
+  },
+  "hubChecklistAreas": "Choose what you use",
+  "@hubChecklistAreas": {
+    "description": "Quick-start checklist step: opens the sheet that hides parts of the app this person will not use"
+  },
+  "hubChecklistAreasSub": "Hide the parts you won’t use; change it any time",
+  "@hubChecklistAreasSub": {
+    "description": "Quick-start checklist: line under 'Choose what you use'"
+  },
   "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
   "@hubChecklistListSub": {
     "description": "Quick-start checklist: line under 'Create a list'"
@@ -8795,6 +8924,15 @@
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authOnboardingNameSuggestion": "{name}'s home",
+  "@authOnboardingNameSuggestion": {
+    "description": "Onboarding: the household name suggested from the person's first name",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -8918,6 +9056,27 @@
   "welcomeInviteExpiredBody": "Ask whoever sent it for a new link.",
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
+  },
+  "inviteJoinNameLabel": "Your name",
+  "@inviteJoinNameLabel": {
+    "description": "Invite page: label of the one field an invitee fills in to join as a guest"
+  },
+  "inviteJoinNameHint": "What the house calls you",
+  "@inviteJoinNameHint": {
+    "description": "Invite page: hint inside the name field"
+  },
+  "inviteJoinHousehold": "Join {household}",
+  "@inviteJoinHousehold": {
+    "description": "Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoinGuestNote": "No email or password needed. You can add them later.",
+  "@inviteJoinGuestNote": {
+    "description": "Invite page: line under the Join button, saying no account is needed now"
   },
   "activityMemberJoined": "{name} joined · {when}",
   "@activityMemberJoined": {
@@ -9836,5 +9995,277 @@
   "groceryCategoryPet": "Pet",
   "@groceryCategoryPet": {
     "description": "Grocery catalog category \"pet\", shown beside a suggestion while adding to a list"
+  },
+  "mealPlanShopForWeek": "Shop for this week",
+  "@mealPlanShopForWeek": {
+    "description": "Button under the meal plan week: puts the week's ingredients on the shopping list"
+  },
+  "mealPlanNewListName": "Groceries",
+  "@mealPlanNewListName": {
+    "description": "Name of the shopping list made from the meal plan when the household has none"
+  },
+  "listPlanItemsInto": "{count, plural, =1{1 item into {list}} other{{count} items into {list}}}",
+  "@listPlanItemsInto": {
+    "description": "Review sheet: how many lines go onto which list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAlreadyOn": "{count} already on it",
+  "@listPlanAlreadyOn": {
+    "description": "Review sheet: open lines that already cover a planned ingredient",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanProbablyHave": "Probably have",
+  "@listPlanProbablyHave": {
+    "description": "Review sheet heading: ingredients left off the list unless added anyway"
+  },
+  "listPlanBoughtToday": "Bought today",
+  "@listPlanBoughtToday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtYesterday": "Bought yesterday",
+  "@listPlanBoughtYesterday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtOn": "Bought {weekday}",
+  "@listPlanBoughtOn": {
+    "description": "Why an ingredient is probably at home; weekday name",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanStaple": "Usually in the cupboard",
+  "@listPlanStaple": {
+    "description": "Why salt, pepper or oil without an amount is left off"
+  },
+  "listPlanSkipped": "Not read on this device, so left out: {recipes}",
+  "@listPlanSkipped": {
+    "description": "Review sheet: recipes whose ingredients could not be loaded",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddButton": "{count, plural, =0{Nothing to add} =1{Add 1 item} other{Add {count} items}}",
+  "@listPlanAddButton": {
+    "description": "Solid button of the review sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAdded": "{count} added to {list}",
+  "@listPlanAdded": {
+    "description": "Toast after adding planned ingredients to a list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddedAlready": "{count} added to {list}, {already} already there",
+  "@listPlanAddedAlready": {
+    "description": "Toast after adding planned ingredients to a list, some already on it",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      },
+      "already": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAllThere": "Everything is already on {list}",
+  "@listPlanAllThere": {
+    "description": "Toast when the planned ingredients are all on the list already",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOpen": "Open",
+  "@commonOpen": {
+    "description": "Action that opens the thing a toast is about"
+  },
+  "listPlanAddAnyway": "Add {item} anyway",
+  "@listPlanAddAnyway": {
+    "description": "Screen reader label of a Probably have toggle that is off",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanLeaveOff": "Leave {item} off",
+  "@listPlanLeaveOff": {
+    "description": "Screen reader label of a Probably have toggle that is on",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAddToListFromRecipe": "From recipe: {title}",
+  "@recipeAddToListFromRecipe": {
+    "description": "Note on a list item added from a recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanForDinner": "Plan for dinner",
+  "@recipePlanForDinner": {
+    "description": "Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title"
+  },
+  "recipePlanOn": "Plan for {day}",
+  "@recipePlanOn": {
+    "description": "Plan-for-dinner sheet: what tapping a free day does, read out by screen readers",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanDinnerPlanned": "Dinner planned",
+  "@recipePlanDinnerPlanned": {
+    "description": "Plan-for-dinner sheet: a day whose dinner is planned, when the planned recipe's name is not known"
+  },
+  "recipePlannedFor": "Planned for {day}",
+  "@recipePlannedFor": {
+    "description": "Toast after planning a recipe for dinner from its page; day is a short date such as \"Tue, Dec 15\"",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerDoneStep": "Step {step}: {time} timer done",
+  "@cookModeTimerDoneStep": {
+    "description": "Cook mode: toast when one step's timer has run out; time is the timer's length such as \"10 min\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestedTagsFrom": "Suggested from {words}",
+  "@recipeSuggestedTagsFrom": {
+    "description": "Under the tags the app suggested for an imported recipe: the words of the recipe that suggested them",
+    "placeholders": {
+      "words": {
+        "type": "String",
+        "example": "tiramisu, 10 min"
+      }
+    }
+  },
+  "recipeSuggestedTagSemantics": "Suggested tag {tag}, from {words}",
+  "@recipeSuggestedTagSemantics": {
+    "description": "Screen reader label of a suggested tag chip on the new recipe form; tapping it removes the tag",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "Dessert"
+      },
+      "words": {
+        "type": "String",
+        "example": "tiramisu"
+      }
+    }
+  },
+  "recipeSuggestedTagRemove": "Remove",
+  "@recipeSuggestedTagRemove": {
+    "description": "Screen reader hint on a suggested tag chip: tapping removes it"
+  },
+  "recipeDuplicateFound": "“{title}” is already in your recipes.",
+  "@recipeDuplicateFound": {
+    "description": "One line on the new recipe form when the household library already holds this recipe (same link, or same name and mostly the same ingredients)",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Lentil soup"
+      }
+    }
+  },
+  "recipeDuplicateOpen": "Open it",
+  "@recipeDuplicateOpen": {
+    "description": "Button next to the already-saved line: opens the saved recipe"
+  },
+  "needsYouDueTomorrow": "Due tomorrow",
+  "@needsYouDueTomorrow": {
+    "description": "Home's Needs you: a chore of the reader's due tomorrow, shown in the evening."
+  },
+  "needsYouTomorrow": "Tomorrow",
+  "@needsYouTomorrow": {
+    "description": "Home's Needs you: the meal row after dinner, which shows tomorrow's meal."
+  },
+  "needsYouKindBill": "Bill",
+  "@needsYouKindBill": {
+    "description": "Home's Needs you: label of a repeating bill due in the next days."
+  },
+  "needsYouBillDueToday": "{amount} · due today",
+  "@needsYouBillDueToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouBillDueTomorrow": "{amount} · due tomorrow",
+  "@needsYouBillDueTomorrow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouBillDueOn": "{amount} · due {weekday}",
+  "@needsYouBillDueOn": {
+    "description": "weekday is the day name, e.g. Friday",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationChoresTodayTitle": "Your chores today",
+  "@notificationChoresTodayTitle": {
+    "description": "Morning push listing the reader's chores for the day."
+  },
+  "notificationChoresTodayBody": "{chores}",
+  "@notificationChoresTodayBody": {
+    "description": "The chores' names, comma separated, as the server sends them.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
   }
 }

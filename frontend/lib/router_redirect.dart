@@ -77,6 +77,12 @@ bool isSessionBootstrapPath(String location) =>
 
 bool isPlausibleInviteCode(String code) => _inviteCodePattern.hasMatch(code);
 
+/// Where someone goes once they have signed up, signed in or joined as a
+/// guest from an invite: the join page, already accepted. They said yes on
+/// the invite page; the join page does not ask again (plans/066).
+String acceptInvitePath(String code) =>
+    '/join/${Uri.encodeComponent(code)}?accept=1';
+
 /// The bounce to /welcome for a signed-out visitor on a private route,
 /// remembering [target] so sign-in can resume it. Home is where sign-in lands
 /// anyway, so it is not worth remembering.
@@ -181,9 +187,7 @@ AppRedirectResult resolveAppRedirect(AppRedirectInput input) {
     }
     final invite = input.queryParameters['invite'];
     if (invite != null && isPlausibleInviteCode(invite)) {
-      return AppRedirectResult(
-        redirect: '/join/${Uri.encodeComponent(invite)}',
-      );
+      return AppRedirectResult(redirect: acceptInvitePath(invite));
     }
     if (location.startsWith('/signup')) {
       return const AppRedirectResult(redirect: '/onboarding');

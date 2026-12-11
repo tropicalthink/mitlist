@@ -311,6 +311,7 @@ void main() {
       expect(result.redirect, '/onboarding');
     });
 
+    // They signed in from the invite, so the join page does not ask again.
     test('authenticated user on welcome with invite goes to join', () {
       final result = resolveAppRedirect(
         const AppRedirectInput(
@@ -321,7 +322,7 @@ void main() {
         ),
       );
 
-      expect(result.redirect, '/join/SUNNY-TACO');
+      expect(result.redirect, '/join/SUNNY-TACO?accept=1');
     });
 
     test('pending post-auth navigation overrides login redirect', () {

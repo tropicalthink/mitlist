@@ -4,9 +4,11 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
@@ -304,6 +306,18 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Needs you follows the time of day (plans/067); these tests read it at
+/// midday, where it shows tonight's meal and today's chores only.
+void testWidgets(String description, WidgetTesterCallback callback) {
+  ft.testWidgets(description, (tester) {
+    final now = DateTime.now();
+    return withClock(
+      Clock(() => DateTime(now.year, now.month, now.day, 12)),
+      () => callback(tester),
+    );
+  });
 }
 
 Finder _rows(String kind) => find.byWidgetPredicate((w) {

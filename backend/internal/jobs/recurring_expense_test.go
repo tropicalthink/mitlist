@@ -40,7 +40,7 @@ func TestRecurringExpenseJob_PayerOnlyMode(t *testing.T) {
 	payerID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	groupID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 	reID := uuid.MustParse("cccccccc-cccc-cccc-cccc-cccccccccccc")
-	nextDue := time.Now().UTC().Add(-time.Hour) // overdue
+	nextDue := time.Now().UTC().Add(-24 * time.Hour) // overdue
 
 	re := models.RecurringExpense{
 		ID:          reID,
@@ -91,7 +91,7 @@ func TestRecurringExpenseJob_EqualSplitMode(t *testing.T) {
 	user3 := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 	groupID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 	reID := uuid.MustParse("cccccccc-cccc-cccc-cccc-cccccccccccc")
-	nextDue := time.Now().UTC().Add(-time.Hour)
+	nextDue := time.Now().UTC().Add(-24 * time.Hour)
 
 	re := models.RecurringExpense{
 		ID:          reID,
@@ -152,7 +152,7 @@ func TestRecurringExpenseJob_InvalidSplitConfigFallsBackToPayerOnly(t *testing.T
 	payerID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	groupID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 	reID := uuid.MustParse("cccccccc-cccc-cccc-cccc-cccccccccccc")
-	nextDue := time.Now().UTC().Add(-time.Hour)
+	nextDue := time.Now().UTC().Add(-24 * time.Hour)
 
 	// Invalid: exact amounts don't sum to total
 	re := models.RecurringExpense{
@@ -203,7 +203,7 @@ func TestRecurringExpenseJob_LegacyEmptySplitMode(t *testing.T) {
 	payerID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	groupID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 	reID := uuid.MustParse("cccccccc-cccc-cccc-cccc-cccccccccccc")
-	nextDue := time.Now().UTC().Add(-time.Hour)
+	nextDue := time.Now().UTC().Add(-24 * time.Hour)
 
 	// Legacy row: no split_mode set
 	re := models.RecurringExpense{
@@ -327,7 +327,7 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
 		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
 		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
-		NextDue: time.Now().Add(-time.Hour),
+		NextDue: time.Now().Add(-24 * time.Hour),
 	}}
 
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
@@ -336,4 +336,29 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	assert.Contains(t, dispatcher.body, "Internet")
 	require.NotNil(t, dispatcher.payload.Copy)
 	assert.Equal(t, "member_left", dispatcher.payload.Copy.Params["reason"])
+}
+
+// A rent due on the 1st is stored at the household's midnight. It is written,
+// and the household told, at nine that morning, not at midnight.
+func TestRecurringExpenseJob_BillArrivesInTheMorning(t *testing.T) {
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	repo := new(mockRecurringExpenseRepo)
+	writes := 0
+	repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Run(func(mock.Arguments) { writes++ }).Return(nil)
+	job := newRecurringExpenseJob(repo, nil, logger.New("test"))
+	re := dueRecurringExpense{
+		RecurringExpense: models.RecurringExpense{
+			ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 1000,
+			Description: "Rent", Currency: "JPY", Frequency: "monthly", IsActive: true,
+			NextDue: time.Date(2027, time.May, 1, 0, 0, 0, 0, tokyo).UTC(),
+		},
+		TimeZone: "Asia/Tokyo",
+	}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.May, 1, 0, 30, 0, 0, tokyo)))
+	assert.Zero(t, writes, "00:30: the household is asleep")
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.May, 1, 9, 0, 0, 0, tokyo)))
+	assert.Equal(t, 1, writes, "09:00: written")
 }

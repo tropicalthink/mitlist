@@ -1508,10 +1508,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Porties",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Porties verminderen",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2017,6 +2013,8 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Begin een boodschappenlijst",
+  "listNewShoppingName": "Boodschappenlijst",
   "listNoMatch": "Geen lijsten komen overeen met \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -2371,6 +2369,23 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Maaltijd",
+  "mealPlanSuggested": "Suggesties",
+  "mealPlanAllRecipes": "Alle recepten",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Meestal elke week} other{Meestal om de {weeks} weken}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
+  "mealSuggestionNew": "Nieuw, nog niet gepland",
+  "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
+  "mealPlanFillDinners": "Lege avondeten invullen",
+  "mealPlanHomeCount": "{home} van {total} thuis",
+  "mealPlanHomeAway": "{count, plural, other{{names} niet thuis}}",
+  "mealPlanHomeNamesPair": "{first} en {second}",
+  "mealPlanOnlyHome": "Alleen {name} thuis",
+  "mealPlanNobodyHome": "Niemand thuis",
+  "mealPlanMakeServings": "Maak er {count} van",
+  "mealPlanMakeServingsHint": "{count, plural, =1{Plannen voor de ene persoon thuis} other{Plannen voor de {count} mensen thuis}}",
+  "mealPlanFilledDinners": "{count, plural, =1{1 avondeten gepland} other{{count} avondeten gepland}}",
+  "mealPlanNothingToFill": "Geen recept meer om voor te stellen deze week",
+  "calendarPlanMeal": "Maaltijd plannen",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
@@ -2436,10 +2451,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Boodschappenlijst genereren",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Vorige week",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -2476,19 +2487,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Boodschappenlijst aangemaakt met {count} items",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Kosten bijhouden",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Kon maaltijd niet toevoegen.",
   "@mealPlanCouldNotAdd": {
@@ -3740,6 +3738,7 @@
   "authLoginNoMethods": "Deze server heeft geen aanmeldmethode ingeschakeld. Wie hem beheert moet aanmelden via e-mail inschakelen of Google of Apple koppelen.",
   "authLoginWithEmailButton": "Aanmelden met e-mail",
   "authSignupWithEmailButton": "Registreren met e-mail",
+  "authSignupGuestPrompt": "Eerst even rondkijken?",
   "authVerifyTitle": "Bevestig je e-mail",
   "authVerifyBody": "Voer de code in die we naar {email} hebben gestuurd.",
   "authVerifyCodeLabel": "Verificatiecode",
@@ -4937,15 +4936,6 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item toegevoegd} other{{count} items toegevoegd}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetRecipeAddToListTitle": "Toevoegen aan lijst",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5291,6 +5281,7 @@
   "pinwallPresenceHere": "{names} nu hier",
   "welcomeGetStarted": "Aan de slag",
   "welcomeHaveAccount": "Ik heb al een account",
+  "welcomeSeeHowItWorks": "Bekijk hoe het werkt",
   "tourSkip": "Overslaan",
   "tourNext": "Volgende",
   "tourBack": "Terug",
@@ -5464,6 +5455,10 @@
   "hubChecklistHouseholdCreatedSub": "{name} is klaar",
   "hubChecklistInvite": "Iemand uitnodigen",
   "hubChecklistInviteSub": "Deel een link of code met de mensen met wie je woont",
+  "hubChecklistShoppingList": "Begin een boodschappenlijst",
+  "hubChecklistShoppingListSub": "Eén tik, dan zet je erop wat je nodig hebt",
+  "hubChecklistAreas": "Kies wat je gebruikt",
+  "hubChecklistAreasSub": "Verberg wat je niet gebruikt; altijd te wijzigen",
   "hubChecklistListSub": "Boodschappen, to-do's, alles om af te vinken",
   "hubChecklistChoreSub": "Iedereen is om de beurt aan de beurt",
   "hubChecklistExpenseSub": "Verdeel het en zie wie wat schuldig is",
@@ -5475,6 +5470,7 @@
   "hubSoloShare": "Uitnodigingslink delen",
   "hubSoloShowCode": "Code tonen",
   "authOnboardingCurrency": "Valuta: {code}",
+  "authOnboardingNameSuggestion": "Huis van {name}",
   "authOnboardingCurrencyChange": "Wijzigen",
   "authOnboardingInviteLater": "Later",
   "authOnboardingIntentLists": "Boodschappenlijsten",
@@ -5498,6 +5494,10 @@
   "welcomeInviteJoin": "Word lid van {household} om lijsten, klusjes en geld te delen.",
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
+  "inviteJoinNameLabel": "Je naam",
+  "inviteJoinNameHint": "Hoe het huis je noemt",
+  "inviteJoinHousehold": "Word lid van {household}",
+  "inviteJoinGuestNote": "Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
   "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
@@ -5900,5 +5900,41 @@
   "groceryCategoryHousehold": "Huishouden",
   "groceryCategoryFish": "Vis",
   "groceryCategorySnacks": "Snacks",
-  "groceryCategoryPet": "Huisdier"
+  "groceryCategoryPet": "Huisdier",
+  "mealPlanShopForWeek": "Boodschappen voor deze week",
+  "mealPlanNewListName": "Boodschappen",
+  "listPlanItemsInto": "{count, plural, =1{1 artikel op {list}} other{{count} artikelen op {list}}}",
+  "listPlanAlreadyOn": "{count} staan er al op",
+  "listPlanProbablyHave": "Waarschijnlijk in huis",
+  "listPlanBoughtToday": "Vandaag gekocht",
+  "listPlanBoughtYesterday": "Gisteren gekocht",
+  "listPlanBoughtOn": "{weekday} gekocht",
+  "listPlanStaple": "Meestal in de kast",
+  "listPlanSkipped": "Niet gelezen op dit apparaat, dus weggelaten: {recipes}",
+  "listPlanAddButton": "{count, plural, =0{Niets toe te voegen} =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
+  "listPlanAdded": "{count} toegevoegd aan {list}",
+  "listPlanAddedAlready": "{count} toegevoegd aan {list}, {already} stonden er al op",
+  "listPlanAllThere": "Alles staat al op {list}",
+  "commonOpen": "Openen",
+  "listPlanAddAnyway": "{item} toch toevoegen",
+  "listPlanLeaveOff": "{item} weglaten",
+  "recipeAddToListFromRecipe": "Uit recept: {title}",
+  "recipePlanForDinner": "Inplannen als avondeten",
+  "recipePlanOn": "Inplannen voor {day}",
+  "recipePlanDinnerPlanned": "Avondeten gepland",
+  "recipePlannedFor": "Gepland voor {day}",
+  "cookModeTimerDoneStep": "Stap {step}: timer van {time} is klaar",
+  "recipeSuggestedTagsFrom": "Voorgesteld op basis van {words}",
+  "recipeSuggestedTagSemantics": "Voorgestelde tag {tag}, op basis van {words}",
+  "recipeSuggestedTagRemove": "Verwijderen",
+  "recipeDuplicateFound": "‘{title}’ staat al bij je recepten.",
+  "recipeDuplicateOpen": "Openen",
+  "needsYouDueTomorrow": "Voor morgen",
+  "needsYouTomorrow": "Morgen",
+  "needsYouKindBill": "Rekening",
+  "needsYouBillDueToday": "{amount} · vandaag",
+  "needsYouBillDueTomorrow": "{amount} · morgen",
+  "needsYouBillDueOn": "{amount} · op {weekday}",
+  "notificationChoresTodayTitle": "Je klusjes voor vandaag",
+  "notificationChoresTodayBody": "{chores}"
 }

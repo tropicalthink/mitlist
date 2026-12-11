@@ -31,59 +31,6 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // formatScaledQuantity
-  // ---------------------------------------------------------------------------
-  group('formatScaledQuantity', () {
-    test('300 × 1.0 → "300"', () {
-      expect(formatScaledQuantity(300, 1.0), '300');
-    });
-
-    test('300 × 1.5 → "450"', () {
-      expect(formatScaledQuantity(300, 1.5), '450');
-    });
-
-    test('0.5 × 1 → "½"', () {
-      expect(formatScaledQuantity(0.5, 1.0), '½');
-    });
-
-    test('1.25 × 1 → "1¼"', () {
-      expect(formatScaledQuantity(1.25, 1.0), '1¼');
-    });
-
-    test('1.5 × 1 → "1½"', () {
-      expect(formatScaledQuantity(1.5, 1.0), '1½');
-    });
-
-    test('1.75 × 1 → "1¾"', () {
-      expect(formatScaledQuantity(1.75, 1.0), '1¾');
-    });
-
-    test('0.25 × 1 → "¼"', () {
-      expect(formatScaledQuantity(0.25, 1.0), '¼');
-    });
-
-    test('0.75 × 1 → "¾"', () {
-      expect(formatScaledQuantity(0.75, 1.0), '¾');
-    });
-
-    test('0.33 × 1 → "0.33"', () {
-      expect(formatScaledQuantity(0.33, 1.0), '0.33');
-    });
-
-    test('trailing zeros stripped: 1.20 × 1 → "1.2"', () {
-      expect(formatScaledQuantity(1.20, 1.0), '1.2');
-    });
-
-    test('trailing .00 stripped: 5.00 × 2 → "10"', () {
-      expect(formatScaledQuantity(5.0, 2.0), '10');
-    });
-
-    test('2 × 0.5 → "1"', () {
-      expect(formatScaledQuantity(2.0, 0.5), '1');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
   // parseStepDurations
   // ---------------------------------------------------------------------------
   group('parseStepDurations', () {

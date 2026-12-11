@@ -103,6 +103,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+
+  /// What the server (offline, the saved recipes) answered for
+  /// [_searchedFor]: recipes found by what is in them, an ingredient or a
+  /// tag, and ones further down the library than the loaded pages.
+  List<_Recipe> _searchResults = const [];
+  String _searchedFor = '';
+  Timer? _searchDebounce;
+  int _searchSeq = 0;
+
+  /// How long typing rests before the server is asked.
+  static const _searchSettle = Duration(milliseconds: 350);
   _FilterOption _filter = _FilterOption.all;
 
   /// Tags offered by the server, most-used first, and the subset the user has
@@ -143,6 +154,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     _scrollController.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
@@ -203,14 +215,50 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     if (mounted) ref.invalidate(weekMealPlansSummaryProvider(groupId));
   }
 
-  // The filter runs over the loaded recipes in memory, so it follows each
-  // keystroke with no wait.
+  // The loaded recipes filter at each keystroke with no wait; once typing
+  // rests, the server's answer adds what they cannot show (a recipe further
+  // down the library, one found by an ingredient).
   void _onSearchChanged(String value) {
     setState(() => _searchQuery = value.trim().isEmpty ? '' : value);
+    _searchDebounce?.cancel();
+    if (_searchQuery.isEmpty) return;
+    _searchDebounce = Timer(_searchSettle, () => unawaited(_search()));
+  }
+
+  Future<void> _search() async {
+    final query = _searchQuery.trim();
+    if (query.isEmpty) return;
+    final seq = ++_searchSeq;
+    try {
+      final repo = await ref.read(recipeRepositoryProvider.future);
+      // Offline the repository answers from the saved recipes, ingredients
+      // included where their page was opened before.
+      final page = await repo.loadRecipesPage(
+        limit: _pageLimit,
+        offset: 0,
+        groupId: _groupId,
+        tags: _selectedTags.toList(),
+        search: query,
+      );
+      if (!mounted || seq != _searchSeq) return;
+      setState(() {
+        _searchResults = page.recipes.map(_fromApi).toList();
+        _searchedFor = query;
+      });
+    } catch (_) {
+      // The loaded recipes still filter; the search is only wider.
+    }
   }
 
   List<_Recipe> get _filteredRecipes {
-    var result = List<_Recipe>.from(_recipes);
+    final q = _searchQuery.trim().toLowerCase();
+    final found = q.isNotEmpty && _searchedFor.toLowerCase() == q
+        ? {for (final r in _searchResults) r.id: r}
+        : const <String, _Recipe>{};
+    var result = [
+      ..._recipes.where((r) => !found.containsKey(r.id)),
+      ...found.values,
+    ];
 
     if (_filter != _FilterOption.all) {
       final wanted = _filter == _FilterOption.household;
@@ -225,10 +273,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           result.where((r) => _selectedTags.every(r.tags.contains)).toList();
     }
 
-    final q = _searchQuery.trim().toLowerCase();
     if (q.isNotEmpty) {
       result = result
           .where((r) =>
+              found.containsKey(r.id) ||
               r.title.toLowerCase().contains(q) ||
               r.description.toLowerCase().contains(q) ||
               r.tags.any((tag) => tag.toLowerCase().contains(q)))
@@ -321,6 +369,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           _viewState = _ViewState.error;
         });
       }
+      if (_searchQuery.isNotEmpty) unawaited(_search());
 
       await _reloadCollections(service: service);
 
@@ -478,6 +527,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       }
     });
     unawaited(_reloadRecipes());
+    if (_searchQuery.isNotEmpty) unawaited(_search());
   }
 
   /// Refetches page one for the current tag selection, without the full-screen
@@ -519,7 +569,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _selectedTags.clear();
       _searchQuery = '';
       _searchController.clear();
+      _searchResults = const [];
+      _searchedFor = '';
     });
+    _searchDebounce?.cancel();
+    _searchSeq++;
     // Tags filtered server-side, so clearing them needs the wide list back.
     if (hadTags) unawaited(_reloadRecipes());
   }

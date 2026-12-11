@@ -1508,10 +1508,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeServings": "Portions",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
-  },
   "cookModeDecreaseServings": "Diminuer les portions",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
@@ -2017,6 +2013,8 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Commencer une liste de courses",
+  "listNewShoppingName": "Liste de courses",
   "listNoMatch": "Aucune liste ne correspond à « {query} »",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -2371,6 +2369,23 @@
     "description": "Menu item to navigate to week view"
   },
   "calendarEventMeal": "Repas",
+  "mealPlanSuggested": "Suggestions",
+  "mealPlanAllRecipes": "Toutes les recettes",
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{D'habitude chaque semaine} other{D'habitude toutes les {weeks} semaines}}",
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Pas mangé depuis une semaine} other{Pas mangé depuis {weeks} semaines}}",
+  "mealSuggestionNew": "Nouvelle, jamais planifiée",
+  "mealSuggestionFavourite": "Un classique, planifié {count} fois",
+  "mealPlanFillDinners": "Remplir les dîners libres",
+  "mealPlanHomeCount": "{home} sur {total} à la maison",
+  "mealPlanHomeAway": "{count, plural, =1{{names} n'est pas là} other{{names} ne sont pas là}}",
+  "mealPlanHomeNamesPair": "{first} et {second}",
+  "mealPlanOnlyHome": "Il n'y a que {name} à la maison",
+  "mealPlanNobodyHome": "Personne à la maison",
+  "mealPlanMakeServings": "Passer à {count}",
+  "mealPlanMakeServingsHint": "{count, plural, =1{Prévoir pour la personne à la maison} other{Prévoir pour les {count} personnes à la maison}}",
+  "mealPlanFilledDinners": "{count, plural, =1{1 dîner planifié} other{{count} dîners planifiés}}",
+  "mealPlanNothingToFill": "Plus aucune recette à proposer cette semaine",
+  "calendarPlanMeal": "Planifier un repas",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
@@ -2436,10 +2451,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Générer une liste de courses",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Semaine précédente",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -2476,19 +2487,6 @@
         "type": "num"
       }
     }
-  },
-  "mealPlanShoppingListCreated": "Liste de courses créée avec {count} éléments",
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Suivre les coûts",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Impossible d'ajouter le repas.",
   "@mealPlanCouldNotAdd": {
@@ -3740,6 +3738,7 @@
   "authLoginNoMethods": "Ce serveur n’a aucune méthode de connexion activée. La personne qui l’administre doit activer la connexion par e-mail ou connecter Google ou Apple.",
   "authLoginWithEmailButton": "Se connecter par e-mail",
   "authSignupWithEmailButton": "S'inscrire par e-mail",
+  "authSignupGuestPrompt": "Juste pour voir ?",
   "authVerifyTitle": "Vérifie ton e-mail",
   "authVerifyBody": "Saisis le code envoyé à {email}.",
   "authVerifyCodeLabel": "Code de vérification",
@@ -4937,15 +4936,6 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 élément ajouté} other{{count} éléments ajoutés}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetRecipeAddToListTitle": "Ajouter à la liste",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5291,6 +5281,7 @@
   "pinwallPresenceHere": "{names} ici en ce moment",
   "welcomeGetStarted": "Commencer",
   "welcomeHaveAccount": "J'ai déjà un compte",
+  "welcomeSeeHowItWorks": "Voir comment ça marche",
   "tourSkip": "Passer",
   "tourNext": "Suivant",
   "tourBack": "Retour",
@@ -5464,6 +5455,10 @@
   "hubChecklistHouseholdCreatedSub": "{name} est prêt",
   "hubChecklistInvite": "Inviter quelqu'un",
   "hubChecklistInviteSub": "Partage un lien ou un code avec les personnes qui vivent avec toi",
+  "hubChecklistShoppingList": "Commencer une liste de courses",
+  "hubChecklistShoppingListSub": "Un geste, puis ajoute ce qu’il te faut",
+  "hubChecklistAreas": "Choisis ce que tu utilises",
+  "hubChecklistAreasSub": "Masque ce dont tu ne te sers pas ; modifiable à tout moment",
   "hubChecklistListSub": "Courses, choses à faire, tout ce qui se coche",
   "hubChecklistChoreSub": "Elle tourne entre tout le monde",
   "hubChecklistExpenseSub": "Partage-la et vois qui doit quoi",
@@ -5475,6 +5470,7 @@
   "hubSoloShare": "Partager le lien d'invitation",
   "hubSoloShowCode": "Afficher le code",
   "authOnboardingCurrency": "Devise : {code}",
+  "authOnboardingNameSuggestion": "Chez {name}",
   "authOnboardingCurrencyChange": "Modifier",
   "authOnboardingInviteLater": "Plus tard",
   "authOnboardingIntentLists": "Listes de courses",
@@ -5498,6 +5494,10 @@
   "welcomeInviteJoin": "Rejoins {household} pour partager listes, tâches et argent.",
   "welcomeInviteExpiredTitle": "Cette invitation a expiré",
   "welcomeInviteExpiredBody": "Demande un nouveau lien à la personne qui te l'a envoyé.",
+  "inviteJoinNameLabel": "Ton nom",
+  "inviteJoinNameHint": "Comme on t’appelle à la maison",
+  "inviteJoinHousehold": "Rejoindre {household}",
+  "inviteJoinGuestNote": "Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.",
   "activityMemberJoined": "{name} a rejoint le foyer · {when}",
   "activityYouJoined": "Tu as rejoint le foyer · {when}",
   "authOnboardingAreasTitle": "Pour quoi vas-tu utiliser mitlist ?",
@@ -5900,5 +5900,41 @@
   "groceryCategoryHousehold": "Entretien",
   "groceryCategoryFish": "Poisson",
   "groceryCategorySnacks": "Snacks",
-  "groceryCategoryPet": "Animaux"
+  "groceryCategoryPet": "Animaux",
+  "mealPlanShopForWeek": "Faire les courses de la semaine",
+  "mealPlanNewListName": "Courses",
+  "listPlanItemsInto": "{count, plural, =1{1 article dans {list}} other{{count} articles dans {list}}}",
+  "listPlanAlreadyOn": "{count} déjà dans la liste",
+  "listPlanProbablyHave": "Sans doute à la maison",
+  "listPlanBoughtToday": "Acheté aujourd'hui",
+  "listPlanBoughtYesterday": "Acheté hier",
+  "listPlanBoughtOn": "Acheté {weekday}",
+  "listPlanStaple": "Souvent dans le placard",
+  "listPlanSkipped": "Non lues sur cet appareil, donc omises : {recipes}",
+  "listPlanAddButton": "{count, plural, =0{Rien à ajouter} =1{Ajouter 1 article} other{Ajouter {count} articles}}",
+  "listPlanAdded": "{count} ajoutés à {list}",
+  "listPlanAddedAlready": "{count} ajoutés à {list}, {already} déjà dedans",
+  "listPlanAllThere": "Tout est déjà dans {list}",
+  "commonOpen": "Ouvrir",
+  "listPlanAddAnyway": "Ajouter {item} quand même",
+  "listPlanLeaveOff": "Laisser {item} de côté",
+  "recipeAddToListFromRecipe": "De la recette : {title}",
+  "recipePlanForDinner": "Prévoir pour le dîner",
+  "recipePlanOn": "Prévoir pour {day}",
+  "recipePlanDinnerPlanned": "Dîner prévu",
+  "recipePlannedFor": "Prévu pour {day}",
+  "cookModeTimerDoneStep": "Étape {step} : minuteur de {time} terminé",
+  "recipeSuggestedTagsFrom": "Suggérées d’après {words}",
+  "recipeSuggestedTagSemantics": "Étiquette suggérée {tag}, d’après {words}",
+  "recipeSuggestedTagRemove": "Retirer",
+  "recipeDuplicateFound": "« {title} » est déjà dans vos recettes.",
+  "recipeDuplicateOpen": "L’ouvrir",
+  "needsYouDueTomorrow": "À faire demain",
+  "needsYouTomorrow": "Demain",
+  "needsYouKindBill": "Facture",
+  "needsYouBillDueToday": "{amount} · à payer aujourd’hui",
+  "needsYouBillDueTomorrow": "{amount} · à payer demain",
+  "needsYouBillDueOn": "{amount} · à payer {weekday}",
+  "notificationChoresTodayTitle": "Tes tâches du jour",
+  "notificationChoresTodayBody": "{chores}"
 }

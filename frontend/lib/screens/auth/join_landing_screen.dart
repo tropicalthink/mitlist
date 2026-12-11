@@ -31,9 +31,18 @@ enum _Phase { loading, idle, joining, success }
 /// success the joined group becomes the current group, the page shows who is
 /// already there, and "Open {household}" heads home.
 class JoinLandingScreen extends ConsumerStatefulWidget {
-  const JoinLandingScreen({super.key, required this.code});
+  const JoinLandingScreen({
+    super.key,
+    required this.code,
+    this.autoAccept = false,
+  });
 
   final String code;
+
+  /// The person already said yes on the way in (they signed up, signed in or
+  /// joined as a guest from this invite), so the page joins at once instead
+  /// of asking again. A link opened while signed in still asks.
+  final bool autoAccept;
 
   @override
   ConsumerState<JoinLandingScreen> createState() => _JoinLandingScreenState();
@@ -70,6 +79,9 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         _previewError = null;
         _phase = _Phase.idle;
       });
+      if (widget.autoAccept && preview.status == InviteStatus.valid) {
+        await _accept();
+      }
     } catch (e) {
       if (!mounted) return;
       // The lookup is a courtesy; joining is still the authoritative check,

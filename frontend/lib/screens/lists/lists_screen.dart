@@ -384,6 +384,16 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     if (mounted) await _loadLists();
   }
 
+  /// No list yet: the household's first shopping list in one tap.
+  Future<void> _startShoppingList() async {
+    unawaited(Haptics.light());
+    final groupId = await _resolveGroupId();
+    if (!mounted) return;
+    if (groupId == null) return _showCreateSheet();
+    await startShoppingList(context, ref, groupId: groupId);
+    if (mounted) await _loadLists();
+  }
+
   Future<void> _showCreateSheet() async {
     unawaited(Haptics.light());
     final created = await CreateListSheet.show(
@@ -903,6 +913,10 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       _FilterOption.custom => l10n.listCreateCustom,
       _FilterOption.all => l10n.listCreateFirst,
     };
+    // The household has no list at all: its first is a shopping list, made in
+    // one tap; the other kinds are the suggestions under it.
+    final firstShopping = _lists.isEmpty &&
+        (_filter == _FilterOption.all || _filter == _FilterOption.shopping);
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -917,22 +931,29 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                     : AppEmptyState(
                         title: emptyTitle,
                         description: emptyDesc,
-                        action: AppButton(
-                          text: actionLabel,
-                          icon: const AppIcon(name: 'plus'),
-                          onPressed: _showCreateSheet,
-                        ),
+                        action: firstShopping
+                            ? AppButton(
+                                text: l10n.listStartShopping,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _startShoppingList,
+                              )
+                            : AppButton(
+                                text: actionLabel,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _showCreateSheet,
+                              ),
                         footer: _lists.isEmpty
                             ? SizedBox(
                                 width: double.infinity,
                                 child: EmptyStateSuggestions(
                                   suggestions: [
-                                    (
-                                      label: l10n.listSuggestionGroceries,
-                                      onTap: () => _createSuggestedList(
-                                          l10n.listSuggestionGroceries,
-                                          'shopping'),
-                                    ),
+                                    if (!firstShopping)
+                                      (
+                                        label: l10n.listSuggestionGroceries,
+                                        onTap: () => _createSuggestedList(
+                                            l10n.listSuggestionGroceries,
+                                            'shopping'),
+                                      ),
                                     (
                                       label: l10n.listSuggestionSupplies,
                                       onTap: () => _createSuggestedList(
@@ -944,6 +965,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                                       onTap: () => _createSuggestedList(
                                           l10n.listSuggestionTodo, 'todo'),
                                     ),
+                                    if (firstShopping)
+                                      (
+                                        label: l10n.listNewList,
+                                        onTap: _showCreateSheet,
+                                      ),
                                   ],
                                 ),
                               )

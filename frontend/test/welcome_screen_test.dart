@@ -227,7 +227,8 @@ void main() {
       );
     });
 
-    testWidgets('get started opens the tour', (tester) async {
+    // The account step first; the sample pages are a quiet link (plans/066).
+    testWidgets('get started opens the account step', (tester) async {
       final router = GoRouter(
         initialLocation: '/welcome',
         routes: [
@@ -240,6 +241,11 @@ void main() {
             path: '/tour',
             name: 'tour',
             builder: (context, state) => const Scaffold(body: Text('tour')),
+          ),
+          GoRoute(
+            path: '/signup',
+            name: 'signup',
+            builder: (context, state) => const Scaffold(body: Text('signup')),
           ),
         ],
       );
@@ -261,7 +267,7 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
 
-      expect(find.text('tour'), findsOneWidget);
+      expect(find.text('signup'), findsOneWidget);
     });
 
     testWidgets('have an account goes to login', (tester) async {

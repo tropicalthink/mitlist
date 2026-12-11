@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 AppDatabase _memoryDb() => AppDatabase(
@@ -65,6 +66,26 @@ class _FakeRecipeService implements RecipeService {
   Future<Recipe> getRecipe(String id) async {
     _check();
     return recipes.firstWhere((r) => r.id == id);
+  }
+
+  /// Ingredient names by recipe id, as the response cache saved them when
+  /// the recipe was opened online.
+  Map<String, List<String>> savedIngredients = {};
+
+  @override
+  Future<List<RecipeIngredient>> getRecipeIngredients(String recipeId) async {
+    if (!ResponseCacheInterceptor.inSavedOnly) _check();
+    final names = savedIngredients[recipeId];
+    if (names == null) throw _offline();
+    return [
+      for (final (i, name) in names.indexed)
+        RecipeIngredient.fromJson({
+          'id': '$recipeId-$i',
+          'recipe_id': recipeId,
+          'name': name,
+          'position': i,
+        }),
+    ];
   }
 
   @override
@@ -221,6 +242,35 @@ void main() {
       remote.offline = true;
       final page = await repo.loadRecipesPage(groupId: 'g1');
       expect(page.recipes.map((r) => r.id), ['mine']);
+    });
+
+    test('offline, a search finds a recipe by its title or a saved ingredient',
+        () async {
+      remote.recipes = [
+        _recipe('a', "Grandma's stew"),
+        _recipe('b', 'Lemon tart'),
+      ];
+      remote.savedIngredients = {
+        'a': ['smoked paprika', 'beef'],
+      };
+      await repo.loadRecipesPage();
+      remote.offline = true;
+      await repo.createRecipeOfflineFirst(const CreateRecipeRequest(
+        title: 'Saturday rice',
+        ingredients: [CreateIngredientRequest(name: 'Saffron')],
+      ));
+
+      Future<List<String>> titles(String search) async =>
+          (await repo.loadRecipesPage(search: search))
+              .recipes
+              .map((r) => r.title)
+              .toList();
+
+      expect(await titles('PAPRIKA'), ["Grandma's stew"]);
+      expect(await titles('tart'), ['Lemon tart']);
+      expect(await titles('saffron'), ['Saturday rice'],
+          reason: 'a recipe made offline answers from its queued ingredients');
+      expect(await titles('crème'), isEmpty);
     });
 
     test('an empty cache offline is an error, not an empty kitchen', () async {

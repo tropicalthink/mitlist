@@ -2672,12 +2672,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get cookModeClose;
 
-  /// Servings label in cook mode
-  ///
-  /// In en, this message translates to:
-  /// **'Servings'**
-  String get cookModeServings;
-
   /// Semantics: decrease servings
   ///
   /// In en, this message translates to:
@@ -3404,6 +3398,18 @@ abstract class AppLocalizations {
   /// **'Create your first list'**
   String get listCreateFirst;
 
+  /// Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shopping list'**
+  String get listStartShopping;
+
+  /// Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping list'**
+  String get listNewShoppingName;
+
   /// Search empty result
   ///
   /// In en, this message translates to:
@@ -3896,6 +3902,108 @@ abstract class AppLocalizations {
   /// **'Meal'**
   String get calendarEventMeal;
 
+  /// Picker heading above the recipes ranked for this meal
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get mealPlanSuggested;
+
+  /// Picker heading above every recipe, below the suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'All recipes'**
+  String get mealPlanAllRecipes;
+
+  /// Why a recipe is suggested: the household plans it about this often and it is due
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Usually every week} other{Usually every {weeks} weeks}}'**
+  String mealSuggestionUsuallyEvery(int weeks);
+
+  /// Why a recipe is suggested: weeks since it was last planned
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Not had in a week} other{Not had in {weeks} weeks}}'**
+  String mealSuggestionNotHadInWeeks(int weeks);
+
+  /// Why a recipe is suggested: saved recently and never planned
+  ///
+  /// In en, this message translates to:
+  /// **'New, not planned yet'**
+  String get mealSuggestionNew;
+
+  /// Why a recipe is suggested: planned this often in the last twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'A favourite, planned {count} times'**
+  String mealSuggestionFavourite(int count);
+
+  /// Button: plans every empty dinner from today to the end of the shown week from the suggestions
+  ///
+  /// In en, this message translates to:
+  /// **'Fill empty dinners'**
+  String get mealPlanFillDinners;
+
+  /// Day line on the meal plan: how many of the household are home for dinner, from shared calendars
+  ///
+  /// In en, this message translates to:
+  /// **'{home} of {total} home'**
+  String mealPlanHomeCount(int home, int total);
+
+  /// Day line on the meal plan, after the count: who is away for dinner (one or two first names)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{names} away}}'**
+  String mealPlanHomeAway(num count, String names);
+
+  /// Two first names joined, as in "Jonas and Lea away"
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String mealPlanHomeNamesPair(String first, String second);
+
+  /// Day line on the meal plan when one person is home for dinner (first name)
+  ///
+  /// In en, this message translates to:
+  /// **'Only {name} home'**
+  String mealPlanOnlyHome(String name);
+
+  /// Day line on the meal plan when everyone is away for dinner
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody home'**
+  String get mealPlanNobodyHome;
+
+  /// Button next to a planned meal: set its servings to the number of people home
+  ///
+  /// In en, this message translates to:
+  /// **'Make it {count}'**
+  String mealPlanMakeServings(int count);
+
+  /// Tooltip of the Make it button
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Plan for the one person home} other{Plan for the {count} people home}}'**
+  String mealPlanMakeServingsHint(num count);
+
+  /// Toast after filling empty dinners; it carries Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Planned 1 dinner} other{Planned {count} dinners}}'**
+  String mealPlanFilledDinners(int count);
+
+  /// Toast when every recipe is already planned this week or in the last six days
+  ///
+  /// In en, this message translates to:
+  /// **'No recipe left to suggest this week'**
+  String get mealPlanNothingToFill;
+
+  /// Calendar day action: opens the meal plan on that day to add a meal
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a meal'**
+  String get calendarPlanMeal;
+
   /// Default event label: chore
   ///
   /// In en, this message translates to:
@@ -3962,12 +4070,6 @@ abstract class AppLocalizations {
   /// **'Meal plan'**
   String get mealPlanAppBarTitle;
 
-  /// Tooltip for generating shopping list
-  ///
-  /// In en, this message translates to:
-  /// **'Generate shopping list'**
-  String get mealPlanGenerateShoppingList;
-
   /// Tooltip for previous week
   ///
   /// In en, this message translates to:
@@ -4015,18 +4117,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
-
-  /// Snackbar when shopping list is created
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping list created with {count} items'**
-  String mealPlanShoppingListCreated(num count);
-
-  /// Snackbar action to navigate to money
-  ///
-  /// In en, this message translates to:
-  /// **'Track costs'**
-  String get mealPlanTrackCosts;
 
   /// Snackbar when adding meal fails
   ///
@@ -6416,6 +6506,12 @@ abstract class AppLocalizations {
   /// **'Sign up with email'**
   String get authSignupWithEmailButton;
 
+  /// Account step: quiet line before 'Continue as guest', for people who want to try the app without an account
+  ///
+  /// In en, this message translates to:
+  /// **'Just looking?'**
+  String get authSignupGuestPrompt;
+
   /// Title of the email verification sheet
   ///
   /// In en, this message translates to:
@@ -7345,12 +7441,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to list'**
   String get sheetRecipeAddToListTitle;
-
-  /// Snackbar when ingredients are added
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item added} other{{count} items added}}'**
-  String sheetRecipeAddToListAdded(num count);
 
   /// Sheet title for joining a household
   ///
@@ -10065,6 +10155,12 @@ abstract class AppLocalizations {
   /// **'I have an account'**
   String get welcomeHaveAccount;
 
+  /// Welcome screen: quiet button under the two doors that opens the three sample pages
+  ///
+  /// In en, this message translates to:
+  /// **'See how it works'**
+  String get welcomeSeeHowItWorks;
+
   /// Top-right button on tour pages that jumps to the last page
   ///
   /// In en, this message translates to:
@@ -11103,6 +11199,30 @@ abstract class AppLocalizations {
   /// **'Share a link or a code with the people you live with'**
   String get hubChecklistInviteSub;
 
+  /// Quick-start checklist step: makes a shopping list in one tap and opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a shopping list'**
+  String get hubChecklistShoppingList;
+
+  /// Quick-start checklist: line under 'Start a shopping list'
+  ///
+  /// In en, this message translates to:
+  /// **'One tap, then add what you need'**
+  String get hubChecklistShoppingListSub;
+
+  /// Quick-start checklist step: opens the sheet that hides parts of the app this person will not use
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what you use'**
+  String get hubChecklistAreas;
+
+  /// Quick-start checklist: line under 'Choose what you use'
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the parts you won’t use; change it any time'**
+  String get hubChecklistAreasSub;
+
   /// Quick-start checklist: line under 'Create a list'
   ///
   /// In en, this message translates to:
@@ -11168,6 +11288,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Currency: {code}'**
   String authOnboardingCurrency(String code);
+
+  /// Onboarding: the household name suggested from the person's first name
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s home'**
+  String authOnboardingNameSuggestion(String name);
 
   /// First run, naming the household: button that reveals the currency picker
   ///
@@ -11306,6 +11432,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask whoever sent it for a new link.'**
   String get welcomeInviteExpiredBody;
+
+  /// Invite page: label of the one field an invitee fills in to join as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get inviteJoinNameLabel;
+
+  /// Invite page: hint inside the name field
+  ///
+  /// In en, this message translates to:
+  /// **'What the house calls you'**
+  String get inviteJoinNameHint;
+
+  /// Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name
+  ///
+  /// In en, this message translates to:
+  /// **'Join {household}'**
+  String inviteJoinHousehold(String household);
+
+  /// Invite page: line under the Join button, saying no account is needed now
+  ///
+  /// In en, this message translates to:
+  /// **'No email or password needed. You can add them later.'**
+  String get inviteJoinGuestNote;
 
   /// Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'
   ///
@@ -12896,6 +13046,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pet'**
   String get groceryCategoryPet;
+
+  /// Button under the meal plan week: puts the week's ingredients on the shopping list
+  ///
+  /// In en, this message translates to:
+  /// **'Shop for this week'**
+  String get mealPlanShopForWeek;
+
+  /// Name of the shopping list made from the meal plan when the household has none
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get mealPlanNewListName;
+
+  /// Review sheet: how many lines go onto which list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item into {list}} other{{count} items into {list}}}'**
+  String listPlanItemsInto(int count, String list);
+
+  /// Review sheet: open lines that already cover a planned ingredient
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already on it'**
+  String listPlanAlreadyOn(int count);
+
+  /// Review sheet heading: ingredients left off the list unless added anyway
+  ///
+  /// In en, this message translates to:
+  /// **'Probably have'**
+  String get listPlanProbablyHave;
+
+  /// Why an ingredient is probably at home
+  ///
+  /// In en, this message translates to:
+  /// **'Bought today'**
+  String get listPlanBoughtToday;
+
+  /// Why an ingredient is probably at home
+  ///
+  /// In en, this message translates to:
+  /// **'Bought yesterday'**
+  String get listPlanBoughtYesterday;
+
+  /// Why an ingredient is probably at home; weekday name
+  ///
+  /// In en, this message translates to:
+  /// **'Bought {weekday}'**
+  String listPlanBoughtOn(String weekday);
+
+  /// Why salt, pepper or oil without an amount is left off
+  ///
+  /// In en, this message translates to:
+  /// **'Usually in the cupboard'**
+  String get listPlanStaple;
+
+  /// Review sheet: recipes whose ingredients could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Not read on this device, so left out: {recipes}'**
+  String listPlanSkipped(String recipes);
+
+  /// Solid button of the review sheet
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to add} =1{Add 1 item} other{Add {count} items}}'**
+  String listPlanAddButton(int count);
+
+  /// Toast after adding planned ingredients to a list
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added to {list}'**
+  String listPlanAdded(int count, String list);
+
+  /// Toast after adding planned ingredients to a list, some already on it
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added to {list}, {already} already there'**
+  String listPlanAddedAlready(int count, String list, int already);
+
+  /// Toast when the planned ingredients are all on the list already
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is already on {list}'**
+  String listPlanAllThere(String list);
+
+  /// Action that opens the thing a toast is about
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get commonOpen;
+
+  /// Screen reader label of a Probably have toggle that is off
+  ///
+  /// In en, this message translates to:
+  /// **'Add {item} anyway'**
+  String listPlanAddAnyway(String item);
+
+  /// Screen reader label of a Probably have toggle that is on
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {item} off'**
+  String listPlanLeaveOff(String item);
+
+  /// Note on a list item added from a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'From recipe: {title}'**
+  String recipeAddToListFromRecipe(String title);
+
+  /// Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for dinner'**
+  String get recipePlanForDinner;
+
+  /// Plan-for-dinner sheet: what tapping a free day does, read out by screen readers
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for {day}'**
+  String recipePlanOn(String day);
+
+  /// Plan-for-dinner sheet: a day whose dinner is planned, when the planned recipe's name is not known
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner planned'**
+  String get recipePlanDinnerPlanned;
+
+  /// Toast after planning a recipe for dinner from its page; day is a short date such as "Tue, Dec 15"
+  ///
+  /// In en, this message translates to:
+  /// **'Planned for {day}'**
+  String recipePlannedFor(String day);
+
+  /// Cook mode: toast when one step's timer has run out; time is the timer's length such as "10 min"
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step}: {time} timer done'**
+  String cookModeTimerDoneStep(int step, String time);
+
+  /// Under the tags the app suggested for an imported recipe: the words of the recipe that suggested them
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested from {words}'**
+  String recipeSuggestedTagsFrom(String words);
+
+  /// Screen reader label of a suggested tag chip on the new recipe form; tapping it removes the tag
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested tag {tag}, from {words}'**
+  String recipeSuggestedTagSemantics(String tag, String words);
+
+  /// Screen reader hint on a suggested tag chip: tapping removes it
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get recipeSuggestedTagRemove;
+
+  /// One line on the new recipe form when the household library already holds this recipe (same link, or same name and mostly the same ingredients)
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is already in your recipes.'**
+  String recipeDuplicateFound(String title);
+
+  /// Button next to the already-saved line: opens the saved recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get recipeDuplicateOpen;
+
+  /// Home's Needs you: a chore of the reader's due tomorrow, shown in the evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get needsYouDueTomorrow;
+
+  /// Home's Needs you: the meal row after dinner, which shows tomorrow's meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get needsYouTomorrow;
+
+  /// Home's Needs you: label of a repeating bill due in the next days.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get needsYouKindBill;
+
+  /// No description provided for @needsYouBillDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due today'**
+  String needsYouBillDueToday(String amount);
+
+  /// No description provided for @needsYouBillDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due tomorrow'**
+  String needsYouBillDueTomorrow(String amount);
+
+  /// weekday is the day name, e.g. Friday
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · due {weekday}'**
+  String needsYouBillDueOn(String amount, String weekday);
+
+  /// Morning push listing the reader's chores for the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chores today'**
+  String get notificationChoresTodayTitle;
+
+  /// The chores' names, comma separated, as the server sends them.
+  ///
+  /// In en, this message translates to:
+  /// **'{chores}'**
+  String notificationChoresTodayBody(String chores);
 }
 
 class _AppLocalizationsDelegate
