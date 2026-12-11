@@ -196,3 +196,31 @@ func TestWatchSurvivesADatabaseOutage(t *testing.T) {
 		}
 	}
 }
+
+// A node that stops reporting, because it crashed or lost its database,
+// leaves no one shown as here on the other nodes, while a node that keeps
+// reporting stays shown however long its people stay.
+func TestPresenceOfASilentNodeExpires(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, db, groupID := testDatabase(ctx, t)
+	nodeA, nodeB := New(), New()
+	nodeA.presenceEvery = 200 * time.Millisecond
+	nodeB.presenceEvery = 200 * time.Millisecond
+	nodeA.SetStore(NewPostgresStore(db, "silent-node-a"))
+	defer nodeA.Close()
+	nodeB.SetStore(NewPostgresStore(db, "silent-node-b"))
+	defer nodeB.Close()
+
+	onB := nodeB.Subscribe(groupID, "user-b")
+	waitRelaying(ctx, t, db, groupID, onB)
+	nodeA.Subscribe(groupID, "user-a")
+	waitPresence(t, onB, "user-a", "user-b")
+
+	time.Sleep(1500 * time.Millisecond)
+	assert.ElementsMatch(t, []string{"user-a", "user-b"}, nodeB.OnlineUserIDs(groupID),
+		"a node still reporting was forgotten")
+
+	nodeA.Close()
+	waitPresence(t, onB, "user-b")
+}

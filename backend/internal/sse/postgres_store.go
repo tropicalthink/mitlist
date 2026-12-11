@@ -2,6 +2,7 @@ package sse
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -14,6 +15,16 @@ import (
 )
 
 const postgresNotifyChannel = "mitlist_sse_events"
+
+// postgresPresenceChannel carries each node's online users for a group to
+// the other nodes. Nothing about presence is written to a table.
+const postgresPresenceChannel = "mitlist_sse_presence"
+
+type presenceReport struct {
+	Origin  string   `json:"origin"`
+	GroupID string   `json:"group_id"`
+	UserIDs []string `json:"user_ids"`
+}
 
 // ErrCursorExpired tells the transport that a reconnect cursor predates the
 // retained event log. Clients must perform a normal snapshot reconciliation
@@ -92,6 +103,23 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	// issue a second notification here: doing so would duplicate fan-out on
 	// every API instance.
 	return event, nil
+}
+
+// SharePresence tells the other nodes which users are online on this one
+// for groupID; an empty list says none are.
+func (s *PostgresStore) SharePresence(ctx context.Context, groupID string, userIDs []string) error {
+	if s == nil || s.db == nil {
+		return fmt.Errorf("sse postgres store is not configured")
+	}
+	if userIDs == nil {
+		userIDs = []string{}
+	}
+	payload, err := json.Marshal(presenceReport{Origin: s.origin, GroupID: groupID, UserIDs: userIDs})
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(ctx, `SELECT pg_notify($1, $2)`, postgresPresenceChannel, string(payload))
+	return err
 }
 
 // Head returns the newest event id, "0" for an empty log.
@@ -214,6 +242,9 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 	if _, err := conn.Exec(ctx, "LISTEN "+postgresNotifyChannel); err != nil {
 		return false
 	}
+	if _, err := conn.Exec(ctx, "LISTEN "+postgresPresenceChannel); err != nil {
+		return false
+	}
 	if *last < 0 {
 		if err := conn.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM sse_events`).Scan(last); err != nil {
 			return true
@@ -245,6 +276,19 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 		notification, err := conn.Conn().WaitForNotification(ctx)
 		if err != nil {
 			return true
+		}
+		if notification.Channel == postgresPresenceChannel {
+			var report presenceReport
+			if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
+				continue
+			}
+			userIDs, _ := json.Marshal(report.UserIDs)
+			select {
+			case out <- Event{Type: NodePresenceType, Origin: report.Origin, GroupID: report.GroupID, Payload: userIDs, Transient: true}:
+			case <-ctx.Done():
+				return true
+			}
+			continue
 		}
 		event, err := getEvent(ctx, conn, notification.Payload)
 		if err != nil {
