@@ -57,3 +57,33 @@ func TestList_SetListReminder_KeepsAReminderThatPassedWhileQueued(t *testing.T) 
 	assert.True(t, stored.RemindAt.Equal(passed))
 	assert.Nil(t, stored.ReminderSentAt, "still due, so the job sends it")
 }
+
+// An item added with its grocery link (a meal plan's ingredients, a
+// housemate's phone, a home screen widget) comes back with it: the server's
+// meal plan dedupe and every other phone match items by it.
+func TestListItems_ComeBackWithTheirCanonicalID(t *testing.T) {
+	router, token, list := listFixture(t, "listcanonical@example.com")
+	canonical := uuid.New()
+	items := "/api/v1/lists/" + list.ID.String() + "/items"
+
+	rec := execRequest(t, router, "POST", items,
+		map[string]any{"name": "oat milk", "quantity": 1, "canonical_item_id": canonical.String()}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var created map[string]any
+	parseJSONResponse(t, rec, &created)
+
+	rec = execRequest(t, router, "GET", items, nil, token)
+	requireStatus(t, rec, http.StatusOK)
+	var listed []map[string]any
+	parseJSONResponse(t, rec, &listed)
+	require.Len(t, listed, 1)
+	assert.Equal(t, canonical.String(), listed[0]["canonical_item_id"])
+
+	// The answer to an edit, which the phone stores as the item, keeps it.
+	rec = execRequest(t, router, "PATCH", items+"/"+created["id"].(string),
+		map[string]any{"checked": true}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var edited map[string]any
+	parseJSONResponse(t, rec, &edited)
+	assert.Equal(t, canonical.String(), edited["canonical_item_id"])
+}
