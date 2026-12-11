@@ -422,6 +422,30 @@ void main() {
     await f.dispose();
   });
 
+  test('once the failed add goes through on Retry, its waiting changes follow',
+      () async {
+    final server = _Server()..refusedNames.add('bad');
+    final f = await _open(server);
+    final item = await f.repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'bad'));
+    await f.repo.updateItemOfflineFirst(
+        _listId, item.id, const UpdateListItemRequest(checked: true));
+    await f.repo.drainOutboxOnce();
+    final add = (await f.db.getFailedOutboxOps())
+        .firstWhere((op) => op.type == 'createItem');
+
+    // The server takes it now; the person retries just the add.
+    server.refusedNames.clear();
+    await f.db.resetFailedOutboxOps(id: add.id);
+    await f.repo.drainOutboxOnce();
+    await f.repo.drainOutboxOnce();
+
+    final made = server.items.values.firstWhere((i) => i['name'] == 'bad');
+    expect(made['checked'], isTrue);
+    expect(await f.db.getFailedOutboxOps(), isEmpty);
+    await f.dispose();
+  });
+
   test('a failed add holds up nothing else on the list', () async {
     final f = await _open(_Server()..refusedNames.add('bad'));
     final bad = await f.repo.createItemOfflineFirst(

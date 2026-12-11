@@ -393,6 +393,29 @@ void main() {
           updatedAt: DateTime.utc(2026, 12, 1),
         );
 
+    test('discarding a failed add drops the changes that waited on it',
+        () async {
+      for (final (id, type) in [
+        ('op-add', 'createItem'),
+        ('op-tick', 'updateItem'),
+      ]) {
+        await db.enqueueOutbox(
+          id: id,
+          type: type,
+          payload: {'listId': 'l1', 'itemId': 'tmp-1', 'tempId': 'tmp-1'},
+          idempotencyKey: id,
+          entityType: 'listItem',
+          entityId: 'tmp-1',
+        );
+        await db.markOutboxPermanentFailure(id, error: 'refused');
+      }
+
+      await coordinator.discardFailedOp('op-add');
+
+      expect(await db.getFailedOutboxOps(), isEmpty,
+          reason: 'a tick of an item that was never made cannot be sent');
+    });
+
     test('a discarded expense edit shows the server copy again', () async {
       financeRemote.expenses = [groceries()];
       await finance.refreshGroup(groupId);

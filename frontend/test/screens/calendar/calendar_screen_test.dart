@@ -395,6 +395,31 @@ void main() {
     expect(position().pixels, scrolled);
   });
 
+  testWidgets('back from the month, the week opens on today again',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first)
+        .position;
+    final onToday = position().pixels;
+
+    await tester.tap(find.text('Month').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Week').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(position().pixels, onToday);
+  });
+
   testWidgets('a mouse wheel moves the week for good too', (tester) async {
     await pumpCalendar(tester,
         events: [todayEvent()], size: const Size(400, 700));
