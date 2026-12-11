@@ -77,16 +77,18 @@ void main() {
       for (var i = 0; i < names.length; i++)
         RecipeIngredient(id: '$i', recipeId: 'r', name: names[i]),
     ];
-    final found = {
-      for (final hit in matchIngredients(text, ingredients))
-        hit.ingredient.name.trim().toLowerCase(),
-    };
+    final seen = <String, String>{};
+    for (final hit in matchIngredients(text, ingredients)) {
+      seen[hit.ingredient.name.trim().toLowerCase()] =
+          text.substring(hit.start, hit.end);
+    }
+    final found = seen.keys.toSet();
     for (final f in found) {
       if (gold.contains(f)) {
         m.tp++;
       } else if (!ok.contains(f)) {
         m.fp++;
-        misses.add('mention+ $where $f');
+        misses.add('mention+ $where $f ("${seen[f]}")');
       }
     }
     for (final g in gold.difference(found)) {

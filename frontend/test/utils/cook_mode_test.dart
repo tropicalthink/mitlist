@@ -239,10 +239,39 @@ void main() {
       expect(matches.length, 2);
     });
 
-    test('ingredients shorter than 3 chars skipped', () {
-      final ings = [ing('1', 'og')]; // 2 chars
-      final matches = matchIngredients('Add og to the pot.', ings);
-      expect(matches, isEmpty);
+    test('one-letter names are skipped, two-letter ones are not', () {
+      expect(matchIngredients('Add x to the pot.', [ing('1', 'x')]), isEmpty);
+      final matches = matchIngredients('Das Öl erhitzen.', [ing('1', 'Öl')]);
+      expect(matches.single.ingredient.name, 'Öl');
+    });
+
+    test('finds an ingredient in every app language', () {
+      final cases = <String, (String, String)>{
+        'Zwiebeln fein würfeln.': ('Zwiebel', 'Zwiebeln'),
+        'Épluchez les oignons.': ('oignon', 'oignons'),
+        'Picamos las cebollas.': ('cebolla', 'cebollas'),
+        'Snijd de uien fijn.': ('ui', 'uien'),
+        'Die Äpfel schälen.': ('Apfel', 'Äpfel'),
+        'Dice the onion finely.': ('red onion', 'onion'),
+        'Season with salt.': ('salt and pepper', 'salt'),
+        'Die Knoblauchzehe hacken.': ('Knoblauch', 'Knoblauchzehe'),
+        'Die Sahne steif schlagen.': ('Schlagsahne', 'Sahne'),
+        'Ajoutez les œufs.': ('oeufs', 'œufs'),
+      };
+      cases.forEach((text, c) {
+        final (name, word) = c;
+        final hits = matchIngredients(text, [ing('1', name)]);
+        expect(hits, hasLength(1), reason: text);
+        expect(text.substring(hits.single.start, hits.single.end), word,
+            reason: text);
+      });
+    });
+
+    test('a word only part of another word is no hit in English', () {
+      final ings = [ing('1', 'butter'), ing('2', 'onion')];
+      expect(
+          matchIngredients('Spread the buttercream; use a tablespoon.', ings),
+          isEmpty);
     });
 
     test('matches returned in order of start offset', () {

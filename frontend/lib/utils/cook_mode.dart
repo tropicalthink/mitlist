@@ -323,56 +323,377 @@ String formatCountdown(Duration d) {
   return h > 0 ? '$h:$m:$s' : '$m:$s';
 }
 
-/// Returns matches of ingredient names within [stepText].
+/// Returns where [stepText] names each of [ingredients], in text order.
 ///
-/// Rules:
-///  - Case-insensitive.
-///  - Whole-word match only (word boundaries).
-///  - Ingredients with names shorter than 3 characters are skipped.
-///  - `name` and `name + 's'` are matched (cheap plural).
-///  - Longest name wins when multiple ingredients overlap.
-///  - Each text region is matched at most once.
+/// Words are compared folded (case, accents, "œ") and stemmed, so "Zwiebeln"
+/// finds "Zwiebel", "oignons" finds "oignon" and "Äpfel" finds "Apfel". A
+/// name is found whole, by one of its alternatives ("salt" in "salt and
+/// pepper"), or by one of its own words ("the onion" for "red onion"). In a
+/// German or Dutch step, compounds count too: "Knoblauchzehe" names
+/// "Knoblauch", "Sahne" names "Schlagsahne" and "kip" names "kippendijen".
+/// The longest name wins, then the earlier ingredient; each word is matched
+/// once, and one-letter names are skipped.
 List<IngredientMatch> matchIngredients(
     String stepText, List<RecipeIngredient> ingredients) {
-  // Filter out short names.
-  final eligible = ingredients.where((ing) => ing.name.length >= 3).toList();
+  final words = [
+    for (final m in _wordRe.allMatches(stepText))
+      (folded: _fold(m[0]!), start: m.start, end: m.end),
+  ];
+  final family = _familyOf(words.map((w) => w.folded));
+  final keys = [
+    for (var i = 0; i < ingredients.length; i++)
+      if (_fold(ingredients[i].name.trim()).length >= 2)
+        ..._keysOf(ingredients[i], i, family: family),
+  ]..sort((a, b) {
+      final byLength = b.stems.length.compareTo(a.stems.length);
+      if (byLength != 0) return byLength;
+      final byRank = a.rank.compareTo(b.rank);
+      if (byRank != 0) return byRank;
+      return a.order.compareTo(b.order);
+    });
 
-  // Sort by name length descending (longest first) so longest match wins.
-  eligible.sort((a, b) => b.name.length.compareTo(a.name.length));
-
-  // Track which character offsets are already matched.
-  final matched = <int>{};
+  final stems = [for (final w in words) _stem(w.folded)];
+  final used = List.filled(words.length, false);
   final results = <IngredientMatch>[];
 
-  for (final ing in eligible) {
-    final base = RegExp.escape(ing.name);
-    // Match name or name+'s' as whole word.
-    final pattern = RegExp(
-      r'\b(' + base + r's?)\b',
-      caseSensitive: false,
-    );
+  void found(_Key key, int from, int to) {
+    for (var k = from; k < to; k++) {
+      used[k] = true;
+    }
+    results.add(IngredientMatch(
+      ingredient: key.ingredient,
+      start: words[from].start,
+      end: words[to - 1].end,
+    ));
+  }
 
-    for (final m in pattern.allMatches(stepText)) {
-      final start = m.start;
-      final end = m.end;
-      // Check no overlap with already matched regions.
-      bool overlaps = false;
-      for (int k = start; k < end; k++) {
-        if (matched.contains(k)) {
-          overlaps = true;
-          break;
+  bool free(int i) => !used[i] && !_functionWords.contains(words[i].folded);
+
+  for (final key in keys) {
+    final n = key.stems.length;
+    for (var i = 0; i + n <= words.length; i++) {
+      var hit = true;
+      for (var k = 0; k < n && hit; k++) {
+        hit = !used[i + k] && stems[i + k] == key.stems[k];
+      }
+      if (hit && (n > 1 || free(i))) {
+        found(key, i, i + n);
+      } else if (n == 1 &&
+          i + 1 < words.length &&
+          free(i) &&
+          free(i + 1) &&
+          _stem(words[i].folded + words[i + 1].folded) == key.stems[0]) {
+        found(key, i, i + 2); // "sugar snaps" for "Sugarsnaps"
+      }
+    }
+  }
+  if (family == _Family.compounding) {
+    for (final key in keys) {
+      if (key.stems.length != 1 || key.joined) continue;
+      for (var i = 0; i < words.length; i++) {
+        final short = stems[i].length < 3 && words[i].folded.length > 2;
+        if (free(i) && !short && _compound(stems[i], key.stems[0])) {
+          found(key, i, i + 1);
         }
       }
-      if (overlaps) continue;
-      // Register.
-      for (int k = start; k < end; k++) {
-        matched.add(k);
-      }
-      results.add(IngredientMatch(ingredient: ing, start: start, end: end));
     }
   }
 
-  // Sort by start offset so callers can build spans in order.
   results.sort((a, b) => a.start.compareTo(b.start));
   return results;
+}
+
+class _Key {
+  final List<String> stems;
+  final RecipeIngredient ingredient;
+
+  /// 0: the whole name, 1: one alternative of it, 2: a run of its words
+  /// that ends (or, in French and Spanish, starts) at its main noun, 3: one
+  /// other word of it.
+  final int rank;
+
+  /// The ingredient's place in the recipe.
+  final int order;
+
+  /// The name's words written as one ("sugarsnaps"): no compound part.
+  final bool joined;
+
+  const _Key(this.stems, this.ingredient, this.rank, this.order,
+      {this.joined = false});
+}
+
+final _wordRe = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
+
+// Joins two ingredients on one line: "salt and pepper", "Salz und Pfeffer".
+final _alternativesRe = RegExp(
+  r'\s*(?:[,/&;]|\b(?:and|or|und|oder|et|ou|y|o|en|of)\b)\s*',
+  caseSensitive: false,
+);
+
+// Starts what an ingredient comes with ("tuna in olive oil") or without
+// ("leche condensada sin azúcar"): what follows is not the ingredient.
+const _withWords = {'with', 'in', 'mit', 'avec', 'con', 'met'};
+const _withoutWords = {'without', 'ohne', 'sans', 'sin', 'zonder'};
+
+// Articles, linking words and pronouns (folded): never an ingredient.
+const _functionWords = {
+  'a', 'an', 'the', 'and', 'or', 'of', 'to', 'in', 'on', 'at', 'for', 'with', //
+  'by', 'it', 'is', 'as', 'from', 'into', 'onto', 'until', 'then', 'this',
+  'that', 'your', 'you', 'if', 'so', 'each', 'all', 'one',
+  'ein', 'eine', 'einen', 'einer', 'einem', 'eines', 'der', 'die', 'das',
+  'den', 'dem', 'des', 'und', 'oder', 'mit', 'im', 'am', 'auf', 'aus', 'bei',
+  'bis', 'zu', 'zum', 'zur', 'vom', 'von', 'fur', 'ca', 'es', 'sie', 'er',
+  'ist', 'nicht', 'noch', 'dann', 'nach',
+  'un', 'une', 'le', 'la', 'les', 'l', 'd', 'de', 'du', 'et', 'ou', 'au',
+  'aux', 'en', 'dans', 'sur', 'avec', 'pour', 'par', 'puis', 'y', 'se',
+  'uno', 'una', 'unos', 'unas', 'el', 'los', 'las', 'lo', 'del', 'al', 'o',
+  'con', 'por', 'para', 'que', 'hasta',
+  'een', 'het', 'op', 'van', 'tot', 'te', 'aan', 'voor', 'je', 'om', 'nog',
+  'met', 'deze', 'dit', 'toe', 'ohne', 'ich', 'wir', 'ihr', 'man', 'sich',
+  'sin', 'sans', 'without', 'zonder',
+};
+
+// Words of a name that do not say which ingredient it is (folded): the
+// colours, sizes, states, forms and brands a step leaves out.
+const _notIngredientWords = {
+  // en
+  'fresh', 'dried', 'ground', 'whole', 'large', 'small', 'medium', 'chopped',
+  'sliced', 'diced', 'minced', 'red', 'green', 'yellow', 'white', 'black',
+  'brown', 'dark', 'light', 'sweet', 'hot', 'cold', 'raw', 'cooked',
+  'extra', 'virgin', 'fine', 'coarse', 'plain', 'unsalted', 'salted',
+  'smoked', 'frozen', 'canned', 'low', 'fat', 'free', 'range', 'sodium',
+  'reduced', 'full', 'skinless', 'boneless', 'organic', 'ready', 'rolled',
+  'mixed', 'flat', 'style', 'pure', 'unbleached', 'purpose', 'sea', 'king',
+  'arthur', 'optional', 'vegetable', 'baking', 'cooking', 'table', 'paper',
+  'cookie', 'sauce', 'paste', 'powder', 'juice', 'extract', 'spray', 'mix',
+  // de
+  'frisch', 'frische', 'frischer', 'gemahlen', 'gemahlene', 'getrocknet',
+  'getrocknete', 'weiss', 'weisse', 'braun', 'brauner', 'braune', 'rot',
+  'rote', 'grun', 'grune', 'schwarz', 'schwarzer', 'gross', 'grosse',
+  'klein', 'kleine', 'fein', 'feine', 'ganze', 'gehackt', 'gehackte',
+  'type', 'typ', 'glatt', 'bio', 'tk', 'dr', 'oetker', 'original', 'saure',
+  'vegane', 'vegan', 'gekocht', 'gekochte', 'gekochter', 'blatter',
+  'pulver', 'sosse', 'scheiben',
+  // fr
+  'frais', 'fraiche', 'sec', 'seche', 'moulu', 'blanc', 'blanche', 'noir',
+  'noire', 'rouge', 'vert', 'verte', 'doux', 'douce', 'entier', 'entiere',
+  'liquide', 'fin', 'gros', 'petit', 'petite', 'poudre', 'glace', 'filiere',
+  'jus', 'feuilles',
+  // es
+  'fresco', 'fresca', 'seco', 'seca', 'molido', 'molida', 'blanco',
+  'blanca', 'negro', 'negra', 'rojo', 'roja', 'verde', 'dulce', 'virgen',
+  'picante', 'grande', 'pequeno', 'entero', 'entera', 'liquida', 'cocinar',
+  'montar', 'polvo', 'rama', 'zumo', 'hojas',
+  // nl
+  'verse', 'vers', 'gedroogde', 'gemalen', 'rode', 'rood', 'groene', 'groen',
+  'witte', 'wit', 'zwarte', 'zwart', 'grote', 'fijne', 'biologische',
+  'diepvries', 'kruimige', 'plantaardige', 'geraspte', 'gebrande',
+  'gezeefde', 'ongezouten', 'jumbo', 'poeder', 'saus', 'plakjes',
+};
+
+// Main nouns that name a kind or a cut of something, so the word before
+// (after, in French and Spanish) names the ingredient too (folded).
+const _classHeads = {
+  'cheese',
+  'leaves',
+  'leaf',
+  'flakes',
+  'breasts',
+  'breast',
+  'thighs',
+  'cloves',
+  'wedges',
+  'sticks',
+  'stick',
+  'fillets',
+  'slices',
+  'pieces',
+  'cubes',
+  'wrappers',
+  'juice',
+  'zest',
+  'powder',
+  'sauce',
+  'paste',
+  'extract',
+  'seeds',
+  'spray',
+  'blatter',
+  'scheiben',
+  'zehen',
+  'zehe',
+  'pulver',
+  'sosse',
+  'saft',
+  'blokjes',
+  'sterretjes',
+  'plakjes',
+  'filets',
+  'gehakt',
+  'poeder',
+  'saus',
+  'jus',
+  'zeste',
+  'feuilles',
+  'gousses',
+  'gousse',
+  'tranches',
+  'des',
+  'paves',
+  'cuisses',
+  'extrait',
+  'poudre',
+  'zumo',
+  'esencia',
+  'hojas',
+  'dientes',
+  'diente',
+  'filetes',
+  'pechuga',
+  'pechugas',
+  'contramuslos',
+  'muslos',
+  'rodajas',
+  'polvo',
+  'salsa',
+};
+
+Iterable<_Key> _keysOf(RecipeIngredient ing, int order,
+    {required _Family family}) sync* {
+  final name = ing.name.replaceAll(RegExp(r'\([^)]*\)|[®™]'), ' ');
+  List<String> folded(String s) =>
+      [for (final m in _wordRe.allMatches(s)) _fold(m[0]!)];
+  List<String> stems(Iterable<String> words) =>
+      [for (final w in words) _stem(w)];
+  bool content(String w) =>
+      w.length >= 3 &&
+      !_functionWords.contains(w) &&
+      !_notIngredientWords.contains(w) &&
+      !RegExp(r'^\d+$').hasMatch(w);
+
+  final whole = folded(name);
+  if (whole.isEmpty) return;
+  yield _Key(stems(whole), ing, 0, order);
+  if (whole.length > 1) {
+    yield _Key([_stem(whole.join())], ing, 0, order, joined: true);
+  }
+  for (final part in name.split(_alternativesRe)) {
+    final all = folded(part);
+    final cut = all
+        .indexWhere((w) => _withWords.contains(w) || _withoutWords.contains(w));
+    final words = cut > 0 ? all.sublist(0, cut) : all;
+    if (words.isEmpty) continue;
+    if (words.length != whole.length) yield _Key(stems(words), ing, 1, order);
+    if (words.length == 1) continue;
+    final directions = switch (family) {
+      _Family.romance => [true],
+      _Family.unknown => [false, true],
+      _ => [false],
+    };
+    for (final headFirst in directions) {
+      // Runs through the main noun: "bell pepper", "pepper" of "red bell
+      // pepper"; "huile" of "huile d'olive".
+      for (var n = words.length - 1; n >= 1; n--) {
+        final run =
+            headFirst ? words.sublist(0, n) : words.sublist(words.length - n);
+        if (!_functionWords.contains(run.first) &&
+            !_functionWords.contains(run.last) &&
+            run.any(content)) {
+          yield _Key(stems(run), ing, 2, order);
+        }
+      }
+      // The other words name it only when the main noun is a kind or a cut
+      // ("feta cheese", "jus de citron", "pompoen blokjes"), or when they are
+      // the start of a German or Dutch compound ("Puddingpulver").
+      final head = headFirst ? words.first : words.last;
+      if (family == _Family.compounding || _classHeads.contains(head)) {
+        for (final w in words) {
+          if (w != head && content(w)) yield _Key([_stem(w)], ing, 3, order);
+        }
+      }
+    }
+  }
+}
+
+// How a step's language builds ingredient names, told by its linking words:
+// German and Dutch write compounds as one word ("Knoblauchzehe"), French and
+// Spanish put the main noun first ("huile d'olive"), English puts it last.
+enum _Family { compounding, romance, english, unknown }
+
+_Family _familyOf(Iterable<String> words) {
+  final votes = {for (final f in _Family.values) f: 0};
+  for (final w in words) {
+    final f = _familyWords[w];
+    if (f != null) votes[f] = votes[f]! + 1;
+  }
+  final best = votes.entries.reduce((a, b) => b.value > a.value ? b : a);
+  return best.value == 0 ? _Family.unknown : best.key;
+}
+
+const _familyWords = {
+  'the': _Family.english, 'and': _Family.english, 'with': _Family.english, //
+  'until': _Family.english, 'into': _Family.english, 'then': _Family.english,
+  'und': _Family.compounding, 'der': _Family.compounding,
+  'die': _Family.compounding, 'das': _Family.compounding,
+  'mit': _Family.compounding, 'den': _Family.compounding,
+  'dem': _Family.compounding, 'ein': _Family.compounding,
+  'eine': _Family.compounding, 'im': _Family.compounding,
+  'auf': _Family.compounding, 'het': _Family.compounding,
+  'een': _Family.compounding, 'met': _Family.compounding,
+  'van': _Family.compounding, 'op': _Family.compounding,
+  'tot': _Family.compounding, 'je': _Family.compounding,
+  'aan': _Family.compounding,
+  'le': _Family.romance, 'les': _Family.romance, 'et': _Family.romance,
+  'du': _Family.romance, 'des': _Family.romance, 'dans': _Family.romance,
+  'avec': _Family.romance, 'puis': _Family.romance, 'une': _Family.romance,
+  'el': _Family.romance, 'los': _Family.romance, 'las': _Family.romance,
+  'y': _Family.romance, 'con': _Family.romance, 'del': _Family.romance,
+  'una': _Family.romance, 'hasta': _Family.romance,
+};
+
+// One compound word naming the other: "knoblauchzehe" for "knoblauch",
+// "sahne" for "schlagsahne".
+bool _compound(String word, String key) {
+  if (key.length >= 4 && word.length - key.length >= 3) {
+    return word.startsWith(key);
+  }
+  return word.length >= 2 &&
+      key.length - word.length >= 2 &&
+      key.endsWith(word);
+}
+
+const _foldChars = {
+  'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', 'ã': 'a', 'å': 'a', 'ç': 'c', //
+  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', 'î': 'i',
+  'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'ö': 'o', 'õ': 'o',
+  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ý': 'y', 'ÿ': 'y', 'ß': 'ss',
+  'œ': 'oe', 'æ': 'ae',
+};
+
+String _fold(String word) {
+  final out = StringBuffer();
+  for (final ch in word.toLowerCase().split('')) {
+    out.write(_foldChars[ch] ?? ch);
+  }
+  return out.toString();
+}
+
+// Strips plural and case endings of the five languages until none is left,
+// so each form of a word lands on one stem: onions, onion -> onio;
+// Kartoffeln -> kartoffel; uien, ui -> ui; tomates, tomate -> tomat.
+String _stem(String word) {
+  if (word.length > 5 && word.endsWith('ies')) {
+    return '${word.substring(0, word.length - 3)}y';
+  }
+  var w = word;
+  outer:
+  while (true) {
+    for (final end in const ['en', 'es', 'er', 'e', 'n', 's', 'x']) {
+      if (w.endsWith(end) && w.length - end.length >= 2) {
+        w = w.substring(0, w.length - end.length);
+        continue outer;
+      }
+    }
+    return w;
+  }
 }
