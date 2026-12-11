@@ -19,7 +19,6 @@ import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -235,11 +234,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Color get _balanceColor {
     final balance = _controller.balance;
-    if (balance > 0) {
-      return Theme.of(context).brightness == Brightness.dark
-          ? MitlistColors.success400
-          : MitlistColors.success600;
-    }
+    if (balance > 0) return Theme.of(context).colorScheme.tertiary;
     if (balance < 0) return Theme.of(context).colorScheme.error;
     return Theme.of(context).colorScheme.onSurface;
   }
