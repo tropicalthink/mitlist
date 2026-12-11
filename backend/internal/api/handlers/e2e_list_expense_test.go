@@ -133,3 +133,56 @@ func TestE2E_ListToExpenseFlow(t *testing.T) {
 	splits, _ := expenses[0]["splits"].([]any)
 	assert.Len(t, splits, 2)
 }
+
+// A list's priced items whose adders' accounts are gone (list_items.added_by
+// is ON DELETE SET NULL) still add up: Generate expense records their total.
+// Before, it answered 400 "list has no priced items" while the list showed
+// the total.
+func TestE2E_ListToExpense_ItemsWhoseAddersAreGone(t *testing.T) {
+	clearTables(t)
+	listRepo := newTestListRepo()
+	groupRepo := newTestGroupRepo()
+	financeRepo := newTestFinanceRepo()
+	listSvc := services.NewListService(listRepo, groupRepo)
+	financeSvc := services.NewFinanceService(financeRepo, groupRepo)
+	listSvc.SetExpenses(financeSvc)
+	listHandler := NewListHandler(listSvc, nil)
+	r := chi.NewRouter()
+	r.Use(testAuthMiddleware)
+	r.Post("/api/v1/lists", listHandler.CreateList)
+	r.Post("/api/v1/lists/{id}/items", listHandler.CreateItem)
+	r.Post("/api/v1/lists/{id}/generate-expense", listHandler.GenerateExpense)
+
+	user := createTestUser(t, "e2e-gone@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "Gone Household", Currency: "EUR", CreatedBy: user.ID,
+		CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, groupRepo.CreateGroup(context.Background(), group))
+	require.NoError(t, groupRepo.CreateMembership(context.Background(), &models.GroupMembership{
+		GroupID: group.ID, UserID: user.ID, Role: "admin",
+	}))
+
+	rec := execRequest(t, r, "POST", "/api/v1/lists", map[string]any{
+		"group_id": group.ID.String(), "name": "Groceries", "type": "shopping",
+	}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var list map[string]any
+	parseJSONResponse(t, rec, &list)
+	listID := list["id"].(string)
+	for _, price := range []int{299, 199} {
+		rec := execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/items", map[string]any{
+			"name": "Item", "quantity": 1, "unit": "pc", "price_cents": price,
+		}, token)
+		requireStatus(t, rec, http.StatusCreated)
+	}
+	_, err := testDB.Exec(context.Background(), `UPDATE list_items SET added_by = NULL WHERE list_id = $1`, listID)
+	require.NoError(t, err)
+
+	rec = execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/generate-expense", map[string]any{
+		"description": "Groceries shopping",
+	}, token)
+	requireStatus(t, rec, http.StatusCreated)
+	var expense map[string]any
+	parseJSONResponse(t, rec, &expense)
+	assert.Equal(t, float64(498), expense["amount"])
+}
