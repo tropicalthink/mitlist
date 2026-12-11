@@ -57,7 +57,7 @@ class ItemIcon extends StatelessWidget {
     }
     return ExcludeSemantics(
       child: SizedBox(
-        width: scaled * 1.4,
+        width: scaled * 1.7,
         height: scaled * 1.2,
         child: Center(
           child: Opacity(opacity: dimmed ? 0.45 : 1, child: picture),

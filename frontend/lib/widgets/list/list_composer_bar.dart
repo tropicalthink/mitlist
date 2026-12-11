@@ -188,9 +188,9 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
                   ? (suggestion.onListChecked
                       ? l10n.composerSuggestionCheckedOff
                       : l10n.composerSuggestionOnList)
-                  : suggestion.category.isNotEmpty
-                      ? suggestion.category
-                      : null,
+                  // The catalog's category is an untranslated key ("dairy");
+                  // the picture already says what kind of thing it is.
+                  : null,
               onTap: () {
                 // What was typed ("nutella") is gone once the field takes the
                 // suggestion's name, so it travels with the pick.

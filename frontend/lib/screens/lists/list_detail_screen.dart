@@ -339,8 +339,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     });
   }
 
+  /// Row keys of the lines already shown; null until the list has loaded.
+  Set<String>? _shownRows;
+
+  /// A line a housemate added while the list is open grows in where it
+  /// lands, the way one's own does, so the eye catches it arriving.
+  void _noticeHousemateAdds() {
+    if (_controller.isLoading) return;
+    final shown = _shownRows;
+    final me = _controller.userId;
+    final rows = <String>{};
+    for (final item in _controller.items) {
+      final key = _controller.rowKeyFor(item.id);
+      rows.add(key);
+      if (shown == null || shown.contains(key)) continue;
+      final by = item.addedBy;
+      if (by != null && by != me) _entering.add(key);
+    }
+    _shownRows = rows;
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
+    _noticeHousemateAdds();
     // The row being edited is gone (a housemate removed it, or an undo took
     // back its add): close the edit instead of leaving its fields and focus
     // pointing at nothing. What was typed has nowhere to go.

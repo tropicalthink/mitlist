@@ -1268,6 +1268,24 @@ void main() {
     });
   });
 
+  testWidgets('a line a housemate adds while the list is open grows in',
+      (tester) async {
+    final (:repo, :db) =
+        await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+    await db.into(db.listItemsTable).insert(
+        _row('h', 'Lemons', 1).copyWith(addedBy: const Value('housemate')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final growing = find.ancestor(
+        of: find.text('Lemons'), matching: find.byType(SizeTransition));
+    expect(growing, findsOneWidget);
+    expect(
+        tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+    await _settle(tester);
+    expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+  });
+
   group('item pictures', () {
     testWidgets('each shopping line shows what the item is', (tester) async {
       await _open(tester, [_item('a', 'Milk', 0), _item('b', 'Bread', 1)]);
@@ -1291,6 +1309,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      // The catalog's category key ("Dairy") is not a label for people.
+      expect(find.text('Dairy'), findsNothing);
     });
 
     testWidgets('a to-do list stays words only', (tester) async {
