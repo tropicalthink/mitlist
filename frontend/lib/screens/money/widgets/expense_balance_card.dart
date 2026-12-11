@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/app_icon.dart';
@@ -89,13 +90,22 @@ class ExpenseBalanceCard extends StatelessWidget {
           style: textTheme.titleSmall,
         ),
         const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          formatExpenseCurrency(balance.abs(), currency: currency),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.headlineMedium?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: balanceColor,
+        // A new balance (a payment confirmed, an expense added) counts over
+        // to its value instead of jumping, so the change is seen; reduced
+        // motion shows it at once.
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: balance.abs()),
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.slow),
+          curve: MitlistAnimations.easeMove,
+          builder: (context, value, _) => Text(
+            formatExpenseCurrency(value, currency: currency),
+            key: const ValueKey('expense-balance-amount'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.headlineMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: balanceColor,
+            ),
           ),
         ),
         // With a Settle up button the button says it; the line would only
