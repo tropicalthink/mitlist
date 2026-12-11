@@ -787,10 +787,16 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 	if isWebClient(r) {
 		refresh = ""
 	}
+	// A server with no email provider upgrades the guest at once and
+	// answers without a claim: there is no code to prove.
+	claim := ""
+	if conv.Claim != uuid.Nil {
+		claim = conv.Claim.String()
+	}
 	api.RespondJSON(w, http.StatusOK, struct {
 		tokenPairResp
-		Claim string `json:"claim"`
-	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, conv.Claim.String()})
+		Claim string `json:"claim,omitempty"`
+	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, claim})
 }
 
 // CreateOAuthLink mints the one-time token a guest hands to GET /oauth/{provider}

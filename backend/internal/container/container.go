@@ -595,6 +595,7 @@ func (c *Container) GuestService() *services.GuestService {
 	c.guestServiceOnce.Do(func() {
 		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
+		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 	})
 	return c.guestService
 }

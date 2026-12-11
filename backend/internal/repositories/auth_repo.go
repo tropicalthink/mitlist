@@ -194,6 +194,28 @@ func (r *AuthRepository) CreateUnprovenUser(ctx context.Context, user *models.Us
 	)
 }
 
+// UpgradeGuestUnproven turns a guest into a full account in place, keeping its
+// data, on a server with no email provider: like CreateUnprovenUser, the
+// address is recorded as claimed, not proven. It fails with pgx.ErrNoRows
+// when the row is no longer an active guest.
+func (r *AuthRepository) UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error) {
+	var user models.User
+	err := r.db.QueryRow(ctx, `
+		UPDATE users
+		SET email = $2, password_hash = $3, first_name = $4, last_name = $5,
+		    is_guest = FALSE, is_verified = TRUE, email_unproven = TRUE, updated_at = NOW()
+		WHERE id = $1 AND is_guest AND is_active AND deleted_at IS NULL
+		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
+	`, guestID, email, passwordHash, firstName, lastName).Scan(
+		&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName,
+		&user.AvatarURL, &user.IsActive, &user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
 // IsEmailUnproven reports whether the account's address was only claimed,
 // never proven by an emailed code or an identity provider.
 func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error) {

@@ -36,6 +36,7 @@ type AuthRepo interface {
 	ConsumePasswordReset(ctx context.Context, tokenHash, passwordHash string) (uuid.UUID, error)
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID uuid.UUID, passwordHash string) error
 	CreateUnprovenUser(ctx context.Context, user *models.User) error
+	UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error)
 	IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error)
 	CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error
 	RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error)

@@ -1548,7 +1548,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // conversion only, so the sheet names it, and the page keeps both until
     // the code is in, so it can ask for it again later.
     final claim = conversion.claim;
-    if (claim != null && _userId != null) {
+    if (claim == null) {
+      // A server with no email provider sends no code: it upgraded the
+      // guest at once.
+      await _welcomeFullAccount();
+      return;
+    }
+    if (_userId != null) {
       final pending =
           PendingGuestConversion(email: conversion.email, claim: claim);
       await pending.save(await SharedPreferences.getInstance(), _userId!);

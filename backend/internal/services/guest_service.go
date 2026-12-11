@@ -38,6 +38,15 @@ type GuestService struct {
 	authRepo        repositories.AuthRepo
 	mailService     MailService
 	frontendURL     string
+	// emailDisabled: the server has no email provider, so a conversion
+	// cannot mail a code (see SetEmailConfigured).
+	emailDisabled bool
+}
+
+// SetEmailConfigured tells the service whether an email provider exists
+// (config.EmailConfigured). Unset, the service assumes it does.
+func (s *GuestService) SetEmailConfigured(configured bool) {
+	s.emailDisabled = !configured
 }
 
 // SetFrontendURL configures the web fallback link included in verification
@@ -193,6 +202,9 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if s.authRepo == nil || s.mailService == nil {
 		return nil, fmt.Errorf("guest conversion verification is not configured")
 	}
+	if s.emailDisabled {
+		return s.convertGuestWithoutEmail(ctx, user, email, password, firstName, lastName)
+	}
 	if existing, lookupErr := s.userRepo.GetByEmail(ctx, email); lookupErr == nil && existing.ID != guestID && existing.IsVerified {
 		return nil, &api.ConflictError{Message: "email is not available"}
 	}
@@ -223,6 +235,36 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	}
 
 	return &GuestConversion{User: user, AccessToken: access, RefreshToken: refresh, Claim: claim.ID}, nil
+}
+
+// convertGuestWithoutEmail upgrades a guest on a server with no email
+// provider, where no code could reach it: the row becomes a full account at
+// once, as a sign-up does there (UserService.Register), with its address
+// recorded as claimed, not proven. No claim is left waiting for a code.
+func (s *GuestService) convertGuestWithoutEmail(ctx context.Context, user *models.User, email, password, firstName, lastName string) (*GuestConversion, error) {
+	existing, err := s.userRepo.GetByEmail(ctx, email)
+	if err != nil && !isNotFound(err) {
+		return nil, err
+	}
+	if err == nil && existing.ID != user.ID {
+		return nil, &api.ConflictError{Message: "email already registered"}
+	}
+	hash, err := s.passwordService.Hash(password)
+	if err != nil {
+		return nil, fmt.Errorf("hash password: %w", err)
+	}
+	upgraded, err := s.authRepo.UpgradeGuestUnproven(ctx, user.ID, email, hash, firstName, lastName)
+	if err != nil {
+		return nil, fmt.Errorf("upgrade guest: %w", err)
+	}
+	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
+		return nil, fmt.Errorf("revoke guest sessions: %w", err)
+	}
+	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{})
+	if err != nil {
+		return nil, fmt.Errorf("generate tokens: %w", err)
+	}
+	return &GuestConversion{User: upgraded, AccessToken: access, RefreshToken: refresh}, nil
 }
 
 func generateGuestName() string {

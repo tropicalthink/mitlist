@@ -59,6 +59,9 @@ func (r *stubAuthRepo) UpdatePasswordAndRevokeSessions(_ context.Context, _ uuid
 func (r *stubAuthRepo) CreateUnprovenUser(_ context.Context, _ *models.User) error {
 	panic("not impl")
 }
+func (r *stubAuthRepo) UpgradeGuestUnproven(_ context.Context, _ uuid.UUID, _, _, _, _ string) (*models.User, error) {
+	panic("not impl")
+}
 func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, error) {
 	panic("not impl")
 }

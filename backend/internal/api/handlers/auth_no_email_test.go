@@ -16,9 +16,7 @@ func newAuthRouterWithoutEmail(t *testing.T) (chi.Router, *AuthHandler, *capture
 	t.Helper()
 	r, h, ms := newAuthRouterWithConfig(t, testCfg)
 	h.userService.SetEmailConfigured(false)
-	if g, ok := any(h.guestService).(interface{ SetEmailConfigured(bool) }); ok {
-		g.SetEmailConfigured(false)
-	}
+	h.guestService.SetEmailConfigured(false)
 	return r, h, ms
 }
 
