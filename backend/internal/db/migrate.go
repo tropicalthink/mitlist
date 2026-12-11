@@ -38,6 +38,10 @@ func RunMigrations(cfg *config.Config, log *logger.Logger) error {
 		}
 	}()
 
+	if err := clearDirtyNoOpMigration(m, log); err != nil {
+		return err
+	}
+
 	if err := m.Up(); err != nil {
 		if errors.Is(err, migrate.ErrNoChange) {
 			log.Info().Str("source", source).Msg("no startup migrations to apply")
@@ -57,6 +61,24 @@ func RunMigrations(cfg *config.Config, log *logger.Logger) error {
 		Bool("dirty", dirty).
 		Msg("startup migrations applied")
 
+	return nil
+}
+
+// dirtyNoOpVersion is a migration that failed on production (2026-12-11) and
+// is a no-op now. It was one CREATE OR REPLACE FUNCTION, which Postgres rolls
+// back whole when it fails, so a database left dirty at exactly this version
+// is at the version before it and can be marked so.
+const dirtyNoOpVersion = 96
+
+func clearDirtyNoOpMigration(m *migrate.Migrate, log *logger.Logger) error {
+	version, dirty, err := m.Version()
+	if err != nil || !dirty || version != dirtyNoOpVersion {
+		return nil
+	}
+	log.Warn().Uint("version", version).Msg("database dirty at a migration that is now a no-op; marking the version before it")
+	if err := m.Force(dirtyNoOpVersion - 1); err != nil {
+		return fmt.Errorf("clear dirty migration %d: %w", dirtyNoOpVersion, err)
+	}
 	return nil
 }
 
