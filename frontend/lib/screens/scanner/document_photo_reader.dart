@@ -61,7 +61,7 @@ Future<DocumentPhoto<T>?> readDocumentPhoto<T>(
   required Future<T> Function(List<OcrLine> lines) interpret,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  showScanProgress(context, readingMessage);
+  final closeProgress = showScanProgress(context, readingMessage);
   List<OcrLine> lines = const [];
   T? result;
   try {
@@ -74,8 +74,8 @@ Future<DocumentPhoto<T>?> readDocumentPhoto<T>(
     debugPrint('document photo read failed: $e\n$stack');
     lines = const [];
   }
+  closeProgress();
   if (!context.mounted) return null;
-  Navigator.of(context).pop(); // the progress panel
 
   if (lines.isEmpty) {
     AppToast.error(context, l10n.scanCouldNotProcess);

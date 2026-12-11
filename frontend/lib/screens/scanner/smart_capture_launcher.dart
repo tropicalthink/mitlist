@@ -84,11 +84,14 @@ Future<ImageSource?> pickCaptureSource(
   );
 }
 
-/// A blocking "reading…" panel while a photo is read on the device. The
-/// caller pops it with `Navigator.of(context).pop()` when the work is done.
-void showScanProgress(BuildContext context, String message) {
+/// A blocking "reading…" panel over the whole app while a photo is read on
+/// the device. Close it with the returned function: the panel lives on the
+/// root navigator, which for a page in a tab is not `Navigator.of(context)`.
+VoidCallback showScanProgress(BuildContext context, String message) {
+  final navigator = Navigator.of(context, rootNavigator: true);
   unawaited(showDialog<void>(
     context: context,
+    useRootNavigator: true,
     barrierDismissible: false,
     builder: (dialogContext) {
       final colorScheme = Theme.of(dialogContext).colorScheme;
@@ -118,4 +121,5 @@ void showScanProgress(BuildContext context, String message) {
       );
     },
   ));
+  return () => navigator.pop();
 }
