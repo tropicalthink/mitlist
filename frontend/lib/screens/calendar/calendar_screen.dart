@@ -236,8 +236,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _weekStartForDay(DateTime day, int firstDow) {
     final base = DateTime(day.year, day.month, day.day);
     final diff = (base.weekday - firstDow) % 7; // Dart % is always non-negative
-    return base.subtract(Duration(days: diff));
+    return _plusDays(base, -diff);
   }
+
+  /// [day] moved by [days] calendar days, at midnight: a fixed 24 hours
+  /// lands on 23:00 or 01:00 across a clock change.
+  static DateTime _plusDays(DateTime day, int days) =>
+      DateTime(day.year, day.month, day.day + days);
 
   DateTime get _weekStart => _weekStartForDay(_weekAnchor, _firstDow);
 
@@ -252,11 +257,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         to = DateTime(_monthStart.year, _monthStart.month + 1, 0);
       case _CalendarView.agenda:
         from = _agendaAnchor;
-        to = _agendaAnchor.add(const Duration(days: 120));
+        to = _plusDays(_agendaAnchor, 120);
       case _CalendarView.week:
         final ws = _weekStart;
         from = ws;
-        to = ws.add(const Duration(days: 6));
+        to = _plusDays(ws, 6);
     }
     return (groupId: groupId, from: from, to: to);
   }
@@ -281,11 +286,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       around = [
         for (final days in const [-7, 7])
           () {
-            final ws = DateTime(from.year, from.month, from.day + days);
+            final ws = _plusDays(from, days);
             return (
               groupId: range.groupId,
               from: ws,
-              to: ws.add(const Duration(days: 6)),
+              to: _plusDays(ws, 6),
             );
           }(),
       ];
@@ -403,7 +408,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// Another week opens at its first day, and the current one on today.
   void _moveWeek(int days) => setState(() {
-        _weekAnchor = _weekAnchor.add(Duration(days: days));
+        _weekAnchor = _plusDays(_weekAnchor, days);
         _weekListHeight = null;
         _weekFollowsToday = true;
       });
@@ -527,7 +532,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   String _weekLabel(AppLocalizations l10n) {
     final ws = _weekStart;
-    final end = ws.add(const Duration(days: 6));
+    final end = _plusDays(ws, 6);
     final weekStartStr = DateFormat.MMMd(_localeName).format(ws);
     final weekEndStr = DateFormat.yMMMd(_localeName).format(end);
     return l10n.calendarWeekHeader(weekStartStr, weekEndStr);
@@ -791,7 +796,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   bool get _weekHasEvents {
     final ws = _weekStart;
     for (var i = 0; i < 7; i++) {
-      final day = ws.add(Duration(days: i));
+      final day = _plusDays(ws, i);
       if ((_eventsByDay[day]?.isNotEmpty) ?? false) return true;
     }
     return false;
@@ -855,7 +860,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       );
     }
     final sharers = _sharers(_liveGroupId);
-    final weekDays = [for (var i = 0; i < 7; i++) ws.add(Duration(days: i))];
+    final weekDays = [for (var i = 0; i < 7; i++) _plusDays(ws, i)];
     final now = DateTime.now();
     final todayDay = DateTime(now.year, now.month, now.day);
     final selected = weekDays.contains(_selectedDay)

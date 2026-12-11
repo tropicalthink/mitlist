@@ -432,7 +432,9 @@ void main() {
         groupId: groupId,
       ),
     ]);
-    for (var i = 0; i < 80 && find.textContaining('Mar 14').evaluate().isEmpty; i++) {
+    for (var i = 0;
+        i < 80 && find.textContaining('Mar 14').evaluate().isEmpty;
+        i++) {
       await tester.tap(find.byTooltip('Next week'));
       await tester.pump(const Duration(milliseconds: 200));
     }
