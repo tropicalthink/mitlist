@@ -1982,6 +1982,13 @@ class ListRepository {
   Future<void> sendListOpsNow(String listId) => sendQueuedOpsNow(
       (op) => _decodePayload(op.payloadJson)?['listId'] == listId);
 
+  /// Whether a change to [listId] has not reached the server: a queued or
+  /// failed op naming it, a home screen widget's request included.
+  Future<bool> listHasUnsentChanges(String listId) async {
+    final ops = await _db.select(_db.outboxOps).get();
+    return ops.any((op) => _decodePayload(op.payloadJson)?['listId'] == listId);
+  }
+
   /// Sends [itemId]'s create now if it is still queued (see
   /// [sendQueuedOpsNow]) and returns the id the item has afterwards: the
   /// server's once the create went through, [itemId] while it is still

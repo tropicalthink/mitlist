@@ -1497,10 +1497,14 @@ class ListDetailController extends ChangeNotifier {
     }
     // The server sums the prices it has: send any price edits still waiting
     // in the sync session first, or the expense would miss them.
+    final repo = await ref.read(listRepositoryProvider.future);
     try {
-      final repo = await ref.read(listRepositoryProvider.future);
       await repo.sendListOpsNow(listId);
     } catch (_) {}
+    // What the summary showed must be what the server sums.
+    if (await repo.listHasUnsentChanges(listId)) {
+      throw const ListNotSyncedException();
+    }
     await service.generateExpense(listId);
     // The expense was made on the server; pull it into the Money cache so it
     // shows there without waiting for the next refresh. Best-effort.
