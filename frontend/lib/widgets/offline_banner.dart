@@ -261,9 +261,13 @@ class _Banner extends ConsumerWidget {
           padding: EdgeInsets.only(top: topInset),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
+            // With Retry the bar is its 44 dp height, so it adds no padding.
+            constraints: state.hasErrors
+                ? const BoxConstraints(minHeight: MitlistSpacing.space11)
+                : null,
+            padding: EdgeInsets.symmetric(
               horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
+              vertical: state.hasErrors ? 0 : MitlistSpacing.sm,
             ),
             child: Row(
               children: [
@@ -278,29 +282,38 @@ class _Banner extends ConsumerWidget {
                   ),
                 ),
                 if (state.hasErrors) ...[
-                  GestureDetector(
-                    onTap: () => _retry(ref),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: MitlistSpacing.space3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.offlineBannerRetry,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: MitlistColors.textOnPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(width: MitlistSpacing.xs),
-                          const Icon(Icons.refresh,
-                              size: 14, color: MitlistColors.textOnPrimary),
-                        ],
+                  Semantics(
+                    container: true,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _retry(ref),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: MitlistSpacing.space11,
+                          minWidth: MitlistSpacing.space11,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.xs,
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.offlineBannerRetry,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: MitlistColors.textOnPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(width: MitlistSpacing.xs),
+                            const Icon(Icons.refresh,
+                                size: 14, color: MitlistColors.textOnPrimary),
+                          ],
+                        ),
                       ),
                     ),
                   ),
