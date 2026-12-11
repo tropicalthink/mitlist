@@ -242,7 +242,12 @@ func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.U
 	if archived {
 		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	} else {
-		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
+		// A reminder whose time passed while the list was archived counts as
+		// gone: restoring the list must not send it for a time long past.
+		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW(),
+			reminder_sent_at = CASE WHEN l.remind_at <= NOW() AND l.reminder_sent_at IS NULL THEN NOW() ELSE l.reminder_sent_at END,
+			reminder_claimed_at = CASE WHEN l.remind_at <= NOW() AND l.reminder_sent_at IS NULL THEN NULL ELSE l.reminder_claimed_at END
+			WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	}
 	res, err := r.pool.Exec(ctx, query, id, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
