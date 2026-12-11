@@ -234,6 +234,38 @@ void main() {
     );
   });
 
+  // A big household's hourly digest (plans/067): several people's additions
+  // in one notification.
+  test('a list digest from several people names the first and counts the rest',
+      () {
+    Map<String, dynamic> data(String others, {String? names}) => {
+          'copy': {
+            'version': 1,
+            'template': 'list_items_added',
+            'params': {
+              'actor_name': 'Mina',
+              'other_actors': others,
+              'item_count': '9',
+              'last_item_name': 'Rice',
+              if (names != null) 'item_names': names,
+              'list_name': 'Groceries',
+              'group_name': 'Hall',
+            },
+          },
+        };
+    String body(AppLocalizations l10n, Map<String, dynamic> data) =>
+        resolveNotificationText(
+                l10n: l10n, fallbackTitle: '', fallbackBody: '', data: data)
+            .body;
+
+    expect(body(AppLocalizationsEn(), data('2')),
+        'Mina and 2 others added 9 items to Groceries in Hall.');
+    expect(body(AppLocalizationsEn(), data('1', names: 'Milk, Rice, …')),
+        'Mina and 1 other added 9 items to Groceries in Hall: Milk, Rice, …');
+    expect(body(AppLocalizationsDe(), data('2')),
+        'Mina und 2 weitere haben 9 Einträge zu Groceries in Hall hinzugefügt.');
+  });
+
   test('renders meal plan and expense digests in every supported locale', () {
     final locales = <AppLocalizations>[
       AppLocalizationsEn(),

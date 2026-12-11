@@ -1008,6 +1008,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       case 'clear_reminder':
         _clearReminder();
         break;
+      case 'notify':
+        _toggleNotify();
+        break;
       case 'archive':
         _archiveList();
         break;
@@ -1044,6 +1047,27 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       AppToast.error(context, l10n.listReminderCouldNotSave);
     } finally {
       _finishOperation(operation);
+    }
+  }
+
+  /// A big household's "Notify me" (plans/067): whether this reader hears
+  /// when someone adds to the list.
+  Future<void> _toggleNotify() async {
+    final follow = _controller.follow;
+    if (follow == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final notify = !follow.notify;
+    try {
+      await _controller.setNotify(notify);
+      if (!mounted) return;
+      AppToast.info(
+          context,
+          notify
+              ? l10n.listNotifyMeOn(_controller.listName)
+              : l10n.listNotifyMeOff(_controller.listName));
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.error(context, l10n.listNotifyMeFailed);
     }
   }
 
@@ -1330,6 +1354,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       PopupMenuItem(
                         value: 'clear_reminder',
                         child: Text(l10n.listReminderMenuClear),
+                      ),
+                    // Only a big household tells followers alone.
+                    if (_controller.follow case final follow?
+                        when follow.bigHousehold)
+                      CheckedPopupMenuItem(
+                        value: 'notify',
+                        checked: follow.notify,
+                        child: Text(l10n.listNotifyMe),
                       ),
                     // What the items cost is only a question once they
                     // carry prices.

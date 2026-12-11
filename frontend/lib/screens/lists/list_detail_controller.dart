@@ -294,6 +294,46 @@ class ListDetailController extends ChangeNotifier {
   /// motion instead of being rebuilt.
   String rowKeyFor(String itemId) => _rowKeys[itemId] ?? itemId;
 
+  /// The reader's "Notify me" for this list, once the server has answered the
+  /// open (plans/067); null offline, on an older server or before then.
+  ListFollow? get follow => _follow;
+  ListFollow? _follow;
+
+  /// Tells the server the reader opened the list (in a household of more than
+  /// eight that follows it for list notifications) and keeps their setting.
+  Future<void> _noteOpened(ListService service) async {
+    if (ListRepository.isLocalListId(listId)) return;
+    try {
+      final follow = await service.listOpened(listId);
+      if (_disposed || follow == null) return;
+      _follow = follow;
+      _notify();
+    } catch (_) {
+      // Best-effort: without an answer the menu simply has no switch.
+    }
+  }
+
+  /// Turns the reader's "Notify me" for this list on or off; puts it back and
+  /// rethrows when the server refuses.
+  Future<void> setNotify(bool notify) async {
+    final service = _service;
+    final before = _follow;
+    if (service == null || before == null) return;
+    _follow = ListFollow(notify: notify, bigHousehold: before.bigHousehold);
+    _notify();
+    try {
+      final after = await service.setListNotify(listId, notify);
+      if (_disposed) return;
+      _follow = after;
+      _notify();
+    } catch (_) {
+      if (_disposed) rethrow;
+      _follow = before;
+      _notify();
+      rethrow;
+    }
+  }
+
   /// True once the initial load has resolved the list service — guards actions
   /// (cost summary) that should no-op silently before the list is ready.
   bool get isReady => _service != null;
@@ -367,6 +407,7 @@ class ListDetailController extends ChangeNotifier {
     try {
       final service = await ref.read(listServiceProviderAsync.future);
       _service = service;
+      unawaited(_noteOpened(service));
       final repo = await ref.read(listRepositoryProvider.future);
 
       _followListId(repo);

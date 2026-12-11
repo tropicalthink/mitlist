@@ -114,6 +114,18 @@ function localizedNotification(data, payload) {
     }[locale] || null;
     const selected = listCopy || ['{list_name} updated', '{actor_name} added {last_item_name} to {list_name} in {group_name}.', '{actor_name} added {item_count} items to {list_name} in {group_name}.'];
     template = [selected[0], selected[count === 1 ? 1 : 2]];
+    // A big household's hourly digest (plans/067): several people's additions.
+    const others = parseInt(copy.params.other_actors || '0', 10) || 0;
+    if (others > 0) {
+      const several = {
+        en: ['{actor_name} and 1 other added {item_count} items to {list_name} in {group_name}.', '{actor_name} and {others} others added {item_count} items to {list_name} in {group_name}.'],
+        de: ['{actor_name} und eine weitere Person haben {item_count} Einträge zu {list_name} in {group_name} hinzugefügt.', '{actor_name} und {others} weitere haben {item_count} Einträge zu {list_name} in {group_name} hinzugefügt.'],
+        es: ['{actor_name} y otra persona añadieron {item_count} artículos a {list_name} en {group_name}.', '{actor_name} y {others} personas más añadieron {item_count} artículos a {list_name} en {group_name}.'],
+        fr: ['{actor_name} et une autre personne ont ajouté {item_count} éléments à {list_name} dans {group_name}.', '{actor_name} et {others} autres personnes ont ajouté {item_count} éléments à {list_name} dans {group_name}.'],
+        nl: ['{actor_name} en nog iemand voegden {item_count} items toe aan {list_name} in {group_name}.', '{actor_name} en {others} anderen voegden {item_count} items toe aan {list_name} in {group_name}.'],
+      }[locale] || null;
+      if (several) template = [selected[0], several[others === 1 ? 0 : 1].replace('{others}', String(others))];
+    }
   } else if (copy.template === 'weekly_week') {
     // The Monday push in words (plans/067), as the app says it
     // (lib/utils/week_story_text.dart).

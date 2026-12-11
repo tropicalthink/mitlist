@@ -36,8 +36,23 @@ const _gid = '11111111-1111-1111-1111-111111111111';
 const _lid = '22222222-2222-2222-2222-222222222222';
 
 class _Service implements ListService {
+  _Service({this.follow});
+
+  /// The reader's "Notify me" for the list, as the server answers an open.
+  ListFollow? follow;
+  final List<bool> notifySet = [];
+
   @override
   Future<void> flushListNotifications(String listId) async {}
+
+  @override
+  Future<ListFollow?> listOpened(String listId) async => follow;
+
+  @override
+  Future<ListFollow> setListNotify(String listId, bool notify) async {
+    notifySet.add(notify);
+    return follow = ListFollow(notify: notify, bigHousehold: true);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -175,6 +190,7 @@ Future<_Repo> _open(
   List<RestockSuggestion> runningLow = const [],
   Size size = const Size(390, 844),
   bool largeTextGerman = false,
+  _Service? service,
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -194,7 +210,8 @@ Future<_Repo> _open(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       grocerySeedProvider.overrideWith((ref) async {}),
-      listServiceProviderAsync.overrideWith((ref) async => _Service()),
+      listServiceProviderAsync
+          .overrideWith((ref) async => service ?? _Service()),
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
@@ -245,6 +262,41 @@ Future<void> _tapOutside(WidgetTester tester) async {
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 void main() {
+  // A big household (plans/067, D-59): a list's digests reach only the people
+  // who follow it, so the list says whether the reader does and lets them
+  // change it.
+  testWidgets('in a big household the list menu offers Notify me',
+      (tester) async {
+    final service =
+        _Service(follow: const ListFollow(notify: true, bigHousehold: true));
+    await _open(tester, [_item('a', 'Milk', 0)], service: service);
+
+    await tester.tap(find.byTooltip('List options'));
+    await _settle(tester);
+    final item = tester.widget<CheckedPopupMenuItem<String>>(
+        find.byType(CheckedPopupMenuItem<String>));
+    expect(item.checked, isTrue);
+    await tester.tap(find.byType(CheckedPopupMenuItem<String>));
+    await _settle(tester);
+
+    expect(service.notifySet, [false]);
+    expect(find.text('No more notifications from Groceries'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a small household has no Notify me: everyone hears',
+      (tester) async {
+    await _open(tester, [_item('a', 'Milk', 0)],
+        service: _Service(
+            follow: const ListFollow(notify: true, bigHousehold: false)));
+
+    await tester.tap(find.byTooltip('List options'));
+    await _settle(tester);
+
+    expect(find.text('Notify me'), findsNothing);
+    expect(find.text('Check all'), findsOneWidget);
+  });
+
   testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
       (tester) async {
     await _open(

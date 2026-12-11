@@ -1,5 +1,20 @@
 import '../utils/uuid_validation.dart';
 
+/// The reader's "Notify me" for one list (plans/067, D-59). Only a household
+/// of more than eight sends list notifications to followers alone, so the
+/// app offers the switch only when [bigHousehold] is true.
+class ListFollow {
+  const ListFollow({required this.notify, required this.bigHousehold});
+
+  factory ListFollow.fromJson(Map<String, dynamic> json) => ListFollow(
+        notify: json['notify'] == true,
+        bigHousehold: json['big_household'] == true,
+      );
+
+  final bool notify;
+  final bool bigHousehold;
+}
+
 class ItemList {
   final String id;
   final String groupId;

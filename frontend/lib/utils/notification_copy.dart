@@ -77,6 +77,8 @@ NotificationText resolveNotificationText({
       final item = value('last_item_name');
       final itemNames = value('item_names');
       final count = int.tryParse(value('item_count') ?? '');
+      // A big household's hourly digest can carry several people's additions.
+      final others = int.tryParse(value('other_actors') ?? '') ?? 0;
       if (actor != null &&
           list != null &&
           item != null &&
@@ -84,7 +86,13 @@ NotificationText resolveNotificationText({
           count != null &&
           count > 0) {
         final String body;
-        if (count == 1) {
+        if (others > 0) {
+          body = itemNames != null
+              ? l10n.notificationListUpdatedSeveralNamesBody(
+                  actor, others, count, list, group, itemNames)
+              : l10n.notificationListUpdatedSeveralBody(
+                  actor, others, count, list, group);
+        } else if (count == 1) {
           body = l10n.notificationListUpdatedOneBody(actor, item, list, group);
         } else if (itemNames != null) {
           body = l10n.notificationListUpdatedManyNamesBody(
