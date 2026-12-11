@@ -76,7 +76,8 @@ String formatScaledQuantity(double quantity, double scale, {String? locale}) {
 ///    `1½ hours`
 ///  - `1 hr 30 min`, `1 Std. 30 Min.`, `1 hora y 30 minutos`, `1 h 30`
 ///    → Duration(minutes: 90)
-///  - `1–2 hours` → 1 hour (lower bound of range)
+///  - `1–2 hours` → 1 hour (lower bound of range), and so a slash range
+///    no cook writes as a fraction: `20/25 min` → 20 minutes
 ///
 /// An hour and the minutes right after it (joined by nothing, "and", "und",
 /// "et", "y" or "en") are one Duration. Returns all Durations found in
@@ -115,7 +116,7 @@ List<Duration> parseStepDurations(String text) {
   int i = 0;
   while (i < tokens.length) {
     final match = tokens[i];
-    final value = readAmount(match.group(1)!)!;
+    final value = _timerAmount(match.group(1)!);
     final unit = match.group(2)!.toLowerCase();
 
     Duration dur;
@@ -130,7 +131,7 @@ List<Duration> parseStepDurations(String text) {
         final nextUnit = next.group(2)!.toLowerCase();
         final isMinute = !_isHours(nextUnit);
         if (_joinsHourAndMinutes(gap, unit) && isMinute) {
-          final nextValue = readAmount(next.group(1)!)!;
+          final nextValue = _timerAmount(next.group(1)!);
           if (_isMinutes(nextUnit)) {
             dur = Duration(minutes: (value * 60).round() + nextValue.round());
           } else {
@@ -163,6 +164,14 @@ List<Duration> parseStepDurations(String text) {
 
   return result;
 }
+
+/// The amount [text] (a timer's group 1) gives: what [readAmount] reads,
+/// else a slash it does not read as a fraction, "20/25" or "2 10/15", which
+/// is a range read as its lower bound, as "20-25" is.
+double _timerAmount(String text) =>
+    readAmount(text) ?? double.parse(_slashRangeStart.firstMatch(text)![1]!);
+
+final _slashRangeStart = RegExp(r'(\d+)/\d+$');
 
 /// Hours in every language [parseStepDurations] reads; minutes are
 /// [_isMinutes] and the rest are seconds.
