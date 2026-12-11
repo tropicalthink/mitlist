@@ -87,7 +87,13 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
-		api.RespondError(w, api.ErrPermissionDenied)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Not a member (any more): the app stops asking.
+			api.RespondError(w, api.ErrPermissionDenied)
+		} else {
+			// The database's trouble: the app backs off and tries again.
+			api.RespondError(w, fmt.Errorf("sse membership: %w", err))
+		}
 		return
 	}
 	signedIn, err := h.sessionCheck(r, user.ID)
