@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/animations.dart';
+import 'motion_size.dart';
 
 /// A mechanical, rolling-digit counter. Each digit slides vertically to its
 /// new value like an odometer wheel, which fits the app's tactile,
@@ -39,8 +40,8 @@ class MitlistOdometer extends StatelessWidget {
 
     final digits = value.abs().toString().split('');
 
-    return AnimatedSize(
-      duration: effectiveDuration,
+    return MotionSize(
+      duration: duration,
       curve: curve,
       alignment: Alignment.centerRight,
       child: Row(

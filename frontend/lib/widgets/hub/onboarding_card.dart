@@ -20,6 +20,7 @@ import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_icon.dart';
+import '../motion_size.dart';
 import 'invite_seats.dart';
 import 'hub_create_actions.dart';
 
@@ -364,10 +365,7 @@ class _ChecklistState extends State<_Checklist> {
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: reduceMotion ? Duration.zero : MitlistAnimations.fast,
-              curve: MitlistAnimations.easeMove,
-              alignment: Alignment.topCenter,
+            MotionSize(
               child: !_showLater
                   ? const SizedBox(width: double.infinity)
                   : Column(

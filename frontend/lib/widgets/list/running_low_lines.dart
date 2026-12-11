@@ -10,6 +10,7 @@ import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../motion_size.dart';
 import 'list_suggestion_line.dart';
 
 /// What the household will probably need soon, folded at the end of a
@@ -125,10 +126,7 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
         : MitlistAnimations.fast;
     return Padding(
       padding: const EdgeInsets.only(top: MitlistSpacing.md),
-      child: AnimatedSize(
-        duration: motion,
-        curve: MitlistAnimations.easeMove,
-        alignment: Alignment.topCenter,
+      child: MotionSize(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
