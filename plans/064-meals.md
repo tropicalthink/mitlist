@@ -40,6 +40,9 @@ Top complaints across the category (sources counted): paywalls and price rises (
 | Recipe page shows planned servings | `recipe_detail_planned_servings_test.dart` | no | yes, with a stepper (44 dp, tooltips, fits German 360) |
 | Ways to plan a recipe | code walk | 1 (meal plan picker) | 3 (picker, recipe page "Plan for dinner", calendar day "Plan a meal") |
 | Taps to set a week's dinner servings right, 2 evenings someone away | `meal_plan_home_test.dart` | 9 | 1 |
+| Meal type inferred on import (holdout precision / coverage) | `recipe_inference_gold_test.dart` | none | 98.5% / 88.9% |
+| Tags a person types or removes per import (163 imports) | same | 1.30 | 0.10 |
+| Search finds a recipe not yet loaded, by title or ingredient | `recipes_kitchen_header_test.dart` | no | yes |
 | Taps to plan 7 empty dinners on the meal plan | `meal_plan_taps_test.dart` | 14 | 1 (Fill empty dinners, Undo in the toast) |
 | Suggested recipe is the one picked, weeks 5-12 of a synthetic 12-week history (52 dinners) | `meal_suggestions_eval_test.dart` | top-3 6/52, mean rank 19.9 (cache order) | top-3 35/52, mean rank 4.2 (synthetic fixture, read as "rules work") |
 | Cook mode step text follows system text size | `cook_mode_screen_test.dart` | no on matched steps | yes |
@@ -95,7 +98,10 @@ D. Inference on import: meal type, cuisine, time.
 - E1 recipe page and cook polish: landed. ItemIcon on the recipe page, cook mode gather list and ingredients sheet, the add-to-list and week review sheets; "Plan for dinner" from the recipe page (`sheets/plan_recipe_sheet.dart`); add-to-list sheet scales from the recipe's own servings (root fix) and uses `formatAmount`; `formatScaledQuantity` deleted; timer finish is one haptic, a done chip and one toast naming the step (flash removed); five unused l10n keys removed; AGENTS.md meals notes.
 - Combined branch at d8c87bc8d verified on ada: format clean, analyze no issues, 497 meals tests pass.
 - ItemIcon misses 21 of 129 common recipe ingredients (sugar, olive oil, ginger, cumin...); sent to the lists agent on Heed T-24.
-- In flight: D library (inference, search, duplicates), screenshots.
+- D library: landed. `utils/recipe_inference.dart` infers meal type, cuisine and "quick" on device, each guess with the words behind it; on import they arrive as removable suggested chips in the household's tag spelling. Gold set `test/fixtures/recipe_inference_gold.json` (163 corpus recipes, 5 languages): meal type holdout precision 98.5% at 88.9% coverage, cuisine 100% (9 recipes), quick 100%; before: coverage 0. Tags typed or removed per import: 1.30 before, 0.10 after. Search: server `q` also matches ingredient names, tags and the link (same parameter; older apps and servers unaffected); the screen asks the server once typing rests; offline search reads saved ingredients. Duplicate line on import or save, by link or by name with 3 in 5 ingredients shared.
+- Learning: a staple added anyway is remembered per household (`services/household_staples.dart`, SharedPreferences `staples_bought:<groupId>`) and starts ticked next time; unticking removes the lesson. On this device only.
+- Lead fixes: recipe search took % and _ as wildcards (pre-existing, Go test first, 52636f76e); a 40-member house with a former member's calendar (D-55) checked in `meal_servings_test.dart`.
+- Screenshots: before and after in /tmp/claude-1000/s/338431829971/scratchpad/ux-064-meals/{before,after}/ (harness uncommitted in .../harness/). Polish from them in flight: today's heading colour, Make it N layout, German 360 empty days, Shop for this week above the fold, cook-mode running chip fill and toast tone.
 
 ## Calls for the user
 
