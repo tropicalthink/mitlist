@@ -65,7 +65,8 @@ class ShoppingNowLine extends ConsumerWidget {
       final text = Text(
         label(AppLocalizations.of(context)!, shoppers),
         key: const ValueKey('shopping-now'),
-        maxLines: 1,
+        // A card's column is narrow: the words may take a second line there.
+        maxLines: compact ? 2 : 1,
         overflow: TextOverflow.ellipsis,
         style:
             (compact ? theme.textTheme.labelSmall : theme.textTheme.bodySmall)

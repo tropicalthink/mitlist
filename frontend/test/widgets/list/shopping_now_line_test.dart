@@ -53,6 +53,7 @@ Future<(_FakeSse, void Function(Duration))> _pump(
   double width = 390,
   bool dark = false,
   bool compact = false,
+  List<GroupMemberProfile> roster = _roster,
 }) async {
   tester.view.physicalSize = Size(width * 3, 300 * 3);
   tester.view.devicePixelRatio = 3;
@@ -64,7 +65,7 @@ Future<(_FakeSse, void Function(Duration))> _pump(
       sseServiceProvider.overrideWithValue(sse),
       shoppingClockProvider.overrideWithValue(() => now),
       currentUserIdProvider.overrideWith((ref) async => 'me'),
-      boardMembersProvider.overrideWith((ref, id) async => _roster),
+      boardMembersProvider.overrideWith((ref, id) async => roster),
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
@@ -165,6 +166,29 @@ void main() {
     sse.shoppers([_trip('kim')]);
     await _settle(tester);
     expect(find.text('Kim is shopping now'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a big household: one line, one badge, former members unnamed',
+      (tester) async {
+    final roster = [
+      const GroupMemberProfile(
+          userId: 'me', displayName: 'Robin Vos', role: 'admin'),
+      for (var i = 1; i < 45; i++)
+        GroupMemberProfile(
+            userId: 'm$i', displayName: 'Person $i Example', role: 'member'),
+    ];
+    final (sse, _) = await _pump(tester,
+        locale: const Locale('de'), width: 360, roster: roster);
+    // Twelve housemates on the list, one who has since left the household.
+    sse.shoppers([
+      for (var i = 1; i <= 12; i++) _trip('m$i'),
+      _trip('gone'),
+    ]);
+    await _settle(tester);
+    expect(find.textContaining('und 11 weitere kaufen gerade ein'),
+        findsOneWidget);
+    expect(find.byType(MemberBadge), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
