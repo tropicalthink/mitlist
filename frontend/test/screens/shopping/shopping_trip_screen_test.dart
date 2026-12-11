@@ -26,7 +26,7 @@ class _Repo implements ListRepository {
 
   final Map<String, List<ListItem>> items;
   final List<(String, bool)> writes = [];
-  Object? failWith;
+  Error? failWith;
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [

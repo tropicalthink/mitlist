@@ -66,6 +66,8 @@ class _FakeIap implements IapStore {
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => controller.stream;
 
+  Future<void> close() => controller.close();
+
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
     completes++;
@@ -121,7 +123,7 @@ void main() {
       'group-a',
     );
     await service.dispose();
-    await fakeIap.controller.close();
+    await fakeIap.close();
   });
 
   test('successful retry acknowledges purchase and clears durable intent',
@@ -150,7 +152,7 @@ void main() {
       isNull,
     );
     await service.dispose();
-    await fakeIap.controller.close();
+    await fakeIap.close();
   });
 
   test('a restore the store answers with nothing says so', () async {
@@ -175,7 +177,7 @@ void main() {
     expect((await result.timeout(const Duration(seconds: 2))).status,
         IapStatus.nothingToRestore);
     await service.dispose();
-    await fakeIap.controller.close();
+    await fakeIap.close();
   });
 }
 

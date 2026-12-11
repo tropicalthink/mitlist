@@ -164,9 +164,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     if (oldFlat >= entries.length) return;
     if (entries[oldFlat].isHeader) return; // headers aren't reorderable
 
-    // Flutter calls onReorder with newIndex AFTER the removal.
-    if (newFlat > oldFlat) newFlat--;
-
     // Clamp to valid item slots (skip header destinations).
     while (newFlat < entries.length && entries[newFlat].isHeader) {
       newFlat++;
@@ -549,7 +546,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             child: ReorderableListView.builder(
               padding: const EdgeInsets.all(MitlistSpacing.md),
               buildDefaultDragHandles: false,
-              onReorder: _onReorder,
+              onReorderItem: _onReorder,
               itemCount: flatEntries.length +
                   (_ignored.isNotEmpty ? _ignored.length + 2 : 0) +
                   (_suggestions.isNotEmpty ? _suggestions.length + 2 : 0),

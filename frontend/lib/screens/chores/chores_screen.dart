@@ -1109,7 +1109,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // A household switch reloads this tab now only while it is the one on
     // screen; a hidden tab (the shell keeps it alive with tickers off)
     // reloads when it is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
