@@ -50,6 +50,12 @@ func NewWeeklySummaryWithDispatcher(db repositories.DBTX, dispatcher Notificatio
 	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
 }
 
+// WithClock makes the job read the time from now (tests).
+func (s *WeeklySummary) WithClock(now func() time.Time) *WeeklySummary {
+	s.now = now
+	return s
+}
+
 func newWeeklySummary(repo weeklySummaryRepo, push Pusher, log *logger.Logger) *WeeklySummary {
 	return &WeeklySummary{repo: repo, push: push, log: log, now: time.Now}
 }

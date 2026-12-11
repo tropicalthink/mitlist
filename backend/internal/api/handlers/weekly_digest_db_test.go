@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -56,7 +57,22 @@ func newDigestWorld(t *testing.T) (recipeVisWorld, *models.User) {
 	require.NoError(t, err)
 	w.recipe(t, w.alice, "Soup", &w.flat1.ID)
 	w.recipe(t, carol, "Carol's stew", nil)
+	_, err = testDB.Exec(context.Background(), `UPDATE groups SET time_zone = 'UTC' WHERE id = $1`, w.flat1.ID)
+	require.NoError(t, err)
 	return w, carol
+}
+
+// digestMorning is the next Monday 09:30 UTC, when the summary goes out to a
+// household on UTC; the week it looks back on still holds what the test
+// just wrote.
+func digestMorning() time.Time {
+	now := time.Now().UTC()
+	days := (int(time.Monday) - int(now.Weekday()) + 7) % 7
+	monday := time.Date(now.Year(), now.Month(), now.Day()+days, 9, 30, 0, 0, time.UTC)
+	if monday.Before(now) {
+		monday = monday.AddDate(0, 0, 7)
+	}
+	return monday
 }
 
 // The weekly push says the number the summary screen it opens shows: what a
@@ -65,7 +81,7 @@ func TestWeeklyDigest_CountsWhatTheSummaryScreenShows(t *testing.T) {
 	w, _ := newDigestWorld(t)
 
 	digest := newDigestRecorder()
-	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).Run()
+	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).WithClock(digestMorning).Run()
 
 	summary, err := services.NewWeeklySummaryService(repositories.NewWeeklySummaryRepository(testDB), newTestGroupRepo()).
 		GetWeeklySummary(context.Background(), w.alice, w.flat1.ID, "")
@@ -80,7 +96,7 @@ func TestWeeklyDigest_PushesOnlyCurrentMembers(t *testing.T) {
 	w, carol := newDigestWorld(t)
 
 	digest := newDigestRecorder()
-	jobs.NewWeeklySummary(testDB, digest, logger.New("test")).Run()
+	jobs.NewWeeklySummary(testDB, digest, logger.New("test")).WithClock(digestMorning).Run()
 
 	assert.True(t, digest.pushed[w.alice.ID])
 	assert.True(t, digest.pushed[w.bob.ID])
