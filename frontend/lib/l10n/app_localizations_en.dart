@@ -7748,4 +7748,12 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get splitByItemEveryone => 'Everyone';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
 }

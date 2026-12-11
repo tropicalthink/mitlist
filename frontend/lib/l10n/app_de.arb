@@ -2625,5 +2625,7 @@
   "monthSpendingNothing": "Nichts ausgegeben im {month}",
   "monthSpendingPrevious": "Vorheriger Monat",
   "monthSpendingNext": "Nächster Monat",
-  "repeatingRow": "{count, plural, =1{Wiederkehrend · 1 Rechnung} other{Wiederkehrend · {count} Rechnungen}}"
+  "repeatingRow": "{count, plural, =1{Wiederkehrend · 1 Rechnung} other{Wiederkehrend · {count} Rechnungen}}",
+  "splitByItemEveryone": "Alle",
+  "splitByItemSomeMore": "{names} +{more}"
 }

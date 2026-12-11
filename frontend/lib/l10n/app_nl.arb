@@ -5900,5 +5900,7 @@
   "monthSpendingNothing": "Niets uitgegeven in {month}",
   "monthSpendingPrevious": "Vorige maand",
   "monthSpendingNext": "Volgende maand",
-  "repeatingRow": "{count, plural, =1{Terugkerend · 1 rekening} other{Terugkerend · {count} rekeningen}}"
+  "repeatingRow": "{count, plural, =1{Terugkerend · 1 rekening} other{Terugkerend · {count} rekeningen}}",
+  "splitByItemEveryone": "Iedereen",
+  "splitByItemSomeMore": "{names} +{more}"
 }

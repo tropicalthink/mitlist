@@ -5900,5 +5900,7 @@
   "monthSpendingNothing": "Aucune dépense en {month}",
   "monthSpendingPrevious": "Mois précédent",
   "monthSpendingNext": "Mois suivant",
-  "repeatingRow": "{count, plural, =1{Récurrent · 1 facture} other{Récurrent · {count} factures}}"
+  "repeatingRow": "{count, plural, =1{Récurrent · 1 facture} other{Récurrent · {count} factures}}",
+  "splitByItemEveryone": "Tout le monde",
+  "splitByItemSomeMore": "{names} +{more}"
 }

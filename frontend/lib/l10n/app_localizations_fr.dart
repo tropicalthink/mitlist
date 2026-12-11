@@ -7837,4 +7837,12 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get splitByItemEveryone => 'Tout le monde';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
 }

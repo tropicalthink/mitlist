@@ -12914,6 +12914,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}'**
   String repeatingRow(int count);
+
+  /// A receipt line shared by everyone in the split (large households)
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get splitByItemEveryone;
+
+  /// Who a receipt line is for when more than two people: two names and how many more
+  ///
+  /// In en, this message translates to:
+  /// **'{names} +{more}'**
+  String splitByItemSomeMore(String names, int more);
 }
 
 class _AppLocalizationsDelegate

@@ -9835,5 +9835,9 @@
   "monthSpendingNext": "Next month",
   "@monthSpendingNext": {"description":"Tooltip"},
   "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
-  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}}
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}},
+  "splitByItemEveryone": "Everyone",
+  "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
+  "splitByItemSomeMore": "{names} +{more}",
+  "@splitByItemSomeMore": {"description":"Who a receipt line is for when more than two people: two names and how many more","placeholders":{"names":{"type":"String"},"more":{"type":"int"}}}
 }
