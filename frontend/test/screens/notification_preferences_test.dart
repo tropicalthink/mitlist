@@ -121,11 +121,15 @@ void main() {
 
     expect(find.text('First house'), findsOneWidget);
     expect(find.text('Second house'), findsOneWidget);
-    expect(find.byType(Switch), findsNWidgets(18));
+    expect(find.byType(Switch), findsNWidgets(16));
+    // Chores are pushed once, the morning they are due (plans/067): there is
+    // no day-before reminder to turn off.
+    expect(find.text('Chore due reminders'), findsNothing);
+    expect(find.text("My chores, on the morning they're due"), findsNWidgets(2));
 
-    // Each card has nine toggles, push and email first; index eleven is the
-    // first event toggle (chores due) in house two.
-    await tester.tap(find.byType(Switch).at(11));
+    // Each card has eight toggles, push and email first; index ten is the
+    // first event toggle (my chores) in house two.
+    await tester.tap(find.byType(Switch).at(10));
     await tester.pumpAndSettle();
     // The queued write drains on real (Drift) futures.
     await tester.runAsync(() => Future<void>.delayed(
@@ -133,7 +137,7 @@ void main() {
         ));
 
     expect(service.lastUpdated?.groupId, secondGroupId);
-    expect(service.lastUpdated?.choreDue, isFalse);
+    expect(service.lastUpdated?.choreDueDayOf, isFalse);
   });
 
   testWidgets('offline toggles are queued and keep the new value',
@@ -243,8 +247,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(Switch), findsNWidgets(9));
-    expect(find.text('Chore due reminders'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(8));
+    expect(find.text("My chores, on the morning they're due"), findsOneWidget);
     expect(find.text('When a chore is coming due'), findsNothing);
     expect(find.text('Receive notifications on this device'), findsNothing);
     expect(find.text('Expenses, recurring charges, and settlements'),
@@ -264,7 +268,7 @@ void main() {
     );
 
     expect(find.byType(Switch), findsNWidgets(2));
-    expect(find.text('Chore due reminders'), findsNothing);
+    expect(find.text("My chores, on the morning they're due"), findsNothing);
 
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
@@ -272,7 +276,7 @@ void main() {
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Switch), findsNWidgets(9));
+    expect(find.byType(Switch), findsNWidgets(8));
   });
 
   const defaults = NotificationPreferenceModel(
@@ -288,7 +292,7 @@ void main() {
     expect(find.text('Email notifications'), findsNothing);
     expect(find.text('Receive important reminders by email'), findsNothing);
     expect(find.text('Push notifications'), findsOneWidget);
-    expect(find.byType(Switch), findsNWidgets(8));
+    expect(find.byType(Switch), findsNWidgets(7));
   });
 
   testWidgets(
@@ -308,7 +312,7 @@ void main() {
     );
 
     expect(find.byType(Switch), findsOneWidget);
-    expect(find.text('Chore due reminders'), findsNothing);
+    expect(find.text("My chores, on the morning they're due"), findsNothing);
   });
 
   testWidgets('an older server, which does not say, keeps the email switch',
@@ -316,7 +320,7 @@ void main() {
     await pumpOne(tester, defaults, server: const {'password': true});
 
     expect(find.text('Email notifications'), findsOneWidget);
-    expect(find.byType(Switch), findsNWidgets(9));
+    expect(find.byType(Switch), findsNWidgets(8));
   });
 
   testWidgets('a server that could not be asked keeps the email switch',
