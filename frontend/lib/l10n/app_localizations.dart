@@ -8735,6 +8735,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get errorGenericRetry;
 
+  /// Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn\'t accept this change.'**
+  String get syncErrorRejected;
+
   /// Description for to-do list type
   ///
   /// In en, this message translates to:

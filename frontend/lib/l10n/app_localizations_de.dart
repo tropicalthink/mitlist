@@ -5135,6 +5135,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Etwas ist schiefgegangen. Bitte versuche es erneut.';
 
   @override
+  String get syncErrorRejected =>
+      'Der Server hat diese Änderung nicht angenommen.';
+
+  @override
   String get createListTodoDesc =>
       'Eine einfache Checkliste für Aufgaben, die erledigt werden müssen.';
 

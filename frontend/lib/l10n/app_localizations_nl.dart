@@ -5105,6 +5105,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get errorGenericRetry => 'Er ging iets mis. Probeer het opnieuw.';
 
   @override
+  String get syncErrorRejected =>
+      'De server heeft deze wijziging niet geaccepteerd.';
+
+  @override
   String get createListTodoDesc =>
       'Een eenvoudige checklist voor taken die gedaan moeten worden.';
 

@@ -39,7 +39,7 @@ AppDatabase _memoryDb() => AppDatabase(drift.DatabaseConnection(
 
 /// Queues a recipe delete [id] and sends it once to a server that answers
 /// with [error].
-Future<void> _sendRefused(AppDatabase db, String id, Object error) async {
+Future<void> _sendRefused(AppDatabase db, String id, Exception error) async {
   await db.enqueueOutbox(
     id: id,
     type: 'deleteRecipe',

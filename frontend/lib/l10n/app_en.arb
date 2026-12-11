@@ -6782,6 +6782,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "The server didn't accept this change.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "createListTodoDesc": "A simple checklist for tasks that need doing.",
   "@createListTodoDesc": {
     "description": "Description for to-do list type"

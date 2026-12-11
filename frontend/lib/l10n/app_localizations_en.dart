@@ -5056,6 +5056,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorGenericRetry => 'Something went wrong. Please try again.';
 
   @override
+  String get syncErrorRejected => 'The server didn\'t accept this change.';
+
+  @override
   String get createListTodoDesc =>
       'A simple checklist for tasks that need doing.';
 

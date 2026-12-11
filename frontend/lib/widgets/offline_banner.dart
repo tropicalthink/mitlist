@@ -436,7 +436,9 @@ class _PendingOpRow extends ConsumerWidget {
       featureBoardRelativeTime(l10n, op.createdAt),
       if (op.attemptCount > 0) l10n.offlineBannerQueueAttempt(op.attemptCount),
     ].join(' · ');
-    final error = op.lastError?.trim();
+    final stored = op.lastError?.trim();
+    final error =
+        stored == null || stored.isEmpty ? null : outboxErrorText(l10n, stored);
 
     return Semantics(
       container: true,
@@ -470,9 +472,7 @@ class _PendingOpRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
-                    if (op.attemptCount > 0 &&
-                        error != null &&
-                        error.isNotEmpty)
+                    if (op.attemptCount > 0 && error != null)
                       Text(
                         error,
                         maxLines: 1,

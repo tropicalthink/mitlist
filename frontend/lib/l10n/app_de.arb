@@ -1458,6 +1458,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "Der Server hat diese Änderung nicht angenommen.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "errorNoPermission": "Du hast keine Berechtigung dafür.",
   "@errorNoPermission": {
     "description": "Friendly error for 403"

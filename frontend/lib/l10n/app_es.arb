@@ -4317,6 +4317,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "El servidor no aceptó este cambio.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "errorNoPermission": "No tienes permiso para esto.",
   "@errorNoPermission": {
     "description": "Friendly error for 403"

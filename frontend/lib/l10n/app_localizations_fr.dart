@@ -5113,6 +5113,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorGenericRetry => 'Une erreur est survenue. Réessaie.';
 
   @override
+  String get syncErrorRejected =>
+      'Le serveur n\'a pas accepté cette modification.';
+
+  @override
   String get createListTodoDesc =>
       'Une simple liste de tâches pour ce qu\'il faut faire.';
 
