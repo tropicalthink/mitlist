@@ -19,11 +19,28 @@ import (
 // the test without one outside CI.
 func testDatabase(ctx context.Context, t *testing.T) (string, *pgxpool.Pool, string) {
 	t.Helper()
+	url, db := testDatabasePool(ctx, t, nil)
+	var groupID string
+	if err := db.QueryRow(ctx, `SELECT id::text FROM groups LIMIT 1`).Scan(&groupID); err != nil {
+		t.Skipf("no household in the test database: %v", err)
+	}
+	return url, db, groupID
+}
+
+// testDatabasePool opens the test database with configure applied to the
+// pool, skipping the test without one outside CI.
+func testDatabasePool(ctx context.Context, t *testing.T, configure func(*pgxpool.Config)) (string, *pgxpool.Pool) {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		url = "postgres://mitlist:mitlist@localhost:5432/mitlist_test?sslmode=disable"
 	}
-	db, err := pgxpool.New(ctx, url)
+	cfg, err := pgxpool.ParseConfig(url)
+	require.NoError(t, err)
+	if configure != nil {
+		configure(cfg)
+	}
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err == nil {
 		err = db.Ping(ctx)
 	}
@@ -34,11 +51,7 @@ func testDatabase(ctx context.Context, t *testing.T) (string, *pgxpool.Pool, str
 		t.Skipf("test database unavailable: %v", err)
 	}
 	t.Cleanup(db.Close)
-	var groupID string
-	if err := db.QueryRow(ctx, `SELECT id::text FROM groups LIMIT 1`).Scan(&groupID); err != nil {
-		t.Skipf("no household in the test database: %v", err)
-	}
-	return url, db, groupID
+	return url, db
 }
 
 // waitRelaying returns once node relays events written by another node to
@@ -223,4 +236,44 @@ func TestPresenceOfASilentNodeExpires(t *testing.T) {
 
 	nodeA.Close()
 	waitPresence(t, onB, "user-b")
+}
+
+// When the relay's listening connection ends on a failed query while the
+// connection itself is fine, that connection does not go back to the pool
+// still listening: whoever got it next would sit on every event and presence
+// notification of the cluster, buffered without bound, and the relay's next
+// listen would add a second one. Repro: a notification whose payload is no
+// event id makes the read fail.
+func TestAListenerThatFailsLeavesNoListeningConnectionInThePool(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, writer := testDatabasePool(ctx, t, nil)
+	_, pool := testDatabasePool(ctx, t, func(cfg *pgxpool.Config) { cfg.MaxConns = 1 })
+
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		last := int64(-1)
+		NewPostgresStore(pool, "listen-error").listen(ctx, make(chan Event, 16), &last)
+	}()
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	for waiting := true; waiting; {
+		select {
+		case <-ended:
+			waiting = false
+		case <-tick.C:
+			_, err := writer.Exec(ctx, `SELECT pg_notify($1, 'not-an-event-id')`, postgresNotifyChannel)
+			require.NoError(t, err)
+		case <-ctx.Done():
+			t.Fatal("the listener never heard the notification")
+		}
+	}
+
+	conn, err := pool.Acquire(ctx)
+	require.NoError(t, err)
+	defer conn.Release()
+	var channels []string
+	require.NoError(t, conn.QueryRow(ctx, `SELECT COALESCE(array_agg(c), '{}') FROM pg_listening_channels() c`).Scan(&channels))
+	assert.Empty(t, channels, "the pool handed out a connection still listening")
 }
