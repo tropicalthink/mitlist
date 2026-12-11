@@ -2602,5 +2602,13 @@
   "listDetailProgressShort": "{done} von {total}",
   "pinwallLinkExpenses": "Ausgaben",
   "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
-  "notificationsRemoved": "Benachrichtigung entfernt"
+  "notificationsRemoved": "Benachrichtigung entfernt",
+  "needsYouDueTomorrow": "Morgen fällig",
+  "needsYouTomorrow": "Morgen",
+  "needsYouKindBill": "Rechnung",
+  "needsYouBillDueToday": "{amount} · heute fällig",
+  "needsYouBillDueTomorrow": "{amount} · morgen fällig",
+  "needsYouBillDueOn": "{amount} · fällig am {weekday}",
+  "notificationChoresTodayTitle": "Deine Aufgaben heute",
+  "notificationChoresTodayBody": "{chores}"
 }

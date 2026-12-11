@@ -7728,4 +7728,36 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Melding verwijderd';
+
+  @override
+  String get needsYouDueTomorrow => 'Voor morgen';
+
+  @override
+  String get needsYouTomorrow => 'Morgen';
+
+  @override
+  String get needsYouKindBill => 'Rekening';
+
+  @override
+  String needsYouBillDueToday(String amount) {
+    return '$amount · vandaag';
+  }
+
+  @override
+  String needsYouBillDueTomorrow(String amount) {
+    return '$amount · morgen';
+  }
+
+  @override
+  String needsYouBillDueOn(String amount, String weekday) {
+    return '$amount · op $weekday';
+  }
+
+  @override
+  String get notificationChoresTodayTitle => 'Je klusjes voor vandaag';
+
+  @override
+  String notificationChoresTodayBody(String chores) {
+    return '$chores';
+  }
 }

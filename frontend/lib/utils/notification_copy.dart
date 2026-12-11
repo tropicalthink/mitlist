@@ -59,6 +59,15 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'chores_today':
+      final chores = value('chore_names');
+      if (chores != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresTodayBody(chores),
+        );
+      }
+      break;
     case 'list_items_added':
       final list = value('list_name');
       final item = value('last_item_name');

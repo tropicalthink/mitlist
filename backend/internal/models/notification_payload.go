@@ -27,6 +27,7 @@ type NotificationCopy struct {
 const (
 	NotificationTemplateChoreDueSoon            = "chore_due_soon"
 	NotificationTemplateChoreDueToday           = "chore_due_today"
+	NotificationTemplateChoresToday             = "chores_today"
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"

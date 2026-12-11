@@ -7743,4 +7743,36 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get needsYouDueTomorrow => 'À faire demain';
+
+  @override
+  String get needsYouTomorrow => 'Demain';
+
+  @override
+  String get needsYouKindBill => 'Facture';
+
+  @override
+  String needsYouBillDueToday(String amount) {
+    return '$amount · à payer aujourd’hui';
+  }
+
+  @override
+  String needsYouBillDueTomorrow(String amount) {
+    return '$amount · à payer demain';
+  }
+
+  @override
+  String needsYouBillDueOn(String amount, String weekday) {
+    return '$amount · à payer $weekday';
+  }
+
+  @override
+  String get notificationChoresTodayTitle => 'Tes tâches du jour';
+
+  @override
+  String notificationChoresTodayBody(String chores) {
+    return '$chores';
+  }
 }

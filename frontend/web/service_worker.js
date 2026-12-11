@@ -2,6 +2,7 @@ const notificationCopy = {
   en: {
     chore_due_soon: ['Chore due soon', '{chore_name} is due soon'],
     chore_due_today: ['Chore due today', '{chore_name} is due today'],
+    chores_today: ['Your chores today', '{chore_names}'],
     expense_created: ['Expense added', '{actor_name} added {expense_name} in {group_name}.'],
     recurring_expense_created: ['Recurring expense added', '{expense_name} was added.'],
     settlement_requested_paid_you: ['Settlement to confirm', '{actor_name} says they paid you {amount} in {group_name}. Confirm to update balances.'],
@@ -14,6 +15,7 @@ const notificationCopy = {
   de: {
     chore_due_soon: ['Aufgabe bald fällig', '{chore_name} ist bald fällig'],
     chore_due_today: ['Aufgabe heute fällig', '{chore_name} ist heute fällig'],
+    chores_today: ['Deine Aufgaben heute', '{chore_names}'],
     expense_created: ['Ausgabe hinzugefügt', '{actor_name} hat {expense_name} in {group_name} hinzugefügt.'],
     recurring_expense_created: ['Wiederkehrende Ausgabe hinzugefügt', '{expense_name} wurde hinzugefügt.'],
     settlement_requested_paid_you: ['Ausgleich bestätigen', '{actor_name} sagt, dir {amount} in {group_name} gezahlt zu haben. Bestätige, um die Salden zu aktualisieren.'],
@@ -26,6 +28,7 @@ const notificationCopy = {
   es: {
     chore_due_soon: ['Tarea próxima', '{chore_name} vence pronto'],
     chore_due_today: ['Tarea para hoy', '{chore_name} vence hoy'],
+    chores_today: ['Tus tareas de hoy', '{chore_names}'],
     expense_created: ['Gasto añadido', '{actor_name} añadió {expense_name} en {group_name}.'],
     recurring_expense_created: ['Gasto recurrente añadido', 'Se añadió {expense_name}.'],
     settlement_requested_paid_you: ['Pago por confirmar', '{actor_name} dice que te pagó {amount} en {group_name}. Confirma para actualizar los saldos.'],
@@ -38,6 +41,7 @@ const notificationCopy = {
   fr: {
     chore_due_soon: ['Tâche bientôt due', '{chore_name} arrive bientôt à échéance'],
     chore_due_today: ['Tâche due aujourd’hui', '{chore_name} est à faire aujourd’hui'],
+    chores_today: ['Tes tâches du jour', '{chore_names}'],
     expense_created: ['Dépense ajoutée', '{actor_name} a ajouté {expense_name} dans {group_name}.'],
     recurring_expense_created: ['Dépense récurrente ajoutée', '{expense_name} a été ajoutée.'],
     settlement_requested_paid_you: ['Règlement à confirmer', '{actor_name} indique vous avoir payé {amount} dans {group_name}. Confirmez pour actualiser les soldes.'],
@@ -50,6 +54,7 @@ const notificationCopy = {
   nl: {
     chore_due_soon: ['Taak binnenkort verwacht', '{chore_name} moet binnenkort gebeuren'],
     chore_due_today: ['Taak voor vandaag', '{chore_name} moet vandaag gebeuren'],
+    chores_today: ['Je klusjes voor vandaag', '{chore_names}'],
     expense_created: ['Uitgave toegevoegd', '{actor_name} voegde {expense_name} toe in {group_name}.'],
     recurring_expense_created: ['Terugkerende uitgave toegevoegd', '{expense_name} is toegevoegd.'],
     settlement_requested_paid_you: ['Betaling bevestigen', '{actor_name} zegt je {amount} te hebben betaald in {group_name}. Bevestig om de saldi bij te werken.'],

@@ -9754,5 +9754,21 @@
   "notificationsRemoved": "Notification removed",
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
-  }
+  },
+  "needsYouDueTomorrow": "Due tomorrow",
+  "@needsYouDueTomorrow": {"description":"Home's Needs you: a chore of the reader's due tomorrow, shown in the evening."},
+  "needsYouTomorrow": "Tomorrow",
+  "@needsYouTomorrow": {"description":"Home's Needs you: the meal row after dinner, which shows tomorrow's meal."},
+  "needsYouKindBill": "Bill",
+  "@needsYouKindBill": {"description":"Home's Needs you: label of a repeating bill due in the next days."},
+  "needsYouBillDueToday": "{amount} · due today",
+  "@needsYouBillDueToday": {"placeholders":{"amount":{"type":"String"}}},
+  "needsYouBillDueTomorrow": "{amount} · due tomorrow",
+  "@needsYouBillDueTomorrow": {"placeholders":{"amount":{"type":"String"}}},
+  "needsYouBillDueOn": "{amount} · due {weekday}",
+  "@needsYouBillDueOn": {"description":"weekday is the day name, e.g. Friday","placeholders":{"amount":{"type":"String"},"weekday":{"type":"String"}}},
+  "notificationChoresTodayTitle": "Your chores today",
+  "@notificationChoresTodayTitle": {"description":"Morning push listing the reader's chores for the day."},
+  "notificationChoresTodayBody": "{chores}",
+  "@notificationChoresTodayBody": {"description":"The chores' names, comma separated, as the server sends them.","placeholders":{"chores":{"type":"String"}}}
 }
