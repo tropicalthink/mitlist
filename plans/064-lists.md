@@ -121,6 +121,7 @@ Reported: in German, Spanish and French the add line showed "dairy", and "Haferm
 - [x] A housemate's add grows in 5c15a8c88
 - [x] "X is shopping now" (call 2, D-51) 550be46f8, e92cf4da3, 1f82e164b
 - [x] Grocery words in four languages (see the section above)
+- [x] Store aisles in the reader's language 189869a9f, a694277eb (shipped layouts name aisles in the store's language with no key; the closed list of names in `utils/aisle_label.dart` is the key, held to the asset by a test; category codes are their own key; a household's own aisle shows as written)
 - [ ] Final verify on ada
 
 Screenshots (not in the repo): /tmp/claude-1000/s/338431829971/scratchpad/ux-064-lists/before/ and .../after/, same file names (list-rest, list-typing, list-pasted, trip; en and de, light and dark, 360 wide).
