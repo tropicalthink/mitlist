@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
@@ -23,6 +24,7 @@ class AppInput extends StatefulWidget {
   final bool clearable;
   final bool enabled;
   final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
   final bool showCharCount;
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -50,6 +52,7 @@ class AppInput extends StatefulWidget {
     this.clearable = false,
     this.enabled = true,
     this.maxLength,
+    this.inputFormatters,
     this.showCharCount = false,
     this.controller,
     this.focusNode,
@@ -406,6 +409,7 @@ class _AppInputState extends State<AppInput>
                 keyboardType: widget.keyboardType,
                 textInputAction: widget.textInputAction,
                 maxLength: widget.maxLength,
+                inputFormatters: widget.inputFormatters,
                 minLines: widget.minLines,
                 maxLines: (widget.minLines != null || widget.maxLines != null)
                     ? widget.maxLines

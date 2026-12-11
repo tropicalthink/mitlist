@@ -15,6 +15,7 @@ import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
 import '../spinner.dart';
+import 'list_composer_bar.dart' show RuneLimitFormatter, kMaxItemNameRunes;
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -227,7 +228,7 @@ class ListItemLine extends ConsumerWidget {
         style: nameStyle,
         minLines: 1,
         maxLines: 4,
-        maxLength: 200,
+        inputFormatters: const [RuneLimitFormatter(kMaxItemNameRunes)],
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
         decoration: bareField,

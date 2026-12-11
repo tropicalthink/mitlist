@@ -31,6 +31,8 @@ import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/hub/hub_create_actions.dart';
+import '../../widgets/list/list_composer_bar.dart'
+    show RuneLimitFormatter, kMaxListNameRunes;
 import '../../widgets/skeleton.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/masonry_flow.dart';
@@ -1107,7 +1109,8 @@ class _ListCard extends ConsumerWidget {
       body: AppInput(
         label: l10n.commonListName,
         controller: controller,
-        maxLength: 100,
+        maxLength: kMaxListNameRunes,
+        inputFormatters: const [RuneLimitFormatter(kMaxListNameRunes)],
         textInputAction: TextInputAction.done,
       ),
       actions: [
