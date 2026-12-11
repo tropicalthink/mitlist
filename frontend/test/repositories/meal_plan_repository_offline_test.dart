@@ -531,6 +531,53 @@ void main() {
         expect(next.chore!.userId, 'u2');
       });
 
+      // A skip passes the same occurrence on: the next turn counts from the
+      // skip, not from the skipped turn's day (that is only for Done).
+      test('a chore skipped offline before its day keeps that day', () async {
+        final now = DateTime.now();
+        final due = DateTime(now.year, now.month, now.day + 2, 9);
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'skipme',
+                'group_id': _groupId,
+                'name': 'Bins',
+                'rotation_type': 'sequential',
+                'frequency': 'daily',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'pending_assignment': {
+                'id': 'a-skipme',
+                'chore_id': 'skipme',
+                'user_id': 'u1',
+                'status': 'pending',
+                'due_date': due.toUtc().toIso8601String(),
+                'assigned_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_soon',
+              'assigned_to_me': true,
+              'next_assignee_user_id': 'u2',
+            },
+          ]),
+        );
+        await chores.skipOfflineFirst('skipme', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        final next = events.singleWhere((e) => e.chore?.choreId == 'skipme');
+        // Daily from the skip: tomorrow (counted from the turn's day it
+        // would be the day after it).
+        expect(DateUtils.dateOnly(next.date.toLocal()),
+            DateTime(now.year, now.month, now.day + 1));
+      });
+
       // A chore nobody is assigned to gets no next turn from the server.
       test('an unassigned chore done offline shows no next turn', () async {
         final now = DateTime.now();

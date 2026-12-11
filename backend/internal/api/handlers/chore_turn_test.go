@@ -41,6 +41,33 @@ func TestAChoreCompletionThatNamesAnOldTurnCompletesNothing(t *testing.T) {
 	require.Equal(t, next.ID, still.ID, "the next person's turn is still theirs to do")
 }
 
+// The app names the turn in the query (a server that predates the field
+// ignores a query parameter, where it refuses an unknown body field).
+func TestAChoreCompletionNamingAnOldTurnInTheQueryCompletesNothing(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "qturn-admin@example.com", "Password123!")
+	sam := createTestUser(t, "qturn-sam@example.com", "Password123!")
+	adminTok, samTok := generateTestToken(admin.ID), generateTestToken(sam.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Query Turn House")
+	requireStatus(t, joinViaAPI(t, router, samTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	url := "/api/v1/chores/" + choreID.String() + "/complete?assignment_id="
+
+	shown := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, shown)
+	requireStatus(t, execRequest(t, choreRouter, "POST", url+shown.ID.String(), map[string]any{}, adminTok), http.StatusNoContent)
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.NotEqual(t, shown.ID, next.ID)
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", url+shown.ID.String(), map[string]any{}, adminTok), http.StatusConflict)
+	still := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, still)
+	require.Equal(t, next.ID, still.ID, "the next person's turn is still theirs to do")
+}
+
 // A skip queued offline names the turn it skipped. Replayed after the turn
 // moved on, it must not skip the next person's turn.
 func TestAChoreSkipThatNamesAnOldTurnSkipsNothing(t *testing.T) {

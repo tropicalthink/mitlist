@@ -435,6 +435,24 @@ void main() {
     expect(find.textContaining('Theo'), findsWidgets);
   });
 
+  // Skipped here, the row is the next person's turn, due a week from the
+  // skip; Done on it now is two weeks out, as the server will count it.
+  testWidgets('Done on a turn skipped here names the day after that turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'skipped'),
+    ]);
+
+    await tester.tap(find.byType(AnimatedCheckToggle));
+    await settle(tester);
+
+    final now = DateTime.now();
+    final back = DateFormat.MMMd()
+        .format(DateTime(now.year, now.month, now.day + 14));
+    expect(find.textContaining(back), findsWidgets);
+  });
+
   testWidgets('skipping says who is next and can be undone', (tester) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
 

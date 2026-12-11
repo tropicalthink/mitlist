@@ -37,14 +37,14 @@ void main() {
     firstBody.clear();
     h = ApiHarness(
         net: FakeNetwork(routes: {
-      'POST /chores/c1/complete': (r) =>
-          oldServer(r, {'notes', 'assignment_id'}),
+      // v1.0.5: notes only.
+      'POST /chores/c1/complete': (r) => oldServer(r, {'notes'}),
       'POST /chores/c1/skip': (r) => oldServer(r, {'skip_reason'}),
     }));
   });
   tearDown(() => h.dispose());
 
-  test('Done reaches a server that does not know completed_at', () async {
+  test('Done reaches a server that does not know the turn fields', () async {
     final chores = await h.container.read(choreServiceProviderAsync.future);
 
     await chores.completeChore('c1',

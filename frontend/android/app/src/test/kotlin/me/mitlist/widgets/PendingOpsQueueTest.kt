@@ -38,18 +38,20 @@ class PendingOpsQueueTest {
         assertTrue(File(dir, PendingOpsQueue.FILE_NAME).readText().endsWith("\n"))
     }
 
+    // The turn and the time go as query parameters, which a server that
+    // predates them ignores (it refuses unknown body fields).
     @Test
     fun aCompletionNamesTheTurnItShowed() {
         val op = PendingOp.completeChore("h", "c1", now, assignmentId = "t1")
-        assertEquals("t1", JSONObject(op.body).getString("assignment_id"))
-        assertEquals("{}", PendingOp.completeChore("h", "c1", now).body)
+        assertEquals("/chores/c1/complete?completed_at=" + Rfc3339.format(now) + "&assignment_id=t1", op.path)
+        assertEquals("{}", op.body)
     }
 
     @Test
     fun aCompletionSaysWhenItWasDone() {
-        // A query parameter: a server that predates it ignores it.
         val op = PendingOp.completeChore("h", "c1", now)
         assertEquals("/chores/c1/complete?completed_at=" + Rfc3339.format(now), op.path)
+        assertEquals("{}", op.body)
     }
 
     @Test
