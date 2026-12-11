@@ -363,3 +363,26 @@ func TestListReminder_RetryKeepsTheInboxEntryRead(t *testing.T) {
 		`SELECT count(*) FROM notifications WHERE user_id = $1 AND NOT is_read`, ana.ID).Scan(&unread))
 	require.Equal(t, 0, unread)
 }
+
+// A chore reminder whose push no phone takes is in the inbox; it is not
+// pushed again every morning the turn stays open.
+func TestChoreReminder_UndeliverablePushIsLeftToTheInbox(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "broken-chore@example.com", "Password123!")
+	tok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, tok, "Broken House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
+	householdAtNine(t, gid)
+	push := &flakyPush{failFor: map[uuid.UUID]bool{admin.ID: true}, sent: map[uuid.UUID]int{}}
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), push)
+	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+
+	var reminded bool
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT reminder_sent_at IS NOT NULL FROM chore_assignments WHERE chore_id = $1 AND status = 'pending'`, choreID).Scan(&reminded))
+	require.True(t, reminded)
+	require.Equal(t, 1, householdNotifications(t, admin.ID, gid))
+}
