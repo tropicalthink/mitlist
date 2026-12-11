@@ -584,6 +584,52 @@ void main() {
 
   // plans/051 finding 7: the balance header settles up in one tap, with the
   // suggested housemate and amount already filled in.
+  testWidgets('before the first expense the screen offers one thing to do',
+      (tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: []);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(find.text('Add first expense'), findsOneWidget);
+    // The receipt camera, recurring expenses and the floating add button
+    // come with the first expense.
+    expect(find.byTooltip('Scan receipt'), findsNothing);
+    expect(find.byTooltip('Recurring'), findsNothing);
+    expect(find.text('Add expense'), findsNothing);
+    expect(find.byType(AppButton), findsOneWidget);
+  });
+
   testWidgets('Settle up records the suggested payment to the housemate',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -650,6 +696,17 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+
+    // One solid button on the screen: Add expense. Settle up sits beside the
+    // balance in outline, and says what the count line under the balance
+    // used to repeat.
+    final solid = tester
+        .widgetList<AppButton>(find.byType(AppButton))
+        .where((b) => b.variant == AppButtonVariant.solid)
+        .map((b) => b.text)
+        .toList();
+    expect(solid, ['Add expense']);
+    expect(find.text('1 suggested payment to settle up'), findsNothing);
 
     await tester.tap(
         find.byWidgetPredicate((w) => w is AppButton && w.text == 'Settle up'));
