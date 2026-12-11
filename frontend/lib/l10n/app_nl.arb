@@ -2952,29 +2952,14 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Winkelen bij",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Kies je winkel",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Scan een bon, lijst, recept,\nof klus-herinnering",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
-  },
+  "scannerListHint": "Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op deze telefoon gelezen.",
   "scannerAnalyzing": "Analyseren…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Boodschappenlijst scannen",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Boodschappenlijst scannen",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Foto maken",
   "@scannerTakePhoto": {
@@ -3454,15 +3439,6 @@
   "scannerCheckGrocery": "Boodschappenlijst controleren",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Nog geen {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Taal",
   "@accountLanguage": {

@@ -1223,12 +1223,13 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Text(
-              _countLabel(l10n),
-              style: textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+            if (_controllers.isNotEmpty)
+              Text(
+                _countLabel(l10n),
+                style: textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.xs),
@@ -1239,58 +1240,44 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
           ),
         ),
         const SizedBox(height: MitlistSpacing.md),
-        if (_controllers.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              border: Border.all(color: colorScheme.outline, width: 1),
-            ),
-            child: Text(
-              l10n.recipeCreationNoItemsYet(widget.title.toLowerCase()),
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+        // No "No ingredients yet" box: the empty field right below already
+        // says where the first one goes.
+        for (var i = 0; i < _controllers.length; i++) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: MitlistSpacing.space7,
+                height: MitlistSpacing.space11,
+                alignment: Alignment.center,
+                child: Text(
+                  widget.numbered ? '${i + 1}' : '\u2022',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-          )
-        else
-          for (var i = 0; i < _controllers.length; i++) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: MitlistSpacing.space7,
-                  height: MitlistSpacing.space11,
-                  alignment: Alignment.center,
-                  child: Text(
-                    widget.numbered ? '${i + 1}' : '\u2022',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+              const SizedBox(width: MitlistSpacing.xs),
+              Expanded(
+                child: AppInput(
+                  hint: widget.emptyHint,
+                  controller: _controllers[i],
+                  minLines: 1,
+                  maxLines: 3,
+                  onChanged: (_) => _emit(),
                 ),
-                const SizedBox(width: MitlistSpacing.xs),
-                Expanded(
-                  child: AppInput(
-                    hint: widget.emptyHint,
-                    controller: _controllers[i],
-                    minLines: 1,
-                    maxLines: 3,
-                    onChanged: (_) => _emit(),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.recipeCreationRemoveItem(_itemLabel, i + 1),
-                  icon: const AppIcon(name: 'xMark', size: 18),
-                  onPressed: () => _removeAt(i),
-                ),
-              ],
-            ),
-            if (i != _controllers.length - 1)
-              const SizedBox(height: MitlistSpacing.sm),
-          ],
+              ),
+              IconButton(
+                tooltip: l10n.recipeCreationRemoveItem(_itemLabel, i + 1),
+                icon: const AppIcon(name: 'xMark', size: 18),
+                onPressed: () => _removeAt(i),
+              ),
+            ],
+          ),
+          if (i != _controllers.length - 1)
+            const SizedBox(height: MitlistSpacing.sm),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

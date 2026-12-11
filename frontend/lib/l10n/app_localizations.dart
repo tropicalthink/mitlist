@@ -4790,41 +4790,23 @@ abstract class AppLocalizations {
   /// **'Scanner'**
   String get scannerAppBarTitle;
 
-  /// Label for store picker
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping at'**
-  String get scannerShoppingAt;
-
   /// Placeholder for store picker
   ///
   /// In en, this message translates to:
   /// **'Choose your store'**
   String get scannerChooseStore;
 
-  /// Placeholder describing scan capabilities
+  /// Scanner screen: what it reads and that it stays on the device
   ///
   /// In en, this message translates to:
-  /// **'Scan a receipt, list, recipe,\nor chore reminder'**
-  String get scannerHintText;
+  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this phone.'**
+  String get scannerListHint;
 
   /// Text shown while AI is analyzing image
   ///
   /// In en, this message translates to:
   /// **'Analyzing…'**
   String get scannerAnalyzing;
-
-  /// Button to scan as grocery list
-  ///
-  /// In en, this message translates to:
-  /// **'Scan grocery list'**
-  String get scannerScanGrocery;
-
-  /// Bottom sheet title for scan start
-  ///
-  /// In en, this message translates to:
-  /// **'Scan grocery list'**
-  String get scannerScanSheetTitle;
 
   /// Option to take a photo
   ///
@@ -6319,12 +6301,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check grocery list'**
   String get scannerCheckGrocery;
-
-  /// Empty state for steps/ingredients list
-  ///
-  /// In en, this message translates to:
-  /// **'No {type} yet.'**
-  String recipeCreationNoItemsYet(String type);
 
   /// Email input label
   ///

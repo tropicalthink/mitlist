@@ -2952,29 +2952,14 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Courses à",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Choisis ton magasin",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Scanne un reçu, une liste, une recette,\nou un rappel de tâche",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
-  },
+  "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur ce téléphone.",
   "scannerAnalyzing": "Analyse en cours…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Scanner une liste de courses",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Scanner une liste de courses",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Prendre une photo",
   "@scannerTakePhoto": {
@@ -3454,15 +3439,6 @@
   "scannerCheckGrocery": "Vérifier la liste de courses",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Pas encore de {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Langue",
   "@accountLanguage": {

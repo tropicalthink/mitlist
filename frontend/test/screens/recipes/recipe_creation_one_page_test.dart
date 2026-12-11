@@ -104,6 +104,8 @@ void main() {
     expect(find.text('Steps'), findsOneWidget);
     expect(find.text('Prep (min)'), findsNothing);
     expect(find.text('Recipe URL'), findsNothing);
+    expect(find.textContaining('No ingredients yet'), findsNothing);
+    expect(find.text('0 ingredients'), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'Lentil soup');
     await tester.tap(find.text('More details'));

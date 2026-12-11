@@ -2755,23 +2755,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get scannerAppBarTitle => 'Escáner';
 
   @override
-  String get scannerShoppingAt => 'Comprando en';
-
-  @override
   String get scannerChooseStore => 'Elige tu tienda';
 
   @override
-  String get scannerHintText =>
-      'Escanea un recibo, lista, receta\no recordatorio de tarea';
+  String get scannerListHint =>
+      'Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este teléfono.';
 
   @override
   String get scannerAnalyzing => 'Analizando…';
-
-  @override
-  String get scannerScanGrocery => 'Escanear lista de compras';
-
-  @override
-  String get scannerScanSheetTitle => 'Escanear lista de compras';
 
   @override
   String get scannerTakePhoto => 'Hacer una foto';
@@ -3625,11 +3616,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get scannerCheckGrocery => 'Revisar lista de compras';
-
-  @override
-  String recipeCreationNoItemsYet(String type) {
-    return 'Aún no hay $type.';
-  }
 
   @override
   String get authLoginEmail => 'Correo electrónico';

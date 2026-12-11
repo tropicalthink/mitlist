@@ -2767,23 +2767,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scannerAppBarTitle => 'Scanner';
 
   @override
-  String get scannerShoppingAt => 'Winkelen bij';
-
-  @override
   String get scannerChooseStore => 'Kies je winkel';
 
   @override
-  String get scannerHintText =>
-      'Scan een bon, lijst, recept,\nof klus-herinnering';
+  String get scannerListHint =>
+      'Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op deze telefoon gelezen.';
 
   @override
   String get scannerAnalyzing => 'Analyseren…';
-
-  @override
-  String get scannerScanGrocery => 'Boodschappenlijst scannen';
-
-  @override
-  String get scannerScanSheetTitle => 'Boodschappenlijst scannen';
 
   @override
   String get scannerTakePhoto => 'Foto maken';
@@ -3639,11 +3630,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get scannerCheckGrocery => 'Boodschappenlijst controleren';
-
-  @override
-  String recipeCreationNoItemsYet(String type) {
-    return 'Nog geen $type.';
-  }
 
   @override
   String get authLoginEmail => 'E-mail';
