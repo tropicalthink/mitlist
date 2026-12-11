@@ -2505,4 +2505,3 @@ String _initialsFor(String? userId, Map<String, String> names) {
 DateTime _nextDue(DateTime now, Chore? schedule, {DateTime? turnDue}) =>
     (schedule == null ? null : nextChoreDue(now, schedule, turnDue: turnDue)) ??
     DateTime(now.year, now.month, now.day);
-
