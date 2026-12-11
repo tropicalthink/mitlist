@@ -132,7 +132,11 @@ func (s *IntegrationCredentialService) List(ctx context.Context, userID uuid.UUI
 }
 
 func (s *IntegrationCredentialService) Revoke(ctx context.Context, userID, id uuid.UUID) error {
-	return s.repo.Revoke(ctx, userID, id)
+	err := s.repo.Revoke(ctx, userID, id)
+	if errors.Is(err, repositories.ErrIntegrationCredentialNotFound) {
+		return &api.NotFoundError{Resource: "integration credential", ID: id.String()}
+	}
+	return err
 }
 
 // Authenticate hashes a presented token and looks up only active rows. Last

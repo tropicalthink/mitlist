@@ -936,7 +936,11 @@ func (s *UserService) SaveDeviceToken(ctx context.Context, userID uuid.UUID, pla
 
 // DeleteDeviceToken removes a device token by ID, scoped to the owning user.
 func (s *UserService) DeleteDeviceToken(ctx context.Context, userID, tokenID uuid.UUID) error {
-	return s.authRepo.DeleteDeviceToken(ctx, userID, tokenID)
+	err := s.authRepo.DeleteDeviceToken(ctx, userID, tokenID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &api.NotFoundError{Resource: "device token", ID: tokenID.String()}
+	}
+	return err
 }
 
 // isNotFound reports whether err indicates a missing resource from any repository.
