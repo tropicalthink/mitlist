@@ -867,7 +867,26 @@ Future<void> _loadFonts() async {
       await loader.load();
     } catch (_) {}
   }
+  // Item pictures are emoji drawn by the phone's own font (ItemIcon). A test
+  // has no system fonts, so load Android's (run-shots.sh installs it).
+  final emoji = File(_emojiFontPath);
+  if (emoji.existsSync()) {
+    final loader = FontLoader(_emojiFamily)
+      ..addFont(emoji.readAsBytes().then(ByteData.sublistView));
+    await loader.load();
+  }
 }
+
+const _emojiFamily = 'Noto Color Emoji';
+const _emojiFontPath = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+
+/// [theme] with the emoji font behind every text style, as a phone falls back
+/// to its emoji font.
+ThemeData _withEmoji(ThemeData theme) => theme.copyWith(
+      textTheme: theme.textTheme.apply(fontFamilyFallback: [_emojiFamily]),
+      primaryTextTheme:
+          theme.primaryTextTheme.apply(fontFamilyFallback: [_emojiFamily]),
+    );
 
 // ---- One launch of the app ------------------------------------------------
 
@@ -935,8 +954,8 @@ class _App {
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
           locale: Locale(lang),
-          theme: MitlistTheme.light,
-          darkTheme: MitlistTheme.dark,
+          theme: _withEmoji(MitlistTheme.light),
+          darkTheme: _withEmoji(MitlistTheme.dark),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
