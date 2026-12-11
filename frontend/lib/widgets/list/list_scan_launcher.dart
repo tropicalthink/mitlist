@@ -42,7 +42,9 @@ Future<int?> launchListScan(
   if (capture == null || !context.mounted) return null;
 
   if (!context.mounted) return null;
-  showScanProgress(context, l10n.scanReadingList);
+  // Closed through the navigator that opened it, even if the person has
+  // left the list meanwhile (the panel would otherwise stay up for good).
+  final closeProgress = showScanProgress(context, l10n.scanReadingList);
 
   final GroceryScanResult result;
   try {
@@ -72,14 +74,14 @@ Future<int?> launchListScan(
   } catch (e, stack) {
     // Keep the user-facing copy generic, but never lose the real cause.
     debugPrint('list scan failed: $e\n$stack');
+    closeProgress();
     if (!context.mounted) return null;
-    Navigator.of(context).pop(); // dismiss loading
     AppToast.error(context, l10n.scanCouldNotProcess);
     return null;
   }
 
+  closeProgress();
   if (!context.mounted) return null;
-  Navigator.of(context).pop(); // dismiss loading
 
   // Outside the try: the loading route is gone by now, so a failure from the
   // review must not run the handler above, which pops a route of its own.
