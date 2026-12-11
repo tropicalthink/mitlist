@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -690,4 +691,49 @@ func moneyProblems(t *testing.T, s *apiServer, groupID string) []string {
 		rs.Close()
 	}
 	return out
+}
+
+// queryParams are the query parameters the handlers read.
+var queryParams = strings.Fields("before_created_at before_id date days device_id due_soon_days from group_id include include_former limit list_id offset q search since_version tag tags to tz")
+
+// hostileQueryValues are query values no client should send.
+var hostileQueryValues = []string{
+	"", "-1", "0", "-0", "99999999999999999999", "9223372036854775807", "-9223372036854775808", "1e300", "NaN", "abc",
+	"\x00", "2026-02-30", "2026-02-30T25:61:00Z", "9999-12-31T23:59:59Z", "0001-01-01T00:00:00Z", "not-a-uuid",
+	"00000000-0000-0000-0000-000000000000", strings.Repeat("x", 5000), "' OR 1=1--", "%", "[]", "Mars/Olympus",
+}
+
+// TestHostileQueriesNeverBreakTheServer reads every route with each query
+// parameter set to each hostile value: a bad query is a 400 or is ignored,
+// never a 500.
+func TestHostileQueriesNeverBreakTheServer(t *testing.T) {
+	s := newAPIServer(t)
+	a := s.seed(t, "AlphaSecret")
+	var problems []string
+	tried := 0
+	for _, rt := range s.routes(t) {
+		if rt.method != "GET" || credentialRoutes.MatchString(rt.pattern) || selfEnding.MatchString(rt.pattern) || strings.HasSuffix(rt.pattern, "/events") {
+			continue
+		}
+		path, _ := a.fill(rt.pattern)
+		for _, name := range queryParams {
+			for _, value := range hostileQueryValues {
+				tried++
+				middleware.ResetLimit("ratelimit:user:" + a.owner.String())
+				q := url.Values{name: {value}}
+				if name != "group_id" {
+					q.Set("group_id", a.ids["group"])
+				}
+				full := path + "?" + q.Encode()
+				r := s.do("GET", full, nil, a.ownerTok)
+				if serverFailed(path, r) {
+					problems = append(problems, fmt.Sprintf("5XX GET %s ?%s=%q -> %d %s", rt.pattern, name, trunc([]byte(value)), r.status, trunc(r.body)))
+				}
+			}
+		}
+	}
+	t.Logf("%d requests", tried)
+	for _, p := range problems {
+		t.Error(p)
+	}
 }
