@@ -26,10 +26,21 @@ const (
 )
 
 type RecipeClipIngredient struct {
-	RawText         string  `json:"raw_text"`
-	Name            string  `json:"name"`
-	Quantity        float64 `json:"quantity"`
-	Unit            string  `json:"unit"`
+	RawText string `json:"raw_text"`
+	Name    string `json:"name"`
+	// Quantity is the amount, or the low end of a range ("1-2 cloves");
+	// QuantityMax is the range's high end, 0 when the line gives one amount.
+	Quantity    float64 `json:"quantity"`
+	QuantityMax float64 `json:"quantity_max,omitempty"`
+	// Unit is the unit as the page writes it ("EL", "cups"); UnitCode is
+	// the same unit in one vocabulary for every language ("tbsp", "cup"),
+	// empty when the line has no unit or an unknown one.
+	Unit     string `json:"unit"`
+	UnitCode string `json:"unit_code,omitempty"`
+	// Note holds preparation and remarks ("finely chopped", "to taste").
+	Note string `json:"note,omitempty"`
+	// Section is the group heading the line sits under ("For the sauce").
+	Section         string  `json:"section,omitempty"`
 	CanonicalItemID *string `json:"canonical_item_id,omitempty"`
 }
 
@@ -46,6 +57,7 @@ type RecipeClipResponse struct {
 	InstructionsMD  string                 `json:"instructions_md"`
 	PrepTimeMinutes *int                   `json:"prep_time_minutes,omitempty"`
 	CookTimeMinutes *int                   `json:"cook_time_minutes,omitempty"`
+	TotalMinutes    *int                   `json:"total_time_minutes,omitempty"`
 	Servings        *string                `json:"servings,omitempty"`
 	Ingredients     []RecipeClipIngredient `json:"ingredients,omitempty"`
 	ImageURL        *string                `json:"image_url,omitempty"`
@@ -465,6 +477,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	ingredients := append([]RecipeClipIngredient(nil), base.Ingredients...)
 	prep := base.PrepTimeMinutes
 	cook := base.CookTimeMinutes
+	total := base.TotalMinutes
 	servings := base.Servings
 	imageURL := base.ImageURL
 	imageOptions := append([]string(nil), base.ImageOptions...)
@@ -518,6 +531,9 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 		if cook == nil && o.CookTimeMinutes != nil {
 			cook = o.CookTimeMinutes
 		}
+		if total == nil && o.TotalMinutes != nil {
+			total = o.TotalMinutes
+		}
 		if servings == nil && o.Servings != nil {
 			servings = o.Servings
 		}
@@ -563,6 +579,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 		InstructionsMD:  instructions,
 		PrepTimeMinutes: prep,
 		CookTimeMinutes: cook,
+		TotalMinutes:    total,
 		Servings:        servings,
 		Ingredients:     ingredients,
 		ImageURL:        imageURL,
