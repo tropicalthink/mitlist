@@ -16,28 +16,28 @@ Failure modes seen while building the corpus (desktop browser identity, home con
 
 183 saved pages (163 recipes, 20 non-recipes), five languages. Floors in testdata/recipes/floors.json follow "now".
 
-| metric | baseline (183 pages, ccdec196) | now (47ecba295) |
+| metric | baseline (154ad9694) | now (1937348e0) |
 |---|---|---|
 | image | 0.976 | 0.976 |
-| ing_amount | 0.896 | 0.935 |
-| ing_line_exact | 0.521 | 0.855 |
-| ing_line_precision | 0.798 | 0.848 |
-| ing_line_recall | 0.934 | 0.940 |
-| ing_name | 0.522 | 0.863 |
-| ing_name_tokens | 0.767 | 0.906 |
-| ing_note | 0.540 | 0.867 |
-| ing_note_found | 0.000 | 0.917 |
+| ing_amount | 0.902 | 0.973 |
+| ing_line_exact | 0.527 | 0.889 |
+| ing_line_precision | 0.803 | 0.980 |
+| ing_line_recall | 0.940 | 0.982 |
+| ing_name | 0.527 | 0.902 |
+| ing_name_tokens | 0.770 | 0.947 |
+| ing_note | 0.546 | 0.907 |
+| ing_note_found | 0.000 | 0.925 |
 | ing_range | 0.000 | 1.000 |
-| ing_section | 0.562 | 0.913 |
-| ing_unit | 0.750 | 0.921 |
+| ing_section | 0.565 | 0.954 |
+| ing_unit | 0.756 | 0.963 |
 | non_recipe_rejected | 0.300 | 1.000 |
 | page_imported | 1.000 | 1.000 |
-| servings | 0.871 | 0.896 |
+| servings | 0.871 | 0.926 |
 | steps_count | 0.491 | 0.834 |
-| steps_text | 0.832 | 0.938 |
-| time_cook | 0.797 | 0.902 |
-| time_prep | 0.865 | 0.969 |
-| time_total | 0.172 | 0.877 |
+| steps_text | 0.831 | 0.938 |
+| time_cook | 0.797 | 0.908 |
+| time_prep | 0.865 | 0.976 |
+| time_total | 0.172 | 0.883 |
 | title | 0.687 | 0.945 |
 
 Time to first result from the server (live probe, 182 of 193 links): median 343 ms, p90 1.07 s; parse alone median about 70 ms. A repeat import of a link is answered from the server's cache without a fetch.
