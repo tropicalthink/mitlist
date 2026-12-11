@@ -62,3 +62,29 @@ Calm: the app's tokens (`frontend/lib/theme/`): surface `#FFFCF7` / `#1A1714`, t
 Screens come from `frontend/test/zz_site_shots/` (SITE_SHOTS=1), rendered by Flutter on ada with seeded data in en, de, es, fr, light and dark; Dutch pages use the English screens because the app has no Dutch yet. Info and legal pages keep their text and links and take the calm styles. Social cards become 1200x630 PNGs, one per language. JSON-LD `SoftwareApplication` with the prices the site states.
 
 Removed: the drawn cork hero, the drawn scanner, the proof ribbon, the colour bands, `StoreBadges`, `FeatureBoardLink`, `ConsoleEgg`.
+
+## Result
+
+Built and measured the same way as the audit (Lighthouse 12, one run each, ada at a load average near 80, so treat a few points of performance and TBT as noise).
+
+| Page | Mode | Perf | A11y | Best pr. | SEO | LCP | CLS | Weight |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| /en/ | mobile | 95 → 98 | 100 | 100 | 100 | 2.6 → 1.9 s | 0 → 0 | 355 → 355 KiB |
+| /en/ | desktop | 99 → 100 | 100 | 100 | 100 | 0.6 → 0.4 s | 0.073 → 0 | 395 → 355 KiB |
+| /de/ | mobile | (not measured) → 99 | 100 | 100 | 100 | 1.8 s | 0 | 377 KiB |
+| /privacy | mobile | 97 → 99 | 100 | 100 | 100 | 2.1 → 1.6 s | 0.004 → 0 | 188 → 90 KiB |
+| /privacy | desktop | 100 → 100 | 100 | 100 | 100 | 0.5 → 0.4 s | 0.02 → 0 | 188 → 90 KiB |
+
+Transfer per home view with every image scrolled in: 476 → 351 KB (fonts 133 → 47 KB, images 273 → 263 KB). Home page height: 10,481 → 7,309 px at 1440, 12,498 → 9,296 px at 390. Legal and info pages: about 90 KB, half of before. No JavaScript file; the moments script is inline and small.
+
+Keyboard (scripted Tab walk on /en/): every link, the language picker, the three "Play again" buttons, the scrollable workflow row and the FAQ items take focus in reading order, each with a 2 px outline. The moments start on the before screen and end on the after screen 1.2 s after they come into view; under reduced motion they stay on the after screen.
+
+## Calls
+
+1. **The app's suggestions show English aisle keys and odd matches in de, es and fr.** The hero on those pages shows "dairy" next to "Hafermilch", and "Perch" and "Kinderpunsch" (de) or "Lychee Nectar" (es) as weaker suggestions. Money and Chores dates stay English ("December 14", "Dec 23") and the French total reads "€44.16". These are app bugs the real screens show; fix them in the app, or pick other typed words in `site_shots_test.dart`, then rerun the harness.
+2. **Dutch pages show the English app**, because the app has no Dutch yet.
+3. **Store badges.** Google Play and the iPhone beta are text links, as the official badges need their artwork and brand rules. Say if you want the badges.
+4. **Removed on purpose:** the console easter egg and the drawn cork board hero. Say if you want either back.
+5. **Claims written for the moments** (all five languages): list suggestions are "recognised on your device", receipts are "read on your phone" and the expense is "ready to split equally or any way you like". They follow AGENTS.md and what the screens show; confirm the wording.
+6. **The screenshot harness stays in the repo** (`frontend/test/zz_site_shots`, skipped unless `SITE_SHOTS=1`) so the site's screens can be redrawn when the app changes. The 062 harness was dropped after use; say if this one should go too.
+7. "Now in public beta" and the pricing facts are unchanged.
