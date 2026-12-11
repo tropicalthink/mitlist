@@ -112,4 +112,56 @@ void main() {
     expect(find.text('3 Zutaten, 2 Schritte'), findsOneWidget);
     expect(find.textContaining('ingredient'), findsNothing);
   });
+
+  testWidgets('the ingredient and step editors count, name and empty in German',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_german(
+      const RecipeCreationScreen(),
+      overrides: [
+        recipeServiceProviderAsync.overrideWith((ref) async => _Clipper()),
+        cachedGroupsProvider.overrideWith((ref) async => const []),
+      ],
+    ));
+    await tester.pump();
+    final l10n =
+        AppLocalizations.of(tester.element(find.byType(RecipeCreationScreen)))!;
+
+    await tester.enterText(
+        find.byType(EditableText).first, 'https://example.com/pfannkuchen');
+    await tester.pump();
+    await tester
+        .tap(find.widgetWithText(AppButton, l10n.recipeCreationFetchDetails));
+    // Past the import toast, which sits over the bottom bar.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester
+        .tap(find.widgetWithText(AppButton, l10n.recipeCreationNextContent));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text(l10n.recipeCreationSteps), findsOneWidget);
+    expect(find.text('3 Zutaten'), findsOneWidget);
+    expect(find.text('2 Schritte'), findsOneWidget);
+    expect(find.byTooltip('Zutat 2 entfernen'), findsOneWidget);
+    expect(find.byTooltip('Schritt 2 entfernen'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'Schritt 1 von 3, .*erledigt')),
+        findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'Schritt 3 von 3, .*aktuell')),
+        findsOneWidget);
+
+    await tester.tap(find.byTooltip('Schritt 2 entfernen'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Schritt 1 entfernen'));
+    await tester.pump();
+
+    expect(find.text('Noch keine Schritte.'), findsOneWidget);
+    expect(find.text('0 Schritte'), findsOneWidget);
+    expect(find.textContaining('step'), findsNothing);
+    semantics.dispose();
+  });
 }
