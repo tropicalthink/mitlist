@@ -12842,6 +12842,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.'**
   String get balanceExplainPooled;
+
+  /// Under the split line when the split was copied from the household's last expense with the same description
+  ///
+  /// In en, this message translates to:
+  /// **'Split like last time'**
+  String get expenseCreationSplitLikeLastTime;
 }
 
 class _AppLocalizationsDelegate

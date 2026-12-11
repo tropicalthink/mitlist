@@ -7693,4 +7693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get balanceExplainPooled =>
       'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime => 'Split like last time';
 }

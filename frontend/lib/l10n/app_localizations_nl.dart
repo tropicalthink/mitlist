@@ -7766,4 +7766,8 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get balanceExplainPooled =>
       'Saldo\'s worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime =>
+      'Verdeeld zoals de vorige keer';
 }

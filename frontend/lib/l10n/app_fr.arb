@@ -5891,5 +5891,6 @@
   "balanceExplainYouPaidOn": "Tu as payé · {date}",
   "balanceExplainPaidOn": "{name} a payé · {date}",
   "balanceExplainEmpty": "Rien n'a encore changé ton solde.",
-  "balanceExplainPooled": "Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu'un avec qui tu n'as jamais partagé de frais. Tout le monde finit quand même à zéro."
+  "balanceExplainPooled": "Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu'un avec qui tu n'as jamais partagé de frais. Tout le monde finit quand même à zéro.",
+  "expenseCreationSplitLikeLastTime": "Partagé comme la dernière fois"
 }

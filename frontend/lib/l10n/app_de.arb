@@ -2613,5 +2613,6 @@
   "balanceExplainYouPaidOn": "Du hast bezahlt · {date}",
   "balanceExplainPaidOn": "{name} hat bezahlt · {date}",
   "balanceExplainEmpty": "Noch hat nichts deinen Saldo verändert.",
-  "balanceExplainPooled": "Im Haushalt wird alles zusammengerechnet. So kann die kürzeste Abrechnung dein Geld an jemanden schicken, mit dem du nie etwas geteilt hast. Am Ende sind trotzdem alle quitt."
+  "balanceExplainPooled": "Im Haushalt wird alles zusammengerechnet. So kann die kürzeste Abrechnung dein Geld an jemanden schicken, mit dem du nie etwas geteilt hast. Am Ende sind trotzdem alle quitt.",
+  "expenseCreationSplitLikeLastTime": "Aufgeteilt wie beim letzten Mal"
 }

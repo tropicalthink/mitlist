@@ -9811,5 +9811,9 @@
   "balanceExplainPooled": "Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.",
   "@balanceExplainPooled": {
     "description": "Explains why a suggested payment goes to someone the reader shared no expense with"
+  },
+  "expenseCreationSplitLikeLastTime": "Split like last time",
+  "@expenseCreationSplitLikeLastTime": {
+    "description": "Under the split line when the split was copied from the household's last expense with the same description"
   }
 }

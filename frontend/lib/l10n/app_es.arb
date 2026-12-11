@@ -5891,5 +5891,6 @@
   "balanceExplainYouPaidOn": "Pagaste tú · {date}",
   "balanceExplainPaidOn": "Pagó {name} · {date}",
   "balanceExplainEmpty": "Todavía nada ha cambiado tu saldo.",
-  "balanceExplainPooled": "Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz."
+  "balanceExplainPooled": "Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz.",
+  "expenseCreationSplitLikeLastTime": "Repartido como la última vez"
 }

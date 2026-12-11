@@ -7746,4 +7746,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get balanceExplainPooled =>
       'Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime => 'Repartido como la última vez';
 }

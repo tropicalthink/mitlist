@@ -5891,5 +5891,6 @@
   "balanceExplainYouPaidOn": "Jij betaalde · {date}",
   "balanceExplainPaidOn": "{name} betaalde · {date}",
   "balanceExplainEmpty": "Nog niets heeft je saldo veranderd.",
-  "balanceExplainPooled": "Saldo's worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte."
+  "balanceExplainPooled": "Saldo's worden in het huishouden samengeteld, dus de minste betalingen kunnen je geld naar iemand sturen met wie je nooit iets deelde. Iedereen staat daarna toch quitte.",
+  "expenseCreationSplitLikeLastTime": "Verdeeld zoals de vorige keer"
 }

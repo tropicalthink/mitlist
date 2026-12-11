@@ -7781,4 +7781,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get balanceExplainPooled =>
       'Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu\'un avec qui tu n\'as jamais partagé de frais. Tout le monde finit quand même à zéro.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime =>
+      'Partagé comme la dernière fois';
 }

@@ -7800,4 +7800,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get balanceExplainPooled =>
       'Im Haushalt wird alles zusammengerechnet. So kann die kürzeste Abrechnung dein Geld an jemanden schicken, mit dem du nie etwas geteilt hast. Am Ende sind trotzdem alle quitt.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime =>
+      'Aufgeteilt wie beim letzten Mal';
 }
