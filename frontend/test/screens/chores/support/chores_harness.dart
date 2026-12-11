@@ -10,6 +10,7 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
+import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -71,9 +72,14 @@ class FakeChoreRepo implements ChoreRepository {
   final List<CurrentChore> chores;
   final List<String> calls = [];
   final List<CreateChoreRequest> created = [];
+  final Completer<void> _refreshed = Completer<void>();
 
+  /// Answers again once a refresh lands, as the cache does when the
+  /// server's copy is written (an empty household stops loading then).
   @override
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
+    yield chores;
+    await _refreshed.future;
     yield chores;
   }
 
@@ -82,8 +88,10 @@ class FakeChoreRepo implements ChoreRepository {
       chores;
 
   @override
-  Future<void> refreshCurrentChores(String groupId) async =>
-      calls.add('refresh');
+  Future<void> refreshCurrentChores(String groupId) async {
+    calls.add('refresh');
+    if (!_refreshed.isCompleted) _refreshed.complete();
+  }
 
   @override
   Future<ChoreCreateResult> createOfflineFirst(
@@ -136,6 +144,36 @@ class FakeChoreRepo implements ChoreRepository {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+class FakeGroupRepo implements GroupRepository {
+  FakeGroupRepo(this.group);
+  Group group;
+  final List<List<String>> savedZones = [];
+
+  @override
+  Future<List<Group>> getGroupsOnce() async => [group];
+
+  @override
+  Future<({Group? group, bool queued})> updateGroupOfflineFirst(
+    String groupId,
+    UpdateGroupRequest request,
+  ) async {
+    savedZones.add(request.choreZones!);
+    group = Group(
+      id: group.id,
+      name: group.name,
+      memberCount: group.memberCount,
+      choreZones: request.choreZones!,
+      createdAt: group.createdAt,
+      updatedAt: group.updatedAt,
+    );
+    return (group: group, queued: true);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
 class FakeGroupService implements GroupService {
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async => const [
@@ -159,6 +197,7 @@ class OfflineChoreService implements ChoreService {
 class ChoresHarness {
   late AppLocalizations l10n;
   late FakeChoreRepo repo;
+  late FakeGroupRepo groups;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -176,6 +215,7 @@ class ChoresHarness {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     repo = FakeChoreRepo(chores);
+    groups = FakeGroupRepo(group ?? choresGroup);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -183,6 +223,7 @@ class ChoresHarness {
           cachedGroupsProvider
               .overrideWith((ref) async => [group ?? choresGroup]),
           choreRepositoryProvider.overrideWith((ref) async => repo),
+          groupRepositoryProvider.overrideWith((ref) async => groups),
           choreServiceProviderAsync
               .overrideWith((ref) async => OfflineChoreService()),
           groupServiceProviderAsync

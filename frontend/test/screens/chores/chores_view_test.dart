@@ -458,15 +458,13 @@ void main() {
     expect(find.text(l10n.choreLoadTitle), findsOneWidget);
   });
 
-  testWidgets('a household with no chores yet: one button, three ideas', (
+  testWidgets('a household with no chores yet: common chores, or your own', (
     tester,
   ) async {
     await pump(tester, chores: const [], emitAfterRefresh: true);
 
+    expect(find.text(l10n.choreStarterOpen), findsOneWidget);
     expect(find.text(l10n.choreAddAChore), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionBins), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionBathroom), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionVacuum), findsOneWidget);
     // Zones and the split have nothing to work on yet.
     expect(find.byTooltip(l10n.commonOptions), findsNothing);
     expect(find.text(l10n.choreAddChore), findsNothing);

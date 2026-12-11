@@ -22,6 +22,7 @@ import '../../services/group_id_validator.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/chore_creation_sheet.dart';
+import 'chore_starter_screen.dart';
 import '../../sheets/chore_detail_sheet.dart';
 import '../../sheets/chore_load_sheet.dart';
 import '../../sheets/chore_zones_sheet.dart';
@@ -29,6 +30,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/chore_rhythm_label.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
@@ -43,7 +45,6 @@ import '../../widgets/chore_icon.dart';
 import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
-import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list_entrance.dart';
@@ -54,7 +55,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/connection_trouble.dart';
 
-enum _ChoreMenuAction { howItSplits, manageZones }
+enum _ChoreMenuAction { starter, howItSplits, manageZones }
 
 class ChoresScreen extends ConsumerStatefulWidget {
   const ChoresScreen({super.key});
@@ -402,6 +403,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }));
   }
 
+  /// The common chores by room. The page confirms what it added; the queue
+  /// redraws from the local writes.
+  Future<void> _openStarter() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    await ChoreStarterScreen.open(
+      context,
+      groupId: gid,
+      existingChoreNames: [for (final c in _current) c.chore.name],
+    );
+  }
+
   Future<void> _openLoadSheet() async {
     unawaited(Haptics.light());
     await ChoreLoadSheet.show(
@@ -537,9 +550,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           ? _shortUserLabel(nextAssigneeId)
           : chore.nextTurnName,
       frequencyLabel: choreForEdit != null
-          ? _frequencyLabel(
+          ? choreRhythmLabel(
               _l10n, choreForEdit.frequency, choreForEdit.periodInterval)
-          : _frequencyLabel(_l10n, chore.frequency, chore.periodInterval),
+          : choreRhythmLabel(_l10n, chore.frequency, chore.periodInterval),
       zone: choreForEdit?.category ?? chore.category,
       dueDate: pending?.dueDate ?? chore.dueDate,
       trackedCount: details?.stats.trackedCount,
@@ -1173,6 +1186,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               tooltip: l10n.commonOptions,
               onSelected: (action) {
                 switch (action) {
+                  case _ChoreMenuAction.starter:
+                    _openStarter();
                   case _ChoreMenuAction.howItSplits:
                     _openLoadSheet();
                   case _ChoreMenuAction.manageZones:
@@ -1180,6 +1195,25 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                 }
               },
               itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ChoreMenuAction.starter,
+                  child: Row(
+                    children: [
+                      AppIcon(
+                          name: 'listBullet',
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurface),
+                      const SizedBox(width: MitlistSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          l10n.choreStarterOpen,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 PopupMenuItem(
                   value: _ChoreMenuAction.howItSplits,
                   child: Row(
@@ -1279,31 +1313,21 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     child: AppEmptyState(
                       title: l10n.choreNoChoresTitle,
                       description: l10n.choreNoChoresDesc,
+                      // The common chores by room, ticked: a home set up in
+                      // two taps. Writing one's own stays one tap away.
                       action: AppButton(
+                        text: l10n.choreStarterOpen,
+                        onPressed: _openStarter,
+                      ),
+                      secondaryAction: AppButton(
                         text: l10n.choreAddAChore,
+                        variant: AppButtonVariant.outline,
                         icon: AppIcon(
                           name: 'plus',
                           size: 16,
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                         onPressed: _addChore,
-                      ),
-                      footer: SizedBox(
-                        width: double.infinity,
-                        child: EmptyStateSuggestions(
-                          suggestions: [
-                            for (final title in [
-                              // Three to start from; more is a list to read.
-                              l10n.choreSuggestionBins,
-                              l10n.choreSuggestionBathroom,
-                              l10n.choreSuggestionVacuum,
-                            ])
-                              (
-                                label: title,
-                                onTap: () => _addChore(initialTitle: title),
-                              ),
-                          ],
-                        ),
                       ),
                     ),
                   ),
@@ -2167,7 +2191,7 @@ class _ChoreItem extends StatelessWidget {
       if (chore.nextTurnName != null && !isComplete)
         l10n.choreNextInRotation(chore.nextTurnName!),
       if (!chore.hasAssignee && !isComplete) l10n.choreUpForGrabs,
-      _frequencyLabel(l10n, chore.frequency, chore.periodInterval),
+      choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (zone != null) zone,
       if (suppliesLabel != null) suppliesLabel,
       _formatDate(chore.dueDate),
@@ -2329,29 +2353,6 @@ String _formatRelativeTime(AppLocalizations l10n, DateTime at) {
   if (diff.inHours < 24) return l10n.choreLedgerHoursAgo(diff.inHours);
   if (diff.inHours < 48) return l10n.choreLedgerYesterday;
   return _formatDate(at);
-}
-
-String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {
-  if (interval > 1) {
-    final unit = switch (frequency) {
-      'hourly' => l10n.choreCreationUnitHourPlural,
-      'daily' => l10n.choreCreationUnitDayPlural,
-      'weekly' => l10n.choreCreationUnitWeekPlural,
-      'monthly' => l10n.choreCreationUnitMonthPlural,
-      'yearly' => l10n.choreCreationUnitYearPlural,
-      _ => '',
-    };
-    if (unit.isNotEmpty) return l10n.choreEveryInterval(interval, unit);
-  }
-  return switch (frequency) {
-    'hourly' => l10n.choreFrequencyHourly,
-    'daily' => l10n.choreFrequencyDaily,
-    'weekly' => l10n.choreFrequencyWeekly,
-    'monthly' => l10n.choreFrequencyMonthly,
-    'yearly' => l10n.choreFrequencyYearly,
-    'adaptive' => l10n.choreFrequencyAsNeeded,
-    _ => l10n.choreFrequencyOneOff,
-  };
 }
 
 String _formatLastAction(AppLocalizations l10n, ChoreAssignment assignment) {
