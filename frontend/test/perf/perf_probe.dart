@@ -49,10 +49,37 @@ Future<List<String>> explainScans(
 class QueryCounter extends QueryInterceptor {
   final List<String> statements = [];
 
+  /// Rows the selects returned since [reset].
+  int rowsRead = 0;
+
+  /// Microseconds spent in statements since [reset], each statement's time
+  /// added to its first 90 characters.
+  final Map<String, int> micros = {};
+
+  Future<T> _timed<T>(String statement, Future<T> Function() run) async {
+    final watch = Stopwatch()..start();
+    final result = await run();
+    final key = statement.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final short = key.length > 90 ? key.substring(0, 90) : key;
+    micros[short] = (micros[short] ?? 0) + watch.elapsedMicroseconds;
+    return result;
+  }
+
+  /// The statements that took longest in total.
+  String slowest([int n = 6]) {
+    final entries = micros.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return entries.take(n).map((e) => '  ${e.value} us  ${e.key}').join('\n');
+  }
+
   /// Every select with its arguments, kept across [reset] for [explainScans].
   final Map<String, List<Object?>> selectsSeen = {};
 
-  void reset() => statements.clear();
+  void reset() {
+    statements.clear();
+    micros.clear();
+    rowsRead = 0;
+  }
 
   int get selects => statements
       .where((s) => s.trimLeft().toUpperCase().startsWith('SELECT'))
@@ -64,42 +91,46 @@ class QueryCounter extends QueryInterceptor {
       QueryExecutor executor, String statement, List<Object?> args) {
     statements.add(statement);
     if (!statement.startsWith('EXPLAIN')) selectsSeen[statement] = args;
-    return super.runSelect(executor, statement, args);
+    return _timed(statement, () async {
+      final rows = await super.runSelect(executor, statement, args);
+      rowsRead += rows.length;
+      return rows;
+    });
   }
 
   @override
   Future<int> runInsert(
       QueryExecutor executor, String statement, List<Object?> args) {
     statements.add(statement);
-    return super.runInsert(executor, statement, args);
+    return _timed(statement, () => super.runInsert(executor, statement, args));
   }
 
   @override
   Future<int> runUpdate(
       QueryExecutor executor, String statement, List<Object?> args) {
     statements.add(statement);
-    return super.runUpdate(executor, statement, args);
+    return _timed(statement, () => super.runUpdate(executor, statement, args));
   }
 
   @override
   Future<int> runDelete(
       QueryExecutor executor, String statement, List<Object?> args) {
     statements.add(statement);
-    return super.runDelete(executor, statement, args);
+    return _timed(statement, () => super.runDelete(executor, statement, args));
   }
 
   @override
   Future<void> runCustom(
       QueryExecutor executor, String statement, List<Object?> args) {
     statements.add(statement);
-    return super.runCustom(executor, statement, args);
+    return _timed(statement, () => super.runCustom(executor, statement, args));
   }
 
   @override
   Future<void> runBatched(
       QueryExecutor executor, BatchedStatements statements) {
     this.statements.addAll(statements.statements);
-    return super.runBatched(executor, statements);
+    return _timed('batch', () => super.runBatched(executor, statements));
   }
 
   /// Statements grouped by their first 70 characters, most frequent first.
