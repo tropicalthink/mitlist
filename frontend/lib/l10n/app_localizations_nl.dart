@@ -7886,4 +7886,55 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get sharedCalendarsUnsupported =>
       'Deze server biedt nog geen gedeelde agenda\'s.';
+
+  @override
+  String get groceryCategoryPantry => 'Voorraadkast';
+
+  @override
+  String get groceryCategoryMeat => 'Vlees';
+
+  @override
+  String get groceryCategoryDairy => 'Zuivel';
+
+  @override
+  String get groceryCategoryBeverages => 'Dranken';
+
+  @override
+  String get groceryCategoryInternational => 'Wereldkeuken';
+
+  @override
+  String get groceryCategoryBakery => 'Bakkerij';
+
+  @override
+  String get groceryCategoryProduce => 'Groente en fruit';
+
+  @override
+  String get groceryCategorySpreads => 'Broodbeleg';
+
+  @override
+  String get groceryCategoryHealth => 'Gezondheid';
+
+  @override
+  String get groceryCategoryFlowers => 'Bloemen';
+
+  @override
+  String get groceryCategoryPersonalCare => 'Persoonlijke verzorging';
+
+  @override
+  String get groceryCategoryFrozen => 'Diepvries';
+
+  @override
+  String get groceryCategoryBaby => 'Baby';
+
+  @override
+  String get groceryCategoryHousehold => 'Huishouden';
+
+  @override
+  String get groceryCategoryFish => 'Vis';
+
+  @override
+  String get groceryCategorySnacks => 'Snacks';
+
+  @override
+  String get groceryCategoryPet => 'Huisdier';
 }

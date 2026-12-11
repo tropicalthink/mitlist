@@ -6043,5 +6043,22 @@
   "oauthFailed": "Impossible de se connecter avec {provider}. Réessaie ou connecte-toi autrement.",
   "oauthEmailUnconfirmed": "Un compte existe déjà avec cette adresse e-mail, mais l'adresse n'a jamais été confirmée. Connecte-toi plutôt avec son e-mail et son mot de passe.",
   "oauthAccountTaken": "Ce compte {provider} est déjà lié à un autre compte mitlist. Essaie avec un autre compte {provider}.",
-  "sharedCalendarsUnsupported": "Ce serveur ne propose pas encore les agendas partagés."
+  "sharedCalendarsUnsupported": "Ce serveur ne propose pas encore les agendas partagés.",
+  "groceryCategoryPantry": "Épicerie",
+  "groceryCategoryMeat": "Viande",
+  "groceryCategoryDairy": "Produits laitiers",
+  "groceryCategoryBeverages": "Boissons",
+  "groceryCategoryInternational": "Cuisine du monde",
+  "groceryCategoryBakery": "Boulangerie",
+  "groceryCategoryProduce": "Fruits et légumes",
+  "groceryCategorySpreads": "Pâtes à tartiner",
+  "groceryCategoryHealth": "Santé",
+  "groceryCategoryFlowers": "Fleurs",
+  "groceryCategoryPersonalCare": "Hygiène et beauté",
+  "groceryCategoryFrozen": "Surgelés",
+  "groceryCategoryBaby": "Bébé",
+  "groceryCategoryHousehold": "Entretien",
+  "groceryCategoryFish": "Poisson",
+  "groceryCategorySnacks": "Snacks",
+  "groceryCategoryPet": "Animaux"
 }

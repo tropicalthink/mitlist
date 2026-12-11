@@ -6043,5 +6043,22 @@
   "oauthFailed": "No se pudo iniciar sesión con {provider}. Vuelve a intentarlo o inicia sesión de otra forma.",
   "oauthEmailUnconfirmed": "Ya existe una cuenta con este correo, pero la dirección nunca se confirmó. Inicia sesión con su correo y contraseña.",
   "oauthAccountTaken": "Esa cuenta de {provider} ya pertenece a otra cuenta de mitlist. Prueba con otra cuenta de {provider}.",
-  "sharedCalendarsUnsupported": "Este servidor aún no ofrece calendarios compartidos."
+  "sharedCalendarsUnsupported": "Este servidor aún no ofrece calendarios compartidos.",
+  "groceryCategoryPantry": "Despensa",
+  "groceryCategoryMeat": "Carne",
+  "groceryCategoryDairy": "Lácteos",
+  "groceryCategoryBeverages": "Bebidas",
+  "groceryCategoryInternational": "Internacional",
+  "groceryCategoryBakery": "Panadería",
+  "groceryCategoryProduce": "Frutas y verduras",
+  "groceryCategorySpreads": "Para untar",
+  "groceryCategoryHealth": "Salud",
+  "groceryCategoryFlowers": "Flores",
+  "groceryCategoryPersonalCare": "Cuidado personal",
+  "groceryCategoryFrozen": "Congelados",
+  "groceryCategoryBaby": "Bebé",
+  "groceryCategoryHousehold": "Hogar",
+  "groceryCategoryFish": "Pescado",
+  "groceryCategorySnacks": "Aperitivos",
+  "groceryCategoryPet": "Mascotas"
 }

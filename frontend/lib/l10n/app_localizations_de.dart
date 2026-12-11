@@ -7920,4 +7920,55 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get sharedCalendarsUnsupported =>
       'Dieser Server bietet noch keine geteilten Kalender an.';
+
+  @override
+  String get groceryCategoryPantry => 'Vorrat';
+
+  @override
+  String get groceryCategoryMeat => 'Fleisch';
+
+  @override
+  String get groceryCategoryDairy => 'Milchprodukte';
+
+  @override
+  String get groceryCategoryBeverages => 'Getränke';
+
+  @override
+  String get groceryCategoryInternational => 'International';
+
+  @override
+  String get groceryCategoryBakery => 'Backwaren';
+
+  @override
+  String get groceryCategoryProduce => 'Obst und Gemüse';
+
+  @override
+  String get groceryCategorySpreads => 'Aufstriche';
+
+  @override
+  String get groceryCategoryHealth => 'Gesundheit';
+
+  @override
+  String get groceryCategoryFlowers => 'Blumen';
+
+  @override
+  String get groceryCategoryPersonalCare => 'Körperpflege';
+
+  @override
+  String get groceryCategoryFrozen => 'Tiefkühl';
+
+  @override
+  String get groceryCategoryBaby => 'Baby';
+
+  @override
+  String get groceryCategoryHousehold => 'Haushalt';
+
+  @override
+  String get groceryCategoryFish => 'Fisch';
+
+  @override
+  String get groceryCategorySnacks => 'Snacks';
+
+  @override
+  String get groceryCategoryPet => 'Tierbedarf';
 }

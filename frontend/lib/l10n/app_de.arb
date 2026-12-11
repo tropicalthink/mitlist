@@ -2665,5 +2665,22 @@
   "oauthFailed": "Anmeldung mit {provider} fehlgeschlagen. Versuche es erneut oder melde dich anders an.",
   "oauthEmailUnconfirmed": "Es gibt schon ein Konto mit dieser E-Mail-Adresse, aber die Adresse wurde nie bestätigt. Melde dich stattdessen mit E-Mail und Passwort an.",
   "oauthAccountTaken": "Dieses {provider}-Konto gehört schon zu einem anderen mitlist-Konto. Versuche es mit einem anderen {provider}-Konto.",
-  "sharedCalendarsUnsupported": "Dieser Server bietet noch keine geteilten Kalender an."
+  "sharedCalendarsUnsupported": "Dieser Server bietet noch keine geteilten Kalender an.",
+  "groceryCategoryPantry": "Vorrat",
+  "groceryCategoryMeat": "Fleisch",
+  "groceryCategoryDairy": "Milchprodukte",
+  "groceryCategoryBeverages": "Getränke",
+  "groceryCategoryInternational": "International",
+  "groceryCategoryBakery": "Backwaren",
+  "groceryCategoryProduce": "Obst und Gemüse",
+  "groceryCategorySpreads": "Aufstriche",
+  "groceryCategoryHealth": "Gesundheit",
+  "groceryCategoryFlowers": "Blumen",
+  "groceryCategoryPersonalCare": "Körperpflege",
+  "groceryCategoryFrozen": "Tiefkühl",
+  "groceryCategoryBaby": "Baby",
+  "groceryCategoryHousehold": "Haushalt",
+  "groceryCategoryFish": "Fisch",
+  "groceryCategorySnacks": "Snacks",
+  "groceryCategoryPet": "Tierbedarf"
 }
