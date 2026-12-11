@@ -121,7 +121,7 @@
   "@commonNoHousehold": {
     "description": "Empty state when user has no household"
   },
-  "commonCreateJoinHousehold": "Maak of word lid van een huishouden voordat je items toevoegt.",
+  "commonCreateJoinHousehold": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden voordat je items toevoegt.",
   "@commonCreateJoinHousehold": {
     "description": "Description shown when no household exists"
   },
@@ -180,12 +180,12 @@
     "description": "Ghost button to continue without an account"
   },
   "welcomeInviteHeadline": "Je bent uitgenodigd",
-  "welcomeInviteSubtitle": "Word lid van het huishouden om lijsten, taken en kosten te delen.",
+  "welcomeInviteSubtitle": "Word lid van het huishouden om lijsten, klusjes en kosten te delen.",
   "welcomeGuestFootnote": "Geen registratie nodig. Maak later een account aan om je gegevens te bewaren.",
   "@welcomeGuestFootnote": {
     "description": "Footnote below the guest button explaining the trial"
   },
-  "hubAppBarTitle": "Home",
+  "hubAppBarTitle": "Start",
   "@hubAppBarTitle": {
     "description": "AppBar title for the household hub screen"
   },
@@ -223,7 +223,7 @@
     "description": "FAB text and tooltip for quick-add action"
   },
   "hubLoadErrorTitle": "Kon je huishouden niet laden",
-  "hubCalendarTooltip": "Kalender",
+  "hubCalendarTooltip": "Agenda",
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
   },
@@ -263,7 +263,7 @@
   "@choreAppBarTitle": {
     "description": "AppBar title for chores screen"
   },
-  "choreAddChore": "Klus toevoegen",
+  "choreAddChore": "Klusje toevoegen",
   "@choreAddChore": {
     "description": "FAB text and tooltip to add a chore"
   },
@@ -275,7 +275,7 @@
   "@choreNoHouseholdTitle": {
     "description": "Empty state when no household"
   },
-  "choreNoHouseholdDesc": "Maak of word lid van een huishouden voordat je klusjes toevoegt.",
+  "choreNoHouseholdDesc": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden voordat je klusjes toevoegt.",
   "@choreNoHouseholdDesc": {
     "description": "Empty description when no household"
   },
@@ -287,15 +287,15 @@
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
   },
-  "choreNoChoresDesc": "Houd terugkerende huishoudelijke taken bij. Wijs ze toe aan iedereen in je groep.",
+  "choreNoChoresDesc": "Houd terugkerende klusjes in huis bij. Wijs ze toe aan wie je wilt in je huishouden.",
   "@choreNoChoresDesc": {
     "description": "Description for no chores empty state"
   },
-  "choreAddAChore": "Voeg een klus toe",
+  "choreAddAChore": "Voeg een klusje toe",
   "@choreAddAChore": {
     "description": "CTA button to add first chore"
   },
-  "choreSectionOverdue": "Achterstallig",
+  "choreSectionOverdue": "Te laat",
   "@choreSectionOverdue": {
     "description": "Section header for overdue chores"
   },
@@ -311,7 +311,7 @@
   "@choreSectionLater": {
     "description": "Section header for future chores"
   },
-  "choreNothingOnYou": "Niets voor jou nu",
+  "choreNothingOnYou": "Nu niets voor jou",
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
@@ -322,15 +322,15 @@
     "choreLedgerSomeone": "Iemand",
     "choreLedgerDoneBy": "{who} · {when}",
     "choreLedgerJustNow": "zojuist",
-    "choreLedgerHoursAgo": "{count} u geleden",
+    "choreLedgerHoursAgo": "{count} uur geleden",
     "choreLedgerYesterday": "gisteren",
     "choreBackOnDate": "terug op {date}",
-    "choreUpForGrabs": "Voor het oprapen",
+    "choreUpForGrabs": "Voor wie wil",
     "choreDoneBackSnackbar": "{choreTitle} gedaan, terug op {date}",
     "choreWhoEveryone": "Iedereen",
     "choreWhoNoOne": "Niemand",
     "choreWhoAlways": "Altijd {name}",
-    "choreWhoAmongSelected": "Wisselt tussen de {count} gekozen personen.",
+    "choreWhoAmongSelected": "Wisselt tussen de {count} mensen die je hebt gekozen.",
     "choreWhoOrderLabel": "Volgorde",
     "choreDetailRhythm": "Herhaalt zich",
     "choreLoadSummary": "{count, plural, =1{1 klusje} other{{count} klusjes}} gedaan in de laatste {days} dagen",
@@ -341,15 +341,15 @@
       }
     }
   },
-  "choreFailedComplete": "Klus kon niet worden afgerond. Probeer het opnieuw.",
+  "choreFailedComplete": "Klusje kon niet worden afgerond. Probeer het opnieuw.",
   "@choreFailedComplete": {
     "description": "Error snackbar when chore completion fails"
   },
-  "choreFailedUndo": "Klus kon niet ongedaan worden gemaakt. Probeer het opnieuw.",
+  "choreFailedUndo": "Klusje kon niet ongedaan worden gemaakt. Probeer het opnieuw.",
   "@choreFailedUndo": {
     "description": "Error snackbar when undoing chore fails"
   },
-  "choreFailedSkip": "Klus kon niet worden overgeslagen. Probeer het opnieuw.",
+  "choreFailedSkip": "Klusje kon niet worden overgeslagen. Probeer het opnieuw.",
   "@choreFailedSkip": {
     "description": "Error snackbar when skipping chore fails"
   },
@@ -377,7 +377,7 @@
   "@choreFailedAddSupplies": {
     "description": "Error when adding supplies fails"
   },
-  "choreFailedReschedule": "Klus opnieuw inplannen mislukt. Probeer het opnieuw.",
+  "choreFailedReschedule": "Klusje opnieuw inplannen mislukt. Probeer het opnieuw.",
   "@choreFailedReschedule": {
     "description": "Error when rescheduling chore fails"
   },
@@ -385,7 +385,7 @@
   "@choreStatusDone": {
     "description": "Chore status label: completed"
   },
-  "choreStatusOverdue": "Achterstallig",
+  "choreStatusOverdue": "Te laat",
   "@choreStatusOverdue": {
     "description": "Chore status label: overdue"
   },
@@ -410,12 +410,12 @@
     "description": "Label when it's the current user's turn"
   },
   "choreSomeonesTurn": "{name} is aan de beurt",
-  "choreRefreshFailed": "Vernieuwen mislukt. Opgeslagen taken worden getoond.",
+  "choreRefreshFailed": "Vernieuwen lukte niet. Je ziet de opgeslagen klusjes.",
   "choreYoureClear": "Nu niets te doen",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
   },
-  "choreHeroDescSingular": "{count} klus heeft je nu nodig.",
+  "choreHeroDescSingular": "{count} klusje wacht op je.",
   "@choreHeroDescSingular": {
     "description": "Hero description for 1 chore due",
     "placeholders": {
@@ -424,7 +424,7 @@
       }
     }
   },
-  "choreHeroDescPlural": "{count} klusjes hebben je nu nodig.",
+  "choreHeroDescPlural": "{count} klusjes wachten op je.",
   "@choreHeroDescPlural": {
     "description": "Hero description for multiple chores due",
     "placeholders": {
@@ -451,11 +451,11 @@
       }
     }
   },
-  "choreHowItSplits": "Hoe het verdeelt",
+  "choreHowItSplits": "Zo is het verdeeld",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
   },
-  "choreHouseOverdue": "{count, plural, =1{1 taak achterstallig in huis} other{{count} taken achterstallig in huis}}",
+  "choreHouseOverdue": "{count, plural, =1{1 klusje te laat in huis} other{{count} klusjes te laat in huis}}",
   "@choreHouseOverdue": {
     "description": "House-wide verdict in the hero counting overdue chores across all members",
     "placeholders": {
@@ -519,18 +519,11 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Elke {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
+  "choreEveryHours": "{count, plural, =1{Elk uur} other{Om de {count} uur}}",
+  "choreEveryDays": "{count, plural, =1{Elke dag} other{Om de {count} dagen}}",
+  "choreEveryWeeks": "{count, plural, =1{Elke week} other{Om de {count} weken}}",
+  "choreEveryMonths": "{count, plural, =1{Elke maand} other{Om de {count} maanden}}",
+  "choreEveryYears": "{count, plural, =1{Elk jaar} other{Om de {count} jaar}}",
   "choreDoneToday": "Vandaag gedaan",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -586,19 +579,19 @@
       }
     }
   },
-  "choreNothingShare": "Niets voor jou nu",
+  "choreNothingShare": "Nu niets voor jou",
   "@choreNothingShare": {
     "description": "Share label when no chores"
   },
-  "choreCreationTitle": "Klus toevoegen",
+  "choreCreationTitle": "Klusje toevoegen",
   "@choreCreationTitle": {
     "description": "Bottom sheet title for chore creation"
   },
-  "choreEditTitle": "Klus bewerken",
+  "choreEditTitle": "Klusje bewerken",
   "@choreEditTitle": {
     "description": "Bottom sheet title and detail-sheet button when editing an existing chore"
   },
-  "choreEditSaved": "Klus bijgewerkt",
+  "choreEditSaved": "Klusje bijgewerkt",
   "@choreEditSaved": {
     "description": "Toast shown after a chore edit is saved"
   },
@@ -610,7 +603,7 @@
   "choreCreationZoneNone": "Geen zone",
   "choreCreationZoneManageHint": "Houd een zone ingedrukt om hem te verwijderen",
   "choreCreationRemoveZoneTitle": "Zone verwijderen?",
-  "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij het toevoegen van een taak. Taken die hem al gebruiken behouden hem.",
+  "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij een nieuw klusje. Klusjes die al in deze zone staan, houden hem.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
   },
@@ -646,15 +639,15 @@
   "@choreCreationRecurrenceAdaptive": {
     "description": "Adaptive recurrence option"
   },
-  "choreCreationHintNone": "Een eenmalige klus. Komt niet vanzelf terug.",
+  "choreCreationHintNone": "Een eenmalig klusje. Het komt niet vanzelf terug.",
   "@choreCreationHintNone": {
     "description": "Description of no recurrence"
   },
-  "choreCreationHintHourly": "Komt terug elke ingestelde aantal uren.",
+  "choreCreationHintHourly": "Komt terug na het aantal uren dat je instelt.",
   "@choreCreationHintHourly": {
     "description": "Description of hourly recurrence"
   },
-  "choreCreationHintDaily": "Komt terug elke ingestelde aantal dagen.",
+  "choreCreationHintDaily": "Komt terug na het aantal dagen dat je instelt.",
   "@choreCreationHintDaily": {
     "description": "Description of daily recurrence"
   },
@@ -670,7 +663,7 @@
   "@choreCreationHintYearly": {
     "description": "Description of yearly recurrence"
   },
-  "choreCreationHintAdaptive": "Komt terug op basis van wanneer het laatst is gedaan, niet de kalender.",
+  "choreCreationHintAdaptive": "Komt terug op basis van wanneer het voor het laatst is gedaan, niet op vaste data.",
   "@choreCreationHintAdaptive": {
     "description": "Description of adaptive recurrence"
   },
@@ -718,23 +711,23 @@
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
   },
-  "choreCreationAssignHintNone": "Blijft niet-toegewezen. Iedereen in het huishouden kan het oppakken.",
+  "choreCreationAssignHintNone": "Wordt aan niemand toegewezen. Iedereen in het huishouden kan het oppakken.",
   "@choreCreationAssignHintNone": {
     "description": "Description of no-assignee option"
   },
-  "choreCreationLogWhenDone": "Loggen wanneer gedaan, niet afvinken",
+  "choreCreationLogWhenDone": "Noteren wanneer gedaan, niet afvinken",
   "@choreCreationLogWhenDone": {
     "description": "Toggle to log without marking complete"
   },
-  "choreCreationLogWhenDoneHelper": "Registreert de datum zonder het als voltooid te markeren. Handig voor taken waarvan je een geschiedenis wilt.",
+  "choreCreationLogWhenDoneHelper": "Legt de datum vast zonder het af te vinken. Handig als je wilt bijhouden wanneer iets gedaan is.",
   "@choreCreationLogWhenDoneHelper": {
     "description": "Helper text for log-only toggle"
   },
-  "choreCreationRollOver": "Doorschuiven bij gemist",
+  "choreCreationRollOver": "Doorschuiven als het blijft liggen",
   "@choreCreationRollOver": {
     "description": "Toggle for roll-over behavior"
   },
-  "choreCreationRollOverHelper": "Schuift door naar de volgende vervaldatum in plaats van op te stapelen als achterstallig.",
+  "choreCreationRollOverHelper": "Schuift door naar de volgende datum in plaats van zich als te laat op te stapelen.",
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
@@ -742,74 +735,13 @@
   "@choreCreationNotesHint": {
     "description": "Placeholder for chore notes field"
   },
-  "choreCreationChoreAdded": "Klus toegevoegd",
+  "choreCreationChoreAdded": "Klusje toegevoegd",
   "@choreCreationChoreAdded": {
     "description": "Snackbar when chore is created"
   },
-  "choreCreationJoinFirst": "Maak of word eerst lid van een huishouden.",
+  "choreCreationJoinFirst": "Maak eerst een huishouden aan of sluit je aan bij een bestaand huishouden.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Elke {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Elke {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "uur",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "uur",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "dag",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "dagen",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "week",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "weken",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "maand",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "maanden",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "jaar",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "jaar",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Ma",
   "@choreDayMon": {
@@ -851,7 +783,7 @@
   "@choreDetailNextUp": {
     "description": "Detail row: who the turn passes to after the current assignee"
   },
-  "choreDetailDue": "Vervalt",
+  "choreDetailDue": "Te doen op",
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
@@ -899,7 +831,7 @@
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
   },
-  "choreDetailSkipTitle": "Klus overslaan",
+  "choreDetailSkipTitle": "Klusje overslaan",
   "@choreDetailSkipTitle": {
     "description": "Dialog title for skipping a chore"
   },
@@ -907,15 +839,15 @@
   "@choreDetailSkipReason": {
     "description": "Optional skip reason input label"
   },
-  "choreDetailSkipReasonHint": "bv. Deze week weg",
+  "choreDetailSkipReasonHint": "bijv. Deze week weg",
   "@choreDetailSkipReasonHint": {
     "description": "Placeholder for skip reason"
   },
-  "choreDetailDeleteTitleDialog": "Klus verwijderen",
+  "choreDetailDeleteTitleDialog": "Klusje verwijderen",
   "@choreDetailDeleteTitleDialog": {
     "description": "Dialog title for deleting chore"
   },
-  "choreDetailDeleteBody": "Dit verwijdert deze klus en zijn geschiedenis permanent.",
+  "choreDetailDeleteBody": "Dit klusje en de geschiedenis ervan worden definitief verwijderd.",
   "@choreDetailDeleteBody": {
     "description": "Dialog body for chore deletion"
   },
@@ -972,20 +904,20 @@
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
   },
-  "recipeFailedLoad": "Je keuken is niet geladen",
+  "recipeFailedLoad": "Je keuken kon niet worden geladen",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "De rest van je recepten is niet geladen",
+  "recipeFailedMore": "De rest van je recepten kon niet worden geladen",
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
-  "recipeBuildKitchen": "Bouw je keuken",
+  "recipeBuildKitchen": "Richt je keuken in",
   "@recipeBuildKitchen": {
     "description": "Empty state title for no recipes"
   },
-  "recipeBuildKitchenDesc": "Importeer recepten, groepeer kookboeken, plan maaltijden en zet de week om in een boodschappenlijst.",
-  "recipeNoMatchTitle": "Geen recepten komen overeen",
+  "recipeBuildKitchenDesc": "Importeer recepten, orden ze in kookboeken, plan maaltijden en maak van de week een boodschappenlijst.",
+  "recipeNoMatchTitle": "Geen recepten gevonden",
   "recipeNoMatchDesc": "Probeer een andere zoekopdracht of filter.",
   "recipeShowAllRecipes": "Alle recepten tonen",
   "@recipeBuildKitchenDesc": {
@@ -1042,7 +974,7 @@
       }
     }
   },
-  "recipeOpenRecipe": "Open recept {title}",
+  "recipeOpenRecipe": "Recept {title} openen",
   "@recipeOpenRecipe": {
     "description": "Semantics: open recipe",
     "placeholders": {
@@ -1053,10 +985,10 @@
   },
   "recipeAddToList": "Aan lijst toevoegen",
   "recipeAddOnlyMissing": "Alleen wat ontbreekt toevoegen",
-  "recipeAddMissingAdded": "{count, plural, =0{Niets ontbreekt — helemaal compleet} =1{1 ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
+  "recipeAddMissingAdded": "{count, plural, =0{Er ontbreekt niets, je hebt alles al} =1{1 ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
   "productsTitle": "Producten",
   "productsSearchHint": "Producten zoeken",
-  "productsNoResults": "Geen producten komen overeen met je zoekopdracht",
+  "productsNoResults": "Geen producten gevonden",
   "productsAdd": "Product toevoegen",
   "productsSheetTitle": "Nieuw product",
   "productsFieldName": "Naam",
@@ -1064,16 +996,16 @@
   "productsFieldBarcode": "Barcode (optioneel)",
   "productsValidationName": "Voer een productnaam in",
   "productsCouldNotCreate": "Kon product niet aanmaken",
-  "productsNoHouseholdDesc": "Word lid van een huishouden of maak er een om een productcatalogus bij te houden.",
+  "productsNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om een productcatalogus bij te houden.",
   "shoppingLocationsTitle": "Winkellocaties",
   "shoppingLocationsEmptyTitle": "Nog geen locaties",
-  "shoppingLocationsEmptyDesc": "Benoem de winkels waar je boodschappen doet om je uitjes te organiseren.",
+  "shoppingLocationsEmptyDesc": "Voeg de winkels toe waar je boodschappen doet, dan kun je je boodschappen per winkel ordenen.",
   "shoppingLocationsAdd": "Locatie toevoegen",
   "shoppingLocationsSheetTitle": "Nieuwe locatie",
   "shoppingLocationsFieldName": "Naam",
   "shoppingLocationsValidationName": "Voer een locatienaam in",
   "shoppingLocationsCouldNotCreate": "Kon locatie niet aanmaken",
-  "shoppingLocationsNoHouseholdDesc": "Word lid van een huishouden of maak er een om winkellocaties op te slaan.",
+  "shoppingLocationsNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om winkellocaties op te slaan.",
   "cookbooksTitle": "Kookboeken",
   "cookbooksEmptyTitle": "Nog geen kookboeken",
   "cookbooksEmptyDesc": "Groepeer je recepten in kookboeken om ze sneller terug te vinden.",
@@ -1087,7 +1019,7 @@
   "cookbooksDeleteTitle": "Kookboek verwijderen?",
   "cookbooksDeleteBody": "Dit verwijdert het kookboek. Je recepten blijven in je keuken.",
   "cookbooksRecipeCount": "{count, plural, =0{Geen recepten} =1{1 recept} other{{count} recepten}}",
-  "cookbooksNoHouseholdDesc": "Word lid van een huishouden of maak er een om kookboeken samen te stellen.",
+  "cookbooksNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om kookboeken samen te stellen.",
   "cookbookDetailEmptyTitle": "Hier nog geen recepten",
   "cookbookDetailEmptyDesc": "Voeg recepten toe aan dit kookboek om ze hier te zien.",
   "cookbookDetailAddRecipes": "Recepten toevoegen",
@@ -1126,7 +1058,7 @@
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Plak een link, een videobeschrijving of een recept dat je kreeg",
+  "recipeCreationImportURLDesc": "Plak een link, een videobeschrijving of een recept dat iemand je stuurde",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1141,12 +1073,12 @@
   "recipePhotoReading": "Recept wordt gelezen…",
   "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het van dichterbij en recht van boven.",
   "recipePhotoRead": "{ingredients, plural, =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =1{1 stap} other{{steps} stappen}} gelezen. Controleer ze voor het opslaan.",
-  "receiptScanTitle": "Fotografeer de kassabon",
-  "receiptScanReading": "Kassabon wordt gelezen…",
+  "receiptScanTitle": "Fotografeer de bon",
+  "receiptScanReading": "Bon wordt gelezen…",
   "receiptScanNoTotal": "Geen totaal gevonden op de bon. Vul het bedrag zelf in.",
   "receiptScanCheckTotal": "De regels van de bon tellen niet op tot het totaal. Controleer bedrag en notities.",
   "receiptRememberPurchases": "Aankopen onthouden",
-  "receiptRememberPurchasesDesc": "{count, plural, =1{1 vast artikel} other{{count} vaste artikelen}} als gekocht tellen, voor aanvullen en suggesties",
+  "receiptRememberPurchasesDesc": "{count, plural, =1{1 item dat je vaak koopt} other{{count} items die je vaak koopt}} als gekocht tellen, voor aanvullen en suggesties",
   "receiptTickListItems": "{count, plural, =1{1 item} other{{count} items}} op je lijsten afvinken",
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
@@ -1192,7 +1124,7 @@
   "@recipeCreationDiscardTitle": {
     "description": "Dialog title when discarding recipe"
   },
-  "recipeCreationDiscardBody": "Je hebt niet-opgeslagen inhoud in dit recept.",
+  "recipeCreationDiscardBody": "Dit recept heeft wijzigingen die nog niet zijn opgeslagen.",
   "@recipeCreationDiscardBody": {
     "description": "Dialog body when discarding recipe"
   },
@@ -1253,8 +1185,8 @@
   "recipeImportCopyCaptionFirst": "Nog niets om te plakken. Kopieer eerst de beschrijving van de video.",
   "recipeImportTextNoRecipe": "Geen recept gevonden in die tekst.",
   "recipeImportTextUnsupported": "Deze server kan geplakte recepten nog niet lezen. Plak een link of typ het recept in.",
-  "recipeImportTextReadOnDevice": "Deze server kan geplakte recepten nog niet lezen, dus de app heeft het gelezen. Controleer wat ze vond.",
-  "recipeImportTextReadOffline": "Je bent offline, dus de app heeft het gelezen. Controleer wat ze vond.",
+  "recipeImportTextReadOnDevice": "Deze server kan geplakte recepten nog niet lezen, dus de app heeft het zelf gelezen. Controleer wat er gevonden is.",
+  "recipeImportTextReadOffline": "Je bent offline, dus de app heeft het zelf gelezen. Controleer wat er gevonden is.",
   "recipeImportQueueVideos": "{count, plural, =1{1 video heeft geen uitgeschreven recept en is met de link opgeslagen.} other{{count} video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.}}",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
@@ -1345,7 +1277,7 @@
   "@recipeCreationSteps": {
     "description": "Section header for steps"
   },
-  "recipeCreationStepsHelper": "Houd elke stap kort genoeg om te volgen tijdens het koken.",
+  "recipeCreationStepsHelper": "Houd elke stap kort, zodat je hem tijdens het koken kunt volgen.",
   "@recipeCreationStepsHelper": {
     "description": "Helper text for steps"
   },
@@ -1361,7 +1293,7 @@
   "@recipeCreationNutritionInput": {
     "description": "Input label for nutrition info"
   },
-  "recipeCreationNutritionHint": "520 kcal, 24g eiwit, veel vezels",
+  "recipeCreationNutritionHint": "520 kcal, 24 g eiwit, veel vezels",
   "@recipeCreationNutritionHint": {
     "description": "Placeholder for nutrition info"
   },
@@ -1423,7 +1355,7 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
-  "recipeDetailCouldNotLoad": "Dit recept is niet geladen",
+  "recipeDetailCouldNotLoad": "Dit recept kon niet worden geladen",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
   },
@@ -1431,7 +1363,7 @@
   "@recipeDetailDeleteTitle": {
     "description": "Dialog title for deleting recipe"
   },
-  "recipeDetailDeleteBody": "Dit verwijdert dit recept permanent. Dit kan niet ongedaan worden gemaakt.",
+  "recipeDetailDeleteBody": "Dit recept wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "@recipeDetailDeleteBody": {
     "description": "Dialog body for recipe deletion"
   },
@@ -1443,7 +1375,7 @@
   "@recipeDetailPrivateLabel": {
     "description": "Chip label for private recipe"
   },
-  "recipeDetailBy": "Door {author}",
+  "recipeDetailBy": "Van {author}",
   "@recipeDetailBy": {
     "description": "Author attribution",
     "placeholders": {
@@ -1472,7 +1404,7 @@
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
   },
-  "recipeDetailEquipment": "Uitrusting",
+  "recipeDetailEquipment": "Keukengerei",
   "@recipeDetailEquipment": {
     "description": "Section header: equipment"
   },
@@ -1484,23 +1416,23 @@
   "@recipeDetailSteps": {
     "description": "Section header: steps"
   },
-  "recipeDetailWatchVideo": "Bekijk video",
+  "recipeDetailWatchVideo": "Video bekijken",
   "@recipeDetailWatchVideo": {
     "description": "Link label to watch recipe video"
   },
-  "recipeDetailWatchVideoSemantics": "Bekijk receptvideo",
+  "recipeDetailWatchVideoSemantics": "Receptvideo bekijken",
   "@recipeDetailWatchVideoSemantics": {
     "description": "Semantics label for video link"
   },
-  "recipeDetailViewOriginal": "Bekijk origineel recept",
+  "recipeDetailViewOriginal": "Origineel recept bekijken",
   "@recipeDetailViewOriginal": {
     "description": "Link label to original source"
   },
-  "recipeDetailViewOriginalSemantics": "Bekijk origineel recept in browser",
+  "recipeDetailViewOriginalSemantics": "Origineel recept in de browser bekijken",
   "@recipeDetailViewOriginalSemantics": {
     "description": "Semantics label for original link"
   },
-  "cookModeCouldNotLoad": "Dit recept is niet geladen",
+  "cookModeCouldNotLoad": "Dit recept kon niet worden geladen",
   "@cookModeCouldNotLoad": {
     "description": "Empty state when recipe fails in cook mode"
   },
@@ -1512,11 +1444,11 @@
   "@cookModeServings": {
     "description": "Servings label in cook mode"
   },
-  "cookModeDecreaseServings": "Porties verminderen",
+  "cookModeDecreaseServings": "Minder porties",
   "@cookModeDecreaseServings": {
     "description": "Semantics: decrease servings"
   },
-  "cookModeIncreaseServings": "Porties vermeerderen",
+  "cookModeIncreaseServings": "Meer porties",
   "@cookModeIncreaseServings": {
     "description": "Semantics: increase servings"
   },
@@ -1524,11 +1456,11 @@
   "@cookModeStartCooking": {
     "description": "Button to begin cooking"
   },
-  "cookModeGathered": "verzameld",
+  "cookModeGathered": "klaargezet",
   "@cookModeGathered": {
     "description": "Semantics: ingredient gathered"
   },
-  "cookModeNotGathered": "niet verzameld",
+  "cookModeNotGathered": "niet klaargezet",
   "@cookModeNotGathered": {
     "description": "Semantics: ingredient not gathered"
   },
@@ -1552,7 +1484,7 @@
   "cookModeLeaveBody": "Je lopende timers stoppen dan.",
   "cookModeLeaveConfirm": "Stoppen",
   "cookModeKeepCooking": "Doorgaan",
-  "cookModeTimerDone": "Timer klaar!",
+  "cookModeTimerDone": "Timer is afgelopen",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
@@ -1560,7 +1492,7 @@
   "@cookModeDoneArrow": {
     "description": "Button to advance to next step"
   },
-  "cookModeFinish": "Voltooien",
+  "cookModeFinish": "Afronden",
   "@cookModeFinish": {
     "description": "Finish button on last step"
   },
@@ -1573,7 +1505,7 @@
       }
     }
   },
-  "cookModeStepDone": "Stap {number} gedaan. Tik om te bekijken",
+  "cookModeStepDone": "Stap {number} gedaan. Tik om terug te gaan",
   "@cookModeStepDone": {
     "description": "Semantics: completed step",
     "placeholders": {
@@ -1612,7 +1544,7 @@
       }
     }
   },
-  "cookModeShowIngredients": "Toon ingrediënten",
+  "cookModeShowIngredients": "Ingrediënten tonen",
   "@cookModeShowIngredients": {
     "description": "Semantics: show ingredients sheet"
   },
@@ -1620,11 +1552,11 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Voltooid — goed gedaan",
+  "cookModeFinished": "Klaar, goed gedaan",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
-  "cookModeFinishCooking": "Koken voltooien",
+  "cookModeFinishCooking": "Koken afronden",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
   },
@@ -1648,23 +1580,23 @@
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
   },
-  "expenseSettleUp": "Afrekenen",
+  "expenseSettleUp": "Verrekenen",
   "@expenseSettleUp": {
     "description": "Balance header button that records the suggested payment between you and a housemate"
   },
-  "expenseYouAreOwed": "Je krijgt",
+  "expenseYouAreOwed": "Je krijgt nog",
   "@expenseYouAreOwed": {
     "description": "Balance headline when user is owed money"
   },
-  "expenseYouOwe": "Je moet",
+  "expenseYouOwe": "Je moet nog betalen",
   "@expenseYouOwe": {
     "description": "Balance headline when user owes money"
   },
-  "expenseAllSquare": "Helemaal vereffend",
+  "expenseAllSquare": "Alles is verrekend",
   "@expenseAllSquare": {
     "description": "Balance headline when net zero"
   },
-  "expenseSuggestedPayments": "{count, plural, =1{{count} voorgestelde betaling} other{{count} voorgestelde betalingen}} om te vereffenen",
+  "expenseSuggestedPayments": "{count, plural, =1{{count} voorgestelde betaling} other{{count} voorgestelde betalingen}} om alles te verrekenen",
   "@expenseSuggestedPayments": {
     "description": "Balance description with suggestion count",
     "placeholders": {
@@ -1690,7 +1622,7 @@
   "@expenseTabTimeline": {
     "description": "Tab label for expense timeline"
   },
-  "expenseTabSettlements": "Vereffeningen",
+  "expenseTabSettlements": "Verrekeningen",
   "@expenseTabSettlements": {
     "description": "Tab label for settlements"
   },
@@ -1706,7 +1638,7 @@
   "@expenseNoExpensesTitle": {
     "description": "Empty state when no expenses exist"
   },
-  "expenseNoExpensesDesc": "Houd gedeelde kosten bij met je huishouden.",
+  "expenseNoExpensesDesc": "Houd samen met je huishouden de gedeelde kosten bij.",
   "@expenseNoExpensesDesc": {
     "description": "Description for no expenses empty state"
   },
@@ -1744,26 +1676,26 @@
   "@expenseDeleteTitle": {
     "description": "Dialog title for deleting expense"
   },
-  "expenseDeleteBody": "Dit verwijdert deze uitgave en alle bijbehorende bonnen permanent. Dit kan niet ongedaan worden gemaakt.",
+  "expenseDeleteBody": "Deze uitgave en alle bijbehorende bonnen worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "@expenseDeleteBody": {
     "description": "Dialog body for expense deletion"
   },
-  "expenseSettlementRecorded": "Vereffening vastgelegd – wacht op bevestiging",
+  "expenseSettlementRecorded": "Verrekening vastgelegd, wacht op bevestiging",
   "@expenseSettlementRecorded": {
     "description": "Snackbar when settlement is saved"
   },
-  "expenseSettlementFailed": "Kon vereffening niet vastleggen.",
+  "expenseSettlementFailed": "Kon verrekening niet vastleggen.",
   "expenseSettlementNeedsYou": "Wacht op jouw bevestiging",
   "expenseSettlementWaiting": "Wacht op bevestiging",
-  "expenseSettlementHistory": "Recente vereffeningen",
+  "expenseSettlementHistory": "Recente verrekeningen",
   "expenseSettlementRow": "{from} heeft {to} betaald",
   "expenseSettlementConfirmAction": "Bevestigen",
   "expenseSettlementDeclineAction": "Afwijzen",
   "expenseSettlementCancelAction": "Verzoek intrekken",
   "expenseSettlementStatusConfirmed": "Bevestigd",
   "expenseSettlementStatusDeclined": "Afgewezen",
-  "expenseSettlementResponseFailed": "Vereffening kon niet worden bijgewerkt.",
-  "expenseSettlementCancelFailed": "Vereffening kon niet worden ingetrokken.",
+  "expenseSettlementResponseFailed": "Verrekening kon niet worden bijgewerkt.",
+  "expenseSettlementCancelFailed": "Verrekening kon niet worden ingetrokken.",
   "@expenseSettlementFailed": {
     "description": "Snackbar when settlement fails"
   },
@@ -1771,23 +1703,23 @@
   "@expenseSuggestedPaymentsTitle": {
     "description": "Section title for suggested settlements"
   },
-  "expenseSuggestedPaymentsDesc": "Zo min mogelijk betalingen om alles te vereffenen. Leg er een vast zodra hij betaald is.",
+  "expenseSuggestedPaymentsDesc": "Zo min mogelijk betalingen om alles te verrekenen. Leg er een vast zodra die betaald is.",
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
-  "expenseAllSettled": "Alles vereffend!",
+  "expenseAllSettled": "Alles is verrekend",
   "@expenseAllSettled": {
     "description": "Empty state when no settlements needed"
   },
-  "expenseNoOneOwesRight": "Niemand is iemand iets verschuldigd op dit moment.",
+  "expenseNoOneOwesRight": "Niemand hoeft nu iemand iets te betalen.",
   "@expenseNoOneOwesRight": {
     "description": "Description when all settled"
   },
-  "expenseRecordHelper": "Leg deze vereffening vast nadat de betaling is gedaan.",
+  "expenseRecordHelper": "Leg deze verrekening vast nadat de betaling is gedaan.",
   "@expenseRecordHelper": {
     "description": "Helper text for recording settlement"
   },
-  "expenseRecordSettlement": "Vereffening vastleggen",
+  "expenseRecordSettlement": "Verrekening vastleggen",
   "@expenseRecordSettlement": {
     "description": "Button to confirm settlement"
   },
@@ -1812,19 +1744,19 @@
   "@expenseCollapseBalances": {
     "description": "Semantics: collapse balances"
   },
-  "expenseNoBalances": "Nog geen saldi. Voeg een uitgave met splitsingen toe om het grootboek te starten.",
+  "expenseNoBalances": "Nog geen saldi. Voeg een uitgave toe die je verdeelt, dan begint het overzicht.",
   "@expenseNoBalances": {
     "description": "Empty state when no balances exist"
   },
-  "expenseIsOwed": "krijgt",
+  "expenseIsOwed": "krijgt nog",
   "@expenseIsOwed": {
     "description": "Balance status: person is owed"
   },
-  "expenseOwes": "is verschuldigd",
+  "expenseOwes": "moet nog betalen",
   "@expenseOwes": {
     "description": "Balance status: person owes"
   },
-  "expenseSettled": "vereffend",
+  "expenseSettled": "verrekend",
   "@expenseSettled": {
     "description": "Balance status: settled"
   },
@@ -1844,7 +1776,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Huur, abonnementen, internet: voeg ze één keer toe en ze verschijnen op de tijdlijn wanneer ze betaald moeten worden.",
+  "recurringNoRecurringDesc": "Huur, abonnementen, de internetrekening: voeg ze één keer toe en ze verschijnen op de tijdlijn als ze betaald moeten worden.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -1873,7 +1805,7 @@
   "@recurringDeleteTitle": {
     "description": "Dialog title for deleting recurring expense"
   },
-  "recurringDeleteBody": "Dit stopt het aanmaken van toekomstige uitgaven.",
+  "recurringDeleteBody": "Er worden dan geen nieuwe uitgaven meer van aangemaakt.",
   "@recurringDeleteBody": {
     "description": "Dialog body for deleting recurring expense"
   },
@@ -1901,7 +1833,7 @@
   "@recurringFrequencyYearly": {
     "description": "Yearly frequency format"
   },
-  "recurringNoHouseholdDesc": "Word lid of maak een huishouden om terugkerende uitgaven te beheren",
+  "recurringNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om terugkerende uitgaven te beheren",
   "@recurringNoHouseholdDesc": {
     "description": "No-household description for recurring"
   },
@@ -1917,7 +1849,7 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Naam, bv. boodschappen",
+  "listSearchHint": "Naam, bijv. boodschappen",
   "@listSearchHint": {
     "description": "TextField hint for list search"
   },
@@ -1973,7 +1905,7 @@
   "@listEmptyShopping": {
     "description": "Empty state for shopping filter"
   },
-  "listEmptyTodo": "Geen te-doenlijsten",
+  "listEmptyTodo": "Geen takenlijsten",
   "@listEmptyTodo": {
     "description": "Empty state for to-do filter"
   },
@@ -1985,15 +1917,15 @@
   "@listEmptyAll": {
     "description": "Empty state when no lists exist"
   },
-  "listEmptyShoppingDesc": "Geweldig voor boodschappen, maaltijdvoorbereiding, weekendboodschappen.",
+  "listEmptyShoppingDesc": "Handig voor boodschappen, maaltijden voorbereiden en weekendklusjes.",
   "@listEmptyShoppingDesc": {
     "description": "Description for shopping empty state"
   },
-  "listEmptyTodoDesc": "Taken, klusjes, alles met een selectievakje.",
+  "listEmptyTodoDesc": "Taken, klusjes, alles wat je wilt afvinken.",
   "@listEmptyTodoDesc": {
     "description": "Description for to-do empty state"
   },
-  "listEmptyCustomDesc": "Vrije vorm — jouw lijst, jouw regels.",
+  "listEmptyCustomDesc": "Vrije vorm: jouw lijst, jouw regels.",
   "@listEmptyCustomDesc": {
     "description": "Description for custom empty state"
   },
@@ -2005,7 +1937,7 @@
   "@listCreateShopping": {
     "description": "CTA to create first shopping list"
   },
-  "listCreateTodo": "Maak een te-doenlijst",
+  "listCreateTodo": "Maak een takenlijst",
   "@listCreateTodo": {
     "description": "CTA to create first to-do list"
   },
@@ -2017,7 +1949,7 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
-  "listNoMatch": "Geen lijsten komen overeen met \"{query}\"",
+  "listNoMatch": "Geen lijsten gevonden voor \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
     "placeholders": {
@@ -2042,7 +1974,7 @@
   "@listDeleteTitle": {
     "description": "Dialog title for deleting a list"
   },
-  "listDeleteBody": "Dit verwijdert deze lijst en al zijn items permanent.",
+  "listDeleteBody": "Deze lijst en alle items erop worden definitief verwijderd.",
   "@listDeleteBody": {
     "description": "Dialog body for list deletion"
   },
@@ -2097,7 +2029,7 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
-  "listDetailCouldNotLoad": "Deze lijst is niet geladen",
+  "listDetailCouldNotLoad": "Deze lijst kon niet worden geladen",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
   },
@@ -2126,7 +2058,7 @@
       }
     }
   },
-  "listDetailCouldNotStartScan": "Kon scan niet starten. Probeer opnieuw.",
+  "listDetailCouldNotStartScan": "Kon scan niet starten. Probeer het opnieuw.",
   "@listDetailCouldNotStartScan": {
     "description": "Snackbar when scan fails to start"
   },
@@ -2175,7 +2107,7 @@
   "@listDetailDeleteTitle": {
     "description": "Dialog title for deleting list"
   },
-  "listDetailDeleteBody": "Dit verwijdert deze lijst en al zijn items permanent. Dit kan niet ongedaan worden gemaakt.",
+  "listDetailDeleteBody": "Deze lijst en alle items erop worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "@listDetailDeleteBody": {
     "description": "Dialog body for deleting list"
   },
@@ -2211,7 +2143,7 @@
   "@listDetailCostSummary": {
     "description": "Menu item for cost summary"
   },
-  "calendarAppBarTitle": "Kalender",
+  "calendarAppBarTitle": "Agenda",
   "@calendarAppBarTitle": {
     "description": "AppBar title for calendar screen"
   },
@@ -2223,7 +2155,7 @@
   "@calendarViewMonth": {
     "description": "Toggle label for month view"
   },
-  "calendarViewAgenda": "Agenda",
+  "calendarViewAgenda": "Planning",
   "@calendarViewAgenda": {
     "description": "Toggle label for agenda view"
   },
@@ -2235,7 +2167,7 @@
   "@calendarMonthView": {
     "description": "Semantics: month view"
   },
-  "calendarAgendaView": "Agendaweergave",
+  "calendarAgendaView": "Planningweergave",
   "@calendarAgendaView": {
     "description": "Semantics: agenda view"
   },
@@ -2350,15 +2282,15 @@
   "@calendarNothingPlanned": {
     "description": "Empty day text"
   },
-  "calendarNothingAhead": "Niets vooruit",
+  "calendarNothingAhead": "Nog niets gepland",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
   },
-  "calendarNothingAheadDesc": "Aankomende klusjes, maaltijdplanningen en terugkerende uitgaven verschijnen hier.",
+  "calendarNothingAheadDesc": "Aankomende klusjes, geplande maaltijden en terugkerende uitgaven verschijnen hier.",
   "@calendarNothingAheadDesc": {
     "description": "Description when no events ahead"
   },
-  "calendarAddChore": "Klus toevoegen",
+  "calendarAddChore": "Klusje toevoegen",
   "@calendarAddChore": {
     "description": "Menu item to add chore from calendar"
   },
@@ -2374,7 +2306,7 @@
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
-  "calendarEventChore": "Klus",
+  "calendarEventChore": "Klusje",
   "@calendarEventChore": {
     "description": "Default event label: chore"
   },
@@ -2400,7 +2332,7 @@
       }
     }
   },
-  "calendarNoHouseholdDesc": "Word lid of maak een huishouden om de kalender te bekijken",
+  "calendarNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om de agenda te bekijken",
   "@calendarNoHouseholdDesc": {
     "description": "No-household description for calendar"
   },
@@ -2477,7 +2409,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Boodschappenlijst aangemaakt met {count} items",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Boodschappenlijst gemaakt met 1 item} other{Boodschappenlijst gemaakt met {count} items}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {
@@ -2486,6 +2418,7 @@
       }
     }
   },
+  "mealPlanShoppingListName": "Boodschappen vanaf {date}",
   "mealPlanTrackCosts": "Kosten bijhouden",
   "@mealPlanTrackCosts": {
     "description": "Snackbar action to navigate to money"
@@ -2523,7 +2456,7 @@
   "@mealPlanSearchRecipes": {
     "description": "Search field hint in recipe picker"
   },
-  "mealPlanNoMatch": "Geen recepten komen overeen met \"{query}\"",
+  "mealPlanNoMatch": "Geen recepten gevonden voor \"{query}\"",
   "@mealPlanNoMatch": {
     "description": "No search results in recipe picker",
     "placeholders": {
@@ -2544,7 +2477,7 @@
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
   },
-  "mealPlanOpenRecipe": "Open recept voor {slot}",
+  "mealPlanOpenRecipe": "Recept voor {slot} openen",
   "@mealPlanOpenRecipe": {
     "description": "Semantics: open planned recipe",
     "placeholders": {
@@ -2553,7 +2486,7 @@
       }
     }
   },
-  "accountAppBarTitle": "Jij",
+  "accountAppBarTitle": "Profiel",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
   },
@@ -2597,7 +2530,7 @@
   "@accountNewPassword": {
     "description": "Input label for new password"
   },
-  "accountConfirmPassword": "Bevestig nieuw wachtwoord",
+  "accountConfirmPassword": "Nieuw wachtwoord bevestigen",
   "@accountConfirmPassword": {
     "description": "Input label for confirm password"
   },
@@ -2605,7 +2538,7 @@
   "@accountChangePasswordButton": {
     "description": "Button text to change password"
   },
-  "accountTermsTitle": "Servicevoorwaarden",
+  "accountTermsTitle": "Gebruiksvoorwaarden",
   "@accountTermsTitle": {
     "description": "Bottom sheet title for terms"
   },
@@ -2617,7 +2550,7 @@
   "@accountDeleteAccount": {
     "description": "Dialog title for account deletion"
   },
-  "accountDeleteAccountBody": "Dit verwijdert je account en alle bijbehorende gegevens permanent. Dit kan niet ongedaan worden gemaakt.",
+  "accountDeleteAccountBody": "Dit verwijdert je account definitief, meldt je op alle apparaten af, wist je inloggegevens en anonimiseert je gedeelde huishoudgeschiedenis. Dit kan niet ongedaan worden gemaakt.",
   "@accountDeleteAccountBody": {
     "description": "Dialog body for account deletion"
   },
@@ -2634,7 +2567,7 @@
   "accountPreferencesSection": "Voorkeuren",
   "accountDataSection": "Gegevens",
   "accountProductEventsTitle": "Delen hoe je mitlist gebruikt",
-  "accountProductEventsBody": "Stuurt naar de eigen server van mitlist, met je account, welke instelstappen en acties op Home je gebruikt. Nooit namen, lijsten of iets wat je schrijft.",
+  "accountProductEventsBody": "Stuurt met je account naar de eigen server van mitlist welke instelstappen en acties op het startscherm je gebruikt. Nooit namen, lijsten of iets wat je schrijft.",
   "accountAboutSection": "Over",
   "accountExportRow": "Exporteren",
   "accountExportRowValue": "Je gegevens, uitgaven of agenda",
@@ -2653,7 +2586,7 @@
       }
     }
   },
-  "accountNotificationInbox": "Notificatie-inbox",
+  "accountNotificationInbox": "Meldingen",
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
@@ -2697,7 +2630,7 @@
   "@accountBoldText": {
     "description": "Menu row: bold text toggle"
   },
-  "accountBoldTextHint": "Zwaarder lettertype in de hele app voor beter lezen",
+  "accountBoldTextHint": "Zwaardere letters in de hele app, zodat alles beter leesbaar is",
   "@accountBoldTextHint": {
     "description": "Subtitle explaining the bold text toggle"
   },
@@ -2713,8 +2646,8 @@
   },
   "accountOpenDataRow": "Open data",
   "accountOpenDataTitle": "Open data-bronvermelding",
-  "accountOpenDataBody": "Sommige merknamen van levensmiddelen komen van Open Food Facts (openfoodfacts.org), gebruikt onder de Open Database License (ODbL) v1.0. De afgeleide merkenlijst wordt los van mitlists eigen gegevens gehouden.",
-  "accountTermsRow": "Servicevoorwaarden",
+  "accountOpenDataBody": "Sommige merknamen van levensmiddelen komen van Open Food Facts (openfoodfacts.org), gebruikt onder de Open Database License (ODbL) v1.0. De afgeleide merkenlijst wordt gescheiden gehouden van de eigen gegevens van mitlist.",
+  "accountTermsRow": "Gebruiksvoorwaarden",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"
   },
@@ -2722,7 +2655,7 @@
   "@accountGuestTitle": {
     "description": "Card title for guest account status"
   },
-  "accountGuestDesc": "Maak een volledig account om je gegevens permanent te bewaren en toegang te krijgen tot alle functies.",
+  "accountGuestDesc": "Maak een volledig account aan om je gegevens te bewaren en alles te kunnen gebruiken.",
   "@accountGuestDesc": {
     "description": "Description for guest account upgrade"
   },
@@ -2743,11 +2676,11 @@
   "@accountCopyJSON": {
     "description": "Menu row: copy expenses JSON"
   },
-  "accountJSONCopied": "Uitgaven JSON gekopieerd naar klembord",
+  "accountJSONCopied": "Uitgaven (JSON) gekopieerd naar het klembord",
   "@accountJSONCopied": {
     "description": "Snackbar when JSON is copied"
   },
-  "accountCreateAccountTitle": "Maak je account",
+  "accountCreateAccountTitle": "Maak je account aan",
   "@accountCreateAccountTitle": {
     "description": "Bottom sheet title for account creation"
   },
@@ -2759,7 +2692,7 @@
   "@accountYourName": {
     "description": "Input label for name"
   },
-  "accountYourNameHint": "bv. Jan Jansen",
+  "accountYourNameHint": "bijv. Jan Jansen",
   "@accountYourNameHint": {
     "description": "Placeholder for name input"
   },
@@ -2783,11 +2716,11 @@
   "@accountCreateAccount": {
     "description": "Button to submit account creation"
   },
-  "accountCreatedWelcome": "Account aangemaakt. Welkom!",
+  "accountCreatedWelcome": "Account aangemaakt. Welkom.",
   "@accountCreatedWelcome": {
     "description": "Snackbar after account creation"
   },
-  "notificationsAppBarTitle": "Notificaties",
+  "notificationsAppBarTitle": "Meldingen",
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
@@ -2811,15 +2744,15 @@
   "@notificationsFailedMarkRead": {
     "description": "Error when marking single notification fails"
   },
-  "notificationsNoHouseholdDesc": "Maak of word lid van een huishouden om notificaties te ontvangen.",
+  "notificationsNoHouseholdDesc": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden om meldingen te ontvangen.",
   "@notificationsNoHouseholdDesc": {
     "description": "No-household description for notifications"
   },
-  "notificationsNoNotifications": "Nog geen notificaties",
+  "notificationsNoNotifications": "Nog geen meldingen",
   "@notificationsNoNotifications": {
     "description": "Empty state when no notifications"
   },
-  "notificationsNoNotificationsDesc": "Wanneer iemand een klus toevoegt, een rekening splitst of je vermeldt, verschijnt het hier.",
+  "notificationsNoNotificationsDesc": "Als iemand een klusje toevoegt, een rekening verdeelt of je noemt, zie je dat hier.",
   "@notificationsNoNotificationsDesc": {
     "description": "Description for empty notifications"
   },
@@ -2839,11 +2772,11 @@
   "notificationsTimeMinutes": "{minutes} m",
   "notificationsTimeHours": "{hours} u",
   "notificationsTimeDays": "{days} d",
-  "notifPrefAppBarTitle": "Notificatievoorkeuren",
+  "notifPrefAppBarTitle": "Meldingsvoorkeuren",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"
   },
-  "notifPrefFailedLoad": "Notificatievoorkeuren laden mislukt.",
+  "notifPrefFailedLoad": "Meldingsvoorkeuren laden mislukt.",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },
@@ -2851,7 +2784,7 @@
   "@notifPrefFailedSave": {
     "description": "Error when a notification preference save fails"
   },
-  "notifPrefNoHouseholdDesc": "Word lid of maak een huishouden om notificatievoorkeuren te configureren.",
+  "notifPrefNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om je meldingsvoorkeuren in te stellen.",
   "@notifPrefNoHouseholdDesc": {
     "description": "No-household description for preferences"
   },
@@ -2859,19 +2792,19 @@
   "@notifPrefNoPreferences": {
     "description": "Empty state when no preferences"
   },
-  "notifPrefNoPreferencesDesc": "Voorkeuren worden aangemaakt wanneer je lid wordt van een huishouden. Als je net lid bent geworden, zouden ze snel moeten verschijnen.",
+  "notifPrefNoPreferencesDesc": "Voorkeuren worden aangemaakt wanneer je lid wordt van een huishouden. Ben je net lid geworden, dan verschijnen ze zo.",
   "@notifPrefNoPreferencesDesc": {
     "description": "Description for empty preferences"
   },
-  "notifPrefGroupName": "Notificaties",
+  "notifPrefGroupName": "Meldingen",
   "@notifPrefGroupName": {
     "description": "Fallback group name for preferences"
   },
-  "notifPrefChoreDueReminders": "Klus-herinneringen",
+  "notifPrefChoreDueReminders": "Herinneringen voor klusjes",
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueDayOf": "Klus op de dag zelf",
+  "notifPrefChoreDueDayOf": "Klusjes op de dag zelf",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
@@ -2903,7 +2836,7 @@
   "@notifPrefPinwallRemindersDesc": {
     "description": "Toggle subtitle for pinwall reminders"
   },
-  "notifPrefPushNotifications": "Push-notificaties",
+  "notifPrefPushNotifications": "Pushmeldingen",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
   },
@@ -2913,7 +2846,7 @@
   "@shoppingTripAppBarTitle": {
     "description": "AppBar title for shopping trip"
   },
-  "shoppingTripChooseStore": "Kies winkel",
+  "shoppingTripChooseStore": "Winkel kiezen",
   "@shoppingTripChooseStore": {
     "description": "Tooltip to pick a store"
   },
@@ -2921,11 +2854,11 @@
   "@shoppingTripNoLists": {
     "description": "Empty state when no lists"
   },
-  "shoppingTripNoListsDesc": "Maak een boodschappenlijst om een tocht te starten",
+  "shoppingTripNoListsDesc": "Maak een boodschappenlijst om boodschappen te gaan doen",
   "@shoppingTripNoListsDesc": {
     "description": "Description when no lists"
   },
-  "shoppingTripAllCaughtUp": "Helemaal bij",
+  "shoppingTripAllCaughtUp": "Niets meer te halen",
   "@shoppingTripAllCaughtUp": {
     "description": "Empty state when no open items"
   },
@@ -2937,7 +2870,7 @@
   "@shoppingTripSortedByAisles": {
     "description": "Default aisle sorting label"
   },
-  "shoppingTripSortedByStoreAisles": "Gesorteerd op {store} paden",
+  "shoppingTripSortedByStoreAisles": "Gesorteerd op de paden van {store}",
   "@shoppingTripSortedByStoreAisles": {
     "description": "Store-specific aisle sorting label",
     "placeholders": {
@@ -2947,7 +2880,7 @@
     }
   },
   "shoppingTripFinish": "Boodschappen afronden",
-  "shoppingTripBasketBar": "/ {collected} verzameld{price}",
+  "shoppingTripBasketBar": "/ {collected} gepakt{price}",
   "@shoppingTripBasketBar": {
     "description": "Basket bar: collected count and price",
     "placeholders": {
@@ -2993,7 +2926,7 @@
   "@scannerTakePhoto": {
     "description": "Option to take a photo"
   },
-  "scannerChooseFromGallery": "Kies uit galerij",
+  "scannerChooseFromGallery": "Kiezen uit galerij",
   "@scannerChooseFromGallery": {
     "description": "Option to pick from gallery"
   },
@@ -3001,7 +2934,7 @@
   "@smartCaptureBack": {
     "description": "Back button tooltip"
   },
-  "smartCaptureShowEnhanced": "Toon verbeterd",
+  "smartCaptureShowEnhanced": "Verbeterd tonen",
   "@smartCaptureShowEnhanced": {
     "description": "Toggle to show enhanced image"
   },
@@ -3017,7 +2950,7 @@
   "@smartCaptureUseScan": {
     "description": "Button to use the capture"
   },
-  "smartCaptureRetake": "Opnieuw",
+  "smartCaptureRetake": "Opnieuw maken",
   "@smartCaptureRetake": {
     "description": "Button to retake the photo"
   },
@@ -3029,7 +2962,7 @@
   "@smartCaptureUsable": {
     "description": "Quality label: usable"
   },
-  "smartCaptureRetakeSuggested": "Opnieuw aanbevolen",
+  "smartCaptureRetakeSuggested": "Liever opnieuw maken",
   "@smartCaptureRetakeSuggested": {
     "description": "Quality label: retake suggested"
   },
@@ -3041,10 +2974,20 @@
   "@liveSmartCaptureCouldNotOpen": {
     "description": "Error when camera fails to open"
   },
-  "liveSmartCaptureFrameList": "Kader de lijst",
+  "liveSmartCaptureFrameList": "Zet de lijst in beeld",
   "@liveSmartCaptureFrameList": {
     "description": "Hint text for camera framing"
   },
+  "captureHintFindEdges": "Zorg dat de randen van de lijst te zien zijn",
+  "captureHintMoveCloser": "Ga dichterbij",
+  "captureHintEdgesFound": "Randen gevonden",
+  "captureHintLeaveRoom": "Laat wat ruimte rond de randen",
+  "captureHintHoldSteady": "Houd stil",
+  "captureHintClearerPhoto": "Probeer een scherpere foto",
+  "captureHintMoreLight": "Zoek meer licht",
+  "captureHintReduceGlare": "Vermijd schittering",
+  "captureHintReadyToScan": "Klaar om te scannen",
+  "captureHintLooksUsable": "Lijkt bruikbaar",
   "liveSmartCaptureCameraUnavailable": "Camera niet beschikbaar",
   "@liveSmartCaptureCameraUnavailable": {
     "description": "Fallback error when camera is missing"
@@ -3057,11 +3000,11 @@
   "@liveSmartCaptureScan": {
     "description": "Button to scan/capture"
   },
-  "liveSmartCaptureCouldNotCapture": "Kon die foto niet vastleggen.",
+  "liveSmartCaptureCouldNotCapture": "Kon die foto niet maken.",
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Items beoordelen",
+  "scanReviewReviewItems": "Items nakijken",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
   },
@@ -3106,7 +3049,7 @@
   "@scanReviewCreateList": {
     "description": "Button to create the new list"
   },
-  "scanReviewRemoveItem": "Verwijder {item}",
+  "scanReviewRemoveItem": "{item} verwijderen",
   "@scanReviewRemoveItem": {
     "description": "Semantics: remove scanned item",
     "placeholders": {
@@ -3165,6 +3108,9 @@
   "@shareTargetSharedText": {
     "description": "TextField label for shared content"
   },
+  "shareTargetSharedLinkTitle": "Gedeelde link",
+  "shareTargetSharedItemsTitle": "Gedeelde items",
+  "shareTargetRecipeSource": "Bron: {url}",
   "shareTargetPasteHint": "Plak of typ de gedeelde tekst hier…",
   "@shareTargetPasteHint": {
     "description": "TextField hint for shared content"
@@ -3190,7 +3136,7 @@
   "@shareTargetDestLists": {
     "description": "Destination option: lists"
   },
-  "shareTargetDestListsDesc": "Opslaan in een boodschappen- of te-doenlijst",
+  "shareTargetDestListsDesc": "Opslaan in een boodschappen- of takenlijst",
   "@shareTargetDestListsDesc": {
     "description": "Description for lists destination"
   },
@@ -3198,7 +3144,7 @@
   "@shareTargetDestPinwall": {
     "description": "Destination option: pinwall"
   },
-  "shareTargetDestPinwallDesc": "Plaats een notitie (en optionele foto's) voor je huishouden",
+  "shareTargetDestPinwallDesc": "Plaats een notitie (eventueel met foto's) voor je huishouden",
   "@shareTargetDestPinwallDesc": {
     "description": "Description for pinwall destination"
   },
@@ -3210,7 +3156,7 @@
   "@shareTargetDestRecipesDesc": {
     "description": "Description for recipes destination"
   },
-  "shareTargetSelectHousehold": "Selecteer huishouden",
+  "shareTargetSelectHousehold": "Huishouden kiezen",
   "@shareTargetSelectHousehold": {
     "description": "Bottom sheet title for household picker"
   },
@@ -3230,7 +3176,7 @@
   "@shareTargetValidationNote": {
     "description": "Validation: note or photo required"
   },
-  "shareTargetValidationHousehold": "Maak of word eerst lid van een huishouden.",
+  "shareTargetValidationHousehold": "Maak eerst een huishouden aan of sluit je aan bij een bestaand huishouden.",
   "@shareTargetValidationHousehold": {
     "description": "Validation: household required"
   },
@@ -3304,19 +3250,19 @@
   "@expenseCreationSplitPercent": {
     "description": "Percentage split mode"
   },
-  "expenseCreationSplitHintExact": "Voer het exacte bedrag in dat elke persoon verschuldigd is.",
+  "expenseCreationSplitHintExact": "Vul per persoon het exacte bedrag in.",
   "@expenseCreationSplitHintExact": {
     "description": "Hint for exact split mode"
   },
-  "expenseCreationSplitHintPercent": "Voer ieders aandeel in; moet optellen tot 100%.",
+  "expenseCreationSplitHintPercent": "Vul ieders aandeel in, samen 100%.",
   "@expenseCreationSplitHintPercent": {
     "description": "Hint for percent split mode"
   },
-  "expenseCreationSplitHintShares": "Verdeel op basis van aandelen, bv. 2 aandelen betaalt dubbel.",
+  "expenseCreationSplitHintShares": "Verdeel naar aandelen, bijv. wie 2 aandelen heeft, betaalt dubbel.",
   "@expenseCreationSplitHintShares": {
     "description": "Hint for shares split mode"
   },
-  "expenseCreationSplitHintEqual": "Verdeel het totaal gelijkmatig over geselecteerde leden.",
+  "expenseCreationSplitHintEqual": "Verdeel het totaal gelijk over de gekozen leden.",
   "@expenseCreationSplitHintEqual": {
     "description": "Hint for equal split mode"
   },
@@ -3357,14 +3303,14 @@
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"
   },
-  "expenseCreationRateAutoFilled": "Koers automatisch ingevuld — je kunt het bewerken.",
+  "expenseCreationRateAutoFilled": "Koers automatisch ingevuld. Je kunt hem aanpassen.",
   "expenseCreationExpenseAdded": "Uitgave toegevoegd",
-  "expenseCreationSummaryPaidBySplit": "Betaald door {payer} · {how} gedeeld",
+  "expenseCreationSummaryPaidBySplit": "Betaald door {payer} · {how} verdeeld",
   "expenseCreationSummaryYou": "jou",
   "expenseCreationSplitHowEqual": "gelijk",
-  "expenseCreationSplitHowExact": "op exacte bedragen",
-  "expenseCreationSplitHowShares": "op aandelen",
-  "expenseCreationSplitHowPercent": "op percentages",
+  "expenseCreationSplitHowExact": "in exacte bedragen",
+  "expenseCreationSplitHowShares": "naar aandelen",
+  "expenseCreationSplitHowPercent": "in percentages",
   "expenseCreationEditSplitSemantic": "Bewerken wie betaald heeft en hoe het verdeeld is",
   "@expenseCreationExpenseAdded": {
     "description": "Snackbar when expense is created"
@@ -3378,11 +3324,11 @@
   "@pinwallDragHint": {
     "description": "Hint text for pinwall interactions"
   },
-  "pinwallCloseBoard": "Bord sluiten",
+  "pinwallCloseBoard": "Prikbord sluiten",
   "@pinwallCloseBoard": {
     "description": "Button/semantics to close pinwall"
   },
-  "pinwallEmptyBoard": "Nog niets geprikt.\nLaat een notitie achter voor het huis: de wifi-code, een herinnering, een bedankje.",
+  "pinwallEmptyBoard": "Nog niets opgeprikt.\nLaat een notitie achter voor het huis: de wifi-code, een herinnering, een bedankje.",
   "@pinwallEmptyBoard": {
     "description": "Empty state for pinwall board"
   },
@@ -3408,11 +3354,11 @@
     }
   },
   "pinwallRemindedLabel": "Herinnerd · {text}",
-  "pinwallChooseReminderDate": "Kies herinneringsdatum",
-  "pinwallChooseReminderTime": "Kies herinneringstijd",
+  "pinwallChooseReminderDate": "Datum voor herinnering kiezen",
+  "pinwallChooseReminderTime": "Tijd voor herinnering kiezen",
   "pinwallLinkTo": "Koppelen aan…",
   "pinwallRemoveLink": "Koppeling verwijderen",
-  "pinwallOpenBoard": "Pinwall-bord openen",
+  "pinwallOpenBoard": "Prikbord openen",
   "pinwallLinkToChore": "Koppelen aan klusje, lijst…",
   "pinwallPickFutureTime": "Kies een tijd in de toekomst.",
   "pinwallAllNotes": "Alle notities",
@@ -3421,9 +3367,9 @@
   "pinwallReminderSet": "Herinnering ingesteld voor {label}. Tik om te wijzigen.",
   "pinwallClearReminder": "Herinnering wissen",
   "pinwallAttachPhoto": "Foto bijvoegen",
-  "pinwallPinIt": "Vastpinnen",
+  "pinwallPinIt": "Opprikken",
   "pinwallCouldNotLoadImage": "Kon afbeelding niet laden.",
-  "pinwallRemoveFromPost": "Uit bericht verwijderen",
+  "pinwallRemoveFromPost": "Uit notitie verwijderen",
   "pinwallCouldNotRemovePhoto": "Kon foto niet verwijderen.",
   "pinwallLinkedList": "Gekoppelde lijst",
   "pinwallLinkedChore": "Gekoppeld klusje",
@@ -3432,7 +3378,7 @@
   "pinwallNoteColor": "Kleur",
   "pinwallNoteSize": "Formaat",
   "pinwallNoteSizeSmall": "Klein",
-  "pinwallNoteSizeMedium": "Middel",
+  "pinwallNoteSizeMedium": "Middelgroot",
   "pinwallNoteSizeLarge": "Groot",
   "pinwallColorYellow": "Geel",
   "pinwallColorPeach": "Perzik",
@@ -3474,13 +3420,13 @@
   "navMoney": "Geld",
   "navLists": "Lijsten",
   "navKitchen": "Keuken",
-  "offlineBannerTitle": "Sync-status",
+  "offlineBannerTitle": "Synchronisatie",
   "offlineBannerStatusOffline": "Offline",
   "offlineBannerStatusPending": "In afwachting",
   "offlineBannerStatusFailed": "Mislukt",
   "offlineBannerRetryHint": "Wijzigingen worden automatisch opnieuw geprobeerd zodra de verbinding is hersteld.",
-  "offlineBannerOfflineHint": "Je kunt offline wijzigingen blijven maken. Alles wordt gesynchroniseerd zodra je opnieuw verbinding maakt.",
-  "offlineBannerBarOffline": "Offline — wijzigingen worden gesynchroniseerd bij verbinding",
+  "offlineBannerOfflineHint": "Je kunt offline gewoon wijzigingen blijven maken. Alles wordt gesynchroniseerd zodra je weer verbinding hebt.",
+  "offlineBannerBarOffline": "Offline, wijzigingen worden gesynchroniseerd zodra je weer online bent",
   "offlineBannerSyncingCount": "{count} wijzigingen synchroniseren…",
   "initialSyncRefreshing": "Vernieuwen…",
   "@initialSyncRefreshing": {
@@ -3495,8 +3441,8 @@
   "offlineBannerSyncing": "Wijzigingen synchroniseren…",
   "offlineBannerFailedCount": "Kon {count} wijzigingen niet synchroniseren",
   "offlineBannerFailedOne": "Kon een wijziging niet synchroniseren",
-  "offlineBannerConflictCount": "{count} wijzigingen vereisen uw beoordeling",
-  "offlineBannerConflictOne": "Een wijziging vereist uw beoordeling",
+  "offlineBannerConflictCount": "{count} wijzigingen vragen je aandacht",
+  "offlineBannerConflictOne": "Een wijziging vraagt je aandacht",
   "offlineBannerRetry": "Opnieuw",
   "composerScanList": "Lijst scannen",
   "composerAddItem": "Item toevoegen",
@@ -3513,7 +3459,7 @@
   "listItemMarkChecked": "{name} als afgevinkt markeren",
   "listItemViewPhotoFor": "Foto voor {name} bekijken",
   "listItemRetryPhotoFor": "Foto voor {name} niet verstuurd. Opnieuw proberen",
-  "listItemFailedSave": "Opslaan mislukt — tik op de sync-balk om opnieuw te proberen",
+  "listItemFailedSave": "Opslaan mislukt. Tik op de synchronisatiebalk om het opnieuw te proberen",
   "listItemUnit": "Eenheid",
   "listItemMoveUp": "Omhoog",
   "listItemMoveDown": "Omlaag",
@@ -3532,14 +3478,14 @@
   "listEditUnitPack": "pak",
   "listEditUnitCan": "blik",
   "listEditUnitBottle": "fles",
-  "listItemOneLess": "Eén minder",
-  "listItemOneMore": "Eén meer",
-  "scanCheckListPhoto": "Controleer lijstfoto",
-  "scanReadingList": "Je lijst lezen…",
+  "listItemOneLess": "Eentje minder",
+  "listItemOneMore": "Eentje meer",
+  "scanCheckListPhoto": "Lijstfoto controleren",
+  "scanReadingList": "Je lijst wordt gelezen…",
   "scanCouldNotProcess": "Kon de afbeelding niet verwerken. Probeer het opnieuw.",
   "scanSnapYourList": "Maak een foto van je lijst",
-  "scanTakePhoto": "Maak een foto",
-  "scanChooseFromGallery": "Kies uit galerij",
+  "scanTakePhoto": "Foto maken",
+  "scanChooseFromGallery": "Kiezen uit galerij",
   "appDialogClose": "Sluiten",
   "shellNotifications": "Meldingen",
   "shellAccount": "Account",
@@ -3551,7 +3497,7 @@
   "checkToggleChecked": "Aangevinkt",
   "checkToggleNotChecked": "Niet aangevinkt",
   "activityAddedToNamedList": "{name} toegevoegd aan {list} · {when}",
-  "activityAddedItemToList": "Heeft een item aan een lijst toegevoegd · {when}",
+  "activityAddedItemToList": "Een item aan een lijst toegevoegd · {when}",
   "@activityAddedItemToList": {
     "description": "Activity: generic item added to list",
     "placeholders": {
@@ -3560,7 +3506,7 @@
       }
     }
   },
-  "activityAddedToList": "Heeft {name} aan een lijst toegevoegd · {when}",
+  "activityAddedToList": "{name} aan een lijst toegevoegd · {when}",
   "@activityAddedToList": {
     "description": "Activity: item added to list",
     "placeholders": {
@@ -3572,7 +3518,7 @@
       }
     }
   },
-  "activityCompletedChore": "Heeft {name} voltooid · {when}",
+  "activityCompletedChore": "{name} gedaan · {when}",
   "@activityCompletedChore": {
     "description": "Activity: chore completed",
     "placeholders": {
@@ -3584,7 +3530,7 @@
       }
     }
   },
-  "activityCompletedChoreGeneric": "Heeft een klus voltooid · {when}",
+  "activityCompletedChoreGeneric": "Een klusje gedaan · {when}",
   "@activityCompletedChoreGeneric": {
     "description": "Activity: generic chore completed",
     "placeholders": {
@@ -3593,10 +3539,10 @@
       }
     }
   },
-  "activityLoggedExpense": "Heeft {name} geregistreerd · {when}",
-  "activityChangedExpenseAmount": "Heeft {name} van {before} naar {after} gewijzigd · {when}",
-  "activityEditedExpense": "Heeft {name} bewerkt · {when}",
-  "activityEditedExpenseGeneric": "Heeft een uitgave bewerkt · {when}",
+  "activityLoggedExpense": "{name} genoteerd · {when}",
+  "activityChangedExpenseAmount": "{name} gewijzigd van {before} naar {after} · {when}",
+  "activityEditedExpense": "{name} bewerkt · {when}",
+  "activityEditedExpenseGeneric": "Een uitgave bewerkt · {when}",
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {
@@ -3608,7 +3554,7 @@
       }
     }
   },
-  "activityLoggedExpenseGeneric": "Heeft een uitgave geregistreerd · {when}",
+  "activityLoggedExpenseGeneric": "Een uitgave genoteerd · {when}",
   "@activityLoggedExpenseGeneric": {
     "description": "Activity: generic expense logged",
     "placeholders": {
@@ -3621,7 +3567,7 @@
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "activityPlannedMeal": "Heeft {name} gepland · {when}",
+  "activityPlannedMeal": "{name} gepland · {when}",
   "@activityPlannedMeal": {
     "description": "Activity: meal planned",
     "placeholders": {
@@ -3633,7 +3579,7 @@
       }
     }
   },
-  "activitySavedRecipe": "Heeft {name} opgeslagen · {when}",
+  "activitySavedRecipe": "{name} opgeslagen · {when}",
   "@activitySavedRecipe": {
     "description": "Activity: recipe saved",
     "placeholders": {
@@ -3645,7 +3591,7 @@
       }
     }
   },
-  "activitySavedRecipeGeneric": "Heeft een recept opgeslagen · {when}",
+  "activitySavedRecipeGeneric": "Een recept opgeslagen · {when}",
   "@activitySavedRecipeGeneric": {
     "description": "Activity: generic recipe saved",
     "placeholders": {
@@ -3654,7 +3600,7 @@
       }
     }
   },
-  "activityUpdatedMealPlan": "Maaltijdplan bijgewerkt · {when}",
+  "activityUpdatedMealPlan": "Maaltijdplanning bijgewerkt · {when}",
   "@activityUpdatedMealPlan": {
     "description": "Activity: meal plan updated",
     "placeholders": {
@@ -3671,11 +3617,11 @@
   "@aisleOther": {
     "description": "Fallback aisle name for uncategorized items"
   },
-  "appBottomSheetDiscardBody": "Je hebt niet-opgeslagen wijzigingen.",
+  "appBottomSheetDiscardBody": "Je hebt wijzigingen die nog niet zijn opgeslagen.",
   "@appBottomSheetDiscardBody": {
     "description": "Discard changes dialog body"
   },
-  "appBottomSheetDiscardTitle": "Wijzigingen negeren?",
+  "appBottomSheetDiscardTitle": "Wijzigingen weggooien?",
   "@appBottomSheetDiscardTitle": {
     "description": "Discard changes dialog title"
   },
@@ -3713,7 +3659,7 @@
       }
     }
   },
-  "authJoinJoining": "Deelnemen…",
+  "authJoinJoining": "Lid worden…",
   "@authJoinJoining": {
     "description": "Button loading state for join"
   },
@@ -3728,7 +3674,7 @@
   "authJoinCheckingInvite": "Uitnodiging controleren…",
   "authJoinExpired": "Deze uitnodiging is verlopen. Vraag om een nieuwe.",
   "authJoinAlreadyMember": "Je bent al lid van {name}.",
-  "authJoinTitle": "Deelnemen aan huishouden",
+  "authJoinTitle": "Lid worden van huishouden",
   "@authJoinTitle": {
     "description": "Join landing screen title"
   },
@@ -3737,8 +3683,8 @@
     "description": "Success message after joining"
   },
   "authLoginApple": "Doorgaan met Apple",
-  "authLoginNoMethods": "Deze server heeft geen aanmeldmethode ingeschakeld. Wie hem beheert moet aanmelden via e-mail inschakelen of Google of Apple koppelen.",
-  "authLoginWithEmailButton": "Aanmelden met e-mail",
+  "authLoginNoMethods": "Op deze server staat geen manier om in te loggen aan. De beheerder moet inloggen met e-mail aanzetten of Google of Apple koppelen.",
+  "authLoginWithEmailButton": "Inloggen met e-mail",
   "authSignupWithEmailButton": "Registreren met e-mail",
   "authVerifyTitle": "Bevestig je e-mail",
   "authVerifyBody": "Voer de code in die we naar {email} hebben gestuurd.",
@@ -3749,7 +3695,7 @@
   "authVerifySent": "Er is een nieuwe code onderweg. Kijk in je inbox en je spam-map.",
   "authVerifyInvalid": "Die code is ongeldig of verlopen.",
   "authVerifyCodeRequired": "Voer de code uit je e-mail in.",
-  "authLoginUnverified": "Je e-mail is nog niet bevestigd. Bevestig hem om aan te melden.",
+  "authLoginUnverified": "Je e-mail is nog niet bevestigd. Bevestig hem om in te loggen.",
   "accountVerifyPendingTitle": "Maak je account af",
   "accountVerifyPendingBody": "We hebben een code naar {email} gestuurd. Voer hem in om je account af te maken.",
   "accountVerifyEnterCode": "Code invoeren",
@@ -3800,15 +3746,15 @@
   "@authLoginPasswordRequired": {
     "description": "Validation: password required"
   },
-  "authLoginRememberMe": "Onthoud mij",
+  "authLoginRememberMe": "Ingelogd blijven",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
   },
-  "authLoginRememberMeOff": "Onthoud mij: uit",
+  "authLoginRememberMeOff": "Ingelogd blijven: uit",
   "@authLoginRememberMeOff": {
     "description": "Semantic label for remember me unchecked"
   },
-  "authLoginRememberMeOn": "Onthoud mij: aan",
+  "authLoginRememberMeOn": "Ingelogd blijven: aan",
   "@authLoginRememberMeOn": {
     "description": "Semantic label for remember me checked"
   },
@@ -3850,21 +3796,21 @@
   "@authLoginResetPasswordTitle": {
     "description": "Bottom sheet title for password reset"
   },
-  "authLoginResetSuccess": "Wachtwoord bijgewerkt. Je bent aangemeld.",
+  "authLoginResetSuccess": "Wachtwoord bijgewerkt. Je bent ingelogd.",
   "@authLoginResetSuccess": {
     "description": "Success message after password reset"
   },
   "authLinkOpenInApp": "Openen in de mitlist-app",
   "authLinkContinueInBrowser": "Doorgaan in de browser",
-  "authLinkBackToLogin": "Terug naar aanmelden",
+  "authLinkBackToLogin": "Terug naar inloggen",
   "authVerifyLinkBody": "Nog één tik. Bevestig in de app die je hebt geïnstalleerd, of hier in de browser.",
-  "authVerifyLinkMissing": "Deze link mist zijn code. Voer in plaats daarvan de code uit je e-mail in.",
+  "authVerifyLinkMissing": "In deze link ontbreekt de code. Voer de code uit je e-mail in.",
   "authVerifyLinkVerifying": "E-mail wordt bevestigd…",
-  "authVerifyLinkSuccess": "E-mail bevestigd. Je bent binnen!",
+  "authVerifyLinkSuccess": "E-mail bevestigd. Je bent binnen.",
   "authResetTitle": "Kies een nieuw wachtwoord",
-  "authResetBody": "Kies een nieuw wachtwoord voor je account. Zodra het is opgeslagen ben je aangemeld.",
-  "authResetSubmit": "Wachtwoord opslaan en aanmelden",
-  "authResetInvalidCode": "Die code is ongeldig of verlopen. Vraag een nieuwe aan op het aanmeldscherm.",
+  "authResetBody": "Kies een nieuw wachtwoord voor je account. Zodra het is opgeslagen, ben je ingelogd.",
+  "authResetSubmit": "Wachtwoord opslaan en inloggen",
+  "authResetInvalidCode": "Die code is ongeldig of verlopen. Vraag een nieuwe aan op het inlogscherm.",
   "authLoginSendResetCode": "Code versturen",
   "@authLoginSendResetCode": {
     "description": "Button to send password reset code"
@@ -3873,7 +3819,7 @@
   "@authLoginYouExample": {
     "description": "Email placeholder"
   },
-  "authOnboardingCreateDesc": "Begin opnieuw: geef het een naam, nodig huisgenoten uit en deel alles op één plek.",
+  "authOnboardingCreateDesc": "Begin met een nieuw huishouden: geef het een naam, nodig je huisgenoten uit en deel alles op één plek.",
   "@authOnboardingCreateDesc": {
     "description": "Description for create household card"
   },
@@ -3881,7 +3827,7 @@
   "@authOnboardingCreateHousehold": {
     "description": "Primary CTA on onboarding"
   },
-  "authOnboardingCreateOrJoin": "Maak of sluit je aan bij een huishouden om te delen met huisgenoten.",
+  "authOnboardingCreateOrJoin": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden om met je huisgenoten te delen.",
   "@authOnboardingCreateOrJoin": {
     "description": "Onboarding description"
   },
@@ -3893,12 +3839,12 @@
   "authOnboardingNameBody": "Je kunt hem later aanpassen.",
   "authOnboardingPinIt": "Huishouden aanmaken",
   "authOnboardingInviteTitle": "Haal je huisgenoten erbij",
-  "authOnboardingInviteBody": "Deel deze code. Wie hem invoert, komt bij je huishouden.",
+  "authOnboardingInviteBody": "Deel deze code. Wie hem invoert, wordt lid van je huishouden.",
   "authOnboardingGoToBoard": "Verder",
   "authOnboardingResolving": "Je huishouden wordt geopend…",
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
-  "hubChecklistTitle": "Breng het huis op gang",
-  "authOnboardingSetupHome": "Richt je thuis in",
+  "hubChecklistTitle": "Aan de slag in huis",
+  "authOnboardingSetupHome": "Richt je huishouden in",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
   },
@@ -3934,7 +3880,7 @@
   "authSignupClosedTitle": "Deze server neemt geen nieuwe accounts aan",
   "authSignupClosedBody": "Log in als je al een account hebt, of vraag het aan wie deze server beheert.",
   "authSignupInviteTitle": "Nieuwe accounts hebben hier een uitnodiging nodig",
-  "authSignupInviteBody": "Open de uitnodigingslink die iemand uit je huishouden je stuurde en meld je daar aan.",
+  "authSignupInviteBody": "Open de uitnodigingslink die iemand uit je huishouden je stuurde en registreer je vanaf daar.",
   "@authSignupHaveAccount": {
     "description": "Link to login"
   },
@@ -3962,15 +3908,15 @@
   "@authSignupPeriod": {
     "description": "Period after legal links"
   },
-  "authSignupPrivacyP1": "mitlist slaat de accountgegevens en huishoudeninhoud op die nodig zijn om de app te laten werken.",
+  "authSignupPrivacyP1": "mitlist bewaart de accountgegevens en de inhoud van je huishouden die nodig zijn om de app te laten werken.",
   "@authSignupPrivacyP1": {
     "description": "Privacy paragraph 1"
   },
-  "authSignupPrivacyP2": "Gedeelde gegevens zoals lijsten, klussen, uitgaven en recepten zijn zichtbaar voor andere leden van hetzelfde huishouden.",
+  "authSignupPrivacyP2": "Gedeelde gegevens zoals lijsten, klusjes, uitgaven en recepten zijn zichtbaar voor andere leden van hetzelfde huishouden.",
   "@authSignupPrivacyP2": {
     "description": "Privacy paragraph 2"
   },
-  "authSignupPrivacyP3": "Geef alleen informatie door die je prettig vindt in een gedeelde huishoudenwerkruimte.",
+  "authSignupPrivacyP3": "Zet er alleen informatie in die je met je huishouden wilt delen.",
   "@authSignupPrivacyP3": {
     "description": "Privacy paragraph 3"
   },
@@ -3982,7 +3928,7 @@
   "@authSignupSignInLink": {
     "description": "Link to sign in"
   },
-  "authSignupTermsP1": "Gebruik mitlist verantwoord. Gedeelde huishoudeninhoud is zichtbaar voor de leden van dat huishouden.",
+  "authSignupTermsP1": "Gebruik mitlist verantwoord. Wat je in een huishouden deelt, is zichtbaar voor de leden van dat huishouden.",
   "@authSignupTermsP1": {
     "description": "Terms paragraph 1"
   },
@@ -4005,13 +3951,13 @@
   },
   "commonView": "Bekijken",
   "notificationsOpenList": "Lijst openen",
-  "notificationsOpenChore": "Taak openen",
-  "notificationsOpenMoney": "Geldzaken openen",
+  "notificationsOpenChore": "Klusje openen",
+  "notificationsOpenMoney": "Geld openen",
   "notificationsOpenRecipes": "Recepten openen",
   "notificationsOpenHousehold": "Huishouden openen",
-  "notificationChoreDueSoonTitle": "Taak binnenkort verwacht",
+  "notificationChoreDueSoonTitle": "Klusje binnenkort",
   "notificationChoreDueSoonBody": "{choreName} moet binnenkort gebeuren",
-  "notificationChoreDueTodayTitle": "Taak voor vandaag",
+  "notificationChoreDueTodayTitle": "Klusje voor vandaag",
   "notificationChoreDueTodayBody": "{choreName} moet vandaag gebeuren",
   "notificationListUpdatedTitle": "{listName} bijgewerkt",
   "notificationListUpdatedOneBody": "{actorName} voegde {itemName} toe aan {listName} in {groupName}.",
@@ -4019,28 +3965,28 @@
   "notificationListUpdatedManyNamesBody": "{actorName} voegde {count} items toe aan {listName} in {groupName}: {itemNames}",
   "joinScanButton": "Scannen",
   "joinScanTitle": "Uitnodigingscode scannen",
-  "joinScanHint": "Richt je camera op de uitnodigings-QR-code van het huishouden",
+  "joinScanHint": "Richt je camera op de QR-code van de uitnodiging",
   "joinScanCameraError": "Kan de camera niet openen. Controleer de camerarechten en probeer het opnieuw.",
   "notificationExpenseCreatedTitle": "Uitgave toegevoegd",
   "notificationExpenseCreatedBody": "{actorName} voegde {expenseName} toe in {groupName}.",
   "notificationRecurringExpenseTitle": "Terugkerende uitgave toegevoegd",
   "notificationRecurringExpenseBody": "{expenseName} is toegevoegd.",
   "notificationSettlementRequestTitle": "Betaling bevestigen",
-  "notificationSettlementPaidYouBody": "{actorName} zegt je {amount} te hebben betaald in {groupName}. Bevestig om de saldi bij te werken.",
-  "notificationSettlementYouPaidBody": "{actorName} zegt dat jij {amount} betaalde in {groupName}. Bevestig om de saldi bij te werken.",
+  "notificationSettlementPaidYouBody": "{actorName} zegt dat die je {amount} heeft betaald in {groupName}. Bevestig om de saldi bij te werken.",
+  "notificationSettlementYouPaidBody": "{actorName} zegt dat je {amount} hebt betaald in {groupName}. Bevestig om de saldi bij te werken.",
   "notificationSettlementConfirmedTitle": "Betaling bevestigd",
   "notificationSettlementConfirmedBody": "{actorName} bevestigde je betaling van {amount} in {groupName}.",
   "notificationSettlementDeclinedTitle": "Betaling afgewezen",
   "notificationSettlementDeclinedBody": "{actorName} wees je betaling van {amount} in {groupName} af.",
-  "notificationMealPlanTitle": "Maaltijdplan bijgewerkt",
-  "notificationMealPlanBody": "{actorName} werkte het maaltijdplan bij in {groupName}.",
-  "notificationMealPlanDigestBody": "{actorName} maakte {count} wijzigingen in het maaltijdplan in {groupName}.",
-  "notificationMealPlanDigestNamesBody": "{actorName} maakte {count} wijzigingen in het maaltijdplan in {groupName}: {itemNames}",
+  "notificationMealPlanTitle": "Maaltijdplanning bijgewerkt",
+  "notificationMealPlanBody": "{actorName} heeft de maaltijdplanning in {groupName} bijgewerkt.",
+  "notificationMealPlanDigestBody": "{actorName} heeft {count} wijzigingen gemaakt in de maaltijdplanning van {groupName}.",
+  "notificationMealPlanDigestNamesBody": "{actorName} heeft {count} wijzigingen gemaakt in de maaltijdplanning van {groupName}: {itemNames}",
   "notificationExpensesDigestTitle": "Uitgaven toegevoegd",
   "notificationExpensesDigestBody": "{actorName} voegde {count} uitgaven toe in {groupName}.",
   "notificationExpensesDigestNamesBody": "{actorName} voegde {count} uitgaven toe in {groupName}: {expenseNames}",
   "notificationWeeklyDigestTitle": "Weekoverzicht",
-  "notificationWeeklyDigestBody": "{count, plural, =0{Deze week was er geen huishoudactiviteit} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
+  "notificationWeeklyDigestBody": "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
   "notificationPinwallReminderTitle": "Herinnering",
   "notificationListReminderTitle": "Lijstherinnering",
   "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 item open} other{{listName} · {count} items open}}",
@@ -4080,7 +4026,7 @@
   "@costSummaryItemsWithPrices": {
     "description": "Label for items that have prices set"
   },
-  "costSummaryNoPrices": "Nog geen items met prijzen. Open de itemopties (⋯) en kies Prijs instellen om het kostenoverzicht te zien.",
+  "costSummaryNoPrices": "Nog geen prijzen. Tik op een item en vul de prijs in om te zien wat de boodschappen kosten.",
   "@costSummaryNoPrices": {
     "description": "Empty state when no items in cost summary have prices"
   },
@@ -4104,7 +4050,7 @@
   "@createListCreated": {
     "description": "Snackbar when list is created"
   },
-  "createListCustomDesc": "Een flexibele lijst voor alles wat niet past.",
+  "createListCustomDesc": "Een flexibele lijst voor alles wat nergens anders past.",
   "@createListCustomDesc": {
     "description": "Description for custom list type"
   },
@@ -4120,7 +4066,7 @@
   "@createListNoHousehold": {
     "description": "Empty state when no households exist"
   },
-  "createListShoppingDesc": "Het beste voor boodschappen en klusjes met hoeveelheden.",
+  "createListShoppingDesc": "Het handigst voor boodschappen en andere inkopen met hoeveelheden.",
   "@createListShoppingDesc": {
     "description": "Description for shopping list type"
   },
@@ -4188,7 +4134,21 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
-  "errorNoPermission": "Je hebt geen toestemming hiervoor.",
+  "commonNamesAnd": "{names} en {last}",
+  "errorCheckInput": "Er klopt iets niet. Controleer wat je hebt ingevuld en probeer het opnieuw.",
+  "errorTooManyTries": "Te veel pogingen. Wacht even en probeer het dan opnieuw.",
+  "errorWrongEmailOrPassword": "Dit e-mailadres en wachtwoord horen niet bij elkaar.",
+  "errorEmailInvalid": "Dit e-mailadres lijkt niet te kloppen.",
+  "errorCurrentPasswordWrong": "Je huidige wachtwoord klopt niet.",
+  "errorInviteInvalid": "Deze uitnodigingscode werkt niet. Controleer hem of vraag om een nieuwe.",
+  "errorAlreadyMember": "Je hoort al bij dit huishouden.",
+  "errorLeaveLastMember": "Er is verder niemand in dit huishouden. Verwijder het in plaats van het te verlaten.",
+  "errorLastAdmin": "Een huishouden heeft minstens één beheerder nodig.",
+  "errorCurrencyLocked": "De valuta kan alleen veranderen zolang er nog niets is uitgegeven of verrekend.",
+  "errorAccountInactive": "Dit account is niet meer actief.",
+  "errorGuestsDisabled": "Deze server staat geen gastaccounts toe.",
+  "errorPasswordSignInDisabled": "Deze server staat inloggen met e-mail en wachtwoord niet toe.",
+  "errorNoPermission": "Je hebt hier geen toestemming voor.",
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
@@ -4225,7 +4185,7 @@
   "@expenseCreationCouldNotLoadMembers": {
     "description": "Error when household members fail to load"
   },
-  "expenseCreationJoinHouseholdSplit": "Sluit je aan bij of maak een huishouden om deze uitgave te verdelen.",
+  "expenseCreationJoinHouseholdSplit": "Sluit je aan bij een huishouden of maak er een aan om deze uitgave te verdelen.",
   "@expenseCreationJoinHouseholdSplit": {
     "description": "Prompt when no household for expense split"
   },
@@ -4372,7 +4332,7 @@
   "@expenseDetailView": {
     "description": "View action label"
   },
-  "hubActivityEmpty": "Nog niets aan de hand.\nActiviteit van je huishouden verschijnt hier.",
+  "hubActivityEmpty": "Nog niets gebeurd.\nActiviteit van je huishouden verschijnt hier.",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -4384,7 +4344,7 @@
   "@hubActivityTitle": {
     "description": "Activity wall section title"
   },
-  "hubHouseholdsCurrent": "Huishoudens, huidig {name}",
+  "hubHouseholdsCurrent": "Huishoudens, nu {name}",
   "@hubHouseholdsCurrent": {
     "description": "Semantics label for household switcher",
     "placeholders": {
@@ -4393,7 +4353,7 @@
       }
     }
   },
-  "hubOnboardingAddChore": "Klus toevoegen",
+  "hubOnboardingAddChore": "Klusje toevoegen",
   "@hubOnboardingAddChore": {
     "description": "Add a chore action"
   },
@@ -4405,7 +4365,7 @@
   "@hubOnboardingTrackExpense": {
     "description": "Track an expense action"
   },
-  "hubQuickAddChore": "Klus toevoegen",
+  "hubQuickAddChore": "Klusje toevoegen",
   "@hubQuickAddChore": {
     "description": "Quick add: chore option"
   },
@@ -4417,11 +4377,11 @@
   "@hubQuickAddList": {
     "description": "Quick add: new list option"
   },
-  "hubQuickAddNote": "Notitie vastpinnen",
+  "hubQuickAddNote": "Notitie opprikken",
   "@hubQuickAddNote": {
     "description": "Quick add: pinwall note option"
   },
-  "hubQuickAddShoppingTrip": "Boodschappen starten",
+  "hubQuickAddShoppingTrip": "Boodschappen doen",
   "@hubQuickAddShoppingTrip": {
     "description": "Quick add: shopping trip option"
   },
@@ -4437,7 +4397,7 @@
   "@hubStatsBalance": {
     "description": "Stats grid: balance label"
   },
-  "hubStatsChores": "Klussen",
+  "hubStatsChores": "Klusjes",
   "@hubStatsChores": {
     "description": "Stats grid: chores label"
   },
@@ -4474,7 +4434,7 @@
   "@inviteGenerating": {
     "description": "Text shown while generating invite code"
   },
-  "inviteLinkShareText": "Doe mee met mijn huishouden op mitlist!\nTik: {link}\nOf open mitlist en voer de code in: {code}",
+  "inviteLinkShareText": "Doe mee met mijn huishouden op mitlist.\nTik: {link}\nOf open mitlist en voer de code in: {code}",
   "@inviteLinkShareText": {
     "description": "Shared invite link message",
     "placeholders": {
@@ -4494,11 +4454,11 @@
   "@inviteQrHint": {
     "description": "Hint for invite QR code"
   },
-  "inviteQrSemantic": "Huishoudenuitnodigings-QR",
+  "inviteQrSemantic": "QR-code voor uitnodiging",
   "@inviteQrSemantic": {
     "description": "Semantics label for invite QR code"
   },
-  "inviteQrTitle": "Huishoudenuitnodigings-QR-code",
+  "inviteQrTitle": "QR-code voor uitnodiging",
   "@inviteQrTitle": {
     "description": "Title for invite QR code section"
   },
@@ -4519,7 +4479,7 @@
       }
     }
   },
-  "joinMembersAlreadyInside": "{count, plural, =1{1 lid al binnen} other{{count} leden al binnen}}",
+  "joinMembersAlreadyInside": "{count, plural, =1{1 lid is er al} other{{count} leden zijn er al}}",
   "@joinMembersAlreadyInside": {
     "description": "Member count after joining household",
     "placeholders": {
@@ -4566,10 +4526,11 @@
   "@recipeAddToListNoIngredients": {
     "description": "Empty state when recipe has no ingredients"
   },
-  "recipeAddToListNoIngredientsDesc": "Dit recept heeft geen verwerkte ingrediënten",
+  "recipeAddToListNoIngredientsDesc": "In dit recept zijn geen ingrediënten herkend",
   "@recipeAddToListNoIngredientsDesc": {
     "description": "Description when recipe has no ingredients"
   },
+  "recipeAddToListNoteFrom": "Uit het recept: {title}",
   "recipeAddToListNoLists": "Geen lijsten",
   "@recipeAddToListNoLists": {
     "description": "Empty state when no lists available to add ingredients to"
@@ -4632,6 +4593,9 @@
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictNone": "Niets om uit te zoeken.",
+  "sheetConflictItemChanged": "Een item is gewijzigd",
+  "sheetConflictExpenseChanged": "Een uitgave is gewijzigd",
   "sheetCostSummaryTitle": "Kostenoverzicht",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -4640,7 +4604,7 @@
   "@sheetCostSummaryTotal": {
     "description": "Total cost label"
   },
-  "sheetCreateHouseholdName": "Huishoudennaam",
+  "sheetCreateHouseholdName": "Naam van het huishouden",
   "@sheetCreateHouseholdName": {
     "description": "Name input label"
   },
@@ -4680,7 +4644,7 @@
   "@sheetCreateListTypeTodo": {
     "description": "Type option: to-do list"
   },
-  "sheetExpenseDetailSplits": "Verdelingen",
+  "sheetExpenseDetailSplits": "Verdeling",
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },
@@ -4688,11 +4652,11 @@
   "@sheetExpenseDetailTitle": {
     "description": "Sheet title for expense detail"
   },
-  "sheetFailedChangesDescription": "Deze wijzigingen konden niet worden opgeslagen. Je kunt opnieuw proberen of ze negeren.",
+  "sheetFailedChangesDescription": "Deze wijzigingen konden niet worden opgeslagen. Je kunt het opnieuw proberen of ze weggooien.",
   "@sheetFailedChangesDescription": {
     "description": "Failed changes description"
   },
-  "sheetFailedChangesDiscard": "Negeren",
+  "sheetFailedChangesDiscard": "Weggooien",
   "@sheetFailedChangesDiscard": {
     "description": "Discard single failed change"
   },
@@ -4708,7 +4672,7 @@
   "@sheetFailedChangesOpChange": {
     "description": "Outbox op label: unknown change"
   },
-  "sheetFailedChangesOpCompleteChore": "Klus voltooien",
+  "sheetFailedChangesOpCompleteChore": "Klusje voltooien",
   "@sheetFailedChangesOpCompleteChore": {
     "description": "Outbox op label: complete chore"
   },
@@ -4732,7 +4696,7 @@
   "@sheetFailedChangesOpDeleteItem": {
     "description": "Outbox op label: delete item"
   },
-  "sheetFailedChangesOpDeletePinwallPost": "Prikbordbericht verwijderen",
+  "sheetFailedChangesOpDeletePinwallPost": "Prikbordnotitie verwijderen",
   "@sheetFailedChangesOpDeletePinwallPost": {
     "description": "Outbox op label: delete pinwall post"
   },
@@ -4744,15 +4708,15 @@
   "@sheetFailedChangesOpReorderItems": {
     "description": "Outbox op label: reorder items"
   },
-  "sheetFailedChangesOpRescheduleChore": "Klus opnieuw plannen",
+  "sheetFailedChangesOpRescheduleChore": "Klusje opnieuw plannen",
   "@sheetFailedChangesOpRescheduleChore": {
     "description": "Outbox op label: reschedule chore"
   },
-  "sheetFailedChangesOpSkipChore": "Klus overslaan",
+  "sheetFailedChangesOpSkipChore": "Klusje overslaan",
   "@sheetFailedChangesOpSkipChore": {
     "description": "Outbox op label: skip chore"
   },
-  "sheetFailedChangesOpUndoChore": "Klus ongedaan maken",
+  "sheetFailedChangesOpUndoChore": "Klusje ongedaan maken",
   "@sheetFailedChangesOpUndoChore": {
     "description": "Outbox op label: undo chore"
   },
@@ -4784,7 +4748,7 @@
   "@sheetGroupSettingsAddZone": {
     "description": "Input label for adding a zone"
   },
-  "sheetGroupSettingsChoreZonesDesc": "Ruimtes in je huis om klussen te groeperen. Ze verschijnen bij het toevoegen van een klus.",
+  "sheetGroupSettingsChoreZonesDesc": "Ruimtes in je huis om klusjes te groeperen. Je ziet ze als je een klusje toevoegt.",
   "@sheetGroupSettingsChoreZonesDesc": {
     "description": "Description of chore zones"
   },
@@ -4800,7 +4764,7 @@
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"
   },
-  "sheetGroupSettingsDeleteConfirm": "Dit verwijdert dit huishouden en alle bijbehorende gegevens permanent. Dit kan niet ongedaan worden gemaakt.",
+  "sheetGroupSettingsDeleteConfirm": "Dit huishouden en alle bijbehorende gegevens worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "@sheetGroupSettingsDeleteConfirm": {
     "description": "Confirmation for deleting household"
   },
@@ -4852,7 +4816,7 @@
   "@sheetGroupSettingsMembersLabel": {
     "description": "Section label for household members"
   },
-  "sheetGroupSettingsName": "Huishoudennaam",
+  "sheetGroupSettingsName": "Naam van het huishouden",
   "@sheetGroupSettingsName": {
     "description": "Name input label"
   },
@@ -4891,7 +4855,7 @@
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
   "sheetGroupSettingsTimeZone": "Tijdzone",
-  "sheetGroupSettingsTimeZoneDesc": "Klusjes vervallen en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
+  "sheetGroupSettingsTimeZoneDesc": "Klusjes en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
   "sheetGroupSettingsUseDeviceTimeZone": "Tijdzone van deze telefoon gebruiken ({zone})",
   "notificationRecurringExpensePausedTitle": "Terugkerende uitgave gepauzeerd",
   "notificationRecurringExpensePausedMemberLeft": "{expense} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.",
@@ -4929,11 +4893,11 @@
   "@sheetJoinCodeLabel": {
     "description": "Invite code input label"
   },
-  "sheetJoinJoin": "Deelnemen",
+  "sheetJoinJoin": "Lid worden",
   "@sheetJoinJoin": {
     "description": "Join button"
   },
-  "sheetJoinTitle": "Deelnemen aan huishouden",
+  "sheetJoinTitle": "Lid worden van huishouden",
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
@@ -4950,7 +4914,7 @@
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
   },
-  "sheetSettlementTitle": "Verrekening registreren",
+  "sheetSettlementTitle": "Verrekening vastleggen",
   "@sheetSettlementTitle": {
     "description": "Settlement confirmation dialog title"
   },
@@ -4966,7 +4930,7 @@
   "@storePickerNoStore": {
     "description": "No store option"
   },
-  "storePickerNoStoreDesc": "Sorteer op categorie in plaats van winkelindeling",
+  "storePickerNoStoreDesc": "Sorteer op categorie in plaats van op de indeling van een winkel",
   "@storePickerNoStoreDesc": {
     "description": "No store option description"
   },
@@ -5015,11 +4979,11 @@
   "@restockReasonGoesWith": {
     "description": "Reason shown when a household suggestion commonly occurs with current list items"
   },
-  "householdStorageTitle": "Huishoudopslag",
+  "householdStorageTitle": "Opslag van het huishouden",
   "householdStorageUsedOf": "{used} van {limit} gebruikt",
   "householdStorageUsedUnlimited": "{used} gebruikt · geen limiet",
   "householdStoragePending": "{pending} is gereserveerd voor lopende uploads.",
-  "householdStorageProgressLabel": "Gebruikte huishoudopslag",
+  "householdStorageProgressLabel": "Gebruikte opslag van het huishouden",
   "accountSendFeedback": "Feedback sturen",
   "feedbackSheetTitle": "Feedback sturen",
   "feedbackSheetIntro": "Vraag een functie aan, meld een bug of vertel ons wat beter kan — we lezen elk bericht.",
@@ -5027,11 +4991,11 @@
   "feedbackFieldHint": "Ik zou willen dat mitlist…",
   "feedbackSend": "Versturen",
   "feedbackSending": "Wordt verstuurd…",
-  "feedbackSent": "Bedankt — je verzoek is verstuurd!",
+  "feedbackSent": "Bedankt, je verzoek is verstuurd.",
   "feedbackEmpty": "Schrijf eerst een kort bericht.",
   "feedbackFailed": "Je verzoek kon nu niet worden verstuurd. Probeer het later opnieuw.",
   "accountTipsEmailsTitle": "Tips per e-mail",
-  "accountTipsEmailsDescription": "Een paar e-mails in je eerste weken over hoe je meer uit mitlist haalt. Account-e-mails komen sowieso aan.",
+  "accountTipsEmailsDescription": "Een paar e-mails in je eerste weken over hoe je meer uit mitlist haalt. E-mails over je account krijg je hoe dan ook.",
   "accountOcrTrainingTitle": "Offline handschrift-OCR verbeteren",
   "accountOcrTrainingDescription": "Handmatig gecontroleerde regeluitsneden blijven op dit apparaat totdat je ze exporteert of verwijdert. Er wordt niets geüpload.",
   "accountOcrTrainingExport": "OCR-trainingsgegevens exporteren",
@@ -5039,7 +5003,7 @@
   "accountOcrTrainingClear": "OCR-trainingsgegevens verwijderen",
   "accountOcrTrainingExportEmpty": "Er zijn nog geen gecorrigeerde OCR-regels om te exporteren.",
   "accountOcrTrainingClearTitle": "OCR-trainingsgegevens verwijderen?",
-  "accountOcrTrainingClearBody": "Hiermee worden alle opgeslagen regeluitsneden permanent van dit apparaat verwijderd.",
+  "accountOcrTrainingClearBody": "Hiermee worden alle opgeslagen regeluitsneden definitief van dit apparaat verwijderd.",
   "billingCoversOneHousehold": "Premium geldt voor één huishouden tegelijk. Jij kiest welke en kunt altijd wisselen.",
   "billingCoveredBy": "Premium op dit huishouden, betaald door {name}.",
   "billingPremiumActive": "Premium is hier actief",
@@ -5052,10 +5016,10 @@
   "billingYearly": "Jaarlijks",
   "billingYearlyBadge": "Beste prijs",
   "billingSubscribe": "Premium nemen",
-  "billingOpeningCheckout": "Afrekenen wordt geopend...",
+  "billingOpeningCheckout": "Betaalpagina wordt geopend…",
   "premiumCannotBuyHere": "Premium kun je in deze app op dit apparaat niet kopen. Neem het via mitlist op het web, of vraag wie premium betaalt om het naar dit huishouden te verplaatsen.",
   "iapNothingToRestore": "Er zijn geen aankopen om te herstellen voor dit winkelaccount.",
-  "billingCheckoutFailed": "Afrekenen kon niet worden gestart. Probeer het opnieuw.",
+  "billingCheckoutFailed": "Betalen kon niet worden gestart. Probeer het opnieuw.",
   "billingManage": "Abonnement beheren",
   "billingPortalFailed": "Het facturatieportaal kon niet worden geopend.",
   "billingReturnHint": "Rond het af in je browser en kom terug — premium wordt automatisch geactiveerd.",
@@ -5063,7 +5027,7 @@
   "billingAccountCardFree": "Je gebruikt het gratis abonnement. Huishoudens tot {limit} personen zijn gratis.",
   "billingAccountCardActive": "Premium is actief op {household}.",
   "billingAccountCardUnassigned": "Premium is actief maar nog niet aan een huishouden toegewezen.",
-  "billingRenewsOn": "Verlengt op {date}",
+  "billingRenewsOn": "Wordt verlengd op {date}",
   "billingEndsOn": "Eindigt op {date}",
   "billingMemberUsage": "{count} van {limit} gratis plekken gebruikt",
   "billingUnlimitedMembers": "Onbeperkt aantal leden",
@@ -5073,19 +5037,19 @@
   "premiumSeatsOpenPlace": "Vrije plek",
   "premiumListsEyebrow": "Lijsten",
   "premiumListsHeadline": "Niemand koopt de melk twee keer",
-  "premiumListsBody": "Eén lijst, alle handen. Vink je iets af, dan is het in één keer klaar voor het hele huishouden — ook voor de persoon die je wilt toevoegen.",
+  "premiumListsBody": "Eén lijst voor iedereen. Vink je iets af, dan is het meteen voor het hele huishouden afgevinkt, ook voor wie je erbij wilt halen.",
   "premiumMoneyEyebrow": "Geld",
   "premiumMoneyHeadline": "Iemand erbij, een kleiner deel",
-  "premiumMoneyBody": "Haal een naam uit de verdeling en zie het deel van alle anderen omhoog gaan. Zoveel is één persoon erbij waard, elke week.",
+  "premiumMoneyBody": "Haal een naam uit de verdeling en zie het deel van de anderen stijgen. Zoveel is één persoon extra waard, elke week.",
   "premiumMoneyExpense": "De grote boodschappen",
   "premiumMoneySplitLine": "{ways} delen · {each} per persoon",
-  "premiumChoresEyebrow": "Taken",
+  "premiumChoresEyebrow": "Klusjes",
   "premiumChoresHeadline": "Jouw beurt komt minder vaak",
-  "premiumChoresBody": "Een rooster verdeelt zich over zoveel mensen als jullie zijn. Vink een taak af om hem door te geven: met {count} mensen is jouw naam {count} beurten weg.",
+  "premiumChoresBody": "Een rooster verdeelt zich over zoveel mensen als jullie zijn. Vink een klusje af om het door te geven: met {count} mensen ben je pas over {count} beurten weer aan de beurt.",
   "premiumChoresTurnEvery": "Terug bij jou over {count} beurten",
   "premiumPlanEyebrow": "Premium",
-  "premiumPlanHeadline": "Open het huishouden",
-  "premiumSeeThePlan": "Bekijk het plan",
+  "premiumPlanHeadline": "Maak plek voor meer mensen",
+  "premiumSeeThePlan": "Bekijk het abonnement",
   "expenseCreationDatePrefix": "Datum",
   "listDetailItemRestored": "{name} staat weer op de lijst",
   "listDetailItemAlreadyOnList": "{name} staat al op de lijst",
@@ -5094,7 +5058,7 @@
   "featureBoardTitle": "Functiebord",
   "featureBoardBannerTitle": "Wat moeten we hierna bouwen?",
   "featureBoardBannerBody": "Bekijk waar we aan werken, stel een idee voor en stem op belangrijke functies.",
-  "featureBoardBannerAction": "Open functiebord",
+  "featureBoardBannerAction": "Functiebord openen",
   "featureBoardAdd": "Verzoek toevoegen",
   "featureBoardIntroTitle": "Gebouwd met jouw ideeën",
   "featureBoardIntroBody": "Stem op de ideeën die je het liefst wilt, meld wat kapot is en volg waar we aan werken.",
@@ -5131,9 +5095,9 @@
   "featureBoardKindFeature": "Functieverzoek",
   "featureBoardKindBug": "Bugmelding",
   "featureBoardBugChip": "Bug",
-  "featureBoardNewBugIntro": "Vertel ons wat kapot is. Wie hetzelfde tegenkomt, kan het upvoten.",
+  "featureBoardNewBugIntro": "Vertel ons wat er kapot is. Wie hetzelfde tegenkomt, kan erop stemmen.",
   "featureBoardBugTitleLabel": "Wat ging er mis?",
-  "featureBoardBugTitleHint": "Totalen kloppen niet na het splitsen van een uitgave",
+  "featureBoardBugTitleHint": "Totalen kloppen niet na het verdelen van een uitgave",
   "featureBoardBugDescriptionLabel": "Stappen om te reproduceren (optioneel)",
   "featureBoardBugDescriptionHint": "Wat deed je, en wat gebeurde er in plaats daarvan?",
   "featureBoardBugEmpty": "Voeg een korte samenvatting van de bug toe.",
@@ -5146,7 +5110,7 @@
   "featureBoardCommentHint": "Reactie toevoegen…",
   "featureBoardCommentSend": "Reactie plaatsen",
   "featureBoardCommentFailed": "Je reactie kon niet worden geplaatst. Probeer het opnieuw.",
-  "featureBoardNoComments": "Nog geen reacties. Heb je een vraag of een use case? Begin het gesprek.",
+  "featureBoardNoComments": "Nog geen reacties. Heb je een vraag of een voorbeeld van hoe je het zou gebruiken? Begin het gesprek.",
   "featureBoardDetailLoadFailed": "Dit verzoek kon niet worden geladen",
   "featureBoardTimeJustNow": "Zojuist",
   "featureBoardTimeMinutesAgo": "{count, plural, =1{1 min geleden} other{{count} min geleden}}",
@@ -5184,9 +5148,9 @@
   "weeklySummaryLoadFailed": "Je week kon niet worden geladen",
   "weeklySummaryTryAgain": "Controleer je verbinding en probeer het opnieuw.",
   "recipeCreationSharedWithHousehold": "Iedereen in {name} kan dit recept vinden en gebruiken.",
-  "recipeCreationNoHousehold": "Word lid van een huishouden om recepten te delen met wie je mee kookt.",
+  "recipeCreationNoHousehold": "Word lid van een huishouden om recepten te delen met de mensen met wie je kookt.",
   "recipeDetailShareTooltip": "Recept delen",
-  "recipeShareText": "{title} — kook het met mij op Mitlist: {url}",
+  "recipeShareText": "{title}, kook het met me op mitlist: {url}",
   "sharedRecipeTitle": "Gedeeld recept",
   "sharedRecipeBy": "van {author}",
   "sharedRecipeSavePersonal": "Toevoegen aan mijn keuken",
@@ -5195,13 +5159,13 @@
   "sharedRecipeSignInToSave": "Log in om dit recept op te slaan",
   "sharedRecipeNotFoundTitle": "Deze link werkt niet meer",
   "sharedRecipeNotFoundBody": "Degene die hem deelde heeft hem misschien uitgezet. Vraag om een nieuwe.",
-  "sharedRecipeGetAppTitle": "Kook dit in Mitlist",
-  "sharedRecipeGetAppBody": "Download de app om recepten te bewaren, maaltijden te plannen en samen boodschappen te doen.",
+  "sharedRecipeGetAppTitle": "Kook dit met mitlist",
+  "sharedRecipeGetAppBody": "Download de app om recepten te bewaren, maaltijden te plannen en samen met je huishouden een boodschappenlijst te maken.",
   "recipeQuickCookbooks": "Kookboeken",
   "recipeQuickCookbooksDesc": "{count, plural, =0{Groepeer je recepten} =1{1 kookboek} other{{count} kookboeken}}",
-  "recipeQuickMealPlan": "Maaltijdplan",
+  "recipeQuickMealPlan": "Maaltijdplanning",
   "recipeQuickMealPlanDesc": "{count, plural, =0{Plan de week} =1{1 maaltijd deze week} other{{count} maaltijden deze week}}",
-  "recipeSortChip": "Sorteer: {label}",
+  "recipeSortChip": "Sortering: {label}",
   "recipeFiltersClear": "Filters wissen",
   "cookbooksShareWithHousehold": "Delen met huishouden",
   "cookbooksShareWithHouseholdDesc": "Iedereen in {name} kan dit kookboek zien en aanvullen.",
@@ -5210,23 +5174,23 @@
   "cookbooksEdit": "Bewerken",
   "cookbooksOpen": "Kookboek {name} openen",
   "cookbookAddRecipesSearchHint": "Recepten zoeken",
-  "cookbookAddRecipesSubmit": "{count, plural, =0{Selecteer recepten} =1{1 recept toevoegen} other{{count} recepten toevoegen}}",
+  "cookbookAddRecipesSubmit": "{count, plural, =0{Kies recepten} =1{1 recept toevoegen} other{{count} recepten toevoegen}}",
   "cookbookAddRecipesNoMatch": "Geen recepten gevonden",
   "cookbookAddRecipesAlreadyIn": "Al in dit kookboek",
   "cookbookDetailPersonal": "Persoonlijk kookboek",
   "recipeDetailAddToCookbook": "Toevoegen aan kookboek",
   "recipeAddToCookbookEmptyTitle": "Nog geen kookboeken",
-  "recipeAddToCookbookEmptyDesc": "Maak een kookboek om recepten te groeperen.",
-  "recipeAddToCookbookNewName": "Naam nieuw kookboek",
+  "recipeAddToCookbookEmptyDesc": "Maak een kookboek aan om recepten te groeperen.",
+  "recipeAddToCookbookNewName": "Naam van het nieuwe kookboek",
   "recipeAddedToCookbook": "Toegevoegd aan {name}",
   "recipeAddToCookbookFailed": "Kon niet aan kookboek toevoegen",
-  "sharedRecipeOpenInApp": "Openen in Mitlist",
-  "openInAppButton": "Openen in Mitlist",
-  "recipeShareSubject": "{title} op Mitlist",
+  "sharedRecipeOpenInApp": "Openen in mitlist",
+  "openInAppButton": "Openen in mitlist",
+  "recipeShareSubject": "{title} op mitlist",
   "accountExportCalendar": "Agenda exporteren (.ics)",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",
   "billingProcessing": "Je aankoop wordt verwerkt...",
-  "billingPurchased": "Premium is actief. Bedankt!",
+  "billingPurchased": "Premium is actief. Bedankt.",
   "billingRestore": "Aankopen herstellen",
   "choreBackOnDate": "terug op {date}",
   "choreDetailRhythm": "Herhaalt",
@@ -5251,13 +5215,13 @@
   "choreWhoNoOne": "Niemand",
   "choreWhoOrderLabel": "Volgorde",
   "expenseCategoryDining": "Uit eten",
-  "expenseCategoryEntertainment": "Entertainment",
+  "expenseCategoryEntertainment": "Vrije tijd",
   "expenseCategoryGroceries": "Boodschappen",
   "expenseCategoryHealth": "Gezondheid",
   "expenseCategoryHousehold": "Huishouden",
   "expenseCategoryOther": "Overig",
   "expenseCategoryTransport": "Vervoer",
-  "expenseCategoryUtilities": "Nutsvoorzieningen",
+  "expenseCategoryUtilities": "Gas, water, licht",
   "expenseCreationCategoryLabel": "Categorie",
   "homeAssistantConnectionName": "Naam van de verbinding",
   "homeAssistantConnectionNameHint": "Home Assistant",
@@ -5302,7 +5266,7 @@
   "tourListsAddHint": "Iets toevoegen…",
   "tourListsAddedBy": "Toegevoegd door {name}",
   "tourMoneyEyebrow": "Geld",
-  "tourMoneyHeadline": "Deel de pizza. Klaar met hoofdrekenen.",
+  "tourMoneyHeadline": "Verdeel de pizza. Geen hoofdrekenen meer.",
   "tourMoneyBody": "Tik op een naam om die uit de verdeling te halen. Het saldo past zich vanzelf aan.",
   "tourMoneyPizza": "Pizza-avond",
   "tourMoneyRepair": "Reparatie wasmachine",
@@ -5314,9 +5278,9 @@
   "tourMoneyOverallOwed": "In totaal krijg je {amount}",
   "tourMoneyOverallOwe": "In totaal ben je {amount} schuldig",
   "tourMoneyOverallSquare": "In totaal staan jullie quitte",
-  "tourChoresEyebrow": "Taken",
-  "tourChoresHeadline": "Donderdag gaat het vuilnis buiten. Ines is aan de beurt, en ze weet het.",
-  "tourChoresBody": "Taken rouleren. Vink de jouwe af en hij gaat naar de volgende.",
+  "tourChoresEyebrow": "Klusjes",
+  "tourChoresHeadline": "Donderdag moet de vuilnisbak buiten. Ines is aan de beurt, en ze weet het.",
+  "tourChoresBody": "Klusjes rouleren. Vink het jouwe af en het gaat naar de volgende.",
   "tourChoresOverdue": "Te laat",
   "tourChoresDueToday": "Vandaag",
   "tourChoresDueIn": "{days, plural, =1{Morgen} other{Over {days} dagen}}",
@@ -5325,7 +5289,7 @@
   "tourChoresTurnOf": "{name} is aan de beurt",
   "tourChoresNext": "Daarna: {name}, over {days} dagen",
   "tourFinishHeadline": "Doe het nu met de mensen met wie je echt woont.",
-  "tourFinishBody": "Maak een account om je huishouden op te zetten en ze uit te nodigen. Gratis voor huishoudens tot 4 personen.",
+  "tourFinishBody": "Maak een account aan om je huishouden in te richten en ze uit te nodigen. Gratis voor huishoudens tot 4 personen.",
   "tourFinishEmail": "Doorgaan met e-mail",
   "tourSampleYou": "Jij",
   "tourSampleListName": "Weekendboodschappen",
@@ -5338,6 +5302,9 @@
   "tourSampleChoreBins": "Vuilnis buitenzetten",
   "tourSampleChoreBathroom": "Badkamer schoonmaken",
   "tourSampleChorePlants": "Planten water geven",
+  "premiumSampleItemBinBags": "Vuilniszakken",
+  "premiumSampleItemWashingPowder": "Waspoeder",
+  "premiumSampleChoreShop": "De grote boodschappen doen",
   "supporterTitle": "Supporterspakket",
   "supporterCardTitle": "Steun mitlist",
   "supporterCardBody": "mitlist is gratis en blijft dat. Een eenmalige bijdrage helpt de servers te betalen, en je krijgt een paar kleine bedankjes.",
@@ -5346,10 +5313,10 @@
   "supporterBuyWithPrice": "Word supporter · {price}",
   "supporterOnce": "Eenmalige aankoop. Geen abonnement, niets op te zeggen.",
   "supporterPerkBadge": "Een supportersbadge naast je naam, zichtbaar voor je huishouden",
-  "supporterPerkAccent": "Accentkleuren om de app jouw app te maken",
-  "supporterPerkHosting": "Betaalt de servers waarop de gehoste dienst draait",
+  "supporterPerkAccent": "Accentkleuren om de app je eigen te maken",
+  "supporterPerkHosting": "Helpt de servers te betalen waarop de gehoste dienst draait",
   "supporterBadgeLabel": "Supporter",
-  "supporterPurchased": "Je bent nu supporter. Bedankt!",
+  "supporterPurchased": "Je bent nu supporter. Bedankt.",
   "supporterSheetHeadline": "Houd mitlist draaiende",
   "accountAccent": "Accentkleur",
   "accentClementine": "Clementine",
@@ -5360,23 +5327,23 @@
   "accentLockedHint": "Andere kleuren dan Clementine horen bij het supporterspakket.",
   "accentUnlock": "Ontgrendel met het supporterspakket",
   "pushPromptTitle": "Mis niets van je huis",
-  "pushPromptBody": "Krijg een seintje als iemand iets op een lijst zet, een taak eraan komt of een uitgave verrekend moet worden. Jij kiest waarover je hoort en je kunt het altijd aanpassen.",
+  "pushPromptBody": "Krijg een seintje als iemand iets op een lijst zet, een klusje eraan komt of een uitgave verrekend moet worden. Jij kiest waarover je hoort en je kunt het altijd aanpassen.",
   "pushPromptEnable": "Meldingen inschakelen",
   "pushPromptLater": "Nu niet",
   "pushPromptDeniedHint": "Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.",
   "notifPrefDeviceOffTitle": "Meldingen staan uit op dit apparaat",
-  "notifPrefDeviceOffBody": "De huishoudinstellingen hieronder werken pas als dit apparaat meldingen mag tonen.",
+  "notifPrefDeviceOffBody": "De instellingen per huishouden hieronder werken pas als dit apparaat meldingen mag tonen.",
   "notifPrefDeviceOffAction": "Inschakelen",
   "choreDetailZone": "Zone",
   "choreZoneAll": "Alle zones",
   "choreZoneEmpty": "Niets in {zone}",
-  "choreZoneEmptyDesc": "Geen open taken in deze zone.",
+  "choreZoneEmptyDesc": "Geen open klusjes in deze zone.",
   "choreZoneShowAll": "Alle zones tonen",
   "outboxOpAddItemAmount": "Hoeveelheid toevoegen",
   "outboxOpClearItems": "Lijst leegmaken",
   "outboxOpClearCheckedItems": "Afgevinkte items wissen",
   "outboxOpRecordPurchase": "Aankoop vastleggen",
-  "outboxOpCreateChore": "Taak toevoegen",
+  "outboxOpCreateChore": "Klusje toevoegen",
   "outboxOpCreateSettlement": "Verrekening vastleggen",
   "outboxOpMovePinwallPost": "Prikbordnotitie verplaatsen",
   "outboxOpSetLanguage": "E-mailtaal bijwerken",
@@ -5389,8 +5356,8 @@
   "outboxOpSetListReminder": "Lijstherinnering instellen",
   "outboxOpAddProduct": "Product toevoegen",
   "outboxOpAddShoppingLocation": "Winkel toevoegen",
-  "outboxOpUpdateChore": "Taak bewerken",
-  "outboxOpDeleteChore": "Taak verwijderen",
+  "outboxOpUpdateChore": "Klusje bewerken",
+  "outboxOpDeleteChore": "Klusje verwijderen",
   "outboxOpAddSubtask": "Subtaak toevoegen",
   "outboxOpUpdateSubtask": "Subtaak bijwerken",
   "outboxOpDeleteSubtask": "Subtaak verwijderen",
@@ -5399,7 +5366,7 @@
   "outboxOpDeleteRecurringExpense": "Terugkerende uitgave verwijderen",
   "outboxOpCancelSettlement": "Verrekening annuleren",
   "outboxOpConfirmSettlement": "Betaling bevestigen",
-  "outboxOpDeclineSettlement": "Betaling weigeren",
+  "outboxOpDeclineSettlement": "Betaling afwijzen",
   "outboxOpAddMeal": "Maaltijd plannen",
   "outboxOpUpdateMeal": "Maaltijd bijwerken",
   "outboxOpRemoveMeal": "Maaltijd verwijderen",
@@ -5418,17 +5385,17 @@
   "offlineBannerQueueEmpty": "Niets in de wachtrij",
   "offlineBannerQueueMore": "en nog {count}",
   "offlineBannerQueueAttempt": "poging {count}",
-  "shortcutAddItem": "Artikel toevoegen",
+  "shortcutAddItem": "Item toevoegen",
   "shortcutScan": "Scannen",
   "shortcutLogExpense": "Uitgave toevoegen",
-  "shortcutChoresToday": "Taken vandaag",
+  "shortcutChoresToday": "Klusjes vandaag",
   "hubStatsOverdueCount": "{count} te laat",
   "hubStatsNothingOnYou": "Niets voor jou",
   "hubBalanceYouOwe": "Je bent {amount} schuldig",
   "hubBalanceSettledUp": "Alles verrekend",
   "hubBalanceNoExpenses": "Nog geen uitgaven",
-  "hubBalanceYouOweLabel": "Je bent schuldig",
-  "hubBalanceOwedToYouLabel": "Je krijgt",
+  "hubBalanceYouOweLabel": "Je moet nog betalen",
+  "hubBalanceOwedToYouLabel": "Je krijgt nog",
   "hubStatsItemsLeft": "{count, plural, =1{Nog 1 item} other{Nog {count} items}}",
   "hubStatsItemsLeftLabel": "{count, plural, =1{item open} other{items open}}",
   "hubStatsListsEmpty": "Lijsten zijn leeg",
@@ -5441,7 +5408,7 @@
   "mealPlanImportRecipe": "Importeren via een link",
   "calendarLongPressHint": "Houd in de maandweergave een dag ingedrukt om er iets aan toe te voegen.",
   "emptyStateSuggestionsTitle": "Of begin met een van deze",
-  "choreSuggestionBins": "Vuilnis buiten zetten",
+  "choreSuggestionBins": "Vuilnis buitenzetten",
   "choreSuggestionBathroom": "Badkamer schoonmaken",
   "choreSuggestionVacuum": "Stofzuigen",
   "listSuggestionGroceries": "Boodschappen",
@@ -5457,7 +5424,7 @@
   "needsYouReminderAt": "Vandaag om {time}",
   "needsYouSettle": "Verrekenen",
   "needsYouOpen": "Openen",
-  "needsYouAllCaughtUp": "Alles bijgewerkt",
+  "needsYouAllCaughtUp": "Alles gedaan",
   "needsYouAllCaughtUpDesc": "Er ligt nu niets bij jou.",
   "needsYouLoadError": "Kon niet laden wat bij jou ligt.",
   "hubChecklistHouseholdCreated": "Huishouden aangemaakt",
@@ -5465,7 +5432,7 @@
   "hubChecklistInvite": "Iemand uitnodigen",
   "hubChecklistInviteSub": "Deel een link of code met de mensen met wie je woont",
   "hubChecklistListSub": "Boodschappen, to-do's, alles om af te vinken",
-  "hubChecklistChoreSub": "Iedereen is om de beurt aan de beurt",
+  "hubChecklistChoreSub": "Het gaat om de beurt rond",
   "hubChecklistExpenseSub": "Verdeel het en zie wie wat schuldig is",
   "hubChecklistCollapsedBar": "Snelstart · {done} van {total}",
   "hubChecklistCollapse": "Snelstart inklappen",
@@ -5486,26 +5453,26 @@
   "hubChecklistJoinedSub": "Je hoort nu bij het huishouden",
   "hubChecklistTick": "Vink iets af op een lijst",
   "hubChecklistTickSub": "Gekocht of gedaan? Vink het af zodat iedereen het weet",
-  "hubChecklistDoChore": "Neem of doe een klusje",
+  "hubChecklistDoChore": "Doe een klusje",
   "hubChecklistDoChoreSub": "Vink de jouwe af als je aan de beurt bent",
   "hubChecklistBalance": "Bekijk je saldo",
   "hubChecklistBalanceSub": "Zie bij Geld wie wat schuldig is",
   "needsYouNothingYet": "Nog niets voor jou",
-  "needsYouNothingYetDesc": "Hier werkt het huis aan.",
+  "needsYouNothingYetDesc": "Dit is waar het huis mee bezig is.",
   "joinLandingOpen": "{name} openen",
   "welcomeInviteFrom": "{name} heeft je uitgenodigd",
   "welcomeInviteTo": "{count, plural, =1{bij {household} · 1 persoon} other{bij {household} · {count} mensen}}",
-  "welcomeInviteJoin": "Word lid van {household} om lijsten, klusjes en geld te delen.",
+  "welcomeInviteJoin": "Word lid van {household} om lijsten, klusjes en kosten te delen.",
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
   "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
-  "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet alleen die; zet de rest wanneer je wilt aan onder Jij.",
+  "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet dan alleen die. De rest zet je altijd aan onder Profiel.",
   "authOnboardingAreasKitchen": "Recepten en maaltijden",
   "authOnboardingAreasAll": "Laat alles zien",
   "appAreasTitle": "Wat je gebruikt",
-  "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
+  "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klusje, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
@@ -5567,7 +5534,7 @@
   "@widgetsPageShoppingListName": {
     "description": "Name of the shopping list widget"
   },
-  "widgetsPageShoppingListDesc": "Vink artikelen af in de winkel en voeg nieuwe toe met +.",
+  "widgetsPageShoppingListDesc": "Vink items af in de winkel en voeg nieuwe toe met +.",
   "@widgetsPageShoppingListDesc": {
     "description": "What the shopping list widget does"
   },
@@ -5628,7 +5595,7 @@
   "@widgetsPageSampleItem4": {
     "description": "Sample list item in widget previews"
   },
-  "widgetsPageSampleChore1": "Vuilnis buiten zetten",
+  "widgetsPageSampleChore1": "Vuilnis buitenzetten",
   "@widgetsPageSampleChore1": {
     "description": "Sample chore in widget previews"
   },
@@ -5678,7 +5645,7 @@
   "@widgetPromoAdd": {
     "description": "Home promo sheet primary button on Android: pins the shopping list widget"
   },
-  "widgetPromoShowMe": "Laat zien hoe",
+  "widgetPromoShowMe": "Laat me zien hoe",
   "@widgetPromoShowMe": {
     "description": "Home promo sheet primary button on iOS: opens the Widgets page"
   },
@@ -5687,12 +5654,12 @@
     "description": "Home promo sheet: dismiss button"
   },
   "listUndoUndoTooltip": "Ongedaan maken",
-  "listUndoRedoTooltip": "Opnieuw",
+  "listUndoRedoTooltip": "Opnieuw uitvoeren",
   "listUndoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet ongedaan gemaakt",
-  "listUndoRedoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet opnieuw gedaan",
+  "listUndoRedoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet opnieuw uitgevoerd",
   "listUndoRestoredItems": "{count, plural, =1{1 item hersteld} other{{count} items hersteld}}",
-  "listUndoCouldNotUndo": "Kon niet ongedaan maken. Probeer het opnieuw.",
-  "listUndoCouldNotRedo": "Kon niet opnieuw doen. Probeer het opnieuw.",
+  "listUndoCouldNotUndo": "Dat kon niet ongedaan worden gemaakt. Probeer het opnieuw.",
+  "listUndoCouldNotRedo": "Dat kon niet opnieuw worden uitgevoerd. Probeer het opnieuw.",
   "listUndoOutboxRestoreItem": "Item herstellen",
   "calendarExternalBusy": "Bezet",
   "calendarExternalAllDay": "Hele dag",
@@ -5714,7 +5681,7 @@
   "sharedCalendarsTitle": "Gedeelde agenda's",
   "sharedCalendarsAccountRowValue": "Laat het huishouden zien wanneer je bezet bent",
   "sharedCalendarsIntro": "Koppel je agenda's zodat je huishouden ziet wanneer je bezet of weg bent. Er wordt niets gedeeld tot je dat hieronder per huishouden kiest.",
-  "sharedCalendarsNoHouseholds": "Word lid van een huishouden of maak er een om een agenda te delen.",
+  "sharedCalendarsNoHouseholds": "Sluit je aan bij een huishouden of maak er een aan om een agenda te delen.",
   "sharedCalendarsEmpty": "Nog geen agenda's gekoppeld.",
   "sharedCalendarsKindThisPhone": "Op deze telefoon",
   "sharedCalendarsKindOtherPhone": "Op een andere telefoon",
@@ -5736,12 +5703,12 @@
   "sharedCalendarsExplainNone": "{household} ziet niets van deze agenda.",
   "sharedCalendarsAdd": "Agenda toevoegen",
   "sharedCalendarsAddPhone": "Agenda's op deze telefoon",
-  "sharedCalendarsAddPhoneDesc": "Alle accounts op deze telefoon: Google, iCloud, Outlook en meer. Gelezen op de telefoon; alleen wat je deelt, gaat eruit.",
+  "sharedCalendarsAddPhoneDesc": "Alle accounts op deze telefoon: Google, iCloud, Outlook en meer. Ze worden op de telefoon gelezen; alleen wat je deelt, verlaat de telefoon.",
   "sharedCalendarsAddLinkDesc": "Plak een privé-iCal-link uit Google, iCloud of Outlook. Werkt op elk apparaat.",
   "sharedCalendarsAddedNotShared": "Agenda toegevoegd. Kies hieronder wat elk huishouden ziet.",
   "sharedCalendarsPhoneDefaultName": "Deze telefoon",
   "sharedCalendarsPermissionDeniedTitle": "Agendatoegang staat uit",
-  "sharedCalendarsPermissionDeniedBody": "Sta mitlist in Instellingen toe je agenda's te lezen om agenda's van deze telefoon te delen. Of voeg een agendalink toe.",
+  "sharedCalendarsPermissionDeniedBody": "Wil je agenda's van deze telefoon delen? Sta mitlist dan in Instellingen toe je agenda's te lezen. Of voeg een agendalink toe.",
   "sharedCalendarsPermissionRestricted": "Agendatoegang is op deze telefoon geblokkeerd (bijvoorbeeld door Schermtijd of apparaatbeheer). Je kunt in plaats daarvan een agendalink toevoegen.",
   "sharedCalendarsOpenSettings": "Instellingen openen",
   "sharedCalendarsRenameTitle": "Agenda hernoemen",
@@ -5754,7 +5721,7 @@
   "sharedCalendarsSeesDetails": "{households}: titel en tijd",
   "sharedCalendarsSeesBusy": "{households}: alleen bezet",
   "sharedCalendarsSeesNothing": "Huisgenoten zien dit niet",
-  "sharedCalendarsOverrideCalendar": "Agenda-instelling",
+  "sharedCalendarsOverrideCalendar": "Instelling van de agenda",
   "sharedCalendarsOverrideHidden": "Verborgen",
   "sharedCalendarsOverrideBusy": "Bezet",
   "sharedCalendarsOverrideDetails": "Met titel",
@@ -5808,7 +5775,7 @@
   "coachMarkNext": "Volgende",
   "coachMarkSkip": "Overslaan",
   "coachMarkDone": "Begrepen",
-  "sharedCalendarsShowMeHow": "Laat zien hoe",
+  "sharedCalendarsShowMeHow": "Laat me zien hoe",
   "sharedCalendarsIosPrivateNote": "Een iPhone weet niet welke afspraken privé zijn, dus ze kunnen met titel verschijnen. Verberg hieronder wat je wilt.",
   "sharedCalendarsHideEvent": "Verbergen voor huisgenoten",
   "sharedCalendarsShowAgain": "Weer tonen",
@@ -5836,30 +5803,30 @@
   "needsYouPaidYou": "{name} heeft je {amount} betaald",
   "needsYouPaidYouDetail": "Bevestig zodra het binnen is",
   "needsYouPaidYouConfirmed": "Bevestigd: {name} heeft je {amount} betaald",
-  "shoppingTripItemsDone": "{count, plural, =1{Boodschappen klaar, 1 artikel} other{Boodschappen klaar, {count} artikelen}}",
-  "scanReviewAddItems": "{count, plural, =1{1 artikel toevoegen} other{{count} artikelen toevoegen}}",
-  "scanReviewAddItemsToList": "{count, plural, =1{1 artikel aan een lijst toevoegen} other{{count} artikelen aan een lijst toevoegen}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Boodschappen klaar, 1 item} other{Boodschappen klaar, {count} items}}",
+  "scanReviewAddItems": "{count, plural, =1{1 item toevoegen} other{{count} items toevoegen}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{1 item aan een lijst toevoegen} other{{count} items aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
   "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
-  "welcomePillarLists": "Iedereen voegt toe, wie in de winkel is koopt.",
-  "welcomePillarMoney": "Deel kosten en zie wie wat schuldig is.",
-  "welcomePillarChores": "Klusjes rouleren, iedereen weet wie aan de beurt is.",
+  "welcomePillarLists": "Iedereen vult aan, wie in de winkel staat, koopt.",
+  "welcomePillarMoney": "Verdeel de kosten en zie wie wat schuldig is.",
+  "welcomePillarChores": "Klusjes rouleren, zo weet iedereen wie aan de beurt is.",
   "welcomePillarKitchen": "Plan maaltijden en kook met gedeelde recepten.",
   "relativeToday": "vandaag",
   "relativeYesterday": "gisteren",
   "relativeDaysAgo": "{count} dagen geleden",
   "notifPrefSectionHow": "Hoe we je bereiken",
-  "notifPrefSectionWhat": "Waarover we je laten weten",
+  "notifPrefSectionWhat": "Waarover we je iets laten weten",
   "authLoginHeading": "Welkom terug",
   "authSignupHeading": "Maak je account aan",
   "mealPlanChangeRecipe": "Recept wijzigen",
   "scanReviewAddItemsTo": "{count, plural, =1{1 item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
   "scanReviewReadAs": "Gelezen als \"{text}\"",
   "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}",
-  "expenseRowYouPaid": "Jij betaalde",
+  "expenseRowYouPaid": "Jij hebt betaald",
   "expenseRowYouOwe": "Je bent {amount} schuldig",
   "expenseRowYouLent": "Je hebt {amount} voorgeschoten",
   "expenseSettlementPaidYou": "{name} heeft je betaald",
