@@ -36,11 +36,18 @@ User guestUser({String email = 'guest_1@mitlist.local', bool guest = true}) =>
 
 /// A guest's session. [claim] is what the server answers a conversion with:
 /// a claim whose emailed code finishes it, or none on a server that cannot
-/// send email, where the guest is a full account at once.
+/// send email, where the guest is a full account at once. A v1.0.5 server
+/// ([keepsGuest]) also answers no claim, but mails a code and keeps the
+/// account a guest until it is entered. [convertError] is the server
+/// refusing the conversion.
 class GuestAuth extends FakeAuthService {
-  GuestAuth({this.claim = 'claim-1'}) : super(currentUser: guestUser());
+  GuestAuth(
+      {this.claim = 'claim-1', this.keepsGuest = false, this.convertError})
+      : super(currentUser: guestUser());
 
   final String? claim;
+  final bool keepsGuest;
+  final Exception? convertError;
   User me = guestUser();
   String? resentEmail;
   String? resentClaim;
@@ -56,7 +63,10 @@ class GuestAuth extends FakeAuthService {
     ConvertGuestRequest request, {
     bool rememberMe = true,
   }) async {
-    if (claim == null) me = guestUser(email: request.email, guest: false);
+    if (convertError != null) throw convertError!;
+    if (claim == null) {
+      me = guestUser(email: request.email, guest: keepsGuest);
+    }
     return TokenPair(
       accessToken: 'access',
       refreshToken: 'refresh',
@@ -86,9 +96,14 @@ Future<void> tapText(WidgetTester tester, String label) async {
   await settle(tester);
 }
 
-/// The You page of [auth]'s guest, on a server that offers email sign-up
-/// only.
-Future<void> pumpGuestAccount(WidgetTester tester, GuestAuth auth) async {
+/// The You page of [auth]'s guest, in [locale], on a server that offers
+/// email sign-up, and Google too when [google].
+Future<void> pumpGuestAccount(
+  WidgetTester tester,
+  GuestAuth auth, {
+  Locale locale = const Locale('en'),
+  bool google = false,
+}) async {
   await tester.binding.setSurfaceSize(const Size(1200, 2400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final db = AppDatabase(DatabaseConnection(
@@ -109,7 +124,7 @@ Future<void> pumpGuestAccount(WidgetTester tester, GuestAuth auth) async {
       notificationServiceProviderAsync
           .overrideWith((ref) async => FakeNotificationService()),
       oauthProvidersProvider.overrideWith((ref) async => (
-            google: false,
+            google: google,
             apple: false,
             password: true,
             guest: true,
@@ -119,6 +134,7 @@ Future<void> pumpGuestAccount(WidgetTester tester, GuestAuth auth) async {
     ],
     child: MaterialApp.router(
       routerConfig: router,
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     ),
@@ -126,17 +142,33 @@ Future<void> pumpGuestAccount(WidgetTester tester, GuestAuth auth) async {
   await settle(tester);
 }
 
-/// Fills in the email upgrade sheet and sends it.
-Future<void> upgradeWithEmail(WidgetTester tester, String email) async {
-  await tapText(tester, 'Create full account');
+/// Opens the email upgrade sheet from the guest card, fills it in and sends
+/// it.
+Future<void> upgradeWithEmail(
+  WidgetTester tester,
+  String email, {
+  Locale locale = const Locale('en'),
+}) async {
+  await tapText(
+      tester, lookupAppLocalizations(locale).accountCreateFullAccount);
+  await fillUpgradeSheet(tester, email, locale: locale);
+}
+
+/// Fills in the open email upgrade sheet and sends it.
+Future<void> fillUpgradeSheet(
+  WidgetTester tester,
+  String email, {
+  Locale locale = const Locale('en'),
+}) async {
+  final l10n = lookupAppLocalizations(locale);
   Finder field(String label) => find.descendant(
       of: find.byWidgetPredicate((w) => w is AppInput && w.label == label),
       matching: find.byType(TextField));
-  await tester.enterText(field('Your name'), 'Sam Otter');
-  await tester.enterText(field('Email'), email);
-  await tester.enterText(field('Password'), 'Password123!');
+  await tester.enterText(field(l10n.accountYourName), 'Sam Otter');
+  await tester.enterText(field(l10n.accountEmail), email);
+  await tester.enterText(field(l10n.accountPassword), 'Password123!');
   // Typing done, as a person closes the keyboard before tapping the button.
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();
-  await tapText(tester, 'Create account');
+  await tapText(tester, l10n.accountCreateAccount);
 }
