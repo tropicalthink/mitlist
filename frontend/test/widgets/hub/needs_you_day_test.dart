@@ -4,6 +4,7 @@
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -127,8 +128,10 @@ Future<void> _pump(
   List<RecurringExpense> bills = const [],
   List<GroupMemberProfile> members = const [],
   List<CalendarEvent> calendar = const [],
+  Locale? locale,
+  double width = 800,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
+  await tester.binding.setSurfaceSize(Size(width, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final tomorrowKey = DateFormat('yyyy-MM-dd')
       .format(DateTime(_day.year, _day.month, _day.day + 1));
@@ -170,6 +173,7 @@ Future<void> _pump(
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
         home: Scaffold(
           body: ListView(
             padding: const EdgeInsets.all(16),
@@ -272,6 +276,21 @@ void main() {
         members: house,
         calendar: [_busy('jonas', 17, 23), _busy('lea', 7, 9)]);
     expect(find.text('Tonight · 3 of 4 home · Jonas away'), findsOneWidget);
+  });
+
+  // The test font is about twice as wide as Inter: this is a 200 % text
+  // check as much as a German one.
+  _at('in German on a 360 phone the away names are not cut off', 17, 0,
+      (t) async {
+    await _pump(t,
+        today: [pasta],
+        members: house,
+        calendar: [_busy('jonas', 17, 23)],
+        locale: const Locale('de'),
+        width: 360);
+    final line = find.textContaining('Jonas');
+    expect(line, findsOneWidget);
+    expect(t.renderObject<RenderParagraph>(line).didExceedMaxLines, isFalse);
   });
 
   _at('a house where everyone is home, or nobody shares, says only tonight', 17,

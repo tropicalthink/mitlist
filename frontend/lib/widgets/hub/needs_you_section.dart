@@ -691,12 +691,14 @@ class _NeedsYouRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
+                  // German on a small phone, or with large text.
                   Text(
                     data.detail,
                     style: textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
-                    maxLines: 1,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
