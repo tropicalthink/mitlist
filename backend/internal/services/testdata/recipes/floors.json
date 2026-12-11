@@ -13,11 +13,11 @@
   "ing_unit": 0.92,
   "non_recipe_rejected": 0.999,
   "page_imported": 0.999,
-  "servings": 0.92,
+  "servings": 0.926,
   "steps_count": 0.834,
   "steps_text": 0.937,
-  "time_cook": 0.901,
-  "time_prep": 0.969,
-  "time_total": 0.877,
+  "time_cook": 0.907,
+  "time_prep": 0.975,
+  "time_total": 0.883,
   "title": 0.944
 }

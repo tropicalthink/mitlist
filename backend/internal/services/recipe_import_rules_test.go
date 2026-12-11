@@ -251,3 +251,20 @@ func TestScrapeHTMLCountsServingsTheWayAPersonReadsTheYield(t *testing.T) {
 		assert.Equal(t, yield, *got.Servings, "the yield as written stays")
 	}
 }
+
+func TestScrapeHTMLTakesYieldAndTimesFromAStructuredRecipeWithoutIngredients(t *testing.T) {
+	page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "Croquetas de berenjena",
+	  "recipeYield": "8", "prepTime": "PT30M", "cookTime": "PT30M", "image": "https://example.com/c.jpg"}</script></head>
+	<body><h1>Croquetas de berenjena</h1>
+	<h3>Ingredientes</h3><ul><li>1 berenjena grande</li><li>300 g de leche</li><li>55 g de mantequilla</li></ul>
+	<h2>Cómo hacer croquetas</h2><p>Freímos las croquetas en aceite bien caliente.</p></body></html>`
+	got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+	require.NoError(t, err)
+	require.NotNil(t, got.ServingsCount)
+	assert.Equal(t, 8, *got.ServingsCount)
+	require.NotNil(t, got.PrepTimeMinutes)
+	assert.Equal(t, 30, *got.PrepTimeMinutes)
+	require.NotNil(t, got.ImageURL)
+	assert.Equal(t, "https://example.com/c.jpg", *got.ImageURL)
+	assert.Len(t, got.Ingredients, 3)
+}

@@ -179,10 +179,15 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	}
 
 	results := make([]tierResult, 0, 6)
+	// A Recipe in the structured data with no ingredients and no method
+	// still knows the yield, times and picture the page shows.
+	var details []RecipeClipResponse
 
 	for _, r := range (jsonLDParser{}).parse(doc, finalURL) {
 		if isUsable(r) {
 			results = append(results, tierResult{Name: "json-ld", R: r})
+		} else {
+			details = append(details, r)
 		}
 	}
 	for _, r := range (microdataParser{}).parse(doc, finalURL) {
@@ -213,6 +218,9 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	}
 
 	merged := mergeTierResults(results)
+	for _, d := range details {
+		fillRecipeDetails(&merged, d)
+	}
 	merged.Title = cleanRecipeTitle(doc, merged.Title)
 	merged.InstructionsMD = withoutStepAsides(merged.InstructionsMD)
 	if merged.Servings != nil {
@@ -637,6 +645,31 @@ func completenessScore(r RecipeClipResponse) int {
 		score++
 	}
 	return score
+}
+
+// fillRecipeDetails takes from d what r is missing: yield, times, picture,
+// description and author.
+func fillRecipeDetails(r *RecipeClipResponse, d RecipeClipResponse) {
+	if r.Servings == nil {
+		r.Servings = d.Servings
+	}
+	if r.PrepTimeMinutes == nil && r.CookTimeMinutes == nil && r.TotalMinutes == nil {
+		r.PrepTimeMinutes, r.CookTimeMinutes, r.TotalMinutes = d.PrepTimeMinutes, d.CookTimeMinutes, d.TotalMinutes
+	}
+	if r.ImageURL == nil {
+		r.ImageURL = d.ImageURL
+	}
+	for _, img := range d.ImageOptions {
+		if !containsString(r.ImageOptions, img) {
+			r.ImageOptions = append(r.ImageOptions, img)
+		}
+	}
+	if r.Description == "" {
+		r.Description = d.Description
+	}
+	if r.Author == "" {
+		r.Author = d.Author
+	}
 }
 
 func isUsable(r RecipeClipResponse) bool {
