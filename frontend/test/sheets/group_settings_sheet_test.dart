@@ -313,6 +313,21 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('the members header counts only people still in the household',
+      (tester) async {
+    final groups = _FakeGroupService();
+    groups.members[1] =
+        groups.members[1].copyWith(leftAt: DateTime.utc(2026, 9, 13));
+    await _openSheetAsAdmin(tester, groups);
+
+    final header = find
+        .ancestor(of: find.text('Members'), matching: find.byType(Row))
+        .first;
+    expect(
+        find.descendant(of: header, matching: find.text('1')), findsOneWidget);
+    expect(find.text('Former members'), findsOneWidget);
+  });
+
   testWidgets('a sole member is not offered to leave', (tester) async {
     final groups = _FakeGroupService()
       ..members.removeWhere((m) => m.userId == _memberId);
