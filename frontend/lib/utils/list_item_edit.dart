@@ -1,19 +1,32 @@
+import 'package:intl/intl.dart';
+
 import '../models/list_models.dart';
 import 'list_composer_parser.dart';
 
 /// "2", "1.5", "0.25": an amount as a person writes it, without trailing
-/// zeros.
-String formatItemAmount(double value) {
-  if (value == value.roundToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
-}
+/// zeros, in the reader's language ("1,5" in German). [locale] defaults to
+/// `Intl.defaultLocale`, which the app keeps in step with its language. No
+/// grouping: the field reads "1500" back, never "1.500" as one and a half.
+String formatItemAmount(double value, {String? locale}) =>
+    NumberFormat('0.##', _locale(locale)).format(value);
 
-/// "3.00" for 300 cents; empty for no price.
-String formatPriceInput(int? cents) =>
-    cents != null && cents > 0 ? (cents / 100).toStringAsFixed(2) : '';
+/// "3.00" for 300 cents ("3,00" in German); empty for no price.
+String formatPriceInput(int? cents, {String? locale}) =>
+    cents != null && cents > 0
+        ? NumberFormat('0.00', _locale(locale)).format(cents / 100)
+        : '';
+
+/// "€3.00", "3,00 €": a price after [symbol], as the reader's language writes
+/// money.
+String formatItemPrice(int cents, String symbol, {String? locale}) =>
+    NumberFormat.currency(
+      locale: _locale(locale),
+      symbol: symbol.trim(),
+      decimalDigits: 2,
+    ).format(cents / 100);
+
+String _locale(String? locale) =>
+    Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
 
 /// An amount typed as "2", "1.5" or "1,5"; null when it is not a positive
 /// number.

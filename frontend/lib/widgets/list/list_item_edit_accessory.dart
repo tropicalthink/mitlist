@@ -142,7 +142,8 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final next = (current + delta).clamp(1, 9999).toDouble();
     if (next == current) return;
     unawaited(Haptics.light());
-    widget.quantityController.text = formatItemAmount(next);
+    widget.quantityController.text = formatItemAmount(next,
+        locale: Localizations.maybeLocaleOf(context)?.toString());
   }
 
   void _open(ListEditAccessoryMode mode) {
@@ -264,7 +265,8 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final priceCents = parsePriceCents(widget.priceController.text);
     final hasPrice = priceCents != null && priceCents > 0;
     final price = hasPrice
-        ? '${widget.currencySymbol}${(priceCents / 100).toStringAsFixed(2)}'
+        ? formatItemPrice(priceCents, widget.currencySymbol,
+            locale: Localizations.maybeLocaleOf(context)?.toString())
         : null;
     final note = widget.noteController.text.trim();
     final canDecrease = _amount > 1;

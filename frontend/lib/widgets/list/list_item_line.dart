@@ -115,7 +115,8 @@ class ListItemLine extends ConsumerWidget {
   /// ticks a line before the cache row it was read from catches up).
   final bool? checked;
 
-  static String formatQuantity(double value) => formatItemAmount(value);
+  static String formatQuantity(double value, {String? locale}) =>
+      formatItemAmount(value, locale: locale);
 
   Widget _thumbnail(BuildContext context) {
     final cacheWidth =
@@ -157,15 +158,15 @@ class ListItemLine extends ConsumerWidget {
     return offset.clamp(0, text.length);
   }
 
-  /// "2 l · €3.00": the amount and price, at the end of the name's row.
-  String? facts() {
+  /// "2 l · €3.00": the amount and price, at the end of the name's row, as
+  /// [locale] writes numbers ("1,5 kg · 3,00 €" in German).
+  String? facts({String? locale}) {
+    final quantity = formatQuantity(item.quantity, locale: locale);
     final amount = item.quantity > 1 || item.unit.isNotEmpty
-        ? (item.unit.isNotEmpty
-            ? '${formatQuantity(item.quantity)} ${item.unit}'
-            : '${formatQuantity(item.quantity)}×')
+        ? (item.unit.isNotEmpty ? '$quantity ${item.unit}' : '$quantity×')
         : null;
     final price = item.priceCents != null && item.priceCents! > 0
-        ? '$currencySymbol${(item.priceCents! / 100).toStringAsFixed(2)}'
+        ? formatItemPrice(item.priceCents!, currencySymbol, locale: locale)
         : null;
     final parts = [amount, price].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
@@ -200,7 +201,9 @@ class ListItemLine extends ConsumerWidget {
         : editing
             ? null
             : details(l10n);
-    final factsText = editing ? null : facts();
+    final factsText = editing
+        ? null
+        : facts(locale: Localizations.maybeLocaleOf(context)?.toString());
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
