@@ -14,7 +14,6 @@ const pub = path.join(here, "../public");
 const out = path.join(pub, "social");
 fs.mkdirSync(out, { recursive: true });
 const url = (file) => pathToFileURL(path.join(pub, file)).href;
-const appLanguage = (lang) => (["en", "de", "es", "fr"].includes(lang) ? lang : "en");
 
 const card = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
 @font-face { font-family: Grotesk; src: url("${url("fonts/grotesk.woff2")}"); font-weight: 500 700; }
@@ -35,7 +34,7 @@ p { margin-top: 28px; font-size: 26px; color: #5a5147; }
   <h1>${homeCopy[lang].headline}</h1>
   <p>mitlist.me</p>
 </div>
-<div class="phone"><img src="${url(`screens/${appLanguage(lang)}/list-after-light.webp`)}" alt=""></div>
+<div class="phone"><img src="${url(`screens/${lang}/list-after-light.webp`)}" alt=""></div>
 </body></html>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox", "--allow-file-access-from-files"] });

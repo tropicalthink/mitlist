@@ -13,15 +13,11 @@ export type ScreenName =
   | "home"
   | "calendar";
 
-// The app speaks these; Dutch pages show the English app until it has Dutch.
-const appLanguages: readonly SiteLanguage[] = ["en", "de", "es", "fr"];
-
 export const screenSize = { width: 680, height: 1472 } as const;
 
 export function screen(language: SiteLanguage, name: ScreenName) {
-  const lang = appLanguages.includes(language) ? language : "en";
   return {
-    light: `/screens/${lang}/${name}-light.webp`,
-    dark: `/screens/${lang}/${name}-dark.webp`,
+    light: `/screens/${language}/${name}-light.webp`,
+    dark: `/screens/${language}/${name}-dark.webp`,
   };
 }

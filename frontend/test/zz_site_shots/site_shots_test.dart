@@ -43,6 +43,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_network.dart';
@@ -52,6 +53,9 @@ import '../support/fakes.dart';
 /// (D-47): the screens, repositories and API client are the app's own; only
 /// the server is the fake below. Runs only with SITE_SHOTS=1 and writes
 /// `build/site_shots/<lang>/<name>-<light|dark>.png` at 390x844, pixel ratio 2.
+/// The seed is dated around Wednesday 2026-12-16, so pin the clock, as on ada:
+/// `SITE_SHOTS=1 LD_PRELOAD=.../libfaketime.so.1 FAKETIME='@2026-12-16 10:30:00'
+/// FAKETIME_DONT_FAKE_MONOTONIC=1 flutter test test/zz_site_shots`.
 final _on = Platform.environment['SITE_SHOTS'] == '1';
 const _out = 'build/site_shots';
 
@@ -259,6 +263,46 @@ const _words = <String, _Words>{
       'Pizza maison'
     ],
     note: 'Le plombier passe jeudi à 9 h',
+  ),
+  'nl': _Words(
+    household: 'Lindestraat 12',
+    list: 'Boodschappen',
+    items: [
+      ('Bananen', 6, '', false),
+      ('Spinazie', 1, '', false),
+      ('Cherrytomaten', 2, '', false),
+      ('Spaghetti', 500, 'g', false),
+      ('Eieren', 10, '', false),
+      ('Griekse yoghurt', 1, '', false),
+      ('Koffiebonen', 1, '', false),
+      ('Afwasmiddel', 1, '', false),
+      ('Brood', 1, '', true),
+      ('Appels', 1, 'kg', true),
+    ],
+    typed: 'havermelk',
+    expenses: [
+      'Albert Heijn',
+      'Internet',
+      'Pizza-avond',
+      'Stroom',
+      'Schoonmaakmiddelen'
+    ],
+    receipt: 'Bananen 1,29\nSpinazie 1,99\nHavermelk 2,38\nKoffiebonen 8,99',
+    chores: [
+      'Vuilnis buitenzetten',
+      'Badkamer schoonmaken',
+      'Woonkamer stofzuigen',
+      'Planten water geven'
+    ],
+    recipes: [
+      'Linzensoep',
+      'Spaghetti al pomodoro',
+      'Kikkererwtencurry',
+      'Shakshuka',
+      'Paddenstoelenrisotto',
+      'Zelfgemaakte pizza'
+    ],
+    note: 'Loodgieter komt donderdag om 9 uur',
   ),
 };
 
@@ -876,6 +920,10 @@ class _App {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
+    // A phone set to this language: the money fields read and write its
+    // decimal mark.
+    tester.platformDispatcher.localeTestValue = Locale(lang);
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     final router = GoRouter(
       initialLocation: '/',
       routes: [GoRoute(path: '/', builder: (_, __) => screen)],
@@ -893,6 +941,8 @@ class _App {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
+          // As in the app (app.dart): dates and amounts in the app's language.
+          builder: (_, child) => IntlLocaleScope(child: child!),
         ),
       ),
     ));

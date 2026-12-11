@@ -27,8 +27,8 @@ src/
 ## Real app screens
 
 Every phone on the site is the app itself. `frontend/test/zz_site_shots`
-draws the real screens over a seeded household (en, de, es, fr; light and
-dark), skipped unless `SITE_SHOTS=1`. Run it on the build server with the
+draws the real screens over a seeded household (en, de, es, fr, nl; light
+and dark), skipped unless `SITE_SHOTS=1`. Run it on the build server with the
 clock fixed (the harness header says how), then convert:
 
 ```bash
@@ -36,7 +36,7 @@ node scripts/screens.mjs ../frontend/build/site_shots   # -> public/screens/<lan
 CHROME=/usr/bin/chromium node scripts/social-cards.mjs  # -> public/social/<lang>.png (1200x630)
 ```
 
-Dutch pages use the English screens until the app speaks Dutch. A moment shows
+A moment shows
 its before screen and fades to the after screen once, when it scrolls into
 view; with reduced motion, or without script, the after screen stays and
 "Play again" still works.
