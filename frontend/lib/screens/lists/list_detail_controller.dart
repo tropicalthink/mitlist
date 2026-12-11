@@ -261,6 +261,10 @@ class ListDetailController extends ChangeNotifier {
       userId == null ? null : _memberNames[userId];
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
+  /// The catalog category of [item]'s linked canonical, '' until known.
+  String categoryFor(ListItem item) =>
+      _categoryByCanonicalId[item.canonicalItemId] ?? '';
+
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
   /// A photo picked for [itemId] that is still on its way to the server

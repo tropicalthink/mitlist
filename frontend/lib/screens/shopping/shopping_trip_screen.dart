@@ -21,9 +21,14 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/aisle_label.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
+import '../../services/list_service.dart';
+import '../../services/shopping_trip_announcer.dart';
+import '../../services/store_walk.dart';
 import '../../utils/haptics.dart';
+import '../../utils/item_glyph.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -98,14 +103,51 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   Map<String, _ItemAisle> _aisleByItemId = {};
   String? _groupId;
 
+  /// The household's walking order, learned from earlier trips; with no
+  /// store chosen each list reads in it.
+  StoreWalk _walk = const StoreWalk();
+
+  /// This trip's ticks in the order they were made, to learn the walk from.
+  final List<String> _tickOrder = [];
+
+  /// Tells housemates "you are shopping now" on the trip's lists.
+  late final ShoppingTripAnnouncer _announcer = ShoppingTripAnnouncer(
+    send: (listIds) async {
+      final group = _groupId;
+      if (group == null) return;
+      final ListService api = _presenceApi ??
+          await ref.read<Future<ListService>>(listServiceProviderAsync.future);
+      _presenceApi = api;
+      _presenceGroup = group;
+      await api.shopNow(group, listIds);
+    },
+    // Also runs from dispose, so it reads nothing from ref.
+    end: () async {
+      final api = _presenceApi;
+      final group = _presenceGroup;
+      if (api == null || group == null) return;
+      await api.doneShopping(group);
+    },
+  );
+  ListService? _presenceApi;
+  String? _presenceGroup;
+
+  /// "Finish trip" ended it; a new tick starts it again.
+  bool _tripFinished = false;
+  late final AppLifecycleListener _lifecycle =
+      AppLifecycleListener(onResume: _announcer.resumed);
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     _load();
   }
 
   @override
   void dispose() {
+    _announcer.stop();
+    _lifecycle.dispose();
     _loadGuard.dispose();
     _aisleGuard.dispose();
     // Leaving without finishing takes the Live Activity down with the trip.
@@ -177,6 +219,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         return;
       }
       _groupId = groupId;
+      if (_walk.isEmpty) _walk = await StoreWalk.load(groupId);
+      if (!mounted || !_loadGuard.isCurrent(request)) return;
       final groups = await ref.read(cachedGroupsProvider.future);
       for (final g in groups) {
         if (g.id == groupId) {
@@ -260,7 +304,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           .where((i) => !i.checked || _checkedItemIds.contains(i.id))
           .toList()
         ..sort((a, b) => a.position.compareTo(b.position));
-      if (open.isNotEmpty) itemsByList[list.id] = open;
+      // A chosen store's aisles order the trip; without one, the walk
+      // learned from earlier trips does.
+      final walked = ref.read(selectedStoreIdProvider) == null
+          ? _walk.order(open, _kindOf)
+          : open;
+      if (walked.isNotEmpty) itemsByList[list.id] = walked;
     }
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
     // With a store chosen, the items paint in their aisles, not under "Other"
@@ -305,6 +354,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         !_canonicalByWords.containsKey(_wordsKey(i.name))));
     if (!groceryReady || wordsToResolve) unawaited(_recomputeAisles());
     _syncLiveActivity();
+    _announcer.lists(itemsByList.keys);
+    if (itemsByList.isNotEmpty && !_tripFinished) _announcer.start();
     return lists.isNotEmpty;
   }
 
@@ -504,7 +555,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     setState(() {
       checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
     });
+    checked ? _tickOrder.add(itemId) : _tickOrder.remove(itemId);
     _syncLiveActivity();
+    _tripFinished = false;
+    _announcer.ticked();
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       await repo.updateItemOfflineFirst(
@@ -540,6 +594,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         }
       }
     }
+    _learnWalk();
+    _tripFinished = true;
+    _announcer.stop();
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
     _endLiveActivity(totalCents);
@@ -562,6 +619,31 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
             totalCents > 0 ? (totalCents / 100).toStringAsFixed(2) : null,
       ),
     );
+  }
+
+  /// The kind of item a line is (produce, dairy...), from its catalog link or
+  /// its words; '' when neither says.
+  static String _kindOf(ListItem item) =>
+      itemGlyphFor(canonicalItemId: item.canonicalItemId, name: item.name)
+          ?.glyph
+          .category ??
+      '';
+
+  /// The order of this trip's ticks teaches the walk, when no store's own
+  /// aisles were ordering the trip.
+  void _learnWalk() {
+    final groupId = _groupId;
+    if (groupId == null || ref.read(selectedStoreIdProvider) != null) return;
+    final byId = {
+      for (final items in _itemsByList.values)
+        for (final item in items) item.id: item,
+    };
+    _walk = _walk.learn([
+      for (final id in _tickOrder)
+        if (byId[id] case final item?) _kindOf(item),
+    ]);
+    _tickOrder.clear();
+    unawaited(_walk.save(groupId));
   }
 
   /// The trip's empty state: make a shopping list, put something on it, and
@@ -1023,6 +1105,7 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
             item: item,
             checked: lines.checkedIds.contains(item.id),
             currencySymbol: lines.currencySymbol,
+            showPicture: true,
             onToggle: (_) => lines.onToggle(item.id),
             onEdit: () => lines.onToggle(item.id),
           ),
@@ -1094,7 +1177,10 @@ class _AisleSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TripHeading(title: aisle, icon: 'tagOutline'),
+          _TripHeading(
+            title: aisleLabel(AppLocalizations.of(context)!, aisle),
+            icon: 'tagOutline',
+          ),
           ..._tripLines(lines, items),
         ],
       ),

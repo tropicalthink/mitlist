@@ -77,9 +77,28 @@ class StaticEmbeddingService {
   static List<String> tokenize(
     String text, {
     required Set<String> vocab,
+  }) =>
+      tokenizeWithWholeWords(text, vocab: vocab).tokens;
+
+  /// [tokenize], split into all tokens and the whole vocabulary words or
+  /// phrases among them (without the char-trigram fallback pieces).
+  ///
+  /// [nearest] embeds only the whole words. A vector pooled from the
+  /// trigrams of a word the model does not know points nowhere in
+  /// particular: "hafermilch" came out nearest to lilies, hemp seeds and
+  /// cherry jam, "haferdrink" to fern (1.00), and those filled the add
+  /// line's suggestions under the right answer. A query with no whole word
+  /// gets no semantic answer; the lexical matches speak alone. Receipt
+  /// shorthand keeps its meaning from the words the model knows ("L/GRAIN
+  /// RICE" is rice, "BANANA CAVENDISH" a banana).
+  @visibleForTesting
+  static ({List<String> tokens, List<String> whole}) tokenizeWithWholeWords(
+    String text, {
+    required Set<String> vocab,
   }) {
     final t = text.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (t.isEmpty) return const [];
+    if (t.isEmpty) return (tokens: const <String>[], whole: const <String>[]);
+    final whole = <String>[];
 
     // Pre-sort phrases (tokens with spaces) by descending length for greedy match.
     final phrases = vocab.where((v) => v.contains(' ')).toList()
@@ -95,6 +114,7 @@ class StaticEmbeddingService {
       for (final phrase in phrases) {
         if (remaining.startsWith(phrase)) {
           tokens.add(phrase);
+          whole.add(phrase);
           remaining = remaining.substring(phrase.length).trimLeft();
           matched = true;
           break;
@@ -117,6 +137,7 @@ class StaticEmbeddingService {
 
       if (vocab.contains(word)) {
         tokens.add(word);
+        whole.add(word);
       } else {
         // OOV: char-trigram fallback (same algorithm as Plan 026's
         // GroceryClassifierService.charTrigrams; inlined to respect
@@ -130,7 +151,7 @@ class StaticEmbeddingService {
       }
     }
 
-    return tokens;
+    return (tokens: tokens, whole: whole);
   }
 
   /// Character-trigram pieces of [word] (same algorithm as Plan 026's
@@ -222,7 +243,7 @@ class StaticEmbeddingService {
     required List<String> itemIds,
     required List<Float32List> catalog,
   }) {
-    final tokens = tokenize(query, vocab: vocab);
+    final tokens = tokenizeWithWholeWords(query, vocab: vocab).whole;
     if (tokens.isEmpty) return const [];
 
     final qVec = embed(tokens, index: index, vectors: vectors);

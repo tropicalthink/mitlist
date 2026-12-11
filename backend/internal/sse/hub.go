@@ -60,6 +60,8 @@ type Hub struct {
 	seen        map[string]struct{}
 	observersMu sync.RWMutex
 	observers   []func(Event)
+	// shopping is who is on a shopping trip in each household (shopping.go).
+	shopping *shoppingBoard
 }
 
 // OnPublish registers fn to be called with every event this process
@@ -182,12 +184,13 @@ func (h *Hub) Replay(ctx context.Context, groupID, afterID string, limit int) ([
 // New creates a ready-to-use Hub.
 func New() *Hub {
 	return &Hub{
-		clients: make(map[string]map[chan []byte]client),
-		users:   make(map[string]int),
-		ips:     make(map[string]int),
-		maxUser: DefaultMaxConnectionsPerUser,
-		maxIP:   DefaultMaxConnectionsPerIP,
-		seen:    make(map[string]struct{}),
+		clients:  make(map[string]map[chan []byte]client),
+		users:    make(map[string]int),
+		ips:      make(map[string]int),
+		maxUser:  DefaultMaxConnectionsPerUser,
+		maxIP:    DefaultMaxConnectionsPerIP,
+		seen:     make(map[string]struct{}),
+		shopping: newShoppingBoard(),
 	}
 }
 

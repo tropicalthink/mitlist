@@ -7885,6 +7885,76 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notificationsRemoved => 'Benachrichtigung entfernt';
 
   @override
+  String get listDetailStartShopping => 'Einkauf starten';
+
+  @override
+  String listShoppingNow(String name) {
+    return '$name kauft gerade ein';
+  }
+
+  @override
+  String listShoppingNowMore(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere',
+      one: '1 weitere Person',
+    );
+    return '$name und $_temp0 kaufen gerade ein';
+  }
+
+  @override
+  String get groceryCategoryPantry => 'Vorrat';
+
+  @override
+  String get groceryCategoryMeat => 'Fleisch';
+
+  @override
+  String get groceryCategoryDairy => 'Milchprodukte';
+
+  @override
+  String get groceryCategoryBeverages => 'Getränke';
+
+  @override
+  String get groceryCategoryInternational => 'International';
+
+  @override
+  String get groceryCategoryBakery => 'Backwaren';
+
+  @override
+  String get groceryCategoryProduce => 'Obst und Gemüse';
+
+  @override
+  String get groceryCategorySpreads => 'Aufstriche';
+
+  @override
+  String get groceryCategoryHealth => 'Gesundheit';
+
+  @override
+  String get groceryCategoryFlowers => 'Blumen';
+
+  @override
+  String get groceryCategoryPersonalCare => 'Körperpflege';
+
+  @override
+  String get groceryCategoryFrozen => 'Tiefkühl';
+
+  @override
+  String get groceryCategoryBaby => 'Baby';
+
+  @override
+  String get groceryCategoryHousehold => 'Haushalt';
+
+  @override
+  String get groceryCategoryFish => 'Fisch';
+
+  @override
+  String get groceryCategorySnacks => 'Snacks';
+
+  @override
+  String get groceryCategoryPet => 'Tierbedarf';
+
+  @override
   String get mealPlanShopForWeek => 'Für diese Woche einkaufen';
 
   @override
@@ -8046,4 +8116,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get aisleVegetables => 'Gemüse';
+
+  @override
+  String get aisleFruit => 'Obst';
+
+  @override
+  String get aisleHerbs => 'Kräuter';
+
+  @override
+  String get aisleMeatAndFish => 'Fleisch und Fisch';
 }

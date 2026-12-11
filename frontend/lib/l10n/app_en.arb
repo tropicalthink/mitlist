@@ -9914,6 +9914,88 @@
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
   },
+  "listDetailStartShopping": "Start shopping",
+  "@listDetailStartShopping": {
+    "description": "Solid button at the foot of a shopping list with open items; opens the shopping trip"
+  },
+  "listShoppingNow": "{name} is shopping now",
+  "@listShoppingNow": {
+    "description": "Quiet line on a list (and its card) while a housemate is on a shopping trip with it",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "listShoppingNowMore": "{name} and {count, plural, =1{1 other} other{{count} others}} are shopping now",
+  "@listShoppingNowMore": {
+    "description": "Same line when more than one housemate is shopping the list",
+    "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}
+  },
+  "groceryCategoryPantry": "Pantry",
+  "@groceryCategoryPantry": {
+    "description": "Grocery catalog category \"pantry\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryMeat": "Meat",
+  "@groceryCategoryMeat": {
+    "description": "Grocery catalog category \"meat\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryDairy": "Dairy",
+  "@groceryCategoryDairy": {
+    "description": "Grocery catalog category \"dairy\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBeverages": "Drinks",
+  "@groceryCategoryBeverages": {
+    "description": "Grocery catalog category \"beverages\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryInternational": "International",
+  "@groceryCategoryInternational": {
+    "description": "Grocery catalog category \"international\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBakery": "Bakery",
+  "@groceryCategoryBakery": {
+    "description": "Grocery catalog category \"bakery\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryProduce": "Fruit and veg",
+  "@groceryCategoryProduce": {
+    "description": "Grocery catalog category \"produce\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategorySpreads": "Spreads",
+  "@groceryCategorySpreads": {
+    "description": "Grocery catalog category \"spreads\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryHealth": "Health",
+  "@groceryCategoryHealth": {
+    "description": "Grocery catalog category \"health\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFlowers": "Flowers",
+  "@groceryCategoryFlowers": {
+    "description": "Grocery catalog category \"flowers\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryPersonalCare": "Personal care",
+  "@groceryCategoryPersonalCare": {
+    "description": "Grocery catalog category \"personal care\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFrozen": "Frozen",
+  "@groceryCategoryFrozen": {
+    "description": "Grocery catalog category \"frozen\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryBaby": "Baby",
+  "@groceryCategoryBaby": {
+    "description": "Grocery catalog category \"baby\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryHousehold": "Household",
+  "@groceryCategoryHousehold": {
+    "description": "Grocery catalog category \"household\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryFish": "Fish",
+  "@groceryCategoryFish": {
+    "description": "Grocery catalog category \"fish\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategorySnacks": "Snacks",
+  "@groceryCategorySnacks": {
+    "description": "Grocery catalog category \"snacks\", shown beside a suggestion while adding to a list"
+  },
+  "groceryCategoryPet": "Pet",
+  "@groceryCategoryPet": {
+    "description": "Grocery catalog category \"pet\", shown beside a suggestion while adding to a list"
+  },
   "mealPlanShopForWeek": "Shop for this week",
   "@mealPlanShopForWeek": {
     "description": "Button under the meal plan week: puts the week's ingredients on the shopping list"
@@ -10134,19 +10216,72 @@
     "description": "Button next to the already-saved line: opens the saved recipe"
   },
   "needsYouDueTomorrow": "Due tomorrow",
-  "@needsYouDueTomorrow": {"description":"Home's Needs you: a chore of the reader's due tomorrow, shown in the evening."},
+  "@needsYouDueTomorrow": {
+    "description": "Home's Needs you: a chore of the reader's due tomorrow, shown in the evening."
+  },
   "needsYouTomorrow": "Tomorrow",
-  "@needsYouTomorrow": {"description":"Home's Needs you: the meal row after dinner, which shows tomorrow's meal."},
+  "@needsYouTomorrow": {
+    "description": "Home's Needs you: the meal row after dinner, which shows tomorrow's meal."
+  },
   "needsYouKindBill": "Bill",
-  "@needsYouKindBill": {"description":"Home's Needs you: label of a repeating bill due in the next days."},
+  "@needsYouKindBill": {
+    "description": "Home's Needs you: label of a repeating bill due in the next days."
+  },
   "needsYouBillDueToday": "{amount} · due today",
-  "@needsYouBillDueToday": {"placeholders":{"amount":{"type":"String"}}},
+  "@needsYouBillDueToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "needsYouBillDueTomorrow": "{amount} · due tomorrow",
-  "@needsYouBillDueTomorrow": {"placeholders":{"amount":{"type":"String"}}},
+  "@needsYouBillDueTomorrow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "needsYouBillDueOn": "{amount} · due {weekday}",
-  "@needsYouBillDueOn": {"description":"weekday is the day name, e.g. Friday","placeholders":{"amount":{"type":"String"},"weekday":{"type":"String"}}},
+  "@needsYouBillDueOn": {
+    "description": "weekday is the day name, e.g. Friday",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
   "notificationChoresTodayTitle": "Your chores today",
-  "@notificationChoresTodayTitle": {"description":"Morning push listing the reader's chores for the day."},
+  "@notificationChoresTodayTitle": {
+    "description": "Morning push listing the reader's chores for the day."
+  },
   "notificationChoresTodayBody": "{chores}",
-  "@notificationChoresTodayBody": {"description":"The chores' names, comma separated, as the server sends them.","placeholders":{"chores":{"type":"String"}}}
+  "@notificationChoresTodayBody": {
+    "description": "The chores' names, comma separated, as the server sends them.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "aisleVegetables": "Vegetables",
+  "@aisleVegetables": {
+    "description": "A store aisle with vegetables (shopping trip heading)"
+  },
+  "aisleFruit": "Fruit",
+  "@aisleFruit": {
+    "description": "A store aisle with fruit (shopping trip heading)"
+  },
+  "aisleHerbs": "Herbs",
+  "@aisleHerbs": {
+    "description": "A store aisle with fresh herbs (shopping trip heading)"
+  },
+  "aisleMeatAndFish": "Meat and fish",
+  "@aisleMeatAndFish": {
+    "description": "A store aisle with the meat and fish counters (shopping trip heading)"
+  }
 }

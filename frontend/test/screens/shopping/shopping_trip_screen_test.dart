@@ -1,4 +1,6 @@
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -10,6 +12,7 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
@@ -18,6 +21,19 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
+const _l1 = '44444444-4444-4444-4444-444444444444';
+
+/// Records what the trip tells the household ("shopping now").
+class _Presence implements ListService {
+  final said = <String>[];
+  @override
+  Future<void> shopNow(String groupId, List<String> listIds) async =>
+      said.add('shop $groupId ${listIds.join(',')}');
+  @override
+  Future<void> doneShopping(String groupId) async => said.add('done $groupId');
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<dynamic>.value(null);
+}
 
 /// The trip's lists and items as the local cache holds them; ticks write
 /// through to it, the way the offline-first repository does.
@@ -31,7 +47,7 @@ class _Repo implements ListRepository {
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [
         ItemList(
-          id: 'l1',
+          id: _l1,
           groupId: _gid,
           name: 'Groceries',
           type: 'shopping',
@@ -67,24 +83,35 @@ class _Repo implements ListRepository {
 }
 
 ListItem _item(String id, String name,
-        {bool checked = false, int? priceCents}) =>
+        {bool checked = false,
+        int? priceCents,
+        int position = 0,
+        String? canonicalItemId}) =>
     ListItem(
       id: id,
-      listId: 'l1',
+      listId: _l1,
       name: name,
+      canonicalItemId: canonicalItemId,
       quantity: 1,
       unit: '',
       checked: checked,
       priceCents: priceCents,
-      position: 0,
+      position: position,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
 Future<_Repo> _open(WidgetTester tester,
-    {SyncScheduler? scheduler, int? milkPriceCents}) async {
-  SharedPreferences.setMockInitialValues({});
-  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    {SyncScheduler? scheduler,
+    int? milkPriceCents,
+    List<ListItem>? items,
+    _Presence? presence,
+    Locale? locale,
+    double width = 390,
+    Future<void> Function(AppDatabase db)? seed,
+    Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final db = AppDatabase(
@@ -92,17 +119,21 @@ Future<_Repo> _open(WidgetTester tester,
         closeStreamsSynchronously: true),
   );
   addTearDown(db.close);
+  await seed?.call(db);
   final repo = _Repo({
-    'l1': [
-      _item('a', 'Milk', priceCents: milkPriceCents),
-      _item('b', 'Eggs'),
-    ],
+    _l1: items ??
+        [
+          _item('a', 'Milk', priceCents: milkPriceCents),
+          _item('b', 'Eggs'),
+        ],
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       grocerySeedProvider.overrideWith((ref) async {}),
       listRepositoryProvider.overrideWith((ref) async => repo),
+      listServiceProviderAsync
+          .overrideWith((ref) async => presence ?? _Presence()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
       cachedGroupsProvider.overrideWith((ref) async => [
             Group(
@@ -117,6 +148,7 @@ Future<_Repo> _open(WidgetTester tester,
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      locale: locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -137,7 +169,75 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+List<ListItem> _weekShop() => [
+      _item('a', 'Milk', position: 0),
+      _item('b', 'Bread', position: 1),
+      _item('c', 'Apples', position: 2),
+    ];
+
+double _top(WidgetTester tester, String name) =>
+    tester.getTopLeft(find.text(name)).dy;
+
 void main() {
+  group('shopping now', () {
+    testWidgets('opening the trip tells the household, finishing ends it',
+        (tester) async {
+      final presence = _Presence();
+      await _open(tester, presence: presence);
+      expect(presence.said, ['shop $_gid $_l1']);
+
+      await tester.tap(find.text('Milk'));
+      await _settle(tester);
+      await tester.tap(find.text('Finish trip'));
+      await _settle(tester);
+      expect(presence.said.last, 'done $_gid');
+      expect(presence.said.where((s) => s.startsWith('done')), hasLength(1));
+    });
+
+    testWidgets('leaving the trip ends it', (tester) async {
+      final presence = _Presence();
+      await _open(tester, presence: presence);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(presence.said, ['shop $_gid $_l1', 'done $_gid']);
+    });
+  });
+
+  group('the walk', () {
+    testWidgets('a trip ticked in walking order teaches it', (tester) async {
+      await _open(tester, items: _weekShop());
+      for (final name in ['Apples', 'Bread', 'Milk']) {
+        await tester.tap(find.text(name));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Finish trip'));
+      await _settle(tester);
+
+      final prefs = await SharedPreferences.getInstance();
+      final walk = jsonDecode(prefs.getString('store_walk:$_gid')!) as Map;
+      expect(walk['produce'], lessThan(walk['bakery'] as num));
+      expect(walk['bakery'], lessThan(walk['dairy'] as num));
+    });
+
+    testWidgets('the next trip reads in the learned order', (tester) async {
+      await _open(tester, items: _weekShop(), prefs: {
+        'store_walk:$_gid':
+            jsonEncode({'produce': 0.0, 'bakery': 0.5, 'dairy': 1.0}),
+      });
+
+      expect(_top(tester, 'Apples'), lessThan(_top(tester, 'Bread')));
+      expect(_top(tester, 'Bread'), lessThan(_top(tester, 'Milk')));
+    });
+
+    testWidgets('with nothing learned the list keeps its own order',
+        (tester) async {
+      await _open(tester, items: _weekShop());
+
+      expect(_top(tester, 'Milk'), lessThan(_top(tester, 'Bread')));
+      expect(_top(tester, 'Bread'), lessThan(_top(tester, 'Apples')));
+    });
+  });
+
   testWidgets('finishing a priced trip opens the expense with its total',
       (tester) async {
     await _open(tester, milkPriceCents: 249);
@@ -279,5 +379,43 @@ void main() {
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Eggs'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  group('aisle names', () {
+    testWidgets(
+        "a shipped aisle reads in the reader's language, the household's own as written",
+        (tester) async {
+      Future<void> seed(AppDatabase db) => db.upsertStoreAisles([
+            for (final (group, item, aisle, sort) in [
+              (kGlobalGroupId, 'apple', 'Fresh Produce', 1),
+              (_gid, 'milk', 'Regal 3', 2),
+            ])
+              StoreAislesTableCompanion.insert(
+                id: '$group-$item',
+                groupId: group,
+                storeId: const Value('en_tesco'),
+                canonicalItemId: item,
+                aisle: Value(aisle),
+                sortOrder: Value(sort),
+                createdAt: DateTime.utc(2026),
+                updatedAt: DateTime.utc(2026),
+              ),
+          ]);
+      await _open(
+        tester,
+        locale: const Locale('de'),
+        width: 360,
+        seed: seed,
+        prefs: {'selected_store_id': 'en_tesco'},
+        items: [
+          _item('a', 'Äpfel', canonicalItemId: 'apple'),
+          _item('b', 'Milch', canonicalItemId: 'milk', position: 1),
+        ],
+      );
+
+      expect(find.text('Obst und Gemüse'), findsOneWidget);
+      expect(find.text('Fresh Produce'), findsNothing);
+      expect(find.text('Regal 3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

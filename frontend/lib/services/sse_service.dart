@@ -146,6 +146,7 @@ class SseService {
   // an event was emitted (e.g. a presence snapshot delivered at connect time)
   // can seed itself instead of waiting for the next change.
   final Map<String, SseEvent> _lastEventByKey = {};
+  final Map<String, DateTime> _lastEventAtByKey = {};
 
   /// [isKnownOffline] is the connectivity verdict; while it holds, the
   /// service makes no attempts until [wake] or [reconnect].
@@ -168,6 +169,10 @@ class SseService {
   /// has arrived yet. Lets late subscribers seed from the last known state.
   SseEvent? lastEvent(String type, String groupId) =>
       _lastEventByKey['$type|$groupId'];
+
+  /// When [lastEvent] arrived, for events that age (who is shopping).
+  DateTime? lastEventAt(String type, String groupId) =>
+      _lastEventAtByKey['$type|$groupId'];
 
   /// Connect (or reconnect) to the SSE stream for [groupId].
   ///
@@ -386,6 +391,7 @@ class SseService {
 
   void _emit(SseEvent event) {
     _lastEventByKey['${event.type}|${event.groupId}'] = event;
+    _lastEventAtByKey['${event.type}|${event.groupId}'] = DateTime.now();
     if (!_controller.isClosed) _controller.add(event);
   }
 

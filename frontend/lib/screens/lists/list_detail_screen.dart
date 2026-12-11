@@ -28,6 +28,7 @@ import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_detail_skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
 import '../../widgets/list/list_detail_states.dart';
@@ -135,6 +136,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool photoSending,
           bool photoFailed,
           String currency,
+          String category,
+          bool pictures,
         }) inputs,
         Widget line,
       })> _lineCache = {};
@@ -157,8 +160,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// The line to bring into view again once it has finished growing open.
   String? _revealAfterEnter;
 
+  /// Shopping lines show each item's picture; to-do lines are words only.
+  bool get _shoppingList => _controller.listType == 'shopping';
+
   bool get _typingAnItem =>
-      _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
+      _showProductSuggestions &&
+      _newItemController.text.trim().isNotEmpty &&
+      !_newItemController.text.contains('\n');
+
+  /// "Start shopping" sits at the foot of a shopping list with something
+  /// left to buy, where the eye lands once the list is written; it steps
+  /// aside while the person is writing or editing.
+  bool get _offerTrip =>
+      _shoppingList &&
+      _controller.openItemsSorted.isNotEmpty &&
+      !_showProductSuggestions &&
+      !_editingTitle &&
+      _editingItemId == null;
   // The line being edited: its name, note, amount, unit and price, each in
   // a field of its own, all read once when the edit is committed.
   final TextEditingController _editController = TextEditingController();
@@ -322,8 +340,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     });
   }
 
+  /// Row keys of the lines already shown; null until the list has loaded.
+  Set<String>? _shownRows;
+
+  /// A line a housemate added while the list is open grows in where it
+  /// lands, the way one's own does, so the eye catches it arriving.
+  void _noticeHousemateAdds() {
+    if (_controller.isLoading) return;
+    final shown = _shownRows;
+    final me = _controller.userId;
+    final rows = <String>{};
+    for (final item in _controller.items) {
+      final key = _controller.rowKeyFor(item.id);
+      rows.add(key);
+      if (shown == null || shown.contains(key)) continue;
+      final by = item.addedBy;
+      if (by != null && by != me) _entering.add(key);
+    }
+    _shownRows = rows;
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
+    _noticeHousemateAdds();
     // The row being edited is gone (a housemate removed it, or an undo took
     // back its add): close the edit instead of leaving its fields and focus
     // pointing at nothing. What was typed has nowhere to go.
@@ -655,6 +694,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _finishOperation(operation);
       return;
     }
+    final several = splitComposerItems(text);
+    if (several.length > 1) {
+      try {
+        await _addSeveral(several);
+      } finally {
+        _finishOperation(operation);
+      }
+      return;
+    }
     final canonicalId = _pendingCanonicalId;
     final typedQuery = _pendingTypedQuery;
     _pendingCanonicalId = null;
@@ -717,6 +765,39 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
       final l10n = AppLocalizations.of(context)!;
       AppToast.error(context, l10n.listDetailCouldNotAddItem);
+    }
+  }
+
+  /// A pasted or dictated list: every item lands at once, each through the
+  /// same add as a typed one (so "2 kg flour" keeps its amount and a line
+  /// already on the list is not doubled), and one toast counts them.
+  Future<void> _addSeveral(List<String> names) async {
+    _pendingCanonicalId = null;
+    _pendingTypedQuery = null;
+    final before = {for (final item in _controller.items) item.id};
+    final adds = [for (final name in names) _controller.addItem(name)];
+    _newItemController.clear();
+    final added = _controller.items
+        .where((item) => !before.contains(item.id))
+        .map((item) => item.id)
+        .toList();
+    if (added.isNotEmpty) {
+      _entering.addAll(added.map(_controller.rowKeyFor));
+      _reveal(added.last);
+    }
+    if (mounted) {
+      _composerFocusNode.requestFocus();
+      // The lines are already on screen; the count says the block was read
+      // as items, not as one long name.
+      AppToast.info(context,
+          AppLocalizations.of(context)!.listDetailItemsAdded(names.length));
+    }
+    try {
+      await Future.wait(adds);
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.error(
+          context, AppLocalizations.of(context)!.listDetailCouldNotAddItem);
     }
   }
 
@@ -1378,7 +1459,30 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         children: [
           if (_controller.groupId != null)
             ListGroupBanner(groupId: _controller.groupId!),
+          if (_controller.groupId case final groupId?)
+            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
           Expanded(child: _buildBody()),
+          if (_offerTrip)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    key: const ValueKey('list-start-shopping'),
+                    text: l10n.listDetailStartShopping,
+                    icon: const AppIcon(name: 'shoppingCartOutline'),
+                    onPressed: () => context.pushNamed('shoppingTrip'),
+                  ),
+                ),
+              ),
+            ),
           // The body ends at the keyboard, so this sits right on top of it.
           if (_editingItem case final item?) _buildEditAccessory(item),
         ],
@@ -1579,6 +1683,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                                 controller: _newItemController,
                                 onAdd: _addItem,
                                 suggestions: _controller.suggestions,
+                                pictures: _shoppingList,
                                 onSuggestionSelected: (s, typedQuery) {
                                   _pendingCanonicalId = s.canonicalItemId;
                                   _pendingTypedQuery = typedQuery;
@@ -1623,6 +1728,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       photoSending: pending != null && !pending.failed,
       photoFailed: pending?.failed ?? false,
       currency: _controller.groupCurrency,
+      category: _controller.categoryFor(item),
+      pictures: _shoppingList,
     );
     final cached = _lineCache[item.id];
     if (cached != null && cached.inputs == inputs) return cached.line;
@@ -1735,6 +1842,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
+      showPicture: _shoppingList,
+      category: _controller.categoryFor(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)

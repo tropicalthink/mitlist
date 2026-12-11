@@ -12927,6 +12927,126 @@ abstract class AppLocalizations {
   /// **'Notification removed'**
   String get notificationsRemoved;
 
+  /// Solid button at the foot of a shopping list with open items; opens the shopping trip
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get listDetailStartShopping;
+
+  /// Quiet line on a list (and its card) while a housemate is on a shopping trip with it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is shopping now'**
+  String listShoppingNow(String name);
+
+  /// Same line when more than one housemate is shopping the list
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and {count, plural, =1{1 other} other{{count} others}} are shopping now'**
+  String listShoppingNowMore(String name, int count);
+
+  /// Grocery catalog category "pantry", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Pantry'**
+  String get groceryCategoryPantry;
+
+  /// Grocery catalog category "meat", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Meat'**
+  String get groceryCategoryMeat;
+
+  /// Grocery catalog category "dairy", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy'**
+  String get groceryCategoryDairy;
+
+  /// Grocery catalog category "beverages", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks'**
+  String get groceryCategoryBeverages;
+
+  /// Grocery catalog category "international", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'International'**
+  String get groceryCategoryInternational;
+
+  /// Grocery catalog category "bakery", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Bakery'**
+  String get groceryCategoryBakery;
+
+  /// Grocery catalog category "produce", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit and veg'**
+  String get groceryCategoryProduce;
+
+  /// Grocery catalog category "spreads", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Spreads'**
+  String get groceryCategorySpreads;
+
+  /// Grocery catalog category "health", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get groceryCategoryHealth;
+
+  /// Grocery catalog category "flowers", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Flowers'**
+  String get groceryCategoryFlowers;
+
+  /// Grocery catalog category "personal care", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Personal care'**
+  String get groceryCategoryPersonalCare;
+
+  /// Grocery catalog category "frozen", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Frozen'**
+  String get groceryCategoryFrozen;
+
+  /// Grocery catalog category "baby", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Baby'**
+  String get groceryCategoryBaby;
+
+  /// Grocery catalog category "household", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Household'**
+  String get groceryCategoryHousehold;
+
+  /// Grocery catalog category "fish", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Fish'**
+  String get groceryCategoryFish;
+
+  /// Grocery catalog category "snacks", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Snacks'**
+  String get groceryCategorySnacks;
+
+  /// Grocery catalog category "pet", shown beside a suggestion while adding to a list
+  ///
+  /// In en, this message translates to:
+  /// **'Pet'**
+  String get groceryCategoryPet;
+
   /// Button under the meal plan week: puts the week's ingredients on the shopping list
   ///
   /// In en, this message translates to:
@@ -13142,6 +13262,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{chores}'**
   String notificationChoresTodayBody(String chores);
+
+  /// A store aisle with vegetables (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables'**
+  String get aisleVegetables;
+
+  /// A store aisle with fruit (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit'**
+  String get aisleFruit;
+
+  /// A store aisle with fresh herbs (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Herbs'**
+  String get aisleHerbs;
+
+  /// A store aisle with the meat and fish counters (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Meat and fish'**
+  String get aisleMeatAndFish;
 }
 
 class _AppLocalizationsDelegate
