@@ -67,6 +67,11 @@ final class _Unauthorized extends _Attempt {
   const _Unauthorized();
 }
 
+/// Our server refused the household: the person left it or was removed.
+final class _NotAMember extends _Attempt {
+  const _NotAMember();
+}
+
 final class _SignedOut extends _Attempt {
   const _SignedOut();
 }
@@ -218,6 +223,10 @@ class SseService {
                 : _backoff(failures);
           case _SignedOut():
             delay = null; // until a signed-in screen connects
+          case _NotAMember():
+            // Asking again cannot help (it only costs battery); a screen
+            // connecting, for this household or another, tries again.
+            delay = null;
           case _Unauthorized():
             failures++;
             _log.i('SSE got 401 — attempting token refresh');
@@ -295,6 +304,10 @@ class SseService {
       final response = await request.close().timeout(_responseTimeout);
       final status = response.statusCode;
       if (status == HttpStatus.unauthorized) return const _Unauthorized();
+      if (status == HttpStatus.forbidden &&
+          response.headers.contentType?.mimeType == 'application/json') {
+        return const _NotAMember();
+      }
       if (cursor != null &&
           (status == HttpStatus.conflict || status == HttpStatus.badRequest)) {
         // cursor_expired (or a cursor this server cannot read): start over
