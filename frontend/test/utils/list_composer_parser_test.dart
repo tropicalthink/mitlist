@@ -102,7 +102,7 @@ void main() {
       ('2 Dosen Tomaten', 'Dosen', 'Tomaten'),
       ('2 Flaschen Wasser', 'Flaschen', 'Wasser'),
       ('1 Bund Petersilie', 'Bund', 'Petersilie'),
-      ('3 boîtes de thon', 'boîtes', 'de thon'),
+      ('3 boîtes de thon', 'boîtes', 'thon'),
       ('2 latas atún', 'latas', 'atún'),
       ('2 blikken tomaten', 'blikken', 'tomaten'),
       ('1 fles wijn', 'fles', 'wijn'),
@@ -122,5 +122,80 @@ void main() {
       expect(r.quantity, 2);
       expect(r.unit, '');
     });
+  });
+
+  // "2 cans of beans" was two cans of "of beans": the word joining a unit to
+  // its thing is not part of the thing's name.
+  group('a connector after a unit is not part of the name', () {
+    for (final (text, unit, name) in [
+      ('2 cans of beans', 'cans', 'beans'),
+      ('200 g de farine', 'g', 'farine'),
+      ("100 g d'amandes", 'g', 'amandes'),
+      ('1 l d’huile', 'l', 'huile'),
+      ('2 pots de la confiture', 'pots', 'confiture'),
+      ("1 bouteille de l'eau", 'bouteille', 'eau'),
+      ('2 latas de atún', 'latas', 'atún'),
+      ('100 g del queso', 'g', 'queso'),
+      ('2 pakken van melk', 'pakken', 'melk'),
+      ('2 Dosen von Tomaten', 'Dosen', 'Tomaten'),
+    ]) {
+      test('"$text" is $unit of $name', () {
+        final r = parseComposerItem(text);
+        expect(r.unit, unit);
+        expect(r.name, name);
+      });
+    }
+
+    test('without a unit the word stays', () {
+      expect(parseComposerItem('2 of everything').name, 'of everything');
+      expect(parseComposerItem('3 de Pommes').name, 'de Pommes');
+    });
+  });
+
+  // Units written out in full, in each of the app's languages.
+  group('spelled-out units', () {
+    for (final (text, unit, name) in [
+      ('2 Esslöffel Zucker', 'Esslöffel', 'Zucker'),
+      ('3 Teelöffel Salz', 'Teelöffel', 'Salz'),
+      ('1 Päckchen Backpulver', 'Päckchen', 'Backpulver'),
+      ('2 Tassen Mehl', 'Tassen', 'Mehl'),
+      ('1 Kasten Wasser', 'Kasten', 'Wasser'),
+      ('1 Netz Zwiebeln', 'Netz', 'Zwiebeln'),
+      ('2 Rollen Küchenpapier', 'Rollen', 'Küchenpapier'),
+      ('1 Tafel Schokolade', 'Tafel', 'Schokolade'),
+      ('2 cuillères de sucre', 'cuillères', 'sucre'),
+      ("2 c. à soupe d'huile", 'c. à soupe', 'huile'),
+      ('1 cuillère à café de sel', 'cuillère à café', 'sel'),
+      ('1 brique lait', 'brique', 'lait'),
+      ('1 barquette de fraises', 'barquette', 'fraises'),
+      ('2 tazas de harina', 'tazas', 'harina'),
+      ('1 docena de huevos', 'docena', 'huevos'),
+      ('1 cartón de leche', 'cartón', 'leche'),
+      ('3 rebanadas pan', 'rebanadas', 'pan'),
+      ('2 kopjes bloem', 'kopjes', 'bloem'),
+      ('1 krat bier', 'krat', 'bier'),
+      ('1 pot pindakaas', 'pot', 'pindakaas'),
+      ('2 rollen keukenpapier', 'rollen', 'keukenpapier'),
+      ('2 pounds beef', 'pounds', 'beef'),
+      ('8 ounces cheese', 'ounces', 'cheese'),
+      ('1 gallon milk', 'gallon', 'milk'),
+      ('2 pints cream', 'pints', 'cream'),
+      ('1 quart stock', 'quart', 'stock'),
+      ('1 carton eggs', 'carton', 'eggs'),
+      ('2 loaves bread', 'loaves', 'bread'),
+      ('1 head lettuce', 'head', 'lettuce'),
+      ('2 sticks butter', 'sticks', 'butter'),
+      ('1 tub yogurt', 'tub', 'yogurt'),
+      ('4 rolls paper towels', 'rolls', 'paper towels'),
+      ('2 kilograms rice', 'kilograms', 'rice'),
+      ('250 milliliters cream', 'milliliters', 'cream'),
+      ('1 dozen eggs', 'dozen', 'eggs'),
+    ]) {
+      test('"$text" has the unit $unit', () {
+        final r = parseComposerItem(text);
+        expect(r.unit, unit);
+        expect(r.name, name);
+      });
+    }
   });
 }
