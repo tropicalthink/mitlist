@@ -438,6 +438,22 @@ class RecipeRepository {
     await _db.transaction(() async {
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
+      if (await _pendingCreateRequest(recipeId) != null) {
+        // The server never had it (its create is queued or was refused), so
+        // the delete is dropping its create and everything queued under its
+        // temp id. A delete sent under that id 404s while the failed create
+        // stays, brings the recipe back and would create it on Retry all.
+        await _db.deleteOutboxOpsForEntity(recipeId);
+        for (final op in await _opsOfTypes(const [
+          'addRecipeToCollection',
+          'removeRecipeFromCollection',
+        ])) {
+          if (_decode(op.payloadJson)?['recipeId'] == recipeId) {
+            await _db.deleteOutboxOp(op.id);
+          }
+        }
+        return;
+      }
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteRecipe',
@@ -855,13 +871,28 @@ class RecipeRepository {
       requestRaw.cast<String, dynamic>(),
       idempotencyKey: idempotencyKey,
     );
-    // Deleted again before it synced: the queued delete (rewritten to the
-    // server id below) removes it server-side; do not resurrect the row.
+    _syncedRecipeIds[tempId] = created.id;
+    if (await _db.getOutboxOpById(opId) == null) {
+      // Deleted while the POST was in flight: the server has it now, so
+      // finish the delete against the real id.
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'deleteRecipe',
+        payload: {'recipeId': created.id},
+        idempotencyKey: 'deleteRecipe:${created.id}',
+        entityType: 'recipe',
+        entityId: created.id,
+      );
+      _afterLocalWrite();
+      return;
+    }
+    // A delete queued under the temp id (by a version of the app before
+    // deleteRecipeOfflineFirst dropped the create instead) is rewritten to the
+    // server id below and removes it there; do not resurrect the row.
     final deletedMeanwhile = (await _pending()).deleted.contains(tempId);
     await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(tempId)))
         .go();
     if (!deletedMeanwhile) await _db.upsertRecipesRows([_toRow(created)]);
-    _syncedRecipeIds[tempId] = created.id;
     await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
     await _db.deleteOutboxOp(opId);
   }

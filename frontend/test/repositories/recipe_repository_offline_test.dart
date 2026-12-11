@@ -248,7 +248,7 @@ void main() {
       expect(() => repo.loadRecipesPage(), throwsA(isA<DioException>()));
     });
 
-    test('deleting a recipe that never synced does not resurrect it', () async {
+    test('deleting a recipe that never synced sends nothing', () async {
       remote.offline = true;
       final local = await repo
           .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Oops'));
@@ -256,8 +256,8 @@ void main() {
 
       await drainOnline();
 
-      expect(remote.creates, hasLength(1));
-      expect(remote.deletes, ['server-0']);
+      expect(remote.creates, isEmpty);
+      expect(remote.deletes, isEmpty);
       expect(await repo.getRecipesOnce(), isEmpty);
       expect(await db.outboxCount(), 0);
     });
