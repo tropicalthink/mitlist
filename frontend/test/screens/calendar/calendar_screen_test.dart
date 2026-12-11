@@ -92,6 +92,12 @@ void main() {
     required List<CalendarEvent> events,
     List<CalendarConnection>? connections,
     bool largeTextGerman = false,
+    List<GroupMemberProfile> members = const [
+      GroupMemberProfile(userId: 'me', displayName: 'Mia', role: 'owner'),
+      GroupMemberProfile(userId: 'sam', displayName: 'Sam Lee', role: 'member'),
+      GroupMemberProfile(userId: 'ana', displayName: 'Ana', role: 'member'),
+      GroupMemberProfile(userId: 'kim', displayName: 'Kim', role: 'member'),
+    ],
   }) async {
     sse = _FakeSse();
     fetches = 0;
@@ -113,16 +119,7 @@ void main() {
             return events;
           }),
           sseServiceProvider.overrideWithValue(sse),
-          boardMembersProvider.overrideWith((ref, id) async => const [
-                GroupMemberProfile(
-                    userId: 'me', displayName: 'Mia', role: 'owner'),
-                GroupMemberProfile(
-                    userId: 'sam', displayName: 'Sam Lee', role: 'member'),
-                GroupMemberProfile(
-                    userId: 'ana', displayName: 'Ana', role: 'member'),
-                GroupMemberProfile(
-                    userId: 'kim', displayName: 'Kim', role: 'member'),
-              ]),
+          boardMembersProvider.overrideWith((ref, id) async => members),
           currentUserIdProvider.overrideWith((ref) async => 'me'),
           calendarConnectionsProvider
               .overrideWith((ref) async => connections ?? sharing),
@@ -421,6 +418,21 @@ void main() {
     expect(find.byKey(const ValueKey('calendar-share-hint')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('calendar_share_hint_dismissed'), isTrue);
+  });
+
+  testWidgets('alone in the household: no hint to share a calendar', (
+    tester,
+  ) async {
+    await pumpCalendar(
+      tester,
+      events: [todayEvent()],
+      connections: const [],
+      members: const [
+        GroupMemberProfile(userId: 'me', displayName: 'Mia', role: 'owner'),
+      ],
+    );
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.byKey(const ValueKey('calendar-share-hint')), findsNothing);
   });
 
   testWidgets('no hint once someone in the household shares', (tester) async {
