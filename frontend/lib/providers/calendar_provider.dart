@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/calendar_models.dart';
 import '../repositories/calendar_repository.dart';
+import '../repositories/meal_plan_repository.dart';
 import '../services/calendar_service.dart';
+import '../services/sse_service.dart';
 import 'list_provider.dart' show appDatabaseProvider, sseServiceProvider;
 
 final calendarServiceProviderAsync =
@@ -42,6 +44,7 @@ final calendarEventsProvider =
   final link = ref.keepAlive();
   final expiry = Timer(const Duration(minutes: 5), link.close);
   ref.onDispose(expiry.cancel);
+  _readAgainOnChange(ref, range.groupId);
 
   // Cache-backed: every window fetched is persisted, so the first visit after
   // a cold start paints the last known window at once and the network copy
@@ -58,3 +61,39 @@ final calendarEventsProvider =
   }).catchError((Object _) {}));
   return cached;
 });
+
+/// A kept window reads again when what it shows changes: a housemate's (or
+/// this person's, from another screen or device) meal, chore, expense,
+/// recurring expense or reminder, a stream that had to resync, or a meal
+/// planned on this phone. Once per burst, so a week planned in one go is
+/// one request; a window nobody watches reads again when next shown.
+void _readAgainOnChange(Ref ref, String groupId) {
+  Timer? burst;
+  void readAgain() {
+    burst?.cancel();
+    burst = Timer(_liveBurst, ref.invalidateSelf);
+  }
+
+  final live = ref.read(sseServiceProvider).events.listen((event) {
+    if (event.groupId == groupId && _changesCalendar(event)) readAgain();
+  });
+  final local = MealPlanRepository.localChanges.listen((_) => readAgain());
+  ref.onDispose(() {
+    burst?.cancel();
+    live.cancel();
+    local.cancel();
+  });
+}
+
+bool _changesCalendar(SseEvent event) {
+  final type = event.type;
+  return event.isResync ||
+      type.startsWith('meal_plan:') ||
+      (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
+      type.startsWith('expense:') ||
+      type.startsWith('recurring_expense:') ||
+      // Moving a note on the board changes no reminder.
+      (type.startsWith('pinwall:post_') && type != 'pinwall:post_moved');
+}
+
+const _liveBurst = Duration(milliseconds: 300);

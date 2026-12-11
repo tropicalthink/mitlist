@@ -361,7 +361,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     super.dispose();
   }
 
-  /// Refetch when a housemate's shared calendar changes for [groupId].
+  /// Refetch when a housemate's shared calendar changes for [groupId]. The
+  /// household's other changes, and a resync, each kept window follows on
+  /// its own (`calendarEventsProvider`).
   void _attachLive(String groupId) {
     if (_liveGroupId == groupId) return;
     _liveGroupId = groupId;
@@ -369,7 +371,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final sse = ref.read(sseServiceProvider);
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
-      if ((event.type != 'calendar:external_changed' && !event.isResync) ||
+      if (event.type != 'calendar:external_changed' ||
           event.groupId != groupId) {
         return;
       }
