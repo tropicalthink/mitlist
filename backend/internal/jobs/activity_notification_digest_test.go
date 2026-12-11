@@ -17,6 +17,16 @@ import (
 type fakeActivityDigestRepo struct {
 	batches []activityNotificationBatch
 	deleted []uuid.UUID
+	// deferred is when each released batch is next due.
+	deferred map[uuid.UUID]time.Time
+}
+
+func (r *fakeActivityDigestRepo) DeferActivityNotificationBatch(_ context.Context, id uuid.UUID, _, until time.Time) error {
+	if r.deferred == nil {
+		r.deferred = map[uuid.UUID]time.Time{}
+	}
+	r.deferred[id] = until
+	return nil
 }
 
 func (r *fakeActivityDigestRepo) ClaimDueActivityNotificationBatches(context.Context, time.Time, int) ([]activityNotificationBatch, error) {
@@ -72,7 +82,7 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedImmediateDispatch{}
 		job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, 1, dispatcher.calls)
 		assert.Equal(t, groupID, dispatcher.groupID)
@@ -97,7 +107,7 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedImmediateDispatch{}
 		job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, models.NotificationTypeMealPlanChanged, dispatcher.nType)
 		assert.Equal(t, "Meal plan updated", dispatcher.title)
@@ -127,7 +137,7 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedImmediateDispatch{}
 		job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, models.NotificationTypeExpenseCreated, dispatcher.nType)
 		assert.Equal(t, "Expenses added", dispatcher.title)
@@ -149,9 +159,26 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedImmediateDispatch{err: errors.New("delivery failed")}
 		job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		require.Empty(t, repo.deleted)
 		assert.Equal(t, 1, dispatcher.calls)
 	})
+}
+
+func TestActivityNotificationDigest_WaitsOutTheNight(t *testing.T) {
+	batchID := uuid.New()
+	repo := &fakeActivityDigestRepo{batches: []activityNotificationBatch{{
+		ID: batchID, GroupID: uuid.New(), ActorID: uuid.New(), Type: models.NotificationTypeExpenseCreated,
+		ActorName: "Sam", ItemCount: 1, Title: "Expense added", Body: "Sam added Pizza",
+		GroupName: "Flat", UpdatedAt: time.Now(), TimeZone: "America/New_York",
+	}}}
+	dispatcher := &capturedImmediateDispatch{}
+	job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	ny, _ := time.LoadLocation("America/New_York")
+
+	job.RunAt(time.Date(2027, time.March, 3, 1, 30, 0, 0, ny))
+
+	assert.Empty(t, dispatcher.nType)
+	assert.True(t, repo.deferred[batchID].Equal(time.Date(2027, time.March, 3, 7, 0, 0, 0, ny)))
 }
