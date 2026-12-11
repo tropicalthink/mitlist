@@ -249,9 +249,21 @@ class GrocerySuggestionService {
   }) {
     final exact = <_ScoredSuggestion>[];
     final blended = <_ScoredSuggestion>[];
+    // When the words name an item outright, the lines under it are its
+    // lexical neighbours ("hafermilch" -> oat milk for coffee), not what the
+    // embedder happens to put near the word: a word it knows only loosely
+    // lands among unrelated things ("hafermilch" next to hemp seeds,
+    // "leche de avena" next to lychee nectar). Things the household buys
+    // still come along.
+    final namesAnItem = candidates.any((e) => e.isExact);
+    final unknownToHousehold =
+        _prior.priorOnlyScore(const HouseholdPriorFeatures());
     for (final evidence in candidates) {
       final item = itemsById[evidence.canonicalItemId];
       if (item == null) continue;
+      final onlySemantic = evidence.matchedAliases.isEmpty &&
+          evidence.lexPrefix == 0 &&
+          evidence.nameSim < _fuzzyFloor;
       final priorFeatures = priorContext == null
           ? const HouseholdPriorFeatures()
           : _prior.featuresFor(
@@ -276,6 +288,11 @@ class GrocerySuggestionService {
         score: score,
         priorScore: _prior.priorOnlyScore(priorFeatures),
       );
+      if (namesAnItem &&
+          onlySemantic &&
+          ranked.priorScore <= unknownToHousehold) {
+        continue;
+      }
       (evidence.isExact ? exact : blended).add(ranked);
     }
 
