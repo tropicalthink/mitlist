@@ -92,6 +92,7 @@ void main() {
     required List<CalendarEvent> events,
     List<CalendarConnection>? connections,
     bool largeTextGerman = false,
+    Size size = const Size(1200, 2000),
   }) async {
     sse = _FakeSse();
     fetches = 0;
@@ -99,7 +100,7 @@ void main() {
     if (largeTextGerman) {
       useSmallPhone(tester);
     } else {
-      await tester.binding.setSurfaceSize(const Size(1200, 2000));
+      await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
     }
 
@@ -364,6 +365,33 @@ void main() {
     expect(inCard("Doesn't share a calendar"), findsOneWidget);
     expect(inCard('Not everyone who shares is free in the evening'),
         findsOneWidget);
+  });
+
+  testWidgets('the week stays where the person scrolled it when it resizes',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    final list = find.byType(ListView).last;
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first)
+        .position;
+    expect(position().maxScrollExtent, greaterThan(0),
+        reason: 'the week does not fit, so it scrolls');
+    // Away from wherever it opened (on today's card).
+    await tester.drag(list, Offset(0, position().pixels > 0 ? 160 : -160));
+    await tester.pumpAndSettle();
+    final scrolled = position().pixels;
+
+    // Who's around, pinned above the week, grows and shrinks again.
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
   });
 
   testWidgets("who's around says when everyone who shares is free",
