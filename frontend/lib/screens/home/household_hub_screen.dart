@@ -894,6 +894,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       activities: _snapshot!.activities,
                                       activityError: _snapshot!.activityError,
                                       currentUserId: _me?.id,
+                                      // Already fetched for the notes'
+                                      // authors.
+                                      roster: [
+                                        for (final m in ref
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          m.userId,
+                                      ],
                                     ),
                                   ],
                                   // Clear the Quick add FAB so it never sits
