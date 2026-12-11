@@ -309,6 +309,48 @@ void main() {
     expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
+
+  // The job pauses a rule kept in another currency than the household's
+  // (left from before such rules were refused), and the server refuses to
+  // resume it until it is moved to the household currency. Resume says so
+  // instead of showing the rule active and failing to sync.
+  testWidgets('resuming a rule in another currency explains why not',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [
+        RecurringExpense(
+          id: '33333333-3333-3333-3333-333333333333',
+          groupId: groupId,
+          payerId: userId,
+          amount: 4000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 10)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'payer_only',
+          splitInputs: const [],
+        ),
+      ];
+    await pumpScreen(tester, finance);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.recurringResumeTooltip));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastUpdate, isNull);
+    expect(
+        find.text(l10n.notificationRecurringExpensePausedCurrency('Internet')),
+        findsOneWidget);
+    expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
 
 // ---------------------------------------------------------------------------
