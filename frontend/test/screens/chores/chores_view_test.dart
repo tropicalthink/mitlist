@@ -403,8 +403,8 @@ void main() {
 
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
     final now = DateTime.now();
-    final back = DateFormat.MMMd()
-        .format(DateTime(now.year, now.month, now.day + 7));
+    final back =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 7));
     expect(find.textContaining(back), findsWidgets);
   });
 
@@ -419,7 +419,9 @@ void main() {
     ]);
 
     expect(find.text('Clean the bathroom'), findsOneWidget);
-    expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+    // The row's line names whose turn it is by first name.
+    expect(find.textContaining('Theo'), findsOneWidget);
+    expect(find.textContaining('Aylin'), findsNothing);
   });
 
   testWidgets('skipping says who is next and can be undone', (tester) async {

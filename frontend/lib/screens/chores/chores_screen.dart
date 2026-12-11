@@ -278,10 +278,38 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // The pending occurrence is still marked completed/skipped until the
       // server rotates the turn (optimistic cache state). Treat it as a
       // ledger entry rather than a struck row in the queue.
-      final pendingDone = const {'completed', 'skipped'}
-          .contains(entry.pendingAssignment?.status.toLowerCase());
+      final pendingStatus = entry.pendingAssignment?.status.toLowerCase();
+      final pendingDone =
+          const {'completed', 'skipped'}.contains(pendingStatus);
+      final nextName = entry.nextAssigneeUserId != null
+          ? _memberNames[entry.nextAssigneeUserId]
+          : null;
+      final nextIsMine = entry.nextAssigneeUserId != null &&
+          entry.nextAssigneeUserId == _myUserId;
+      final recurs = entry.chore.frequency != 'none' &&
+          entry.chore.frequency != 'adaptive';
 
-      if (!pendingDone) {
+      if (pendingStatus == 'skipped') {
+        // Skipped here and not sent yet: the row shows the turn the server
+        // will make (the next person, due by the chore's rule), so the chore
+        // and its sheet stay on screen.
+        chores.add(_Chore(
+          id: entry.chore.id,
+          title: entry.chore.name,
+          assigneeInitials:
+              _initialsFor(entry.nextAssigneeUserId, _memberNames),
+          assigneeName: nextName,
+          hasAssignee: entry.nextAssigneeUserId != null ||
+              entry.pendingAssignment?.userId != null,
+          dueDate: _nextDue(now, entry.chore),
+          frequency: entry.chore.frequency,
+          schedule: entry.chore,
+          periodInterval: entry.chore.periodInterval,
+          category: entry.chore.category,
+          isMine: nextIsMine,
+          supplies: entry.chore.supplies,
+        ));
+      } else if (!pendingDone) {
         chores.add(_Chore(
           assignmentId: entry.pendingAssignment?.id,
           id: entry.chore.id,
@@ -327,11 +355,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           // An empty doer is the repository's placeholder for a chore this
           // device completed before the server assigned it: that was us.
           byIsMe: last.userId == _myUserId || last.userId.isEmpty,
-          nextDueDate: pendingDone ? null : entry.pendingAssignment?.dueDate,
+          // Done here and not sent yet: the next turn the server will make
+          // (the next person, due by the chore's rule from when it was done).
+          nextDueDate: pendingDone
+              ? (recurs
+                  ? nextChoreDue(lastDoneAt.toLocal(), entry.chore)
+                  : null)
+              : entry.pendingAssignment?.dueDate,
           nextTurnName: pendingDone
-              ? null
+              ? (recurs ? nextName : null)
               : _memberNames[entry.pendingAssignment?.userId ?? ''],
-          nextTurnIsMine: !pendingDone && entry.assignedToMe,
+          nextTurnIsMine:
+              pendingDone ? recurs && nextIsMine : entry.assignedToMe,
         ));
       }
     }
