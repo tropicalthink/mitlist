@@ -265,11 +265,12 @@ func (s *ListService) SetListReminder(ctx context.Context, user *models.User, li
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return nil, err
 	}
+	// A time already past is kept: a reminder set offline, or a minute
+	// ahead, reaches the server after its time, and the reminder job then
+	// sends it at once. Refusing it failed the queued change while the app
+	// showed the reminder as set.
 	if remindAt != nil {
 		utc := remindAt.UTC()
-		if !utc.After(time.Now().UTC()) {
-			return nil, &api.ValidationError{Field: "remind_at", Message: "must be in the future"}
-		}
 		remindAt = &utc
 	}
 	if err := s.listRepo.SetListReminder(ctx, listID, remindAt); err != nil {

@@ -171,10 +171,6 @@ func TestList_SetListReminder(t *testing.T) {
 	require.NotNil(t, stored.RemindAt)
 	assert.True(t, stored.RemindAt.Equal(remindAt))
 
-	// Past time is rejected.
-	rec = execRequest(t, router, "PUT", url, map[string]any{"remind_at": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)}, token)
-	requireStatus(t, rec, http.StatusBadRequest)
-
 	// Garbage timestamp is rejected.
 	rec = execRequest(t, router, "PUT", url, map[string]any{"remind_at": "tomorrow-ish"}, token)
 	requireStatus(t, rec, http.StatusBadRequest)

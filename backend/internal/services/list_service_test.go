@@ -166,7 +166,7 @@ func TestListService_SetListReminder(t *testing.T) {
 		listRepo.AssertExpectations(t)
 	})
 
-	t.Run("rejects a past time", func(t *testing.T) {
+	t.Run("keeps a time that passed while it was queued", func(t *testing.T) {
 		listRepo := new(mocks.MockListRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
@@ -174,12 +174,13 @@ func TestListService_SetListReminder(t *testing.T) {
 
 		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("SetListReminder", ctx, listID, mock.AnythingOfType("*time.Time")).Return(nil)
 
-		_, err := svc.SetListReminder(ctx, user, listID, &past)
-		var verr *api.ValidationError
-		require.ErrorAs(t, err, &verr)
-		assert.Equal(t, "remind_at", verr.Field)
-		listRepo.AssertNotCalled(t, "SetListReminder", mock.Anything, mock.Anything, mock.Anything)
+		l, err := svc.SetListReminder(ctx, user, listID, &past)
+		require.NoError(t, err)
+		require.NotNil(t, l.RemindAt)
+		assert.Equal(t, past.UTC(), *l.RemindAt)
+		listRepo.AssertExpectations(t)
 	})
 
 	t.Run("clears with nil", func(t *testing.T) {
