@@ -459,7 +459,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                       initial:
                           state.extra is Recipe ? state.extra as Recipe : null,
                       plannedServings: int.tryParse(
-                          state.uri.queryParameters['servings'] ?? ''),
+                        state.uri.queryParameters['servings'] ?? '',
+                      ),
+                      plannedMealId: state.uri.queryParameters['meal'],
                     ),
                     routes: [
                       GoRoute(
@@ -489,6 +491,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                                 as List<RecipeIngredient>?,
                             steps: extra?['steps'] as List<RecipeStep>?,
                             servings: extra?['servings'] as int?,
+                            mealPlanId: extra?['mealPlanId'] as String?,
                           );
                         },
                       ),

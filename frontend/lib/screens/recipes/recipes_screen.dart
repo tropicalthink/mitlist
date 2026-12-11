@@ -17,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/haptics.dart';
+import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -59,6 +60,12 @@ class _Recipe {
   final String equipmentJson;
   final List<String> tags;
 
+  /// The household the recipe is shared with, and the server's count of its
+  /// cooks (plans/064), for [HouseholdCooks.tallyOf].
+  final String? groupId;
+  final int? cookCount;
+  final DateTime? lastCookedAt;
+
   const _Recipe({
     required this.id,
     required this.title,
@@ -76,6 +83,9 @@ class _Recipe {
     this.nutritionJson = '',
     this.equipmentJson = '',
     this.tags = const [],
+    this.groupId,
+    this.cookCount,
+    this.lastCookedAt,
   });
 }
 
@@ -84,7 +94,7 @@ enum _ViewState { loading, error, empty, loaded }
 /// Pref (plus the household id): the kitchen was empty when last fetched.
 const _kitchenEmptyPrefPrefix = 'kitchen_empty.';
 
-enum _SortOption { newest, oldest, az }
+enum _SortOption { newest, oldest, az, mostCooked }
 
 enum _FilterOption { all, household, private }
 
@@ -126,6 +136,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   int _recipesRequestSeq = 0;
   _SortOption _sort = _SortOption.newest;
   String? _groupId;
+
+  /// The household's cooks, for "Most cooked" and favourites; set each build.
+  HouseholdCooks _cooks = HouseholdCooks.empty;
 
   bool _tabLoadStarted = false;
   bool _householdChangedWhileHidden = false;
@@ -283,12 +296,26 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           .toList();
     }
 
+    final tallies = _sort == _SortOption.mostCooked
+        ? {for (final r in result) r.id: _tally(r)}
+        : const <String, CookTally>{};
+    int byCooks(_Recipe a, _Recipe b) {
+      final ta = tallies[a.id]!, tb = tallies[b.id]!;
+      final byCount = tb.count.compareTo(ta.count);
+      if (byCount != 0) return byCount;
+      final la = ta.last, lb = tb.last;
+      if (la != null && lb != null && la != lb) return lb.compareTo(la);
+      return b.updatedAt.compareTo(a.updatedAt);
+    }
+
     result.sort((a, b) {
       return switch (_sort) {
         _SortOption.newest => b.updatedAt.compareTo(a.updatedAt),
         _SortOption.oldest => a.updatedAt.compareTo(b.updatedAt),
-        _SortOption.az =>
-          a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        _SortOption.az => a.title.toLowerCase().compareTo(
+              b.title.toLowerCase(),
+            ),
+        _SortOption.mostCooked => byCooks(a, b),
       };
     });
 
@@ -455,6 +482,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         // All of them, not a prefix: the tag filter matches against these, and
         // the card already caps how many it draws.
         tags: api.tags,
+        groupId: api.groupId,
+        cookCount: api.cookCount,
+        lastCookedAt: api.lastCookedAt,
+      );
+
+  CookTally _tally(_Recipe r) => _cooks.tallyOf(
+        r.id,
+        recipeGroupId: r.groupId,
+        serverCount: r.cookCount,
+        serverLast: r.lastCookedAt,
       );
 
   Future<void> _loadMoreRecipes() async {
@@ -595,11 +632,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         _SortOption.newest => l10n.recipeSortNewest,
         _SortOption.oldest => l10n.recipeSortOldest,
         _SortOption.az => l10n.recipeSortAZ,
+        _SortOption.mostCooked => l10n.recipeSortMostCooked,
       };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final groupId = _groupId;
+    _cooks = groupId == null
+        ? HouseholdCooks.empty
+        : ref.watch(householdCooksProvider(groupId)).valueOrNull ??
+            HouseholdCooks.empty;
     ref.listen(shellVisitedTabsProvider, (previous, next) {
       _activateTabIfNeeded();
     });
@@ -767,6 +810,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     index: index,
                     child: _RecipeCard(
                       recipe: recipe,
+                      favourite: _cooks.isFavourite(recipe.id),
+                      cookCount: _sort == _SortOption.mostCooked
+                          ? _tally(recipe).count
+                          : 0,
                       onTap: () => _openRecipeDetail(recipe),
                       onAddToList: () => RecipeAddToListSheet.show(
                         context,
@@ -1019,6 +1066,7 @@ class _SortPicker extends StatelessWidget {
       (_SortOption.newest, l10n.recipeSortNewest),
       (_SortOption.oldest, l10n.recipeSortOldest),
       (_SortOption.az, l10n.recipeSortAZ),
+      (_SortOption.mostCooked, l10n.recipeSortMostCooked),
     ];
 
     return Column(
@@ -1204,10 +1252,19 @@ class _RecipeCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onAddToList;
 
+  /// Cooked often lately (plans/064): said first, in words.
+  final bool favourite;
+
+  /// How often it was cooked, said when the kitchen is sorted by it; 0 says
+  /// nothing.
+  final int cookCount;
+
   const _RecipeCard({
     required this.recipe,
     this.onTap,
     this.onAddToList,
+    this.favourite = false,
+    this.cookCount = 0,
   });
 
   static const double _thumb = MitlistSpacing.space14;
@@ -1248,6 +1305,8 @@ class _RecipeCard extends StatelessWidget {
   /// since shared is what a household kitchen holds by default.
   String _metaLine(AppLocalizations l10n) {
     final parts = <String>[
+      if (favourite) l10n.recipeFavourite,
+      if (cookCount > 0) l10n.recipeCookedCount(cookCount),
       if (!recipe.isSharedWithHousehold) l10n.recipeDetailPrivateLabel,
       if (recipe.totalMinutes > 0) l10n.recipeMinLabel(recipe.totalMinutes),
       if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),

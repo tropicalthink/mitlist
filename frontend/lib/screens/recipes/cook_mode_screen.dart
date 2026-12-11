@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -45,6 +46,10 @@ class CookModeScreen extends ConsumerStatefulWidget {
   /// own when null.
   final int? servings;
 
+  /// The planned meal being cooked, when opened from one: finishing records
+  /// that meal as cooked.
+  final String? mealPlanId;
+
   const CookModeScreen({
     super.key,
     required this.recipeId,
@@ -52,6 +57,7 @@ class CookModeScreen extends ConsumerStatefulWidget {
     this.ingredients,
     this.steps,
     this.servings,
+    this.mealPlanId,
   });
 
   @override
@@ -75,6 +81,10 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   // Phase B: cook flow
   bool _cookStarted = false;
   int _currentStepIndex = 0;
+
+  /// This cooking's id in the household's cooked history: finishing twice
+  /// (back a step, then Finish again) is still one cook.
+  final String _cookId = const Uuid().v4();
 
   // Timers: map of stepIndex -> list of timers (one per parsed duration)
   final Map<int, List<_StepTimer>> _timers = {};
@@ -553,7 +563,13 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
     // Phase B: finished?
     if (_currentStepIndex >= _steps.length) {
-      return _FinishedView(onExit: () => Navigator.of(context).maybePop());
+      return _FinishedView(
+        cookId: _cookId,
+        recipeId: widget.recipeId,
+        servings: _selectedServings,
+        mealPlanId: widget.mealPlanId,
+        onExit: () => Navigator.of(context).maybePop(),
+      );
     }
 
     return _CookFlowView(
@@ -1245,15 +1261,21 @@ class _StepRow extends StatelessWidget {
       // How much, in brackets after the name: "the onion (1)" reads as a
       // note, where " · 1" in orange read like a stray mark.
       if (ing.quantity > 0) {
-        final amount = formatAmount(ing.quantity, ing.unit,
-            scale: scale, locale: AppLocalizations.of(context)!.localeName);
-        spans.add(TextSpan(
-          text: ' ($amount)',
-          style: TextStyle(
-            color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w400,
+        final amount = formatAmount(
+          ing.quantity,
+          ing.unit,
+          scale: scale,
+          locale: AppLocalizations.of(context)!.localeName,
+        );
+        spans.add(
+          TextSpan(
+            text: ' ($amount)',
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w400,
+            ),
           ),
-        ));
+        );
       }
       cursor = m.end;
     }
@@ -1297,7 +1319,7 @@ class _TimerChip extends StatelessWidget {
         ? (
             scheme.tertiaryContainer,
             scheme.onTertiaryContainer,
-            scheme.tertiary
+            scheme.tertiary,
           )
         // Tonal while it runs: Next step is the screen's one solid.
         : running
@@ -1309,7 +1331,7 @@ class _TimerChip extends StatelessWidget {
             : (
                 scheme.surface,
                 MitlistTones.of(context).primaryText,
-                scheme.primary
+                scheme.primary,
               );
     return Semantics(
       label: done ? l10n.cookModeTimerDone : l10n.cookModeTimerStart(label),
@@ -1516,13 +1538,67 @@ class _IngredientsHandle extends StatelessWidget {
 // Finished state
 // ---------------------------------------------------------------------------
 
-class _FinishedView extends StatelessWidget {
+/// The end of cooking. Arriving here records the cook in the household's
+/// cooked history (plans/064), once per cooking, and says so in one toast
+/// with Undo.
+class _FinishedView extends ConsumerStatefulWidget {
+  final String cookId;
+  final String recipeId;
+  final int servings;
+  final String? mealPlanId;
   final VoidCallback onExit;
 
-  const _FinishedView({required this.onExit});
+  const _FinishedView({
+    required this.cookId,
+    required this.recipeId,
+    required this.servings,
+    required this.mealPlanId,
+    required this.onExit,
+  });
+
+  @override
+  ConsumerState<_FinishedView> createState() => _FinishedViewState();
+}
+
+class _FinishedViewState extends ConsumerState<_FinishedView> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_record());
+  }
+
+  Future<void> _record() async {
+    // The toast's Undo can come after this page has closed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      final groupId = await container.read(cookHouseholdProvider.future);
+      if (groupId == null || groupId.isEmpty || !mounted) return;
+      final repo = await container.read(recipeRepositoryProvider.future);
+      final cook = await repo.recordCookOfflineFirst(
+        groupId: groupId,
+        recipeId: widget.recipeId,
+        id: widget.cookId,
+        servings: widget.servings,
+        mealPlanId: widget.mealPlanId,
+      );
+      container.invalidate(householdCooksProvider(groupId));
+      if (!mounted) return;
+      AppToast.undo(
+        context,
+        message: AppLocalizations.of(context)!.cookModeRecordedCooked,
+        onUndo: () async {
+          await repo.undoCookOfflineFirst(cook);
+          container.invalidate(householdCooksProvider(groupId));
+        },
+      );
+    } catch (_) {
+      // Not recorded; cooking still finished.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final onExit = widget.onExit;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
