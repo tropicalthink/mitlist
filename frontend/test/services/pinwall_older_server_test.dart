@@ -13,11 +13,14 @@ const _choreId = '33333333-3333-3333-3333-333333333333';
 
 /// A self-hosted v1.0.5 server's POST /pinwall/posts: it decodes the body
 /// with DisallowUnknownFields and knows no linked entity, so a link fails
-/// the whole request with a 400 "invalid JSON body".
+/// the whole request with a 400 "invalid JSON body". Its idempotency
+/// middleware keeps that answer under the request's key and refuses the key
+/// for any other body.
 class _V105Pinwall implements HttpClientAdapter {
   static const _fields = {'group_id', 'content', 'remind_at'};
 
   final accepted = <Map<String, dynamic>>[];
+  final _keys = <String, String>{};
 
   static ResponseBody _json(Object body, int status) => ResponseBody.fromString(
         jsonEncode(body),
@@ -31,6 +34,14 @@ class _V105Pinwall implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final body = Map<String, dynamic>.from(options.data as Map);
+    final key = options.headers['Idempotency-Key'] as String?;
+    if (key != null) {
+      final seen = _keys.putIfAbsent(key, () => jsonEncode(body));
+      if (seen != jsonEncode(body)) {
+        return ResponseBody.fromString(
+            'idempotency key was already used for a different request', 409);
+      }
+    }
     if (!_fields.containsAll(body.keys)) {
       return _json(
           {'error': 'validation_error', 'message': 'invalid JSON body'}, 400);
@@ -68,7 +79,8 @@ void main() {
     final post = await pinwall.createPost(_groupId,
         content: 'Take the bins out',
         linkedEntityType: 'chore',
-        linkedEntityId: _choreId);
+        linkedEntityId: _choreId,
+        idempotencyKey: 'op-1');
 
     expect(post.content, 'Take the bins out');
     expect(server.accepted, [

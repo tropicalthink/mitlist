@@ -34,7 +34,9 @@ bool refusedUnknownField(DioException e) {
   final data = e.response?.data;
   return e.response?.statusCode == 400 &&
       data is Map &&
-      data['message'] == 'invalid request body';
+      // v1.0.5's own handlers say the first, its shared decoder the second.
+      (data['message'] == 'invalid request body' ||
+          data['message'] == 'invalid JSON body');
 }
 
 /// Authentication service for managing user authentication.
