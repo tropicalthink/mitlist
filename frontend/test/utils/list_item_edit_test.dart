@@ -97,4 +97,13 @@ void main() {
     expect(formatPriceInput(null), '');
     expect(parseItemAmount('0'), isNull);
   });
+
+  // Yen and won have no cents: a list price read "¥500.00" and its field
+  // "500.00".
+  test('a yen price has no decimals', () {
+    expect(formatItemPrice(50000, 'JPY', locale: 'en'), '¥500');
+    expect(formatPriceInput(50000, currency: 'JPY', locale: 'en'), '500');
+    expect(parsePriceCents('500'), 50000);
+    expect(formatItemPrice(350, 'EUR', locale: 'de'), '3,50 €');
+  });
 }
