@@ -48,6 +48,22 @@ DateTime _at(int hour, [int minute = 0]) =>
 const _roster = ['mira', 'jonas', 'lea', 'tom'];
 
 void main() {
+  test('a house of 40, three away and a former member\'s calendar', () {
+    final roster = [for (var i = 0; i < 40; i++) 'm$i'];
+    final home = mealHome(_day, 'dinner', [
+      _busy('m1', _at(17), _at(23)),
+      _busy('m2', _at(17), _at(23)),
+      _allDay('m3', _day),
+      _busy('m5', _at(12), _at(13)),
+      // Left the household; their shared calendar no longer speaks for it.
+      _allDay('gone', _day),
+    ], roster);
+    expect(home!.count, 37);
+    expect(home.away, ['m1', 'm2', 'm3']);
+    expect(newMealServings(home, usual: 40), 37);
+    expect(newMealServings(home, usual: 6), 6);
+  });
+
   group('who is home for dinner', () {
     final cases = <({
       String name,
