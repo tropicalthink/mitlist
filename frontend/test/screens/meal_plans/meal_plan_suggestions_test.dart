@@ -212,6 +212,16 @@ void main() {
     expect(_inSheet('Pizza'), findsWidgets);
   });
 
+  testWidgets('leftovers and eating out fit a small German phone',
+      (tester) async {
+    await _open(tester, smallGerman: true);
+    await tester.tap(find.text('Mahlzeit hinzufügen').first);
+    await _settle(tester);
+    expect(_inSheet('Auswärts essen'), findsOneWidget);
+    expect(_inSheet('Reste'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('searching shows matches by tag, without suggestions',
       (tester) async {
     await _open(tester);
