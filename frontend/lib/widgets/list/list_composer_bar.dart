@@ -1,10 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
 import 'list_suggestion_line.dart';
+
+/// The longest item name the server takes, counted in runes.
+const int kMaxItemNameRunes = 200;
+
+/// The longest list name the server takes, counted in runes.
+const int kMaxListNameRunes = 100;
+
+/// Stops a field at [maxRunes] runes, the way the server counts a name.
+/// `maxLength` counts letters as drawn, so a name with accents written as
+/// two code points, or with emoji, passed it and was refused.
+class RuneLimitFormatter extends TextInputFormatter {
+  const RuneLimitFormatter(this.maxRunes);
+
+  final int maxRunes;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final runes = newValue.text.runes;
+    if (runes.length <= maxRunes) return newValue;
+    // An input method still composing a word is cut once it commits it.
+    if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
+      return newValue;
+    }
+    final text = String.fromCharCodes(runes.take(maxRunes));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(
+        offset: newValue.selection.extentOffset.clamp(0, text.length),
+      ),
+    );
+  }
+}
 
 /// Where new items are written, pinned above the list's lines: a "+" where
 /// the checkbox would be and the words after it. Return adds the item and
@@ -54,6 +90,7 @@ class ListAddLine extends StatelessWidget {
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
+              inputFormatters: const [RuneLimitFormatter(kMaxItemNameRunes)],
               // Return adds; the field stays focused for the next item.
               onSubmitted: (_) => onAdd(),
               onEditingComplete: () {},

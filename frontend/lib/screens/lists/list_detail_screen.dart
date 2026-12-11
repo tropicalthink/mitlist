@@ -1155,6 +1155,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       focusNode: _titleFocusNode,
                       autofocus: true,
                       textInputAction: TextInputAction.done,
+                      inputFormatters: const [
+                        RuneLimitFormatter(kMaxListNameRunes),
+                      ],
                       style: Theme.of(context).textTheme.titleMedium,
                       decoration: const InputDecoration(
                         border: InputBorder.none,
