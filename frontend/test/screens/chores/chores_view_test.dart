@@ -468,4 +468,38 @@ void main() {
     expect(find.byTooltip(l10n.commonOptions), findsNothing);
     expect(find.text(l10n.choreAddChore), findsNothing);
   });
+
+  // A joiner's first look at Chores is the queue; the house's last two days
+  // of finished chores wait behind one line.
+  testWidgets('Done recently starts folded to its header; a tap opens it',
+      (tester) async {
+    final now = DateTime.now();
+    final bins = _chore('c1', 'Bins out');
+    await pump(tester, chores: [
+      CurrentChore(
+        chore: bins.chore,
+        pendingAssignment: bins.pendingAssignment,
+        lastAssignment: ChoreAssignment(
+          id: 'done-c1',
+          choreId: 'c1',
+          userId: _aylin,
+          status: 'completed',
+          dueDate: now.subtract(const Duration(hours: 3)),
+          assignedAt: now.subtract(const Duration(days: 7)),
+          completedAt: now.subtract(const Duration(hours: 3)),
+        ),
+        dueStatus: bins.dueStatus,
+        assignedToMe: false,
+        nextAssigneeUserId: _theo,
+      ),
+    ]);
+
+    expect(find.text('Done recently'), findsOneWidget);
+    // Only the queue's row: the ledger's is folded away.
+    expect(find.text('Bins out'), findsOneWidget);
+
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
+    expect(find.text('Bins out'), findsNWidgets(2));
+  });
 }
