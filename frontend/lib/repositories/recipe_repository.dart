@@ -12,6 +12,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
+import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
 /// What [RecipeRepository.loadSavedDetail] found on the device.
 typedef SavedRecipeDetail = ({
@@ -526,6 +527,7 @@ class RecipeRepository {
       'removeRecipeFromCollection',
       'deleteRecipe',
     ])) {
+      if (_refused(op)) continue;
       final payload = _decode(op.payloadJson);
       if (payload == null) continue;
       final recipeId = payload['recipeId'] as String?;
@@ -671,6 +673,8 @@ class RecipeRepository {
   }) async {
     final out = [...base];
     for (final op in await _opsOfTypes(collectionOpTypes)) {
+      // A refused create is still this device's cookbook until discarded.
+      if (_refused(op) && op.type != 'createCollection') continue;
       final payload = _decode(op.payloadJson);
       if (payload == null) continue;
       switch (op.type) {
@@ -698,6 +702,7 @@ class RecipeRepository {
           final c = out[i];
           out[i] = api.RecipeCollection(
             id: c.id,
+            userId: c.userId,
             name: patch['name'] as String? ?? c.name,
             recipeCount: c.recipeCount,
             groupId: patch['make_private'] == true
@@ -718,6 +723,7 @@ class RecipeRepository {
               op.type == 'addRecipeToCollection' ? count + 1 : count - 1;
           out[i] = api.RecipeCollection(
             id: c.id,
+            userId: c.userId,
             name: c.name,
             recipeCount: next < 0 ? 0 : next,
             groupId: c.groupId,
@@ -939,6 +945,8 @@ class RecipeRepository {
     final deleted = <String>{};
     final touched = <String>{};
     for (final op in await _opsOfTypes(recipeOpTypes)) {
+      // A refused create is still this device's recipe until discarded.
+      if (_refused(op) && op.type != 'createRecipe') continue;
       final payload = _decode(op.payloadJson);
       if (payload == null) continue;
       // Payload ids, not the entity_id column: a sync rewrites the former to
@@ -972,6 +980,11 @@ class RecipeRepository {
     }
     return null;
   }
+
+  /// Whether the server refused [op] for good ("Failed to save"). Until it is
+  /// retried it changes nothing, so the overlays leave it out: a refused
+  /// delete or rename (owner only) must not hide or rename what is there.
+  static bool _refused(OutboxOp op) => op.attemptCount >= kOutboxMaxAttempts;
 
   static Map<String, dynamic>? _decode(String json) {
     try {
@@ -1007,6 +1020,7 @@ class RecipeRepository {
   static api.Recipe _withLocalFields(api.Recipe remote, api.Recipe local) {
     return api.Recipe(
       id: remote.id,
+      userId: remote.userId,
       title: local.title,
       description: local.description,
       descriptionShort: remote.descriptionShort,

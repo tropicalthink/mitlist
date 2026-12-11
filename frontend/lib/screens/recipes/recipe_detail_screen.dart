@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
@@ -285,6 +287,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Sharing and deleting are the owner's (the server refuses anyone else).
+    final mine =
+        _recipe?.canChange(ref.watch(currentUserIdProvider).valueOrNull) ??
+            false;
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(
@@ -299,7 +305,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           onPressed: () => context.pop(),
         ),
         actions: [
-          if (_recipe != null)
+          if (mine)
             IconButton(
               icon: const AppIcon(name: 'share'),
               tooltip: l10n.recipeDetailShareTooltip,
@@ -337,20 +343,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ],
                     ),
                   ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: _RecipeMenuAction.delete,
-                    child: Row(
-                      children: [
-                        AppIcon(name: 'trash', size: 18, color: scheme.error),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(
-                          l10n.recipeDetailDeleteTooltip,
-                          style: TextStyle(color: scheme.error),
-                        ),
-                      ],
+                  if (mine) ...[
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: _RecipeMenuAction.delete,
+                      child: Row(
+                        children: [
+                          AppIcon(name: 'trash', size: 18, color: scheme.error),
+                          const SizedBox(width: MitlistSpacing.sm),
+                          Text(
+                            l10n.recipeDetailDeleteTooltip,
+                            style: TextStyle(color: scheme.error),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ];
               },
             ),

@@ -45,6 +45,11 @@ class RecipeTagCount {
 
 class Recipe {
   final String id;
+
+  /// Who owns it. Only the owner may edit, share or delete it (the server
+  /// refuses anyone else); see [canChange]. Null when unknown: a copy saved
+  /// on the device, or one made here that has not synced.
+  final String? userId;
   final String title;
   final String description;
   final String descriptionShort;
@@ -77,8 +82,14 @@ class Recipe {
   bool get isSharedWithHousehold =>
       visibility == RecipeVisibility.household && groupId != null;
 
+  /// Whether [personId] may edit, share or delete it. With the owner or the
+  /// person unknown it is offered, and the server has the last word.
+  bool canChange(String? personId) =>
+      userId == null || personId == null || userId == personId;
+
   const Recipe({
     required this.id,
+    this.userId,
     required this.title,
     required this.description,
     this.descriptionShort = '',
@@ -103,6 +114,7 @@ class Recipe {
 
   factory Recipe.fromJson(Map<String, dynamic> json) => Recipe(
         id: json['id'] as String,
+        userId: json['user_id'] as String?,
         title: json['title'] as String,
         description: json['description'] as String? ?? '',
         descriptionShort: json['description_short'] as String? ?? '',
@@ -131,6 +143,7 @@ class Recipe {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (userId != null) 'user_id': userId,
         'title': title,
         'description': description,
         'description_short': descriptionShort,
@@ -180,6 +193,11 @@ class RecipeStep {
 
 class RecipeCollection {
   final String id;
+
+  /// Who owns it. Only the owner may edit, share or delete it (the server
+  /// refuses anyone else); see [canChange]. Null when unknown: a copy saved
+  /// on the device, or one made here that has not synced.
+  final String? userId;
   final String name;
   final int? recipeCount;
 
@@ -189,6 +207,7 @@ class RecipeCollection {
 
   const RecipeCollection({
     required this.id,
+    this.userId,
     required this.name,
     this.recipeCount,
     this.groupId,
@@ -197,9 +216,15 @@ class RecipeCollection {
 
   bool get isSharedWithHousehold => groupId != null;
 
+  /// Whether [personId] may edit, share or delete it. With the owner or the
+  /// person unknown it is offered, and the server has the last word.
+  bool canChange(String? personId) =>
+      userId == null || personId == null || userId == personId;
+
   factory RecipeCollection.fromJson(Map<String, dynamic> json) =>
       RecipeCollection(
         id: json['id'] as String,
+        userId: json['user_id'] as String?,
         name: json['name'] as String,
         recipeCount: json['recipe_count'] as int?,
         groupId: json['group_id'] as String?,
