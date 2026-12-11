@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -71,27 +72,99 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	event.Origin = origin
 	event.Time = createdAt
 	event.Transient = false
-	if s.appends.Add(1)%256 == 0 {
-		// Keep the append-only log bounded. A cursor older than this retention
-		// window is detected by ListAfter and reported as ErrCursorExpired.
-		var deletedThrough *int64
-		if err := s.db.QueryRow(ctx, `
+	s.noteAppends(ctx, 1)
+	// The migration trigger emits pg_notify after this INSERT commits. Do not
+	// issue a second notification here: doing so would duplicate fan-out on
+	// every API instance.
+	return event, nil
+}
+
+// AppendMany stores events in one INSERT, so a batch of writes commits its
+// events once instead of once each. The ids follow the order of events.
+func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event, error) {
+	if s == nil || s.db == nil {
+		return nil, fmt.Errorf("sse postgres store is not configured")
+	}
+	groups := make([]string, len(events))
+	types := make([]string, len(events))
+	payloads := make([]string, len(events))
+	for i, event := range events {
+		if event.GroupID == "" {
+			return nil, fmt.Errorf("sse event group_id is required")
+		}
+		groups[i], types[i], payloads[i] = event.GroupID, event.Type, string(event.Payload)
+		if len(event.Payload) == 0 {
+			payloads[i] = "null"
+		}
+	}
+	// Rows are inserted in the order of events (ORDER BY n), so their serial
+	// ids rise in that order.
+	rows, err := s.db.Query(ctx, `
+		INSERT INTO sse_events (group_id, event_type, payload, origin)
+		SELECT e.group_id::uuid, e.event_type, e.payload::jsonb, $4
+		FROM unnest($1::text[], $2::text[], $3::text[]) WITH ORDINALITY AS e(group_id, event_type, payload, n)
+		ORDER BY e.n
+		RETURNING id, version, origin, created_at`,
+		groups, types, payloads, s.origin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type storedRow struct {
+		id        int64
+		version   int
+		origin    string
+		createdAt time.Time
+	}
+	stored := make([]storedRow, 0, len(events))
+	for rows.Next() {
+		var row storedRow
+		if err := rows.Scan(&row.id, &row.version, &row.origin, &row.createdAt); err != nil {
+			return nil, err
+		}
+		stored = append(stored, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(stored) != len(events) {
+		return nil, fmt.Errorf("sse: stored %d of %d events", len(stored), len(events))
+	}
+	sort.Slice(stored, func(i, j int) bool { return stored[i].id < stored[j].id })
+	out := make([]Event, len(events))
+	for i, event := range events {
+		event.ID = strconv.FormatInt(stored[i].id, 10)
+		event.Version = stored[i].version
+		event.Origin = stored[i].origin
+		event.Time = stored[i].createdAt
+		event.Transient = false
+		out[i] = event
+	}
+	s.noteAppends(ctx, uint64(len(events)))
+	return out, nil
+}
+
+// noteAppends counts n stored events and, on every 256th, prunes the log.
+func (s *PostgresStore) noteAppends(ctx context.Context, n uint64) {
+	total := s.appends.Add(n)
+	if total/256 == (total-n)/256 {
+		return
+	}
+	// Keep the append-only log bounded. A cursor older than this retention
+	// window is detected by ListAfter and reported as ErrCursorExpired.
+	var deletedThrough *int64
+	if err := s.db.QueryRow(ctx, `
 			WITH deleted AS (
 				DELETE FROM sse_events
 				WHERE created_at < NOW() - INTERVAL '30 days'
 				RETURNING id
 			)
 			SELECT MAX(id) FROM deleted`).Scan(&deletedThrough); err == nil && deletedThrough != nil {
-			_, _ = s.db.Exec(ctx, `
+		_, _ = s.db.Exec(ctx, `
 				UPDATE sse_event_retention
 				SET floor_id = GREATEST(floor_id, $1)
 				WHERE singleton`, *deletedThrough)
-		}
 	}
-	// The migration trigger emits pg_notify after this INSERT commits. Do not
-	// issue a second notification here: doing so would duplicate fan-out on
-	// every API instance.
-	return event, nil
 }
 
 // Head returns the newest event id, "0" for an empty log.

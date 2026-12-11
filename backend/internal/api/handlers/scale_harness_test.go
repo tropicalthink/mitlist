@@ -197,17 +197,9 @@ func (s *scaleTracer) take() []stmtTrace {
 // middleware on a pool traced by tr (the per-user rate limit is left out: the
 // harness sends more than a person would).
 func scaleRouter(t *testing.T, tr *scaleTracer) (http.Handler, *container.Container) {
-	cfg, err := pgxpool.ParseConfig(testCfg.DatabaseURL)
-	require.NoError(t, err)
-	cfg.MaxConns = 10
-	cfg.AfterConnect = dbpkg.RegisterTypes
-	cfg.ConnConfig.Tracer = tr
-	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
-	require.NoError(t, err)
-	// Not closed: the SSE hub's LISTEN connection is held for the life of the
-	// process, and Close would wait for it forever.
-
-	cnt := container.New(testCfg, pool, logger.New("test"))
+	// The pool is not closed: the SSE hub's LISTEN connection is held for the
+	// life of the process, and Close would wait for it forever.
+	cnt := container.New(testCfg, newTracedPool(t, tr), logger.New("test"))
 	r := chi.NewRouter()
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(middleware.AuthWithCredentials(cnt.JWT(), cnt.UserService(), cnt.IntegrationCredentialService()))
@@ -228,6 +220,19 @@ func scaleRouter(t *testing.T, tr *scaleTracer) (http.Handler, *container.Contai
 		NewGroceryHandler(cnt.GroceryService()).RegisterRoutes(r)
 	})
 	return r, cnt
+}
+
+// newTracedPool opens a pool on the test database whose statements tr records.
+func newTracedPool(t *testing.T, tr *scaleTracer) *pgxpool.Pool {
+	t.Helper()
+	cfg, err := pgxpool.ParseConfig(testCfg.DatabaseURL)
+	require.NoError(t, err)
+	cfg.MaxConns = 10
+	cfg.AfterConnect = dbpkg.RegisterTypes
+	cfg.ConnConfig.Tracer = tr
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	require.NoError(t, err)
+	return pool
 }
 
 type scaleEndpoint struct {

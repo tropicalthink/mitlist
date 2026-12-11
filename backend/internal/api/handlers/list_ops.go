@@ -105,6 +105,8 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 	if clientID := r.Header.Get(listOpsClientHeader); validListOpsClientID.MatchString(clientID) {
 		ctx = services.WithWriter(ctx, clientID)
 	}
+	// The batch's events are stored in one write when it ends, not one each.
+	ctx, publishEvents := services.WithDeferredEvents(ctx)
 	results := make([]listOpResult, 0, len(req.Ops))
 	for _, op := range req.Ops {
 		result := h.run(ctx, op)
@@ -113,6 +115,7 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+	publishEvents()
 	api.RespondJSON(w, http.StatusOK, map[string]any{"results": results})
 }
 

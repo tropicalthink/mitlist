@@ -293,24 +293,67 @@ func (h *Hub) Publish(groupID string, event Event) {
 	if event.GroupID == "" {
 		event.GroupID = groupID
 	}
-	if event.Version == 0 {
-		event.Version = EventSchemaVersion
+	h.PublishMany([]Event{event})
+}
+
+// BatchAppender is implemented by stores that can persist several events in
+// one write (PostgresStore: one INSERT, so one commit).
+type BatchAppender interface {
+	AppendMany(ctx context.Context, events []Event) ([]Event, error)
+}
+
+// PublishMany publishes events in order, as Publish publishes each, storing
+// them in one write when the store can. Each event needs its GroupID.
+func (h *Hub) PublishMany(events []Event) {
+	for i := range events {
+		if events[i].Version == 0 {
+			events[i].Version = EventSchemaVersion
+		}
 	}
-	if h.store != nil && !event.Transient {
+	if h.store != nil {
 		// Existing service hooks do not return an error from Publish. Persist
 		// before fan-out so every event delivered with a cursor is replayable;
 		// a database outage does not prevent legacy in-process subscribers from
 		// receiving the update.
-		if stored, err := h.store.Append(context.Background(), event); err == nil {
-			event = stored
+		h.persist(events)
+	}
+	for _, event := range events {
+		h.deliver(event)
+		h.observersMu.RLock()
+		observers := h.observers
+		h.observersMu.RUnlock()
+		for _, fn := range observers {
+			fn(event)
 		}
 	}
-	h.deliver(event)
-	h.observersMu.RLock()
-	observers := h.observers
-	h.observersMu.RUnlock()
-	for _, fn := range observers {
-		fn(event)
+}
+
+// persist stores the events that are not transient, replacing each with its
+// stored copy (id, version, origin, time). One that fails to store goes out
+// as it is.
+func (h *Hub) persist(events []Event) {
+	var durable []int
+	for i := range events {
+		if !events[i].Transient {
+			durable = append(durable, i)
+		}
+	}
+	if batch, ok := h.store.(BatchAppender); ok && len(durable) > 1 {
+		pending := make([]Event, len(durable))
+		for j, i := range durable {
+			pending[j] = events[i]
+		}
+		if stored, err := batch.AppendMany(context.Background(), pending); err == nil {
+			for j, i := range durable {
+				events[i] = stored[j]
+			}
+		}
+		return
+	}
+	for _, i := range durable {
+		if stored, err := h.store.Append(context.Background(), events[i]); err == nil {
+			events[i] = stored
+		}
 	}
 }
 

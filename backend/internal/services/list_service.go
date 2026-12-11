@@ -121,6 +121,22 @@ func (s *ListService) publishListEvent(ctx context.Context, eventType string, gr
 	publishDomainEventFrom(ctx, s.hub, eventType, groupID, map[string]string{"list_id": listID.String()})
 }
 
+// listByID reads a list, once per batch of writes (see WithMembershipMemo):
+// the item writes of a batch all name the list they are on. Each caller gets
+// its own copy.
+func (s *ListService) listByID(ctx context.Context, id uuid.UUID) (*models.List, error) {
+	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
+	if list, ok := memo.list(id); ok {
+		return &list, nil
+	}
+	list, err := s.listRepo.GetListByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	memo.addList(*list)
+	return list, nil
+}
+
 func (s *ListService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
@@ -308,7 +324,7 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	list, err := s.listRepo.GetListByID(ctx, item.ListID)
+	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "list", ID: item.ListID.String()}
@@ -358,7 +374,7 @@ func (s *ListService) GetItem(ctx context.Context, user *models.User, itemID uui
 		}
 		return nil, fmt.Errorf("failed to get item: %w", err)
 	}
-	list, err := s.listRepo.GetListByID(ctx, item.ListID)
+	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get list: %w", err)
 	}
@@ -369,48 +385,55 @@ func (s *ListService) GetItem(ctx context.Context, user *models.User, itemID uui
 }
 
 // UpdateItem updates an existing list item.
-func (s *ListService) UpdateItem(ctx context.Context, user *models.User, item *models.ListItem) error {
+// PatchItem applies patch to item itemID as it is now and saves the result:
+// the item is read once for the whole edit. An error from patch is returned
+// as it is, and nothing is saved.
+func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID uuid.UUID, patch func(item *models.ListItem) error) (*models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return err
+		return nil, err
 	}
-	existing, err := s.listRepo.GetItemByID(ctx, item.ID)
+	item, err := s.listRepo.GetItemByID(ctx, itemID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return &api.NotFoundError{Resource: "list item", ID: item.ID.String()}
+			return nil, &api.NotFoundError{Resource: "list item", ID: itemID.String()}
 		}
-		return fmt.Errorf("failed to get item: %w", err)
+		return nil, fmt.Errorf("failed to get item: %w", err)
 	}
-	list, err := s.listRepo.GetListByID(ctx, existing.ListID)
+	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
-		return fmt.Errorf("failed to get list: %w", err)
+		return nil, fmt.Errorf("failed to get list: %w", err)
 	}
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return err
+		return nil, err
 	}
+	listID := item.ListID
+	if err := patch(item); err != nil {
+		return nil, err
+	}
+	// An item stays on its list.
+	item.ID, item.ListID = itemID, listID
 	if err := validation.RequiredString(item.Name, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
 	}
 	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
+		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
 	}
 	if item.Note != "" {
 		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
-			return &api.ValidationError{Field: "note", Message: err.Error()}
+			return nil, &api.ValidationError{Field: "note", Message: err.Error()}
 		}
 	}
 	if item.Quantity <= 0 {
-		return &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
+		return nil, &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
 	}
-	// Preserve list_id from existing record to prevent moving between lists.
-	item.ListID = existing.ListID
 	if err := checkItemNumbers(item); err != nil {
-		return err
+		return nil, err
 	}
 	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
-		return err
+		return nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
-	return nil
+	return item, nil
 }
 
 // DeleteItem soft-deletes a list item.
@@ -425,7 +448,7 @@ func (s *ListService) DeleteItem(ctx context.Context, user *models.User, itemID 
 		}
 		return fmt.Errorf("failed to get item: %w", err)
 	}
-	list, err := s.listRepo.GetListByID(ctx, item.ListID)
+	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
 		return fmt.Errorf("failed to get list: %w", err)
 	}
@@ -508,7 +531,7 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -542,7 +565,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	if amount <= 0 {
 		return nil, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -754,7 +777,7 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return &api.NotFoundError{Resource: "list", ID: listID.String()}
