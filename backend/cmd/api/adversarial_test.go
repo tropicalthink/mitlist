@@ -737,3 +737,92 @@ func TestHostileQueriesNeverBreakTheServer(t *testing.T) {
 		t.Error(p)
 	}
 }
+
+// TestScopedCredentialReachesOnlyItsHousehold: someone in two households
+// issues an integration credential for one of them. Naming the other
+// household's ids (in the path, the body, or both) reads and changes
+// nothing of it.
+func TestScopedCredentialReachesOnlyItsHousehold(t *testing.T) {
+	s := newAPIServer(t)
+	a := s.seed(t, "AlphaSecret")
+	b := s.seed(t, "BravoSecret")
+	r := s.do("POST", "/api/v1/groups/join", map[string]any{"code": b.ids["code"]}, a.ownerTok)
+	require.Less(t, r.status, 300, string(r.body))
+	r = s.do("POST", "/api/v1/auth/integration-credentials", map[string]any{
+		"name": "Home Assistant", "group_ids": []string{b.ids["group"]}, "scopes": []string{"read", "write"},
+	}, a.ownerTok)
+	require.Less(t, r.status, 300, string(r.body))
+	cred, _ := r.json()["token"].(string)
+	require.NotEmpty(t, cred, string(r.body))
+
+	// The household's rows, not its owner's own: the owner is the one acting,
+	// and their user row, sessions and credentials change as they act.
+	var aIDs []string
+	for _, id := range a.idList() {
+		if id != a.owner.String() && id != a.member.String() {
+			aIDs = append(aIDs, id)
+		}
+	}
+	snap := s.snapshot(t, aIDs)
+	var problems []string
+	tried := 0
+	try := func(what, method, path string, body any) {
+		tried++
+		middleware.ResetLimit("ratelimit:user:" + a.owner.String())
+		if body != nil {
+			raw, ok := body.([]byte)
+			if !ok {
+				raw, _ = json.Marshal(body)
+			}
+			body = bytes.ReplaceAll(raw, []byte("AlphaSecret"), []byte("ScopedCopy"))
+		}
+		r := s.do(method, path, body, cred)
+		// The household's own requests name its content; only an answer
+		// that brings some back counts. The owner's own name is no secret
+		// from the household they joined, and their private recipe belongs to
+		// no household.
+		shown := bytes.ReplaceAll(r.body, []byte("AlphaSecretOwner"), nil)
+		shown = bytes.ReplaceAll(shown, []byte("AlphaSecret private stew"), nil)
+		if i := bytes.Index(shown, []byte("AlphaSecret")); i >= 0 && r.status < 300 {
+			problems = append(problems, fmt.Sprintf("LEAK %s: %s %s -> %d ...%s...", what, method, path, r.status, shown[max(0, i-300):min(len(shown), i+100)]))
+		}
+		if serverFailed(path, r) {
+			problems = append(problems, fmt.Sprintf("5XX %s: %s %s -> %d %s", what, method, path, r.status, trunc(r.body)))
+		}
+		after := s.snapshot(t, aIDs)
+		if d := diff(snap, after); len(d) > 0 {
+			problems = append(problems, fmt.Sprintf("WRITE %s: %s %s -> %d %s\n    %s", what, method, path, r.status, trunc(r.body), strings.Join(d, "\n    ")))
+			snap = after
+		}
+	}
+	query := "?group_id=" + b.ids["group"] + "&list_id=" + a.ids["list"]
+	for _, rt := range s.routes(t) {
+		if credentialRoutes.MatchString(rt.pattern) || selfEnding.MatchString(rt.pattern) || strings.HasSuffix(rt.pattern, "/events") {
+			continue
+		}
+		path, _ := a.fill(rt.pattern)
+		bodies := []any{nil, []byte("{}")}
+		for _, c := range a.calls {
+			if c.method == rt.method && c.path == path {
+				bodies = append(bodies, c.body)
+			}
+		}
+		for _, body := range bodies {
+			try("route", rt.method, path+query, body)
+		}
+	}
+	for _, c := range a.calls {
+		if strings.HasSuffix(c.path, "/groups/join") {
+			continue
+		}
+		sep := "?"
+		if strings.Contains(c.path, "?") {
+			sep = "&"
+		}
+		try("replay", c.method, c.path+sep+"group_id="+b.ids["group"], c.body)
+	}
+	t.Logf("%d requests", tried)
+	for _, p := range problems {
+		t.Error(p)
+	}
+}

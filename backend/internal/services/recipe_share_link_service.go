@@ -30,7 +30,7 @@ func (s *RecipeService) CreateShareLink(ctx context.Context, userID, recipeID uu
 		}
 		return "", err
 	}
-	if err := s.requireOwner(recipe, userID); err != nil {
+	if err := s.requireOwner(ctx, recipe, userID); err != nil {
 		return "", err
 	}
 	if recipe.ShareToken != nil && *recipe.ShareToken != "" {
@@ -57,7 +57,7 @@ func (s *RecipeService) RevokeShareLink(ctx context.Context, userID, recipeID uu
 		}
 		return err
 	}
-	if err := s.requireOwner(recipe, userID); err != nil {
+	if err := s.requireOwner(ctx, recipe, userID); err != nil {
 		return err
 	}
 	return s.recipeRepo.SetShareToken(ctx, recipeID, nil)

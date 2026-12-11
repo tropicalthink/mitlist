@@ -25,6 +25,13 @@ func inGroupScope(ctx context.Context, groupID uuid.UUID) bool {
 	return !scoped || slices.Contains(ids, groupID)
 }
 
+// OutsideGroupScope reports a request narrowed to some households acting on
+// something that belongs to another one. Something of no household (a
+// personal recipe or cookbook) is the caller's own and stays in reach.
+func OutsideGroupScope(ctx context.Context, groupID *uuid.UUID) bool {
+	return groupID != nil && !inGroupScope(ctx, *groupID)
+}
+
 // groupScopeArg is the argument for a membership query's
 // "($n::uuid[] IS NULL OR gm.group_id = ANY($n))": NULL without a scope.
 func groupScopeArg(ctx context.Context) any {
