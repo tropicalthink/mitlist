@@ -95,6 +95,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mitlist" />
             </intent-filter>
+            <!-- Text shared from another app (a link from the browser, a
+                 list from notes): forwarded to the share target screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
         <!-- Home screen widgets, quick add and the Quick Settings tile
              (plans/047, contract C7). All Jetpack Glance or plain Android;
