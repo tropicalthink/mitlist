@@ -33,6 +33,13 @@ class RuneLimitFormatter extends TextInputFormatter {
     if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
       return newValue;
     }
+    // Already full: more typed anywhere is refused, rather than pushing the
+    // last letters off the end. A paste into a shorter text, or over a
+    // selection, is cut to fit.
+    if (oldValue.text.runes.length >= maxRunes &&
+        oldValue.selection.isCollapsed) {
+      return oldValue;
+    }
     final text = String.fromCharCodes(runes.take(maxRunes));
     return TextEditingValue(
       text: text,
