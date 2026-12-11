@@ -62,10 +62,13 @@ String formatScaledQuantity(double quantity, double scale, {String? locale}) {
 
 /// Parses time durations from step text.
 ///
-/// Handles:
-///  - `10 min` / `10 minutes` / `10 mins`
-///  - `1 hour` / `1 hours` / `1 hr` / `1 hrs`
-///  - `90 seconds` / `90 second` / `90 sec`
+/// Handles, as whole words ("2 minced" and "4 mint" are no timers):
+///  - `10 min` / `10 minutes` / `10 Minuten` / `10 minutos` / `10 minuut`
+///  - `1 hour` / `1 hr` / `1 Stunde` / `1 Std.` / `1 heure` / `1 h` /
+///    `1 hora` / `1 uur` / `2 uren`
+///  - `90 seconds` / `90 sec` / `90 Sekunden` / `90 Sek.` / `90 secondes` /
+///    `90 segundos` / `90 seconden` / `90 s`
+///  - `1,5 Stunden` as well as `1.5 hours`
 ///  - `1 hr 30 min` → Duration(minutes: 90)
 ///  - `1–2 hours` → 1 hour (lower bound of range)
 ///
@@ -80,11 +83,15 @@ List<Duration> parseStepDurations(String text) {
   // Tokenise: find number (possibly ranged) followed by unit word.
   // Regex captures: optional leading range lower bound (we keep the first number).
   final tokenRe = RegExp(
-    r'(\d+(?:\.\d+)?)' // number (group 1)
-    r'(?:\s*-\s*\d+(?:\.\d+)?)?' // optional upper bound of range (ignored)
+    r'(\d+(?:[.,]\d+)?)' // number (group 1)
+    r'(?:\s*-\s*\d+(?:[.,]\d+)?)?' // optional upper bound of range (ignored)
     r'\s+'
-    r'(hours?|hrs?|minutes?|mins?|seconds?|secs?)',
+    r'(hours?|hrs?|stunden?|std|heures?|horas?|uur|uren|h'
+    r'|minutes?|mins?|minuten|minutos?|minuut'
+    r'|seconds?|secs?|sekunden?|sek|secondes?|seconden|segundos?|segs?|s)'
+    r'(?![\p{L}\p{N}_])', // the whole word: not "minced", "mint", "sections"
     caseSensitive: false,
+    unicode: true,
   );
 
   final tokens = tokenRe.allMatches(normalised).toList();
@@ -93,11 +100,11 @@ List<Duration> parseStepDurations(String text) {
   int i = 0;
   while (i < tokens.length) {
     final match = tokens[i];
-    final value = double.parse(match.group(1)!);
+    final value = _number(match.group(1)!);
     final unit = match.group(2)!.toLowerCase();
 
     Duration dur;
-    if (unit.startsWith('hour') || unit.startsWith('hr')) {
+    if (_isHours(unit)) {
       dur = Duration(minutes: (value * 60).round());
 
       // Look ahead: is the very next token a minute unit and immediately
@@ -106,11 +113,10 @@ List<Duration> parseStepDurations(String text) {
         final next = tokens[i + 1];
         final gap = normalised.substring(match.end, next.start).trim();
         final nextUnit = next.group(2)!.toLowerCase();
-        final isMinute =
-            nextUnit.startsWith('min') || nextUnit.startsWith('sec');
+        final isMinute = !_isHours(nextUnit);
         // Only combine if there is only whitespace between the two tokens.
         if (gap.isEmpty && isMinute) {
-          final nextValue = double.parse(next.group(1)!);
+          final nextValue = _number(next.group(1)!);
           if (nextUnit.startsWith('min')) {
             dur = Duration(minutes: (value * 60).round() + nextValue.round());
           } else {
@@ -136,6 +142,13 @@ List<Duration> parseStepDurations(String text) {
 
   return result;
 }
+
+double _number(String text) => double.parse(text.replaceAll(',', '.'));
+
+/// Hours in every language [parseStepDurations] reads; minutes all start
+/// with "min" and the rest are seconds.
+bool _isHours(String unit) =>
+    unit.startsWith('h') || unit.startsWith('st') || unit.startsWith('u');
 
 /// Returns matches of ingredient names within [stepText].
 ///
