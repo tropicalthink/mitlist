@@ -129,10 +129,15 @@ class _PinwallNoteEditorBodyState
     };
   }
 
+  /// A note keeps text or photos: with photos its text can be cleared.
+  bool get _canSave =>
+      _controller.text.trim().isNotEmpty ||
+      (widget.post.media?.isNotEmpty ?? false);
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     final content = _controller.text.trim();
-    if (content.isEmpty || _isSaving) return;
+    if (!_canSave || _isSaving) return;
     unawaited(Haptics.light());
     setState(() => _isSaving = true);
     try {
@@ -175,7 +180,7 @@ class _PinwallNoteEditorBodyState
     final paletteByName = dark
         ? MitlistColors.notePaletteByNameDark
         : MitlistColors.notePaletteByName;
-    final canSave = _controller.text.trim().isNotEmpty && !_isSaving;
+    final canSave = _canSave && !_isSaving;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

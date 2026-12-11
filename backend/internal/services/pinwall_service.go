@@ -88,10 +88,8 @@ func (s *PinwallService) CreatePost(
 		return nil, err
 	}
 
+	// No text is fine: a note can be just a photo, attached once it exists.
 	content = strings.TrimSpace(content)
-	if content == "" {
-		return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-	}
 	if len(content) > 2000 {
 		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
@@ -212,9 +210,6 @@ func (s *PinwallService) UpdatePost(
 	newContent := existing.Content
 	if content != nil {
 		trimmed := strings.TrimSpace(*content)
-		if trimmed == "" {
-			return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-		}
 		if len(trimmed) > 2000 {
 			return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 		}
