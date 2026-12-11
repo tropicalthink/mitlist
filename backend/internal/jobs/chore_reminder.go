@@ -99,13 +99,22 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 	nType := models.NotificationTypeChoreDue
 	title := "Chore due soon"
 	bodySuffix := " is due soon"
+	template := models.NotificationTemplateChoreDueSoon
 	enabled := pref.ChoreDue
 	if a.DueDate != nil {
-		if dueBeforeTomorrow(*a.DueDate, r.now().In(householdtime.Location(zone))) {
+		local := r.now().In(householdtime.Location(zone))
+		if dueBeforeTomorrow(*a.DueDate, local) {
 			nType = models.NotificationTypeChoreDueDayOf
 			title = "Chore due today"
 			bodySuffix = " is due today"
+			template = models.NotificationTemplateChoreDueToday
 			enabled = pref.ChoreDueDayOf
+		}
+		// First reminded after its day: handed on, reassigned or moved there.
+		if a.DueDate.Before(time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())) {
+			title = "Chore overdue"
+			bodySuffix = " is overdue"
+			template = models.NotificationTemplateChoreOverdue
 		}
 	}
 	if !enabled && nType == models.NotificationTypeChoreDue {
@@ -132,10 +141,6 @@ func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssi
 		GroupID:    groupID.String(),
 		// A turn moved to another time is reminded again, as a new notification.
 		DedupeKey: "chore-reminder:" + a.ID.String() + ":" + strconv.FormatInt(a.DueDate.Unix(), 10),
-	}
-	template := models.NotificationTemplateChoreDueSoon
-	if nType == models.NotificationTypeChoreDueDayOf {
-		template = models.NotificationTemplateChoreDueToday
 	}
 	notifPayload.Copy = models.NewNotificationCopy(template, map[string]string{
 		"chore_name": choreName,
@@ -278,6 +283,9 @@ func (r *choreReminderRepoImpl) MarkReminderSent(ctx context.Context, assignment
 		UPDATE chore_assignments
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
 		WHERE id = $1 AND reminder_sent_at IS NULL
+		  -- Still claimed: a turn handed on or moved while its reminder went
+		  -- out lost the claim, and is reminded again as it is now.
+		  AND reminder_claimed_at IS NOT NULL
 	`, assignmentID, sentAt)
 	return err
 }

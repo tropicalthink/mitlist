@@ -316,6 +316,9 @@ func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid
 		UPDATE lists
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
 		WHERE id = $1 AND reminder_sent_at IS NULL
+		  -- Still claimed: a reminder set again while this one went out lost
+		  -- the claim, and goes off at its new time.
+		  AND reminder_claimed_at IS NOT NULL
 	`, listID, sentAt)
 	if err != nil {
 		return false, err
