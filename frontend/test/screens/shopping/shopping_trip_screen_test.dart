@@ -82,7 +82,9 @@ ListItem _item(String id, String name,
     );
 
 Future<_Repo> _open(WidgetTester tester,
-    {SyncScheduler? scheduler, int? milkPriceCents}) async {
+    {SyncScheduler? scheduler,
+    int? milkPriceCents,
+    bool reduceMotion = false}) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -117,6 +119,12 @@ Future<_Repo> _open(WidgetTester tester,
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      builder: reduceMotion
+          ? (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: child!,
+              )
+          : null,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -153,6 +161,26 @@ void main() {
         tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
     expect(sheet.initialAmount, '2.49');
     expect(sheet.initialDescription, 'Groceries');
+  });
+
+  // The sheet reads the amount as the device's keyboard types it: "2.49"
+  // was read as 249 on a German phone.
+  testWidgets('on a German device the trip total takes a comma',
+      (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await _open(tester, milkPriceCents: 249);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2,49');
   });
 
   testWidgets('finishing a trip without prices still offers the expense',
@@ -273,6 +301,47 @@ void main() {
       expect((card.border as Border?)?.top.width ?? 0, lessThanOrEqualTo(1));
     }
     await _settle(tester);
+    expect(find.text('Done'), findsNothing);
+  });
+
+  // AGENTS.md: exits are quicker than entrances, and with reduce motion
+  // nothing fades. The Done card's fade out took as long as its fade in.
+  Future<List<double>> doneCardOpacities(WidgetTester tester,
+      {bool reduceMotion = false}) async {
+    await _open(tester, reduceMotion: reduceMotion);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump();
+    final opacities = <double>[];
+    for (var i = 0; i < 400 && find.text('Done').evaluate().isNotEmpty; i++) {
+      opacities.add(tester
+          .widget<Opacity>(find
+              .ancestor(of: find.text('Done'), matching: find.byType(Opacity))
+              .first)
+          .opacity);
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    await _settle(tester);
+    return opacities;
+  }
+
+  testWidgets('the Done card leaves quicker than it came', (tester) async {
+    final opacities = await doneCardOpacities(tester);
+    expect(find.text('Done'), findsNothing);
+    final shown = opacities.indexWhere((o) => o >= 0.999);
+    final leaving =
+        opacities.length - 1 - opacities.lastIndexWhere((o) => o >= 0.999);
+    expect(shown, greaterThan(0), reason: 'it fades in');
+    expect(leaving, greaterThan(0), reason: 'it fades out');
+    expect(leaving, lessThan(shown),
+        reason: '${leaving * 10} ms out, ${shown * 10} ms in');
+  });
+
+  testWidgets('with reduce motion the Done card does not fade', (tester) async {
+    final opacities = await doneCardOpacities(tester, reduceMotion: true);
+    expect(opacities, isNotEmpty);
+    expect(opacities.every((o) => o == 1), isTrue, reason: '$opacities');
     expect(find.text('Done'), findsNothing);
   });
 }
