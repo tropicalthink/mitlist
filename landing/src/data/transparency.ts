@@ -69,7 +69,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Die Listenerkennung auf dem Handy läuft auf iOS- und Android-Geräten. Für einen Scan wird kein gehosteter KI-Dienst aufgerufen.",
       "Verschlüsselte PostgreSQL-Backups entstehen zweimal täglich. Eine rollierende Aufbewahrung von 30 Tagen und eine separate Wiederherstellungskopie der R2-Anhänge gehören zur Arbeit für den Start der öffentlichen Beta; bis diese Vorkehrungen geprüft sind, versprechen wir weder eine Wiederherstellung ohne Datenverlust noch ein unabhängiges Backup der Anhänge.",
     ],
-    services: "Weitere beteiligte Dienste: Amazon SES in Frankfurt für Transaktions-E-Mails, Firebase für Push-Benachrichtigungen und App-Attestierung, Cloudflare Turnstile für Gastzugänge im Web und Anmeldungen zur Testliste sowie ein selbst betriebenes GlitchTip für Absturzberichte.",
+    services: "Weitere beteiligte Dienste: Amazon SES in Frankfurt für Transaktions-E-Mails, Firebase für Push-Benachrichtigungen und App-Attestierung, Cloudflare Turnstile für Gastkonten im Web und Anmeldungen zur Testliste sowie ein selbst betriebenes GlitchTip für Absturzberichte.",
     servicesLink: "Die Datenschutzerklärung nennt jeden Dienst und was er erhält.",
     moneyTitle: "Wie das Geld funktioniert",
     money: [
@@ -95,7 +95,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "Cómo se mantiene pequeño el alojamiento",
     small: [
       "El servicio alojado funciona en infraestructura que gestionamos en Eygelshoven (Países Bajos) y Núremberg (Alemania). PostgreSQL lo administramos nosotros y está replicado, Cloudflare está delante del servicio y Cloudflare R2 guarda los adjuntos con nuestra configuración de ubicación de datos en la UE. Cada hogar tiene 1 GB de almacenamiento de archivos, con reservas de cuota atómicas y limpieza de subidas abandonadas.",
-      "El reconocimiento de listas en el móvil se hace en los dispositivos iOS y Android. Ningún escaneo llama a un servicio de IA alojado.",
+      "El reconocimiento de listas en el teléfono se hace en los dispositivos iOS y Android. Ningún escaneo llama a un servicio de IA alojado.",
       "Las copias de seguridad cifradas de PostgreSQL se hacen dos veces al día. Una retención continua de 30 días y una copia de recuperación aparte para los adjuntos de R2 son trabajo pendiente para el lanzamiento de la beta pública; hasta que esas medidas estén verificadas, no prometemos una recuperación sin pérdida de datos ni una copia independiente de los adjuntos.",
     ],
     services: "Otros servicios que intervienen: Amazon SES en Fráncfort para el correo transaccional, Firebase para las notificaciones push y la verificación de la app, Cloudflare Turnstile para las cuentas de invitado en la web y las inscripciones a la lista de pruebas, y un GlitchTip propio para los informes de errores.",

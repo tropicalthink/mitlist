@@ -100,7 +100,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     intro: "La misma app del hogar en ambos casos. Con el alojamiento oficial, el servidor no es cosa vuestra; si lo alojáis vosotros, tenéis las llaves y ponéis vuestros propios límites.",
     official: "Alojamiento oficial",
     officialTitle: "Todas las funciones, gratis hasta cuatro personas",
-    officialBody: "Los hogares de hasta cuatro miembros usan el alojamiento oficial gratis. Cada hogar tiene 1 GB para fotos, recibos y otros adjuntos. Listas, tareas, recetas, dinero y todo lo demás están disponibles sin funciones de pago.",
+    officialBody: "Los hogares de hasta cuatro miembros usan el alojamiento oficial gratis. Cada hogar tiene 1 GB para fotos, tiques y otros adjuntos. Listas, tareas, recetas, dinero y todo lo demás están disponibles sin funciones de pago.",
     officialList: [
       "Máximo 10 MB por archivo subido",
       "Sin anuncios y sin venta de datos del hogar",
@@ -122,7 +122,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
       "Vuestra base de datos, almacenamiento, dominio y copias de seguridad, y decidís quién puede registrarse: cualquiera, solo con invitación o nadie más",
       "HTTPS con el Caddy incluido, vuestro propio proxy inverso o un túnel como Tailscale",
       "Las apps de iOS y Android se conectan por HTTPS: tocad «Elige tu servidor» al iniciar sesión",
-      "Las notificaciones push del móvil pasan por el servicio de reenvío push del proyecto si lo activáis; nunca ve lo que dicen",
+      "Las notificaciones push del teléfono pasan por el servicio de reenvío push del proyecto si lo activáis; nunca ve lo que dicen",
     ],
     ownCta: "Leer la guía de self-hosting",
   },
@@ -134,7 +134,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     intro: "La même application du foyer dans les deux cas. Avec l’hébergement officiel, le serveur n’est plus votre affaire ; en auto-hébergement, vous gardez les clés et fixez vos propres limites.",
     official: "Hébergement officiel",
     officialTitle: "Toutes les fonctions, gratuites jusqu’à quatre personnes",
-    officialBody: "Les foyers de quatre membres au plus utilisent l’hébergement officiel gratuitement. Chaque foyer dispose de 1 Go pour les photos, les reçus et les autres pièces jointes. Listes, tâches, recettes, dépenses et tout le reste ne sont pas réservés à une offre payante.",
+    officialBody: "Les foyers de quatre membres au plus utilisent l’hébergement officiel gratuitement. Chaque foyer dispose de 1 Go pour les photos, les tickets et les autres pièces jointes. Listes, tâches, recettes, dépenses et tout le reste ne sont pas réservés à une offre payante.",
     officialList: [
       "10 Mo maximum par fichier envoyé",
       "Pas de publicité, pas de vente des données du foyer",
@@ -155,7 +155,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
       "Images prêtes pour amd64 et arm64 (un Raspberry Pi 4 ou 5 suffit), ou compilation depuis les sources",
       "Votre base de données, votre stockage, votre domaine, vos sauvegardes, et vous choisissez qui peut s’inscrire : tout le monde, sur invitation seulement ou personne de nouveau",
       "HTTPS avec le Caddy fourni, votre propre reverse proxy ou un tunnel comme Tailscale",
-      "Les applications iOS et Android se connectent en HTTPS : touchez « Choisir le serveur » à la connexion",
+      "Les applications iOS et Android se connectent en HTTPS : appuyez sur « Choisir le serveur » à la connexion",
       "Les notifications sur le téléphone passent par le relais push du projet si vous l’activez ; il ne voit jamais leur contenu",
     ],
     ownCta: "Lire le guide d’auto-hébergement",
@@ -168,7 +168,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     intro: "Hoe dan ook dezelfde huishoud-app. Met de officiële hosting heb je geen omkijken naar de server; host je zelf, dan heb je de sleutels en bepaal je je eigen grenzen.",
     official: "Officiële hosting",
     officialTitle: "Alle functies, gratis tot vier personen",
-    officialBody: "Huishoudens met maximaal vier leden gebruiken de officiële hosting gratis. Elk huishouden krijgt 1 GB voor foto’s, bonnen en andere bijlagen. Lijsten, klussen, recepten, geld en de rest zitten niet achter een betaalmuur.",
+    officialBody: "Huishoudens met maximaal vier leden gebruiken de officiële hosting gratis. Elk huishouden krijgt 1 GB voor foto’s, bonnen en andere bijlagen. Lijsten, klusjes, recepten, geld en de rest zitten niet achter een betaalmuur.",
     officialList: [
       "Maximaal 10 MB per geüpload bestand",
       "Geen advertenties en geen verkoop van huishoudgegevens",
@@ -187,7 +187,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownList: [
       "Broncode onder AGPL-3.0, met alle functies",
       "Kant-en-klare images voor amd64 en arm64 (een Raspberry Pi 4 of 5 werkt), of zelf bouwen vanaf de broncode",
-      "Jullie database, opslag, domein en back-ups, en jij bepaalt wie zich kan aanmelden: iedereen, alleen met een uitnodiging of niemand nieuw",
+      "Jullie database, opslag, domein en back-ups, en jij bepaalt wie zich kan registreren: iedereen, alleen met een uitnodiging of niemand nieuw",
       "HTTPS via de meegeleverde Caddy, je eigen reverse proxy of een tunnel zoals Tailscale",
       "De iOS- en Android-apps verbinden via HTTPS: tik bij het inloggen op ‘Kies je server’",
       "Pushmeldingen op je telefoon gaan via de pushrelay van het project als je die aanzet; die ziet nooit wat erin staat",
