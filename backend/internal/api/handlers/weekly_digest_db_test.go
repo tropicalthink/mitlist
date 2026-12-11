@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -43,6 +44,17 @@ func (d *digestRecorder) BroadcastToGroup(uuid.UUID, string) error { return nil 
 
 func (d *digestRecorder) BroadcastToGroupExcluding(uuid.UUID, uuid.UUID, string) error { return nil }
 
+// comingMondayMorning is 09:30 UTC on the next Monday (the test household's
+// zone is UTC), so what the world wrote just now is in the week it counts.
+func comingMondayMorning() time.Time {
+	now := time.Now().UTC()
+	at := time.Date(now.Year(), now.Month(), now.Day(), 9, 30, 0, 0, time.UTC)
+	for at.Weekday() != time.Monday || at.Before(now) {
+		at = at.AddDate(0, 0, 1)
+	}
+	return at
+}
+
 // newDigestWorld is Flat 1 with Alice and Bob, plus Carol, who left ten days
 // ago and has written a recipe since. Alice wrote one this week.
 func newDigestWorld(t *testing.T) (recipeVisWorld, *models.User) {
@@ -65,7 +77,7 @@ func TestWeeklyDigest_CountsWhatTheSummaryScreenShows(t *testing.T) {
 	w, _ := newDigestWorld(t)
 
 	digest := newDigestRecorder()
-	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).Run()
+	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).RunAt(comingMondayMorning())
 
 	summary, err := services.NewWeeklySummaryService(repositories.NewWeeklySummaryRepository(testDB), newTestGroupRepo()).
 		GetWeeklySummary(context.Background(), w.alice, w.flat1.ID, "")
@@ -80,7 +92,7 @@ func TestWeeklyDigest_PushesOnlyCurrentMembers(t *testing.T) {
 	w, carol := newDigestWorld(t)
 
 	digest := newDigestRecorder()
-	jobs.NewWeeklySummary(testDB, digest, logger.New("test")).Run()
+	jobs.NewWeeklySummary(testDB, digest, logger.New("test")).RunAt(comingMondayMorning())
 
 	assert.True(t, digest.pushed[w.alice.ID])
 	assert.True(t, digest.pushed[w.bob.ID])
