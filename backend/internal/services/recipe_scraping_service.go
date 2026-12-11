@@ -452,7 +452,13 @@ type tierResult struct {
 }
 
 func mergeTierResults(results []tierResult) RecipeClipResponse {
+	// The page's own structured data leads; the heuristic tier, which reads
+	// the page around the recipe as well, only fills what it lacks.
 	sort.SliceStable(results, func(i, j int) bool {
+		hi, hj := results[i].Name == "heuristic", results[j].Name == "heuristic"
+		if hi != hj {
+			return hj
+		}
 		return completenessScore(results[i].R) > completenessScore(results[j].R)
 	})
 
@@ -512,11 +518,10 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 			equipment = append([]string(nil), o.Equipment...)
 		}
 
-		otherInstr := strings.TrimSpace(o.InstructionsMD)
-		if instructions == "" && otherInstr != "" {
-			instructions = otherInstr
-		} else if otherInstr != "" && len(otherInstr) > len(instructions)*2 {
-			instructions = otherInstr
+		// The most complete tier's method stands: the heuristic tier's
+		// longer text is the page's prose around the recipe, not more steps.
+		if instructions == "" {
+			instructions = strings.TrimSpace(o.InstructionsMD)
 		}
 
 		if len(ingredients) == 0 && len(o.Ingredients) > 0 {

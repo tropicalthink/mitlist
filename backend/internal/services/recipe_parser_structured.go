@@ -17,8 +17,10 @@ import (
 
 var stepNumberPrefixRe = regexp.MustCompile(`(?i)^(?:step\s*\d+\s*[:.)-]?|\d+\s*[.)])\s+`)
 
+// cleanInstructionStep makes one step one line: a step's own line breaks
+// would read as several steps once the method is split into lines.
 func cleanInstructionStep(s string) string {
-	s = strings.TrimSpace(s)
+	s = strings.Join(strings.Fields(s), " ")
 	return strings.TrimSpace(stepNumberPrefixRe.ReplaceAllString(s, ""))
 }
 
@@ -53,6 +55,13 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 				}
 			}
 		case map[string]any:
+			if il, ok := vv["itemListElement"]; ok {
+				// A HowToSection: its name is a heading, not a step.
+				for _, sub := range asAnySlice(il) {
+					collectInstruction(sub)
+				}
+				return
+			}
 			t := strings.TrimSpace(getString(vv["text"]))
 			if t == "" {
 				t = strings.TrimSpace(getString(vv["name"]))
@@ -63,11 +72,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 			if t != "" {
 				if c := cleanInstructionStep(t); c != "" {
 					instructionsParts = append(instructionsParts, c)
-				}
-			}
-			if il, ok := vv["itemListElement"]; ok {
-				for _, sub := range asAnySlice(il) {
-					collectInstruction(sub)
 				}
 			}
 		case []any:
