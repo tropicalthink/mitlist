@@ -1,0 +1,34 @@
+---
+import InfoPage from "./InfoPage.astro";
+import { transparencyCopy } from "../data/transparency";
+import { privacyPath, site, type SiteLanguage } from "../data/site";
+
+interface Props { language?: SiteLanguage; detectLanguage?: boolean; }
+const { language = "en", detectLanguage = false } = Astro.props;
+const copy = transparencyCopy[language];
+---
+
+<InfoPage language={language} slug="transparency" detectLanguage={detectLanguage} title={copy.title} description={copy.description} eyebrow={copy.eyebrow} heading={copy.heading} intro={copy.intro}>
+  <section class="info-card">
+    <h2>{copy.promisesTitle}</h2>
+    <div>
+      <ul>{copy.promises.map((item) => <li>{item}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="info-card">
+    <h2>{copy.smallTitle}</h2>
+    <div>
+      {copy.small.map((paragraph) => <p>{paragraph}</p>)}
+      <p>{copy.services} <a href={privacyPath(language)} hreflang={language === "de" ? "de" : "en"}>{copy.servicesLink}</a></p>
+    </div>
+  </section>
+
+  <section class="info-card">
+    <h2>{copy.moneyTitle}</h2>
+    <div>
+      {copy.money.map((paragraph) => <p>{paragraph}</p>)}
+      <div class="info-actions"><a class="btn" href={site.repositoryUrl} rel="noopener">{copy.cta}</a></div>
+    </div>
+  </section>
+</InfoPage>

@@ -20,6 +20,7 @@ export const site = {
   statusUrl: "https://status.mitlist.me",
   feedbackUrl: "https://feedback.mitlist.me",
   repositoryUrl: "https://github.com/tropicalthink/mitlist",
+  selfHostingGuideUrl: "https://github.com/tropicalthink/mitlist/blob/HEAD/docs/SELF_HOSTING.md",
   price: {
     freeMembers: 4,
     monthlyEuro: "3.99",
@@ -36,6 +37,10 @@ export const site = {
     cloudflareToken: "cd937df3e2e24407a59ff8f4fe7d5fcf",
   },
 } as const;
+
+/** Privacy policy and terms exist in English and German (binding); other languages link the English text. */
+export const privacyPath = (language: SiteLanguage) => (language === "de" ? "/datenschutz/" : "/privacy/");
+export const termsPath = (language: SiteLanguage) => (language === "de" ? "/agb/" : "/terms/");
 
 /** Open Graph locale per page language. */
 export const ogLocale: Record<SiteLanguage, string> = {
