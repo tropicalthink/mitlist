@@ -102,6 +102,8 @@ void main() {
     expect(await _settled(container), _office);
     expect((await container.read(cachedGroupsProvider.future)).map((g) => g.id),
         [_office]);
+    // The person is told why the household changed under them.
+    expect(container.read(householdGoneNoticeProvider), 'Flat');
   });
 
   test('being removed from the only household leaves the app on none',
@@ -144,5 +146,6 @@ void main() {
     sse.emit('group:deleted', groupId: _office, payload: {'group_id': _office});
 
     expect(await _settled(container), _flat);
+    expect(container.read(householdGoneNoticeProvider), isNull);
   });
 }
