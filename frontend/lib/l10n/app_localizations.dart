@@ -3938,6 +3938,48 @@ abstract class AppLocalizations {
   /// **'Fill empty dinners'**
   String get mealPlanFillDinners;
 
+  /// Day line on the meal plan: how many of the household are home for dinner, from shared calendars
+  ///
+  /// In en, this message translates to:
+  /// **'{home} of {total} home'**
+  String mealPlanHomeCount(int home, int total);
+
+  /// Day line on the meal plan, after the count: who is away for dinner (one or two first names)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{names} away}}'**
+  String mealPlanHomeAway(num count, String names);
+
+  /// Two first names joined, as in "Jonas and Lea away"
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String mealPlanHomeNamesPair(String first, String second);
+
+  /// Day line on the meal plan when one person is home for dinner (first name)
+  ///
+  /// In en, this message translates to:
+  /// **'Only {name} home'**
+  String mealPlanOnlyHome(String name);
+
+  /// Day line on the meal plan when everyone is away for dinner
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody home'**
+  String get mealPlanNobodyHome;
+
+  /// Button next to a planned meal: set its servings to the number of people home
+  ///
+  /// In en, this message translates to:
+  /// **'Make it {count}'**
+  String mealPlanMakeServings(int count);
+
+  /// Tooltip of the Make it button
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Plan for the one person home} other{Plan for the {count} people home}}'**
+  String mealPlanMakeServingsHint(num count);
+
   /// Toast after filling empty dinners; it carries Undo
   ///
   /// In en, this message translates to:

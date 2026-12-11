@@ -3014,6 +3014,73 @@
   "@mealPlanFillDinners": {
     "description": "Button: plans every empty dinner from today to the end of the shown week from the suggestions"
   },
+  "mealPlanHomeCount": "{home} of {total} home",
+  "@mealPlanHomeCount": {
+    "description": "Day line on the meal plan: how many of the household are home for dinner, from shared calendars",
+    "placeholders": {
+      "home": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanHomeAway": "{count, plural, other{{names} away}}",
+  "@mealPlanHomeAway": {
+    "description": "Day line on the meal plan, after the count: who is away for dinner (one or two first names)",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanHomeNamesPair": "{first} and {second}",
+  "@mealPlanHomeNamesPair": {
+    "description": "Two first names joined, as in \"Jonas and Lea away\"",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanOnlyHome": "Only {name} home",
+  "@mealPlanOnlyHome": {
+    "description": "Day line on the meal plan when one person is home for dinner (first name)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanNobodyHome": "Nobody home",
+  "@mealPlanNobodyHome": {
+    "description": "Day line on the meal plan when everyone is away for dinner"
+  },
+  "mealPlanMakeServings": "Make it {count}",
+  "@mealPlanMakeServings": {
+    "description": "Button next to a planned meal: set its servings to the number of people home",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanMakeServingsHint": "{count, plural, =1{Plan for the one person home} other{Plan for the {count} people home}}",
+  "@mealPlanMakeServingsHint": {
+    "description": "Tooltip of the Make it button",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "mealPlanFilledDinners": "{count, plural, =1{Planned 1 dinner} other{Planned {count} dinners}}",
   "@mealPlanFilledDinners": {
     "description": "Toast after filling empty dinners; it carries Undo",

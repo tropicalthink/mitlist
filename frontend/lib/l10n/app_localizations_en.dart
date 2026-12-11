@@ -2314,6 +2314,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanFillDinners => 'Fill empty dinners';
 
   @override
+  String mealPlanHomeCount(int home, int total) {
+    return '$home of $total home';
+  }
+
+  @override
+  String mealPlanHomeAway(num count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names away',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanHomeNamesPair(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String mealPlanOnlyHome(String name) {
+    return 'Only $name home';
+  }
+
+  @override
+  String get mealPlanNobodyHome => 'Nobody home';
+
+  @override
+  String mealPlanMakeServings(int count) {
+    return 'Make it $count';
+  }
+
+  @override
+  String mealPlanMakeServingsHint(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Plan for the $count people home',
+      one: 'Plan for the one person home',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String mealPlanFilledDinners(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
