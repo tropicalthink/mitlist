@@ -133,7 +133,7 @@
   "@commonSomethingWentWrong": {
     "description": "Generic error title"
   },
-  "commonFailedToLoad": "Échec du chargement. Réessaie.",
+  "commonFailedToLoad": "Chargement impossible. Réessaie.",
   "@commonFailedToLoad": {
     "description": "Generic load failure message"
   },
@@ -171,7 +171,7 @@
   "@welcomeSignIn": {
     "description": "Secondary sign-in button on the welcome screen"
   },
-  "welcomeGuestLoading": "Configuration...",
+  "welcomeGuestLoading": "Préparation…",
   "@welcomeGuestLoading": {
     "description": "Loading label shown while guest account is being created"
   },
@@ -235,11 +235,11 @@
   "@groupsJoinWithCode": {
     "description": "Button tooltip to join via invite code"
   },
-  "groupsFailedLoad": "Échec du chargement des foyers",
+  "groupsFailedLoad": "Impossible de charger les foyers",
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
   },
-  "groupsFailedMore": "Échec du chargement de plus de foyers",
+  "groupsFailedMore": "Impossible de charger d'autres foyers",
   "@groupsFailedMore": {
     "description": "Error when pagination fails"
   },
@@ -287,7 +287,7 @@
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
   },
-  "choreNoChoresDesc": "Suis les tâches récurrentes du foyer. Attribue-les à n'importe qui dans ton groupe.",
+  "choreNoChoresDesc": "Suis les tâches récurrentes de la maison. Attribue-les à qui tu veux dans le foyer.",
   "@choreNoChoresDesc": {
     "description": "Description for no chores empty state"
   },
@@ -315,7 +315,7 @@
   "@choreNothingOnYou": {
     "description": "Empty state when user has no assigned chores"
   },
-  "choreDoneSnackbar": "{choreTitle} terminée",
+  "choreDoneSnackbar": "Fait : {choreTitle}",
   "@choreDoneSnackbar": {
     "choreDoneRecently": "Fait récemment",
     "choreLedgerYou": "Toi",
@@ -345,7 +345,7 @@
   "@choreFailedComplete": {
     "description": "Error snackbar when chore completion fails"
   },
-  "choreFailedUndo": "Impossible d'annuler l'exécution de la tâche. Réessaie.",
+  "choreFailedUndo": "Impossible d'annuler la réalisation de la tâche. Réessaie.",
   "@choreFailedUndo": {
     "description": "Error snackbar when undoing chore fails"
   },
@@ -365,7 +365,7 @@
   "@choreCreateListFirst": {
     "description": "Snackbar when trying to add supplies without a list"
   },
-  "choreAddSuppliesToList": "Ajouter les fournitures à la liste",
+  "choreAddSuppliesToList": "Ajouter les fournitures",
   "@choreAddSuppliesToList": {
     "description": "Dialog title for adding supplies"
   },
@@ -410,7 +410,7 @@
     "description": "Label when it's the current user's turn"
   },
   "choreSomeonesTurn": "Au tour de {name}",
-  "choreRefreshFailed": "Échec de l'actualisation. Affichage des tâches enregistrées.",
+  "choreRefreshFailed": "Actualisation impossible. Voici les tâches enregistrées.",
   "choreYoureClear": "Rien à faire pour l’instant",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -455,7 +455,7 @@
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
   },
-  "choreHouseOverdue": "{count, plural, =1{1 tâche en retard dans la maison} other{{count} tâches en retard dans la maison}}",
+  "choreHouseOverdue": "{count, plural, =1{1 tâche en retard à la maison} other{{count} tâches en retard à la maison}}",
   "@choreHouseOverdue": {
     "description": "House-wide verdict in the hero counting overdue chores across all members",
     "placeholders": {
@@ -519,18 +519,11 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Tous les {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
+  "choreEveryHours": "{count, plural, =1{Toutes les heures} other{Toutes les {count} heures}}",
+  "choreEveryDays": "{count, plural, =1{Tous les jours} other{Tous les {count} jours}}",
+  "choreEveryWeeks": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
+  "choreEveryMonths": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
+  "choreEveryYears": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
   "choreDoneToday": "Faite aujourd'hui",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -574,7 +567,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} des {total} tâches ouvertes sont à toi",
+  "choreCarryingShare": "{my} tâches sur {total} en cours sont pour toi",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -690,7 +683,7 @@
   "@choreCreationAssignTakeTurns": {
     "description": "Rotation assignment mode"
   },
-  "choreCreationAssignLeastDone": "Moins faite",
+  "choreCreationAssignLeastDone": "Qui l'a moins faite",
   "@choreCreationAssignLeastDone": {
     "description": "Least-done assignment mode"
   },
@@ -750,67 +743,6 @@
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
   },
-  "choreCreationEverySingular": "Tous les {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Tous les {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "heure",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "heures",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "jour",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "jours",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "semaine",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "semaines",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "mois",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "mois",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "an",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "ans",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
-  },
   "choreDayMon": "Lun",
   "@choreDayMon": {
     "description": "Monday abbreviation"
@@ -863,7 +795,7 @@
   "@choreDetailLastDone": {
     "description": "Detail row: last completed"
   },
-  "choreDetailLastBy": "Dernier par",
+  "choreDetailLastBy": "Faite par",
   "@choreDetailLastBy": {
     "description": "Detail row: last completed by"
   },
@@ -883,7 +815,7 @@
   "@choreDetailSupplies": {
     "description": "Section header for supplies"
   },
-  "choreDetailAddSuppliesToList": "Ajouter les fournitures à la liste",
+  "choreDetailAddSuppliesToList": "Ajouter les fournitures",
   "@choreDetailAddSuppliesToList": {
     "description": "Button to add supplies to a shopping list"
   },
@@ -903,11 +835,11 @@
   "@choreDetailSkipTitle": {
     "description": "Dialog title for skipping a chore"
   },
-  "choreDetailSkipReason": "Raison (optionnel)",
+  "choreDetailSkipReason": "Raison (facultatif)",
   "@choreDetailSkipReason": {
     "description": "Optional skip reason input label"
   },
-  "choreDetailSkipReasonHint": "ex. Absent cette semaine",
+  "choreDetailSkipReasonHint": "Ex. : absent cette semaine",
   "@choreDetailSkipReasonHint": {
     "description": "Placeholder for skip reason"
   },
@@ -935,7 +867,7 @@
   "@choreLoadTitle": {
     "description": "Bottom sheet title for chore load/fairness view"
   },
-  "choreLoadEmpty": "Aucune tâche n'a été terminée ces {days} derniers jours. Quand les gens commenceront à cocher des choses, la répartition apparaîtra ici.",
+  "choreLoadEmpty": "Aucune tâche n'a été faite ces {days} derniers jours. Dès que des tâches seront cochées, la répartition apparaîtra ici.",
   "@choreLoadEmpty": {
     "description": "Empty state for chore load when no data",
     "placeholders": {
@@ -980,11 +912,11 @@
   "@recipeFailedMore": {
     "description": "Error when recipe pagination fails"
   },
-  "recipeBuildKitchen": "Construis ta cuisine",
+  "recipeBuildKitchen": "Remplis ta cuisine",
   "@recipeBuildKitchen": {
     "description": "Empty state title for no recipes"
   },
-  "recipeBuildKitchenDesc": "Importe des recettes, regroupe des livres de cuisine, planifie des repas et transforme la semaine en liste de courses.",
+  "recipeBuildKitchenDesc": "Importe des recettes, range-les en livres de recettes, planifie les repas et transforme la semaine en liste de courses.",
   "recipeNoMatchTitle": "Aucune recette ne correspond",
   "recipeNoMatchDesc": "Essaie une autre recherche ou un autre filtre.",
   "recipeShowAllRecipes": "Afficher toutes les recettes",
@@ -1053,7 +985,7 @@
   },
   "recipeAddToList": "Ajouter à la liste",
   "recipeAddOnlyMissing": "Ajouter seulement ce qui manque",
-  "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque — tout est là} =1{1 article manquant ajouté} other{{count} articles manquants ajoutés}}",
+  "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque, tout est là} =1{1 article manquant ajouté} other{{count} articles manquants ajoutés}}",
   "productsTitle": "Produits",
   "productsSearchHint": "Rechercher des produits",
   "productsNoResults": "Aucun produit ne correspond à ta recherche",
@@ -1067,7 +999,7 @@
   "productsNoHouseholdDesc": "Rejoins ou crée un foyer pour tenir un catalogue de produits.",
   "shoppingLocationsTitle": "Lieux d'achat",
   "shoppingLocationsEmptyTitle": "Aucun lieu pour l'instant",
-  "shoppingLocationsEmptyDesc": "Nomme les magasins où tu fais tes courses pour organiser tes sorties.",
+  "shoppingLocationsEmptyDesc": "Nomme les magasins où tu fais tes courses pour mieux les organiser.",
   "shoppingLocationsAdd": "Ajouter un lieu",
   "shoppingLocationsSheetTitle": "Nouveau lieu",
   "shoppingLocationsFieldName": "Nom",
@@ -1075,7 +1007,7 @@
   "shoppingLocationsCouldNotCreate": "Impossible de créer le lieu",
   "shoppingLocationsNoHouseholdDesc": "Rejoins ou crée un foyer pour enregistrer des lieux d'achat.",
   "cookbooksTitle": "Livres de recettes",
-  "cookbooksEmptyTitle": "Aucun livre de recettes pour l'instant",
+  "cookbooksEmptyTitle": "Pas encore de livre de recettes",
   "cookbooksEmptyDesc": "Regroupe tes recettes dans des livres de recettes pour les retrouver plus vite.",
   "cookbooksAdd": "Nouveau livre de recettes",
   "cookbooksSheetTitle": "Nouveau livre de recettes",
@@ -1130,7 +1062,7 @@
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
-  "recipeCreationTypeItIn": "Écrire à la main",
+  "recipeCreationTypeItIn": "Saisir à la main",
   "@recipeCreationTypeItIn": {
     "description": "Card title: type recipe manually"
   },
@@ -1192,7 +1124,7 @@
   "@recipeCreationDiscardTitle": {
     "description": "Dialog title when discarding recipe"
   },
-  "recipeCreationDiscardBody": "Tu as du contenu non enregistré dans cette recette.",
+  "recipeCreationDiscardBody": "Cette recette contient des modifications non enregistrées.",
   "@recipeCreationDiscardBody": {
     "description": "Dialog body when discarding recipe"
   },
@@ -1337,7 +1269,7 @@
   "@recipeCreationAddIngredient": {
     "description": "Button to add an ingredient"
   },
-  "recipeCreationIngredientHint": "200g de farine",
+  "recipeCreationIngredientHint": "200 g de farine",
   "@recipeCreationIngredientHint": {
     "description": "Placeholder for ingredient input"
   },
@@ -1361,7 +1293,7 @@
   "@recipeCreationNutritionInput": {
     "description": "Input label for nutrition info"
   },
-  "recipeCreationNutritionHint": "520 kcal, 24g protéines, riche en fibres",
+  "recipeCreationNutritionHint": "520 kcal, 24 g de protéines, riche en fibres",
   "@recipeCreationNutritionHint": {
     "description": "Placeholder for nutrition info"
   },
@@ -1524,11 +1456,11 @@
   "@cookModeStartCooking": {
     "description": "Button to begin cooking"
   },
-  "cookModeGathered": "rassemblé",
+  "cookModeGathered": "prêt",
   "@cookModeGathered": {
     "description": "Semantics: ingredient gathered"
   },
-  "cookModeNotGathered": "non rassemblé",
+  "cookModeNotGathered": "pas encore prêt",
   "@cookModeNotGathered": {
     "description": "Semantics: ingredient not gathered"
   },
@@ -1548,11 +1480,11 @@
   "@cookModeExitTooltip": {
     "description": "Tooltip to exit cook mode"
   },
-  "cookModeLeaveTitle": "Arrêter la cuisine ?",
+  "cookModeLeaveTitle": "Arrêter de cuisiner ?",
   "cookModeLeaveBody": "Tes minuteurs en cours seront arrêtés.",
   "cookModeLeaveConfirm": "Arrêter",
   "cookModeKeepCooking": "Continuer",
-  "cookModeTimerDone": "Minuteur terminé !",
+  "cookModeTimerDone": "Minuteur terminé",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
@@ -1582,7 +1514,7 @@
       }
     }
   },
-  "cookModeCurrentStep": "Étape en cours {number}",
+  "cookModeCurrentStep": "Étape {number}, en cours",
   "@cookModeCurrentStep": {
     "description": "Semantics: current step",
     "placeholders": {
@@ -1620,7 +1552,7 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Terminé — beau travail",
+  "cookModeFinished": "Terminé, beau travail",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
@@ -1636,11 +1568,11 @@
   "@expenseAppBarTitle": {
     "description": "AppBar title for expenses screen"
   },
-  "expenseScanReceiptTooltip": "Scanner un reçu",
+  "expenseScanReceiptTooltip": "Scanner un ticket",
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
   },
-  "expenseRecurringTooltip": "Récurrent",
+  "expenseRecurringTooltip": "Dépenses récurrentes",
   "@expenseRecurringTooltip": {
     "description": "Tooltip for recurring expenses"
   },
@@ -1664,7 +1596,7 @@
   "@expenseAllSquare": {
     "description": "Balance headline when net zero"
   },
-  "expenseSuggestedPayments": "{count, plural, =1{{count} paiement suggéré} other{{count} paiements suggérés}} pour équilibrer",
+  "expenseSuggestedPayments": "{count, plural, =1{{count} paiement suggéré} other{{count} paiements suggérés}} pour tout régler",
   "@expenseSuggestedPayments": {
     "description": "Balance description with suggestion count",
     "placeholders": {
@@ -1673,7 +1605,7 @@
       }
     }
   },
-  "expenseOpenBalances": "{count, plural, =1{{count} balance ouverte} other{{count} balances ouvertes}} dans le foyer",
+  "expenseOpenBalances": "{count, plural, =1{{count} solde à régler} other{{count} soldes à régler}} dans le foyer",
   "@expenseOpenBalances": {
     "description": "Balance description with open balance count",
     "placeholders": {
@@ -1706,7 +1638,7 @@
   "@expenseNoExpensesTitle": {
     "description": "Empty state when no expenses exist"
   },
-  "expenseNoExpensesDesc": "Suis les frais partagés avec ton foyer.",
+  "expenseNoExpensesDesc": "Suis les dépenses partagées avec ton foyer.",
   "@expenseNoExpensesDesc": {
     "description": "Description for no expenses empty state"
   },
@@ -1744,16 +1676,16 @@
   "@expenseDeleteTitle": {
     "description": "Dialog title for deleting expense"
   },
-  "expenseDeleteBody": "Cela supprimera définitivement cette dépense et tous les reçus associés. Cette action est irréversible.",
+  "expenseDeleteBody": "Cela supprimera définitivement cette dépense et tous les tickets joints. Cette action est irréversible.",
   "@expenseDeleteBody": {
     "description": "Dialog body for expense deletion"
   },
-  "expenseSettlementRecorded": "Règlement enregistré – en attente de confirmation",
+  "expenseSettlementRecorded": "Règlement enregistré, en attente de confirmation",
   "@expenseSettlementRecorded": {
     "description": "Snackbar when settlement is saved"
   },
   "expenseSettlementFailed": "Impossible d'enregistrer le règlement.",
-  "expenseSettlementNeedsYou": "Nécessite ta confirmation",
+  "expenseSettlementNeedsYou": "À toi de confirmer",
   "expenseSettlementWaiting": "En attente de confirmation",
   "expenseSettlementHistory": "Règlements récents",
   "expenseSettlementRow": "{from} a payé {to}",
@@ -1771,11 +1703,11 @@
   "@expenseSuggestedPaymentsTitle": {
     "description": "Section title for suggested settlements"
   },
-  "expenseSuggestedPaymentsDesc": "Le moins de paiements possible pour tout régler. Enregistre-en un une fois payé.",
+  "expenseSuggestedPaymentsDesc": "Le moins de paiements possible pour tout régler. Enregistre chacun une fois payé.",
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
-  "expenseAllSettled": "Tout est réglé !",
+  "expenseAllSettled": "Tout est réglé",
   "@expenseAllSettled": {
     "description": "Empty state when no settlements needed"
   },
@@ -1783,7 +1715,7 @@
   "@expenseNoOneOwesRight": {
     "description": "Description when all settled"
   },
-  "expenseRecordHelper": "Enregistre ce règlement après que le paiement a été effectué.",
+  "expenseRecordHelper": "Enregistre ce règlement une fois le paiement fait.",
   "@expenseRecordHelper": {
     "description": "Helper text for recording settlement"
   },
@@ -1791,11 +1723,11 @@
   "@expenseRecordSettlement": {
     "description": "Button to confirm settlement"
   },
-  "expenseBalances": "Balances",
+  "expenseBalances": "Soldes",
   "@expenseBalances": {
     "description": "Section header for balance list"
   },
-  "expenseBalancesOpen": "{count} ouvertes",
+  "expenseBalancesOpen": "{count} à régler",
   "@expenseBalancesOpen": {
     "description": "Open balance count label",
     "placeholders": {
@@ -1804,19 +1736,19 @@
       }
     }
   },
-  "expenseExpandBalances": "Afficher les balances",
+  "expenseExpandBalances": "Afficher les soldes",
   "@expenseExpandBalances": {
     "description": "Semantics: expand balances"
   },
-  "expenseCollapseBalances": "Masquer les balances",
+  "expenseCollapseBalances": "Masquer les soldes",
   "@expenseCollapseBalances": {
     "description": "Semantics: collapse balances"
   },
-  "expenseNoBalances": "Pas encore de balances. Ajoute une dépense avec des partages pour démarrer le livre de comptes.",
+  "expenseNoBalances": "Pas encore de soldes. Ajoute une dépense partagée pour commencer les comptes.",
   "@expenseNoBalances": {
     "description": "Empty state when no balances exist"
   },
-  "expenseIsOwed": "a une créance sur",
+  "expenseIsOwed": "doit recevoir",
   "@expenseIsOwed": {
     "description": "Balance status: person is owed"
   },
@@ -1828,7 +1760,7 @@
   "@expenseSettled": {
     "description": "Balance status: settled"
   },
-  "recurringAppBarTitle": "Récurrent",
+  "recurringAppBarTitle": "Dépenses récurrentes",
   "@recurringAppBarTitle": {
     "description": "AppBar title for recurring expenses"
   },
@@ -1844,7 +1776,7 @@
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
-  "recurringNoRecurringDesc": "Loyer, abonnements, internet : ajoute-les une fois et ils arrivent dans la chronologie à échéance.",
+  "recurringNoRecurringDesc": "Loyer, abonnements, facture internet : ajoute-les une fois, ils apparaissent dans la chronologie à chaque échéance.",
   "@recurringNoRecurringDesc": {
     "description": "Description for no recurring expenses"
   },
@@ -1860,7 +1792,7 @@
   "@recurringDeleteTooltip": {
     "description": "Tooltip to delete a recurring expense"
   },
-  "recurringNextDate": "Prochain : {date}",
+  "recurringNextDate": "Prochaine : {date}",
   "@recurringNextDate": {
     "description": "Label showing next due date",
     "placeholders": {
@@ -1921,7 +1853,7 @@
   "@listSearchHint": {
     "description": "TextField hint for list search"
   },
-  "listScanTooltip": "Scanner un reçu ou une liste",
+  "listScanTooltip": "Scanner un ticket ou une liste",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
   },
@@ -1961,11 +1893,11 @@
   "@listFilterShopping": {
     "description": "Filter chip: shopping lists"
   },
-  "listFilterTodo": "Tâches",
+  "listFilterTodo": "À faire",
   "@listFilterTodo": {
     "description": "Filter chip: to-do lists"
   },
-  "listFilterCustom": "Personnalisé",
+  "listFilterCustom": "Personnalisées",
   "@listFilterCustom": {
     "description": "Filter chip: custom lists"
   },
@@ -1973,7 +1905,7 @@
   "@listEmptyShopping": {
     "description": "Empty state for shopping filter"
   },
-  "listEmptyTodo": "Pas de listes de tâches",
+  "listEmptyTodo": "Pas de listes de choses à faire",
   "@listEmptyTodo": {
     "description": "Empty state for to-do filter"
   },
@@ -1985,7 +1917,7 @@
   "@listEmptyAll": {
     "description": "Empty state when no lists exist"
   },
-  "listEmptyShoppingDesc": "Idéal pour les courses, la préparation des repas, les courses du week-end.",
+  "listEmptyShoppingDesc": "Idéal pour les courses, la préparation des repas, les achats du week-end.",
   "@listEmptyShoppingDesc": {
     "description": "Description for shopping empty state"
   },
@@ -1993,7 +1925,7 @@
   "@listEmptyTodoDesc": {
     "description": "Description for to-do empty state"
   },
-  "listEmptyCustomDesc": "Forme libre — ta liste, tes règles.",
+  "listEmptyCustomDesc": "Forme libre : ta liste, tes règles.",
   "@listEmptyCustomDesc": {
     "description": "Description for custom empty state"
   },
@@ -2005,7 +1937,7 @@
   "@listCreateShopping": {
     "description": "CTA to create first shopping list"
   },
-  "listCreateTodo": "Créer une liste de tâches",
+  "listCreateTodo": "Créer une liste de choses à faire",
   "@listCreateTodo": {
     "description": "CTA to create first to-do list"
   },
@@ -2026,7 +1958,7 @@
       }
     }
   },
-  "listSearchDesc": "Les noms et les éléments de liste sont recherchés.",
+  "listSearchDesc": "La recherche porte sur les noms et les éléments des listes.",
   "@listSearchDesc": {
     "description": "Description for search no-results"
   },
@@ -2089,7 +2021,7 @@
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
-  "listDetailClearChecked": "Effacer les éléments cochés",
+  "listDetailClearChecked": "Retirer les cochés",
   "@listDetailClearChecked": {
     "description": "Button to clear checked items"
   },
@@ -2163,7 +2095,7 @@
   "@listDetailArchiveTitle": {
     "description": "Dialog title for archiving list"
   },
-  "listDetailArchiveBody": "Cette liste sera masquée de ton foyer.",
+  "listDetailArchiveBody": "Cette liste ne sera plus visible dans ton foyer.",
   "@listDetailArchiveBody": {
     "description": "Dialog body for archiving list"
   },
@@ -2183,7 +2115,7 @@
   "@listDetailCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listDetailExpenseGenerated": "Dépense générée",
+  "listDetailExpenseGenerated": "Dépense créée",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },
@@ -2354,7 +2286,7 @@
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
   },
-  "calendarNothingAheadDesc": "Les tâches à venir, les plans de repas et les dépenses récurrentes apparaîtront ici.",
+  "calendarNothingAheadDesc": "Les tâches, repas prévus et dépenses récurrentes à venir apparaîtront ici.",
   "@calendarNothingAheadDesc": {
     "description": "Description when no events ahead"
   },
@@ -2378,7 +2310,7 @@
   "@calendarEventChore": {
     "description": "Default event label: chore"
   },
-  "calendarEventRecurring": "Récurrent",
+  "calendarEventRecurring": "Dépense récurrente",
   "@calendarEventRecurring": {
     "description": "Default event label: recurring"
   },
@@ -2432,7 +2364,7 @@
       }
     }
   },
-  "mealPlanAppBarTitle": "Plan de repas",
+  "mealPlanAppBarTitle": "Menu de la semaine",
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
@@ -2477,7 +2409,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Liste de courses créée avec {count} éléments",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Liste de courses créée avec 1 article} other{Liste de courses créée avec {count} articles}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {
@@ -2486,6 +2418,7 @@
       }
     }
   },
+  "mealPlanShoppingListName": "Courses à partir du {date}",
   "mealPlanTrackCosts": "Suivre les coûts",
   "@mealPlanTrackCosts": {
     "description": "Snackbar action to navigate to money"
@@ -2519,7 +2452,7 @@
   "@mealPlanAddRecipesDesc": {
     "description": "Description when no recipes"
   },
-  "mealPlanSearchRecipes": "Rechercher des recettes...",
+  "mealPlanSearchRecipes": "Rechercher des recettes…",
   "@mealPlanSearchRecipes": {
     "description": "Search field hint in recipe picker"
   },
@@ -2553,7 +2486,7 @@
       }
     }
   },
-  "accountAppBarTitle": "Toi",
+  "accountAppBarTitle": "Moi",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
   },
@@ -2617,7 +2550,7 @@
   "@accountDeleteAccount": {
     "description": "Dialog title for account deletion"
   },
-  "accountDeleteAccountBody": "Cela supprimera définitivement ton compte et toutes les données associées. Cette action est irréversible.",
+  "accountDeleteAccountBody": "Cela supprime définitivement ton compte, ferme toutes tes sessions, efface tes identifiants et anonymise ton historique dans les foyers partagés. Cette action est irréversible.",
   "@accountDeleteAccountBody": {
     "description": "Dialog body for account deletion"
   },
@@ -2743,7 +2676,7 @@
   "@accountCopyJSON": {
     "description": "Menu row: copy expenses JSON"
   },
-  "accountJSONCopied": "JSON des dépenses copié dans le presse-papier",
+  "accountJSONCopied": "JSON des dépenses copié dans le presse-papiers",
   "@accountJSONCopied": {
     "description": "Snackbar when JSON is copied"
   },
@@ -2763,7 +2696,7 @@
   "@accountYourNameHint": {
     "description": "Placeholder for name input"
   },
-  "accountEmail": "Email",
+  "accountEmail": "E-mail",
   "@accountEmail": {
     "description": "Input label for email"
   },
@@ -2783,7 +2716,7 @@
   "@accountCreateAccount": {
     "description": "Button to submit account creation"
   },
-  "accountCreatedWelcome": "Compte créé. Bienvenue !",
+  "accountCreatedWelcome": "Compte créé. Bienvenue.",
   "@accountCreatedWelcome": {
     "description": "Snackbar after account creation"
   },
@@ -2819,7 +2752,7 @@
   "@notificationsNoNotifications": {
     "description": "Empty state when no notifications"
   },
-  "notificationsNoNotificationsDesc": "Quand quelqu'un ajoute une tâche, partage une facture ou te mentionne, ça apparaîtra ici.",
+  "notificationsNoNotificationsDesc": "Quand quelqu'un ajoute une tâche, partage une dépense ou te mentionne, ça apparaîtra ici.",
   "@notificationsNoNotificationsDesc": {
     "description": "Description for empty notifications"
   },
@@ -2859,7 +2792,7 @@
   "@notifPrefNoPreferences": {
     "description": "Empty state when no preferences"
   },
-  "notifPrefNoPreferencesDesc": "Les préférences sont créées quand tu rejoins un foyer. Si tu viens de rejoindre, elles devraient apparaître bientôt.",
+  "notifPrefNoPreferencesDesc": "Les préférences sont créées quand tu rejoins un foyer. Si tu viens d'en rejoindre un, elles devraient apparaître bientôt.",
   "@notifPrefNoPreferencesDesc": {
     "description": "Description for empty preferences"
   },
@@ -2867,11 +2800,11 @@
   "@notifPrefGroupName": {
     "description": "Fallback group name for preferences"
   },
-  "notifPrefChoreDueReminders": "Rappels de tâches à échéance",
+  "notifPrefChoreDueReminders": "Rappels d'échéance des tâches",
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueDayOf": "Tâche due le jour même",
+  "notifPrefChoreDueDayOf": "Tâches à faire le jour même",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
@@ -2887,7 +2820,7 @@
   "@notifPrefExpenseCreatedDesc": {
     "description": "Toggle subtitle for expense notifications"
   },
-  "notifPrefMealPlanChanged": "Plan de repas modifié",
+  "notifPrefMealPlanChanged": "Menu modifié",
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
@@ -2899,7 +2832,7 @@
   "@notifPrefPinwallReminders": {
     "description": "Toggle label for pinwall reminders"
   },
-  "notifPrefPinwallRemindersDesc": "Quand une note Pinwall ou un rappel de liste arrive à échéance",
+  "notifPrefPinwallRemindersDesc": "Quand une note du tableau ou un rappel de liste arrive à échéance",
   "@notifPrefPinwallRemindersDesc": {
     "description": "Toggle subtitle for pinwall reminders"
   },
@@ -2925,11 +2858,11 @@
   "@shoppingTripNoListsDesc": {
     "description": "Description when no lists"
   },
-  "shoppingTripAllCaughtUp": "Tout est réglé",
+  "shoppingTripAllCaughtUp": "Rien à acheter",
   "@shoppingTripAllCaughtUp": {
     "description": "Empty state when no open items"
   },
-  "shoppingTripAllCaughtUpDesc": "Aucun élément ouvert dans tes listes. Ajoute des éléments à une liste pour les voir ici.",
+  "shoppingTripAllCaughtUpDesc": "Aucun article à acheter dans tes listes. Ajoute des articles à une liste pour les voir ici.",
   "@shoppingTripAllCaughtUpDesc": {
     "description": "Description when all caught up"
   },
@@ -2947,7 +2880,7 @@
     }
   },
   "shoppingTripFinish": "Terminer les courses",
-  "shoppingTripBasketBar": "/ {collected} collectés{price}",
+  "shoppingTripBasketBar": "/ {collected} pris{price}",
   "@shoppingTripBasketBar": {
     "description": "Basket bar: collected count and price",
     "placeholders": {
@@ -3001,7 +2934,7 @@
   "@smartCaptureBack": {
     "description": "Back button tooltip"
   },
-  "smartCaptureShowEnhanced": "Afficher amélioré",
+  "smartCaptureShowEnhanced": "Version améliorée",
   "@smartCaptureShowEnhanced": {
     "description": "Toggle to show enhanced image"
   },
@@ -3029,7 +2962,7 @@
   "@smartCaptureUsable": {
     "description": "Quality label: usable"
   },
-  "smartCaptureRetakeSuggested": "Reprise suggérée",
+  "smartCaptureRetakeSuggested": "À reprendre",
   "@smartCaptureRetakeSuggested": {
     "description": "Quality label: retake suggested"
   },
@@ -3045,6 +2978,16 @@
   "@liveSmartCaptureFrameList": {
     "description": "Hint text for camera framing"
   },
+  "captureHintFindEdges": "Montre les bords de la liste",
+  "captureHintMoveCloser": "Rapproche-toi",
+  "captureHintEdgesFound": "Bords repérés",
+  "captureHintLeaveRoom": "Laisse un peu de marge autour",
+  "captureHintHoldSteady": "Ne bouge plus",
+  "captureHintClearerPhoto": "Essaie une photo plus nette",
+  "captureHintMoreLight": "Cherche plus de lumière",
+  "captureHintReduceGlare": "Évite les reflets",
+  "captureHintReadyToScan": "Prêt à scanner",
+  "captureHintLooksUsable": "Ça devrait aller",
   "liveSmartCaptureCameraUnavailable": "Appareil photo indisponible",
   "@liveSmartCaptureCameraUnavailable": {
     "description": "Fallback error when camera is missing"
@@ -3057,7 +3000,7 @@
   "@liveSmartCaptureScan": {
     "description": "Button to scan/capture"
   },
-  "liveSmartCaptureCouldNotCapture": "Impossible de capturer cette photo.",
+  "liveSmartCaptureCouldNotCapture": "Impossible de prendre la photo.",
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
@@ -3078,7 +3021,7 @@
   "@scanReviewStoreLabel": {
     "description": "Store label prefix"
   },
-  "scanReviewYouMightNeed": "Tu pourrais aussi avoir besoin de",
+  "scanReviewYouMightNeed": "Il te faut peut-être aussi",
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
@@ -3165,6 +3108,9 @@
   "@shareTargetSharedText": {
     "description": "TextField label for shared content"
   },
+  "shareTargetSharedLinkTitle": "Lien partagé",
+  "shareTargetSharedItemsTitle": "Articles partagés",
+  "shareTargetRecipeSource": "Source : {url}",
   "shareTargetPasteHint": "Colle ou saisis le texte partagé ici…",
   "@shareTargetPasteHint": {
     "description": "TextField hint for shared content"
@@ -3190,15 +3136,15 @@
   "@shareTargetDestLists": {
     "description": "Destination option: lists"
   },
-  "shareTargetDestListsDesc": "Enregistrer dans une liste de courses ou de tâches",
+  "shareTargetDestListsDesc": "Enregistrer dans une liste de courses ou de choses à faire",
   "@shareTargetDestListsDesc": {
     "description": "Description for lists destination"
   },
-  "shareTargetDestPinwall": "Pinwall",
+  "shareTargetDestPinwall": "Tableau",
   "@shareTargetDestPinwall": {
     "description": "Destination option: pinwall"
   },
-  "shareTargetDestPinwallDesc": "Poster une note (et des photos optionnelles) dans ton foyer",
+  "shareTargetDestPinwallDesc": "Épingle une note pour ton foyer, avec des photos si tu veux",
   "@shareTargetDestPinwallDesc": {
     "description": "Description for pinwall destination"
   },
@@ -3258,7 +3204,7 @@
   "@expenseCreationWhatsItFor": {
     "description": "Placeholder for expense description"
   },
-  "expenseCreationNotesHint": "Notes (optionnel)",
+  "expenseCreationNotesHint": "Notes (facultatif)",
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
@@ -3288,7 +3234,7 @@
     "description": "Section label for split mode"
   },
   "expenseCreationSplitTotal": "Total {amount}",
-  "expenseCreationSplitEqual": "Égal",
+  "expenseCreationSplitEqual": "Parts égales",
   "@expenseCreationSplitEqual": {
     "description": "Equal split mode"
   },
@@ -3312,11 +3258,11 @@
   "@expenseCreationSplitHintPercent": {
     "description": "Hint for percent split mode"
   },
-  "expenseCreationSplitHintShares": "Partage par parts, ex. 2 parts paie le double.",
+  "expenseCreationSplitHintShares": "Partage en parts : 2 parts paient le double.",
   "@expenseCreationSplitHintShares": {
     "description": "Hint for shares split mode"
   },
-  "expenseCreationSplitHintEqual": "Divise le total de manière égale entre les membres sélectionnés.",
+  "expenseCreationSplitHintEqual": "Partage le total à parts égales entre les membres choisis.",
   "@expenseCreationSplitHintEqual": {
     "description": "Hint for equal split mode"
   },
@@ -3344,7 +3290,7 @@
   "@expenseCreationSelectSplitter": {
     "description": "Prompt when no splitters selected"
   },
-  "expenseCreationEnterAmount": "Saisis un montant ci-dessus pour prévisualiser chaque part.",
+  "expenseCreationEnterAmount": "Saisis un montant ci-dessus pour voir la part de chacun.",
   "@expenseCreationEnterAmount": {
     "description": "Prompt when amount is empty"
   },
@@ -3357,7 +3303,7 @@
   "@expenseCreationValidationRate": {
     "description": "Validation: invalid FX rate"
   },
-  "expenseCreationRateAutoFilled": "Taux rempli automatiquement — tu peux le modifier.",
+  "expenseCreationRateAutoFilled": "Taux rempli automatiquement, tu peux le modifier.",
   "expenseCreationExpenseAdded": "Dépense ajoutée",
   "expenseCreationSummaryPaidBySplit": "Payé par {payer} · partagé {how}",
   "expenseCreationSummaryYou": "toi",
@@ -3369,11 +3315,11 @@
   "@expenseCreationExpenseAdded": {
     "description": "Snackbar when expense is created"
   },
-  "pinwallBoardLabel": "Pinwall",
+  "pinwallBoardLabel": "Tableau",
   "@pinwallBoardLabel": {
     "description": "Board chip label for pinwall"
   },
-  "pinwallDragHint": "Glisser les notes pour déplacer  ·  Pincer pour zoomer",
+  "pinwallDragHint": "Glisse les notes pour les déplacer  ·  Pince pour zoomer",
   "pinwallAddNote": "Ajouter une note",
   "@pinwallDragHint": {
     "description": "Hint text for pinwall interactions"
@@ -3382,7 +3328,7 @@
   "@pinwallCloseBoard": {
     "description": "Button/semantics to close pinwall"
   },
-  "pinwallEmptyBoard": "Rien d’épinglé pour l’instant.\nLaisse une note pour la maison : le code WiFi, un rappel, un merci.",
+  "pinwallEmptyBoard": "Rien d’épinglé pour l’instant.\nLaisse une note pour la maison : le code Wi-Fi, un rappel, un merci.",
   "@pinwallEmptyBoard": {
     "description": "Empty state for pinwall board"
   },
@@ -3407,14 +3353,14 @@
       }
     }
   },
-  "pinwallRemindedLabel": "Rappelé · {text}",
+  "pinwallRemindedLabel": "Rappel passé · {text}",
   "pinwallChooseReminderDate": "Choisir la date du rappel",
   "pinwallChooseReminderTime": "Choisir l'heure du rappel",
   "pinwallLinkTo": "Lier à…",
   "pinwallRemoveLink": "Supprimer le lien",
-  "pinwallOpenBoard": "Ouvrir le tableau pinwall",
+  "pinwallOpenBoard": "Ouvrir le tableau",
   "pinwallLinkToChore": "Lier à une tâche, liste…",
-  "pinwallPickFutureTime": "Choisis une heure future.",
+  "pinwallPickFutureTime": "Choisis une heure à venir.",
   "pinwallAllNotes": "Toutes les notes",
   "pinwallPostHint": "Publier une note pour le foyer…",
   "pinwallAddReminder": "Ajouter un rappel",
@@ -3423,7 +3369,7 @@
   "pinwallAttachPhoto": "Joindre une photo",
   "pinwallPinIt": "Épingler",
   "pinwallCouldNotLoadImage": "Impossible de charger l'image.",
-  "pinwallRemoveFromPost": "Retirer de la publication",
+  "pinwallRemoveFromPost": "Retirer de la note",
   "pinwallCouldNotRemovePhoto": "Impossible de retirer la photo.",
   "pinwallLinkedList": "Liste liée",
   "pinwallLinkedChore": "Tâche liée",
@@ -3474,19 +3420,19 @@
   "navMoney": "Argent",
   "navLists": "Listes",
   "navKitchen": "Cuisine",
-  "offlineBannerTitle": "Statut de synchronisation",
+  "offlineBannerTitle": "Synchronisation",
   "offlineBannerStatusOffline": "Hors ligne",
   "offlineBannerStatusPending": "En attente",
-  "offlineBannerStatusFailed": "Échoué",
-  "offlineBannerRetryHint": "Les modifications seront réessayées automatiquement lorsque la connexion sera rétablie.",
-  "offlineBannerOfflineHint": "Tu peux continuer à faire des modifications hors ligne. Tout sera synchronisé lors de la reconnexion.",
-  "offlineBannerBarOffline": "Hors ligne — les modifications seront synchronisées à la reconnexion",
+  "offlineBannerStatusFailed": "Échec",
+  "offlineBannerRetryHint": "Les modifications seront renvoyées automatiquement dès que la connexion reviendra.",
+  "offlineBannerOfflineHint": "Tu peux continuer à modifier hors ligne. Tout se synchronisera à ta reconnexion.",
+  "offlineBannerBarOffline": "Hors ligne, tes modifications se synchroniseront à la reconnexion",
   "offlineBannerSyncingCount": "Synchronisation de {count} modifications…",
   "initialSyncRefreshing": "Actualisation…",
   "@initialSyncRefreshing": {
     "description": "Banner text while the cold-start refresh pulls fresh data"
   },
-  "initialSyncFailed": "Échec de l'actualisation — touche pour réessayer",
+  "initialSyncFailed": "Actualisation impossible. Appuie pour réessayer",
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
   },
@@ -3495,11 +3441,11 @@
   "offlineBannerSyncing": "Synchronisation des modifications…",
   "offlineBannerFailedCount": "Impossible de synchroniser {count} modifications",
   "offlineBannerFailedOne": "Impossible de synchroniser une modification",
-  "offlineBannerConflictCount": "{count} modifications nécessitent ta révision",
-  "offlineBannerConflictOne": "Une modification nécessite ta révision",
+  "offlineBannerConflictCount": "{count} modifications à vérifier",
+  "offlineBannerConflictOne": "Une modification à vérifier",
   "offlineBannerRetry": "Réessayer",
   "composerScanList": "Scanner la liste",
-  "composerAddItem": "Ajouter un article",
+  "composerAddItem": "Ajouter un élément",
   "listItemViewPhoto": "Voir la photo",
   "listItemAddPhoto": "Ajouter une photo",
   "listItemRemovePhoto": "Supprimer la photo",
@@ -3513,7 +3459,7 @@
   "listItemMarkChecked": "Marquer {name} comme coché",
   "listItemViewPhotoFor": "Voir la photo de {name}",
   "listItemRetryPhotoFor": "La photo de {name} n'a pas été envoyée. Réessayer",
-  "listItemFailedSave": "Échec de l'enregistrement — appuie sur la barre de synchronisation pour réessayer",
+  "listItemFailedSave": "Échec de l'enregistrement. Appuie sur la barre de synchronisation pour réessayer",
   "listItemUnit": "Unité",
   "listItemMoveUp": "Monter",
   "listItemMoveDown": "Descendre",
@@ -3528,7 +3474,7 @@
   "listEditClearPrice": "Effacer le prix",
   "listEditBack": "Retour aux détails",
   "listEditDeleteItem": "Supprimer {name}",
-  "listEditUnitPieces": "pcs",
+  "listEditUnitPieces": "pce",
   "listEditUnitPack": "paquet",
   "listEditUnitCan": "boîte",
   "listEditUnitBottle": "bouteille",
@@ -3537,7 +3483,7 @@
   "scanCheckListPhoto": "Vérifier la photo de la liste",
   "scanReadingList": "Lecture de ta liste…",
   "scanCouldNotProcess": "Impossible de traiter l'image. Réessaie.",
-  "scanSnapYourList": "Prendre ta liste en photo",
+  "scanSnapYourList": "Prends ta liste en photo",
   "scanTakePhoto": "Prendre une photo",
   "scanChooseFromGallery": "Choisir dans la galerie",
   "appDialogClose": "Fermer",
@@ -3550,7 +3496,7 @@
   "passwordStrengthStrong": "Fort",
   "checkToggleChecked": "Coché",
   "checkToggleNotChecked": "Non coché",
-  "activityAddedToNamedList": "{name} ajouté à {list} · {when}",
+  "activityAddedToNamedList": "A ajouté {name} à {list} · {when}",
   "activityAddedItemToList": "A ajouté un élément à une liste · {when}",
   "@activityAddedItemToList": {
     "description": "Activity: generic item added to list",
@@ -3594,7 +3540,7 @@
     }
   },
   "activityLoggedExpense": "A enregistré {name} · {when}",
-  "activityChangedExpenseAmount": "A modifié {name} de {before} à {after} · {when}",
+  "activityChangedExpenseAmount": "A passé {name} de {before} à {after} · {when}",
   "activityEditedExpense": "A modifié {name} · {when}",
   "activityEditedExpenseGeneric": "A modifié une dépense · {when}",
   "@activityLoggedExpense": {
@@ -3654,7 +3600,7 @@
       }
     }
   },
-  "activityUpdatedMealPlan": "A mis à jour le plan de repas · {when}",
+  "activityUpdatedMealPlan": "A mis à jour le menu · {when}",
   "@activityUpdatedMealPlan": {
     "description": "Activity: meal plan updated",
     "placeholders": {
@@ -3713,7 +3659,7 @@
       }
     }
   },
-  "authJoinJoining": "Connexion en cours…",
+  "authJoinJoining": "Ajout au foyer…",
   "@authJoinJoining": {
     "description": "Button loading state for join"
   },
@@ -3721,7 +3667,7 @@
   "@authJoinSignInToJoin": {
     "description": "Sign in CTA with invite context"
   },
-  "authJoinInvitedTo": "Tu es invité·e à rejoindre",
+  "authJoinInvitedTo": "On t'invite à rejoindre",
   "authJoinMemberCount": "{count, plural, =1{1 membre} other{{count} membres}}",
   "authJoinAccept": "Accepter l'invitation",
   "authJoinDecline": "Refuser",
@@ -3732,7 +3678,7 @@
   "@authJoinTitle": {
     "description": "Join landing screen title"
   },
-  "authJoinYoureIn": "Tu es dedans.",
+  "authJoinYoureIn": "Bienvenue dans le foyer.",
   "@authJoinYoureIn": {
     "description": "Success message after joining"
   },
@@ -3836,7 +3782,7 @@
   },
   "authServerLink": "Choisir le serveur",
   "authServerSheetTitle": "Choisis ton serveur",
-  "authServerSheetBody": "mitlist est open source et auto-hébergeable. Connecte l'application à ton propre serveur, ou laisse vide pour utiliser le serveur par défaut.",
+  "authServerSheetBody": "mitlist est open source et auto-hébergeable. Connecte l'app à ton propre serveur, ou laisse vide pour utiliser le serveur par défaut.",
   "authServerUrlLabel": "URL du serveur",
   "authServerUrlHint": "https://mitlist.example.com",
   "authServerUrlInvalid": "Saisis une URL complète commençant par http:// ou https://.",
@@ -3850,19 +3796,19 @@
   "@authLoginResetPasswordTitle": {
     "description": "Bottom sheet title for password reset"
   },
-  "authLoginResetSuccess": "Mot de passe mis à jour. Tu es connecté.",
+  "authLoginResetSuccess": "Mot de passe mis à jour. Connexion réussie.",
   "@authLoginResetSuccess": {
     "description": "Success message after password reset"
   },
   "authLinkOpenInApp": "Ouvrir dans l'app mitlist",
   "authLinkContinueInBrowser": "Continuer dans le navigateur",
   "authLinkBackToLogin": "Retour à la connexion",
-  "authVerifyLinkBody": "Plus qu'un geste. Vérifie dans l'app installée ou directement ici dans le navigateur.",
+  "authVerifyLinkBody": "Plus qu'une étape. Vérifie dans l'app installée ou directement ici, dans le navigateur.",
   "authVerifyLinkMissing": "Ce lien ne contient pas de code. Saisis plutôt le code reçu par e-mail.",
   "authVerifyLinkVerifying": "Vérification de ton e-mail…",
-  "authVerifyLinkSuccess": "E-mail vérifié. Tu es connecté !",
+  "authVerifyLinkSuccess": "E-mail vérifié. Bienvenue.",
   "authResetTitle": "Choisis un nouveau mot de passe",
-  "authResetBody": "Choisis un nouveau mot de passe pour ton compte. Tu seras connecté dès son enregistrement.",
+  "authResetBody": "Choisis un nouveau mot de passe pour ton compte. La connexion se fait dès qu'il est enregistré.",
   "authResetSubmit": "Enregistrer et se connecter",
   "authResetInvalidCode": "Ce code est invalide ou expiré. Demandes-en un nouveau depuis l'écran de connexion.",
   "authLoginSendResetCode": "Envoyer le code",
@@ -3873,7 +3819,7 @@
   "@authLoginYouExample": {
     "description": "Email placeholder"
   },
-  "authOnboardingCreateDesc": "Repartir de zéro : nomme-le, invite tes colocs, partage tout au même endroit.",
+  "authOnboardingCreateDesc": "Pars de zéro : donne-lui un nom, invite tes colocs, partagez tout au même endroit.",
   "@authOnboardingCreateDesc": {
     "description": "Description for create household card"
   },
@@ -3892,12 +3838,12 @@
   "authOnboardingNameTitle": "Donne un nom à ton foyer",
   "authOnboardingNameBody": "Tu pourras le changer plus tard.",
   "authOnboardingPinIt": "Créer le foyer",
-  "authOnboardingInviteTitle": "Fais venir tes colocs",
+  "authOnboardingInviteTitle": "Invite tes colocs",
   "authOnboardingInviteBody": "Partage ce code. Qui le saisit rejoint ton foyer.",
   "authOnboardingGoToBoard": "Continuer",
   "authOnboardingResolving": "Ouverture de ton foyer…",
   "hubQuickStartNextSemantic": "Étape suivante : {label}",
-  "hubChecklistTitle": "Mets la maison en route",
+  "hubChecklistTitle": "Bien démarrer",
   "authOnboardingSetupHome": "Configure ton foyer",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -3933,7 +3879,7 @@
   "authSignupHaveAccount": "Tu as déjà un compte ?",
   "authSignupClosedTitle": "Ce serveur n'accepte pas de nouveaux comptes",
   "authSignupClosedBody": "Connecte-toi si tu as déjà un compte, ou demande à la personne qui gère ce serveur.",
-  "authSignupInviteTitle": "Ici, un nouveau compte demande une invitation",
+  "authSignupInviteTitle": "Ici, il faut une invitation pour créer un compte",
   "authSignupInviteBody": "Ouvre le lien d'invitation qu'une personne de ton foyer t'a envoyé, puis inscris-toi depuis ce lien.",
   "@authSignupHaveAccount": {
     "description": "Link to login"
@@ -3962,7 +3908,7 @@
   "@authSignupPeriod": {
     "description": "Period after legal links"
   },
-  "authSignupPrivacyP1": "mitlist stocke les détails du compte et le contenu du foyer nécessaires au fonctionnement de l'app.",
+  "authSignupPrivacyP1": "mitlist conserve les informations du compte et le contenu du foyer nécessaires au fonctionnement de l'app.",
   "@authSignupPrivacyP1": {
     "description": "Privacy paragraph 1"
   },
@@ -3970,7 +3916,7 @@
   "@authSignupPrivacyP2": {
     "description": "Privacy paragraph 2"
   },
-  "authSignupPrivacyP3": "Ne fournis que les informations que tu es prêt à partager dans un espace de foyer partagé.",
+  "authSignupPrivacyP3": "Ne fournis que les informations que tu acceptes de garder dans un espace partagé par le foyer.",
   "@authSignupPrivacyP3": {
     "description": "Privacy paragraph 3"
   },
@@ -4006,12 +3952,12 @@
   "commonView": "Voir",
   "notificationsOpenList": "Ouvrir la liste",
   "notificationsOpenChore": "Ouvrir la tâche",
-  "notificationsOpenMoney": "Ouvrir les finances",
+  "notificationsOpenMoney": "Voir les dépenses",
   "notificationsOpenRecipes": "Ouvrir les recettes",
   "notificationsOpenHousehold": "Ouvrir le foyer",
-  "notificationChoreDueSoonTitle": "Tâche bientôt due",
+  "notificationChoreDueSoonTitle": "Tâche à faire bientôt",
   "notificationChoreDueSoonBody": "{choreName} arrive bientôt à échéance",
-  "notificationChoreDueTodayTitle": "Tâche due aujourd’hui",
+  "notificationChoreDueTodayTitle": "Tâche à faire aujourd’hui",
   "notificationChoreDueTodayBody": "{choreName} est à faire aujourd’hui",
   "notificationListUpdatedTitle": "{listName} mise à jour",
   "notificationListUpdatedOneBody": "{actorName} a ajouté {itemName} à {listName} dans {groupName}.",
@@ -4019,15 +3965,15 @@
   "notificationListUpdatedManyNamesBody": "{actorName} a ajouté {count} éléments à {listName} dans {groupName} : {itemNames}",
   "joinScanButton": "Scanner",
   "joinScanTitle": "Scanner le code d'invitation",
-  "joinScanHint": "Pointe la caméra vers le code QR d'invitation du foyer",
-  "joinScanCameraError": "Impossible d'ouvrir la caméra. Vérifie les autorisations de la caméra et réessaie.",
+  "joinScanHint": "Pointe l'appareil photo vers le code QR d'invitation du foyer",
+  "joinScanCameraError": "Impossible d'ouvrir l'appareil photo. Vérifie les autorisations et réessaie.",
   "notificationExpenseCreatedTitle": "Dépense ajoutée",
   "notificationExpenseCreatedBody": "{actorName} a ajouté {expenseName} dans {groupName}.",
   "notificationRecurringExpenseTitle": "Dépense récurrente ajoutée",
-  "notificationRecurringExpenseBody": "{expenseName} a été ajoutée.",
+  "notificationRecurringExpenseBody": "Dépense ajoutée : {expenseName}.",
   "notificationSettlementRequestTitle": "Règlement à confirmer",
   "notificationSettlementPaidYouBody": "{actorName} indique t’avoir payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
-  "notificationSettlementYouPaidBody": "{actorName} indique que tu lui as payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
+  "notificationSettlementYouPaidBody": "{actorName} indique que tu lui as versé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
   "notificationSettlementConfirmedTitle": "Règlement confirmé",
   "notificationSettlementConfirmedBody": "{actorName} a confirmé ton règlement de {amount} dans {groupName}.",
   "notificationSettlementDeclinedTitle": "Règlement refusé",
@@ -4040,10 +3986,10 @@
   "notificationExpensesDigestBody": "{actorName} a ajouté {count} dépenses dans {groupName}.",
   "notificationExpensesDigestNamesBody": "{actorName} a ajouté {count} dépenses dans {groupName} : {expenseNames}",
   "notificationWeeklyDigestTitle": "Résumé de la semaine",
-  "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité du foyer cette semaine} =1{Ton foyer a eu 1 activité cette semaine} other{Ton foyer a eu {count} activités cette semaine}}",
+  "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{1 activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
   "notificationPinwallReminderTitle": "Rappel",
   "notificationListReminderTitle": "Rappel de liste",
-  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 article restant} other{{listName} · {count} articles restants}}",
+  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 élément restant} other{{listName} · {count} éléments restants}}",
   "listReminderMenuSet": "Ajouter un rappel",
   "listReminderMenuChange": "Modifier le rappel",
   "listReminderMenuClear": "Supprimer le rappel",
@@ -4072,7 +4018,7 @@
   "@costSummaryEqualShare": {
     "description": "Label for equal share amount in cost summary"
   },
-  "costSummaryGenerateExpense": "Générer une dépense",
+  "costSummaryGenerateExpense": "Créer une dépense",
   "@costSummaryGenerateExpense": {
     "description": "Button to generate an expense from cost summary"
   },
@@ -4080,7 +4026,7 @@
   "@costSummaryItemsWithPrices": {
     "description": "Label for items that have prices set"
   },
-  "costSummaryNoPrices": "Aucun élément n'a encore de prix. Ouvre les options de l'élément (⋯) et choisis Définir le prix pour voir le récapitulatif des coûts.",
+  "costSummaryNoPrices": "Aucun prix pour l'instant. Touche un article et ajoute son prix pour voir ce que coûtent les courses.",
   "@costSummaryNoPrices": {
     "description": "Empty state when no items in cost summary have prices"
   },
@@ -4096,7 +4042,7 @@
   "@createHouseholdCreated": {
     "description": "Snackbar when household is created"
   },
-  "createHouseholdDescriptionOptional": "Description (optionnel)",
+  "createHouseholdDescriptionOptional": "Description (facultatif)",
   "@createHouseholdDescriptionOptional": {
     "description": "Placeholder for optional household description"
   },
@@ -4120,11 +4066,11 @@
   "@createListNoHousehold": {
     "description": "Empty state when no households exist"
   },
-  "createListShoppingDesc": "Idéal pour les courses et les commissions avec quantités.",
+  "createListShoppingDesc": "Idéal pour les courses et les achats avec quantités.",
   "@createListShoppingDesc": {
     "description": "Description for shopping list type"
   },
-  "createListTodoDesc": "Une simple liste de tâches pour ce qu'il faut faire.",
+  "createListTodoDesc": "Une simple liste de choses à faire.",
   "@createListTodoDesc": {
     "description": "Description for to-do list type"
   },
@@ -4188,15 +4134,29 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
-  "errorNoPermission": "Tu n'as pas la permission pour cela.",
+  "commonNamesAnd": "{names} et {last}",
+  "errorCheckInput": "Quelque chose ne va pas. Vérifie ta saisie et réessaie.",
+  "errorTooManyTries": "Trop de tentatives. Attends un peu, puis réessaie.",
+  "errorWrongEmailOrPassword": "L'e-mail et le mot de passe ne correspondent pas.",
+  "errorEmailInvalid": "Cette adresse e-mail ne semble pas correcte.",
+  "errorCurrentPasswordWrong": "Ton mot de passe actuel n'est pas le bon.",
+  "errorInviteInvalid": "Ce code d'invitation ne marche pas. Vérifie-le ou demande-en un nouveau.",
+  "errorAlreadyMember": "Tu fais déjà partie de ce foyer.",
+  "errorLeaveLastMember": "Il n'y a personne d'autre dans ce foyer. Supprime-le au lieu de le quitter.",
+  "errorLastAdmin": "Un foyer a besoin d'au moins un admin.",
+  "errorCurrencyLocked": "La devise ne peut changer qu'avant la première dépense ou le premier règlement.",
+  "errorAccountInactive": "Ce compte n'est plus actif.",
+  "errorGuestsDisabled": "Ce serveur n'autorise pas les comptes invités.",
+  "errorPasswordSignInDisabled": "Ce serveur n'autorise pas la connexion par e-mail et mot de passe.",
+  "errorNoPermission": "Tu n'as pas l'autorisation de faire ça.",
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
-  "errorNotFound": "Introuvable. Il a peut-être été supprimé.",
+  "errorNotFound": "Introuvable. L'élément a peut-être été supprimé.",
   "@errorNotFound": {
     "description": "Friendly error for 404"
   },
-  "errorServerHiccup": "Problème serveur — réessaie dans un instant.",
+  "errorServerHiccup": "Petit souci du serveur. Réessaie dans un instant.",
   "@errorServerHiccup": {
     "description": "Friendly error for 5xx responses"
   },
@@ -4293,7 +4253,7 @@
       }
     }
   },
-  "expenseCreationSplitTooSmall": "Trop peu pour le partager entre ces personnes",
+  "expenseCreationSplitTooSmall": "Montant trop faible pour être partagé entre ces personnes",
   "expenseCreationSplitOver": "{assigned} · {over} en trop",
   "@expenseCreationSplitOver": {
     "description": "Split validation: over-assigned",
@@ -4336,7 +4296,7 @@
       }
     }
   },
-  "expenseDetailCouldNotLoadReceipts": "Impossible de charger les reçus.",
+  "expenseDetailCouldNotLoadReceipts": "Impossible de charger les tickets.",
   "@expenseDetailCouldNotLoadReceipts": {
     "description": "Snackbar when expense receipts fail to load"
   },
@@ -4344,15 +4304,15 @@
   "@expenseDetailCouldNotLoadSplits": {
     "description": "Snackbar when expense splits fail to load"
   },
-  "expenseDetailCouldNotRemoveReceipt": "Impossible de supprimer le reçu.",
+  "expenseDetailCouldNotRemoveReceipt": "Impossible de supprimer le ticket.",
   "@expenseDetailCouldNotRemoveReceipt": {
     "description": "Snackbar when receipt removal fails"
   },
-  "expenseDetailFailedLoadReceipt": "Échec du chargement du reçu",
+  "expenseDetailFailedLoadReceipt": "Impossible de charger le ticket",
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Aucun reçu joint. Ajoute-en un en modifiant la dépense.",
+  "expenseDetailNoReceipts": "Aucun ticket joint. Ajoute-en un en modifiant la dépense.",
   "@expenseDetailNoReceipts": {
     "description": "Empty state when expense has no receipts"
   },
@@ -4360,7 +4320,7 @@
   "@expenseDetailNotSplitYet": {
     "description": "Empty state when expense has no splits"
   },
-  "expenseDetailReceipt": "Reçu",
+  "expenseDetailReceipt": "Ticket",
   "@expenseDetailReceipt": {
     "description": "Label for receipt attachment"
   },
@@ -4384,7 +4344,7 @@
   "@hubActivityTitle": {
     "description": "Activity wall section title"
   },
-  "hubHouseholdsCurrent": "Foyers, actuel {name}",
+  "hubHouseholdsCurrent": "Foyers, actuel : {name}",
   "@hubHouseholdsCurrent": {
     "description": "Semantics label for household switcher",
     "placeholders": {
@@ -4401,7 +4361,7 @@
   "@hubOnboardingCreateList": {
     "description": "Create a list action"
   },
-  "hubOnboardingTrackExpense": "Suivre une dépense",
+  "hubOnboardingTrackExpense": "Noter une dépense",
   "@hubOnboardingTrackExpense": {
     "description": "Track an expense action"
   },
@@ -4449,11 +4409,11 @@
   "@hubStatsLists": {
     "description": "Stats grid: lists label"
   },
-  "hubStatsPinwallReminder": "rappel pinwall",
+  "hubStatsPinwallReminder": "rappel du tableau",
   "@hubStatsPinwallReminder": {
     "description": "Stats grid: singular pinwall reminder"
   },
-  "hubStatsPinwallReminders": "rappels pinwall",
+  "hubStatsPinwallReminders": "rappels du tableau",
   "@hubStatsPinwallReminders": {
     "description": "Stats grid: plural pinwall reminders"
   },
@@ -4474,7 +4434,7 @@
   "@inviteGenerating": {
     "description": "Text shown while generating invite code"
   },
-  "inviteLinkShareText": "Rejoins mon foyer sur mitlist !\nAppuie : {link}\nOu ouvre mitlist et saisis le code : {code}",
+  "inviteLinkShareText": "Rejoins mon foyer sur mitlist.\nAppuie ici : {link}\nOu ouvre mitlist et saisis le code : {code}",
   "@inviteLinkShareText": {
     "description": "Shared invite link message",
     "placeholders": {
@@ -4506,7 +4466,7 @@
   "@inviteQrUnavailable": {
     "description": "Error when QR code cannot be rendered"
   },
-  "joinCodeFormatHint": "Les codes ressemblent à MOT-MOT-X7WM2K9PQ6R8S. Demande à la personne qui t'a invité.",
+  "joinCodeFormatHint": "Les codes ressemblent à MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t'a envoyé l'invitation.",
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
@@ -4536,7 +4496,7 @@
   "@oauthSigningYouIn": {
     "description": "Loading text while signing in via OAuth"
   },
-  "pinwallCouldNotLoad": "Impossible de charger le pinwall.",
+  "pinwallCouldNotLoad": "Impossible de charger le tableau.",
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
   },
@@ -4566,10 +4526,11 @@
   "@recipeAddToListNoIngredients": {
     "description": "Empty state when recipe has no ingredients"
   },
-  "recipeAddToListNoIngredientsDesc": "Cette recette n'a pas d'ingrédients analysés",
+  "recipeAddToListNoIngredientsDesc": "Cette recette n'a pas d'ingrédients reconnus",
   "@recipeAddToListNoIngredientsDesc": {
     "description": "Description when recipe has no ingredients"
   },
+  "recipeAddToListNoteFrom": "De la recette : {title}",
   "recipeAddToListNoLists": "Pas de listes",
   "@recipeAddToListNoLists": {
     "description": "Empty state when no lists available to add ingredients to"
@@ -4608,7 +4569,7 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "sheetConflictDescription": "Cet élément a été modifié sur un autre appareil pendant que tu l'éditais. Choisis quelle version garder.",
+  "sheetConflictDescription": "Cet élément a été modifié sur un autre appareil pendant que tu le modifiais. Choisis quelle version garder.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
@@ -4632,6 +4593,9 @@
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictNone": "Rien à régler.",
+  "sheetConflictItemChanged": "Un article a changé",
+  "sheetConflictExpenseChanged": "Une dépense a changé",
   "sheetCostSummaryTitle": "Récapitulatif des coûts",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -4696,7 +4660,7 @@
   "@sheetFailedChangesDiscard": {
     "description": "Discard single failed change"
   },
-  "sheetFailedChangesEmpty": "Aucune modification échouée. Tout est synchronisé ou en attente de nouvelle tentative.",
+  "sheetFailedChangesEmpty": "Aucune modification en échec. Tout est synchronisé ou sera renvoyé.",
   "@sheetFailedChangesEmpty": {
     "description": "Empty state when no failed outbox changes"
   },
@@ -4716,7 +4680,7 @@
   "@sheetFailedChangesOpCreateExpense": {
     "description": "Outbox op label: create expense"
   },
-  "sheetFailedChangesOpCreatePinwallPost": "Publier sur le pinwall",
+  "sheetFailedChangesOpCreatePinwallPost": "Publier sur le tableau",
   "@sheetFailedChangesOpCreatePinwallPost": {
     "description": "Outbox op label: create pinwall post"
   },
@@ -4732,7 +4696,7 @@
   "@sheetFailedChangesOpDeleteItem": {
     "description": "Outbox op label: delete item"
   },
-  "sheetFailedChangesOpDeletePinwallPost": "Supprimer la publication pinwall",
+  "sheetFailedChangesOpDeletePinwallPost": "Supprimer la note du tableau",
   "@sheetFailedChangesOpDeletePinwallPost": {
     "description": "Outbox op label: delete pinwall post"
   },
@@ -4752,7 +4716,7 @@
   "@sheetFailedChangesOpSkipChore": {
     "description": "Outbox op label: skip chore"
   },
-  "sheetFailedChangesOpUndoChore": "Annuler la tâche",
+  "sheetFailedChangesOpUndoChore": "Remettre la tâche à faire",
   "@sheetFailedChangesOpUndoChore": {
     "description": "Outbox op label: undo chore"
   },
@@ -4776,7 +4740,7 @@
   "@sheetFailedChangesRetryAll": {
     "description": "Retry all failed changes"
   },
-  "sheetFailedChangesTitle": "Modifications échouées",
+  "sheetFailedChangesTitle": "Modifications en échec",
   "@sheetFailedChangesTitle": {
     "description": "Sheet title for failed outbox changes"
   },
@@ -4833,11 +4797,11 @@
       }
     }
   },
-  "sheetGroupSettingsLeaveConfirm": "Es-tu sûr de vouloir quitter ce foyer ? Toutes tes données resteront dans le foyer.",
+  "sheetGroupSettingsLeaveConfirm": "Quitter ce foyer ? Toutes tes données resteront dans le foyer.",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"
   },
-  "sheetGroupSettingsMemberRemoved": "{name} retiré",
+  "sheetGroupSettingsMemberRemoved": "Retiré du foyer : {name}",
   "@sheetGroupSettingsMemberRemoved": {
     "description": "Snackbar when member is removed",
     "placeholders": {
@@ -4894,8 +4858,8 @@
   "sheetGroupSettingsTimeZoneDesc": "Les tâches arrivent à échéance et les dépenses récurrentes tombent selon les jours de ce fuseau horaire.",
   "sheetGroupSettingsUseDeviceTimeZone": "Utiliser le fuseau de ce téléphone ({zone})",
   "notificationRecurringExpensePausedTitle": "Dépense récurrente en pause",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} a été mise en pause : une personne qu'elle concerne a quitté le foyer. Un admin peut la corriger et la reprendre.",
-  "notificationRecurringExpensePausedCurrency": "{expense} a été mise en pause : elle n'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.",
+  "notificationRecurringExpensePausedMemberLeft": "Dépense mise en pause : {expense}. Une personne concernée a quitté le foyer. Un admin peut la corriger et la reprendre.",
+  "notificationRecurringExpensePausedCurrency": "Dépense mise en pause : {expense}. Elle n'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.",
   "sheetGroupSettingsTitle": "Paramètres du foyer",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"
@@ -4994,7 +4958,7 @@
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
   },
-  "runningLowDaysAgo": "il y a {days}j",
+  "runningLowDaysAgo": "il y a {days} j",
   "@runningLowDaysAgo": {
     "description": "Per-chip cadence hint showing how many days since last purchase",
     "placeholders": {
@@ -5022,12 +4986,12 @@
   "householdStorageProgressLabel": "Stockage du foyer utilisé",
   "accountSendFeedback": "Envoyer un avis",
   "feedbackSheetTitle": "Envoyer un avis",
-  "feedbackSheetIntro": "Propose une fonctionnalité, signale un bug ou dis-nous ce qui pourrait mieux fonctionner — nous lisons chaque message.",
+  "feedbackSheetIntro": "Propose une fonctionnalité, signale un bug ou dis-nous ce qui pourrait mieux marcher. Nous lisons chaque message.",
   "feedbackFieldLabel": "Ton message",
   "feedbackFieldHint": "J'aimerais que mitlist puisse…",
   "feedbackSend": "Envoyer",
   "feedbackSending": "Envoi…",
-  "feedbackSent": "Merci — ta demande a été envoyée !",
+  "feedbackSent": "Merci, ton message est envoyé.",
   "feedbackEmpty": "Écris d'abord un court message.",
   "feedbackFailed": "Impossible d'envoyer ta demande pour le moment. Réessaie plus tard.",
   "accountTipsEmailsTitle": "Conseils par e-mail",
@@ -5043,37 +5007,37 @@
   "billingCoversOneHousehold": "Premium s’applique à un seul foyer à la fois. Tu choisis lequel et peux en changer quand tu veux.",
   "billingCoveredBy": "Premium sur ce foyer, payé par {name}.",
   "billingPremiumActive": "Premium est actif ici",
-  "billingMoveHereTitle": "Déplacer ton premium ici",
-  "billingMoveHereBody": "Tu as déjà premium sur un autre foyer. Déplace-le ici au lieu de payer deux fois : l’autre foyer garde tous ses membres, mais ne pourra plus en ajouter.",
-  "billingMoveHereAction": "Déplacer premium ici",
+  "billingMoveHereTitle": "Déplacer ton Premium ici",
+  "billingMoveHereBody": "Tu as déjà Premium sur un autre foyer. Déplace-le ici au lieu de payer deux fois : l’autre foyer garde tous ses membres, mais ne pourra plus en ajouter.",
+  "billingMoveHereAction": "Déplacer Premium ici",
   "billingMoved": "Premium couvre maintenant ce foyer.",
-  "billingMoveFailed": "Impossible de déplacer ton premium. Réessaie.",
+  "billingMoveFailed": "Impossible de déplacer ton Premium. Réessaie.",
   "billingMonthly": "Mensuel",
   "billingYearly": "Annuel",
   "billingYearlyBadge": "Meilleure offre",
-  "billingSubscribe": "Obtenir premium",
-  "billingOpeningCheckout": "Ouverture du paiement...",
-  "premiumCannotBuyHere": "Premium ne peut pas être acheté dans cette app sur cet appareil. Obtiens-le sur mitlist sur le web, ou demande à la personne qui paie premium de le déplacer vers ce foyer.",
+  "billingSubscribe": "Passer à Premium",
+  "billingOpeningCheckout": "Ouverture du paiement…",
+  "premiumCannotBuyHere": "Premium ne s’achète pas dans l’app sur cet appareil. Prends-le sur la version web de mitlist, ou demande à la personne qui paie Premium de le déplacer vers ce foyer.",
   "iapNothingToRestore": "Aucun achat à restaurer pour ce compte de la boutique.",
   "billingCheckoutFailed": "Impossible de démarrer le paiement. Réessaie.",
   "billingManage": "Gérer l’abonnement",
   "billingPortalFailed": "Impossible d’ouvrir le portail de facturation.",
-  "billingReturnHint": "Termine dans ton navigateur, puis reviens — premium s’active automatiquement.",
+  "billingReturnHint": "Termine dans ton navigateur, puis reviens. Premium s’active automatiquement.",
   "billingAccountCardTitle": "Premium",
-  "billingAccountCardFree": "Tu es sur l’offre gratuite. Les foyers jusqu’à {limit} personnes sont gratuits.",
+  "billingAccountCardFree": "Tu as l’offre gratuite. Les foyers jusqu’à {limit} personnes sont gratuits.",
   "billingAccountCardActive": "Premium est actif sur {household}.",
   "billingAccountCardUnassigned": "Premium est actif mais n’est encore attribué à aucun foyer.",
   "billingRenewsOn": "Renouvellement le {date}",
   "billingEndsOn": "Se termine le {date}",
-  "billingMemberUsage": "{count} place(s) gratuite(s) sur {limit} utilisée(s)",
+  "billingMemberUsage": "Places gratuites utilisées : {count} sur {limit}",
   "billingUnlimitedMembers": "Membres illimités",
   "premiumSeatsEyebrow": "Ton foyer",
   "premiumSeatsHeadline": "De la place pour une personne de plus",
-  "premiumSeatsBody": "Les foyers jusqu’à {limit} personnes sont gratuits. Premium ouvre la place suivante et toutes celles d’après, et couvre tout le monde ici — pas seulement la personne qui paie.",
+  "premiumSeatsBody": "Les foyers jusqu’à {limit} personnes sont gratuits. Premium ouvre la place suivante et toutes celles d’après, et couvre tout le monde ici, pas seulement la personne qui paie.",
   "premiumSeatsOpenPlace": "Place libre",
   "premiumListsEyebrow": "Listes",
   "premiumListsHeadline": "Personne n’achète le lait deux fois",
-  "premiumListsBody": "Une seule liste, toutes les mains. Coche un article et il est réglé pour tout le foyer d’un coup — y compris pour la personne que tu essaies d’ajouter.",
+  "premiumListsBody": "Une seule liste, toutes les mains. Coche un élément et il est coché pour tout le foyer d’un coup, y compris pour la personne que tu essaies d’ajouter.",
   "premiumMoneyEyebrow": "Argent",
   "premiumMoneyHeadline": "Une personne de plus, une part plus petite",
   "premiumMoneyBody": "Retire un nom du partage et regarde la part de chacun augmenter. Voilà ce que vaut une personne de plus, chaque semaine.",
@@ -5081,8 +5045,8 @@
   "premiumMoneySplitLine": "{ways} parts · {each} chacun",
   "premiumChoresEyebrow": "Tâches",
   "premiumChoresHeadline": "Ton tour revient moins souvent",
-  "premiumChoresBody": "Un roulement se répartit entre autant de personnes qu’il y en a. Coche une tâche pour la passer : à {count}, ton nom est à {count} tours.",
-  "premiumChoresTurnEvery": "De retour chez toi dans {count} tours",
+  "premiumChoresBody": "Le roulement se partage entre tous les membres du foyer. Coche une tâche pour la passer : à {count}, ton nom revient dans {count} tours.",
+  "premiumChoresTurnEvery": "À toi de nouveau dans {count} tours",
   "premiumPlanEyebrow": "Premium",
   "premiumPlanHeadline": "Ouvrir le foyer",
   "premiumSeeThePlan": "Voir l’offre",
@@ -5092,7 +5056,7 @@
   "composerSuggestionCheckedOff": "Coché",
   "composerSuggestionOnList": "Dans la liste",
   "featureBoardTitle": "Tableau des fonctionnalités",
-  "featureBoardBannerTitle": "Que devons-nous créer ensuite ?",
+  "featureBoardBannerTitle": "Que construire ensuite ?",
   "featureBoardBannerBody": "Découvre nos projets, propose une idée et vote pour les fonctionnalités qui comptent.",
   "featureBoardBannerAction": "Ouvrir le tableau",
   "featureBoardAdd": "Ajouter une demande",
@@ -5114,7 +5078,7 @@
   "featureBoardCreated": "Ton idée est sur le tableau.",
   "featureBoardFailed": "Impossible de mettre à jour le tableau. Réessaie.",
   "featureBoardInProgress": "En cours",
-  "featureBoardShipped": "Publié",
+  "featureBoardShipped": "Disponible",
   "featureBoardUpvote": "Voter pour la fonctionnalité",
   "featureBoardRemoveUpvote": "Retirer le vote",
   "featureBoardVotes": "{count, plural, =1{1 vote} other{{count} votes}}",
@@ -5122,16 +5086,16 @@
   "featureBoardFilterAll": "Tout",
   "featureBoardFilterFeatures": "Fonctionnalités",
   "featureBoardFilterBugs": "Bugs",
-  "featureBoardSortTop": "Top",
-  "featureBoardSortNew": "Nouveau",
-  "featureBoardAllShippedTitle": "Tout ici a été publié",
+  "featureBoardSortTop": "Populaires",
+  "featureBoardSortNew": "Récents",
+  "featureBoardAllShippedTitle": "Tout est déjà disponible",
   "featureBoardAllShippedBody": "Rien n'est ouvert pour le moment. Vois ce qui est déjà disponible ou propose quelque chose de nouveau.",
-  "featureBoardShowShipped": "Afficher les publiés",
+  "featureBoardShowShipped": "Voir les disponibles",
   "featureBoardKindLabel": "De quoi s'agit-il ?",
   "featureBoardKindFeature": "Demande de fonctionnalité",
   "featureBoardKindBug": "Rapport de bug",
   "featureBoardBugChip": "Bug",
-  "featureBoardNewBugIntro": "Dites-nous ce qui ne marche pas. Ceux qui ont le même problème pourront voter.",
+  "featureBoardNewBugIntro": "Dis-nous ce qui ne marche pas. Les personnes qui ont le même problème pourront voter.",
   "featureBoardBugTitleLabel": "Qu'est-ce qui n'a pas fonctionné ?",
   "featureBoardBugTitleHint": "Les totaux ne correspondent plus après le partage d'une dépense",
   "featureBoardBugDescriptionLabel": "Étapes pour reproduire (facultatif)",
@@ -5140,9 +5104,9 @@
   "featureBoardBugCreated": "Merci, ton signalement est sur le tableau.",
   "featureBoardComments": "{count, plural, =0{Aucun commentaire} =1{1 commentaire} other{{count} commentaires}}",
   "featureBoardCommentsHeading": "Conversation",
-  "featureBoardTeamBadge": "équipe mitlist",
+  "featureBoardTeamBadge": "Équipe mitlist",
   "featureBoardYou": "Toi",
-  "featureBoardAnonymous": "Un utilisateur mitlist",
+  "featureBoardAnonymous": "Quelqu'un sur mitlist",
   "featureBoardCommentHint": "Ajouter un commentaire…",
   "featureBoardCommentSend": "Publier le commentaire",
   "featureBoardCommentFailed": "Impossible de publier ton commentaire. Réessaie.",
@@ -5155,38 +5119,38 @@
   "featureBoardStatusInProgressHint": "Nous y travaillons en ce moment.",
   "featureBoardStatusUnderReviewHint": "Nous l'avons vu et l'étudions. Les votes et commentaires aident.",
   "featureBoardStatusShippedHint": "C'est en ligne. Mets l'app à jour si tu ne le vois pas encore.",
-  "weeklySummaryTitle": "Semaine en revue",
+  "weeklySummaryTitle": "Bilan de la semaine",
   "weeklySummaryActivities": "{count, plural, =1{activité} other{activités}}",
-  "weeklySummaryPercentVsLastWeek": "{percent}% par rapport à la semaine dernière",
+  "weeklySummaryPercentVsLastWeek": "{percent} % par rapport à la semaine dernière",
   "weeklySummarySameAsLastWeek": "Comme la semaine dernière",
   "weeklySummaryFirstWeek": "Ta première semaine d'activité",
   "weeklySummaryYourShareTitle": "Ta part",
-  "weeklySummaryYourShareBody": "Tu as contribué à {mine} sur {total}.",
+  "weeklySummaryYourShareBody": "Tu en as fait {mine} sur {total}.",
   "weeklySummaryPersonalUp": "{count} de plus que la semaine dernière. Bravo.",
   "weeklySummaryPersonalDown": "{count} de moins que la semaine dernière.",
   "weeklySummaryPersonalSame": "Exactement autant que la semaine dernière.",
-  "weeklySummaryActiveMembers": "{active} colocataires sur {total} ont participé.",
-  "weeklySummaryBreakdownTitle": "Où cela s'est passé",
-  "weeklySummaryCategoryLists": "Articles ajoutés",
+  "weeklySummaryActiveMembers": "{active} colocs sur {total} ont participé.",
+  "weeklySummaryBreakdownTitle": "Dans le détail",
+  "weeklySummaryCategoryLists": "Éléments ajoutés",
   "weeklySummaryCategoryExpenses": "Dépenses enregistrées",
   "weeklySummaryCategoryChores": "Tâches terminées",
   "weeklySummaryCategoryMeals": "Repas planifiés",
   "weeklySummaryCategoryRecipes": "Recettes ajoutées",
-  "weeklySummaryNudgeRollTitle": "Vous êtes lancés",
-  "weeklySummaryNudgeRollBody": "{total} choses ont été gérées cette semaine, plus que la semaine dernière. Continuez.",
+  "weeklySummaryNudgeRollTitle": "Belle lancée",
+  "weeklySummaryNudgeRollBody": "{total} choses réglées cette semaine, plus que la semaine dernière. On garde le rythme.",
   "weeklySummaryNudgeSlipTitle": "Une semaine plus calme",
-  "weeklySummaryNudgeSlipBody": "Le rythme a un peu ralenti. Un article de liste ou une tâche suffit à inverser la tendance.",
-  "weeklySummaryNudgeJoinTitle": "Participe cette semaine",
-  "weeklySummaryNudgeJoinBody": "Tes colocataires ont fait tourner la maison. Ajoute un article, enregistre une dépense ou coche une tâche.",
+  "weeklySummaryNudgeSlipBody": "Le rythme a un peu ralenti. Un élément de liste ou une tâche suffit à relancer la machine.",
+  "weeklySummaryNudgeJoinTitle": "À toi de jouer cette semaine",
+  "weeklySummaryNudgeJoinBody": "Tes colocs ont fait tourner la maison. Ajoute un élément à une liste, enregistre une dépense ou coche une tâche.",
   "weeklySummaryOpenHousehold": "Ouvrir le foyer",
   "weeklySummaryEmptyTitle": "Une semaine calme",
   "weeklySummaryEmptyBody": "Rien n'a été enregistré ces sept derniers jours. Ajoute quelque chose et cela apparaîtra ici la semaine prochaine.",
   "weeklySummaryLoadFailed": "Impossible de charger ta semaine",
   "weeklySummaryTryAgain": "Vérifie ta connexion et réessaie.",
   "recipeCreationSharedWithHousehold": "Tout le monde dans {name} peut trouver et utiliser cette recette.",
-  "recipeCreationNoHousehold": "Rejoins un foyer pour partager des recettes avec ceux qui cuisinent avec toi.",
+  "recipeCreationNoHousehold": "Rejoins un foyer pour partager des recettes avec les personnes avec qui tu cuisines.",
   "recipeDetailShareTooltip": "Partager la recette",
-  "recipeShareText": "{title} — cuisine-la avec moi sur Mitlist : {url}",
+  "recipeShareText": "{title}, à cuisiner ensemble sur mitlist : {url}",
   "sharedRecipeTitle": "Recette partagée",
   "sharedRecipeBy": "par {author}",
   "sharedRecipeSavePersonal": "Ajouter à ma cuisine",
@@ -5195,8 +5159,8 @@
   "sharedRecipeSignInToSave": "Connecte-toi pour enregistrer cette recette",
   "sharedRecipeNotFoundTitle": "Ce lien ne fonctionne plus",
   "sharedRecipeNotFoundBody": "La personne qui l'a partagé l'a peut-être désactivé. Demande-lui un nouveau lien.",
-  "sharedRecipeGetAppTitle": "Cuisine ça dans Mitlist",
-  "sharedRecipeGetAppBody": "Télécharge l'app pour enregistrer des recettes, planifier les repas et faire les courses avec ton foyer.",
+  "sharedRecipeGetAppTitle": "Cuisine-la avec mitlist",
+  "sharedRecipeGetAppBody": "Télécharge l'app pour enregistrer des recettes, planifier les repas et préparer la liste de courses avec ton foyer.",
   "recipeQuickCookbooks": "Livres de recettes",
   "recipeQuickCookbooksDesc": "{count, plural, =0{Regroupe tes recettes} =1{1 livre} other{{count} livres}}",
   "recipeQuickMealPlan": "Menu de la semaine",
@@ -5218,15 +5182,15 @@
   "recipeAddToCookbookEmptyTitle": "Aucun livre pour l’instant",
   "recipeAddToCookbookEmptyDesc": "Crée un livre pour regrouper tes recettes.",
   "recipeAddToCookbookNewName": "Nom du nouveau livre",
-  "recipeAddedToCookbook": "Ajouté à {name}",
+  "recipeAddedToCookbook": "Ajoutée à {name}",
   "recipeAddToCookbookFailed": "Impossible d’ajouter au livre",
-  "sharedRecipeOpenInApp": "Ouvrir dans Mitlist",
-  "openInAppButton": "Ouvrir dans Mitlist",
-  "recipeShareSubject": "{title} sur Mitlist",
+  "sharedRecipeOpenInApp": "Ouvrir dans mitlist",
+  "openInAppButton": "Ouvrir dans mitlist",
+  "recipeShareSubject": "{title} sur mitlist",
   "accountExportCalendar": "Exporter le calendrier (.ics)",
   "billingAutoRenewDisclosure": "Le paiement est débité sur ton compte de la boutique. L'abonnement se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période en cours. Gère-le ou annule-le dans ton compte App Store ou Google Play.",
-  "billingProcessing": "Traitement de ton achat...",
-  "billingPurchased": "Premium est actif. Merci !",
+  "billingProcessing": "Traitement de ton achat…",
+  "billingPurchased": "Premium est actif. Merci.",
   "billingRestore": "Restaurer les achats",
   "choreBackOnDate": "de retour le {date}",
   "choreDetailRhythm": "Répétition",
@@ -5234,7 +5198,7 @@
   "choreDoneNextSnackbar": "Faite : {choreTitle}. Ensuite : {name}, {date}",
   "choreSkippedSnackbar": "Passée : {choreTitle}",
   "choreSkippedNextSnackbar": "Passée : {choreTitle}. Ensuite : {name}",
-  "choreMovedToTomorrowSnackbar": "{choreTitle} reporté à demain",
+  "choreMovedToTomorrowSnackbar": "Reportée à demain : {choreTitle}",
   "choreUndoneSnackbar": "{choreTitle} est de nouveau à faire",
   "choreDoneRecently": "Faites récemment",
   "choreLedgerDoneBy": "{who} · {when}",
@@ -5297,13 +5261,13 @@
   "tourStepOf": "Étape {step} sur {total}",
   "tourSampleTag": "Exemple",
   "tourListsEyebrow": "Listes",
-  "tourListsHeadline": "Une liste. Tout le monde ajoute. Celui qui est au magasin achète.",
+  "tourListsHeadline": "Une liste. Tout le monde ajoute. Qui est au magasin achète.",
   "tourListsBody": "Coche ce qui est fait, ajoute ce qui manque. Toute la coloc le voit changer.",
   "tourListsAddHint": "Ajouter quelque chose…",
   "tourListsAddedBy": "Ajouté par {name}",
   "tourMoneyEyebrow": "Argent",
   "tourMoneyHeadline": "Partage la pizza. Fini le calcul mental.",
-  "tourMoneyBody": "Touche un prénom pour le retirer du partage. Le solde se met à jour tout seul.",
+  "tourMoneyBody": "Appuie sur un prénom pour le retirer du partage. Le solde se met à jour tout seul.",
   "tourMoneyPizza": "Soirée pizza",
   "tourMoneyRepair": "Réparation du lave-linge",
   "tourMoneyPaidByYou": "payé par toi",
@@ -5314,9 +5278,9 @@
   "tourMoneyOverallOwed": "Au total, on te doit {amount}",
   "tourMoneyOverallOwe": "Au total, tu dois {amount}",
   "tourMoneyOverallSquare": "Au total, tu es quitte",
-  "tourChoresEyebrow": "Corvées",
+  "tourChoresEyebrow": "Tâches",
   "tourChoresHeadline": "Les poubelles sortent jeudi. C'est le tour d'Ines, et elle le sait.",
-  "tourChoresBody": "Les corvées tournent. Coche la tienne et elle passe à la personne suivante.",
+  "tourChoresBody": "Les tâches tournent. Coche la tienne et elle passe à la personne suivante.",
   "tourChoresOverdue": "En retard",
   "tourChoresDueToday": "Pour aujourd'hui",
   "tourChoresDueIn": "{days, plural, =1{Pour demain} other{Dans {days} jours}}",
@@ -5324,8 +5288,8 @@
   "tourChoresYourTurn": "À toi",
   "tourChoresTurnOf": "Au tour de {name}",
   "tourChoresNext": "Ensuite : {name}, dans {days} jours",
-  "tourFinishHeadline": "Maintenant, fais-le avec les gens avec qui tu vis vraiment.",
-  "tourFinishBody": "Crée un compte pour monter ton foyer et les inviter. Gratuit jusqu'à 4 personnes.",
+  "tourFinishHeadline": "Maintenant, avec les personnes qui vivent vraiment avec toi.",
+  "tourFinishBody": "Crée un compte pour créer ton foyer et les inviter. Gratuit jusqu'à 4 personnes.",
   "tourFinishEmail": "Continuer avec un e-mail",
   "tourSampleYou": "Toi",
   "tourSampleListName": "Courses du week-end",
@@ -5338,10 +5302,13 @@
   "tourSampleChoreBins": "Sortir les poubelles",
   "tourSampleChoreBathroom": "Nettoyer la salle de bain",
   "tourSampleChorePlants": "Arroser les plantes",
+  "premiumSampleItemBinBags": "Sacs poubelle",
+  "premiumSampleItemWashingPowder": "Lessive",
+  "premiumSampleChoreShop": "Faire les grosses courses",
   "supporterTitle": "Pack soutien",
   "supporterCardTitle": "Soutenir mitlist",
   "supporterCardBody": "mitlist est gratuit et le restera. Une contribution unique aide à payer les serveurs, et tu reçois quelques petits remerciements.",
-  "supporterCardActiveBody": "Tu soutiens mitlist. Merci de le faire tourner.",
+  "supporterCardActiveBody": "Tu soutiens mitlist. Merci de le faire vivre.",
   "supporterBuy": "Soutenir mitlist",
   "supporterBuyWithPrice": "Soutenir mitlist · {price}",
   "supporterOnce": "Achat unique. Pas d'abonnement, rien à résilier.",
@@ -5349,8 +5316,8 @@
   "supporterPerkAccent": "Des couleurs d'accent pour personnaliser l'app",
   "supporterPerkHosting": "Finance les serveurs du service hébergé",
   "supporterBadgeLabel": "Soutien",
-  "supporterPurchased": "Tu soutiens maintenant mitlist. Merci !",
-  "supporterSheetHeadline": "Faire tourner mitlist",
+  "supporterPurchased": "Tu soutiens maintenant mitlist. Merci.",
+  "supporterSheetHeadline": "Faire vivre mitlist",
   "accountAccent": "Couleur d'accent",
   "accentClementine": "Clémentine",
   "accentMoss": "Mousse",
@@ -5360,7 +5327,7 @@
   "accentLockedHint": "Les couleurs autres que Clémentine font partie du pack soutien.",
   "accentUnlock": "Débloquer avec le pack soutien",
   "pushPromptTitle": "Ne rate rien de ta maison",
-  "pushPromptBody": "Reçois un rappel quand quelqu'un ajoute un article à une liste, qu'une corvée arrive à échéance ou qu'une dépense doit être réglée. Tu choisis ce dont tu veux être informé et peux changer d'avis à tout moment.",
+  "pushPromptBody": "Reçois un rappel quand quelqu'un ajoute quelque chose à une liste, qu'une tâche arrive à échéance ou qu'une dépense doit être réglée. Tu choisis ce que tu reçois et tu peux changer d'avis à tout moment.",
   "pushPromptEnable": "Activer les notifications",
   "pushPromptLater": "Pas maintenant",
   "pushPromptDeniedHint": "Les notifications de mitlist sont désactivées. Tu peux les activer dans les réglages de ton téléphone.",
@@ -5370,15 +5337,15 @@
   "choreDetailZone": "Zone",
   "choreZoneAll": "Toutes les zones",
   "choreZoneEmpty": "Rien dans {zone}",
-  "choreZoneEmptyDesc": "Aucune tâche ouverte dans cette zone.",
+  "choreZoneEmptyDesc": "Aucune tâche à faire dans cette zone.",
   "choreZoneShowAll": "Afficher toutes les zones",
   "outboxOpAddItemAmount": "Ajouter une quantité",
   "outboxOpClearItems": "Vider la liste",
-  "outboxOpClearCheckedItems": "Retirer les articles cochés",
+  "outboxOpClearCheckedItems": "Retirer les éléments cochés",
   "outboxOpRecordPurchase": "Enregistrer l'achat",
   "outboxOpCreateChore": "Ajouter une tâche",
-  "outboxOpCreateSettlement": "Enregistrer un remboursement",
-  "outboxOpMovePinwallPost": "Déplacer la note du mur",
+  "outboxOpCreateSettlement": "Enregistrer un règlement",
+  "outboxOpMovePinwallPost": "Déplacer la note du tableau",
   "outboxOpSetLanguage": "Mettre à jour la langue des e-mails",
   "outboxOpCheckItem": "Cocher",
   "outboxOpUncheckItem": "Décocher",
@@ -5397,7 +5364,7 @@
   "outboxOpCreateRecurringExpense": "Ajouter une dépense récurrente",
   "outboxOpUpdateRecurringExpense": "Modifier la dépense récurrente",
   "outboxOpDeleteRecurringExpense": "Supprimer la dépense récurrente",
-  "outboxOpCancelSettlement": "Annuler le remboursement",
+  "outboxOpCancelSettlement": "Annuler le règlement",
   "outboxOpConfirmSettlement": "Confirmer le paiement",
   "outboxOpDeclineSettlement": "Refuser le paiement",
   "outboxOpAddMeal": "Planifier un repas",
@@ -5418,7 +5385,7 @@
   "offlineBannerQueueEmpty": "Rien en attente",
   "offlineBannerQueueMore": "et {count} de plus",
   "offlineBannerQueueAttempt": "tentative {count}",
-  "shortcutAddItem": "Ajouter un article",
+  "shortcutAddItem": "Ajouter un élément",
   "shortcutScan": "Scanner",
   "shortcutLogExpense": "Ajouter une dépense",
   "shortcutChoresToday": "Tâches du jour",
@@ -5429,8 +5396,8 @@
   "hubBalanceNoExpenses": "Pas encore de dépenses",
   "hubBalanceYouOweLabel": "Tu dois",
   "hubBalanceOwedToYouLabel": "On te doit",
-  "hubStatsItemsLeft": "{count, plural, =1{1 article restant} other{{count} articles restants}}",
-  "hubStatsItemsLeftLabel": "{count, plural, =1{article restant} other{articles restants}}",
+  "hubStatsItemsLeft": "{count, plural, =1{1 élément restant} other{{count} éléments restants}}",
+  "hubStatsItemsLeftLabel": "{count, plural, =1{élément restant} other{éléments restants}}",
   "hubStatsListsEmpty": "Les listes sont vides",
   "settlementAlreadySettled": "{name} a déjà réglé",
   "settlementConfirming": "Confirmation…",
@@ -5470,7 +5437,7 @@
   "hubChecklistCollapsedBar": "Démarrage rapide · {done} sur {total}",
   "hubChecklistCollapse": "Replier le démarrage rapide",
   "hubChecklistExpand": "Ouvrir le démarrage rapide",
-  "hubSoloTitle": "Tu es seul·e ici",
+  "hubSoloTitle": "Personne d'autre ici pour l'instant",
   "hubSoloBody": "Listes, tâches et dépenses marchent mieux avec toute la maison. Invite les personnes qui vivent avec toi.",
   "hubSoloShare": "Partager le lien d'invitation",
   "hubSoloShowCode": "Afficher le code",
@@ -5478,7 +5445,7 @@
   "authOnboardingCurrencyChange": "Modifier",
   "authOnboardingInviteLater": "Plus tard",
   "authOnboardingIntentLists": "Listes de courses",
-  "authOnboardingIntentMoney": "Partager les frais",
+  "authOnboardingIntentMoney": "Partager les dépenses",
   "authOnboardingIntentChores": "Tâches ménagères",
   "authShowPassword": "Afficher le mot de passe",
   "authHidePassword": "Masquer le mot de passe",
@@ -5489,11 +5456,11 @@
   "hubChecklistDoChore": "Prends ou termine une tâche",
   "hubChecklistDoChoreSub": "Coche la tienne quand c'est ton tour",
   "hubChecklistBalance": "Vérifie ton solde",
-  "hubChecklistBalanceSub": "Vois dans Argent qui doit quoi",
+  "hubChecklistBalanceSub": "Vois qui doit quoi dans l'onglet Argent",
   "needsYouNothingYet": "Rien pour toi pour l'instant",
-  "needsYouNothingYetDesc": "Voici ce sur quoi la maison travaille.",
+  "needsYouNothingYetDesc": "Voici ce qui se passe à la maison.",
   "joinLandingOpen": "Ouvrir {name}",
-  "welcomeInviteFrom": "{name} t'a invité·e",
+  "welcomeInviteFrom": "{name} t'invite",
   "welcomeInviteTo": "{count, plural, =1{à {household} · 1 personne} other{à {household} · {count} personnes}}",
   "welcomeInviteJoin": "Rejoins {household} pour partager listes, tâches et argent.",
   "welcomeInviteExpiredTitle": "Cette invitation a expiré",
@@ -5501,7 +5468,7 @@
   "activityMemberJoined": "{name} a rejoint le foyer · {when}",
   "activityYouJoined": "Tu as rejoint le foyer · {when}",
   "authOnboardingAreasTitle": "Pour quoi vas-tu utiliser mitlist ?",
-  "authOnboardingAreasBody": "Choisis-en autant que tu veux. Tu ne verras que celles-là ; active le reste quand tu veux dans Toi.",
+  "authOnboardingAreasBody": "Choisis-en autant que tu veux. Tu ne verras que celles-là ; active le reste quand tu veux depuis l'onglet Moi.",
   "authOnboardingAreasKitchen": "Recettes et repas",
   "authOnboardingAreasAll": "Montre-moi tout",
   "appAreasTitle": "Ce que tu utilises",
@@ -5543,7 +5510,7 @@
   "@widgetsPageAndroidStep1": {
     "description": "Android how-to step 1"
   },
-  "widgetsPageAndroidStep2": "Touche Widgets et trouve mitlist.",
+  "widgetsPageAndroidStep2": "Appuie sur Widgets et trouve mitlist.",
   "@widgetsPageAndroidStep2": {
     "description": "Android how-to step 2"
   },
@@ -5670,7 +5637,7 @@
   "@widgetPromoHeadline": {
     "description": "Home promo sheet headline for home screen widgets (household benefit, not the feature)"
   },
-  "widgetPromoBody": "Coche au magasin sans ouvrir l'app. Toute la maison le voit aussitôt.",
+  "widgetPromoBody": "Coche tes achats au magasin sans ouvrir l'app. Toute la maison le voit aussitôt.",
   "@widgetPromoBody": {
     "description": "Home promo sheet body for home screen widgets"
   },
@@ -5705,15 +5672,15 @@
   "calendarExternalSemantics": "{person} : {what}, {when}",
   "calendarExternalSemanticsFree": "{person} : {what}, {when}, marqué libre",
   "calendarWhosAroundTitle": "Qui est là · {day}",
-  "calendarWhosAroundAway": "Absent toute la journée",
+  "calendarWhosAroundAway": "Pas là de la journée",
   "calendarWhosAroundBusy": "Occupé {times}",
   "calendarWhosAroundSelectDay": "Voir qui est là ce jour-là",
   "calendarShareHintTitle": "Vois quand tout le monde est là",
-  "calendarShareHintBody": "Partage ton agenda Google, Apple ou Outlook avec le foyer, en créneaux occupés seulement ou avec les titres. Tu choisis ce qu'ils voient.",
+  "calendarShareHintBody": "Partage ton agenda Google, Apple ou Outlook avec le foyer, en créneaux occupés seulement ou avec les titres. Tu choisis ce que le foyer voit.",
   "calendarShareHintAction": "Partager mon agenda",
   "sharedCalendarsTitle": "Agendas partagés",
-  "sharedCalendarsAccountRowValue": "Montre au foyer quand tu es occupé",
-  "sharedCalendarsIntro": "Connecte tes agendas pour que ton foyer voie quand tu es occupé ou absent. Rien n'est partagé tant que tu ne le choisis pas ci-dessous pour un foyer.",
+  "sharedCalendarsAccountRowValue": "Montre au foyer tes créneaux occupés",
+  "sharedCalendarsIntro": "Connecte tes agendas pour que ton foyer voie tes créneaux occupés et tes absences. Rien n'est partagé tant que tu ne le choisis pas ci-dessous pour un foyer.",
   "sharedCalendarsNoHouseholds": "Rejoins ou crée un foyer pour y partager un agenda.",
   "sharedCalendarsEmpty": "Aucun agenda connecté pour l'instant.",
   "sharedCalendarsKindThisPhone": "Sur ce téléphone",
@@ -5722,7 +5689,7 @@
   "sharedCalendarsSyncing": "Synchronisation…",
   "sharedCalendarsNeverSynced": "Pas encore synchronisé",
   "sharedCalendarsSyncedAt": "Synchronisé {time}",
-  "sharedCalendarsSyncNow": "Synchroniser maintenant",
+  "sharedCalendarsSyncNow": "Synchroniser",
   "sharedCalendarsSyncTooSoon": "Déjà à jour. Réessaie dans une minute.",
   "sharedCalendarsSyncFailed": "Impossible de mettre à jour les agendas de ce téléphone. Nous réessaierons plus tard.",
   "sharedCalendarsOtherPhoneNote": "Lu sur un autre téléphone. Tes choix s'appliquent tout de suite ; ses événements se mettent à jour quand ce téléphone ouvre mitlist.",
@@ -5731,7 +5698,7 @@
   "sharedCalendarsShareBusy": "Occupé seulement",
   "sharedCalendarsShareDetails": "Avec les titres",
   "sharedCalendarsShareNone": "Non partagé",
-  "sharedCalendarsExplainBusy": "{household} voit quand tu es occupé, jamais de quoi il s'agit.",
+  "sharedCalendarsExplainBusy": "{household} voit tes créneaux occupés, jamais leur contenu.",
   "sharedCalendarsExplainDetails": "{household} voit les titres et horaires de tes événements. Les événements marqués privés restent affichés comme occupés.",
   "sharedCalendarsExplainNone": "{household} ne voit rien de cet agenda.",
   "sharedCalendarsAdd": "Ajouter un agenda",
@@ -5746,19 +5713,19 @@
   "sharedCalendarsOpenSettings": "Ouvrir les Réglages",
   "sharedCalendarsRenameTitle": "Renommer l'agenda",
   "sharedCalendarsRemoveTitle": "Retirer {name} ?",
-  "sharedCalendarsRemoveBody": "Ses événements disparaissent de tous les agendas du foyer. Ton agenda lui-même n'est pas modifié.",
+  "sharedCalendarsRemoveBody": "Ses événements disparaissent du calendrier de chaque foyer. Ton agenda lui-même n'est pas modifié.",
   "sharedCalendarsUpcomingTitle": "Événements à venir",
-  "sharedCalendarsUpcomingIntro": "Ce que le foyer voit de tes deux prochaines semaines. Touche un événement pour le masquer ou en montrer plus ou moins. Un événement récurrent compte comme un seul.",
+  "sharedCalendarsUpcomingIntro": "Ce que le foyer voit de tes deux prochaines semaines. Appuie sur un événement pour le masquer ou en montrer plus ou moins. Un événement récurrent compte pour un seul.",
   "sharedCalendarsUpcomingFailed": "Impossible de charger les événements à venir.",
   "sharedCalendarsUpcomingEmpty": "Aucun événement à venir dans tes agendas partagés.",
   "sharedCalendarsSeesDetails": "{households} : titre et horaire",
   "sharedCalendarsSeesBusy": "{households} : occupé seulement",
-  "sharedCalendarsSeesNothing": "Le foyer ne voit pas ceci",
+  "sharedCalendarsSeesNothing": "Le foyer ne le voit pas",
   "sharedCalendarsOverrideCalendar": "Réglage de l'agenda",
   "sharedCalendarsOverrideHidden": "Masqué",
   "sharedCalendarsOverrideBusy": "Occupé",
   "sharedCalendarsOverrideDetails": "Avec le titre",
-  "sharedCalendarsOverrideCalendarDesc": "Comme l'agenda est partagé avec chaque foyer.",
+  "sharedCalendarsOverrideCalendarDesc": "Selon le partage de l'agenda avec chaque foyer.",
   "sharedCalendarsOverrideHiddenDesc": "Aucun foyer ne le voit.",
   "sharedCalendarsOverrideBusyDesc": "Les foyers qui voient cet agenda voient un créneau occupé, sans titre.",
   "sharedCalendarsOverrideDetailsDesc": "Les foyers qui voient cet agenda voient le titre, même s'il est privé dans ton agenda.",
@@ -5799,9 +5766,9 @@
   "calendarWhosAroundSharersEveningBetween": "Tous ceux qui partagent sont libres de {start} à {end}",
   "calendarWhosAroundEveningNone": "Tout le monde n'est pas libre en soirée",
   "calendarWhosAroundSharersEveningNone": "Parmi ceux qui partagent, tout le monde n'est pas libre en soirée",
-  "calendarWhosAroundTapHint": "Touche un jour pour le consulter.",
+  "calendarWhosAroundTapHint": "Appuie sur un jour pour voir qui est là.",
   "calendarTourHome": "Nouveau : vois quand tout le monde est là. Ouvre le calendrier.",
-  "calendarTourShare": "Partage ton agenda ici pour que le foyer sache quand tu es occupé.",
+  "calendarTourShare": "Partage ton agenda ici pour que le foyer voie tes créneaux occupés.",
   "calendarTourAdd": "Ajoute les agendas de ton téléphone ou un lien. Rien n'est partagé avant ton choix.",
   "calendarTourChoices": "Choisis ce que voit chaque foyer : occupé seulement ou avec les titres.",
   "calendarTourUpcoming": "Masque ce qui est privé, un événement à la fois.",
@@ -5809,8 +5776,8 @@
   "coachMarkSkip": "Passer",
   "coachMarkDone": "Compris",
   "sharedCalendarsShowMeHow": "Montre-moi",
-  "sharedCalendarsIosPrivateNote": "L'iPhone ne sait pas quels événements sont privés : ils peuvent apparaître avec leur titre. Masques-en ci-dessous.",
-  "sharedCalendarsHideEvent": "Masquer au foyer",
+  "sharedCalendarsIosPrivateNote": "L'iPhone ne sait pas quels événements sont privés : ils peuvent apparaître avec leur titre. Masque ceux que tu veux ci-dessous.",
+  "sharedCalendarsHideEvent": "Masquer pour le foyer",
   "sharedCalendarsShowAgain": "Afficher à nouveau",
   "sharedCalendarsEventPrivateNote": "Privé dans ton agenda",
   "sharedCalendarsEventFreeNote": "Marqué libre dans ton agenda",
@@ -5830,7 +5797,7 @@
   "sharedCalendarsShowChoices": "Afficher les choix de partage",
   "sharedCalendarsHideChoices": "Masquer les choix de partage",
   "pinwallPhotoUploading": "Envoi de la photo…",
-  "pinwallPhotoUploadFailed": "La photo n'a pas été envoyée. Touche pour réessayer.",
+  "pinwallPhotoUploadFailed": "La photo n'a pas été envoyée. Appuie pour réessayer.",
   "expenseReceiptUploading": "Envoi du ticket…",
   "expenseReceiptUploadFailed": "Le ticket n'a pas été envoyé",
   "needsYouPaidYou": "{name} t’a payé {amount}",
@@ -5844,7 +5811,7 @@
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
   "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
-  "welcomePillarLists": "Tout le monde ajoute, celui qui est au magasin achète.",
+  "welcomePillarLists": "Tout le monde ajoute, qui est au magasin achète.",
   "welcomePillarMoney": "Partage les dépenses et vois qui doit quoi.",
   "welcomePillarChores": "Les tâches tournent, chacun sait à qui c'est le tour.",
   "welcomePillarKitchen": "Planifie les repas et cuisine avec des recettes partagées.",
@@ -5853,7 +5820,7 @@
   "relativeDaysAgo": "il y a {count} jours",
   "notifPrefSectionHow": "Comment te joindre",
   "notifPrefSectionWhat": "De quoi t'informer",
-  "authLoginHeading": "Bon retour",
+  "authLoginHeading": "Content de te revoir",
   "authSignupHeading": "Crée ton compte",
   "mealPlanChangeRecipe": "Changer de recette",
   "scanReviewAddItemsTo": "{count, plural, =1{Ajouter 1 article à {list}} other{Ajouter {count} articles à {list}}}",
@@ -5874,8 +5841,8 @@
   "loadErrorChores": "Impossible de charger les tâches",
   "loadErrorCalendar": "Impossible de charger le calendrier",
   "hubChecklistOtherWays": "Autres façons de commencer",
-  "listItemCheckedToast": "{name} coché",
-  "listItemRemovedToast": "{name} supprimé",
+  "listItemCheckedToast": "Coché : {name}",
+  "listItemRemovedToast": "Retiré : {name}",
   "runningLowCount": "{count, plural, =1{1 chose bientôt épuisée} other{{count} choses bientôt épuisées}}",
   "listDetailProgressShort": "{done} sur {total}",
   "pinwallLinkExpenses": "Dépenses",
