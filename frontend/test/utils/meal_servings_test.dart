@@ -58,7 +58,10 @@ void main() {
     })>[
       (
         name: 'all home: the sharers are free that evening',
-        events: [_busy('mira', _at(9), _at(17)), _busy('jonas', _at(8), _at(12))],
+        events: [
+          _busy('mira', _at(9), _at(17)),
+          _busy('jonas', _at(8), _at(12))
+        ],
         roster: _roster,
         home: _roster,
         away: [],
@@ -154,8 +157,7 @@ void main() {
           _day,
           'dinner',
           [
-            for (var i = 0; i < away; i++)
-              _busy('m$i', _at(17), _at(23)),
+            for (var i = 0; i < away; i++) _busy('m$i', _at(17), _at(23)),
             // Someone sharing who is home, so the answer is known.
             _busy('m$away', _at(8), _at(9)),
           ],
