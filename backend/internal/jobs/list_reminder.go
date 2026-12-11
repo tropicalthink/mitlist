@@ -36,7 +36,10 @@ type listReminderRepo interface {
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	MarkReminderSent(ctx context.Context, listID uuid.UUID, sentAt time.Time) (bool, error)
+	// MarkReminderSent records the reminder for remindAt as delivered. It
+	// marks nothing when the list's reminder has since moved or been
+	// cleared: the new time is still to be sent.
+	MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt time.Time) (bool, error)
 }
 
 func NewListReminder(db repositories.DBTX, push Pusher, log *logger.Logger) *ListReminder {
@@ -134,7 +137,7 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 		if dispatchErr != nil {
 			return fmt.Errorf("dispatch list reminder: %w", dispatchErr)
 		}
-		ok, err := r.repo.MarkReminderSent(ctx, list.ID, sentAt)
+		ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt)
 		if err != nil {
 			return fmt.Errorf("mark reminder sent: %w", err)
 		}
@@ -204,7 +207,7 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 		return nil
 	}
 
-	ok, err := r.repo.MarkReminderSent(ctx, list.ID, sentAt)
+	ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt)
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
@@ -311,12 +314,12 @@ func (r *listReminderRepoImpl) CreateNotificationsBatchIdempotent(ctx context.Co
 	return repositories.NewNotificationRepository(r.db).CreateNotificationsBatchIdempotent(ctx, notifications)
 }
 
-func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, sentAt time.Time) (bool, error) {
+func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
 	ct, err := r.db.Exec(ctx, `
 		UPDATE lists
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
-		WHERE id = $1 AND reminder_sent_at IS NULL
-	`, listID, sentAt)
+		WHERE id = $1 AND reminder_sent_at IS NULL AND remind_at = $3
+	`, listID, sentAt, remindAt)
 	if err != nil {
 		return false, err
 	}

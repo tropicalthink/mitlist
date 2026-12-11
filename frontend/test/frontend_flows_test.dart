@@ -3501,6 +3501,7 @@ class FakePinwallService implements PinwallService {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     throw UnimplementedError();
@@ -4028,6 +4029,7 @@ class FakePinwallRepository implements PinwallRepository {
     required String content,
     required String color,
     required String size,
+    PinwallReminderEdit? reminder,
   }) async {}
 
   @override

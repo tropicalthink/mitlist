@@ -124,10 +124,21 @@ func (r *PinwallRepository) GetPostByID(ctx context.Context, id uuid.UUID) (*mod
 
 // UpdatePost rewrites a note's content and presentation (color/size). The
 // service passes the fully merged values; nil color/size clears the choice
-// back to the client default.
-func (r *PinwallRepository) UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string) error {
-	const q = `UPDATE pinwall_posts SET content = $2, color = $3, size = $4 WHERE id = $1`
-	ct, err := r.db.Exec(ctx, q, id, content, color, size)
+// back to the client default. A non-nil reminder sets (or, with a nil time,
+// clears) the note's reminder and forgets any earlier delivery, so a new
+// time is sent again and a claim on the old one no longer counts.
+func (r *PinwallRepository) UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error {
+	const q = `
+		UPDATE pinwall_posts SET content = $2, color = $3, size = $4,
+			remind_at = CASE WHEN $5::boolean THEN $6::timestamptz ELSE remind_at END,
+			reminder_sent_at = CASE WHEN $5::boolean THEN NULL ELSE reminder_sent_at END,
+			reminder_claimed_at = CASE WHEN $5::boolean THEN NULL ELSE reminder_claimed_at END
+		WHERE id = $1`
+	var remindAt *time.Time
+	if reminder != nil {
+		remindAt = reminder.At
+	}
+	ct, err := r.db.Exec(ctx, q, id, content, color, size, reminder != nil, remindAt)
 	if err != nil {
 		return fmt.Errorf("update pinwall post: %w", err)
 	}

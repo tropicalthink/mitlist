@@ -326,7 +326,7 @@ type PinwallRepo interface {
 	GetPostByID(ctx context.Context, id uuid.UUID) (*models.PinwallPost, error)
 	DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	UpdatePostPosition(ctx context.Context, id uuid.UUID, x, y float64) error
-	UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string) error
+	UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error
 }
 
 // CalendarPinwallRepo lists pinwall reminders for calendar aggregation.

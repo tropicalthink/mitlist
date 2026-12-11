@@ -23,6 +23,7 @@ import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
@@ -306,8 +307,14 @@ void main() {
       final dio = d.dio;
       await dio.get('/notifications/preferences');
     });
-    await tester
-        .pumpWidget(_app(device, const NotificationPreferencesScreen()));
+    await tester.pumpWidget(_app(
+      device,
+      const NotificationPreferencesScreen(),
+      more: [
+        serverProvidersAnswerProvider
+            .overrideWith((ref) async => const {'email': true}),
+      ],
+    ));
 
     // The fresh answer has the weekly digest turned off elsewhere.
     int switchesOn() => tester

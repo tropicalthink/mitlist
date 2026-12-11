@@ -11,6 +11,7 @@ import 'package:mitlist/models/notification_models.dart';
 import 'package:mitlist/providers/account_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/notification_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/notifications/notification_preferences_screen.dart';
 import 'package:mitlist/repositories/account_repository.dart';
 import 'package:mitlist/services/notification_service.dart';
@@ -106,6 +107,8 @@ void main() {
           cachedGroupsProvider.overrideWith((ref) async => groups),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -160,6 +163,8 @@ void main() {
               ]),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -193,8 +198,9 @@ void main() {
 
   Future<_PreferenceService> pumpOne(
     WidgetTester tester,
-    NotificationPreferenceModel pref,
-  ) async {
+    NotificationPreferenceModel pref, {
+    Map<String, dynamic>? server = const {'email': true},
+  }) async {
     await tester.binding.setSurfaceSize(const Size(400, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final now = DateTime.utc(2026, 1, 1);
@@ -213,6 +219,7 @@ void main() {
               ]),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          serverProvidersAnswerProvider.overrideWith((ref) async => server),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -266,5 +273,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(Switch), findsNWidgets(9));
+  });
+
+  const defaults = NotificationPreferenceModel(
+    id: '00000000-0000-0000-0000-000000000000',
+    userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    groupId: '11111111-1111-1111-1111-111111111111',
+  );
+
+  testWidgets('a server that cannot send email offers no email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: const {'email': false});
+
+    expect(find.text('Email notifications'), findsNothing);
+    expect(find.text('Receive important reminders by email'), findsNothing);
+    expect(find.text('Push notifications'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(8));
+  });
+
+  testWidgets(
+      'without mail on the server, an email choice made earlier does not '
+      'stand in for push: with push off, what to hear about waits',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+        pushEnabled: false,
+        emailEnabled: true,
+      ),
+      server: const {'email': false},
+    );
+
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.text('Chore due reminders'), findsNothing);
+  });
+
+  testWidgets('an older server, which does not say, keeps the email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: const {'password': true});
+
+    expect(find.text('Email notifications'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(9));
+  });
+
+  testWidgets('a server that could not be asked keeps the email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: null);
+
+    expect(find.text('Email notifications'), findsOneWidget);
   });
 }

@@ -94,15 +94,19 @@ class PinwallService {
     }
   }
 
-  /// Edits a note's content and/or presentation. Absent fields are left
-  /// unchanged on the server; an empty-string color/size clears the choice
-  /// back to the default. Returns the updated post.
+  /// Edits a note's content, presentation and reminder. Absent fields are
+  /// left unchanged on the server; an empty-string color/size clears the
+  /// choice back to the default, and a [reminder] with no time clears the
+  /// reminder. Only a server that reports `pinwall_reminder_edit` takes
+  /// [reminder]; an older one refuses the whole edit. Returns the updated
+  /// post.
   Future<PinwallPost> updatePost(
     String groupId,
     String postId, {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     ensureValidGroupId(groupId);
@@ -114,6 +118,8 @@ class PinwallService {
           if (content != null) 'content': content,
           if (color != null) 'color': color,
           if (size != null) 'size': size,
+          if (reminder != null)
+            'remind_at': reminder.at?.toUtc().toIso8601String(),
         },
         options: outboxOptions(idempotencyKey),
       );
