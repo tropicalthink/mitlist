@@ -75,6 +75,7 @@ var householdContent = map[string]bool{
 	"meal_plans.cook_user_id":             true,
 	"pending_claims.claimed_by":           true,
 	"pinwall_posts.user_id":               true,
+	"recipe_cooks.user_id":                true, // the household's cooked history
 	"recipes.user_id":                     true, // only recipes the household can open
 	"recurring_expenses.payer_id":         true,
 	"scan_artifacts.user_id":              true,
@@ -138,6 +139,8 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Housemate pie', 'private')`, f.housemateRecipe, v)
 	exec(`INSERT INTO recipe_shares (recipe_id, shared_with_user_id) VALUES ($1, $2)`, f.housemateRecipe, u)
 	exec(`INSERT INTO meal_plans (group_id, date, recipe_id, cook_user_id) VALUES ($1, CURRENT_DATE, $2, $3)`, g, f.sharedRecipe, u)
+	exec(`INSERT INTO recipe_cooks (id, group_id, recipe_id, user_id, cooked_at) VALUES ($1, $2, $3, $4, now()), ($5, $2, $6, $4, now())`,
+		uuid.New(), g, f.sharedRecipe, u, uuid.New(), f.privateRecipe)
 	exec(`INSERT INTO collections (id, user_id, name) VALUES ($1, $2, 'Mine')`, f.ownCookbook, u)
 	exec(`INSERT INTO collections (id, user_id, group_id, name) VALUES ($1, $2, $3, 'Ours')`, f.sharedCookbook, u, g)
 	exec(`INSERT INTO collection_recipes (collection_id, recipe_id) VALUES ($1, $2)`, f.ownCookbook, f.privateRecipe)
@@ -254,6 +257,8 @@ func requireNothingPersonal(t *testing.T, links []userLink, f accountFixture) {
 	require.False(t, exists(`SELECT 1 FROM recipes WHERE id = $1`, f.privateRecipe), "a private recipe nobody else can open is the account's own")
 	require.True(t, exists(`SELECT 1 FROM recipes WHERE id = $1`, f.sharedRecipe), "a household recipe stays with the household")
 	require.True(t, exists(`SELECT 1 FROM meal_plans WHERE recipe_id = $1`, f.sharedRecipe), "the household's meal plan keeps its recipe")
+	require.True(t, exists(`SELECT 1 FROM recipe_cooks WHERE recipe_id = $1`, f.sharedRecipe), "the household keeps what it cooked")
+	require.False(t, exists(`SELECT 1 FROM recipe_cooks WHERE recipe_id = $1`, f.privateRecipe), "a cook of the account's own recipe goes with it")
 	require.True(t, exists(`SELECT 1 FROM recipes WHERE id = $1`, f.housemateRecipe), "a housemate's recipe shared with the account stays the housemate's")
 	require.False(t, exists(`SELECT 1 FROM collections WHERE id = $1`, f.ownCookbook))
 	require.True(t, exists(`SELECT 1 FROM collections WHERE id = $1`, f.sharedCookbook))
