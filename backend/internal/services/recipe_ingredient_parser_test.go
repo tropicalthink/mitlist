@@ -72,6 +72,8 @@ func TestParseIngredient(t *testing.T) {
 		{"une petite pincée de sel", 1, 0, "pinch", "sel", "petite"},
 		{"200 g de petits pois", 200, 0, "g", "petits pois", ""},
 		{"20 g de beurre fondu", 20, 0, "g", "beurre", "fondu"},
+		{"1 filet d'huile d'olive", 1, 0, "splash", "huile d'olive", ""},
+		{"2 filets de cabillaud", 2, 0, "fillet", "cabillaud", ""},
 		// Spanish
 		{"2 cucharadas de aceite", 2, 0, "tbsp", "aceite", ""},
 		{"1 taza de harina", 1, 0, "cup", "harina", ""},

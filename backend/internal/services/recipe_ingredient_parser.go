@@ -256,7 +256,8 @@ var (
 	vagueWords = wordSet(
 		"about", "approx", "approximately", "around", "scant", "heaped", "heaping", "generous", "a generous",
 		"some", "a few", "few", "several", "a little", "a bit of", "zest of", "juice of", "the zest of", "the juice of",
-		"zest and juice of", "zest and juice", "juice and zest of", "juice and zest", "finely grated zest of", "grated zest of",
+		"zest and juice of", "zest and juice", "juice and zest of", "juice and zest", "a few grinds", "a few grinds of", "a few turns of", "a grind of",
+		"a few twists of", "quelques tours de", "quelques tours de moulin de", "finely grated zest of", "grated zest of",
 		"ca", "circa", "etwa", "ungefähr", "etwas", "einige", "ein paar", "ein wenig", "wenig", "n b", "nach bedarf", "nach belieben", "evtl", "eventuell",
 		"environ", "env", "quelques", "un peu", "un peu de", "zeste de", "le zeste de", "jus de", "le jus de",
 		"unos", "unas", "aproximadamente", "aprox", "un poco", "un poco de", "unas cuantas", "unos cuantos", "algunas", "algunos",
@@ -622,6 +623,30 @@ func (p *ingParser) readHead(res *RecipeClipIngredient) int {
 func (p *ingParser) setUnit(res *RecipeClipIngredient, u *IngredientUnit, i, j int) {
 	res.Unit = strings.TrimSuffix(p.line[p.toks[i].start:p.toks[j-1].end], ".")
 	res.UnitCode = u.Code
+	if u.Code == "fillet" && pouredAfter(p.toks, j) {
+		res.UnitCode = "splash" // "un filet d'huile d'olive"
+	}
+}
+
+// pouredAfter says whether a liquid follows at i ("de jus de citron",
+// "d'huile"): a filet of a liquid is a splash, not a fillet.
+func pouredAfter(toks []ingTok, i int) bool {
+	if _, j, ok := linkWords.match(toks, i); ok {
+		i = j
+	}
+	if i >= len(toks) || toks[i].kind != tokWord {
+		return false
+	}
+	w := foldWord(toks[i].text)
+	for _, pre := range []string{"d'", "l'"} {
+		w = strings.TrimPrefix(w, pre)
+	}
+	return liquids[w]
+}
+
+var liquids = map[string]bool{
+	"huile": true, "vinaigre": true, "jus": true, "citron": true, "creme": true, "lait": true, "sirop": true, "miel": true,
+	"eau": true, "sauce": true, "vin": true, "cognac": true, "rhum": true, "aceite": true, "vinagre": true, "zumo": true,
 }
 
 // unitAhead says whether a unit follows at i, after any size words.
