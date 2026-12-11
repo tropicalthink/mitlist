@@ -2181,10 +2181,6 @@
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
   },
-  "expenseRecurringTooltip": "Recurring",
-  "@expenseRecurringTooltip": {
-    "description": "Tooltip for recurring expenses"
-  },
   "expenseAddExpense": "Add expense",
   "@expenseAddExpense": {
     "description": "FAB text and tooltip to add expense"
@@ -9914,6 +9910,109 @@
   "@notificationsRemoved": {
     "description": "Toast after swiping a notification away; it carries Undo"
   },
+  "expenseEditTitle": "Edit expense",
+  "@expenseEditTitle": {
+    "description": "Title of the expense sheet opened on a saved expense"
+  },
+  "expenseEditAction": "Edit",
+  "@expenseEditAction": {
+    "description": "Button in the expense details that opens the edit form"
+  },
+  "expenseEditSaved": "Expense updated",
+  "@expenseEditSaved": {
+    "description": "Toast after saving changes to an expense"
+  },
+  "balanceExplainTitle": "How your balance adds up",
+  "@balanceExplainTitle": {
+    "description": "Title of the sheet listing every expense and payment behind the reader's balance"
+  },
+  "balanceExplainLink": "See how it adds up",
+  "@balanceExplainLink": {
+    "description": "Line under the Money balance that opens the breakdown of the balance"
+  },
+  "balanceExplainEarlier": "Earlier expenses and payments",
+  "@balanceExplainEarlier": {
+    "description": "One line summing everything older than the listed expenses and payments"
+  },
+  "balanceExplainWaiting": "Not counted until it syncs",
+  "@balanceExplainWaiting": {
+    "description": "Under an expense saved only on this phone so far: not yet in the balance"
+  },
+  "balanceExplainYouPaidOn": "You paid · {date}",
+  "@balanceExplainYouPaidOn": {
+    "description": "Under an expense the reader paid, with its day",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainPaidOn": "{name} paid · {date}",
+  "@balanceExplainPaidOn": {
+    "description": "Under an expense a housemate paid, with its day",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainEmpty": "Nothing has moved your balance yet.",
+  "@balanceExplainEmpty": {
+    "description": "The balance breakdown when no expense or payment involves the reader"
+  },
+  "balanceExplainPooled": "Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.",
+  "@balanceExplainPooled": {
+    "description": "Explains why a suggested payment goes to someone the reader shared no expense with"
+  },
+  "expenseCreationSplitLikeLastTime": "Split like last time",
+  "@expenseCreationSplitLikeLastTime": {
+    "description": "Under the split line when the split was copied from the household's last expense with the same description"
+  },
+  "splitByItemTitle": "Split by item",
+  "@splitByItemTitle": {"description":"Title of the page that says who each line of a receipt is for"},
+  "splitByItemLine": "Split by item · {count} items",
+  "@splitByItemLine": {"description":"Row in the expense sheet when the notes hold receipt lines; opens the split by item page","placeholders":{"count":{"type":"int"}}},
+  "splitByItemLineParts": "Split by item · {parts}",
+  "@splitByItemLineParts": {"description":"The same row once split by item; parts is like \"Mo €31.80, Ana €4.20\"","placeholders":{"parts":{"type":"String"}}},
+  "splitByItemHint": "Tap names to say who each line is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHint": {"description":"Explanation at the top of the split by item page"},
+  "monthSpendingTitle": "Spending",
+  "@monthSpendingTitle": {"description":"Title of the month overview by category"},
+  "monthSpendingLink": "Spent this month · {amount}",
+  "@monthSpendingLink": {"description":"Row at the top of the Money timeline that opens the month overview","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingLinkPlain": "Spending this month",
+  "@monthSpendingLinkPlain": {"description":"The same row when the month total is not known yet"},
+  "monthSpendingLastMonth": "{amount} the month before",
+  "@monthSpendingLastMonth": {"description":"Under a total: the same figure for the month before","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingNothing": "Nothing spent in {month}",
+  "@monthSpendingNothing": {"description":"Empty month in the overview","placeholders":{"month":{"type":"String"}}},
+  "monthSpendingPrevious": "Previous month",
+  "@monthSpendingPrevious": {"description":"Tooltip"},
+  "monthSpendingNext": "Next month",
+  "@monthSpendingNext": {"description":"Tooltip"},
+  "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}},
+  "splitByItemEveryone": "Everyone",
+  "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
+  "splitByItemSomeMore": "{names} +{more}",
+  "@splitByItemSomeMore": {"description":"Who a receipt line is for when more than two people: two names and how many more","placeholders":{"names":{"type":"String"},"more":{"type":"int"}}},
+  "repeatOfferMonthly": "Added every month lately",
+  "@repeatOfferMonthly": {"description":"Quiet line in the add expense sheet when the same bill was added a month apart"},
+  "repeatOfferWeekly": "Added every week lately",
+  "@repeatOfferWeekly": {"description":"Same line for a weekly bill"},
+  "repeatOfferAction": "Make it repeat",
+  "@repeatOfferAction": {"description":"Button: makes a repeating expense of this bill in one tap"},
+  "repeatOfferDismiss": "Don't suggest for this",
+  "@repeatOfferDismiss": {"description":"Tooltip: never offer repeating this bill again"},
+  "repeatOfferDoneMonthly": "Repeats every month from {date}",
+  "@repeatOfferDoneMonthly": {"description":"Toast after Make it repeat","placeholders":{"date":{"type":"String"}}},
+  "repeatOfferDoneWeekly": "Repeats every week from {date}",
+  "@repeatOfferDoneWeekly": {"description":"Toast after Make it repeat, weekly","placeholders":{"date":{"type":"String"}}},
+  "splitByItemHintMany": "Tap a line to choose who it is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHintMany": {"description":"Hint on the split by item page when the split has more than six people"},
   "listDetailStartShopping": "Start shopping",
   "@listDetailStartShopping": {
     "description": "Solid button at the foot of a shopping list with open items; opens the shopping trip"

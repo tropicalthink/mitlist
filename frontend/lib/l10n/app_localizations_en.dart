@@ -1660,9 +1660,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseScanReceiptTooltip => 'Scan receipt';
 
   @override
-  String get expenseRecurringTooltip => 'Recurring';
-
-  @override
   String get expenseAddExpense => 'Add expense';
 
   @override
@@ -7775,6 +7772,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification removed';
+
+  @override
+  String get expenseEditTitle => 'Edit expense';
+
+  @override
+  String get expenseEditAction => 'Edit';
+
+  @override
+  String get expenseEditSaved => 'Expense updated';
+
+  @override
+  String get balanceExplainTitle => 'How your balance adds up';
+
+  @override
+  String get balanceExplainLink => 'See how it adds up';
+
+  @override
+  String get balanceExplainEarlier => 'Earlier expenses and payments';
+
+  @override
+  String get balanceExplainWaiting => 'Not counted until it syncs';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'You paid · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name paid · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Nothing has moved your balance yet.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime => 'Split like last time';
+
+  @override
+  String get splitByItemTitle => 'Split by item';
+
+  @override
+  String splitByItemLine(int count) {
+    return 'Split by item · $count items';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Split by item · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Tap names to say who each line is for. A line is shared by everyone unless you change it.';
+
+  @override
+  String get monthSpendingTitle => 'Spending';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Spent this month · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Spending this month';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount the month before';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Nothing spent in $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Previous month';
+
+  @override
+  String get monthSpendingNext => 'Next month';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Repeating · $count bills',
+      one: 'Repeating · 1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitByItemEveryone => 'Everyone';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
+
+  @override
+  String get repeatOfferMonthly => 'Added every month lately';
+
+  @override
+  String get repeatOfferWeekly => 'Added every week lately';
+
+  @override
+  String get repeatOfferAction => 'Make it repeat';
+
+  @override
+  String get repeatOfferDismiss => 'Don\'t suggest for this';
+
+  @override
+  String repeatOfferDoneMonthly(String date) {
+    return 'Repeats every month from $date';
+  }
+
+  @override
+  String repeatOfferDoneWeekly(String date) {
+    return 'Repeats every week from $date';
+  }
+
+  @override
+  String get splitByItemHintMany =>
+      'Tap a line to choose who it is for. A line is shared by everyone unless you change it.';
 
   @override
   String get listDetailStartShopping => 'Start shopping';

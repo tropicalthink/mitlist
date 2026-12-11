@@ -1671,9 +1671,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseScanReceiptTooltip => 'Escanear recibo';
 
   @override
-  String get expenseRecurringTooltip => 'Recurrentes';
-
-  @override
   String get expenseAddExpense => 'Añadir gasto';
 
   @override
@@ -7830,6 +7827,136 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notificación eliminada';
+
+  @override
+  String get expenseEditTitle => 'Editar gasto';
+
+  @override
+  String get expenseEditAction => 'Editar';
+
+  @override
+  String get expenseEditSaved => 'Gasto actualizado';
+
+  @override
+  String get balanceExplainTitle => 'Cómo se forma tu saldo';
+
+  @override
+  String get balanceExplainLink => 'Ver el detalle';
+
+  @override
+  String get balanceExplainEarlier => 'Gastos y pagos anteriores';
+
+  @override
+  String get balanceExplainWaiting => 'Cuenta cuando se sincronice';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Pagaste tú · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return 'Pagó $name · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Todavía nada ha cambiado tu saldo.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime => 'Repartido como la última vez';
+
+  @override
+  String get splitByItemTitle => 'Repartir por artículo';
+
+  @override
+  String splitByItemLine(int count) {
+    return 'Repartir por artículo · $count artículos';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Por artículo · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies.';
+
+  @override
+  String get monthSpendingTitle => 'Gastos';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Gastado este mes · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Gastos de este mes';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount el mes anterior';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Nada gastado en $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Mes anterior';
+
+  @override
+  String get monthSpendingNext => 'Mes siguiente';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Recurrente · $count facturas',
+      one: 'Recurrente · 1 factura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitByItemEveryone => 'Todos';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
+
+  @override
+  String get repeatOfferMonthly => 'Añadido cada mes últimamente';
+
+  @override
+  String get repeatOfferWeekly => 'Añadido cada semana últimamente';
+
+  @override
+  String get repeatOfferAction => 'Repetir';
+
+  @override
+  String get repeatOfferDismiss => 'No sugerir para esto';
+
+  @override
+  String repeatOfferDoneMonthly(String date) {
+    return 'Se repite cada mes desde el $date';
+  }
+
+  @override
+  String repeatOfferDoneWeekly(String date) {
+    return 'Se repite cada semana desde el $date';
+  }
+
+  @override
+  String get splitByItemHintMany =>
+      'Toca un artículo para elegir de quién es. Un artículo es de todos hasta que lo cambies.';
 
   @override
   String get listDetailStartShopping => 'Ir a comprar';

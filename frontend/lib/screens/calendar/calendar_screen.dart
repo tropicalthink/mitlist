@@ -40,6 +40,7 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../money/receipt_scan.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/chore_detail_sheet.dart';
 import '../../sheets/create_household_sheet.dart';
@@ -1184,7 +1185,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// One expense added from the calendar is a complete entry session: release
   /// its notification right away instead of waiting for the fallback window.
   Future<void> _addExpense() async {
-    final created = await ExpenseCreationSheet.show(context);
+    final created = await ExpenseCreationSheet.show(
+      context,
+      onScanReceipt: () => scanReceiptToExpense(context, ref),
+    );
     if (created != true || !mounted) return;
     final groupId = resolveActiveGroupId(
         ref.read(cachedGroupsProvider).valueOrNull ?? const [],

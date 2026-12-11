@@ -630,6 +630,65 @@ void main() {
     expect(find.byType(AppButton), findsOneWidget);
   });
 
+  testWidgets('repeating expenses and this month\'s spending are labelled rows',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: [expense]);
+    RecurringExpense rule(String id) => RecurringExpense(
+          id: id,
+          groupId: groupId,
+          payerId: userId,
+          amount: 1000,
+          description: 'Rent',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.utc(2027, 1, 1),
+          isActive: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith((ref) async =>
+              FakeFinanceRepository(financeService,
+                  recurring: [rule('r1'), rule('r2')])),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(find.text('Repeating · 2 bills'), findsOneWidget);
+    expect(find.textContaining('Spent this month'), findsOneWidget);
+    // The unlabelled icon is gone.
+    expect(find.byTooltip('Recurring'), findsNothing);
+  });
+
   testWidgets('Settle up records the suggested payment to the housemate',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -994,7 +1053,19 @@ class FakeFinanceService implements FinanceService {
 }
 
 class FakeFinanceRepository implements FinanceRepository {
-  FakeFinanceRepository(this._service, {this.summary});
+  FakeFinanceRepository(this._service, {this.summary, this.recurring});
+
+  /// The household's repeating expenses; unknown unless a test gives some.
+  final List<RecurringExpense>? recurring;
+
+  @override
+  Future<List<RecurringExpense>?> getRecurringExpensesOnce(
+          String groupId) async =>
+      recurring;
+
+  @override
+  Future<List<RecurringExpense>> loadRecurringExpenses(String groupId) async =>
+      recurring ?? (throw Exception('offline'));
 
   final FinanceService _service;
 

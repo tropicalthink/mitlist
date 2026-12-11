@@ -176,7 +176,7 @@ class _FeatureBoardDetailScreenState
                     ),
                   const SizedBox(height: MitlistSpacing.lg),
                   Text(
-                    l10n.featureBoardCommentsHeading.toUpperCase(),
+                    l10n.featureBoardCommentsHeading,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: MitlistSpacing.sm),

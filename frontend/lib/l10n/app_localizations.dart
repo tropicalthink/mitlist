@@ -2828,12 +2828,6 @@ abstract class AppLocalizations {
   /// **'Scan receipt'**
   String get expenseScanReceiptTooltip;
 
-  /// Tooltip for recurring expenses
-  ///
-  /// In en, this message translates to:
-  /// **'Recurring'**
-  String get expenseRecurringTooltip;
-
   /// FAB text and tooltip to add expense
   ///
   /// In en, this message translates to:
@@ -12926,6 +12920,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notification removed'**
   String get notificationsRemoved;
+
+  /// Title of the expense sheet opened on a saved expense
+  ///
+  /// In en, this message translates to:
+  /// **'Edit expense'**
+  String get expenseEditTitle;
+
+  /// Button in the expense details that opens the edit form
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get expenseEditAction;
+
+  /// Toast after saving changes to an expense
+  ///
+  /// In en, this message translates to:
+  /// **'Expense updated'**
+  String get expenseEditSaved;
+
+  /// Title of the sheet listing every expense and payment behind the reader's balance
+  ///
+  /// In en, this message translates to:
+  /// **'How your balance adds up'**
+  String get balanceExplainTitle;
+
+  /// Line under the Money balance that opens the breakdown of the balance
+  ///
+  /// In en, this message translates to:
+  /// **'See how it adds up'**
+  String get balanceExplainLink;
+
+  /// One line summing everything older than the listed expenses and payments
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier expenses and payments'**
+  String get balanceExplainEarlier;
+
+  /// Under an expense saved only on this phone so far: not yet in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted until it syncs'**
+  String get balanceExplainWaiting;
+
+  /// Under an expense the reader paid, with its day
+  ///
+  /// In en, this message translates to:
+  /// **'You paid · {date}'**
+  String balanceExplainYouPaidOn(String date);
+
+  /// Under an expense a housemate paid, with its day
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid · {date}'**
+  String balanceExplainPaidOn(String name, String date);
+
+  /// The balance breakdown when no expense or payment involves the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has moved your balance yet.'**
+  String get balanceExplainEmpty;
+
+  /// Explains why a suggested payment goes to someone the reader shared no expense with
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.'**
+  String get balanceExplainPooled;
+
+  /// Under the split line when the split was copied from the household's last expense with the same description
+  ///
+  /// In en, this message translates to:
+  /// **'Split like last time'**
+  String get expenseCreationSplitLikeLastTime;
+
+  /// Title of the page that says who each line of a receipt is for
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item'**
+  String get splitByItemTitle;
+
+  /// Row in the expense sheet when the notes hold receipt lines; opens the split by item page
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item · {count} items'**
+  String splitByItemLine(int count);
+
+  /// The same row once split by item; parts is like "Mo €31.80, Ana €4.20"
+  ///
+  /// In en, this message translates to:
+  /// **'Split by item · {parts}'**
+  String splitByItemLineParts(String parts);
+
+  /// Explanation at the top of the split by item page
+  ///
+  /// In en, this message translates to:
+  /// **'Tap names to say who each line is for. A line is shared by everyone unless you change it.'**
+  String get splitByItemHint;
+
+  /// Title of the month overview by category
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get monthSpendingTitle;
+
+  /// Row at the top of the Money timeline that opens the month overview
+  ///
+  /// In en, this message translates to:
+  /// **'Spent this month · {amount}'**
+  String monthSpendingLink(String amount);
+
+  /// The same row when the month total is not known yet
+  ///
+  /// In en, this message translates to:
+  /// **'Spending this month'**
+  String get monthSpendingLinkPlain;
+
+  /// Under a total: the same figure for the month before
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} the month before'**
+  String monthSpendingLastMonth(String amount);
+
+  /// Empty month in the overview
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in {month}'**
+  String monthSpendingNothing(String month);
+
+  /// Tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get monthSpendingPrevious;
+
+  /// Tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get monthSpendingNext;
+
+  /// Row at the top of the Money timeline that opens the repeating expenses
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}'**
+  String repeatingRow(int count);
+
+  /// A receipt line shared by everyone in the split (large households)
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get splitByItemEveryone;
+
+  /// Who a receipt line is for when more than two people: two names and how many more
+  ///
+  /// In en, this message translates to:
+  /// **'{names} +{more}'**
+  String splitByItemSomeMore(String names, int more);
+
+  /// Quiet line in the add expense sheet when the same bill was added a month apart
+  ///
+  /// In en, this message translates to:
+  /// **'Added every month lately'**
+  String get repeatOfferMonthly;
+
+  /// Same line for a weekly bill
+  ///
+  /// In en, this message translates to:
+  /// **'Added every week lately'**
+  String get repeatOfferWeekly;
+
+  /// Button: makes a repeating expense of this bill in one tap
+  ///
+  /// In en, this message translates to:
+  /// **'Make it repeat'**
+  String get repeatOfferAction;
+
+  /// Tooltip: never offer repeating this bill again
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t suggest for this'**
+  String get repeatOfferDismiss;
+
+  /// Toast after Make it repeat
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every month from {date}'**
+  String repeatOfferDoneMonthly(String date);
+
+  /// Toast after Make it repeat, weekly
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every week from {date}'**
+  String repeatOfferDoneWeekly(String date);
+
+  /// Hint on the split by item page when the split has more than six people
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to choose who it is for. A line is shared by everyone unless you change it.'**
+  String get splitByItemHintMany;
 
   /// Solid button at the foot of a shopping list with open items; opens the shopping trip
   ///

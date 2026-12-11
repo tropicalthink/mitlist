@@ -1680,9 +1680,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get expenseScanReceiptTooltip => 'Scanner un reçu';
 
   @override
-  String get expenseRecurringTooltip => 'Récurrent';
-
-  @override
   String get expenseAddExpense => 'Ajouter une dépense';
 
   @override
@@ -7866,6 +7863,137 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notification supprimée';
+
+  @override
+  String get expenseEditTitle => 'Modifier la dépense';
+
+  @override
+  String get expenseEditAction => 'Modifier';
+
+  @override
+  String get expenseEditSaved => 'Dépense mise à jour';
+
+  @override
+  String get balanceExplainTitle => 'Le détail de ton solde';
+
+  @override
+  String get balanceExplainLink => 'Voir le détail';
+
+  @override
+  String get balanceExplainEarlier => 'Dépenses et paiements antérieurs';
+
+  @override
+  String get balanceExplainWaiting => 'Compté après la synchronisation';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Tu as payé · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return '$name a payé · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Rien n\'a encore changé ton solde.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Les soldes sont mis en commun dans le foyer : le moins de paiements possible peut envoyer ton argent à quelqu\'un avec qui tu n\'as jamais partagé de frais. Tout le monde finit quand même à zéro.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime =>
+      'Partagé comme la dernière fois';
+
+  @override
+  String get splitByItemTitle => 'Partager par article';
+
+  @override
+  String splitByItemLine(int count) {
+    return 'Partager par article · $count articles';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Par article · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Touche les noms pour dire à qui est chaque article. Un article est partagé par tous tant que tu ne le changes pas.';
+
+  @override
+  String get monthSpendingTitle => 'Dépenses';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Dépensé ce mois-ci · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Dépenses du mois';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount le mois précédent';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Aucune dépense en $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Mois précédent';
+
+  @override
+  String get monthSpendingNext => 'Mois suivant';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Récurrent · $count factures',
+      one: 'Récurrent · 1 facture',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitByItemEveryone => 'Tout le monde';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
+
+  @override
+  String get repeatOfferMonthly => 'Ajouté chaque mois ces derniers temps';
+
+  @override
+  String get repeatOfferWeekly => 'Ajouté chaque semaine ces derniers temps';
+
+  @override
+  String get repeatOfferAction => 'Répéter';
+
+  @override
+  String get repeatOfferDismiss => 'Ne plus suggérer ici';
+
+  @override
+  String repeatOfferDoneMonthly(String date) {
+    return 'Se répète chaque mois à partir du $date';
+  }
+
+  @override
+  String repeatOfferDoneWeekly(String date) {
+    return 'Se répète chaque semaine à partir du $date';
+  }
+
+  @override
+  String get splitByItemHintMany =>
+      'Touche un article pour choisir à qui il est. Un article est partagé par tous tant que tu ne le changes pas.';
 
   @override
   String get listDetailStartShopping => 'Faire les courses';

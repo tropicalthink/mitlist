@@ -354,10 +354,9 @@ class PremiumSampleTag extends StatelessWidget {
         border: Border.all(color: colorScheme.outlineVariant, width: 2),
       ),
       child: Text(
-        text.toUpperCase(),
+        text,
         style:
-            MitlistTypography.labelXSmall(color: colorScheme.onSurfaceVariant)
-                .copyWith(letterSpacing: 1.0),
+            MitlistTypography.labelXSmall(color: colorScheme.onSurfaceVariant),
       ),
     );
   }
