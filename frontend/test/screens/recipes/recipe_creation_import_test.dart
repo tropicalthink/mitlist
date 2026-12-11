@@ -62,7 +62,7 @@ Future<void> _pumpCreation(
   WidgetTester tester,
   _ClipRecipeService service, {
   Locale locale = const Locale('en'),
-  RecipeCreationScreen screen = const RecipeCreationScreen(),
+  RecipeCreationScreen screen = const RecipeCreationScreen(startWithLink: true),
 }) async {
   // A large phone: at 360 wide the German step header overflows (plan 061
   // reworks that layout).

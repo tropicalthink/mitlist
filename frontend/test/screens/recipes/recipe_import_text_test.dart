@@ -102,7 +102,7 @@ Future<void> _pump(WidgetTester tester, _ClipServer server) async {
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const RecipeCreationScreen(),
+        home: const RecipeCreationScreen(startWithLink: true),
       ),
     ),
   );

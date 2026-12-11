@@ -1117,14 +1117,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           key: _videoNoteKey,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The video's title is already in the name field below.
             const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              _videoWithoutRecipe!.title,
-              style: Theme.of(context).textTheme.titleSmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: MitlistSpacing.xs),
             Text(
               l10n.recipeImportVideoNoRecipe,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

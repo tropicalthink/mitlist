@@ -268,8 +268,8 @@ void main() {
 
     testWidgets('video without recipe $suffix', skip: !_on, (tester) async {
       _phone(tester);
-      await tester.pumpWidget(
-          _app(lang, dark, const RecipeCreationScreen(), importOverrides()));
+      await tester.pumpWidget(_app(lang, dark,
+          const RecipeCreationScreen(startWithLink: true), importOverrides()));
       await tester.pump();
       await _fetch(tester, _video, fetch);
       await _shoot(tester, 'video-without-recipe-$suffix');
@@ -277,8 +277,8 @@ void main() {
 
     testWidgets('pasted text $suffix', skip: !_on, (tester) async {
       _phone(tester);
-      await tester.pumpWidget(
-          _app(lang, dark, const RecipeCreationScreen(), importOverrides()));
+      await tester.pumpWidget(_app(lang, dark,
+          const RecipeCreationScreen(startWithLink: true), importOverrides()));
       await tester.pump();
       await tester.enterText(find.byType(TextField).first, _texts[lang]!);
       await tester.pump();
