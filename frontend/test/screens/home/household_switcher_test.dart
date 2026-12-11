@@ -36,6 +36,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/home_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/widgets/app_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Someone in two households switches from Home's title.
@@ -74,7 +75,7 @@ class _Sse extends SseService {
   @override
   Stream<SseEvent> get events => _events.stream;
   @override
-  void dispose() {}
+  void dispose() => _events.close();
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
@@ -144,6 +145,11 @@ class _Pinwall implements PinwallRepository {
 void main() {
   late ProviderContainer container;
 
+  // Home's title: the household's name with a chevron opens the sheet.
+  Finder title() => find
+      .byWidgetPredicate((w) => w is AppIcon && w.name == 'chevronDown')
+      .first;
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -208,7 +214,7 @@ void main() {
       'the phone', (tester) async {
     await pumpHome(tester);
 
-    await tester.tap(find.bySemanticsLabel('Households, current Flat 4B'));
+    await tester.tap(title());
     await settle(tester);
 
     expect(find.text('Households'), findsOneWidget);
@@ -217,7 +223,7 @@ void main() {
 
   testWidgets('the households sheet draws no heavy borders', (tester) async {
     await pumpHome(tester);
-    await tester.tap(find.bySemanticsLabel('Households, current Flat 4B'));
+    await tester.tap(title());
     await settle(tester);
 
     final sheet = find.ancestor(
@@ -248,15 +254,16 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
 
-    await tester.tap(find.bySemanticsLabel('Households, current Flat 4B'));
+    await tester.tap(title());
     await settle(tester);
     haptics.clear();
     await tester.tap(find.text('Mum and Dad'));
     await settle(tester);
 
     expect(container.read(currentGroupIdProvider), _parents);
-    expect(find.bySemanticsLabel('Households, current Mum and Dad'),
-        findsOneWidget);
+    // The title names the household Home now shows.
+    expect(find.text('Mum and Dad'), findsOneWidget);
+    expect(find.text('Flat 4B'), findsNothing);
     expect(haptics, ['HapticFeedbackType.selectionClick']);
   });
 }

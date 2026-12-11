@@ -453,7 +453,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   }
 
   Future<void> _openHouseholdSwitcher(BuildContext context) async {
-    await Haptics.light();
+    // Not awaited: the sheet should not wait on the phone's haptic engine.
+    unawaited(Haptics.light());
     // Open on the cached households at once; switching works entirely from
     // the cache. Awaiting a refresh first held the sheet behind a network
     // round-trip, and offline behind a whole connect timeout. The refresh
@@ -586,7 +587,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                             onTap: groups.length >= 2
                                 ? () {
                                     Navigator.of(sheetContext).pop();
-                                    if (!isActive) _switchGroup(h.id);
+                                    if (isActive) return;
+                                    unawaited(Haptics.selection());
+                                    _switchGroup(h.id);
                                   }
                                 : null,
                             borderRadius:
@@ -608,8 +611,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       color: accent.tileBackground,
                                       borderRadius: BorderRadius.circular(
                                           MitlistTheme.radiusSm),
-                                      border: Border.all(
-                                          color: accent.stripe, width: 2),
+                                      border:
+                                          Border.all(color: accent.stripe),
                                     ),
                                     child: Text(
                                       initial,
@@ -655,7 +658,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                     AppIcon(
                                       name: 'check',
                                       size: 18,
-                                      color: cs.primary,
+                                      color:
+                                          MitlistTones.of(context).primaryText,
                                     ),
                                 ],
                               ),
@@ -665,12 +669,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                       ),
                     );
                   }),
-                const SizedBox(height: MitlistSpacing.sm),
-                Container(
-                  height: 2,
-                  color: Theme.of(context).colorScheme.outline,
+                Divider(
+                  height: MitlistSpacing.md,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-                const SizedBox(height: MitlistSpacing.sm),
               ],
               actionTile(
                 iconName: 'addHomeOutline',
