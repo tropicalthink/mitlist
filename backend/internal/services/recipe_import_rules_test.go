@@ -171,3 +171,21 @@ func TestScrapeHTMLRefusesAPageOfListsThatAreNotIngredients(t *testing.T) {
 		assert.Error(t, err, name)
 	}
 }
+
+func TestScrapeHTMLShowsStructuredTextAsAPersonReadsIt(t *testing.T) {
+	page := `<html><head><script type="application/ld+json">{"@type": "Recipe",
+	  "name": "Peanut butter &amp; jelly oats",
+	  "description": "Don&#39;t skip the jam.",
+	  "recipeIngredient": ["1.5 cups cooked &amp; drained chickpeas", "200&nbsp;g Erdbeeren"],
+	  "recipeInstructions": [
+	    {"@type": "HowToStep", "text": "Auf einem Kuchenrost&nbsp; erkalten lassen.&nbsp;<br />Dann <b>servieren</b>."},
+	    {"@type": "HowToStep", "text": "Tobias zegt: &quot;Na 3 dagen&quot; &gt; vers."}
+	  ]}</script></head><body></body></html>`
+	got, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/r")
+	require.NoError(t, err)
+	assert.Equal(t, "Peanut butter & jelly oats", got.Title)
+	assert.Equal(t, "Don't skip the jam.", got.Description)
+	assert.Equal(t, "1.5 cups cooked & drained chickpeas", got.Ingredients[0].RawText)
+	assert.Equal(t, "200 g Erdbeeren", got.Ingredients[1].RawText)
+	assert.Equal(t, "Auf einem Kuchenrost erkalten lassen. Dann servieren.\n\nTobias zegt: \"Na 3 dagen\" > vers.", got.InstructionsMD)
+}

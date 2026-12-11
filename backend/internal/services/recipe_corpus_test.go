@@ -24,7 +24,8 @@ import (
 // up: raise them when the importer gets better, never lower them.
 //
 // RECIPE_CORPUS_REPORT=<file> writes the scores and every miss as JSON;
-// RECIPE_CORPUS_VERBOSE=1 logs the misses.
+// RECIPE_CORPUS_VERBOSE=1 logs the misses; RECIPE_CORPUS_DUMP=<dir> writes
+// what the importer made of each page.
 
 type corpusEntry struct {
 	ID       string `json:"id"`
@@ -175,6 +176,11 @@ func TestRecipeCorpus(t *testing.T) {
 		got, err := svc.scrapeHTML(html, pageURL)
 		durations = append(durations, time.Since(start))
 		pages++
+		if dir := os.Getenv("RECIPE_CORPUS_DUMP"); dir != "" && got != nil {
+			if b, err := json.MarshalIndent(got, "", "  "); err == nil {
+				_ = os.WriteFile(filepath.Join(dir, e.ID+".json"), b, 0o644)
+			}
+		}
 		lang := byLang[e.Lang]
 		if lang == nil {
 			lang = newCorpusScores()

@@ -25,6 +25,7 @@ func cleanInstructionStep(s string) string {
 }
 
 func convertStructuredData(data map[string]any, pageURL string) RecipeClipResponse {
+	data, _ = plainTextTree(data).(map[string]any)
 	title := strings.TrimSpace(getString(data["name"]))
 	if title == "" {
 		title = strings.TrimSpace(getString(data["headline"]))
