@@ -6,8 +6,11 @@ import 'package:mitlist/utils/recipe_quantity.dart';
 
 // Scores formatAmount on held-out lines from recipe sites the rules were not
 // written against (test/fixtures/scaling/heldout.json). Each case lists every
-// answer a careful cook would write. Prints the accuracy and every miss; the
-// floor only goes up.
+// answer a careful cook would write. The floor only goes up.
+//
+// Sealed half: cases at even positions (1-based) are scored but never shown.
+// Only their aggregate is printed, so fixes are made from the seen half (odd
+// positions) and the sealed score stays an honest held-out number.
 const _floor = 0.9;
 
 /// Unit words to one key, from the shared unit contract, so "Tbsp" and
@@ -60,8 +63,9 @@ void main() {
     ) as Map<String, dynamic>)['cases'] as List)
         .cast<Map<String, dynamic>>();
     final misses = <String>[];
-    var ranges = 0, rangesRight = 0;
-    for (final c in cases) {
+    final halves = {'seen': _Tally(), 'sealed': _Tally()};
+    for (final (i, c) in cases.indexed) {
+      final half = halves[i.isEven ? 'seen' : 'sealed']!;
       final servings = (c['servings'] as List).cast<int>();
       final want = (c['want'] as List).cast<String>();
       final got = formatAmount(
@@ -71,11 +75,8 @@ void main() {
         locale: c['locale'] as String,
       );
       final right = want.any((w) => _normal(w, units) == _normal(got, units));
-      if (c['quantity_max'] != null) {
-        ranges++;
-        if (right) rangesRight++;
-      }
-      if (!right) {
+      half.add(right: right, range: c['quantity_max'] != null);
+      if (!right && identical(half, halves['seen'])) {
         misses.add(
           '${c['locale']} "${c['line']}" (${c['source']}) '
           '${servings[0]}->${servings[1]}: want "${want.join('" or "')}", '
@@ -83,17 +84,42 @@ void main() {
         );
       }
     }
-    final right = cases.length - misses.length;
-    final accuracy = right / cases.length;
-    final single = cases.length - ranges;
+    final all = halves['seen']! + halves['sealed']!;
+    final accuracy = all.right / all.cases;
     // ignore: avoid_print
     print(
-      'scaling held-out: $right/${cases.length} '
-      '(${(accuracy * 100).toStringAsFixed(1)}%); single amounts '
-      '${right - rangesRight}/$single, ranges $rangesRight/$ranges '
-      '(formatAmount takes one quantity)\n${misses.join('\n')}',
+      'scaling held-out\n'
+      '  seen   ${halves['seen']}\n'
+      '  sealed ${halves['sealed']}\n'
+      '  all    $all\n'
+      'seen misses:\n  ${misses.join('\n  ')}',
     );
     expect(cases.length, greaterThanOrEqualTo(60));
     expect(accuracy, greaterThanOrEqualTo(_floor));
   });
+}
+
+class _Tally {
+  int cases = 0, right = 0, ranges = 0, rangesRight = 0;
+
+  void add({required bool right, required bool range}) {
+    cases++;
+    if (right) this.right++;
+    if (range) {
+      ranges++;
+      if (right) rangesRight++;
+    }
+  }
+
+  _Tally operator +(_Tally o) => _Tally()
+    ..cases = cases + o.cases
+    ..right = right + o.right
+    ..ranges = ranges + o.ranges
+    ..rangesRight = rangesRight + o.rangesRight;
+
+  @override
+  String toString() =>
+      '$right/$cases (${(100 * right / cases).toStringAsFixed(1)}%); '
+      'single ${right - rangesRight}/${cases - ranges}, '
+      'ranges $rangesRight/$ranges';
 }
