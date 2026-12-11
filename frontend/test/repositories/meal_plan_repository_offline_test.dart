@@ -308,6 +308,7 @@ void main() {
         groupId: _groupId,
         from: from,
         to: to,
+        listName: 'Shopping Oct 12',
         recipeOf: (_) async => Recipe(
           id: _recipeId,
           title: 'Pasta',
@@ -344,7 +345,7 @@ void main() {
 
       expect(result.listId, 'local-list');
       expect(result.itemCount, 2);
-      expect(createdLists.single.name, 'Shopping $from');
+      expect(createdLists.single.name, 'Shopping Oct 12');
       final pasta = createdItems.firstWhere((i) => i.name == 'Pasta');
       // 200g × (4/2) + 200g × (2/2)
       expect(pasta.quantity, 600);
@@ -360,6 +361,7 @@ void main() {
 
       expect(
         () => repo.generateShoppingListOfflineFirst(
+          listName: 'Shopping Oct 12',
           groupId: _groupId,
           from: from,
           to: to,

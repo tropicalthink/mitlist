@@ -4047,6 +4047,12 @@ abstract class AppLocalizations {
   /// **'Shopping list created with {count} items'**
   String mealPlanShoppingListCreated(num count);
 
+  /// Name of the shopping list generated from a week of meal plans; date is the week's first day, e.g. Oct 12
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping {date}'**
+  String mealPlanShoppingListName(String date);
+
   /// Snackbar action to navigate to money
   ///
   /// In en, this message translates to:

@@ -2530,6 +2530,7 @@
     }
   },
   "mealPlanShoppingListCreated": "Lista de compras creada con {count} artículos",
+  "mealPlanShoppingListName": "Compra {date}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {

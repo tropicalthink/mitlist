@@ -517,6 +517,7 @@ class MealPlanRepository {
     required String groupId,
     required String from,
     required String to,
+    required String listName,
     required Future<Recipe?> Function(String recipeId) recipeOf,
     required Future<List<RecipeIngredient>?> Function(String recipeId)
         ingredientsOf,
@@ -572,10 +573,9 @@ class MealPlanRepository {
           : MealPlanShoppingListFailure.noIngredients);
     }
 
-    // Same name the server gives a generated list.
     final list = await createList(CreateListRequest(
       groupId: groupId,
-      name: 'Shopping $from',
+      name: listName,
       type: 'shopping',
     ));
     for (final entry in totals.entries) {

@@ -632,6 +632,7 @@
   "mealPlanRecipeFallback": "Rezept",
   "mealPlanServings": "{servings, plural, =1{1 Portion} other{{servings} Portionen}}",
   "mealPlanShoppingListCreated": "Einkaufsliste mit {count} Einträgen erstellt",
+  "mealPlanShoppingListName": "Einkauf {date}",
   "mealPlanTrackCosts": "Kosten verfolgen",
   "mealPlanCouldNotAdd": "Mahlzeit konnte nicht hinzugefügt werden.",
   "mealPlanCouldNotRemove": "Mahlzeit konnte nicht entfernt werden.",

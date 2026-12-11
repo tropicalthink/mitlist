@@ -547,6 +547,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     required String from,
     required String to,
   }) async {
+    // "Shopping Oct 12" in the person's language, for the week's start.
+    final l10n = AppLocalizations.of(context)!;
+    final listName = l10n.mealPlanShoppingListName(
+        DateFormat.MMMd(l10n.localeName).format(_weekStart));
     final mealRepo = await ref.read(mealPlanRepositoryProvider.future);
     final recipeRepo = await ref.read(recipeRepositoryProvider.future);
     final listRepo = await ref.read(listRepositoryProvider.future);
@@ -557,6 +561,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       groupId: groupId,
       from: from,
       to: to,
+      listName: listName,
       recipeOf: (id) async =>
           _recipeCache[id] ??
           await recipeRepo.loadRecipeLocal(id) ??

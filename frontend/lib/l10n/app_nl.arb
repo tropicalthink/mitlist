@@ -2530,6 +2530,7 @@
     }
   },
   "mealPlanShoppingListCreated": "Boodschappenlijst aangemaakt met {count} items",
+  "mealPlanShoppingListName": "Boodschappen {date}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {

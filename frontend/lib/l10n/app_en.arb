@@ -3106,6 +3106,15 @@
     }
   },
   "mealPlanShoppingListCreated": "Shopping list created with {count} items",
+  "mealPlanShoppingListName": "Shopping {date}",
+  "@mealPlanShoppingListName": {
+    "description": "Name of the shopping list generated from a week of meal plans; date is the week's first day, e.g. Oct 12",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {

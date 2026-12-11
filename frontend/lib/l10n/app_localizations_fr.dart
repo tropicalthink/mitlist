@@ -2351,6 +2351,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String mealPlanShoppingListName(String date) {
+    return 'Courses $date';
+  }
+
+  @override
   String get mealPlanTrackCosts => 'Suivre les coûts';
 
   @override
