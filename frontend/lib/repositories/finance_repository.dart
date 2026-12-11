@@ -1145,7 +1145,7 @@ class FinanceRepository {
       frequency: patch['frequency'] as String? ?? old.frequency,
       nextDue: patch['next_due'] == null
           ? old.nextDue
-          : DateTime.parse(patch['next_due'] as String),
+          : DateTime.parse(patch['next_due'] as String).toLocal(),
       isActive: patch['is_active'] as bool? ?? old.isActive,
       createdAt: old.createdAt,
       splitMode: patch['split_mode'] as String? ?? old.splitMode,
