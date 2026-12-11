@@ -574,6 +574,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             label: l10n.sheetGroupSettingsName,
             hint: l10n.sheetGroupSettingsName,
             controller: _nameController,
+            enabled: _mayAdminister,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() => _nameChanged = true),
           ),
@@ -582,20 +583,23 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             label: l10n.commonDescription,
             hint: l10n.sheetGroupSettingsDescriptionHint,
             controller: _descriptionController,
+            enabled: _mayAdminister,
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() => _descChanged = true),
           ),
           const SizedBox(height: MitlistSpacing.md),
           AppCurrencyDropdown(
             value: _groupCurrency,
-            onChanged: (v) {
-              if (v != null) {
-                setState(() {
-                  _groupCurrency = v;
-                  _currencyChanged = true;
-                });
-              }
-            },
+            onChanged: !_mayAdminister
+                ? null
+                : (v) {
+                    if (v != null) {
+                      setState(() {
+                        _groupCurrency = v;
+                        _currencyChanged = true;
+                      });
+                    }
+                  },
           ),
           if (_group?.timeZone != null) ...[
             const SizedBox(height: MitlistSpacing.md),
@@ -640,7 +644,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        if (device != null && device != zone) ...[
+        if (_mayAdminister && device != null && device != zone) ...[
           const SizedBox(height: MitlistSpacing.sm),
           AppButton(
             text: l10n.sheetGroupSettingsUseDeviceTimeZone(readable(device)),
@@ -752,6 +756,20 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   bool get _iAmAdmin =>
       _members.any((m) => m.userId == _meId && m.isActive && m.role == 'admin');
 
+  /// Whether to offer changing the household's details and time zone and
+  /// deleting it, which the server allows admins only. A known member sees
+  /// them read-only; while the roster cannot say (offline), they stay
+  /// offered and the server decides.
+  bool get _mayAdminister =>
+      _iAmAdmin || !_members.any((m) => m.userId == _meId && m.isActive);
+
+  static String _roleLabel(String role, AppLocalizations l10n) =>
+      switch (role) {
+        'admin' => l10n.householdRoleAdmin,
+        'member' => l10n.householdRoleMember,
+        _ => role,
+      };
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
@@ -788,7 +806,9 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
       subtitle: Text(
-        member.isActive ? member.role : l10n.sheetGroupSettingsFormerMember,
+        member.isActive
+            ? _roleLabel(member.role, l10n)
+            : l10n.sheetGroupSettingsFormerMember,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -819,15 +839,17 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
-        AppButton(
-          text:
-              _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
-          variant: AppButtonVariant.soft,
-          color: AppButtonColor.error,
-          size: AppButtonSize.lg,
-          isLoading: _isDeleting,
-          onPressed: busy ? null : _confirmDeleteGroup,
-        ),
+        if (_mayAdminister)
+          AppButton(
+            text: _isDeleting
+                ? l10n.commonDeleting
+                : l10n.sheetGroupSettingsDelete,
+            variant: AppButtonVariant.soft,
+            color: AppButtonColor.error,
+            size: AppButtonSize.lg,
+            isLoading: _isDeleting,
+            onPressed: busy ? null : _confirmDeleteGroup,
+          ),
       ],
     );
   }
