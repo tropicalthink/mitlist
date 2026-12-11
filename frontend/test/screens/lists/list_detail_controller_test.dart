@@ -1806,7 +1806,9 @@ void main() {
         // ignore: avoid_print
         print('F1 photo remove: gone $goneMs ms, '
             '${server.requestsAfterOpen} requests');
-        expect(goneMs, lessThan(100));
+        // Well under the server's 1 s: the line did not wait for it. A tight
+        // bound here only measured how loaded the test machine was.
+        expect(goneMs, lessThan(500));
         expect(server.detached, ['att-1']);
         expect(server.attachments.deleted, ['att-1']);
       });
@@ -1864,7 +1866,8 @@ void main() {
         // ignore: avoid_print
         print('057 photo add: shown $shownMs ms, sent $sentMs ms, '
             '${server.requestsAfterOpen} requests');
-        expect(shownMs, lessThan(100));
+        // Well under the server's 1 s (see above).
+        expect(shownMs, lessThan(500));
         expect(server.attached, ['b:att-new']);
         // The server's list (stale here) does not take it off the line.
         expect(controller.photosFor('b')?.single.attachmentId, 'att-new');
