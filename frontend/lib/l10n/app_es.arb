@@ -5881,5 +5881,7 @@
   "pinwallLinkExpenses": "Gastos",
   "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
   "notificationsRemoved": "Notificación eliminada",
-  "listDetailStartShopping": "Ir a comprar"
+  "listDetailStartShopping": "Ir a comprar",
+  "listShoppingNow": "{name} está haciendo la compra",
+  "listShoppingNowMore": "{name} y {count, plural, =1{1 persona más} other{{count} personas más}} están haciendo la compra"
 }

@@ -7731,4 +7731,20 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listDetailStartShopping => 'Boodschappen doen';
+
+  @override
+  String listShoppingNow(String name) {
+    return '$name doet nu boodschappen';
+  }
+
+  @override
+  String listShoppingNowMore(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count anderen',
+      one: '1 ander',
+    );
+    return '$name en $_temp0 doen nu boodschappen';
+  }
 }

@@ -12782,6 +12782,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start shopping'**
   String get listDetailStartShopping;
+
+  /// Quiet line on a list (and its card) while a housemate is on a shopping trip with it
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is shopping now'**
+  String listShoppingNow(String name);
+
+  /// Same line when more than one housemate is shopping the list
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and {count, plural, =1{1 other} other{{count} others}} are shopping now'**
+  String listShoppingNowMore(String name, int count);
 }
 
 class _AppLocalizationsDelegate

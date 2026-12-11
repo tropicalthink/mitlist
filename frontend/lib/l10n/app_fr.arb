@@ -5881,5 +5881,7 @@
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
   "notificationsRemoved": "Notification supprimée",
-  "listDetailStartShopping": "Faire les courses"
+  "listDetailStartShopping": "Faire les courses",
+  "listShoppingNow": "{name} fait les courses",
+  "listShoppingNowMore": "{name} et {count, plural, =1{1 autre personne} other{{count} autres personnes}} font les courses"
 }

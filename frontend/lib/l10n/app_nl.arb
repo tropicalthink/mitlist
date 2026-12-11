@@ -5881,5 +5881,7 @@
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
   "notificationsRemoved": "Melding verwijderd",
-  "listDetailStartShopping": "Boodschappen doen"
+  "listDetailStartShopping": "Boodschappen doen",
+  "listShoppingNow": "{name} doet nu boodschappen",
+  "listShoppingNowMore": "{name} en {count, plural, =1{1 ander} other{{count} anderen}} doen nu boodschappen"
 }

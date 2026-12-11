@@ -7765,4 +7765,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get listDetailStartShopping => 'Einkauf starten';
+
+  @override
+  String listShoppingNow(String name) {
+    return '$name kauft gerade ein';
+  }
+
+  @override
+  String listShoppingNowMore(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere',
+      one: '1 weitere Person',
+    );
+    return '$name und $_temp0 kaufen gerade ein';
+  }
 }

@@ -7658,4 +7658,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listDetailStartShopping => 'Start shopping';
+
+  @override
+  String listShoppingNow(String name) {
+    return '$name is shopping now';
+  }
+
+  @override
+  String listShoppingNowMore(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count others',
+      one: '1 other',
+    );
+    return '$name and $_temp0 are shopping now';
+  }
 }

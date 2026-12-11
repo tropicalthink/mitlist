@@ -2603,5 +2603,7 @@
   "pinwallLinkExpenses": "Ausgaben",
   "pinwallDeleteNoteBody": "Dann sieht sie niemand im Haushalt mehr.",
   "notificationsRemoved": "Benachrichtigung entfernt",
-  "listDetailStartShopping": "Einkauf starten"
+  "listDetailStartShopping": "Einkauf starten",
+  "listShoppingNow": "{name} kauft gerade ein",
+  "listShoppingNowMore": "{name} und {count, plural, =1{1 weitere Person} other{{count} weitere}} kaufen gerade ein"
 }
