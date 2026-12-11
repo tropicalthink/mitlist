@@ -14,6 +14,7 @@ import '../services/api_error_mapper.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/grocery_merge.dart';
 import 'outbox_drainer.dart';
 
 /// A queued meal-plan change, decoded once so every overlay agrees on it.
@@ -506,10 +507,13 @@ class MealPlanRepository {
   /// when the week was never fetched here), so meals planned this visit
   /// count too.
   ///
-  /// Mirrors the server's generator: ingredients are scaled by planned /
-  /// recipe servings, summed per name and unit compared case- and
-  /// space-insensitively (the first spelling is kept), and a missing amount
-  /// counts as one portion. The list and its items go through the list
+  /// Ingredients are scaled by planned / recipe servings, as on the server,
+  /// and a missing amount counts as one portion. They merge like adding a
+  /// recipe to a list does ([planGroceryAdd]): the same grocery item
+  /// ([linkName] links a name to the household's) or the same name, case-
+  /// and space-insensitively, sums into the first line's spelling and unit
+  /// when the units add up (200 g and 1 kg of flour), else stays a line of
+  /// its own. The list and its items go through the list
   /// outbox, so the result is usable at once and syncs later. Dependencies
   /// are passed in so this does not reach into the list or recipe
   /// repositories' construction.
@@ -523,6 +527,7 @@ class MealPlanRepository {
     required Future<ItemList> Function(CreateListRequest req) createList,
     required Future<void> Function(String listId, CreateListItemRequest req)
         createItem,
+    Future<String?> Function(String name)? linkName,
   }) async {
     final plans = await getCached(groupId, from: from, to: to) ??
         await load(groupId, from: from, to: to);
@@ -539,14 +544,14 @@ class MealPlanRepository {
     final recipes = Map.fromIterables(ids, recipeList);
     final ingredients = Map.fromIterables(ids, ingredientList);
 
-    final totals = <(String, String), double>{};
-    final names = <(String, String), String>{};
-    final units = <(String, String), String>{};
+    final links = <String, Future<String?>>{};
+    final lines = <GroceryLine>[];
+    final amounts = <double>[];
     var skipped = 0;
     for (final plan in plans) {
       final recipe = recipes[plan.recipeId];
-      final lines = ingredients[plan.recipeId];
-      if (lines == null) {
+      final recipeLines = ingredients[plan.recipeId];
+      if (recipeLines == null) {
         skipped++;
         continue;
       }
@@ -554,19 +559,41 @@ class MealPlanRepository {
       final scale = recipeServings > 0 && plan.servings > 0
           ? plan.servings / recipeServings
           : 1.0;
-      for (final ing in lines) {
-        final name = ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText;
-        if (name.trim().isEmpty) continue;
-        final key = (_mergeKey(name), _mergeKey(ing.unit));
-        var qty = ing.quantity * scale;
-        if (qty <= 0) qty = scale;
-        totals[key] = (totals[key] ?? 0) + qty;
-        names.putIfAbsent(key, () => name.trim());
-        units.putIfAbsent(key, () => ing.unit.trim());
+      for (final ing in recipeLines) {
+        final name =
+            (ing.name.trim().isNotEmpty ? ing.name : ing.rawText).trim();
+        if (name.isEmpty) continue;
+        final measured = ing.quantity > 0;
+        final add = planGroceryAdd(
+          lines,
+          name: name,
+          amount: measured ? ing.quantity * scale : scale,
+          unit: ing.unit.trim(),
+          canonicalItemId: await (links[groceryNameKey(name)] ??=
+              linkName?.call(name) ?? Future<String?>.value()),
+          measured: measured,
+        );
+        if (add == null) continue;
+        final into = add.into;
+        if (into == null) {
+          lines.add(GroceryLine(
+            name: add.name,
+            unit: add.unit,
+            canonicalItemId: add.canonicalItemId,
+          ));
+          amounts.add(add.amount);
+        } else {
+          lines[into] = GroceryLine(
+            name: add.name,
+            unit: add.unit,
+            canonicalItemId: add.canonicalItemId,
+          );
+          amounts[into] += add.amount;
+        }
       }
     }
 
-    if (totals.isEmpty) {
+    if (lines.isEmpty) {
       throw MealPlanShoppingListException(skipped > 0
           ? MealPlanShoppingListFailure.ingredientsUnavailable
           : MealPlanShoppingListFailure.noIngredients);
@@ -578,26 +605,23 @@ class MealPlanRepository {
       name: 'Shopping $from',
       type: 'shopping',
     ));
-    for (final entry in totals.entries) {
+    for (var i = 0; i < lines.length; i++) {
       await createItem(
         list.id,
         CreateListItemRequest(
-          name: names[entry.key]!,
-          quantity: _round(entry.value),
-          unit: units[entry.key]!,
+          name: lines[i].name,
+          quantity: _round(amounts[i]),
+          unit: lines[i].unit,
+          canonicalItemId: lines[i].canonicalItemId,
         ),
       );
     }
     return MealPlanShoppingListResult(
       listId: list.id,
-      itemCount: totals.length,
+      itemCount: lines.length,
       skippedRecipes: skipped,
     );
   }
-
-  /// The server's `normalizeItemName`: lower case, runs of space as one.
-  static String _mergeKey(String s) =>
-      s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   static Future<T?> _orNull<T>(Future<T?> Function() call) async {
     try {

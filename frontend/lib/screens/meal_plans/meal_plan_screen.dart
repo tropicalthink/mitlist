@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/grocery_provider.dart'
+    show canonicalLinkServiceProvider;
 import '../../providers/list_provider.dart'
-    show listRepositoryProvider, sseServiceProvider;
+    show grocerySeedProvider, listRepositoryProvider, sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/meal_plan_repository.dart';
@@ -540,8 +542,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   /// Builds the list on this device from the week on screen and the
   /// recipes it already has, and queues it through the list outbox like any
   /// new list, so it opens at once, online or not. Only a recipe or its
-  /// ingredients this device has never seen is fetched. The list screen
-  /// links its items to the grocery catalog when it opens.
+  /// ingredients this device has never seen is fetched. Ingredients are
+  /// linked to the household's grocery items first, so "Zwiebeln" in one
+  /// recipe and "Zwiebel" in another make one line.
   Future<({String? listId, int itemCount})> _generate(
     String groupId, {
     required String from,
@@ -553,8 +556,20 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     Future<T> savedFirst<T>(Future<T> Function() load) =>
         ResponseCacheInterceptor.savedOnly(load)
             .catchError((Object _) => load());
+    // Linking waits for nothing: with the grocery catalog not open yet, or
+    // past a short budget, the rest merge by name only.
+    Future<String?> Function(String)? linkName;
+    if (ref.read(grocerySeedProvider).hasValue) {
+      final link =
+          await ref.read(canonicalLinkServiceProvider).batchLinker(groupId);
+      final deadline = DateTime.now().add(const Duration(milliseconds: 500));
+      linkName = (name) => DateTime.now().isBefore(deadline)
+          ? link(name)
+          : Future<String?>.value();
+    }
     final result = await mealRepo.generateShoppingListOfflineFirst(
       groupId: groupId,
+      linkName: linkName,
       from: from,
       to: to,
       recipeOf: (id) async =>

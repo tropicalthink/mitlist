@@ -321,6 +321,73 @@ void main() {
       expect(createdItems.firstWhere((i) => i.name == 'Basil').quantity, 3);
     });
 
+    test('merges the same grocery item across spellings and units', () async {
+      remote.offline = true;
+      await repo.createOfflineFirst(const CreateMealPlanRequest(
+          groupId: _groupId,
+          date: '2026-10-13',
+          recipeId: _recipeId,
+          servings: 2));
+
+      final createdItems = <CreateListItemRequest>[];
+      await repo.generateShoppingListOfflineFirst(
+        groupId: _groupId,
+        from: from,
+        to: to,
+        recipeOf: (_) async => null,
+        ingredientsOf: (_) async => const [
+          RecipeIngredient(
+              id: 'i1', recipeId: _recipeId, name: 'Zwiebeln', quantity: 2),
+          RecipeIngredient(
+              id: 'i2', recipeId: _recipeId, name: 'Zwiebel', quantity: 1),
+          RecipeIngredient(
+              id: 'i3',
+              recipeId: _recipeId,
+              name: 'Mehl',
+              quantity: 500,
+              unit: 'g'),
+          RecipeIngredient(
+              id: 'i4',
+              recipeId: _recipeId,
+              name: 'mehl',
+              quantity: 1,
+              unit: 'kg'),
+          RecipeIngredient(
+              id: 'i5',
+              recipeId: _recipeId,
+              name: 'Mehl',
+              quantity: 2,
+              unit: 'EL'),
+        ],
+        createList: (req) async => ItemList(
+          id: 'local-list',
+          groupId: req.groupId,
+          name: req.name,
+          type: req.type,
+          itemCount: 0,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+        createItem: (listId, req) async => createdItems.add(req),
+        linkName: (name) async =>
+            {'Zwiebeln': 'onion', 'Zwiebel': 'onion'}[name],
+      );
+
+      expect(
+        [
+          for (final i in createdItems)
+            (i.name, i.quantity, i.unit, i.canonicalItemId)
+        ],
+        [
+          ('Zwiebeln', 3.0, '', 'onion'),
+          // 500 g and 1 kg: one line in the first one's unit.
+          ('Mehl', 1500.0, 'g', null),
+          // Spoons are not summed into grams.
+          ('Mehl', 2.0, 'EL', null),
+        ],
+      );
+    });
+
     test('reports missing ingredients instead of an empty list', () async {
       remote.offline = true;
       await repo.createOfflineFirst(const CreateMealPlanRequest(
