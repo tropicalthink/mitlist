@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../item_icon.dart';
 import 'list_suggestion_line.dart';
 
 /// Where new items are written, pinned above the list's lines: a "+" where
@@ -99,7 +100,11 @@ class ListComposerSuggestions extends StatefulWidget {
     this.suggestions = const [],
     this.onSuggestionSelected,
     this.maxLines = 4,
+    this.pictures = false,
   });
+
+  /// Each line shows its item's picture (shopping lists).
+  final bool pictures;
 
   final TextEditingController controller;
   final VoidCallback onAdd;
@@ -155,6 +160,13 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
               key: ValueKey(
                   'suggestion-${suggestion.canonicalItemId ?? suggestion.name}'),
               name: suggestion.name,
+              picture: widget.pictures
+                  ? ItemIcon(
+                      canonicalItemId: suggestion.canonicalItemId,
+                      name: suggestion.name,
+                      category: suggestion.category,
+                    )
+                  : null,
               icon: !suggestion.isOnList
                   ? 'plus'
                   : suggestion.onListChecked

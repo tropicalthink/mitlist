@@ -15,7 +15,11 @@ class ListSuggestionLine extends StatelessWidget {
     this.icon = 'plus',
     this.detail,
     this.semanticLabel,
+    this.picture,
   });
+
+  /// The item's picture between the icon and the name, as on a list line.
+  final Widget? picture;
 
   final String name;
   final VoidCallback onTap;
@@ -54,6 +58,7 @@ class ListSuggestionLine extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (picture != null) picture!,
                 Expanded(
                   child: Text(
                     name,

@@ -1023,6 +1023,7 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
             item: item,
             checked: lines.checkedIds.contains(item.id),
             currencySymbol: lines.currencySymbol,
+            showPicture: true,
             onToggle: (_) => lines.onToggle(item.id),
             onEdit: () => lines.onToggle(item.id),
           ),

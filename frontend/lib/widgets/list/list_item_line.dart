@@ -14,6 +14,7 @@ import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
+import '../item_icon.dart';
 import '../spinner.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
@@ -56,7 +57,15 @@ class ListItemLine extends ConsumerWidget {
     this.onMoveUp,
     this.onMoveDown,
     this.checked,
+    this.showPicture = false,
+    this.category = '',
   });
+
+  /// The item's picture after the checkbox (shopping lines).
+  final bool showPicture;
+
+  /// The catalog category of the item's linked canonical, when known.
+  final String category;
 
   final ListItem item;
   final ValueChanged<bool> onToggle;
@@ -303,6 +312,13 @@ class ListItemLine extends ConsumerWidget {
             semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
             semanticLabelOff: l10n.listItemMarkChecked(item.name),
           ),
+          if (showPicture)
+            ItemIcon(
+              canonicalItemId: item.canonicalItemId,
+              name: item.name,
+              category: category,
+              dimmed: checked ?? item.checked,
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),

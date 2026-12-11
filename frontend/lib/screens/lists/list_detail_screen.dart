@@ -129,6 +129,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool photoSending,
           bool photoFailed,
           String currency,
+          String category,
+          bool pictures,
         }) inputs,
         Widget line,
       })> _lineCache = {};
@@ -150,6 +152,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The line to bring into view again once it has finished growing open.
   String? _revealAfterEnter;
+
+  /// Shopping lines show each item's picture; to-do lines are words only.
+  bool get _shoppingList => _controller.listType == 'shopping';
 
   bool get _typingAnItem =>
       _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
@@ -1544,6 +1549,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                             controller: _newItemController,
                             onAdd: _addItem,
                             suggestions: _controller.suggestions,
+                            pictures: _shoppingList,
                             onSuggestionSelected: (s, typedQuery) {
                               _pendingCanonicalId = s.canonicalItemId;
                               _pendingTypedQuery = typedQuery;
@@ -1586,6 +1592,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       photoSending: pending != null && !pending.failed,
       photoFailed: pending?.failed ?? false,
       currency: _controller.groupCurrency,
+      category: _controller.categoryFor(item),
+      pictures: _shoppingList,
     );
     final cached = _lineCache[item.id];
     if (cached != null && cached.inputs == inputs) return cached.line;
@@ -1698,6 +1706,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               : null,
       currencySymbol: currencySymbol(_controller.groupCurrency),
       claimed: item.claimedBy != null,
+      showPicture: _shoppingList,
+      category: _controller.categoryFor(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)

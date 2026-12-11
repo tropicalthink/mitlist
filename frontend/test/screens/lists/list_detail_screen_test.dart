@@ -1206,6 +1206,39 @@ void main() {
     });
   });
 
+  group('item pictures', () {
+    testWidgets('each shopping line shows what the item is', (tester) async {
+      await _open(tester, [_item('a', 'Milk', 0), _item('b', 'Bread', 1)]);
+
+      expect(find.text('🥛'), findsOneWidget);
+      expect(find.text('🍞'), findsOneWidget);
+    });
+
+    testWidgets('a typed suggestion shows its picture before it is added',
+        (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListSuggestionLine, 'Milk'),
+          matching: find.text('🥛'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a to-do list stays words only', (tester) async {
+      await _openReal(tester, [_row('a', 'Milk', 0)], type: 'todo');
+
+      expect(find.text('Milk'), findsOneWidget);
+      expect(find.text('🥛'), findsNothing);
+    });
+  });
+
   group('picking a typed suggestion', () {
     testWidgets('a suggestion not on the list adds it', (tester) async {
       final repo = await _open(tester, [_item('a', 'Bread', 0)]);
