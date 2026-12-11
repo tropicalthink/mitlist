@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 // A home screen widget's "done" names the turn it showed. Replayed late
@@ -60,14 +62,14 @@ func TestAChoreSkipThatNamesAnOldTurnSkipsNothing(t *testing.T) {
 	require.NotNil(t, next)
 	require.NotEqual(t, shown.ID, next.ID)
 
-	rec := execRequest(t, choreRouter, "POST", base+"/skip", map[string]any{"assignment_id": shown.ID.String()}, adminTok)
+	rec := execRequest(t, choreRouter, "POST", base+"/skip?assignment_id="+shown.ID.String(), map[string]any{}, adminTok)
 	requireStatus(t, rec, http.StatusConflict)
 	still := pendingTurn(t, choreRouter, adminTok, gid, choreID)
 	require.NotNil(t, still)
 	require.Equal(t, next.ID, still.ID, "the next person's turn is still theirs")
 
 	// The turn it names, current, is skipped as before.
-	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/skip", map[string]any{"assignment_id": next.ID.String()}, adminTok), http.StatusNoContent)
+	requireStatus(t, execRequest(t, choreRouter, "POST", base+"/skip?assignment_id="+next.ID.String(), map[string]any{}, adminTok), http.StatusNoContent)
 }
 
 // A tap queued offline and sent later says when the turn was done: the
@@ -86,8 +88,10 @@ func TestAChoreDoneOfflineCountsFromWhenItWasDone(t *testing.T) {
 	require.NoError(t, err)
 
 	doneAt := time.Now().UTC().Add(-3 * 24 * time.Hour).Truncate(time.Second)
-	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete",
-		map[string]any{"completed_at": doneAt}, adminTok)
+	// A query parameter: a server that predates it ignores it, where an
+	// unknown body field is refused.
+	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete?completed_at="+doneAt.Format(time.RFC3339),
+		map[string]any{}, adminTok)
 	requireStatus(t, rec, http.StatusNoContent)
 
 	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
@@ -95,4 +99,57 @@ func TestAChoreDoneOfflineCountsFromWhenItWasDone(t *testing.T) {
 	require.NotNil(t, next.DueDate)
 	// Weekly: a week after it was done, four days from now.
 	require.WithinDuration(t, doneAt.Add(7*24*time.Hour), *next.DueDate, 2*time.Hour)
+}
+
+// Done early (the bins put out the night before a Monday turn), the next
+// turn counts from the turn's own day, not from the tap: it must not come
+// back on the day just done.
+func TestAChoreDoneEarlyDoesNotComeBackTheSameDay(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "early-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Early House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	due := time.Now().UTC().Add(2 * 24 * time.Hour).Truncate(time.Second)
+	requireStatus(t, execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String()+"/pending",
+		map[string]any{"due_date": due, "assignee_id": admin.ID}, adminTok), http.StatusNoContent)
+
+	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+choreID.String()+"/complete",
+		map[string]any{}, adminTok), http.StatusNoContent)
+
+	next := pendingTurn(t, choreRouter, adminTok, gid, choreID)
+	require.NotNil(t, next)
+	require.NotNil(t, next.DueDate)
+	// Weekly: a week after the turn's day.
+	require.WithinDuration(t, due.Add(7*24*time.Hour), *next.DueDate, 2*time.Hour)
+}
+
+// An unassigned chore done offline is dated when it was done too.
+func TestAnUnassignedChoreDoneOfflineIsDatedWhenItWasDone(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "open-admin@example.com", "Password123!")
+	adminTok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Open House")
+	rec := execRequest(t, choreRouter, "POST", "/api/v1/chores", map[string]any{
+		"group_id": gid.String(), "name": "Water the plants", "rotation_type": "round_robin",
+		"assignment_type": "no-assignment", "frequency": "weekly", "is_active": true,
+	}, adminTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var chore models.Chore
+	parseJSONResponse(t, rec, &chore)
+
+	doneAt := time.Now().UTC().Add(-3 * 24 * time.Hour).Truncate(time.Second)
+	requireStatus(t, execRequest(t, choreRouter, "POST", "/api/v1/chores/"+chore.ID.String()+"/complete?completed_at="+doneAt.Format(time.RFC3339),
+		map[string]any{}, adminTok), http.StatusNoContent)
+
+	var got time.Time
+	require.NoError(t, testDB.QueryRow(context.Background(), `
+		SELECT cc.completed_at FROM chore_completions cc
+		JOIN chore_assignments ca ON ca.id = cc.assignment_id
+		WHERE ca.chore_id = $1 ORDER BY cc.completed_at DESC LIMIT 1`, chore.ID).Scan(&got))
+	require.WithinDuration(t, doneAt, got, time.Second)
 }

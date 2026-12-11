@@ -340,8 +340,10 @@ void main() {
     await settle(tester);
 
     expect(repo.calls, contains('complete c1'));
-    final back =
-        DateFormat.MMMd().format(DateTime.now().add(const Duration(days: 7)));
+    // The turn was due in two days: a week after that.
+    final now = DateTime.now();
+    final back = DateFormat.MMMd()
+        .format(DateTime(now.year, now.month, now.day + 9));
     expect(
       find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
       findsOneWidget,
@@ -353,7 +355,9 @@ void main() {
   // The server's own rule (choreschedule.NextDueForRule) picks the next
   // turn; the toast names that day, not a plain week out.
   for (final (name, interval, weekdays, days) in [
-    ('every 2 weeks', 2, const <String>[], 14),
+    // Done two days early (the turn is due in two days): the next turn
+    // counts from the turn's own day.
+    ('every 2 weeks', 2, const <String>[], 16),
     (
       'weekly on every day',
       1,
@@ -366,7 +370,7 @@ void main() {
         'saturday',
         'sunday'
       ],
-      1
+      3
     ),
   ]) {
     testWidgets('done on a chore $name names its real next day', (
@@ -422,6 +426,12 @@ void main() {
     // The row's line names whose turn it is by first name.
     expect(find.textContaining('Theo'), findsOneWidget);
     expect(find.textContaining('Aylin'), findsNothing);
+
+    // Its sheet agrees: Theo's turn, not the one Aylin skipped.
+    await tester.tap(find.text('Clean the bathroom'));
+    await settle(tester);
+    expect(find.textContaining('Aylin'), findsNothing);
+    expect(find.textContaining('Theo'), findsWidgets);
   });
 
   testWidgets('skipping says who is next and can be undone', (tester) async {

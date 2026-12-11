@@ -398,6 +398,37 @@ void main() {
           at.difference(tapped).abs(), lessThan(const Duration(seconds: 1)));
     });
 
+    // Skipped here, the row shows the next person's turn; Done on it is
+    // that person's turn done, as the server will make it.
+    test('Done after a skip here is the next person\'s turn', () async {
+      await seedServer([
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: true,
+          nextAssigneeUserId: 'u2',
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final turn = (await cached()).single;
+      expect(turn.pendingAssignment?.status, 'completed');
+      expect(turn.pendingAssignment?.userId, 'u2');
+      expect(turn.nextAssigneeUserId, isNull,
+          reason: 'who comes after u2 is not known here');
+    });
+
     test('skip with a reason is queued (no direct request)', () async {
       await seedServer([_current('c1')]);
       remote.offline = true;

@@ -46,6 +46,13 @@ class PendingOpsQueueTest {
     }
 
     @Test
+    fun aCompletionSaysWhenItWasDone() {
+        // A query parameter: a server that predates it ignores it.
+        val op = PendingOp.completeChore("h", "c1", now)
+        assertEquals("/chores/c1/complete?completed_at=" + Rfc3339.format(now), op.path)
+    }
+
+    @Test
     fun readsTheFixtureFileAsIs() {
         File(dir, PendingOpsQueue.FILE_NAME).writeText(Fixtures.text("pending_ops_v1.jsonl"))
         assertEquals(5, queue.readAll().size)

@@ -531,6 +531,39 @@ void main() {
         expect(next.chore!.userId, 'u2');
       });
 
+      // A chore nobody is assigned to gets no next turn from the server.
+      test('an unassigned chore done offline shows no next turn', () async {
+        final now = DateTime.now();
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'open',
+                'group_id': _groupId,
+                'name': 'Water plants',
+                'rotation_type': 'sequential',
+                'assignment_type': 'no-assignment',
+                'frequency': 'weekly',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_today',
+              'assigned_to_me': false,
+            },
+          ]),
+        );
+        await chores.completeOfflineFirst('open', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        expect(events.where((e) => e.chore?.choreId == 'open'), isEmpty);
+      });
+
       test('a rescheduled chore shows on its new day', () async {
         await chores.rescheduleOfflineFirst('moved', DateTime(2026, 10, 20, 9));
 
