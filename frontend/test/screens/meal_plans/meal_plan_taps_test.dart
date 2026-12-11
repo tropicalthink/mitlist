@@ -131,4 +131,13 @@ void main() {
     print('taps to plan 7 dinners, one at a time: ${planner.taps}');
     expect(planner.taps, 14);
   });
+
+  testWidgets('every empty dinner at once: Fill empty dinners', (tester) async {
+    final planner = await _open(tester);
+    await planner.tap(find.text('Fill empty dinners'));
+    expect(await planner.plannedDinnerDays(), hasLength(7));
+    // ignore: avoid_print
+    print('taps to plan 7 dinners, filled: ${planner.taps}');
+    expect(planner.taps, 1);
+  });
 }

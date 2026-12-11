@@ -27,6 +27,7 @@ import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
+import '../../utils/meal_suggestions.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/chip.dart';
@@ -34,6 +35,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
@@ -42,7 +44,20 @@ import '../../utils/connection_trouble.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
-  const MealPlanScreen({super.key, this.groupId = ''});
+
+  /// A day to open on: the plan shows the seven days from today that hold
+  /// it, so paging back and forth keeps the same weeks.
+  final DateTime? initialDate;
+
+  /// Opens the recipes for [initialDate] once the week has loaded.
+  final bool addOnOpen;
+
+  const MealPlanScreen({
+    super.key,
+    this.groupId = '',
+    this.initialDate,
+    this.addOnOpen = false,
+  });
 
   @override
   ConsumerState<MealPlanScreen> createState() => _MealPlanScreenState();
@@ -66,6 +81,14 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   // release back until queued edits have synced.
   MealPlanRepository? _editedWith;
 
+  /// The household's meals over the last twelve weeks, for suggestions.
+  Future<List<MealPlan>>? _history;
+
+  /// Days Fill empty dinners just planned, and which fill it was, so those
+  /// days enter once.
+  Set<String> _filledDays = const {};
+  int _fills = 0;
+
   /// A housemate's meal plan change arrives as an SSE event carrying only
   /// ids; a burst of them refetches the shown week once.
   StreamSubscription<SseEvent>? _liveSub;
@@ -78,7 +101,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     super.initState();
     // The seven days from today: tonight's meal is the first thing on screen.
     final now = DateTime.now();
-    _weekStart = DateTime(now.year, now.month, now.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final start = widget.initialDate;
+    final weeks = start == null
+        ? 0
+        : (DateTime.utc(start.year, start.month, start.day)
+                    .difference(DateTime.utc(now.year, now.month, now.day))
+                    .inDays /
+                7)
+            .floor();
+    _weekStart = addDays(today, 7 * weeks);
     _resolveAndLoad();
   }
 
@@ -88,6 +120,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     if (oldWidget.groupId == widget.groupId) return;
     _loadGuard.invalidate();
     _resolvedGroupId = null;
+    _history = null;
     _plans.clear();
     _recipeCache.clear();
     _error = null;
@@ -132,6 +165,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       _resolvedGroupId = widget.groupId;
       _listenLive(widget.groupId);
       await _load();
+      _afterFirstLoad();
       return;
     }
     try {
@@ -152,6 +186,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       _resolvedGroupId = groupId;
       _listenLive(groupId);
       await _load();
+      _afterFirstLoad();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -310,12 +345,186 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     _load();
   }
 
+  /// Starts reading the history once the week is on screen, and opens the
+  /// recipes when the screen was asked to add a meal.
+  void _afterFirstLoad() {
+    final groupId = _resolvedGroupId;
+    if (!mounted || groupId == null || groupId.isEmpty) return;
+    unawaited(_historyFor(groupId));
+    final date = widget.initialDate;
+    if (!widget.addOnOpen || date == null || _error != null) return;
+    final day = DateTime(date.year, date.month, date.day);
+    final free = _DayCard.slots
+        .where((s) => !_plansFor(day).any((p) => p.slot == s))
+        .toList();
+    if (free.isNotEmpty) unawaited(_addMeal(day, free));
+  }
+
+  List<MealPlan> _historyPlans = const [];
+
+  /// Twelve weeks back to the end of this week, read once per visit. The
+  /// window moves weekly, so offline the copy saved this week still answers.
+  Future<List<MealPlan>> _historyFor(String groupId) => _history ??= () async {
+        final now = DateTime.now();
+        final monday =
+            addDays(DateTime(now.year, now.month, now.day), 1 - now.weekday);
+        try {
+          final repo = await ref.read(mealPlanRepositoryProvider.future);
+          final plans = await repo.load(groupId,
+              from: _formatDate(addDays(monday, -84)),
+              to: _formatDate(addDays(monday, 6)));
+          _historyPlans = plans;
+          return plans;
+        } catch (_) {
+          return const <MealPlan>[];
+        }
+      }();
+
+  static PlannedMeal _planned(MealPlan p) =>
+      (date: p.date, slot: p.slot, recipeId: p.recipeId);
+
+  List<PlannedMeal> get _weekMeals => [for (final p in _plans) _planned(p)];
+
+  /// The history with the shown week as it is on screen.
+  Future<List<PlannedMeal>> _knownMeals() async {
+    final groupId = _resolvedGroupId;
+    final history = groupId == null || groupId.isEmpty
+        ? const <MealPlan>[]
+        : await _historyFor(groupId);
+    final from = _formatDate(_weekStart);
+    final to = _formatDate(addDays(_weekStart, 6));
+    bool shown(MealPlan p) {
+      final day = _formatDate(p.date);
+      return day.compareTo(from) >= 0 && day.compareTo(to) <= 0;
+    }
+
+    return [
+      for (final p in history)
+        if (!shown(p)) _planned(p),
+      ..._weekMeals,
+    ];
+  }
+
+  /// The days from today to the end of the shown week with no dinner.
+  List<DateTime> get _emptyDinnerDays {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      for (var i = 0; i < 7; i++)
+        if (!addDays(_weekStart, i).isBefore(today) &&
+            !_plansFor(addDays(_weekStart, i)).any((p) => p.slot == 'dinner'))
+          addDays(_weekStart, i),
+    ];
+  }
+
+  /// One tap for the week: every empty dinner from today gets the best
+  /// suggestion not yet in the week, queued like a meal added by hand. A
+  /// planned meal is never replaced; the toast's Undo removes exactly these.
+  Future<void> _fillDinners() async {
+    const operation = 'fill';
+    if (!_beginOperation(operation)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final added = <MealPlan>[];
+    final picked = <Recipe>[];
+    try {
+      final recipeRepo = await ref.read(recipeRepositoryProvider.future);
+      final recipes = await recipeRepo.getRecipesOnce();
+      final known = await _knownMeals();
+      if (!mounted) return;
+      if (recipes.isEmpty) {
+        AppToast.info(context, l10n.mealPlanAddRecipesDesc);
+        return;
+      }
+      final week = _weekMeals;
+      final picks = <(DateTime, Recipe)>[];
+      for (final day in _emptyDinnerDays) {
+        final best = rankMealSuggestions(
+          recipes: recipes,
+          history: known,
+          week: week,
+          date: day,
+          slot: 'dinner',
+        ).where((s) => !s.recent).firstOrNull;
+        if (best == null) break;
+        picks.add((day, best.recipe));
+        week.add((date: day, slot: 'dinner', recipeId: best.recipe.id));
+      }
+      if (picks.isEmpty) {
+        AppToast.info(context, l10n.mealPlanNothingToFill);
+        return;
+      }
+      final repo = await ref.read(mealPlanRepositoryProvider.future);
+      final servings = _usualServings;
+      for (final (day, recipe) in picks) {
+        added.add(await repo.createOfflineFirst(
+          CreateMealPlanRequest(
+            groupId: _resolvedGroupId!,
+            date: _formatDate(day),
+            slot: 'dinner',
+            recipeId: recipe.id,
+            servings: servings ?? recipe.servings,
+          ),
+          recipeTitle: recipe.title,
+        ));
+        picked.add(recipe);
+      }
+      _editedWith = repo;
+      if (!mounted) return;
+      _showFilled(added, picked);
+      AppToast.undo(
+        context,
+        message: l10n.mealPlanFilledDinners(added.length),
+        onUndo: () => _unfill(repo, added),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      // What was queued before the failure is planned: show it.
+      if (added.isNotEmpty) _showFilled(added, picked);
+      AppToast.error(context, l10n.mealPlanCouldNotAdd);
+    } finally {
+      _finishOperation(operation);
+    }
+  }
+
+  void _showFilled(List<MealPlan> added, List<Recipe> recipes) {
+    setState(() {
+      for (final r in recipes) {
+        _recipeCache[r.id] = r;
+      }
+      _plans.addAll(added);
+      _filledDays = {for (final p in added) _formatDate(p.date)};
+      _fills++;
+    });
+  }
+
+  Future<void> _unfill(MealPlanRepository repo, List<MealPlan> added) async {
+    // A meal whose create has synced is known by its server id now.
+    final ids = {
+      for (final p in added) ...[p.id, MealPlanRepository.resolveId(p.id)],
+    };
+    try {
+      for (final p in _plans.where((p) => ids.contains(p.id)).toList()) {
+        await repo.deleteOfflineFirst(p);
+        if (!mounted) return;
+        setState(() => _plans.removeWhere((x) => x.id == p.id));
+      }
+      if (mounted) setState(() => _filledDays = const {});
+    } catch (_) {
+      if (mounted) {
+        AppToast.error(
+            context, AppLocalizations.of(context)!.mealPlanCouldNotRemove);
+      }
+    }
+  }
+
   /// The servings this household plans for most often, so a new meal does
-  /// not ask; null until something is planned.
+  /// not ask: in the shown week, else in its history; null until something
+  /// is planned.
   int? get _usualServings {
-    if (_plans.isEmpty) return null;
+    final plans = _plans.isNotEmpty ? _plans : _historyPlans;
+    if (plans.isEmpty) return null;
     final counts = <int, int>{};
-    for (final p in _plans) {
+    for (final p in plans) {
       counts[p.servings] = (counts[p.servings] ?? 0) + 1;
     }
     return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
@@ -328,8 +537,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final operation = 'add:${_formatDate(date)}';
     if (!_beginOperation(operation)) return;
     try {
-      final picked =
-          await _RecipePickerSheet.show(context, date: date, slots: freeSlots);
+      final picked = await _RecipePickerSheet.show(context,
+          date: date, slots: freeSlots, known: _knownMeals(), week: _weekMeals);
       if (picked == null || !mounted) return;
       final recipe = picked.recipe;
       final slot = picked.slot ?? _defaultSlot(freeSlots);
@@ -434,7 +643,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         orElse: () => throw const NotFoundException('Meal plan not found'),
       );
       final picked = await _RecipePickerSheet.show(context,
-          date: plan.date, selectedRecipeId: plan.recipeId);
+          date: plan.date,
+          selectedRecipeId: plan.recipeId,
+          slot: plan.slot,
+          known: _knownMeals(),
+          week: _weekMeals);
       if (picked == null || !mounted) return;
       final recipe = picked.recipe;
 
@@ -657,6 +870,21 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               ],
             ),
           ),
+          if (!_isLoading && _error == null && _emptyDinnerDays.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md, 0, MitlistSpacing.md, MitlistSpacing.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppButton(
+                  variant: AppButtonVariant.outline,
+                  icon: const AppIcon(name: 'restaurantMenu', size: 18),
+                  text: l10n.mealPlanFillDinners,
+                  isLoading: _activeOperations.contains('fill'),
+                  onPressed: _fillDinners,
+                ),
+              ),
+            ),
           if (_isLoading)
             const Expanded(
               child: _MealPlanLoadingBody(),
@@ -685,7 +913,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                   itemCount: 7,
                   itemBuilder: (context, index) {
                     final date = addDays(_weekStart, index);
-                    return _DayCard(
+                    final card = _DayCard(
                       date: date,
                       plans: _plansFor(date),
                       recipeCache: _recipeCache,
@@ -693,6 +921,14 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       onRemove: _removePlan,
                       onEdit: _editPlan,
                       onServings: _changeServings,
+                    );
+                    final day = _formatDate(date);
+                    if (!_filledDays.contains(day)) return card;
+                    // The days Fill empty dinners planned enter once.
+                    return ListEntrance(
+                      key: ValueKey('fill-$_fills-$day'),
+                      index: index,
+                      child: card,
                     );
                   },
                 ),
@@ -1006,13 +1242,35 @@ class _RecipePickerSheet extends ConsumerStatefulWidget {
   /// The free meals of the day when adding; null when changing a recipe.
   final List<String>? slots;
 
-  const _RecipePickerSheet({this.selectedRecipeId, this.slots});
+  /// The meal being changed, when changing a recipe.
+  final String? slot;
+
+  final DateTime date;
+
+  /// What the household planned before, for the suggestions; they show
+  /// once it has been read.
+  final Future<List<PlannedMeal>> known;
+
+  /// The meals already in the shown week.
+  final List<PlannedMeal> week;
+
+  const _RecipePickerSheet({
+    required this.date,
+    required this.known,
+    required this.week,
+    this.selectedRecipeId,
+    this.slots,
+    this.slot,
+  });
 
   static Future<_PickedMeal?> show(
     BuildContext context, {
     required DateTime date,
+    required Future<List<PlannedMeal>> known,
+    required List<PlannedMeal> week,
     String? selectedRecipeId,
     List<String>? slots,
+    String? slot,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -1022,8 +1280,12 @@ class _RecipePickerSheet extends ConsumerStatefulWidget {
           ? l10n.mealPlanPickRecipe
           : DateFormat.MMMMEEEEd(locale).format(date),
       body: _RecipePickerSheet(
+        date: date,
+        known: known,
+        week: week,
         selectedRecipeId: selectedRecipeId,
         slots: slots,
+        slot: slot,
       ),
     );
   }
@@ -1039,6 +1301,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
   bool _isLoading = true;
   String? _error;
   String? _slot;
+  List<PlannedMeal>? _known;
 
   @override
   void initState() {
@@ -1047,6 +1310,9 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     if (slots != null && slots.isNotEmpty) {
       _slot = _MealPlanScreenState._defaultSlot(slots);
     }
+    widget.known.then((known) {
+      if (mounted) setState(() => _known = known);
+    }, onError: (Object _) {});
     _load();
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text.toLowerCase());
@@ -1104,6 +1370,23 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     if (created == true && mounted) await _load();
   }
 
+  /// Up to [suggestionCount] recipes for this meal that have something to
+  /// say for them; none while searching.
+  List<MealSuggestion> get _suggestions {
+    final known = _known;
+    if (known == null || _searchQuery.isNotEmpty) return const [];
+    return rankMealSuggestions(
+      recipes: _recipes,
+      history: known,
+      week: widget.week,
+      date: widget.date,
+      slot: _slot ?? widget.slot ?? 'dinner',
+    )
+        .where((s) => s.reason != null && !s.recent)
+        .take(suggestionCount)
+        .toList();
+  }
+
   List<Recipe> get _filteredRecipes {
     if (_searchQuery.isEmpty) return _recipes;
     return _recipes.where((r) {
@@ -1153,6 +1436,16 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
       );
     }
     final slots = widget.slots;
+    final suggestions = _suggestions;
+    // Headings are strings, suggestions and recipes their own rows.
+    final entries = <Object>[
+      if (suggestions.isNotEmpty) ...[
+        l10n.mealPlanSuggested,
+        ...suggestions,
+        l10n.mealPlanAllRecipes,
+      ],
+      ..._filteredRecipes,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1203,8 +1496,10 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
           ),
         ),
         SizedBox(
-          height: 320,
-          child: _filteredRecipes.isEmpty
+          // Taller than the old 320 on a tall phone, so the suggestions leave
+          // room for the recipes below them.
+          height: (MediaQuery.sizeOf(context).height * 0.5).clamp(320, 480),
+          child: entries.isEmpty
               ? Center(
                   child: Text(
                     l10n.mealPlanNoMatch(_searchQuery),
@@ -1214,56 +1509,83 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
                   ),
                 )
               : ListView.builder(
-                  itemCount: _filteredRecipes.length,
-                  itemBuilder: (context, index) {
-                    final r = _filteredRecipes[index];
-                    final isSelected = r.id == widget.selectedRecipeId;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: r.imageUrl != null
-                          ? ClipRRect(
-                              borderRadius:
-                                  BorderRadius.circular(MitlistTheme.radiusSm),
-                              child: Semantics(
-                                label: l10n.recipeImageSemantics(r.title),
-                                child: AttachmentImage(
-                                  cacheKey: r.imageUrl!,
-                                  url: r.imageUrl!,
-                                  width: 48,
-                                  height: 48,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: (48 *
-                                          MediaQuery.devicePixelRatioOf(
-                                              context) *
-                                          1.5)
-                                      .round(),
-                                  errorBuilder: (_, __, ___) =>
-                                      const AppIcon(name: 'image', size: 48),
-                                ),
-                              ),
-                            )
-                          : null,
-                      title: Text(r.title,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: r.descriptionShort.isNotEmpty
-                          ? Text(r.descriptionShort,
-                              maxLines: 1, overflow: TextOverflow.ellipsis)
-                          : null,
-                      trailing: isSelected
-                          ? AppIcon(
-                              name: 'check',
-                              color: Theme.of(context).colorScheme.primary)
-                          : null,
-                      onTap: () => Navigator.of(context)
-                          .pop<_PickedMeal>((recipe: r, slot: _slot)),
-                    );
+                  itemCount: entries.length,
+                  itemBuilder: (context, index) => switch (entries[index]) {
+                    final String heading => _heading(context, heading),
+                    final MealSuggestion s => _tile(context, s.recipe,
+                        reason: _reasonText(s.reason!, l10n)),
+                    final Recipe r => _tile(context, r),
+                    _ => const SizedBox.shrink(),
                   },
                 ),
         ),
       ],
     );
   }
+
+  Widget _heading(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.only(
+            top: MitlistSpacing.sm, bottom: MitlistSpacing.xs),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context)
+              .textTheme
+              .labelLarge
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      );
+
+  /// A recipe to pick; a suggestion says why in a muted line.
+  Widget _tile(BuildContext context, Recipe r, {String? reason}) {
+    final l10n = AppLocalizations.of(context)!;
+    final isSelected = r.id == widget.selectedRecipeId;
+    final subtitle = reason ?? r.descriptionShort;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: r.imageUrl != null
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+              child: Semantics(
+                label: l10n.recipeImageSemantics(r.title),
+                child: AttachmentImage(
+                  cacheKey: r.imageUrl!,
+                  url: r.imageUrl!,
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.cover,
+                  cacheWidth:
+                      (48 * MediaQuery.devicePixelRatioOf(context) * 1.5)
+                          .round(),
+                  errorBuilder: (_, __, ___) =>
+                      const AppIcon(name: 'image', size: 48),
+                ),
+              ),
+            )
+          : null,
+      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: subtitle.isNotEmpty
+          ? Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : null,
+      trailing: isSelected
+          ? AppIcon(name: 'check', color: Theme.of(context).colorScheme.primary)
+          : null,
+      onTap: () =>
+          Navigator.of(context).pop<_PickedMeal>((recipe: r, slot: _slot)),
+    );
+  }
 }
+
+/// A suggestion's reason as the picker says it.
+String _reasonText(SuggestionReason reason, AppLocalizations l10n) =>
+    switch (reason) {
+      UsuallyEvery(:final weeks) => l10n.mealSuggestionUsuallyEvery(weeks),
+      NotHadInWeeks(:final weeks) => l10n.mealSuggestionNotHadInWeeks(weeks),
+      NewRecipe() => l10n.mealSuggestionNew,
+      Favourite(:final timesPlanned) =>
+        l10n.mealSuggestionFavourite(timesPlanned),
+    };
 
 class _ServingsPickerSheet extends StatefulWidget {
   final int defaultServings;
