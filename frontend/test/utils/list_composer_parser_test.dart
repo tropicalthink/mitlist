@@ -198,4 +198,36 @@ void main() {
       });
     }
   });
+
+  // "1 1/2 cups flour" was 1 × "1/2 cups flour", and "1/2 cup milk" or
+  // "½ tsp salt" had no amount at all, so recipes never scaled them.
+  group('a fraction is an amount', () {
+    for (final (text, quantity, unit, name) in [
+      ('1/2 cup milk', 0.5, 'cup', 'milk'),
+      ('1 1/2 cups flour', 1.5, 'cups', 'flour'),
+      ('½ tsp salt', 0.5, 'tsp', 'salt'),
+      ('1½ cups sugar', 1.5, 'cups', 'sugar'),
+      ('1 ½ cups sugar', 1.5, 'cups', 'sugar'),
+      ('¾ l Milch', 0.75, 'l', 'Milch'),
+      ('⅓ cup oil', 1 / 3, 'cup', 'oil'),
+      ('2 1/2 lemons', 2.5, '', 'lemons'),
+      ('1/4 onion', 0.25, '', 'onion'),
+      ('1,5 kg Kartoffeln', 1.5, 'kg', 'Kartoffeln'),
+    ]) {
+      test('"$text" is $quantity $unit $name', () {
+        final r = parseComposerItem(text);
+        expect(r.quantity, closeTo(quantity, 1e-9));
+        expect(r.unit, unit);
+        expect(r.name, name);
+      });
+    }
+
+    for (final text in ['1/2', '1 1/2', '1/0 cake', '½']) {
+      test('"$text" is a name', () {
+        final r = parseComposerItem(text);
+        expect(r.name, text);
+        expect(r.quantity, 1);
+      });
+    }
+  });
 }

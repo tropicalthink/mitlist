@@ -19,6 +19,17 @@ void main() {
       expect((milk.quantity, milk.unit, milk.name), ('1.5', 'l', 'milk'));
     });
 
+    // A typed or photographed "1 1/2 cups flour" was 1 of "1/2 cups flour".
+    test('fractions keep their amount', () {
+      final flour = ingredientFromLine('1 1/2 cups flour');
+      expect(
+          (flour.quantity, flour.unit, flour.name), ('1.5', 'cups', 'flour'));
+      final salt = ingredientFromLine('½ tsp salt');
+      expect((salt.quantity, salt.unit, salt.name), ('0.5', 'tsp', 'salt'));
+      final milk = ingredientFromLine('1/2 cup milk');
+      expect((milk.quantity, milk.unit, milk.name), ('0.5', 'cup', 'milk'));
+    });
+
     test('a line without a number has no amount', () {
       final i = ingredientFromLine('salt');
       expect((i.quantity, i.name), ('', 'salt'));
