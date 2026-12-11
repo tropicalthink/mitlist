@@ -99,14 +99,43 @@ const _otherUnits = <String, int>{
   'minuten': 60, 'sekunden': 1, 'sekunde': 1, 'sek': 1, // de
   'mn': 60, 'secondes': 1, 'seconde': 1, // fr
   'minutos': 60, 'minuto': 60, 'segundos': 1, 'segundo': 1, 'seg': 1, // es
-  'minuut': 60, 'seconden': 1, // nl
+  'minuut': 60, 'seconden': 1, 'kwartier': 900, 'kwartiertje': 900, // nl
+  'viertelstunde': 900, 'halbe stunde': 1800, 'halben stunde': 1800, // de
+  'demi-heure': 1800, 'demi heure': 1800, "quart d'heure": 900, // fr
+  'quart d’heure': 900,
+  'media hora': 1800, 'cuarto de hora': 900, // es
+  'half uur': 1800, // nl
 };
 
 // Words that stand for a number before a unit ("an hour", "eine Stunde").
-const _numberWords = <String, double>{};
+const _numberWords = <String, double>{
+  'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, // en
+  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'twelve': 12,
+  'fifteen': 15, 'twenty': 20, 'thirty': 30, 'forty': 40, 'sixty': 60,
+  'ein': 1, 'eine': 1, 'einer': 1, 'einen': 1, 'zwei': 2, 'drei': 3, // de
+  'vier': 4, 'fünf': 5, 'sechs': 6, 'sieben': 7, 'acht': 8, 'neun': 9,
+  'zehn': 10, 'elf': 11, 'zwölf': 12, 'fünfzehn': 15, 'zwanzig': 20,
+  'dreißig': 30, 'vierzig': 40, 'sechzig': 60,
+  'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4, 'cinq': 5, // fr
+  'sept': 7, 'huit': 8, 'neuf': 9, 'dix': 10, 'douze': 12, 'quinze': 15,
+  'vingt': 20, 'trente': 30, 'quarante': 40, 'soixante': 60,
+  'una': 1, 'uno': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, // es
+  'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10, 'doce': 12,
+  'quince': 15, 'veinte': 20, 'treinta': 30, 'cuarenta': 40, 'sesenta': 60,
+  'een': 1, 'één': 1, 'twee': 2, 'drie': 3, 'vijf': 5, 'zes': 6, // nl
+  'zeven': 7, 'negen': 9, 'tien': 10, 'twaalf': 12, 'vijftien': 15,
+  'twintig': 20, 'dertig': 30, 'veertig': 40, 'zestig': 60,
+};
 
 // Phrases that name a length without a number ("half an hour").
-const _phraseSeconds = <String, int>{};
+const _phraseSeconds = <String, int>{
+  'half an hour': 1800, 'half hour': 1800, 'quarter of an hour': 900, // en
+  'halbe stunde': 1800, 'viertelstunde': 900, 'dreiviertelstunde': 2700,
+  'anderthalb stunden': 5400, 'eineinhalb stunden': 5400, // de
+  'demi-heure': 1800, 'demi heure': 1800, // fr
+  'media hora': 1800, // es
+  'half uur': 1800, 'halfuur': 1800, 'anderhalf uur': 5400, // nl
+};
 
 // Words between the two ends of a range ("10 to 12 minutes").
 const _rangeWords = <String>[
@@ -118,10 +147,23 @@ const _rangeWords = <String>[
 ];
 
 // Words after a unit that add half of it ("an hour and a half").
-const _halfWords = <String>[];
+const _halfWords = <String>[
+  'and a half',
+  'et demie',
+  'et demi',
+  'y media',
+  'y medio',
+  'en een half',
+];
 
 // Dutch "een minuut of 8": the unit, "of", then how many of it.
-const _aboutUnits = <String, int>{};
+const _aboutUnits = <String, int>{
+  'minuut': 60,
+  'minuutje': 60,
+  'kwartier': 900,
+  'uur': 3600,
+  'uurtje': 3600,
+};
 
 String _alternation(Iterable<String> words) {
   final sorted = words.toList()..sort((a, b) => b.length.compareTo(a.length));
@@ -130,14 +172,14 @@ String _alternation(Iterable<String> words) {
 
 final RegExp _durationRe = () {
   final number = r'(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]|\d+/\d+|'
-      '${_alternation(_numberWords.keys)})';
+      '(?:${_alternation(_numberWords.keys)})(?![\\p{L}]))';
   final range = '(?:\\s*[-–—]\\s*|\\s+(?:${_alternation(_rangeWords)})\\s+)';
   final half = '(?:\\s+(${_alternation(_halfWords)}))?';
   const end = r'(?![\p{L}])\.?';
   return RegExp(
     '(?<![\\p{L}\\d])(?:'
     '(${_alternation(_phraseSeconds.keys)})(?![\\p{L}])'
-    '|(${_alternation(_aboutUnits.keys)})\\s+of\\s+(\\d+)(?![\\d\\p{L}])'
+    '|(?:een\\s+)?(${_alternation(_aboutUnits.keys)})\\s+of\\s+(\\d+)(?![\\d\\p{L}])'
     '|($number)(?:$range($number))?[\\s-]*(?:'
     '(${_alternation(_hourUnits.keys)})$end$half'
     '(?:\\s*(\\d{1,2})(?![\\d\\p{L}])(?!\\s*(?:g|kg|ml|cl|cm|mm|°|%)(?![\\p{L}])))?'
@@ -165,22 +207,28 @@ double _number(String text) {
 
 typedef _Found = ({int start, int end, int low, int? high, int unit});
 
-_Found _read(RegExpMatch m) {
+_Found? _read(RegExpMatch m) {
   final phrase = m[1];
   if (phrase != null) {
-    final s = _phraseSeconds[phrase.toLowerCase()]!;
+    final s = _phraseSeconds[phrase.toLowerCase()];
+    if (s == null) return null;
     return (start: m.start, end: m.end, low: s, high: null, unit: s);
   }
   final about = m[2];
   if (about != null) {
-    final unit = _aboutUnits[about.toLowerCase()]!;
+    final unit = _aboutUnits[about.toLowerCase()];
+    if (unit == null) return null;
     final n = int.parse(m[3]!);
     return (start: m.start, end: m.end, low: n * unit, high: null, unit: unit);
   }
   final hourWord = m[6];
   final unit = hourWord != null
-      ? _hourUnits[hourWord.toLowerCase()]!
-      : _otherUnits[m[9]!.toLowerCase()]!;
+      ? _hourUnits[hourWord.toLowerCase()]
+      : _otherUnits[m[9]!.toLowerCase()];
+  // "a second", "une seconde": an ordinal, not a wait.
+  if (unit == null || (unit == 1 && !m[4]!.contains(RegExp(r'\d')))) {
+    return null;
+  }
   final extra = (hourWord != null ? m[7] : m[10]) != null ? unit / 2 : 0;
   final bareMinutes = hourWord != null && m[8] != null ? int.parse(m[8]!) : 0;
   int seconds(double n) => (n * unit + extra + bareMinutes * 60).round();
@@ -202,7 +250,7 @@ final _rangeGap = RegExp(
 /// A length written in two units ("1 hr 30 min") is one wait, and a range
 /// keeps both ends.
 List<StepDuration> parseStepDurations(String text) {
-  final found = [for (final m in _durationRe.allMatches(text)) _read(m)];
+  final found = _durationRe.allMatches(text).map(_read).nonNulls.toList();
   final result = <StepDuration>[];
   for (var i = 0; i < found.length; i++) {
     final a = found[i];

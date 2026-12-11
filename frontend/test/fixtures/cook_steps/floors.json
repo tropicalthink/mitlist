@@ -18,14 +18,14 @@
     "mention_recall": 0.614
   },
   "es": {
-    "timer_precision": 0.916,
-    "timer_recall": 0.732,
+    "timer_precision": 0.999,
+    "timer_recall": 0.999,
     "mention_precision": 0.999,
     "mention_recall": 0.693
   },
   "nl": {
     "timer_precision": 0.999,
-    "timer_recall": 0.888,
+    "timer_recall": 0.999,
     "mention_precision": 0.999,
     "mention_recall": 0.594
   }

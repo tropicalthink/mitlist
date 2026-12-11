@@ -140,6 +140,13 @@ void main() {
         'kook het 1 uur op laag vuur': [min(60)],
         'rest for ½ hour': [min(30)],
         'braise 1½ hours': [min(90)],
+        'unos cinco minutos': [min(5)],
+        '45 minutos o una hora': [min(45, 60)],
+        'laat een minuut of 8 bakken': [min(8)],
+        'eine halbe Stunde ruhen lassen': [min(30)],
+        'laissez reposer une demi-heure': [min(30)],
+        'Ahora enrollamos el pan': [],
+        'dip a second wrapper; une seconde arche': [],
       };
       cases.forEach((text, expected) {
         expect(waits(text), expected, reason: text);
