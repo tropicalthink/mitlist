@@ -886,7 +886,8 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 }
 
 // DeleteSettlement removes a settlement. The creator can cancel their own
-// pending settlement; anything else requires a group admin.
+// pending settlement; once the other person has answered it, their cancel is
+// a conflict and deletes nothing. Removing anyone else's needs a group admin.
 func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlementID uuid.UUID) error {
 	settlement, err := s.financeRepo.GetSettlementByID(ctx, settlementID)
 	if err != nil {
@@ -898,11 +899,12 @@ func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlemen
 	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
 		return err
 	}
-	creatorCancel := settlement.Status == models.SettlementStatusPending && settlement.CreatedBy == userID
-	if !creatorCancel {
-		if err := s.requireAdmin(ctx, settlement.GroupID, userID); err != nil {
-			return err
+	if settlement.CreatedBy == userID {
+		if settlement.Status != models.SettlementStatusPending {
+			return api.ErrConflict
 		}
+	} else if err := s.requireAdmin(ctx, settlement.GroupID, userID); err != nil {
+		return err
 	}
 	if err := s.financeRepo.DeleteSettlement(ctx, settlementID, settlement.Status); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
