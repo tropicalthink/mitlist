@@ -12818,6 +12818,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No one'**
   String get expenseCreationSplitNoOne;
+
+  /// Line under a big household's who's around card, in place of a row for each person who shares no calendar
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more don\'t share a calendar'**
+  String calendarWhosAroundOthersNotSharing(int count);
 }
 
 class _AppLocalizationsDelegate

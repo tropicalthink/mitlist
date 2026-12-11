@@ -9792,5 +9792,14 @@
   "expenseCreationSplitNoOne": "No one",
   "@expenseCreationSplitNoOne": {
     "description": "Chip in a big household's expense split that clears it, to pick a few people"
+  },
+  "calendarWhosAroundOthersNotSharing": "{count} more don't share a calendar",
+  "@calendarWhosAroundOthersNotSharing": {
+    "description": "Line under a big household's who's around card, in place of a row for each person who shares no calendar",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

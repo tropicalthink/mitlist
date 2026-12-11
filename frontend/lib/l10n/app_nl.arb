@@ -5887,5 +5887,6 @@
   "memberListShowFewer": "Minder tonen",
   "sheetGroupSettingsFormerMembersCount": "Voormalige leden ({count})",
   "expenseCreationSplitEveryone": "Iedereen",
-  "expenseCreationSplitNoOne": "Niemand"
+  "expenseCreationSplitNoOne": "Niemand",
+  "calendarWhosAroundOthersNotSharing": "{count} anderen delen geen agenda"
 }

@@ -5887,5 +5887,6 @@
   "memberListShowFewer": "Afficher moins",
   "sheetGroupSettingsFormerMembersCount": "Anciens membres ({count})",
   "expenseCreationSplitEveryone": "Tout le monde",
-  "expenseCreationSplitNoOne": "Personne"
+  "expenseCreationSplitNoOne": "Personne",
+  "calendarWhosAroundOthersNotSharing": "{count} autres ne partagent pas d'agenda"
 }

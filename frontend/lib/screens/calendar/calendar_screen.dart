@@ -46,6 +46,7 @@ import '../../sheets/create_household_sheet.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../widgets/calendar_tour.dart';
+import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 
 enum _CalendarView { week, month, agenda }
@@ -173,6 +174,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // Who is who, for housemates' shared events (refreshed every build).
   Map<String, String> _memberNames = const {};
+
+  /// Who lives here now: someone who has left keeps a name for old events
+  /// but is no longer one of the people around.
+  List<String> _activeMemberIds = const [];
   bool _rangePending = false;
   String? _meId;
 
@@ -583,6 +588,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final members = ref.watch(boardMembersProvider(groupId)).valueOrNull ??
         const <GroupMemberProfile>[];
     _memberNames = {for (final m in members) m.userId: m.displayName};
+    _activeMemberIds = [
+      for (final m in members)
+        if (m.isActive) m.userId,
+    ];
     _meId = ref.watch(currentUserIdProvider).valueOrNull;
     final iShare = _iShareWith(groupId);
 
@@ -613,7 +622,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // Sharing a calendar is for housemates: alone in the household (or before
     // the roster is known) there is no one to share with, so no hint.
     final showShareHint = !_shareHintDismissed &&
-        members.length > 1 &&
+        _activeMemberIds.length > 1 &&
         !tourRunning &&
         iShare == false &&
         !anyoneShares;
@@ -839,7 +848,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             selected,
             _eventsByDay[selected] ?? const [],
             sharers,
-            members: _memberNames.keys,
+            members: _activeMemberIds,
             now: selected == todayDay ? now : null,
           )
         : const <MemberAround>[];
@@ -1803,6 +1812,26 @@ class _WhosAroundCard extends StatelessWidget {
     final localeName = Localizations.localeOf(context).toString();
     final fmt = DateFormat.jm(localeName);
     final dayLabel = DateFormat.MMMEd(localeName).format(day);
+    // A big household lists the people who share; the rest are one line.
+    final listed = isBigHousehold(around.length)
+        ? [
+            for (final m in around)
+              if (m.status != AroundStatus.notSharing) m,
+          ]
+        : around;
+    final notListed = around.length - listed.length;
+    final othersLine = notListed == 0
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+            child: Text(
+              l10n.calendarWhosAroundOthersNotSharing(notListed),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          );
 
     String status(MemberAround m) => switch (m.status) {
           AroundStatus.free => l10n.calendarWhosAroundFreeAllDay,
@@ -1908,7 +1937,7 @@ class _WhosAroundCard extends StatelessWidget {
           spacing: MitlistSpacing.sm,
           runSpacing: MitlistSpacing.xs,
           children: [
-            for (final m in around)
+            for (final m in listed)
               Semantics(
                 key: ValueKey('whos-around-badge-${m.userId}'),
                 container: true,
@@ -1942,7 +1971,7 @@ class _WhosAroundCard extends StatelessWidget {
     );
 
     final full = <Widget>[
-      for (final m in around)
+      for (final m in listed)
         Semantics(
           label: [
             nameFor(m.userId),
@@ -2044,6 +2073,7 @@ class _WhosAroundCard extends StatelessWidget {
           if (summaryLine != null) summaryLine,
           const SizedBox(height: MitlistSpacing.xs),
           if (expanded) ...full else compact,
+          if (othersLine != null) othersLine,
         ],
       ),
     );

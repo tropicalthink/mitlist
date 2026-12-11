@@ -363,6 +363,83 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets("who's around leaves out someone who has left", (tester) async {
+    final d = otherDay();
+    await pumpCalendar(
+      tester,
+      events: [
+        shared('ext:1', 'sam',
+            start: d.add(const Duration(hours: 18)),
+            end: d.add(const Duration(hours: 20))),
+      ],
+      members: [
+        const GroupMemberProfile(
+            userId: 'me', displayName: 'Mia', role: 'owner'),
+        const GroupMemberProfile(
+            userId: 'sam', displayName: 'Sam Lee', role: 'member'),
+        const GroupMemberProfile(
+            userId: 'kim', displayName: 'Kim', role: 'member'),
+        GroupMemberProfile(
+          userId: 'pat',
+          displayName: 'Pat Gone',
+          role: 'member',
+          leftAt: DateTime.utc(2026, 3, 1),
+        ),
+      ],
+    );
+    await selectDay(tester, d);
+    final card = find.byKey(const ValueKey('calendar-whos-around'));
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.textContaining(text));
+    expect(inCard('Pat'), findsNothing);
+    expect(inCard("Doesn't share a calendar"), findsOneWidget,
+        reason: 'only Kim, who still lives here');
+  });
+
+  testWidgets("a big household's who's around lists the people who share",
+      (tester) async {
+    final d = otherDay();
+    await pumpCalendar(
+      tester,
+      events: [
+        shared('ext:1', 'sam',
+            start: d.add(const Duration(hours: 18)),
+            end: d.add(const Duration(hours: 20))),
+      ],
+      members: [
+        const GroupMemberProfile(
+            userId: 'me', displayName: 'Mia', role: 'owner'),
+        const GroupMemberProfile(
+            userId: 'sam', displayName: 'Sam Lee', role: 'member'),
+        for (var i = 0; i < 38; i++)
+          GroupMemberProfile(
+              userId: 'p$i', displayName: 'Person $i', role: 'member'),
+      ],
+    );
+    await selectDay(tester, d);
+    final card = find.byKey(const ValueKey('calendar-whos-around'));
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.textContaining(text));
+    // Compact: a badge for each person who shares, not 40.
+    expect(
+        find.descendant(
+            of: card,
+            matching: find.byWidgetPredicate((w) =>
+                w.key is ValueKey<String> &&
+                (w.key as ValueKey<String>)
+                    .value
+                    .startsWith('whos-around-badge-'))),
+        findsNWidgets(2));
+    expect(inCard("38 more don't share a calendar"), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    expect(inCard("Doesn't share a calendar"), findsNothing);
+    expect(inCard('Person 3'), findsNothing);
+    expect(inCard("38 more don't share a calendar"), findsOneWidget);
+  });
+
   testWidgets("who's around says when everyone who shares is free",
       (tester) async {
     final d = otherDay();

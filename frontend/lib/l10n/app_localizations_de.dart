@@ -7787,4 +7787,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseCreationSplitNoOne => 'Niemand';
+
+  @override
+  String calendarWhosAroundOthersNotSharing(int count) {
+    return '$count weitere teilen keinen Kalender';
+  }
 }
