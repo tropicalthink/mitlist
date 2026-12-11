@@ -1,0 +1,50 @@
+---
+import Screen from "./Screen.astro";
+import type { ScreenName } from "../data/screens";
+import type { SiteLanguage } from "../data/site";
+
+// A real app screen in a plain phone outline. With `before`, it is a moment:
+// the before screen, then the after screen fading in once the phone is in
+// view (see the script in HomePage), and a button that plays it again.
+interface Props {
+  language: SiteLanguage;
+  after: ScreenName;
+  afterAlt: string;
+  before?: ScreenName;
+  beforeAlt?: string;
+  replay?: string;
+  replayFor?: string;
+  eager?: boolean;
+}
+const { language, after, afterAlt, before, beforeAlt = "", replay, replayFor, eager = false } = Astro.props;
+---
+
+<figure class="phone" data-moment={before ? "" : undefined} data-state="after">
+  <div class="phone__screen">
+    {before && <Screen language={language} name={before} alt={beforeAlt} eager={eager} class="phone__before" />}
+    <Screen language={language} name={after} alt={afterAlt} eager={eager} class="phone__after" />
+  </div>
+  {before && replay && (
+    <figcaption class="phone__caption">
+      <button type="button" class="phone__replay" data-replay>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4h4" /></svg>
+        {replay}<span class="visually-hidden">: {replayFor}</span>
+      </button>
+    </figcaption>
+  )}
+</figure>
+
+<style>
+  .phone { margin: 0; display: grid; justify-items: center; gap: .75rem; }
+  .phone__screen { position: relative; width: 100%; padding: .5rem; border-radius: 2.25rem; background: var(--bezel); }
+  .phone__screen :global(picture) { display: block; }
+  .phone__screen :global(img) { width: 100%; height: auto; border-radius: 1.75rem; }
+  .phone__screen :global(.phone__before) { position: absolute; inset: .5rem; }
+  .phone__screen :global(.phone__before img) { height: 100%; object-fit: cover; }
+  .phone__screen :global(.phone__after) { position: relative; z-index: 1; transition: opacity 300ms var(--ease-enter); }
+  [data-state="before"] .phone__screen :global(.phone__after) { opacity: 0; transition-duration: 150ms; transition-timing-function: var(--ease-exit); }
+  @media (prefers-reduced-motion: reduce) { .phone__screen :global(.phone__after) { transition: none; } }
+  .phone__replay { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .25rem; border: 0; background: none; color: var(--accent-text); font-weight: 600; font-size: .9375rem; }
+  .phone__replay:hover { text-decoration: underline; }
+  .phone__replay svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>

@@ -9,36 +9,42 @@ export interface HomeCopy {
   openApp: string;
   mobileBeta: string;
   availability: string;
-  overviewEyebrow: string;
   overviewTitle: string;
   overviewIntro: string;
   features: Array<{ title: string; body: string }>;
-  workflowsEyebrow: string;
-  workflowsTitle: string;
   workflows: Array<{ step: string; title: string; body: string }>;
-  scannerEyebrow: string;
-  scannerTitle: string;
-  scannerBody: string;
   scannerNote: string;
   syncTitle: string;
   syncBody: string;
-  pricingEyebrow: string;
   pricingTitle: string;
   pricingBody: string;
   free: string;
   freeDetail: string;
   premium: string;
+  monthly: string;
+  month: string;
+  yearly: string;
+  year: string;
+  equivalent: string;
+  saving: string;
+  sameFeatures: string;
   premiumDetail: string;
   pricingFootnote: string;
   trustTitle: string;
   trust: Array<{ title: string; body: string; link?: string }>;
-  roadmapTitle: string;
-  roadmapBody: string;
   roadmapCta: string;
   faqTitle: string;
   faq: Array<{ question: string; answer: string }>;
   finalTitle: string;
   finalBody: string;
+  smartTitle: string;
+  smartIntro: string;
+  replay: string;
+  moments: Array<{ title: string; body: string; beforeAlt: string; afterAlt: string }>;
+  homeTitle: string;
+  homeBody: string;
+  alts: { meals: string; calendar: string; home: string };
+  proofScanTitle: string;
 }
 
 export const homeCopy: Record<SiteLanguage, HomeCopy> = {
@@ -54,7 +60,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     mobileBeta: "Get the mobile beta",
     availability:
       "Free on the web for households of up to four. iOS and Android testing is open.",
-    overviewEyebrow: "The whole household",
     overviewTitle: "The everyday things, finally connected.",
     overviewIntro:
       "Not another productivity suite. mitlist gives the people in your household one warm, practical place for what actually needs doing.",
@@ -84,8 +89,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Keep notes, plans, reminders, photos, and linked household items where everyone can find them.",
       },
     ],
-    workflowsEyebrow: "One thing leads to the next",
-    workflowsTitle: "Less copying. Less remembering.",
     workflows: [
       {
         step: "01",
@@ -103,22 +106,24 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Meals, chores, expenses, and reminders meet in the same calendar.",
       },
     ],
-    scannerEyebrow: "On-device mobile scanner",
-    scannerTitle: "Paper in. Useful things out.",
-    scannerBody:
-      "Scan a printed or handwritten grocery list on iOS or Android. mitlist reads it on your phone, matches familiar groceries, and lets you review everything before it reaches the list.",
     scannerNote:
       "Scanning is mobile-only during the public beta. Images are processed on the device.",
     syncTitle: "Together, even when the signal is patchy.",
     syncBody:
       "Connected households update in real time. mitlist also keeps useful information on your device and queues many changes when your connection drops; offline support continues to improve during the beta.",
-    pricingEyebrow: "Simple household pricing",
     pricingTitle: "Every feature is included.",
     pricingBody:
       "Premium pays for a larger household—not a better version of the app.",
     free: "Free",
     freeDetail: "Every feature for households of up to 4 people.",
-    premium: "€3.99 monthly or €29.99 yearly",
+    premium: "Premium",
+    monthly: "€3.99",
+    month: "per month",
+    yearly: "€29.99",
+    year: "per year",
+    equivalent: "about €2.50/month",
+    saving: "Save 37% yearly",
+    sameFeatures: "The same complete app. Premium only covers a larger household.",
     premiumDetail:
       "One Premium subscription covers a household of 5 or more people.",
     pricingFootnote:
@@ -140,9 +145,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Official hosting is funded by larger households, not advertising or selling household activity.",
       },
     ],
-    roadmapTitle: "Built with households, not around them.",
-    roadmapBody:
-      "Tell us what is missing, vote on requests, and follow what the community wants next.",
     roadmapCta: "Feedback & roadmap",
     faqTitle: "Good questions.",
     faq: [
@@ -173,8 +175,38 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
     ],
     finalTitle: "Bring the household together.",
-    finalBody:
-      "Open the web app now, or join the mobile beta on iOS and Android.",
+    finalBody: "Less chasing. Less ‘who was meant to do that?’ More life handled together.",
+    smartTitle: "It works things out by itself.",
+    smartIntro: "The small jobs nobody wants are done before anyone has to ask.",
+    replay: "Play again",
+    moments: [
+      {
+        "title": "Start typing. It knows what you mean.",
+        "body": "Type “oat milk” and mitlist suggests it with its aisle, recognised on your device. One tap puts it on the shared list.",
+        "beforeAlt": "A shopping list with “oat milk” typed in the add line and suggestions, each with its aisle.",
+        "afterAlt": "Oat milk added to the shopping list."
+      },
+      {
+        "title": "Snap the receipt. The expense fills itself in.",
+        "body": "The store, total, date and items are read on your phone, and the expense is ready to split equally or any way you like.",
+        "beforeAlt": "The Money tab with recent expenses and what each person owes or lent.",
+        "afterAlt": "A new expense filled in from a photographed receipt: store, amount, category, split equally, date and the items."
+      },
+      {
+        "title": "Tick a chore. The turn moves on.",
+        "body": "Rotating chores pass to whoever is next, so the work stays fair without a rota on the fridge.",
+        "beforeAlt": "Chores showing whose turn each one is.",
+        "afterAlt": "The chore ticked off and its next turn given to the next person."
+      }
+    ],
+    homeTitle: "It opens on what needs you.",
+    homeBody: "Your turn on a chore, tonight’s dinner, the notes on the pinwall and what everyone has done lately, on one screen.",
+    alts: {
+      "meals": "The week’s meal plan with a button that builds the shopping list.",
+      "calendar": "A week in the household calendar with meals, chores and an expense.",
+      "home": "The household’s Home screen: what needs you, the pinwall and recent activity."
+    },
+    proofScanTitle: "Scanning stays on your phone",
   },
   de: {
     metaTitle: "mitlist — ein gemeinsamer Ort für euren Haushalt",
@@ -189,7 +221,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     mobileBeta: "Mobile-Beta holen",
     availability:
       "Im Web kostenlos für Haushalte mit bis zu vier Personen. Die iOS- und Android-Tests sind offen.",
-    overviewEyebrow: "Der ganze Haushalt",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
       "Keine weitere Produktivitätssuite. mitlist ist der warme, praktische Ort für alles, was bei euch wirklich ansteht.",
@@ -219,8 +250,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Sammelt Notizen, Pläne, Erinnerungen, Fotos und verknüpfte Einträge an einem gemeinsamen Ort.",
       },
     ],
-    workflowsEyebrow: "Eins führt zum Nächsten",
-    workflowsTitle: "Weniger übertragen. Weniger merken.",
     workflows: [
       {
         step: "01",
@@ -238,21 +267,23 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Mahlzeiten, Aufgaben, Ausgaben und Erinnerungen treffen sich im selben Kalender.",
       },
     ],
-    scannerEyebrow: "Mobiler Scanner auf dem Gerät",
-    scannerTitle: "Papier rein. Brauchbare Einträge raus.",
-    scannerBody:
-      "Scannt gedruckte oder handgeschriebene Einkaufslisten auf iOS oder Android. mitlist liest sie auf eurem Gerät und lässt euch alles prüfen.",
     scannerNote:
       "Der Scanner ist während der Beta nur mobil verfügbar. Bilder werden auf dem Gerät verarbeitet.",
     syncTitle: "Gemeinsam—auch bei wackeligem Empfang.",
     syncBody:
       "Verbundene Haushalte aktualisieren sich in Echtzeit. Viele Änderungen werden bei Verbindungsabbrüchen vorgemerkt; die Offline-Unterstützung wird in der Beta weiter verbessert.",
-    pricingEyebrow: "Einfache Haushaltspreise",
     pricingTitle: "Alle Funktionen sind inklusive.",
     pricingBody: "Premium bezahlt einen größeren Haushalt—keine bessere App.",
     free: "Kostenlos",
     freeDetail: "Alle Funktionen für Haushalte mit bis zu 4 Personen.",
-    premium: "3,99 € monatlich oder 29,99 € jährlich",
+    premium: "Premium",
+    monthly: "3,99 €",
+    month: "pro Monat",
+    yearly: "29,99 €",
+    year: "pro Jahr",
+    equivalent: "etwa 2,50 €/Monat",
+    saving: "Jährlich 37 % sparen",
+    sameFeatures: "Dieselbe vollständige App. Premium gilt nur für einen größeren Haushalt.",
     premiumDetail: "Ein Premium-Abo gilt für einen Haushalt ab 5 Personen.",
     pricingFootnote:
       "Steuern und Endbetrag werden vor dem Kauf angezeigt. Store-Preise können regional abweichen. Selbst gehostete Haushalte haben kein mitlist-Mitgliederlimit.",
@@ -273,9 +304,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
         body: "Größere Haushalte finanzieren das Hosting, nicht Werbung oder der Verkauf eurer Aktivitäten.",
       },
     ],
-    roadmapTitle: "Mit Haushalten gebaut—nicht an ihnen vorbei.",
-    roadmapBody:
-      "Sagt uns, was fehlt, stimmt über Wünsche ab und verfolgt, was als Nächstes kommt.",
     roadmapCta: "Feedback & Roadmap",
     faqTitle: "Gute Fragen.",
     faq: [
@@ -306,7 +334,38 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
     ],
     finalTitle: "Bringt euren Haushalt zusammen.",
-    finalBody: "Öffnet jetzt die Web-App oder nehmt an der Mobile-Beta teil.",
+    finalBody: "Weniger Hinterherlaufen. Weniger ‚Wer war dafür zuständig?‘ Mehr gemeinsam erledigt.",
+    smartTitle: "Es denkt von selbst mit.",
+    smartIntro: "Die kleinen Aufgaben, die niemand mag, sind erledigt, bevor jemand fragen muss.",
+    replay: "Noch einmal",
+    moments: [
+      {
+        "title": "Losschreiben. Es weiß, was gemeint ist.",
+        "body": "Gebt „Hafermilch“ ein, und mitlist schlägt sie mit ihrem Gang im Laden vor, erkannt auf eurem Gerät. Ein Tipp, und sie steht auf der gemeinsamen Liste.",
+        "beforeAlt": "Eine Einkaufsliste mit „Hafermilch“ in der Eingabezeile und Vorschlägen, jeweils mit ihrem Gang.",
+        "afterAlt": "Hafermilch steht jetzt auf der Einkaufsliste."
+      },
+      {
+        "title": "Kassenbon fotografieren. Die Ausgabe füllt sich selbst aus.",
+        "body": "Laden, Summe, Datum und Positionen werden auf eurem Smartphone gelesen, und die Ausgabe ist bereit, gleichmäßig oder beliebig aufgeteilt zu werden.",
+        "beforeAlt": "Der Bereich Geld mit den letzten Ausgaben und dem, was jede Person schuldet oder ausgelegt hat.",
+        "afterAlt": "Eine neue Ausgabe, aus einem fotografierten Kassenbon ausgefüllt: Laden, Betrag, Kategorie, gleichmäßig aufgeteilt, Datum und Positionen."
+      },
+      {
+        "title": "Aufgabe abhaken. Die Reihe geht weiter.",
+        "body": "Wechselnde Aufgaben gehen an die nächste Person. So bleibt es fair, ohne Putzplan am Kühlschrank.",
+        "beforeAlt": "Aufgaben mit der Angabe, wer jeweils dran ist.",
+        "afterAlt": "Die Aufgabe ist abgehakt, und die nächste Person ist dran."
+      }
+    ],
+    homeTitle: "Sie startet mit dem, was ansteht.",
+    homeBody: "Deine Aufgabe, das Abendessen von heute, die Notizen an der Pinnwand und was alle zuletzt erledigt haben, auf einem Bildschirm.",
+    alts: {
+      "meals": "Der Essensplan der Woche mit einer Schaltfläche, die die Einkaufsliste erstellt.",
+      "calendar": "Eine Woche im Haushaltskalender mit Mahlzeiten, Aufgaben und einer Ausgabe.",
+      "home": "Die Startseite des Haushalts: was ansteht, die Pinnwand und die letzten Aktivitäten."
+    },
+    proofScanTitle: "Scans bleiben auf eurem Gerät",
   },
   es: {} as HomeCopy,
   fr: {} as HomeCopy,
@@ -331,7 +390,6 @@ derived("es", {
   mobileBeta: "Obtener la beta móvil",
   availability:
     "Gratis en la web para hogares de hasta cuatro personas. Las pruebas de iOS y Android están abiertas.",
-  overviewEyebrow: "Todo el hogar",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
   overviewIntro:
     "No es otra suite de productividad. mitlist ofrece a vuestro hogar un lugar cálido y práctico para lo que realmente hay que hacer.",
@@ -361,8 +419,6 @@ derived("es", {
       body: "Guardad notas, planes, recordatorios, fotos y elementos relacionados donde todos los encuentren.",
     },
   ],
-  workflowsEyebrow: "Una cosa lleva a la otra",
-  workflowsTitle: "Menos copiar. Menos recordar.",
   workflows: [
     {
       step: "01",
@@ -380,22 +436,24 @@ derived("es", {
       body: "Comidas, tareas, gastos y recordatorios se encuentran en el mismo calendario.",
     },
   ],
-  scannerEyebrow: "Escáner móvil en el dispositivo",
-  scannerTitle: "Del papel a una lista útil.",
-  scannerBody:
-    "Escanead una lista impresa o manuscrita en iOS o Android. mitlist la lee en el teléfono y os permite revisarlo todo.",
   scannerNote:
     "Durante la beta, el escáner solo está disponible en móviles. Las imágenes se procesan en el dispositivo.",
   syncTitle: "Juntos, incluso con poca cobertura.",
   syncBody:
     "Los hogares conectados se actualizan en tiempo real. mitlist conserva información útil y pone en cola muchos cambios cuando falla la conexión; el modo sin conexión sigue mejorando durante la beta.",
-  pricingEyebrow: "Precio sencillo por hogar",
   pricingTitle: "Todas las funciones están incluidas.",
   pricingBody:
     "Premium paga por un hogar más grande, no por una versión mejor de la app.",
   free: "Gratis",
   freeDetail: "Todas las funciones para hogares de hasta 4 personas.",
-  premium: "3,99 € al mes o 29,99 € al año",
+  premium: "Premium",
+  monthly: "3,99 €",
+  month: "al mes",
+  yearly: "29,99 €",
+  year: "al año",
+  equivalent: "unos 2,50 €/mes",
+  saving: "Ahorra un 37 % al año",
+  sameFeatures: "La misma aplicación completa. Premium solo cubre un hogar mayor.",
   premiumDetail: "Una suscripción Premium cubre un hogar de 5 personas o más.",
   pricingFootnote:
     "Los impuestos y el importe final se muestran antes del pago. Los precios de las tiendas pueden variar según la región. El límite no se aplica al autoalojamiento.",
@@ -416,9 +474,6 @@ derived("es", {
       body: "Los hogares grandes financian el servicio, no la publicidad ni la venta de vuestra actividad.",
     },
   ],
-  roadmapTitle: "Creado con los hogares, no a sus espaldas.",
-  roadmapBody:
-    "Contadnos qué falta, votad propuestas y seguid lo que la comunidad quiere después.",
   roadmapCta: "Opiniones y hoja de ruta",
   faqTitle: "Buenas preguntas.",
   faq: [
@@ -449,7 +504,38 @@ derived("es", {
     },
   ],
   finalTitle: "Reunid vuestro hogar.",
-  finalBody: "Abrid la app web o uníos a la beta móvil en iOS y Android.",
+  finalBody: "Menos perseguirse. Menos «¿a quién le tocaba?». Más vida resuelta juntos.",
+  smartTitle: "Resuelve los detalles por sí solo.",
+  smartIntro: "Las pequeñas tareas que nadie quiere quedan hechas antes de que nadie tenga que pedirlas.",
+  replay: "Ver otra vez",
+  moments: [
+    {
+      "title": "Empezad a escribir. Sabe lo que queréis decir.",
+      "body": "Escribid «leche de avena» y mitlist la sugiere con su pasillo, reconocida en vuestro dispositivo. Un toque y está en la lista compartida.",
+      "beforeAlt": "Una lista de la compra con «leche de avena» escrita en la línea para añadir y sugerencias, cada una con su pasillo.",
+      "afterAlt": "La leche de avena añadida a la lista de la compra."
+    },
+    {
+      "title": "Fotografiad el tique. El gasto se rellena solo.",
+      "body": "La tienda, el total, la fecha y los artículos se leen en vuestro móvil, y el gasto queda listo para repartirlo a partes iguales o como queráis.",
+      "beforeAlt": "La pestaña Dinero con los últimos gastos y lo que debe o ha prestado cada persona.",
+      "afterAlt": "Un gasto nuevo rellenado a partir de un tique fotografiado: tienda, importe, categoría, a partes iguales, fecha y artículos."
+    },
+    {
+      "title": "Marcad una tarea. El turno pasa.",
+      "body": "Las tareas rotativas pasan a quien le toca, así el reparto sigue siendo justo sin un cuadrante en la nevera.",
+      "beforeAlt": "Tareas con a quién le toca cada una.",
+      "afterAlt": "La tarea marcada y el siguiente turno asignado a la siguiente persona."
+    }
+  ],
+  homeTitle: "Empieza por lo que os toca.",
+  homeBody: "Tu turno en una tarea, la cena de hoy, las notas del tablón y lo último que ha hecho cada uno, en una sola pantalla.",
+  alts: {
+    "meals": "El plan de comidas de la semana con un botón que crea la lista de la compra.",
+    "calendar": "Una semana en el calendario del hogar con comidas, tareas y un gasto.",
+    "home": "La pantalla de inicio del hogar: lo que te toca, el tablón y la actividad reciente."
+  },
+  proofScanTitle: "Los escaneos se quedan en el móvil",
 });
 derived("fr", {
   metaTitle: "mitlist — un espace commun pour votre foyer",
@@ -463,7 +549,6 @@ derived("fr", {
   mobileBeta: "Obtenir la bêta mobile",
   availability:
     "Gratuit sur le Web pour les foyers de quatre personnes maximum. Les tests iOS et Android sont ouverts.",
-  overviewEyebrow: "Tout le foyer",
   overviewTitle: "Le quotidien, enfin relié.",
   overviewIntro:
     "Pas une énième suite de productivité. mitlist offre à votre foyer un espace chaleureux et pratique pour ce qu’il faut vraiment faire.",
@@ -493,8 +578,6 @@ derived("fr", {
       body: "Gardez notes, projets, rappels, photos et éléments liés à portée de tout le monde.",
     },
   ],
-  workflowsEyebrow: "Tout s’enchaîne",
-  workflowsTitle: "Moins recopier. Moins retenir.",
   workflows: [
     {
       step: "01",
@@ -512,22 +595,24 @@ derived("fr", {
       body: "Repas, tâches, dépenses et rappels se retrouvent dans le même calendrier.",
     },
   ],
-  scannerEyebrow: "Scanner mobile sur l’appareil",
-  scannerTitle: "Du papier à l’utile.",
-  scannerBody:
-    "Scannez une liste imprimée ou manuscrite sur iOS ou Android. mitlist la lit sur votre téléphone et vous laisse tout vérifier.",
   scannerNote:
     "Pendant la bêta, le scanner est réservé au mobile. Les images sont traitées sur l’appareil.",
   syncTitle: "Ensemble, même quand le réseau vacille.",
   syncBody:
     "Les foyers connectés se mettent à jour en temps réel. mitlist conserve les informations utiles et met de nombreuses modifications en attente hors connexion; cette prise en charge continue de progresser.",
-  pricingEyebrow: "Un tarif simple par foyer",
   pricingTitle: "Toutes les fonctions sont incluses.",
   pricingBody:
     "Premium finance un foyer plus grand, pas une meilleure version de l’app.",
   free: "Gratuit",
   freeDetail: "Toutes les fonctions pour les foyers de 4 personnes maximum.",
-  premium: "3,99 € par mois ou 29,99 € par an",
+  premium: "Premium",
+  monthly: "3,99 €",
+  month: "par mois",
+  yearly: "29,99 €",
+  year: "par an",
+  equivalent: "environ 2,50 €/mois",
+  saving: "Économisez 37 % à l’année",
+  sameFeatures: "La même application complète. Premium couvre seulement un foyer plus grand.",
   premiumDetail:
     "Un abonnement Premium couvre un foyer de 5 personnes ou plus.",
   pricingFootnote:
@@ -549,9 +634,6 @@ derived("fr", {
       body: "Les grands foyers financent le service, pas la publicité ni la vente de votre activité.",
     },
   ],
-  roadmapTitle: "Conçu avec les foyers, pas à leur place.",
-  roadmapBody:
-    "Dites-nous ce qui manque, votez pour les demandes et suivez les priorités de la communauté.",
   roadmapCta: "Retours et feuille de route",
   faqTitle: "Bonnes questions.",
   faq: [
@@ -582,8 +664,38 @@ derived("fr", {
     },
   ],
   finalTitle: "Rassemblez votre foyer.",
-  finalBody:
-    "Ouvrez l’application Web ou rejoignez la bêta mobile sur iOS et Android.",
+  finalBody: "Moins de relances. Moins de « c’était à qui ? ». Plus de choses réglées ensemble.",
+  smartTitle: "Il s’occupe des détails tout seul.",
+  smartIntro: "Les petites tâches que personne n’aime sont faites avant que quiconque ait à demander.",
+  replay: "Revoir",
+  moments: [
+    {
+      "title": "Commencez à taper. Il comprend.",
+      "body": "Tapez « lait d’avoine » et mitlist le propose avec son rayon, reconnu sur votre appareil. Un geste et il est sur la liste commune.",
+      "beforeAlt": "Une liste de courses avec « lait d’avoine » saisi dans la ligne d’ajout et des suggestions, chacune avec son rayon.",
+      "afterAlt": "Le lait d’avoine ajouté à la liste de courses."
+    },
+    {
+      "title": "Photographiez le ticket. La dépense se remplit seule.",
+      "body": "Le magasin, le total, la date et les articles sont lus sur votre téléphone, et la dépense est prête à être partagée à parts égales ou comme vous voulez.",
+      "beforeAlt": "L’onglet Argent avec les dernières dépenses et ce que chacun doit ou a avancé.",
+      "afterAlt": "Une nouvelle dépense remplie à partir d’un ticket photographié : magasin, montant, catégorie, parts égales, date et articles."
+    },
+    {
+      "title": "Cochez une tâche. Le tour passe.",
+      "body": "Les tâches tournantes passent à la personne suivante : le partage reste juste, sans planning sur le frigo.",
+      "beforeAlt": "Des tâches avec la personne dont c’est le tour.",
+      "afterAlt": "La tâche cochée et le tour suivant donné à la personne suivante."
+    }
+  ],
+  homeTitle: "Il s’ouvre sur ce qui vous attend.",
+  homeBody: "Votre tour pour une tâche, le dîner de ce soir, les notes du tableau et ce que chacun a fait récemment, sur un seul écran.",
+  alts: {
+    "meals": "Le planning des repas de la semaine avec un bouton qui crée la liste de courses.",
+    "calendar": "Une semaine dans le calendrier du foyer avec des repas, des tâches et une dépense.",
+    "home": "L’écran d’accueil du foyer : ce qui vous attend, le tableau et l’activité récente."
+  },
+  proofScanTitle: "Les scans restent sur votre téléphone",
 });
 derived("nl", {
   metaTitle: "mitlist — één gedeelde plek voor jullie huishouden",
@@ -597,7 +709,6 @@ derived("nl", {
   mobileBeta: "Download de mobiele bèta",
   availability:
     "Gratis op het web voor huishoudens tot vier personen. De iOS- en Android-tests zijn geopend.",
-  overviewEyebrow: "Het hele huishouden",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
   overviewIntro:
     "Geen nieuw productiviteitspakket. mitlist geeft jullie huishouden een warme, praktische plek voor wat echt moet gebeuren.",
@@ -627,8 +738,6 @@ derived("nl", {
       body: "Bewaar notities, plannen, herinneringen, foto’s en gekoppelde items waar iedereen ze vindt.",
     },
   ],
-  workflowsEyebrow: "Het een leidt tot het ander",
-  workflowsTitle: "Minder overtypen. Minder onthouden.",
   workflows: [
     {
       step: "01",
@@ -646,22 +755,24 @@ derived("nl", {
       body: "Maaltijden, klussen, uitgaven en herinneringen komen samen in dezelfde agenda.",
     },
   ],
-  scannerEyebrow: "Mobiele scanner op het apparaat",
-  scannerTitle: "Papier erin. Bruikbare dingen eruit.",
-  scannerBody:
-    "Scan een gedrukte of handgeschreven boodschappenlijst op iOS of Android. mitlist leest hem op je telefoon en laat je alles controleren.",
   scannerNote:
     "Tijdens de bèta werkt de scanner alleen op mobiel. Afbeeldingen worden op het apparaat verwerkt.",
   syncTitle: "Samen, ook bij slecht bereik.",
   syncBody:
     "Verbonden huishoudens worden realtime bijgewerkt. mitlist bewaart nuttige informatie en zet veel wijzigingen in de wachtrij als de verbinding wegvalt; offline ondersteuning blijft verbeteren.",
-  pricingEyebrow: "Eenvoudige prijs per huishouden",
   pricingTitle: "Elke functie is inbegrepen.",
   pricingBody:
     "Premium betaalt voor een groter huishouden, niet voor een betere app.",
   free: "Gratis",
   freeDetail: "Alle functies voor huishoudens tot 4 personen.",
-  premium: "€ 3,99 per maand of € 29,99 per jaar",
+  premium: "Premium",
+  monthly: "€ 3,99",
+  month: "per maand",
+  yearly: "€ 29,99",
+  year: "per jaar",
+  equivalent: "ongeveer € 2,50/maand",
+  saving: "Bespaar jaarlijks 37%",
+  sameFeatures: "Dezelfde complete app. Premium is alleen voor een groter huishouden.",
   premiumDetail:
     "Eén Premium-abonnement dekt een huishouden van 5 personen of meer.",
   pricingFootnote:
@@ -683,9 +794,6 @@ derived("nl", {
       body: "Grotere huishoudens financieren de dienst, niet advertenties of de verkoop van jullie activiteit.",
     },
   ],
-  roadmapTitle: "Gebouwd met huishoudens, niet om hen heen.",
-  roadmapBody:
-    "Vertel wat ontbreekt, stem op verzoeken en volg wat de community hierna wil.",
   roadmapCta: "Feedback en roadmap",
   faqTitle: "Goede vragen.",
   faq: [
@@ -716,5 +824,36 @@ derived("nl", {
     },
   ],
   finalTitle: "Breng het huishouden samen.",
-  finalBody: "Open de webapp of doe mee met de mobiele bèta op iOS en Android.",
+  finalBody: "Minder najagen. Minder ‘wie zou dat doen?’. Meer samen geregeld.",
+  smartTitle: "Het regelt de details zelf.",
+  smartIntro: "De kleine klusjes die niemand wil doen, zijn klaar voordat iemand erom hoeft te vragen.",
+  replay: "Nog een keer",
+  moments: [
+    {
+      "title": "Begin te typen. Het snapt wat je bedoelt.",
+      "body": "Typ een product en mitlist stelt het voor met het schap waar het ligt, herkend op je apparaat. Eén tik en het staat op de gedeelde lijst.",
+      "beforeAlt": "Een boodschappenlijst met een product getypt in de invoerregel en suggesties, elk met hun schap.",
+      "afterAlt": "Het product toegevoegd aan de boodschappenlijst."
+    },
+    {
+      "title": "Fotografeer de bon. De uitgave vult zichzelf in.",
+      "body": "Winkel, totaal, datum en producten worden op je telefoon gelezen, en de uitgave staat klaar om gelijk of anders te verdelen.",
+      "beforeAlt": "Het tabblad Geld met de laatste uitgaven en wat ieder verschuldigd is of heeft voorgeschoten.",
+      "afterAlt": "Een nieuwe uitgave ingevuld vanaf een gefotografeerde bon: winkel, bedrag, categorie, gelijk verdeeld, datum en producten."
+    },
+    {
+      "title": "Vink een klus af. De beurt gaat door.",
+      "body": "Roulerende klussen gaan naar wie de volgende is, zodat het eerlijk blijft zonder schema op de koelkast.",
+      "beforeAlt": "Klussen met wie er aan de beurt is.",
+      "afterAlt": "De klus afgevinkt en de volgende beurt bij de volgende persoon."
+    }
+  ],
+  homeTitle: "Het begint bij wat op je wacht.",
+  homeBody: "Jouw beurt voor een klus, het eten van vanavond, de notities op het prikbord en wat iedereen laatst deed, op één scherm.",
+  alts: {
+    "meals": "Het maaltijdplan van de week met een knop die de boodschappenlijst maakt.",
+    "calendar": "Een week in de huishoudagenda met maaltijden, klussen en een uitgave.",
+    "home": "Het startscherm van het huishouden: wat op je wacht, het prikbord en recente activiteit."
+  },
+  proofScanTitle: "Scans blijven op je telefoon",
 });
