@@ -1499,7 +1499,7 @@ class ListDetailController extends ChangeNotifier {
     // in the sync session first, or the expense would miss them.
     try {
       final repo = await ref.read(listRepositoryProvider.future);
-      await repo.drainOutboxOnce();
+      await repo.sendListOpsNow(listId);
     } catch (_) {}
     await service.generateExpense(listId);
     // The expense was made on the server; pull it into the Money cache so it

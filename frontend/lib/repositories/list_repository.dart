@@ -1977,6 +1977,11 @@ class ListRepository {
     if (_drainRequested && _drainHolds == 0) unawaited(drainOutboxOnce());
   }
 
+  /// Sends every queued change of [listId] now, after any drain already
+  /// under way: what the server sums (Generate expense) must include them.
+  Future<void> sendListOpsNow(String listId) => sendQueuedOpsNow(
+      (op) => _decodePayload(op.payloadJson)?['listId'] == listId);
+
   /// Sends [itemId]'s create now if it is still queued (see
   /// [sendQueuedOpsNow]) and returns the id the item has afterwards: the
   /// server's once the create went through, [itemId] while it is still
