@@ -240,4 +240,39 @@ void main() {
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Eggs'), findsOneWidget);
   });
+
+  // AGENTS.md: no celebrations outside the pinwall board, no offset shadows,
+  // no heavy border, no extra tracking. The "Done" card fades in and out in
+  // place: never turned or grown.
+  testWidgets('the Done card is calm: no turn, no zoom, no heavy frame',
+      (tester) async {
+    await _open(tester);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump();
+    for (final ms in [60, 120, 400]) {
+      await tester.pump(Duration(milliseconds: ms));
+      final done = find.text('Done');
+      expect(done, findsOneWidget);
+      for (final t in tester.widgetList<Transform>(
+          find.ancestor(of: done, matching: find.byType(Transform)))) {
+        final m = t.transform;
+        expect(m.entry(0, 1), 0, reason: 'turned at ${ms}ms');
+        expect(m.entry(0, 0), 1, reason: 'grown at ${ms}ms');
+      }
+      expect(tester.widget<Text>(done).style?.letterSpacing ?? 0, 0);
+      final card = tester
+          .widgetList<Container>(
+              find.ancestor(of: done, matching: find.byType(Container)))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .first;
+      expect(card.boxShadow, isNull);
+      expect((card.border as Border?)?.top.width ?? 0, lessThanOrEqualTo(1));
+    }
+    await _settle(tester);
+    expect(find.text('Done'), findsNothing);
+  });
 }
