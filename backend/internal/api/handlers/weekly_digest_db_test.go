@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,7 +91,26 @@ func TestWeeklyDigest_CountsWhatTheSummaryScreenShows(t *testing.T) {
 	require.Equal(t, 1, summary.Total)
 	// The email subject and body (the app redraws its own copy).
 	assert.Equal(t, "Weekly summary", digest.titles[w.flat1.ID])
-	assert.Equal(t, "Your household had 1 activity this week", digest.bodies[w.flat1.ID])
+	assert.Equal(t, "Flat 1 had 1 activity this week", digest.bodies[w.flat1.ID])
+}
+
+// Someone in two households gets one digest from each, and each says which
+// household it is about: two identical "Your household had ..." emails left
+// them guessing.
+func TestWeeklyDigest_NamesTheHousehold(t *testing.T) {
+	w, _ := newDigestWorld(t)
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET time_zone = 'UTC' WHERE id = $1`, w.flat2.ID)
+	require.NoError(t, err)
+	w.recipe(t, w.alice, "Pie", &w.flat2.ID)
+
+	digest := newDigestRecorder()
+	jobs.NewWeeklySummaryWithDispatcher(testDB, digest, logger.New("test")).WithClock(digestMorning).Run()
+
+	require.Contains(t, digest.bodies, w.flat1.ID)
+	require.Contains(t, digest.bodies, w.flat2.ID)
+	assert.True(t, strings.HasPrefix(digest.bodies[w.flat1.ID], "Flat 1 had "), digest.bodies[w.flat1.ID])
+	assert.True(t, strings.HasPrefix(digest.bodies[w.flat2.ID], "Flat 2 had "), digest.bodies[w.flat2.ID])
+	assert.NotEqual(t, digest.bodies[w.flat1.ID], digest.bodies[w.flat2.ID])
 }
 
 // Without the dispatcher the job pushes member by member; someone who has
