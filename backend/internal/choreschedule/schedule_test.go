@@ -232,3 +232,87 @@ func ptrTime(t time.Time) *time.Time {
 func ptrDuration(d time.Duration) *time.Duration {
 	return &d
 }
+
+// A monthly chore finished on the 31st is due at the end of next month, not
+// in the month after (Go's AddDate turns Jan 31 + 1 month into Mar 3); a
+// yearly one finished on Feb 29 is due on Feb 28.
+func TestNextDueForRuleShortMonths(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 10, 0, 0, 0, berlin) }
+	cases := []struct {
+		name string
+		from time.Time
+		rule Rule
+		want time.Time
+	}{
+		{"monthly from Jan 31", at(2027, time.January, 31), Rule{Frequency: FrequencyMonthly, Interval: 1}, at(2027, time.February, 28)},
+		{"monthly from Jan 31, leap year", at(2028, time.January, 31), Rule{Frequency: FrequencyMonthly, Interval: 1}, at(2028, time.February, 29)},
+		{"monthly from Mar 31", at(2027, time.March, 31), Rule{Frequency: FrequencyMonthly, Interval: 1}, at(2027, time.April, 30)},
+		{"every 3 months from Nov 30", at(2026, time.November, 30), Rule{Frequency: FrequencyMonthly, Interval: 3}, at(2027, time.February, 28)},
+		{"monthly from Dec 31", at(2026, time.December, 31), Rule{Frequency: FrequencyMonthly, Interval: 1}, at(2027, time.January, 31)},
+		{"yearly from Feb 29", at(2028, time.February, 29), Rule{Frequency: FrequencyYearly, Interval: 1}, at(2029, time.February, 28)},
+	}
+	for _, tc := range cases {
+		got := NextDueForRule(tc.from, tc.rule)
+		if got == nil || !got.Equal(tc.want) {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// Rolling a long-missed monthly chore forward keeps its day: due on the 31st,
+// it lands on each month's last day, not on the 28th from February on.
+func TestNextDueForRuleRolloverKeepsMonthEnd(t *testing.T) {
+	from := time.Date(2020, time.January, 31, 0, 0, 0, 0, time.UTC)
+	got := NextDueForRule(from, Rule{Frequency: FrequencyMonthly, Interval: 1, TrackDateOnly: true, Rollover: true})
+	if got == nil || got.Before(time.Now()) {
+		t.Fatalf("got %v, want a future due date", got)
+	}
+	lastDay := time.Date(got.Year(), got.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	if got.Day() != lastDay {
+		t.Errorf("got %v, want the last day of its month", got)
+	}
+}
+
+// A start date is a day in the household's time zone. Stored as an instant
+// (UTC), it was read as a UTC day: in Sydney a date-only chore starting on
+// Mar 10 came due on Mar 10 at 11:00 instead of Mar 11 at midnight.
+func TestNextDueForRuleStartDateInHouseholdZone(t *testing.T) {
+	sydney, err := time.LoadLocation("Australia/Sydney")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2027, time.March, 10, 0, 0, 0, 0, sydney).UTC()
+	from := time.Date(2027, time.March, 1, 9, 0, 0, 0, sydney)
+	got := NextDueForRule(from, Rule{Frequency: FrequencyDaily, Interval: 1, StartDate: &start, TrackDateOnly: true})
+	want := time.Date(2027, time.March, 11, 0, 0, 0, 0, sydney)
+	if got == nil || !got.Equal(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	// Weekly: the start's weekday is the household's too (Mon Mar 8 in
+	// Sydney is still Sunday in UTC).
+	start = time.Date(2027, time.March, 8, 0, 0, 0, 0, sydney).UTC()
+	got = NextDueForRule(from, Rule{Frequency: FrequencyWeekly, Interval: 1, PeriodConfig: []string{"tuesday"}, StartDate: &start, TrackDateOnly: true})
+	want = time.Date(2027, time.March, 9, 0, 0, 0, 0, sydney)
+	if got == nil || !got.Equal(want) {
+		t.Errorf("weekly: got %v, want %v", got, want)
+	}
+}
+
+// Across the spring change a daily chore keeps its wall-clock time.
+func TestNextDueForRuleAcrossDST(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := time.Date(2027, time.March, 27, 9, 0, 0, 0, berlin)
+	got := NextDueForRule(from, Rule{Frequency: FrequencyDaily, Interval: 1})
+	want := time.Date(2027, time.March, 28, 9, 0, 0, 0, berlin)
+	if got == nil || !got.Equal(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

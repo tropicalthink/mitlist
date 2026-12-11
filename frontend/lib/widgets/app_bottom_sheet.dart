@@ -256,7 +256,12 @@ Future<T?> showAppBottomSheet<T>({
     // can ask for confirmation before it is dismissed.
     isDismissible: isDirtyListenable != null ? true : !isDirty,
     enableDrag: !usesGuardedDrag,
-    sheetAnimationStyle: AnimationStyle(duration: MitlistAnimations.medium),
+    // With reduced motion the sheet is there at once and gone at once.
+    sheetAnimationStyle: AnimationStyle(
+      duration: MitlistAnimations.resolve(context, MitlistAnimations.medium),
+      reverseDuration:
+          MitlistAnimations.resolve(context, MitlistAnimations.fast),
+    ),
     builder: (context) {
       if (isDirtyListenable != null) {
         return ValueListenableBuilder<bool>(

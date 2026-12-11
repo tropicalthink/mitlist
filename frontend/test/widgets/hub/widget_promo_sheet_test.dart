@@ -7,6 +7,7 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/home_widgets_provider.dart';
 import 'package:mitlist/providers/widget_discovery_provider.dart';
+import 'package:mitlist/services/prompt_budget.dart';
 import 'package:mitlist/services/widgets/widget_promo.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/hub/widget_promo_sheet.dart';
@@ -180,6 +181,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_headline), findsOneWidget);
       expect(await WidgetPromoStore.lastShownAt(), now);
+    });
+
+    testWidgets('not in the session someone signed up or set up a household',
+        (tester) async {
+      final bridge = FakeWidgetBridge()..installed = const [];
+      await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
+      ProviderScope.containerOf(tester.element(find.text('offer')))
+          .read(promptBudgetProvider)
+          .markFirstRun();
+
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsNothing);
+      expect(await WidgetPromoStore.lastShownAt(), isNull);
+    });
+
+    testWidgets('not when another offer already showed this session',
+        (tester) async {
+      final bridge = FakeWidgetBridge()..installed = const [];
+      await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
+      ProviderScope.containerOf(tester.element(find.text('offer')))
+          .read(promptBudgetProvider)
+          .tryClaim(AppPrompt.pushPermission);
+
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsNothing);
     });
 
     testWidgets('not again within six weeks, again after with none installed',

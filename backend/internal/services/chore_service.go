@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -85,6 +86,9 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 	chore.Frequency = choreschedule.NormalizeFrequency(chore.Frequency)
 	chore.RotationType = choreschedule.NormalizeRotationType(chore.RotationType, chore.Frequency)
 	normalizeChoreDefaults(chore)
+	if err := s.checkChoreInput(ctx, chore, nil); err != nil {
+		return err
+	}
 
 	if err := s.choreRepo.CreateChore(ctx, chore); err != nil {
 		return fmt.Errorf("failed to create chore: %w", err)
@@ -359,6 +363,9 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 	chore.Frequency = choreschedule.NormalizeFrequency(chore.Frequency)
 	chore.RotationType = choreschedule.NormalizeRotationType(chore.RotationType, chore.Frequency)
 	normalizeChoreDefaults(chore)
+	if err := s.checkChoreInput(ctx, chore, existing.AssignmentConfig); err != nil {
+		return nil, err
+	}
 	if err := s.choreRepo.UpdateChore(ctx, chore); err != nil {
 		return nil, fmt.Errorf("failed to update chore: %w", err)
 	}
@@ -370,6 +377,33 @@ func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore
 	}
 	s.publishChore("chore:updated", chore.GroupID, chore.ID)
 	return chore, nil
+}
+
+// maxPeriodInterval bounds "every N periods": past any real chore, inside the
+// INTEGER column.
+const maxPeriodInterval = 1000
+
+// checkChoreInput refuses a repeat interval the chore cannot have and an
+// assignee who is not a member of the chore's household. Only people added
+// by this write are checked: a member who left stays in an existing chore's
+// list (their turns pass on) and must not block editing it.
+func (s *ChoreService) checkChoreInput(ctx context.Context, chore *models.Chore, before []uuid.UUID) error {
+	if chore.PeriodInterval < 0 || chore.PeriodInterval > maxPeriodInterval {
+		return &api.ValidationError{Field: "period_interval", Message: fmt.Sprintf("period_interval must be between 1 and %d", maxPeriodInterval)}
+	}
+	for _, id := range chore.AssignmentConfig {
+		if containsUUID(before, id) {
+			continue
+		}
+		if err := requireGroupMember(ctx, s.groupRepo, chore.GroupID, id); err != nil {
+			var denied *api.PermissionDeniedError
+			if errors.As(err, &denied) {
+				return &api.ValidationError{Field: "assignment_config", Message: "every assignee must be a member of the household"}
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 // DeleteChore removes a chore and its rotation state / assignments.
@@ -1125,6 +1159,9 @@ func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, sub
 		existing.Title = subtask.Title
 	}
 	existing.Completed = subtask.Completed
+	if subtask.Position > math.MaxInt32 {
+		return nil, &api.ValidationError{Field: "position", Message: "position is too large"}
+	}
 	if subtask.Position >= 0 {
 		existing.Position = subtask.Position
 	}
@@ -1178,8 +1215,11 @@ func (s *ChoreService) ReorderSubtasks(ctx context.Context, user *models.User, c
 	}
 	for i, id := range subtaskIDs {
 		subtask, err := s.choreRepo.GetSubtaskByID(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &api.ValidationError{Field: "subtask_ids", Message: "subtask does not belong to chore"}
+		}
 		if err != nil {
-			return fmt.Errorf("subtask %s not found: %w", id, err)
+			return fmt.Errorf("failed to get subtask %s: %w", id, err)
 		}
 		if subtask.ChoreID != choreID {
 			return &api.ValidationError{Field: "subtask_ids", Message: "subtask does not belong to chore"}

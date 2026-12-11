@@ -88,7 +88,7 @@ void main() {
     expect(taps, [2]);
   });
 
-  testWidgets('fires a haptic on tap', (tester) async {
+  testWidgets('a tab tap plays the selection tick', (tester) async {
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -107,7 +107,7 @@ void main() {
     await tester.tap(find.text('Chores').first);
     await tester.pumpAndSettle();
 
-    expect(calls, ['HapticFeedbackType.lightImpact']);
+    expect(calls, ['HapticFeedbackType.selectionClick']);
   });
 
   testWidgets('shows a badge only where there is pending work', (tester) async {

@@ -222,10 +222,7 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "No se pudieron cargar tus hogares. Comprueba tu conexión e inténtalo de nuevo.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
-  },
+  "hubLoadErrorTitle": "No se pudo cargar tu hogar",
   "hubCalendarTooltip": "Calendario",
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
@@ -414,7 +411,6 @@
   },
   "choreSomeonesTurn": "Turno de {name}",
   "choreRefreshFailed": "No se pudo actualizar. Mostrando tareas guardadas.",
-  "choreDoneLast30Days": "{count} hechas, últimos 30 días",
   "choreYoureClear": "Nada pendiente ahora",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -458,10 +454,6 @@
   "choreHowItSplits": "Cómo se reparte",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Nada atrasado en la casa",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 tarea atrasada en la casa} other{{count} tareas atrasadas en la casa}}",
   "@choreHouseOverdue": {
@@ -1011,15 +1003,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recetas",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "Todas",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1115,18 +1098,6 @@
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
   },
-  "recipeSharedPrivate": "{shared} compartidas · {private} privadas",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
-  },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
     "description": "Rating value and count",
@@ -1143,25 +1114,13 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStepSource": "Origen",
-  "@recipeCreationStepSource": {
-    "description": "Wizard step: source"
-  },
-  "recipeCreationStepDetails": "Detalles",
-  "@recipeCreationStepDetails": {
-    "description": "Wizard step: details"
-  },
-  "recipeCreationStepContent": "Contenido",
-  "@recipeCreationStepContent": {
-    "description": "Wizard step: content"
-  },
   "recipeCreationStartHeadline": "Empieza tu receta",
   "@recipeCreationStartHeadline": {
     "description": "Headline for recipe creation start"
   },
-  "recipeCreationStartSubtitle": "Importa desde un enlace, escríbela tú mismo o escanea una foto.",
-  "@recipeCreationStartSubtitle": {
-    "description": "Subtitle for recipe creation start"
+  "recipeCreationMoreDetails": "Más detalles",
+  "@recipeCreationMoreDetails": {
+    "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
   "recipeCreationImportURL": "Importar desde URL",
   "@recipeCreationImportURL": {
@@ -1288,18 +1247,6 @@
       }
     }
   },
-  "recipeCreationNextDetails": "Siguiente: detalles",
-  "@recipeCreationNextDetails": {
-    "description": "Next button: go to details step"
-  },
-  "recipeCreationNextContent": "Siguiente: contenido",
-  "@recipeCreationNextContent": {
-    "description": "Next button: go to content step"
-  },
-  "recipeCreationTitleOverride": "Sobrescribir título",
-  "@recipeCreationTitleOverride": {
-    "description": "Input label for overriding recipe title"
-  },
   "recipeCreationNotesInput": "Notas",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1312,25 +1259,13 @@
   "@recipeCreationPrepLabel": {
     "description": "Input label for prep time"
   },
-  "recipeCreationPrepHint": "10",
-  "@recipeCreationPrepHint": {
-    "description": "Placeholder for prep time"
-  },
   "recipeCreationCookLabel": "Cocción (min)",
   "@recipeCreationCookLabel": {
     "description": "Input label for cook time"
   },
-  "recipeCreationCookHint": "20",
-  "@recipeCreationCookHint": {
-    "description": "Placeholder for cook time"
-  },
   "recipeCreationServingsLabel": "Raciones",
   "@recipeCreationServingsLabel": {
     "description": "Input label for servings"
-  },
-  "recipeCreationServingsHint": "4",
-  "@recipeCreationServingsHint": {
-    "description": "Placeholder for servings"
   },
   "recipeCreationTagsInput": "Etiquetas",
   "@recipeCreationTagsInput": {
@@ -1417,24 +1352,6 @@
       }
     }
   },
-  "recipeCreationStepSemantics": "Paso {index} de {total}, {label}, {status}",
-  "@recipeCreationStepSemantics": {
-    "description": "Semantics label for step item",
-    "placeholders": {
-      "index": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      },
-      "label": {
-        "type": "String"
-      },
-      "status": {
-        "type": "String"
-      }
-    }
-  },
   "recipeDetailTitle": "Receta",
   "@recipeDetailTitle": {
     "description": "AppBar title for recipe detail"
@@ -1491,10 +1408,6 @@
   "recipeDetailUpdated": "Actualizada",
   "@recipeDetailUpdated": {
     "description": "Detail row: last updated"
-  },
-  "recipeDetailNotSet": "No definido",
-  "@recipeDetailNotSet": {
-    "description": "Fallback when a detail is not set"
   },
   "recipeDetailNutrition": "Información nutricional",
   "@recipeDetailNutrition": {
@@ -2113,23 +2026,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Cerrar búsqueda",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Buscar",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Filtrar artículos",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Nombre, ej. leche",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "Todo marcado",
+  "listDetailAllCheckedOff": "Todo hecho",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2140,10 +2037,6 @@
   "listDetailCheckedOff": "Marcados",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "Ningún artículo coincide con tu filtro",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "Esta lista no se ha cargado",
   "@listDetailCouldNotLoad": {
@@ -2254,10 +2147,6 @@
   "listDetailCheckAll": "Marcar todo",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Desmarcar todo",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Resumen de costes",
   "@listDetailCostSummary": {
@@ -2709,10 +2598,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Preferencias de notificaciones",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Apariencia",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -2762,6 +2647,8 @@
     "description": "Menu row: change password"
   },
   "accountVersion": "Versión",
+  "accountDisplayRow": "Pantalla e idioma",
+  "accountAboutRow": "Acerca de mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -2925,25 +2812,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "Cuando una tarea está por vencer",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Tarea pendiente el mismo día",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "El día que vence una tarea",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "Artículo añadido a la lista",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "Cuando alguien añade algo a una lista compartida",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Actividad de dinero",
   "@notifPrefExpenseCreated": {
@@ -2957,17 +2832,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "Cuando se actualiza el plan de comidas",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Resumen semanal",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "Un resumen de la actividad del hogar",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Recordatorios",
   "@notifPrefPinwallReminders": {
@@ -2980,10 +2847,6 @@
   "notifPrefPushNotifications": "Notificaciones push",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Recibir notificaciones en este dispositivo",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "Notificaciones por correo",
   "notifPrefEmailNotificationsDesc": "Recibir recordatorios importantes por correo",
@@ -3050,19 +2913,6 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "Hecho",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 artículo} other{{count} artículos}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "shoppingTripFallbackList": "Lista",
   "@shoppingTripFallbackList": {
     "description": "Fallback list name"
@@ -3071,29 +2921,14 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Comprando en",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Elige tu tienda",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Escanea un recibo, lista, receta\no recordatorio de tarea",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
-  },
+  "scannerListHint": "Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este teléfono.",
   "scannerAnalyzing": "Analizando…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Escanear lista de compras",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Escanear lista de compras",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Hacer una foto",
   "@scannerTakePhoto": {
@@ -3517,13 +3352,10 @@
   "pinwallChooseReminderDate": "Elegir fecha de recordatorio",
   "pinwallChooseReminderTime": "Elegir hora de recordatorio",
   "pinwallLinkTo": "Vincular a…",
-  "pinwallLinkExpense": "Un gasto",
   "pinwallRemoveLink": "Quitar vínculo",
-  "pinwallSelectEntity": "Seleccionar {type}",
   "pinwallOpenBoard": "Abrir panel de pinwall",
   "pinwallLinkToChore": "Vincular a una tarea, lista…",
   "pinwallPickFutureTime": "Elige una hora futura.",
-  "pinwallCouldNotLoadEntities": "No se pudieron cargar las entidades.",
   "pinwallAllNotes": "Todas las notas",
   "pinwallPostHint": "Publicar una nota para el hogar…",
   "pinwallAddReminder": "Añadir recordatorio",
@@ -3534,13 +3366,9 @@
   "pinwallCouldNotLoadImage": "No se pudo cargar la imagen.",
   "pinwallRemoveFromPost": "Quitar de la publicación",
   "pinwallCouldNotRemovePhoto": "No se pudo quitar la foto.",
-  "pinwallCouldNotAddPhoto": "No se pudo añadir la foto.",
   "pinwallLinkedList": "Lista vinculada",
   "pinwallLinkedChore": "Tarea vinculada",
   "pinwallLinkedExpense": "Gasto vinculado",
-  "pinwallPostOptions": "Opciones de publicación",
-  "pinwallDeletePin": "Eliminar pin",
-  "pinwallDeletePinBody": "Este pin se eliminará permanentemente. No se puede deshacer.",
   "pinwallEditNote": "Editar nota",
   "pinwallNoteColor": "Color",
   "pinwallNoteSize": "Tamaño",
@@ -3573,15 +3401,6 @@
   "scannerCheckGrocery": "Revisar lista de compras",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Aún no hay {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Idioma",
   "@accountLanguage": {
@@ -4020,11 +3839,6 @@
   "authOnboardingResolving": "Abriendo tu hogar…",
   "hubQuickStartNextSemantic": "Siguiente paso: {label}",
   "hubChecklistTitle": "Pon la casa en marcha",
-  "hubChecklistProgress": "{done} de {total} hechos",
-  "authOnboardingJoinDesc": "¿Ya tienes una invitación? Introduce el código y entra directamente.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
-  },
   "authOnboardingSetupHome": "Configura tu hogar",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -4177,7 +3991,6 @@
   "listReminderSaved": "Recordatorio puesto para {label}.",
   "listReminderCleared": "Recordatorio quitado.",
   "listReminderCouldNotSave": "No se pudo guardar el recordatorio. Inténtalo de nuevo.",
-  "listReminderChipTooltip": "Recordatorio del hogar. Toca para cambiarlo.",
   "@commonView": {
     "description": "Generic view button"
   },
@@ -4498,7 +4311,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "No se pudo cargar la actividad. Desliza hacia abajo en el inicio para actualizar.",
+  "hubActivityError": "No se pudo cargar la actividad. Desliza hacia abajo para reintentar.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -4661,14 +4474,6 @@
   "pinwallCouldNotLoad": "No se pudo cargar el pinwall.",
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
-  },
-  "pinwallLinkChore": "Una tarea",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "Una lista",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
   },
   "pinwallLinkedTo": "Vinculado a {entity}",
   "@pinwallLinkedTo": {
@@ -5574,9 +5379,6 @@
   "choreSuggestionBins": "Sacar la basura",
   "choreSuggestionBathroom": "Limpiar el baño",
   "choreSuggestionVacuum": "Pasar la aspiradora",
-  "choreSuggestionKitchen": "Limpiar la encimera",
-  "choreSuggestionPlants": "Regar las plantas",
-  "choreSuggestionDishwasher": "Vaciar el lavavajillas",
   "listSuggestionGroceries": "Compra",
   "listSuggestionSupplies": "Artículos del hogar",
   "listSuggestionTodo": "Pendientes",
@@ -5625,7 +5427,6 @@
   "hubChecklistBalanceSub": "Mira en Dinero quién debe qué",
   "needsYouNothingYet": "Aún no tienes nada pendiente",
   "needsYouNothingYetDesc": "Esto es en lo que está la casa.",
-  "needsYouNotYourTurn": "No es tu turno",
   "joinLandingOpen": "Abrir {name}",
   "welcomeInviteFrom": "{name} te ha invitado",
   "welcomeInviteTo": "{count, plural, =1{a {household} · 1 persona} other{a {household} · {count} personas}}",
@@ -5633,6 +5434,7 @@
   "welcomeInviteExpiredTitle": "Esta invitación ha caducado",
   "welcomeInviteExpiredBody": "Pide a quien te la envió un enlace nuevo.",
   "activityMemberJoined": "{name} se unió · {when}",
+  "activityYouJoined": "Te uniste · {when}",
   "authOnboardingAreasTitle": "¿Para qué usarás mitlist?",
   "authOnboardingAreasBody": "Elige tantas como quieras. Solo verás esas; activa el resto cuando quieras en Tú.",
   "authOnboardingAreasKitchen": "Recetas y comidas",
@@ -5640,8 +5442,6 @@
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
-  "hubChecklistLater": "Más tarde",
-  "pinwallHubEmptyIntro": "Aquí van las notas para toda la casa. Toca «Todas las notas» para fijar una.",
   "widgetsPageTitle": "Widgets de la pantalla de inicio",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -5979,7 +5779,6 @@
   "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
   "pinwallDeleteNote": "Eliminar nota",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
-  "pinwallNothingToLink": "{type, select, chore{Aún no hay tareas para vincular.} list{Aún no hay listas para vincular.} other{Aún no hay gastos para vincular.}}",
   "welcomePillarLists": "Todos añaden, quien está en la tienda compra.",
   "welcomePillarMoney": "Divide los gastos y mira quién debe qué.",
   "welcomePillarChores": "Las tareas rotan y todos saben a quién le toca.",
@@ -6008,5 +5807,13 @@
   "loadErrorExpenses": "No se pudieron cargar los gastos",
   "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
   "loadErrorChores": "No se pudieron cargar las tareas",
-  "loadErrorCalendar": "No se pudo cargar el calendario"
+  "loadErrorCalendar": "No se pudo cargar el calendario",
+  "hubChecklistOtherWays": "Otras formas de empezar",
+  "listItemCheckedToast": "{name} marcado",
+  "listItemRemovedToast": "{name} eliminado",
+  "runningLowCount": "{count, plural, =1{1 cosa se está acabando} other{{count} cosas se están acabando}}",
+  "listDetailProgressShort": "{done} de {total}",
+  "pinwallLinkExpenses": "Gastos",
+  "pinwallDeleteNoteBody": "Nadie del hogar la verá más.",
+  "notificationsRemoved": "Notificación eliminada"
 }

@@ -24,6 +24,7 @@ import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/finance_service.dart';
+import 'package:mitlist/widgets/app_card.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -235,6 +236,8 @@ Future<void> _pump(
   _FakeFinanceRepository? financeRepo,
   _FakeFinanceService? financeService,
   Size surface = const Size(800, 1400),
+  Stream<List<CurrentChore>>? choreStream,
+  bool reduceMotion = false,
 }) async {
   await tester.binding.setSurfaceSize(surface);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -242,7 +245,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         cachedCurrentChoresByGroupProvider(_groupId)
-            .overrideWith((ref) => Stream.value(chores)),
+            .overrideWith((ref) => choreStream ?? Stream.value(chores)),
         cachedFinanceSummaryByGroupProvider(_groupId)
             .overrideWith((ref) => Stream.value(finance)),
         cachedListsByGroupProvider(_groupId)
@@ -275,6 +278,11 @@ Future<void> _pump(
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data:
+              MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+          child: child!,
+        ),
         home: Scaffold(
           // Home's layout: a toolbar, then the card first in a padded list.
           appBar: const PreferredSize(
@@ -352,9 +360,9 @@ void main() {
     expect(find.text('Tonight'), findsOneWidget);
     expect(find.text('All caught up'), findsNothing);
     expect(find.text('Not set up yet'), findsNothing);
-    // The count tiles sit under the rows.
-    expect(find.text('You owe'), findsOneWidget);
-    expect(find.text('items left'), findsOneWidget);
+    // With things on the caller the count tiles would only repeat the rows.
+    expect(find.text('You owe'), findsNothing);
+    expect(find.text('items left'), findsNothing);
   });
 
   testWidgets('caps the card at five rows and chores at three', (tester) async {
@@ -532,7 +540,7 @@ void main() {
 
     // Leave room for the bottom navigation bar.
     const fold = 800 - 80;
-    for (final text in ['Take out bins', 'You owe', '14', 'items left']) {
+    for (final text in ['Take out bins', 'You owe €12.50', '14 items left']) {
       expect(tester.getBottomLeft(find.text(text)).dy, lessThan(fold),
           reason: '"$text" should be visible without scrolling');
     }
@@ -546,8 +554,8 @@ void main() {
     });
 
     testWidgets(
-        '"Nothing on you yet", then what the house is working on, '
-        'read-only', (tester) async {
+        '"Nothing on you yet", then what the house has open; never a '
+        "housemate's chore", (tester) async {
       await _pump(
         tester,
         chores: [
@@ -564,17 +572,29 @@ void main() {
       expect(find.text('Nothing on you yet'), findsOneWidget);
       expect(find.text("Here's what the house is working on."), findsOneWidget);
       expect(find.text('All caught up'), findsNothing);
-      // Two of the housemates' chores, most overdue first, marked as theirs.
-      expect(_rows('house-chore'), findsNWidgets(2));
-      expect(find.text('Vacuum'), findsOneWidget);
-      expect(find.text('2 days overdue \u00b7 Not your turn'), findsOneWidget);
-      expect(find.text('Clean bathroom'), findsOneWidget);
-      expect(find.text('Water plants'), findsNothing);
-      expect(find.text('Defrost freezer'), findsNothing);
-      // Nothing to do on someone else's turn.
+      // Someone else's turn is nothing a newcomer can act on, and an
+      // overdue one reads as who is behind: those stay on the Chores tab.
+      expect(_rows('house-chore'), findsNothing);
+      expect(find.text('Vacuum'), findsNothing);
+      expect(find.text('Clean bathroom'), findsNothing);
+      expect(find.textContaining('Not your turn'), findsNothing);
       expect(find.text('Done'), findsNothing);
       // The house's open list still shows.
       expect(find.text('Groceries'), findsOneWidget);
+      // No count tiles of zeros under them.
+      expect(find.text('items left'), findsNothing);
+    });
+
+    testWidgets('with nothing open in the house, no line promising more',
+        (tester) async {
+      await _pump(
+        tester,
+        chores: [_chore('c1', 'Clean bathroom', mine: false, daysLate: 1)],
+      );
+
+      expect(find.text('Nothing on you yet'), findsOneWidget);
+      expect(find.text("Here's what the house is working on."), findsNothing);
+      expect(find.text('Clean bathroom'), findsNothing);
     });
 
     testWidgets('once something is on them, the usual rows', (tester) async {
@@ -597,6 +617,49 @@ void main() {
 
       expect(find.text('Needs you'), findsNothing);
       expect(find.text('Nothing on you yet'), findsNothing);
+    });
+  });
+
+  group('a row that is dealt with', () {
+    double cardHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(AppCard)).height;
+
+    Future<(double, double, double)> heights(WidgetTester tester,
+        {required bool reduceMotion}) async {
+      final chores = StreamController<List<CurrentChore>>();
+      addTearDown(chores.close);
+      final two = [
+        _chore('c1', 'Take out bins', daysLate: 1),
+        _chore('c2', 'Vacuum', daysLate: 1),
+      ];
+      chores.add(two);
+      await _pump(tester,
+          chores: two, choreStream: chores.stream, reduceMotion: reduceMotion);
+      final before = cardHeight(tester);
+
+      chores.add([two.last]);
+      // One frame delivers the new list, the next builds it and starts the fold.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final during = cardHeight(tester);
+      await _settle(tester);
+      return (before, during, cardHeight(tester));
+    }
+
+    testWidgets('folds the card shut instead of jumping', (tester) async {
+      final (before, during, after) =
+          await heights(tester, reduceMotion: false);
+      expect(after, lessThan(before));
+      expect(during, lessThan(before));
+      expect(during, greaterThan(after));
+    });
+
+    testWidgets('with reduced motion the card is its new size at once',
+        (tester) async {
+      final (before, during, after) = await heights(tester, reduceMotion: true);
+      expect(after, lessThan(before));
+      expect(during, after);
     });
   });
 }

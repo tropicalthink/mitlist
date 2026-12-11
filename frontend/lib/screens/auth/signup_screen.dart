@@ -25,6 +25,7 @@ import '../../widgets/password_strength_bar.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/password_policy.dart';
 import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -242,6 +243,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     if (!mounted) return;
     final invite = inviteCode;
     final joining = invite != null && invite.isNotEmpty;
+    ref.read(promptBudgetProvider).markFirstRun();
     ref.read(pendingAuthNavigationProvider.notifier).state =
         joining ? '/join/${Uri.encodeComponent(invite)}' : '/onboarding';
     if (!joining) ref.read(newAccountProvider.notifier).state = true;

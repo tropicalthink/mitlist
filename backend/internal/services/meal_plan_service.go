@@ -103,6 +103,10 @@ func (s *MealPlanService) requireMembership(ctx context.Context, userID, groupID
 func (s *MealPlanService) readableRecipe(ctx context.Context, userID, recipeID uuid.UUID) (*models.Recipe, error) {
 	recipe, err := s.recipeRepo.GetRecipeByID(ctx, recipeID)
 	if err != nil {
+		if err.Error() == "recipe not found" {
+			// Deleted by its owner, or never there: the plan has nothing to cook.
+			return nil, &api.NotFoundError{Resource: "recipe", ID: recipeID.String()}
+		}
 		return nil, err
 	}
 	if err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, recipe); err != nil {
@@ -139,9 +143,13 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 // validatePlan refuses a plan that serves nobody or is cooked by someone
 // outside its household: the shopping list scales by servings, and a cook is
 // the member whose turn the plan is.
+// maxPlanServings is the most people one planned meal (or one recipe added to
+// a list) serves: a large party, far inside the INTEGER column.
+const maxPlanServings = 1000
+
 func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
-	if mp.Servings <= 0 {
-		return &api.ValidationError{Field: "servings", Message: "servings must be at least 1"}
+	if mp.Servings <= 0 || mp.Servings > maxPlanServings {
+		return &api.ValidationError{Field: "servings", Message: fmt.Sprintf("servings must be between 1 and %d", maxPlanServings)}
 	}
 	if mp.CookUserID != nil {
 		if err := requireGroupMember(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID); err != nil {

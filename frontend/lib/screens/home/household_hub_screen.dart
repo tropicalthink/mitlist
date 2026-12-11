@@ -22,6 +22,7 @@ import '../../l10n/app_localizations.dart';
 import '../../repositories/hub_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/home_first_visit.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../theme/spacing.dart';
@@ -29,7 +30,7 @@ import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
-import '../../widgets/alert.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -371,6 +372,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       // show, the shared calendars tour may (each waits for a later visit
       // otherwise).
       unawaited(() async {
+        // Not on the first day: a new person gets the one next step, not a
+        // sales pitch for widgets or calendars as well.
+        final now = DateTime.now();
+        final firstVisit = await HomeFirstVisit.recordAndRead(now);
+        if (!mounted || !HomeFirstVisit.promptsAllowed(firstVisit, now)) {
+          return;
+        }
         var shown = false;
         try {
           shown =
@@ -445,7 +453,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   }
 
   Future<void> _openHouseholdSwitcher(BuildContext context) async {
-    await Haptics.light();
+    // Not awaited: the sheet should not wait on the phone's haptic engine.
+    unawaited(Haptics.light());
     // Open on the cached households at once; switching works entirely from
     // the cache. Awaiting a refresh first held the sheet behind a network
     // round-trip, and offline behind a whole connect timeout. The refresh
@@ -578,7 +587,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                             onTap: groups.length >= 2
                                 ? () {
                                     Navigator.of(sheetContext).pop();
-                                    if (!isActive) _switchGroup(h.id);
+                                    if (isActive) return;
+                                    unawaited(Haptics.selection());
+                                    _switchGroup(h.id);
                                   }
                                 : null,
                             borderRadius:
@@ -600,8 +611,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       color: accent.tileBackground,
                                       borderRadius: BorderRadius.circular(
                                           MitlistTheme.radiusSm),
-                                      border: Border.all(
-                                          color: accent.stripe, width: 2),
+                                      border: Border.all(color: accent.stripe),
                                     ),
                                     child: Text(
                                       initial,
@@ -647,7 +657,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                     AppIcon(
                                       name: 'check',
                                       size: 18,
-                                      color: cs.primary,
+                                      color:
+                                          MitlistTones.of(context).primaryText,
                                     ),
                                 ],
                               ),
@@ -657,12 +668,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                       ),
                     );
                   }),
-                const SizedBox(height: MitlistSpacing.sm),
-                Container(
-                  height: 2,
-                  color: Theme.of(context).colorScheme.outline,
+                Divider(
+                  height: MitlistSpacing.md,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-                const SizedBox(height: MitlistSpacing.sm),
               ],
               actionTile(
                 iconName: 'addHomeOutline',
@@ -808,31 +817,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: ScreenErrorShown(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppAlert(
-                          type: AppAlertType.error,
-                          message: l10n.hubLoadError,
-                        ),
-                        const SizedBox(height: MitlistSpacing.md),
-                        AppButton(
-                          text: l10n.commonRetry,
-                          onPressed: () {
-                            setState(() {
-                              _isLoading = true;
-                              _error = null;
-                            });
-                            _resolveAndLoad();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+            ? ScreenErrorShown(
+                child: LoadErrorState(
+                  title: l10n.hubLoadErrorTitle,
+                  onRetry: () {
+                    setState(() {
+                      _isLoading = true;
+                      _error = null;
+                    });
+                    _resolveAndLoad();
+                  },
                 ),
               )
             // No household: _resolveAndLoad already sent us to the board
@@ -840,25 +834,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             : _resolvedGroupId == null
                 ? const HubSkeleton()
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(MitlistSpacing.md),
-                          child: ScreenErrorShown(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppAlert(
-                                  type: AppAlertType.error,
-                                  message: l10n.hubLoadError,
-                                ),
-                                const SizedBox(height: MitlistSpacing.md),
-                                AppButton(
-                                  text: l10n.commonRetry,
-                                  onPressed: _loadData,
-                                ),
-                              ],
-                            ),
-                          ),
+                    ? ScreenErrorShown(
+                        child: LoadErrorState(
+                          title: l10n.hubLoadErrorTitle,
+                          onRetry: _loadData,
                         ),
                       )
                     : RefreshIndicator(
@@ -916,6 +895,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       activities: _snapshot!.activities,
                                       activityError: _snapshot!.activityError,
                                       currentUserId: _me?.id,
+                                      // Already fetched for the notes'
+                                      // authors.
+                                      roster: [
+                                        for (final m in ref
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          m.userId,
+                                      ],
                                     ),
                                   ],
                                   // Clear the Quick add FAB so it never sits

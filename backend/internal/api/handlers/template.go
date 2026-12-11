@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -112,11 +111,7 @@ func (h *TemplateHandler) ListChoreTemplates(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	limit, offset := parsePagination(r)
 
 	templates, err := h.service.ListChoreTemplates(r.Context(), user, groupID, limit, offset)
 	if err != nil {

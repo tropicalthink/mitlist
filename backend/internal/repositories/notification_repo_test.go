@@ -64,7 +64,7 @@ func TestNotificationRepository_FlushListNotificationBatches(t *testing.T) {
 	actorID, listID := uuid.New(), uuid.New()
 
 	mockDB.ExpectExec("UPDATE list_notification_batches").
-		WithArgs(actorID, listID).
+		WithArgs(actorID, listID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
 	err := repo.FlushListNotificationBatches(context.Background(), actorID, listID)
@@ -98,7 +98,7 @@ func TestNotificationRepository_FlushActivityNotificationBatches(t *testing.T) {
 	actorID, groupID := uuid.New(), uuid.New()
 
 	mockDB.ExpectExec("UPDATE activity_notification_batches").
-		WithArgs(actorID, groupID, models.NotificationTypeMealPlanChanged).
+		WithArgs(actorID, groupID, models.NotificationTypeMealPlanChanged, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
 	err := repo.FlushActivityNotificationBatches(context.Background(), actorID, groupID, models.NotificationTypeMealPlanChanged)
@@ -112,10 +112,10 @@ func TestNotificationRepository_FlushAllNotificationBatches(t *testing.T) {
 	actorID := uuid.New()
 
 	mockDB.ExpectExec("UPDATE list_notification_batches").
-		WithArgs(actorID).
+		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 2))
 	mockDB.ExpectExec("UPDATE activity_notification_batches").
-		WithArgs(actorID).
+		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
 	err := repo.FlushAllNotificationBatches(context.Background(), actorID)

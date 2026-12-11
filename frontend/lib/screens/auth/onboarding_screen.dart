@@ -22,6 +22,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
 import '../../utils/haptics.dart';
 import '../../utils/invite_link.dart';
 import '../../widgets/alert.dart';
@@ -109,9 +110,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   @override
   void initState() {
     super.initState();
+    // Setting up a household is a first run: no offers for the rest of it.
+    ref.read(promptBudgetProvider).markFirstRun();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: MitlistAnimations.medium,
     );
 
     _headerT = CurvedAnimation(
@@ -691,7 +694,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           t: _createT,
           child: _JoinSlip(
             title: l10n.authOnboardingHaveCode,
-            body: l10n.authOnboardingJoinDesc,
             field: AppInput(
               hint: l10n.authOnboardingCodeHint,
               controller: _codeController,
@@ -1121,7 +1123,6 @@ class _ChoiceNote extends StatelessWidget {
 class _JoinSlip extends StatelessWidget {
   const _JoinSlip({
     required this.title,
-    required this.body,
     required this.field,
     required this.actions,
     required this.join,
@@ -1129,7 +1130,6 @@ class _JoinSlip extends StatelessWidget {
   });
 
   final String title;
-  final String body;
   final Widget field;
   final List<Widget> actions;
   final Widget join;
@@ -1148,14 +1148,6 @@ class _JoinSlip extends StatelessWidget {
           style: theme.textTheme.titleMedium?.copyWith(
             color: scheme.onSurface,
             fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          body,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-            height: 1.4,
           ),
         ),
         const SizedBox(height: MitlistSpacing.space3),

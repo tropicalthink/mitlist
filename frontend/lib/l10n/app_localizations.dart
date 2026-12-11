@@ -578,11 +578,11 @@ abstract class AppLocalizations {
   /// **'Quick add'**
   String get hubQuickAdd;
 
-  /// Error shown when households fail to load
+  /// Home could not load the household: the title over Check your connection and Retry
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t load your households. Check your connection and try again.'**
-  String get hubLoadError;
+  /// **'Couldn\'t load your household'**
+  String get hubLoadErrorTitle;
 
   /// Tooltip for the calendar icon button
   ///
@@ -974,12 +974,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t refresh. Showing saved chores.'**
   String get choreRefreshFailed;
 
-  /// Fairness strip summary of completed chores over 30 days
-  ///
-  /// In en, this message translates to:
-  /// **'{count} done, last 30 days'**
-  String choreDoneLast30Days(num count);
-
   /// Hero text when user has no active chores
   ///
   /// In en, this message translates to:
@@ -1015,12 +1009,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How it splits'**
   String get choreHowItSplits;
-
-  /// House-wide verdict in the hero when no chore is overdue
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing overdue in the house'**
-  String get choreHouseAllClear;
 
   /// House-wide verdict in the hero counting overdue chores across all members
   ///
@@ -1760,12 +1748,6 @@ abstract class AppLocalizations {
   /// **'{visible} of {total} recipes'**
   String recipeCountLabel(num visible, num total);
 
-  /// Header count label when showing all
-  ///
-  /// In en, this message translates to:
-  /// **'{total} recipes'**
-  String recipeCountLabelAll(num total);
-
   /// Filter chip: all recipes
   ///
   /// In en, this message translates to:
@@ -2072,12 +2054,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 recipe added} other{{count} recipes added}}'**
   String cookbookRecipesAdded(num count);
 
-  /// Shared/private count detail
-  ///
-  /// In en, this message translates to:
-  /// **'{shared} shared · {private} private'**
-  String recipeSharedPrivate(num shared, num private);
-
   /// Rating value and count
   ///
   /// In en, this message translates to:
@@ -2090,35 +2066,17 @@ abstract class AppLocalizations {
   /// **'New recipe'**
   String get recipeCreationTitle;
 
-  /// Wizard step: source
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get recipeCreationStepSource;
-
-  /// Wizard step: details
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get recipeCreationStepDetails;
-
-  /// Wizard step: content
-  ///
-  /// In en, this message translates to:
-  /// **'Content'**
-  String get recipeCreationStepContent;
-
   /// Headline for recipe creation start
   ///
   /// In en, this message translates to:
   /// **'Start your recipe'**
   String get recipeCreationStartHeadline;
 
-  /// Subtitle for recipe creation start
+  /// Recipe form: folds notes, times, servings, tags and nutrition away
   ///
   /// In en, this message translates to:
-  /// **'Import from a link, type it yourself, or scan a photo.'**
-  String get recipeCreationStartSubtitle;
+  /// **'More details'**
+  String get recipeCreationMoreDetails;
 
   /// Card title: import from URL
   ///
@@ -2336,24 +2294,6 @@ abstract class AppLocalizations {
   /// **'Nutrition: {info}'**
   String recipeCreationNutrition(String info);
 
-  /// Next button: go to details step
-  ///
-  /// In en, this message translates to:
-  /// **'Next: details'**
-  String get recipeCreationNextDetails;
-
-  /// Next button: go to content step
-  ///
-  /// In en, this message translates to:
-  /// **'Next: content'**
-  String get recipeCreationNextContent;
-
-  /// Input label for overriding recipe title
-  ///
-  /// In en, this message translates to:
-  /// **'Title override'**
-  String get recipeCreationTitleOverride;
-
   /// Input label for recipe notes
   ///
   /// In en, this message translates to:
@@ -2372,35 +2312,17 @@ abstract class AppLocalizations {
   /// **'Prep (min)'**
   String get recipeCreationPrepLabel;
 
-  /// Placeholder for prep time
-  ///
-  /// In en, this message translates to:
-  /// **'10'**
-  String get recipeCreationPrepHint;
-
   /// Input label for cook time
   ///
   /// In en, this message translates to:
   /// **'Cook (min)'**
   String get recipeCreationCookLabel;
 
-  /// Placeholder for cook time
-  ///
-  /// In en, this message translates to:
-  /// **'20'**
-  String get recipeCreationCookHint;
-
   /// Input label for servings
   ///
   /// In en, this message translates to:
   /// **'Servings'**
   String get recipeCreationServingsLabel;
-
-  /// Placeholder for servings
-  ///
-  /// In en, this message translates to:
-  /// **'4'**
-  String get recipeCreationServingsHint;
 
   /// Input label for tags
   ///
@@ -2510,13 +2432,6 @@ abstract class AppLocalizations {
   /// **'Remove {type} {index}'**
   String recipeCreationRemoveItem(String type, num index);
 
-  /// Semantics label for step item
-  ///
-  /// In en, this message translates to:
-  /// **'Step {index} of {total}, {label}, {status}'**
-  String recipeCreationStepSemantics(
-      num index, num total, String label, String status);
-
   /// AppBar title for recipe detail
   ///
   /// In en, this message translates to:
@@ -2594,12 +2509,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated'**
   String get recipeDetailUpdated;
-
-  /// Fallback when a detail is not set
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get recipeDetailNotSet;
 
   /// Section header: nutrition
   ///
@@ -3465,34 +3374,10 @@ abstract class AppLocalizations {
   /// **'Edit list name, {name}'**
   String listDetailEditName(String name);
 
-  /// Tooltip to close search
-  ///
-  /// In en, this message translates to:
-  /// **'Close search'**
-  String get listDetailCloseSearch;
-
-  /// Tooltip to open search
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get listDetailSearchTooltip;
-
-  /// TextField label for filtering items
-  ///
-  /// In en, this message translates to:
-  /// **'Filter items'**
-  String get listDetailFilterLabel;
-
-  /// TextField hint for filtering items
-  ///
-  /// In en, this message translates to:
-  /// **'Name, e.g. milk'**
-  String get listDetailFilterHint;
-
   /// Panel shown when all items are checked
   ///
   /// In en, this message translates to:
-  /// **'All checked off'**
+  /// **'All done'**
   String get listDetailAllCheckedOff;
 
   /// Button to clear checked items
@@ -3506,12 +3391,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checked off'**
   String get listDetailCheckedOff;
-
-  /// Search empty result for items
-  ///
-  /// In en, this message translates to:
-  /// **'No items match your filter'**
-  String get listDetailNoMatch;
 
   /// Error when list fails to load
   ///
@@ -3662,12 +3541,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check all'**
   String get listDetailCheckAll;
-
-  /// Menu item to uncheck all items
-  ///
-  /// In en, this message translates to:
-  /// **'Uncheck all'**
-  String get listDetailUncheckAll;
 
   /// Menu item for cost summary
   ///
@@ -4335,12 +4208,6 @@ abstract class AppLocalizations {
   /// **'Notification inbox'**
   String get accountNotificationInbox;
 
-  /// Menu row: notification preferences
-  ///
-  /// In en, this message translates to:
-  /// **'Notification preferences'**
-  String get accountNotificationPreferences;
-
   /// Menu row: appearance settings
   ///
   /// In en, this message translates to:
@@ -4418,6 +4285,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version'**
   String get accountVersion;
+
+  /// You row (and sheet title) holding appearance, text size, bold text, accent colour and language
+  ///
+  /// In en, this message translates to:
+  /// **'Display and language'**
+  String get accountDisplayRow;
+
+  /// You row (and sheet title) holding version, server, terms and open data
+  ///
+  /// In en, this message translates to:
+  /// **'About mitlist'**
+  String get accountAboutRow;
 
   /// Menu row: terms of service
   ///
@@ -4719,35 +4598,17 @@ abstract class AppLocalizations {
   /// **'Chore due reminders'**
   String get notifPrefChoreDueReminders;
 
-  /// Toggle subtitle for chore due reminders
-  ///
-  /// In en, this message translates to:
-  /// **'When a chore is coming due'**
-  String get notifPrefChoreDueRemindersDesc;
-
   /// Toggle label for day-of chore reminders
   ///
   /// In en, this message translates to:
   /// **'Chore due day-of'**
   String get notifPrefChoreDueDayOf;
 
-  /// Toggle subtitle for day-of chore reminders
-  ///
-  /// In en, this message translates to:
-  /// **'On the day a chore is due'**
-  String get notifPrefChoreDueDayOfDesc;
-
   /// Toggle label for list item notifications
   ///
   /// In en, this message translates to:
   /// **'List item added'**
   String get notifPrefListItemAdded;
-
-  /// Toggle subtitle for list item notifications
-  ///
-  /// In en, this message translates to:
-  /// **'When someone adds to a shared list'**
-  String get notifPrefListItemAddedDesc;
 
   /// Toggle label for money notifications
   ///
@@ -4767,23 +4628,11 @@ abstract class AppLocalizations {
   /// **'Meal plan changed'**
   String get notifPrefMealPlanChanged;
 
-  /// Toggle subtitle for meal plan notifications
-  ///
-  /// In en, this message translates to:
-  /// **'When the meal plan is updated'**
-  String get notifPrefMealPlanChangedDesc;
-
   /// Toggle label for weekly digest
   ///
   /// In en, this message translates to:
   /// **'Weekly digest'**
   String get notifPrefWeeklyDigest;
-
-  /// Toggle subtitle for weekly digest
-  ///
-  /// In en, this message translates to:
-  /// **'A summary of household activity'**
-  String get notifPrefWeeklyDigestDesc;
 
   /// Toggle label for pinwall reminders
   ///
@@ -4802,12 +4651,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Push notifications'**
   String get notifPrefPushNotifications;
-
-  /// Toggle subtitle for push notifications
-  ///
-  /// In en, this message translates to:
-  /// **'Receive notifications on this device'**
-  String get notifPrefPushNotificationsDesc;
 
   /// Toggle label for email notifications
   ///
@@ -4893,18 +4736,6 @@ abstract class AppLocalizations {
   /// **'Add expense'**
   String get shoppingTripAddExpense;
 
-  /// Stamp text when shopping complete
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get shoppingTripStampDone;
-
-  /// Stamp item count
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item} other{{count} items}}'**
-  String shoppingTripStampItems(num count);
-
   /// Fallback list name
   ///
   /// In en, this message translates to:
@@ -4917,41 +4748,23 @@ abstract class AppLocalizations {
   /// **'Scanner'**
   String get scannerAppBarTitle;
 
-  /// Label for store picker
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping at'**
-  String get scannerShoppingAt;
-
   /// Placeholder for store picker
   ///
   /// In en, this message translates to:
   /// **'Choose your store'**
   String get scannerChooseStore;
 
-  /// Placeholder describing scan capabilities
+  /// Scanner screen: what it reads and that it stays on the device
   ///
   /// In en, this message translates to:
-  /// **'Scan a receipt, list, recipe,\nor chore reminder'**
-  String get scannerHintText;
+  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this phone.'**
+  String get scannerListHint;
 
   /// Text shown while AI is analyzing image
   ///
   /// In en, this message translates to:
   /// **'Analyzing…'**
   String get scannerAnalyzing;
-
-  /// Button to scan as grocery list
-  ///
-  /// In en, this message translates to:
-  /// **'Scan grocery list'**
-  String get scannerScanGrocery;
-
-  /// Bottom sheet title for scan start
-  ///
-  /// In en, this message translates to:
-  /// **'Scan grocery list'**
-  String get scannerScanSheetTitle;
 
   /// Option to take a photo
   ///
@@ -5727,23 +5540,11 @@ abstract class AppLocalizations {
   /// **'Link to…'**
   String get pinwallLinkTo;
 
-  /// Link action: link an expense
-  ///
-  /// In en, this message translates to:
-  /// **'An expense'**
-  String get pinwallLinkExpense;
-
   /// Button to remove linked entity
   ///
   /// In en, this message translates to:
   /// **'Remove link'**
   String get pinwallRemoveLink;
-
-  /// Title for entity picker
-  ///
-  /// In en, this message translates to:
-  /// **'Select a {type}'**
-  String pinwallSelectEntity(String type);
 
   /// Semantics label to open the pinwall board
   ///
@@ -5762,12 +5563,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a time in the future.'**
   String get pinwallPickFutureTime;
-
-  /// Snackbar when entity picker fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load entities.'**
-  String get pinwallCouldNotLoadEntities;
 
   /// Home pinwall header action that opens the board with every note
   ///
@@ -5829,12 +5624,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t remove photo.'**
   String get pinwallCouldNotRemovePhoto;
 
-  /// Snackbar when photo add fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t add photo.'**
-  String get pinwallCouldNotAddPhoto;
-
   /// Label for a post linked to a list
   ///
   /// In en, this message translates to:
@@ -5852,24 +5641,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked expense'**
   String get pinwallLinkedExpense;
-
-  /// Tooltip for post options menu
-  ///
-  /// In en, this message translates to:
-  /// **'Post options'**
-  String get pinwallPostOptions;
-
-  /// Dialog title for deleting a pinwall post
-  ///
-  /// In en, this message translates to:
-  /// **'Delete pin'**
-  String get pinwallDeletePin;
-
-  /// Dialog body for pinwall post deletion
-  ///
-  /// In en, this message translates to:
-  /// **'This pin will be permanently deleted. This cannot be undone.'**
-  String get pinwallDeletePinBody;
 
   /// Title of the pinwall note editor sheet and the edit menu item
   ///
@@ -6446,12 +6217,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check grocery list'**
   String get scannerCheckGrocery;
-
-  /// Empty state for steps/ingredients list
-  ///
-  /// In en, this message translates to:
-  /// **'No {type} yet.'**
-  String recipeCreationNoItemsYet(String type);
 
   /// Email input label
   ///
@@ -7137,12 +6902,6 @@ abstract class AppLocalizations {
   /// **'Start fresh: name it, invite flatmates, share everything in one place.'**
   String get authOnboardingCreateDesc;
 
-  /// Description for join household card
-  ///
-  /// In en, this message translates to:
-  /// **'Already got an invite? Enter the code to jump right in.'**
-  String get authOnboardingJoinDesc;
-
   /// Inline create stage title on the sticky note
   ///
   /// In en, this message translates to:
@@ -7190,12 +6949,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get the house going'**
   String get hubChecklistTitle;
-
-  /// Checklist progress summary
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} done'**
-  String hubChecklistProgress(int done, int total);
 
   /// Stats grid: chores label
   ///
@@ -7284,7 +7037,7 @@ abstract class AppLocalizations {
   /// Activity wall load error
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t load activity. Pull to refresh on the hub.'**
+  /// **'Couldn\'t load activity. Pull down to try again.'**
   String get hubActivityError;
 
   /// Store picker sheet title
@@ -8542,12 +8295,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the reminder. Try again.'**
   String get listReminderCouldNotSave;
 
-  /// Tooltip/semantics for the reminder chip on a list
-  ///
-  /// In en, this message translates to:
-  /// **'Household reminder. Tap to change.'**
-  String get listReminderChipTooltip;
-
   /// Generic photo label
   ///
   /// In en, this message translates to:
@@ -8775,18 +8522,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add {name} to selection'**
   String recipeAddToListAddToSelection(String name);
-
-  /// Link action: link a chore
-  ///
-  /// In en, this message translates to:
-  /// **'A chore'**
-  String get pinwallLinkChore;
-
-  /// Link action: link a list
-  ///
-  /// In en, this message translates to:
-  /// **'A list'**
-  String get pinwallLinkList;
 
   /// Error when pinwall posts fail to load
   ///
@@ -11110,24 +10845,6 @@ abstract class AppLocalizations {
   /// **'Vacuum'**
   String get choreSuggestionVacuum;
 
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen surfaces'**
-  String get choreSuggestionKitchen;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Water plants'**
-  String get choreSuggestionPlants;
-
-  /// Chores empty state suggestion chip; opens the new-chore sheet with this title
-  ///
-  /// In en, this message translates to:
-  /// **'Empty dishwasher'**
-  String get choreSuggestionDishwasher;
-
   /// Lists empty state suggestion chip; opens the new-list sheet with this name (shopping list)
   ///
   /// In en, this message translates to:
@@ -11416,12 +11133,6 @@ abstract class AppLocalizations {
   /// **'Here\'s what the house is working on.'**
   String get needsYouNothingYetDesc;
 
-  /// Needs you card: a household chore shown for information, on someone else's turn
-  ///
-  /// In en, this message translates to:
-  /// **'Not your turn'**
-  String get needsYouNotYourTurn;
-
   /// Invite landing after joining: button that opens the household. name is the household
   ///
   /// In en, this message translates to:
@@ -11463,6 +11174,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} joined · {when}'**
   String activityMemberJoined(String name, String when);
+
+  /// Activity feed on Home: the reader joined the household. when is a relative day such as 'today'
+  ///
+  /// In en, this message translates to:
+  /// **'You joined · {when}'**
+  String activityYouJoined(String when);
 
   /// First run, last step: question; the answers decide which tabs this person sees
   ///
@@ -11506,17 +11223,11 @@ abstract class AppLocalizations {
   /// **'Everything'**
   String get appAreasAll;
 
-  /// Home quick start: label before the other open steps, shown as small buttons under the next step
+  /// Home quick start: a fold under the next step; opening it shows the other open steps
   ///
   /// In en, this message translates to:
-  /// **'Later'**
-  String get hubChecklistLater;
-
-  /// Home pinwall in a household with nothing in it yet (no note box shown)
-  ///
-  /// In en, this message translates to:
-  /// **'Notes for the whole house go here. Tap All notes to pin one.'**
-  String get pinwallHubEmptyIntro;
+  /// **'Other ways to start'**
+  String get hubChecklistOtherWays;
 
   /// Title of the Widgets page (You > Home screen widgets)
   ///
@@ -12712,12 +12423,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
   String pinwallPhotosAdded(num count);
 
-  /// Shown when the person picks a kind of thing to link a note to and the household has none
-  ///
-  /// In en, this message translates to:
-  /// **'{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}'**
-  String pinwallNothingToLink(String type);
-
   /// No description provided for @welcomePillarLists.
   ///
   /// In en, this message translates to:
@@ -12891,6 +12596,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the calendar'**
   String get loadErrorCalendar;
+
+  /// Toast after ticking an item into a folded Checked off section, with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{name} checked off'**
+  String listItemCheckedToast(String name);
+
+  /// Toast after removing a list item (swipe or the edit controls), with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String listItemRemovedToast(String name);
+
+  /// Folded row at the end of a shopping list; opening it shows what the household will probably need soon
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing running low} other{{count} things running low}}'**
+  String runningLowCount(int count);
+
+  /// How many items of the list are checked off, beside the list name in the title
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String listDetailProgressShort(int done, int total);
+
+  /// Heading over the expenses a note can be linked to
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get pinwallLinkExpenses;
+
+  /// Body of the confirm before a pinwall note is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the household stops seeing it.'**
+  String get pinwallDeleteNoteBody;
+
+  /// Toast after swiping a notification away; it carries Undo
+  ///
+  /// In en, this message translates to:
+  /// **'Notification removed'**
+  String get notificationsRemoved;
 }
 
 class _AppLocalizationsDelegate

@@ -273,8 +273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubQuickAdd => 'Quick add';
 
   @override
-  String get hubLoadError =>
-      'Couldn’t load your households. Check your connection and try again.';
+  String get hubLoadErrorTitle => 'Couldn\'t load your household';
 
   @override
   String get hubCalendarTooltip => 'Calendar';
@@ -514,11 +513,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreRefreshFailed => 'Couldn\'t refresh. Showing saved chores.';
 
   @override
-  String choreDoneLast30Days(num count) {
-    return '$count done, last 30 days';
-  }
-
-  @override
   String get choreYoureClear => 'Nothing due right now';
 
   @override
@@ -543,9 +537,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreHowItSplits => 'How it splits';
-
-  @override
-  String get choreHouseAllClear => 'Nothing overdue in the house';
 
   @override
   String choreHouseOverdue(num count) {
@@ -964,11 +955,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeCountLabelAll(num total) {
-    return '$total recipes';
-  }
-
-  @override
   String get recipeFilterAll => 'All';
 
   @override
@@ -1163,11 +1149,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeSharedPrivate(num shared, num private) {
-    return '$shared shared · $private private';
-  }
-
-  @override
   String recipeRatingLabel(String rating, num count) {
     return '$rating ($count)';
   }
@@ -1176,20 +1157,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationTitle => 'New recipe';
 
   @override
-  String get recipeCreationStepSource => 'Source';
-
-  @override
-  String get recipeCreationStepDetails => 'Details';
-
-  @override
-  String get recipeCreationStepContent => 'Content';
-
-  @override
   String get recipeCreationStartHeadline => 'Start your recipe';
 
   @override
-  String get recipeCreationStartSubtitle =>
-      'Import from a link, type it yourself, or scan a photo.';
+  String get recipeCreationMoreDetails => 'More details';
 
   @override
   String get recipeCreationImportURL => 'Import from URL';
@@ -1346,15 +1317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationNextDetails => 'Next: details';
-
-  @override
-  String get recipeCreationNextContent => 'Next: content';
-
-  @override
-  String get recipeCreationTitleOverride => 'Title override';
-
-  @override
   String get recipeCreationNotesInput => 'Notes';
 
   @override
@@ -1364,19 +1326,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationPrepLabel => 'Prep (min)';
 
   @override
-  String get recipeCreationPrepHint => '10';
-
-  @override
   String get recipeCreationCookLabel => 'Cook (min)';
 
   @override
-  String get recipeCreationCookHint => '20';
-
-  @override
   String get recipeCreationServingsLabel => 'Servings';
-
-  @override
-  String get recipeCreationServingsHint => '4';
 
   @override
   String get recipeCreationTagsInput => 'Tags';
@@ -1439,12 +1392,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeCreationStepSemantics(
-      num index, num total, String label, String status) {
-    return 'Step $index of $total, $label, $status';
-  }
-
-  @override
   String get recipeDetailTitle => 'Recipe';
 
   @override
@@ -1485,9 +1432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeDetailUpdated => 'Updated';
-
-  @override
-  String get recipeDetailNotSet => 'Not set';
 
   @override
   String get recipeDetailNutrition => 'Nutrition';
@@ -1983,28 +1927,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listDetailCloseSearch => 'Close search';
-
-  @override
-  String get listDetailSearchTooltip => 'Search';
-
-  @override
-  String get listDetailFilterLabel => 'Filter items';
-
-  @override
-  String get listDetailFilterHint => 'Name, e.g. milk';
-
-  @override
-  String get listDetailAllCheckedOff => 'All checked off';
+  String get listDetailAllCheckedOff => 'All done';
 
   @override
   String get listDetailClearChecked => 'Clear checked';
 
   @override
   String get listDetailCheckedOff => 'Checked off';
-
-  @override
-  String get listDetailNoMatch => 'No items match your filter';
 
   @override
   String get listDetailCouldNotLoad => 'This list didn\'t load';
@@ -2102,9 +2031,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listDetailCheckAll => 'Check all';
-
-  @override
-  String get listDetailUncheckAll => 'Uncheck all';
 
   @override
   String get listDetailCostSummary => 'Cost summary';
@@ -2489,9 +2415,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountNotificationInbox => 'Notification inbox';
 
   @override
-  String get accountNotificationPreferences => 'Notification preferences';
-
-  @override
   String get accountAppearance => 'Appearance';
 
   @override
@@ -2530,6 +2453,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountVersion => 'Version';
+
+  @override
+  String get accountDisplayRow => 'Display and language';
+
+  @override
+  String get accountAboutRow => 'About mitlist';
 
   @override
   String get accountTermsRow => 'Terms of Service';
@@ -2700,19 +2629,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefChoreDueReminders => 'Chore due reminders';
 
   @override
-  String get notifPrefChoreDueRemindersDesc => 'When a chore is coming due';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Chore due day-of';
 
   @override
-  String get notifPrefChoreDueDayOfDesc => 'On the day a chore is due';
-
-  @override
   String get notifPrefListItemAdded => 'List item added';
-
-  @override
-  String get notifPrefListItemAddedDesc => 'When someone adds to a shared list';
 
   @override
   String get notifPrefExpenseCreated => 'Money activity';
@@ -2725,13 +2645,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefMealPlanChanged => 'Meal plan changed';
 
   @override
-  String get notifPrefMealPlanChangedDesc => 'When the meal plan is updated';
-
-  @override
   String get notifPrefWeeklyDigest => 'Weekly digest';
-
-  @override
-  String get notifPrefWeeklyDigestDesc => 'A summary of household activity';
 
   @override
   String get notifPrefPinwallReminders => 'Reminders';
@@ -2742,10 +2656,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefPushNotifications => 'Push notifications';
-
-  @override
-  String get notifPrefPushNotificationsDesc =>
-      'Receive notifications on this device';
 
   @override
   String get notifPrefEmailNotifications => 'Email notifications';
@@ -2799,43 +2709,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingTripAddExpense => 'Add expense';
 
   @override
-  String get shoppingTripStampDone => 'Done';
-
-  @override
-  String shoppingTripStampItems(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get shoppingTripFallbackList => 'List';
 
   @override
   String get scannerAppBarTitle => 'Scanner';
 
   @override
-  String get scannerShoppingAt => 'Shopping at';
-
-  @override
   String get scannerChooseStore => 'Choose your store';
 
   @override
-  String get scannerHintText =>
-      'Scan a receipt, list, recipe,\nor chore reminder';
+  String get scannerListHint =>
+      'Take a photo of a shopping list, handwritten or printed. It is read on this phone.';
 
   @override
   String get scannerAnalyzing => 'Analyzing…';
-
-  @override
-  String get scannerScanGrocery => 'Scan grocery list';
-
-  @override
-  String get scannerScanSheetTitle => 'Scan grocery list';
 
   @override
   String get scannerTakePhoto => 'Take a photo';
@@ -3276,15 +3163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinwallLinkTo => 'Link to…';
 
   @override
-  String get pinwallLinkExpense => 'An expense';
-
-  @override
   String get pinwallRemoveLink => 'Remove link';
-
-  @override
-  String pinwallSelectEntity(String type) {
-    return 'Select a $type';
-  }
 
   @override
   String get pinwallOpenBoard => 'Open pinwall board';
@@ -3294,9 +3173,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinwallPickFutureTime => 'Pick a time in the future.';
-
-  @override
-  String get pinwallCouldNotLoadEntities => 'Couldn\'t load entities.';
 
   @override
   String get pinwallAllNotes => 'All notes';
@@ -3331,9 +3207,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinwallCouldNotRemovePhoto => 'Couldn\'t remove photo.';
 
   @override
-  String get pinwallCouldNotAddPhoto => 'Couldn\'t add photo.';
-
-  @override
   String get pinwallLinkedList => 'Linked list';
 
   @override
@@ -3341,16 +3214,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinwallLinkedExpense => 'Linked expense';
-
-  @override
-  String get pinwallPostOptions => 'Post options';
-
-  @override
-  String get pinwallDeletePin => 'Delete pin';
-
-  @override
-  String get pinwallDeletePinBody =>
-      'This pin will be permanently deleted. This cannot be undone.';
 
   @override
   String get pinwallEditNote => 'Edit note';
@@ -3684,11 +3547,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannerCheckGrocery => 'Check grocery list';
-
-  @override
-  String recipeCreationNoItemsYet(String type) {
-    return 'No $type yet.';
-  }
 
   @override
   String get authLoginEmail => 'Email';
@@ -4083,10 +3941,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Start fresh: name it, invite flatmates, share everything in one place.';
 
   @override
-  String get authOnboardingJoinDesc =>
-      'Already got an invite? Enter the code to jump right in.';
-
-  @override
   String get authOnboardingNameTitle => 'Name your household';
 
   @override
@@ -4110,11 +3964,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubChecklistTitle => 'Get the house going';
-
-  @override
-  String hubChecklistProgress(int done, int total) {
-    return '$done of $total done';
-  }
 
   @override
   String get hubStatsChores => 'Chores';
@@ -4161,7 +4010,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubActivityError =>
-      'Couldn’t load activity. Pull to refresh on the hub.';
+      'Couldn\'t load activity. Pull down to try again.';
 
   @override
   String get storePickerTitle => 'Choose store';
@@ -4935,9 +4784,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t save the reminder. Try again.';
 
   @override
-  String get listReminderChipTooltip => 'Household reminder. Tap to change.';
-
-  @override
   String get commonPhoto => 'Photo';
 
   @override
@@ -5092,12 +4938,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String recipeAddToListAddToSelection(String name) {
     return 'Add $name to selection';
   }
-
-  @override
-  String get pinwallLinkChore => 'A chore';
-
-  @override
-  String get pinwallLinkList => 'A list';
 
   @override
   String get pinwallCouldNotLoad => 'Couldn\'t load the pinwall.';
@@ -6528,15 +6368,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreSuggestionVacuum => 'Vacuum';
 
   @override
-  String get choreSuggestionKitchen => 'Kitchen surfaces';
-
-  @override
-  String get choreSuggestionPlants => 'Water plants';
-
-  @override
-  String get choreSuggestionDishwasher => 'Empty dishwasher';
-
-  @override
   String get listSuggestionGroceries => 'Groceries';
 
   @override
@@ -6702,9 +6533,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needsYouNothingYetDesc => 'Here\'s what the house is working on.';
 
   @override
-  String get needsYouNotYourTurn => 'Not your turn';
-
-  @override
   String joinLandingOpen(String name) {
     return 'Open $name';
   }
@@ -6742,6 +6570,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String activityYouJoined(String when) {
+    return 'You joined · $when';
+  }
+
+  @override
   String get authOnboardingAreasTitle => 'What will you use mitlist for?';
 
   @override
@@ -6765,11 +6598,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appAreasAll => 'Everything';
 
   @override
-  String get hubChecklistLater => 'Later';
-
-  @override
-  String get pinwallHubEmptyIntro =>
-      'Notes for the whole house go here. Tap All notes to pin one.';
+  String get hubChecklistOtherWays => 'Other ways to start';
 
   @override
   String get widgetsPageTitle => 'Home screen widgets';
@@ -7534,19 +7363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String pinwallNothingToLink(String type) {
-    String _temp0 = intl.Intl.selectLogic(
-      type,
-      {
-        'chore': 'No chores to link yet.',
-        'list': 'No lists to link yet.',
-        'other': 'No expenses to link yet.',
-      },
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get welcomePillarLists =>
       'Everyone adds, whoever is at the shop buys.';
 
@@ -7668,4 +7484,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Couldn\'t load the calendar';
+
+  @override
+  String listItemCheckedToast(String name) {
+    return '$name checked off';
+  }
+
+  @override
+  String listItemRemovedToast(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String runningLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things running low',
+      one: '1 thing running low',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailProgressShort(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get pinwallLinkExpenses => 'Expenses';
+
+  @override
+  String get pinwallDeleteNoteBody =>
+      'Everyone in the household stops seeing it.';
+
+  @override
+  String get notificationsRemoved => 'Notification removed';
 }

@@ -44,6 +44,7 @@ class AppButton extends StatefulWidget {
 
 class _AppButtonState extends State<AppButton> {
   bool _pressed = false;
+  bool _focused = false;
 
   bool get _isDisabled => widget.onPressed == null;
 
@@ -326,12 +327,22 @@ class _AppButtonState extends State<AppButton> {
 
     Widget button = AnimatedContainer(
       duration: containerDuration,
-      curve: Curves.easeInOut,
+      curve: MitlistAnimations.easeMove,
       decoration: BoxDecoration(
         color: background,
         border: border,
         borderRadius: BorderRadius.circular(MitlistTheme.radiusNone),
       ),
+      // A keyboard focus ring drawn over the button, so focusing it never
+      // changes its size.
+      foregroundDecoration: _focused
+          ? BoxDecoration(
+              border: Border.all(
+                color: MitlistTones.of(context).primaryText,
+                width: 3,
+              ),
+            )
+          : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minWidth: MitlistSpacing.space11,
@@ -355,31 +366,45 @@ class _AppButtonState extends State<AppButton> {
       );
     }
 
-    Widget result = Listener(
-      onPointerDown:
-          _isInteractive ? (_) => setState(() => _pressed = true) : null,
-      onPointerUp:
-          _isInteractive ? (_) => setState(() => _pressed = false) : null,
-      onPointerCancel:
-          _isInteractive ? (_) => setState(() => _pressed = false) : null,
-      child: GestureDetector(
-        onTap: _isInteractive ? widget.onPressed : null,
-        behavior: HitTestBehavior.translucent,
-        child: button,
-      ),
-    );
-
     final bool isIconOnly = widget.text == null;
     final effectiveTooltip =
         widget.tooltip ?? (isIconOnly ? widget.semanticLabel : null);
 
-    if (isIconOnly) {
-      result = Semantics(
-        button: true,
-        label: effectiveTooltip,
-        child: result,
-      );
-    }
+    // A button to screen readers (with its enabled state) and to keyboards:
+    // it takes focus, and Enter or Space press it.
+    Widget result = Semantics(
+      container: true,
+      button: true,
+      enabled: _isInteractive,
+      label: isIconOnly ? effectiveTooltip : null,
+      child: FocusableActionDetector(
+        enabled: _isInteractive,
+        mouseCursor: _isInteractive
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        onShowFocusHighlight: (value) {
+          if (value != _focused) setState(() => _focused = value);
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => widget.onPressed?.call(),
+          ),
+        },
+        child: Listener(
+          onPointerDown:
+              _isInteractive ? (_) => setState(() => _pressed = true) : null,
+          onPointerUp:
+              _isInteractive ? (_) => setState(() => _pressed = false) : null,
+          onPointerCancel:
+              _isInteractive ? (_) => setState(() => _pressed = false) : null,
+          child: GestureDetector(
+            onTap: _isInteractive ? widget.onPressed : null,
+            behavior: HitTestBehavior.translucent,
+            child: button,
+          ),
+        ),
+      ),
+    );
 
     if (effectiveTooltip != null && effectiveTooltip.isNotEmpty) {
       result = Tooltip(

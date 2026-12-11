@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
@@ -12,7 +13,6 @@ import '../providers/group_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
-import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_card.dart';
@@ -39,14 +39,12 @@ class GroupSettingsSheet extends ConsumerStatefulWidget {
 
   final String groupId;
 
-  static Future<void> show(BuildContext context, {required String groupId}) {
-    final l10n = AppLocalizations.of(context)!;
-    return showAppBottomSheet<void>(
-      context: context,
-      title: l10n.sheetGroupSettingsTitle,
-      body: GroupSettingsSheet(groupId: groupId),
-    );
-  }
+  /// Opens household settings, a page of its own (/you/household).
+  static Future<void> show(BuildContext context, {required String groupId}) =>
+      context.pushNamed<void>(
+        'householdSettings',
+        queryParameters: {'id': groupId},
+      );
 
   @override
   ConsumerState<GroupSettingsSheet> createState() => _GroupSettingsSheetState();
@@ -391,13 +389,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
-      // The household is no longer this person's: move the app to another
-      // one, or to none.
-      await refreshCachedGroups(ref);
-      final groups = await ref.read(cachedGroupsProvider.future);
-      await ref
-          .read(currentGroupIdProvider.notifier)
-          .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
+      await _moveOffHousehold();
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
@@ -408,6 +400,16 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
+  }
+
+  /// The household is no longer this person's (they left or deleted it):
+  /// drop it from the app and move to another household, or to none.
+  Future<void> _moveOffHousehold() async {
+    await refreshCachedGroups(ref, forget: widget.groupId);
+    final groups = await ref.read(cachedGroupsProvider.future);
+    await ref
+        .read(currentGroupIdProvider.notifier)
+        .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
   }
 
   Future<void> _confirmDeleteGroup() async {
@@ -436,10 +438,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
+      await _moveOffHousehold();
       if (!mounted) return;
-      Navigator.of(context)
-        ..pop()
-        ..pop();
+      // Only the sheet closes: it was opened from a tab (Home, You), and a
+      // second pop took the tab's own page with it.
+      Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
     } catch (e) {
       if (!mounted) return;

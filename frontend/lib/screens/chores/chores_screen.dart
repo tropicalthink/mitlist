@@ -28,7 +28,6 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
-import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
@@ -54,7 +53,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/connection_trouble.dart';
 
-enum _ChoreMenuAction { manageZones }
+enum _ChoreMenuAction { howItSplits, manageZones }
 
 class ChoresScreen extends ConsumerStatefulWidget {
   const ChoresScreen({super.key});
@@ -76,7 +75,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// Chore ids mid-settle: just marked done, card collapsing out of the queue
   /// before landing in the ledger.
   final Set<String> _settlingIds = {};
-  bool _doneSectionExpanded = true;
+
+  /// Folded at first: the queue is what a visit is for, and to someone new
+  /// the ledger is rows of other people's work. One tap opens it.
+  bool _doneSectionExpanded = false;
 
   /// The chore that just settled into the ledger, so its new row can land
   /// visibly (grow + highlight fade) instead of popping in.
@@ -664,7 +666,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       if (chore == null || chore.completed || _settlingIds.contains(id)) {
         return;
       }
-      unawaited(Haptics.success());
       chore.completed = true; // guards re-taps while the card settles
       if (MediaQuery.of(context).disableAnimations) {
         _finishSettle(id);
@@ -1109,7 +1110,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // A household switch reloads this tab now only while it is the one on
     // screen; a hidden tab (the shell keeps it alive with tickers off)
     // reloads when it is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1163,17 +1164,33 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       appBar: MitlistAppBar.titleText(
         l10n.choreAppBarTitle,
         actions: [
-          if (_hasHousehold && _groupId != null)
+          // Nothing to split or file before the first chore.
+          if (_hasHousehold && _groupId != null && hasAny)
             PopupMenuButton<_ChoreMenuAction>(
               icon: const AppIcon(name: 'ellipsisVertical'),
               tooltip: l10n.commonOptions,
               onSelected: (action) {
                 switch (action) {
+                  case _ChoreMenuAction.howItSplits:
+                    _openLoadSheet();
                   case _ChoreMenuAction.manageZones:
                     ChoreZonesSheet.show(context, groupId: _groupId!);
                 }
               },
               itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ChoreMenuAction.howItSplits,
+                  child: Row(
+                    children: [
+                      AppIcon(
+                          name: 'chartBar',
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurface),
+                      const SizedBox(width: MitlistSpacing.sm),
+                      Text(l10n.choreHowItSplits),
+                    ],
+                  ),
+                ),
                 PopupMenuItem(
                   value: _ChoreMenuAction.manageZones,
                   child: Row(
@@ -1274,12 +1291,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                         child: EmptyStateSuggestions(
                           suggestions: [
                             for (final title in [
+                              // Three to start from; more is a list to read.
                               l10n.choreSuggestionBins,
                               l10n.choreSuggestionBathroom,
                               l10n.choreSuggestionVacuum,
-                              l10n.choreSuggestionKitchen,
-                              l10n.choreSuggestionPlants,
-                              l10n.choreSuggestionDishwasher,
                             ])
                               (
                                 label: title,
@@ -1326,12 +1341,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                           myActiveCount: myActive,
                           totalActiveCount: totalActive,
                           houseOverdueCount: houseOverdue,
-                        ),
-                        const SizedBox(height: MitlistSpacing.sm),
-                        _FairnessStrip(
-                          entries: _load,
-                          memberNames: _memberNames,
-                          myUserId: _myUserId,
                           onTap: _openLoadSheet,
                         ),
                         const SizedBox(height: MitlistSpacing.sm),
@@ -1694,15 +1703,19 @@ class _TurnHero extends StatelessWidget {
   final int myActiveCount;
   final int totalActiveCount;
 
-  /// Overdue across the whole household, unfiltered — the one-line house
-  /// verdict checked from bed.
+  /// Overdue across the whole household, unfiltered: a line only when
+  /// something is, since a quiet house needs no announcement.
   final int houseOverdueCount;
+
+  /// Opens how the chores split between housemates.
+  final VoidCallback onTap;
 
   const _TurnHero({
     required this.myTurn,
     required this.myActiveCount,
     required this.totalActiveCount,
     required this.houseOverdueCount,
+    required this.onTap,
   });
 
   @override
@@ -1718,15 +1731,21 @@ class _TurnHero extends StatelessWidget {
         : l10n.choreCarryingShare(myActiveCount, totalActiveCount);
     final houseVerdict = houseOverdueCount > 0
         ? l10n.choreHouseOverdue(houseOverdueCount)
-        : l10n.choreHouseAllClear;
+        : null;
 
     return Semantics(
-      label:
-          '${caughtUp ? l10n.choreAllCaughtUp : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel'}, $houseVerdict',
+      label: [
+        caughtUp
+            ? l10n.choreAllCaughtUp
+            : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel',
+        if (houseVerdict != null) houseVerdict,
+      ].join(', '),
       child: AppCard(
         variant: caughtUp ? AppCardVariant.outlined : AppCardVariant.filled,
         tint: caughtUp ? AppCardTint.neutral : AppCardTint.primary,
         padding: AppCardPadding.md,
+        interactive: true,
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1766,135 +1785,38 @@ class _TurnHero extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: MitlistSpacing.xs),
-                      // The house verdict, quiet but always present: distinct
-                      // from *my* verdict above — the whole flat's state.
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            color: houseOverdueCount > 0
-                                ? colorScheme.error
-                                : colorScheme.tertiary,
-                          ),
-                          const SizedBox(width: MitlistSpacing.space1),
-                          Flexible(
-                            child: Text(
-                              houseVerdict,
-                              style: MitlistTypography.labelXSmall(
-                                color: houseOverdueCount > 0
-                                    ? colorScheme.error
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      // The house verdict, only when the flat is behind:
+                      // distinct from *my* verdict above.
+                      if (houseVerdict != null) ...[
+                        const SizedBox(height: MitlistSpacing.xs),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              color: colorScheme.error,
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: MitlistSpacing.space1),
+                            Flexible(
+                              child: Text(
+                                houseVerdict,
+                                style: MitlistTypography.labelXSmall(
+                                  color: colorScheme.error,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Inline fairness read: who's carried the household load over the last 30
-/// days, as a proportional strip — one segment per member, yours in the brand
-/// color — so an uneven split reads as shape before any text. Deliberately
-/// thin and unlabeled: visible enough that a freeloader shows, quiet enough
-/// that it isn't an accusation. Tap for the per-member breakdown.
-class _FairnessStrip extends StatelessWidget {
-  final List<ChoreLoadEntry> entries;
-  final Map<String, String> memberNames;
-  final String? myUserId;
-  final VoidCallback onTap;
-
-  const _FairnessStrip({
-    required this.entries,
-    required this.memberNames,
-    required this.myUserId,
-    required this.onTap,
-  });
-
-  String _nameFor(String userId) {
-    final name = memberNames[userId];
-    if (name != null && name.isNotEmpty) return name;
-    return userId.length <= 8 ? userId : userId.substring(0, 8);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    final total = entries.fold<int>(0, (sum, e) => sum + e.completedCount);
-
-    final shareLine = choreShareLine(
-      entries,
-      nameFor: _nameFor,
-      myUserId: myUserId,
-      youLabel: l10n.choreLedgerYou,
-    );
-
-    // Inline (not a card): one less border under the hero card. Stays tappable
-    // for the per-member breakdown.
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AppIcon(
-                    name: 'chartBar',
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: MitlistSpacing.space2),
-                  Expanded(
-                    child: Text(
-                      total == 0
-                          ? l10n.choreHowItSplits
-                          : '${l10n.choreHowItSplits} · ${l10n.choreDoneLast30Days(total)}',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  AppIcon(
-                    name: 'chevronRight',
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-              if (shareLine.isNotEmpty) ...[
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  shareLine,
-                  style: textTheme.bodyMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
         ),
       ),
     );
@@ -2453,19 +2375,5 @@ String _initialsFor(String? userId, Map<String, String> names) {
   return '?';
 }
 
-DateTime _fallbackDueDate(DateTime now, String frequency) {
-  switch (frequency) {
-    case 'hourly':
-      return now.add(const Duration(hours: 1));
-    case 'daily':
-      return now.add(const Duration(days: 1));
-    case 'weekly':
-      return now.add(const Duration(days: 7));
-    case 'monthly':
-      return DateTime(now.year, now.month + 1, now.day);
-    case 'yearly':
-      return DateTime(now.year + 1, now.month, now.day);
-    default:
-      return DateTime(now.year, now.month, now.day);
-  }
-}
+DateTime _fallbackDueDate(DateTime now, String frequency) =>
+    nextChoreDueGuess(now, frequency);

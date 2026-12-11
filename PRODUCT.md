@@ -34,4 +34,4 @@ Direct, warm, practical, calm. No corporate polish, no gamification. The interfa
 
 ## Accessibility & Inclusion
 
-WCAG AA minimum in light and dark, for every accent: text 4.5:1, controls 3:1 (`test/theme/theme_contrast_test.dart`). DisableAnimations (reduced motion) is already supported in the animation system. All interactive elements should be keyboard-reachable and screen-reader labeled. Touch targets minimum 44×44pt.
+WCAG AA minimum in light and dark, for every accent: text 4.5:1, controls 3:1 (`test/theme/theme_contrast_test.dart`). Reduced motion (DisableAnimations) is respected by page transitions, sheets, dialogs, list entrances and the shared widgets; `MitlistAnimations.resolve` is the rule for anything new. All interactive elements should be keyboard-reachable and screen-reader labeled. Touch targets minimum 44×44pt.

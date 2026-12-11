@@ -1,4 +1,4 @@
-import 'package:flutter/animation.dart';
+import 'package:flutter/widgets.dart';
 
 class MitlistAnimations {
   // ---- Durations -----------------------------------------------------------
@@ -41,11 +41,11 @@ class MitlistAnimations {
   // on. Long enough to register, short enough not to hold the door.
   static const Duration authSuccessHold = Duration(milliseconds: 250);
 
-  // Staggered entrance — total window for a screen to settle.
-  static const Duration entrance = Duration(milliseconds: 600);
-
-  // Delay between each staggered element reveal.
-  static const Duration staggerOffset = Duration(milliseconds: 150);
+  // A list row arriving with its screen's first content: each row fades and
+  // rises over [listItemEnter], the next one starts [listStagger] later, so a
+  // screen of rows is readable in about a quarter second.
+  static const Duration listItemEnter = Duration(milliseconds: 200);
+  static const Duration listStagger = Duration(milliseconds: 30);
 
   // ---- Offsets -------------------------------------------------------------
 
@@ -70,4 +70,19 @@ class MitlistAnimations {
 
   // Gentle sine-like wave for ambient looping (breathe / float).
   static const Cubic easeBreathe = Cubic(0.37, 0.0, 0.63, 1.0);
+
+  // ---- Reduced motion -------------------------------------------------------
+
+  /// [duration], or zero when the person turned animations off
+  /// ([MediaQueryData.disableAnimations]). Every timed motion goes through
+  /// this, so reduced motion is one rule instead of a habit at each site.
+  static Duration resolve(BuildContext context, Duration duration) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false
+          ? Duration.zero
+          : duration;
+
+  /// Whether motion should play at all here: false when the person turned
+  /// animations off.
+  static bool enabled(BuildContext context) =>
+      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 }

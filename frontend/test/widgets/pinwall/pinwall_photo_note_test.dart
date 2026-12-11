@@ -15,6 +15,9 @@ import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/pinwall_media_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/chore_provider.dart';
+import 'package:mitlist/providers/finance_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/providers/pinwall_provider.dart';
@@ -216,6 +219,13 @@ void main() {
         attachmentRepositoryProvider.overrideWith((ref) async => attachments),
         connectivityServiceProvider
             .overrideWithValue(fakes.FakeConnectivityService()),
+        // Nothing to link the note to.
+        cachedListsByGroupProvider(_groupId)
+            .overrideWith((ref) => Stream.value(const [])),
+        cachedCurrentChoresByGroupProvider(_groupId)
+            .overrideWith((ref) => Stream.value(const [])),
+        cachedExpensesByGroupProvider(_groupId)
+            .overrideWith((ref) => Stream.value(const [])),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

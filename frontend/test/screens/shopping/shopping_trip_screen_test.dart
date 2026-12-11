@@ -26,7 +26,7 @@ class _Repo implements ListRepository {
 
   final Map<String, List<ListItem>> items;
   final List<(String, bool)> writes = [];
-  Object? failWith;
+  Error? failWith;
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [
@@ -239,5 +239,45 @@ void main() {
     expect(repo.writes, [('a', true)]);
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Eggs'), findsOneWidget);
+  });
+
+  testWidgets(
+      'finishing folds the ticked lines away where they are, '
+      'with one quiet toast and no stamp', (tester) async {
+    await _open(tester);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    // Mid-fold: the line is still there and still ticked, not flipped back.
+    expect(find.text('Milk'), findsOneWidget);
+    // No rotated "Done" stamp over the screen; the toast says it.
+    expect(find.text('Done'), findsNothing);
+
+    await _settle(tester);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Eggs'), findsOneWidget);
+    expect(find.text('Trip done, 1 item'), findsOneWidget);
+  });
+
+  testWidgets('with reduced motion the finished lines leave at once',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _open(tester);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('Eggs'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

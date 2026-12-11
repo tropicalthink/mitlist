@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/oauth_provider.dart';
+import '../services/prompt_budget.dart';
 import '../theme/spacing.dart';
 import '../utils/friendly_error.dart';
+import '../utils/haptics.dart';
 import 'app_button.dart';
 import 'app_toast.dart';
 
@@ -43,12 +44,13 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
   bool _loading = false;
 
   Future<void> _continue() async {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.light());
     if (_loading) return;
     setState(() => _loading = true);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
       await authService.createGuest(inviteCode: widget.inviteCode);
+      ref.read(promptBudgetProvider).markFirstRun();
       final invite = widget.inviteCode;
       if (invite != null && invite.isNotEmpty) {
         ref.read(pendingAuthNavigationProvider.notifier).state =

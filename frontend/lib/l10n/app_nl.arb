@@ -222,10 +222,7 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "Kon je huishoudens niet laden. Controleer je verbinding en probeer het opnieuw.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
-  },
+  "hubLoadErrorTitle": "Kon je huishouden niet laden",
   "hubCalendarTooltip": "Kalender",
   "@hubCalendarTooltip": {
     "description": "Tooltip for the calendar icon button"
@@ -414,7 +411,6 @@
   },
   "choreSomeonesTurn": "{name} is aan de beurt",
   "choreRefreshFailed": "Vernieuwen mislukt. Opgeslagen taken worden getoond.",
-  "choreDoneLast30Days": "{count} gedaan, afgelopen 30 dagen",
   "choreYoureClear": "Nu niets te doen",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -458,10 +454,6 @@
   "choreHowItSplits": "Hoe het verdeelt",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Niets achterstallig in huis",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 taak achterstallig in huis} other{{count} taken achterstallig in huis}}",
   "@choreHouseOverdue": {
@@ -1011,15 +1003,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recepten",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "Alle",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1115,18 +1098,6 @@
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
   },
-  "recipeSharedPrivate": "{shared} gedeeld · {private} privé",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
-  },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
     "description": "Rating value and count",
@@ -1143,25 +1114,13 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStepSource": "Bron",
-  "@recipeCreationStepSource": {
-    "description": "Wizard step: source"
-  },
-  "recipeCreationStepDetails": "Details",
-  "@recipeCreationStepDetails": {
-    "description": "Wizard step: details"
-  },
-  "recipeCreationStepContent": "Inhoud",
-  "@recipeCreationStepContent": {
-    "description": "Wizard step: content"
-  },
   "recipeCreationStartHeadline": "Begin je recept",
   "@recipeCreationStartHeadline": {
     "description": "Headline for recipe creation start"
   },
-  "recipeCreationStartSubtitle": "Importeer van een link, typ het zelf of scan een foto.",
-  "@recipeCreationStartSubtitle": {
-    "description": "Subtitle for recipe creation start"
+  "recipeCreationMoreDetails": "Meer details",
+  "@recipeCreationMoreDetails": {
+    "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
   "recipeCreationImportURL": "Importeren van URL",
   "@recipeCreationImportURL": {
@@ -1288,18 +1247,6 @@
       }
     }
   },
-  "recipeCreationNextDetails": "Volgende: details",
-  "@recipeCreationNextDetails": {
-    "description": "Next button: go to details step"
-  },
-  "recipeCreationNextContent": "Volgende: inhoud",
-  "@recipeCreationNextContent": {
-    "description": "Next button: go to content step"
-  },
-  "recipeCreationTitleOverride": "Titel overschrijven",
-  "@recipeCreationTitleOverride": {
-    "description": "Input label for overriding recipe title"
-  },
   "recipeCreationNotesInput": "Notities",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1312,25 +1259,13 @@
   "@recipeCreationPrepLabel": {
     "description": "Input label for prep time"
   },
-  "recipeCreationPrepHint": "10",
-  "@recipeCreationPrepHint": {
-    "description": "Placeholder for prep time"
-  },
   "recipeCreationCookLabel": "Koken (min)",
   "@recipeCreationCookLabel": {
     "description": "Input label for cook time"
   },
-  "recipeCreationCookHint": "20",
-  "@recipeCreationCookHint": {
-    "description": "Placeholder for cook time"
-  },
   "recipeCreationServingsLabel": "Porties",
   "@recipeCreationServingsLabel": {
     "description": "Input label for servings"
-  },
-  "recipeCreationServingsHint": "4",
-  "@recipeCreationServingsHint": {
-    "description": "Placeholder for servings"
   },
   "recipeCreationTagsInput": "Tags",
   "@recipeCreationTagsInput": {
@@ -1417,24 +1352,6 @@
       }
     }
   },
-  "recipeCreationStepSemantics": "Stap {index} van {total}, {label}, {status}",
-  "@recipeCreationStepSemantics": {
-    "description": "Semantics label for step item",
-    "placeholders": {
-      "index": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      },
-      "label": {
-        "type": "String"
-      },
-      "status": {
-        "type": "String"
-      }
-    }
-  },
   "recipeDetailTitle": "Recept",
   "@recipeDetailTitle": {
     "description": "AppBar title for recipe detail"
@@ -1491,10 +1408,6 @@
   "recipeDetailUpdated": "Bijgewerkt",
   "@recipeDetailUpdated": {
     "description": "Detail row: last updated"
-  },
-  "recipeDetailNotSet": "Niet ingesteld",
-  "@recipeDetailNotSet": {
-    "description": "Fallback when a detail is not set"
   },
   "recipeDetailNutrition": "Voedingswaarde",
   "@recipeDetailNutrition": {
@@ -2113,23 +2026,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Zoeken sluiten",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Zoeken",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Items filteren",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Naam, bv. melk",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "Alles afgevinkt",
+  "listDetailAllCheckedOff": "Alles gedaan",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2140,10 +2037,6 @@
   "listDetailCheckedOff": "Afgevinkt",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "Geen items komen overeen met je filter",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "Deze lijst is niet geladen",
   "@listDetailCouldNotLoad": {
@@ -2254,10 +2147,6 @@
   "listDetailCheckAll": "Alles aanvinken",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Alles uitvinken",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Kostenoverzicht",
   "@listDetailCostSummary": {
@@ -2709,10 +2598,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Notificatievoorkeuren",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Weergave",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -2762,6 +2647,8 @@
     "description": "Menu row: change password"
   },
   "accountVersion": "Versie",
+  "accountDisplayRow": "Weergave en taal",
+  "accountAboutRow": "Over mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -2925,25 +2812,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "Wanneer een klus eraan komt",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Klus op de dag zelf",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "Op de dag dat een klus moet gebeuren",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "Lijstitem toegevoegd",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "Wanneer iemand iets aan een gedeelde lijst toevoegt",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Geldactiviteit",
   "@notifPrefExpenseCreated": {
@@ -2957,17 +2832,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "Wanneer de maaltijdplanning wordt bijgewerkt",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Wekelijkse samenvatting",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "Een overzicht van huishoudactiviteit",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Herinneringen",
   "@notifPrefPinwallReminders": {
@@ -2980,10 +2847,6 @@
   "notifPrefPushNotifications": "Push-notificaties",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Ontvang notificaties op dit apparaat",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "E-mailmeldingen",
   "notifPrefEmailNotificationsDesc": "Belangrijke herinneringen per e-mail ontvangen",
@@ -3050,19 +2913,6 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "Klaar",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "shoppingTripFallbackList": "Lijst",
   "@shoppingTripFallbackList": {
     "description": "Fallback list name"
@@ -3071,29 +2921,14 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Winkelen bij",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Kies je winkel",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Scan een bon, lijst, recept,\nof klus-herinnering",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
-  },
+  "scannerListHint": "Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op deze telefoon gelezen.",
   "scannerAnalyzing": "Analyseren…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Boodschappenlijst scannen",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Boodschappenlijst scannen",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Foto maken",
   "@scannerTakePhoto": {
@@ -3517,13 +3352,10 @@
   "pinwallChooseReminderDate": "Kies herinneringsdatum",
   "pinwallChooseReminderTime": "Kies herinneringstijd",
   "pinwallLinkTo": "Koppelen aan…",
-  "pinwallLinkExpense": "Een uitgave",
   "pinwallRemoveLink": "Koppeling verwijderen",
-  "pinwallSelectEntity": "Selecteer {type}",
   "pinwallOpenBoard": "Pinwall-bord openen",
   "pinwallLinkToChore": "Koppelen aan klusje, lijst…",
   "pinwallPickFutureTime": "Kies een tijd in de toekomst.",
-  "pinwallCouldNotLoadEntities": "Kon entiteiten niet laden.",
   "pinwallAllNotes": "Alle notities",
   "pinwallPostHint": "Plaats een notitie voor het huishouden…",
   "pinwallAddReminder": "Herinnering toevoegen",
@@ -3534,13 +3366,9 @@
   "pinwallCouldNotLoadImage": "Kon afbeelding niet laden.",
   "pinwallRemoveFromPost": "Uit bericht verwijderen",
   "pinwallCouldNotRemovePhoto": "Kon foto niet verwijderen.",
-  "pinwallCouldNotAddPhoto": "Kon foto niet toevoegen.",
   "pinwallLinkedList": "Gekoppelde lijst",
   "pinwallLinkedChore": "Gekoppeld klusje",
   "pinwallLinkedExpense": "Gekoppelde uitgave",
-  "pinwallPostOptions": "Berichtopties",
-  "pinwallDeletePin": "Pin verwijderen",
-  "pinwallDeletePinBody": "Deze pin wordt permanent verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "pinwallEditNote": "Notitie bewerken",
   "pinwallNoteColor": "Kleur",
   "pinwallNoteSize": "Formaat",
@@ -3573,15 +3401,6 @@
   "scannerCheckGrocery": "Boodschappenlijst controleren",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "Nog geen {type}.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "accountLanguage": "Taal",
   "@accountLanguage": {
@@ -4020,11 +3839,6 @@
   "authOnboardingResolving": "Je huishouden wordt geopend…",
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
   "hubChecklistTitle": "Breng het huis op gang",
-  "hubChecklistProgress": "{done} van {total} klaar",
-  "authOnboardingJoinDesc": "Al een uitnodiging? Voer de code in en ga meteen aan de slag.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
-  },
   "authOnboardingSetupHome": "Richt je thuis in",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -4177,7 +3991,6 @@
   "listReminderSaved": "Herinnering ingesteld voor {label}.",
   "listReminderCleared": "Herinnering verwijderd.",
   "listReminderCouldNotSave": "Herinnering kon niet worden opgeslagen. Probeer het opnieuw.",
-  "listReminderChipTooltip": "Huishoudherinnering. Tik om te wijzigen.",
   "@commonView": {
     "description": "Generic view button"
   },
@@ -4498,7 +4311,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Activiteit kon niet worden geladen. Trek naar beneden op de hub om te vernieuwen.",
+  "hubActivityError": "Activiteit kon niet worden geladen. Trek naar beneden om het opnieuw te proberen.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -4661,14 +4474,6 @@
   "pinwallCouldNotLoad": "Prikbord kon niet worden geladen.",
   "@pinwallCouldNotLoad": {
     "description": "Error when pinwall posts fail to load"
-  },
-  "pinwallLinkChore": "Een klus",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "Een lijst",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
   },
   "pinwallLinkedTo": "Gekoppeld aan {entity}",
   "@pinwallLinkedTo": {
@@ -5574,9 +5379,6 @@
   "choreSuggestionBins": "Vuilnis buiten zetten",
   "choreSuggestionBathroom": "Badkamer schoonmaken",
   "choreSuggestionVacuum": "Stofzuigen",
-  "choreSuggestionKitchen": "Aanrecht schoonmaken",
-  "choreSuggestionPlants": "Planten water geven",
-  "choreSuggestionDishwasher": "Vaatwasser uitruimen",
   "listSuggestionGroceries": "Boodschappen",
   "listSuggestionSupplies": "Huishoudspullen",
   "listSuggestionTodo": "To-do",
@@ -5625,7 +5427,6 @@
   "hubChecklistBalanceSub": "Zie bij Geld wie wat schuldig is",
   "needsYouNothingYet": "Nog niets voor jou",
   "needsYouNothingYetDesc": "Hier werkt het huis aan.",
-  "needsYouNotYourTurn": "Niet jouw beurt",
   "joinLandingOpen": "{name} openen",
   "welcomeInviteFrom": "{name} heeft je uitgenodigd",
   "welcomeInviteTo": "{count, plural, =1{bij {household} · 1 persoon} other{bij {household} · {count} mensen}}",
@@ -5633,6 +5434,7 @@
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
+  "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
   "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet alleen die; zet de rest wanneer je wilt aan onder Jij.",
   "authOnboardingAreasKitchen": "Recepten en maaltijden",
@@ -5640,8 +5442,6 @@
   "appAreasTitle": "Wat je gebruikt",
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
-  "hubChecklistLater": "Later",
-  "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
     "description": "Title of the Widgets page (You > Home screen widgets)"
@@ -5979,7 +5779,6 @@
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
-  "pinwallNothingToLink": "{type, select, chore{Nog geen klusjes om te koppelen.} list{Nog geen lijsten om te koppelen.} other{Nog geen uitgaven om te koppelen.}}",
   "welcomePillarLists": "Iedereen voegt toe, wie in de winkel is koopt.",
   "welcomePillarMoney": "Deel kosten en zie wie wat schuldig is.",
   "welcomePillarChores": "Klusjes rouleren, iedereen weet wie aan de beurt is.",
@@ -6008,5 +5807,13 @@
   "loadErrorExpenses": "Uitgaven konden niet worden geladen",
   "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
   "loadErrorChores": "Klusjes konden niet worden geladen",
-  "loadErrorCalendar": "De agenda kon niet worden geladen"
+  "loadErrorCalendar": "De agenda kon niet worden geladen",
+  "hubChecklistOtherWays": "Op een andere manier beginnen",
+  "listItemCheckedToast": "{name} afgevinkt",
+  "listItemRemovedToast": "{name} verwijderd",
+  "runningLowCount": "{count, plural, =1{1 ding raakt op} other{{count} dingen raken op}}",
+  "listDetailProgressShort": "{done} van {total}",
+  "pinwallLinkExpenses": "Uitgaven",
+  "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",
+  "notificationsRemoved": "Melding verwijderd"
 }

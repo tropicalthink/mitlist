@@ -119,11 +119,15 @@ func cleanName(raw, field string, maxRunes int, required bool) (string, error) {
 	return name, nil
 }
 
+// withoutNUL drops U+0000, which PostgreSQL text cannot store: a calendar
+// app or feed that writes one must not stop the whole calendar syncing.
+func withoutNUL(s string) string { return strings.ReplaceAll(s, "\x00", "") }
+
 func cutTitle(t *string) *string {
 	if t == nil {
 		return nil
 	}
-	v := strings.Join(strings.Fields(strings.ToValidUTF8(*t, "")), " ")
+	v := strings.Join(strings.Fields(withoutNUL(strings.ToValidUTF8(*t, ""))), " ")
 	if v == "" {
 		return nil
 	}
@@ -247,12 +251,11 @@ func (s *ExternalCalendarService) parseFeed(body []byte, calendarID, userID uuid
 	events := make([]models.ExternalEvent, 0, len(parsed.Events))
 	for _, o := range parsed.Events {
 		var title *string
-		if o.Title != "" {
-			t := o.Title
+		if t := withoutNUL(o.Title); t != "" {
 			title = &t
 		}
 		events = append(events, models.ExternalEvent{
-			ID: uuid.New(), CalendarID: calendarID, UserID: userID, ExternalUID: o.UID,
+			ID: uuid.New(), CalendarID: calendarID, UserID: userID, ExternalUID: withoutNUL(o.UID),
 			StartsAt: o.Start, EndsAt: o.End, AllDay: o.AllDay, Title: title,
 			SourcePrivate: o.Private, Free: o.Free,
 		})
@@ -580,7 +583,7 @@ func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uui
 	calendars := make([]models.ExternalCalendar, 0, len(in.Calendars))
 	known := map[string]bool{}
 	for _, c := range in.Calendars {
-		extID := strings.TrimSpace(c.ExternalID)
+		extID := strings.TrimSpace(withoutNUL(c.ExternalID))
 		if extID == "" || len(extID) > maxExternalIDLength {
 			return nil, &api.ValidationError{Field: "calendars.external_id", Message: "external_id is required"}
 		}
@@ -588,7 +591,7 @@ func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uui
 			return nil, &api.ValidationError{Field: "calendars.external_id", Message: "external_id is listed twice"}
 		}
 		known[extID] = true
-		name, _ := cleanName(c.Name, "name", 100000, false)
+		name, _ := cleanName(withoutNUL(c.Name), "name", 100000, false)
 		if utf8.RuneCountInString(name) > maxCalendarNameRunes {
 			name = string([]rune(name)[:maxCalendarNameRunes])
 		}
@@ -608,11 +611,11 @@ func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uui
 	events := make([]repositories.DeviceSyncEvent, 0, len(in.Events))
 	seen := map[string]bool{}
 	for _, e := range in.Events {
-		calExt := strings.TrimSpace(e.CalendarExternalID)
+		calExt := strings.TrimSpace(withoutNUL(e.CalendarExternalID))
 		if !known[calExt] {
 			return nil, &api.ValidationError{Field: "events.calendar_external_id", Message: "event names a calendar that is not listed"}
 		}
-		uid := strings.TrimSpace(e.ExternalUID)
+		uid := strings.TrimSpace(withoutNUL(e.ExternalUID))
 		if uid == "" || len(uid) > maxExternalUIDLength {
 			return nil, &api.ValidationError{Field: "events.external_uid", Message: "external_uid is required"}
 		}

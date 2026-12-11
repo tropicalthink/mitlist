@@ -9,12 +9,9 @@ import '../../providers/auth_provider.dart' show authServiceProviderAsync;
 import '../../providers/list_provider.dart' show grocerySeedProvider;
 import '../../providers/store_provider.dart';
 import '../../theme/spacing.dart';
-import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/store_picker_sheet.dart';
 import '../../l10n/app_localizations.dart';
 import 'scan_review_screen.dart';
 import 'smart_capture_launcher.dart';
@@ -109,83 +106,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     return auth.cachedMe?.id ?? (await auth.getMe()).id;
   }
 
-  void _showSourcePicker() {
-    final l10n = AppLocalizations.of(context)!;
-    showAppBottomSheet<void>(
-      context: context,
-      title: l10n.scannerScanSheetTitle,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const AppIcon(name: 'devicePhoneMobile'),
-            title: Text(l10n.scannerTakePhoto),
-            onTap: () {
-              Navigator.of(context).pop();
-              _scanGroceryList(ImageSource.camera);
-            },
-          ),
-          ListTile(
-            leading: const AppIcon(name: 'eye'),
-            title: Text(l10n.scannerChooseFromGallery),
-            onTap: () {
-              Navigator.of(context).pop();
-              _scanGroceryList(ImageSource.gallery);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStoreSelector() {
-    final l10n = AppLocalizations.of(context)!;
-    final selectedId = ref.watch(selectedStoreIdProvider);
-    final catalog = ref.watch(storeCatalogProvider);
-    final storeName = selectedId == null
-        ? null
-        : catalog.maybeWhen(
-            data: (stores) {
-              for (final s in stores) {
-                if (s.id == selectedId) return s.name;
-              }
-              return null;
-            },
-            orElse: () => null,
-          );
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      onTap: () => showStorePicker(context),
-      child: Row(
-        children: [
-          AppIcon(name: 'shoppingCart', color: colorScheme.primary),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.scannerShoppingAt,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                ),
-                Text(
-                  storeName ?? l10n.scannerChooseStore,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ],
-            ),
-          ),
-          AppIcon(name: 'chevronRight', color: colorScheme.onSurfaceVariant),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -201,33 +121,20 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
+      // One sentence and the two ways to give it a photo. A store card and a
+      // hint card promising receipts, recipes and chores (this screen reads
+      // shopping lists only) came first, then a sheet asking camera or
+      // gallery. The review screen already asks for the store.
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         children: [
-          _buildStoreSelector(),
-          const SizedBox(height: MitlistSpacing.md),
-          AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.xl,
-            child: Column(
-              children: [
-                AppIcon(
-                  name: 'eye',
-                  size: MitlistSpacing.space12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: MitlistSpacing.md),
-                Text(
-                  l10n.scannerHintText,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          Text(
+            l10n.scannerListHint,
+            style: textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: MitlistSpacing.md),
+          const SizedBox(height: MitlistSpacing.lg),
           if (_isAnalyzing)
             Center(
               child: Padding(
@@ -247,13 +154,21 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             )
           else if (widget.groupId != null) ...[
             AppButton(
-              text: l10n.scannerScanGrocery,
-              size: AppButtonSize.xl,
+              text: l10n.scannerTakePhoto,
+              size: AppButtonSize.lg,
               icon: AppIcon(
                 name: 'camera',
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
-              onPressed: _showSourcePicker,
+              onPressed: () => _scanGroceryList(ImageSource.camera),
+            ),
+            const SizedBox(height: MitlistSpacing.sm),
+            AppButton(
+              text: l10n.scannerChooseFromGallery,
+              size: AppButtonSize.lg,
+              variant: AppButtonVariant.outline,
+              color: AppButtonColor.neutral,
+              onPressed: () => _scanGroceryList(ImageSource.gallery),
             ),
           ],
           if (_error != null)

@@ -12,8 +12,7 @@ import 'package:mitlist/widgets/grocery_suggestion_field.dart';
 import '../support/grocery_seed_test_helper.dart';
 
 class _CapturingSuggestions extends GrocerySuggestionService {
-  _CapturingSuggestions(AppDatabase db)
-      : super(db, prior: HouseholdPriorService(db));
+  _CapturingSuggestions(super.db) : super(prior: HouseholdPriorService(db));
 
   GrocerySuggestionContext? context;
 

@@ -786,7 +786,7 @@ FROM list_items_table;
             // all, and a cache migration should not be the thing that bricks
             // the app.
             final hasRecipes = await customSelect(
-              "SELECT 1 FROM sqlite_master "
+              'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'recipes_table';",
             ).get();
             if (hasRecipes.isEmpty) {
