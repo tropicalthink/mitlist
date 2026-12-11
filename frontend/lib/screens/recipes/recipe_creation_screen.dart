@@ -22,6 +22,7 @@ import '../../theme/typography.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/recipe_ingredient_line.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
@@ -477,20 +478,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         .split('\n')
         .map(_stripPrefix)
         .where((line) => line.isNotEmpty)
-        .map((line) {
-      final parsed = parseComposerItem(line);
-      return CreateIngredientRequest(
-        name: parsed.name,
-        quantity: parsed.quantity == 1
-            ? ''
-            : parsed.quantity
-                .toStringAsFixed(2)
-                .replaceAll(RegExp(r'0+$'), '')
-                .replaceAll(RegExp(r'\.$'), ''),
-        unit: parsed.unit,
-        rawText: line,
-      );
-    }).toList();
+        .map(ingredientFromLine)
+        .toList();
   }
 
   /// The household a shared recipe would land in: the one the user is
