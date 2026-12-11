@@ -2,6 +2,9 @@ import 'package:drift/native.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/finance_models.dart' as api;
+import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
@@ -32,6 +35,36 @@ class _FakeChoreService implements ChoreService {
 }
 
 class _FakePinwallService implements PinwallService {
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw UnimplementedError('${i.memberName}');
+}
+
+/// Answers a refresh of the expense list with [expenses].
+class _ServerFinanceService extends FakeFinanceService {
+  List<api.Expense> expenses = [];
+
+  @override
+  Future<List<api.Expense>> listExpenses(String groupId,
+      {int limit = 50, int offset = 0}) async {
+    return expenses;
+  }
+
+  @override
+  Future<api.FinanceSummary> getFinanceSummary(String groupId) async =>
+      const api.FinanceSummary(balances: [], reimbursements: []);
+}
+
+/// Answers a refresh of the board with [posts].
+class _ServerPinwallService implements PinwallService {
+  List<PinwallPost> posts = [];
+
+  @override
+  Future<List<PinwallPost>> listPosts(String groupId,
+      {int limit = 50, int offset = 0}) async {
+    return offset == 0 ? posts : const [];
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) =>
       throw UnimplementedError('${i.memberName}');
@@ -291,6 +324,167 @@ void main() {
 
       coordinator.start();
       expect(() => coordinator.dispose(), returnsNormally);
+    });
+  });
+
+  // Giving up on a failed edit, move or delete must put the server's version
+  // back on screen, not leave the abandoned local change there.
+  group('discardFailedOp —', () {
+    const groupId = 'g1';
+    late AppDatabase db;
+    late FakeConnectivityService connectivity;
+    late _ServerFinanceService financeRemote;
+    late _ServerPinwallService pinwallRemote;
+    late FakeChoreService choreRemote;
+    late FinanceRepository finance;
+    late PinwallRepository pinwall;
+    late ChoreRepository chores;
+    late OutboxCoordinator coordinator;
+
+    setUp(() {
+      db = _memoryDb();
+      connectivity = FakeConnectivityService(initiallyOnline: false);
+      financeRemote = _ServerFinanceService();
+      pinwallRemote = _ServerPinwallService();
+      choreRemote = FakeChoreService();
+      finance = FinanceRepository(
+        db: db,
+        remote: financeRemote,
+        autoSync: false,
+      );
+      pinwall = PinwallRepository(
+        db: db,
+        remote: pinwallRemote,
+        onLocalWrite: () {},
+      );
+      chores = ChoreRepository(
+        db: db,
+        remote: choreRemote,
+        onLocalWrite: () {},
+      );
+      coordinator = OutboxCoordinator(
+        db: db,
+        connectivity: connectivity,
+        listRepo: _SpyListRepository(db),
+        financeRepo: finance,
+        recipeRepo: _SpyRecipeRepository(db),
+        choreRepo: chores,
+        pinwallRepo: pinwall,
+      );
+    });
+
+    tearDown(() async {
+      coordinator.dispose();
+      connectivity.dispose();
+      await db.close();
+    });
+
+    api.Expense groceries() => api.Expense(
+          id: 'e1',
+          groupId: groupId,
+          payerId: 'u1',
+          amount: 3000,
+          baseAmount: 3000,
+          description: 'Groceries',
+          category: 'food',
+          currency: 'EUR',
+          date: DateTime.utc(2026, 12, 1),
+          createdAt: DateTime.utc(2026, 12, 1),
+          updatedAt: DateTime.utc(2026, 12, 1),
+        );
+
+    test('a discarded expense edit shows the server copy again', () async {
+      financeRemote.expenses = [groceries()];
+      await finance.refreshGroup(groupId);
+      const mine = api.UpdateExpenseRequest(description: 'Mine');
+      await finance.updateExpenseOfflineFirst('e1', mine);
+      final op = (await db.getOutboxOpsByType('updateExpense')).single;
+
+      await coordinator.discardFailedOp(op.id);
+
+      final rows = await finance.getExpensesByGroupOnce(groupId);
+      expect(rows.single.description, 'Groceries');
+    });
+
+    test('a discarded expense delete brings the expense back', () async {
+      financeRemote.expenses = [groceries()];
+      await finance.refreshGroup(groupId);
+      await finance.deleteExpenseOfflineFirst('e1');
+      final op = (await db.getOutboxOpsByType('deleteExpense')).single;
+
+      await coordinator.discardFailedOp(op.id);
+
+      final rows = await finance.getExpensesByGroupOnce(groupId);
+      expect(rows.map((e) => e.id), ['e1']);
+    });
+
+    test('a discarded note edit and move show the server note again',
+        () async {
+      pinwallRemote.posts = [
+        PinwallPost(
+          id: 'p1',
+          groupId: groupId,
+          userId: 'u1',
+          content: 'Milk',
+          createdAt: DateTime.utc(2026, 12, 1),
+          posX: 10,
+          posY: 20,
+        ),
+      ];
+      await pinwall.refreshPosts(groupId);
+      await pinwall.updatePostOfflineFirst(
+        groupId,
+        'p1',
+        content: 'Oat milk',
+        color: '',
+        size: '',
+      );
+      await pinwall.updatePostPositionOfflineFirst(groupId, 'p1', 300, 400);
+
+      for (final op in await db.getOutboxBatch()) {
+        await coordinator.discardFailedOp(op.id);
+      }
+
+      final post = (await pinwall.getPostsOnce(groupId)).single;
+      expect(post.content, 'Milk');
+      expect((post.posX, post.posY), (10.0, 20.0));
+    });
+
+    test('a discarded completion puts the chore back to do', () async {
+      final created = DateTime.utc(2026, 12, 1);
+      choreRemote.currentChores = [
+        CurrentChore(
+          chore: Chore(
+            id: 'c1',
+            groupId: groupId,
+            name: 'Bins',
+            rotationType: 'none',
+            frequency: 'weekly',
+            isActive: true,
+            createdAt: created,
+            updatedAt: created,
+          ),
+          pendingAssignment: ChoreAssignment(
+            id: 'a1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: created,
+            assignedAt: created,
+            completedAt: null,
+          ),
+          dueStatus: 'overdue',
+          assignedToMe: true,
+        ),
+      ];
+      await chores.refreshCurrentChores(groupId);
+      await chores.completeOfflineFirst('c1', groupId: groupId);
+      final op = (await db.getOutboxOpsByType('completeChore')).single;
+
+      await coordinator.discardFailedOp(op.id);
+
+      final chore = (await chores.getCurrentChoresOnce(groupId)).single;
+      expect(chore.pendingAssignment!.status, 'pending');
     });
   });
 }

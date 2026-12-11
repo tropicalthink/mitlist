@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/finance_models.dart';
@@ -830,6 +831,59 @@ void _offlineGroups() {
       expect(byId['edited']!.description, 'Mine');
     });
 
+    test(
+        'a refresh of the newest page keeps the older history and drops what '
+        'the server deleted inside the page', () async {
+      // e0 is the oldest expense, e119 the newest; the server lists newest
+      // first.
+      Expense dated(int i) {
+        final day = DateTime.utc(2026, 1, 1).add(Duration(days: i));
+        return Expense(
+          id: 'e$i',
+          groupId: groupId,
+          payerId: 'payer-1',
+          amount: 1000,
+          baseAmount: 1000,
+          description: 'Expense $i',
+          category: 'food',
+          currency: 'USD',
+          date: day,
+          createdAt: day,
+          updatedAt: day,
+        );
+      }
+
+      await db.upsertExpensesRows([
+        for (var i = 0; i < 120; i++)
+          ExpensesTableCompanion.insert(
+            id: 'e$i',
+            groupId: groupId,
+            payerId: 'payer-1',
+            amount: 1000,
+            description: 'Expense $i',
+            category: 'food',
+            currency: 'USD',
+            notes: '',
+            date: dated(i).date,
+            createdAt: dated(i).createdAt,
+          ),
+      ]);
+      // A housemate deleted e100; the newest 50 now reach back to e69.
+      remote.expenses = [
+        for (var i = 119; i >= 69; i--)
+          if (i != 100) dated(i),
+      ];
+
+      await repo.refreshGroup(groupId, limit: 50);
+
+      final ids = {
+        for (final e in await repo.getExpensesByGroupOnce(groupId)) e.id
+      };
+      expect(ids, hasLength(119));
+      expect(ids, containsAll(['e0', 'e68', 'e69', 'e119']));
+      expect(ids, isNot(contains('e100')));
+    });
+
     test('a refresh that cannot reach the server leaves the cache alone',
         () async {
       final local = await repo.createExpenseOfflineFirst(_req());
@@ -956,7 +1010,8 @@ void _offlineGroups() {
   });
 
   group('FinanceRepository offline recurring expenses —', () {
-    RecurringExpense rule(String id, {bool active = true}) => RecurringExpense(
+    RecurringExpense rule(String id, {bool active = true, DateTime? nextDue}) =>
+        RecurringExpense(
           id: id,
           groupId: groupId,
           payerId: 'payer-1',
@@ -965,7 +1020,7 @@ void _offlineGroups() {
           category: 'housing',
           currency: 'EUR',
           frequency: 'monthly',
-          nextDue: DateTime.utc(2026, 2, 1),
+          nextDue: nextDue ?? DateTime.utc(2026, 2, 1),
           isActive: active,
           createdAt: DateTime.utc(2026, 1, 1),
           splitMode: 'equal',
@@ -999,6 +1054,30 @@ void _offlineGroups() {
       expect(items.map((r) => r.id), ['r1', local.id]);
       expect(items.first.isActive, isFalse, reason: 'paused offline');
       expect(local.isLocal, isTrue);
+    });
+
+    // The server sends next_due as the household's midnight in UTC
+    // (Berlin's 15 December is 2026-12-14T23:00:00Z). Under TZ=Europe/Berlin
+    // the day itself slips; isUtc shows the same fault in any zone.
+    test('offline, a rule and a queued new due day keep their days', () async {
+      remote.recurring = [
+        rule('r1', nextDue: DateTime(2026, 12, 15).toUtc()),
+        rule('r2'),
+      ];
+      await repo.loadRecurringExpenses(groupId); // online once
+      remote.offline = true;
+      final newDay = DateTime(2026, 12, 20);
+      final patch = UpdateRecurringExpenseRequest(nextDue: newDay);
+      await repo.updateRecurringExpenseOfflineFirst(groupId, 'r2', patch);
+
+      final byId = {
+        for (final r in await repo.loadRecurringExpenses(groupId)) r.id: r
+      };
+
+      expect(DateUtils.dateOnly(byId['r1']!.nextDue), DateTime(2026, 12, 15));
+      expect(byId['r1']!.nextDue.isUtc, isFalse);
+      expect(DateUtils.dateOnly(byId['r2']!.nextDue), DateTime(2026, 12, 20));
+      expect(byId['r2']!.nextDue.isUtc, isFalse);
     });
 
     test('a rule created offline syncs, and edits queued on it follow',

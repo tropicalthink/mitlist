@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/calendar_models.dart';
@@ -10,10 +11,13 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/repositories/calendar_repository.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/services/calendar_service.dart';
 import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+
+import '../support/fakes.dart';
 
 AppDatabase _memoryDb() => AppDatabase(
       drift.DatabaseConnection(
@@ -435,6 +439,69 @@ void main() {
       expect(
           jsonDecode((await db.getOutboxOpById('op1'))!.payloadJson)['choreId'],
           'chore-1');
+    });
+
+    // The server lists only chores still to do, so a turn done or skipped
+    // offline is no longer due anywhere, and a rescheduled one is due on its
+    // new day.
+    group('chores changed offline', () {
+      final monthFrom = DateTime(2026, 10, 1);
+      final monthTo = DateTime(2026, 10, 31);
+      late CalendarRepository calendar;
+      late ChoreRepository chores;
+
+      Map<String, dynamic> due(String choreId) => {
+            'id': 'a-$choreId',
+            'type': 'chore',
+            'title': 'Bins',
+            'date': DateTime(2026, 10, 13).toUtc().toIso8601String(),
+            'group_id': _groupId,
+            'chore': {
+              'chore_id': choreId,
+              'assignment_id': 'a-$choreId',
+              'user_id': 'u1',
+              'status': 'pending',
+            },
+          };
+
+      setUp(() {
+        final calendarRemote = _FakeCalendarService()
+          ..events = [due('moved'), due('done'), due('skipped'), due('undone')];
+        calendar = CalendarRepository(db: db, remote: calendarRemote);
+        chores = ChoreRepository(db: db, remote: FakeChoreService());
+      });
+
+      test('a done or skipped chore leaves its day; an undone one stays',
+          () async {
+        await chores.completeOfflineFirst('done');
+        await chores.skipOfflineFirst('skipped');
+        await chores.completeOfflineFirst('undone');
+        await chores.undoOfflineFirst('undone');
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final ids = events.map((e) => e.chore!.choreId);
+        expect(ids, unorderedEquals(['moved', 'undone']));
+      });
+
+      test('a rescheduled chore shows on its new day', () async {
+        await chores.rescheduleOfflineFirst('moved', DateTime(2026, 10, 20, 9));
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final moved = events.singleWhere((e) => e.chore!.choreId == 'moved');
+        final day = DateUtils.dateOnly(moved.date.toLocal());
+        expect(day, DateTime(2026, 10, 20));
+      });
+
+      test('a chore rescheduled past the window leaves it', () async {
+        await chores.rescheduleOfflineFirst('moved', DateTime(2026, 11, 3, 9));
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final ids = events.map((e) => e.chore!.choreId);
+        expect(ids, unorderedEquals(['done', 'skipped', 'undone']));
+      });
     });
   });
 }
