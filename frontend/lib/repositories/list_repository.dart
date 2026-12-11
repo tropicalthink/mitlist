@@ -2720,24 +2720,36 @@ class ListRepository {
     );
   }
 
-  /// A housemate deleted the list these ops were for: the server answers
-  /// each with a 404, and retrying cannot help. When the list itself is gone
-  /// (not just one item), its ops leave the outbox and the list leaves this
-  /// device; their errors become successes in [errors] so the pass goes on.
+  /// A housemate deleted what these ops were for: the server answers each
+  /// with a 404, and retrying cannot help. When the list itself is gone, its
+  /// ops leave the outbox and the list leaves this device. When the list is
+  /// there but an item is not (deleted, or ticked and cleared), an edit or
+  /// delete of that item has nothing left to change: the op leaves the outbox
+  /// and the row leaves this device. Their errors become successes in
+  /// [errors] so the pass goes on.
   Future<void> _dropOpsOfDeletedLists(
       List<_QueuedListOp> ops, List<Object?> errors) async {
-    final asked = <String, bool>{};
+    final asked = <String, bool?>{};
     for (var i = 0; i < errors.length; i++) {
       final error = errors[i];
       if (error == null || !_isNotFound(error)) continue;
       final listId = ops[i].payload['listId'] as String;
-      asked[listId] ??= await _listIsGone(listId);
+      if (!asked.containsKey(listId)) asked[listId] = await _listIsGone(listId);
     }
     final gone = {
       for (final e in asked.entries)
-        if (e.value) e.key
+        if (e.value == true) e.key
     };
-    if (gone.isEmpty) return;
+    final goneItemOps = <int>[
+      for (var i = 0; i < errors.length; i++)
+        if (errors[i] != null &&
+            _isNotFound(errors[i]!) &&
+            asked[ops[i].payload['listId']] == false &&
+            _itemOpTypes.contains(ops[i].op.type) &&
+            ops[i].payload['itemId'] is String)
+          i,
+    ];
+    if (gone.isEmpty && goneItemOps.isEmpty) return;
     await _db.transaction(() async {
       for (final listId in gone) {
         await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
@@ -2747,23 +2759,35 @@ class ListRepository {
           await _db.deleteOutboxOp(op.id);
         }
       }
+      for (final i in goneItemOps) {
+        await _db.deleteOutboxOp(ops[i].op.id);
+      }
+      await _db.deleteListItemsByIds([
+        for (final i in goneItemOps) ops[i].payload['itemId'] as String,
+      ]);
     });
     for (var i = 0; i < errors.length; i++) {
       if (gone.contains(ops[i].payload['listId'])) errors[i] = null;
+    }
+    for (final i in goneItemOps) {
+      errors[i] = null;
     }
     for (final listId in gone) {
       _itemsFetched.remove(listId);
     }
   }
 
-  /// True when the server answers [listId] with a 404; false when it has it
-  /// or could not say.
-  Future<bool> _listIsGone(String listId) async {
+  /// The ops that change one existing item, named by `itemId`.
+  static const Set<String> _itemOpTypes = {'updateItem', 'deleteItem'};
+
+  /// True when the server answers [listId] with a 404, false when it has it,
+  /// null when it could not say.
+  Future<bool?> _listIsGone(String listId) async {
     try {
       await _remote.getList(listId);
       return false;
     } catch (e) {
-      return _isNotFound(e);
+      return _isNotFound(e) ? true : null;
     }
   }
 
