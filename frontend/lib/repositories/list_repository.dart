@@ -137,6 +137,12 @@ class ListRepository {
   late final _sseRefreshes =
       CoalescedRefresh<String>((listId) => refreshItems(listId));
 
+  /// List events (a housemate's new, renamed, archived or deleted list) carry
+  /// only the list id: each refetches the household's lists, coalesced the
+  /// same way per household.
+  late final _sseListRefreshes =
+      CoalescedRefresh<String>((groupId) => refreshLists(groupId));
+
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
@@ -3154,6 +3160,7 @@ class ListRepository {
   void _listenSse(Stream<SseEvent> events, String groupId) {
     _sseSub?.cancel();
     _sseRefreshes.cancel();
+    _sseListRefreshes.cancel();
     _sseGroupId = groupId;
     _sseSub = events.listen(_handleSseEvent);
   }
@@ -3171,6 +3178,7 @@ class ListRepository {
     _sseService = null;
     _sseGroupId = null;
     _sseRefreshes.cancel();
+    _sseListRefreshes.cancel();
   }
 
   /// Events name the list and item by id only (the server publishes thin
@@ -3188,6 +3196,17 @@ class ListRepository {
         (itemId != null ? await _listIdForItem(itemId) : null);
     if (listId == null) return;
     switch (event.type) {
+      // A list made, renamed or (un)archived elsewhere; the server sends
+      // list:archived both ways, so the refetch decides which.
+      case 'list:created':
+      case 'list:updated':
+      case 'list:archived':
+        _sseListRefreshes.schedule(event.groupId);
+      case 'list:deleted':
+        // Unambiguous, so it goes at once, even when the refetch fails.
+        await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+            .go();
+        _sseListRefreshes.schedule(event.groupId);
       case 'list:item_created':
       case 'list:item_updated':
       case 'list:item_claimed':
@@ -3226,7 +3245,8 @@ class ListRepository {
   /// Runs every coalesced SSE refresh now (including any queued behind an
   /// in-flight one) and returns once they have all completed.
   @visibleForTesting
-  Future<void> flushPendingSseRefreshes() => _sseRefreshes.flush();
+  Future<void> flushPendingSseRefreshes() =>
+      Future.wait([_sseRefreshes.flush(), _sseListRefreshes.flush()]);
 
   // ---------------------------------------------------------------------------
   // Mapping

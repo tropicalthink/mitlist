@@ -192,6 +192,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         return;
       }
 
+      // A housemate's new, renamed, archived or deleted list lands live.
+      repo.attachSse(ref.read(sseServiceProvider), effectiveGroupId);
+
       // Subscribe to cached DB stream for instant paint.
       await _listsSub?.cancel();
       _listsSub = repo

@@ -50,7 +50,12 @@ class ItemList {
       id: json['id'] as String,
       groupId: json['group_id'] as String,
       name: json['name'] as String,
-      type: json['type'] as String? ?? 'shopping',
+      // A rename on an older server erased the type to "": such a list is
+      // the default kind, like one sent without a type.
+      type: switch (json['type']) {
+        final String t when t.isNotEmpty => t,
+        _ => 'shopping',
+      },
       itemCount: json['item_count'] as int?,
       isArchived: json['archived_at'] != null,
       archivedAt: archivedAtRaw != null
