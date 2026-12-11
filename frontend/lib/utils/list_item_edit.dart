@@ -85,7 +85,8 @@ class ListItemEdit {
   /// as it was when editing began. An amount written into a changed name
   /// ("2 kg flour") is read the way the add line reads it and wins over the
   /// amount and unit fields. An empty [name] is not a change here: the
-  /// caller deletes the item instead.
+  /// caller deletes the item instead. [currency] is the one the price field
+  /// was filled in ([formatPriceInput]).
   static ListItemEdit diff(
     ListItem original, {
     required String name,
@@ -93,6 +94,7 @@ class ListItemEdit {
     required String unit,
     required String note,
     required String price,
+    String? currency,
   }) {
     var nextName = name.trim();
     var nextAmount = parseItemAmount(amount);
@@ -106,8 +108,13 @@ class ListItemEdit {
       }
     }
     final nextNote = note.trim();
-    final nextPrice = parsePriceCents(price);
     final oldPrice = original.priceCents ?? 0;
+    // The price field showed the price in whole yen: reading "501" back
+    // unchanged is no edit, and must not overwrite ¥500.50.
+    final nextPrice =
+        price.trim() == formatPriceInput(oldPrice, currency: currency)
+            ? oldPrice
+            : parsePriceCents(price);
     // The amount field showed the quantity rounded to two places: reading
     // that back unchanged is no edit, and must not overwrite 0.333 with 0.33.
     final shownAmount = parseItemAmount(formatItemAmount(original.quantity));

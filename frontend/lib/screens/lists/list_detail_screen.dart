@@ -1944,6 +1944,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       unit: _editUnitController.text,
       note: _editNoteController.text,
       price: _editPriceController.text,
+      currency: _controller.groupCurrency,
     );
     _endEditSession();
     if (thenAddNext) {
