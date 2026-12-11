@@ -47,6 +47,9 @@ class _RecurringExpensesScreenState
   /// Ids of the household's current members; null until the roster answers
   /// (offline it may never), and then nothing is held back.
   Set<String>? _memberIds;
+
+  /// The household's currency; null until the households are read.
+  String? _householdCurrency;
   String? _submittingId;
   String? _groupId;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
@@ -90,6 +93,8 @@ class _RecurringExpensesScreenState
         return;
       }
       _groupId = groupId;
+      _householdCurrency =
+          groups.where((g) => g.id == groupId).firstOrNull?.currency;
       final repo = await ref.read(financeRepositoryProvider.future);
       final labels = await _payerLabels(groupId!);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
@@ -184,6 +189,17 @@ class _RecurringExpensesScreenState
             .any((id) => !members.contains(id))) {
       AppToast.error(context,
           l10n.notificationRecurringExpensePausedMemberLeft(item.description));
+      return;
+    }
+    // Likewise one kept in another currency than the household's: the
+    // server refuses to resume it until it is moved to that currency.
+    final currency = _householdCurrency;
+    if (!item.isActive &&
+        currency != null &&
+        item.currency.isNotEmpty &&
+        item.currency != currency) {
+      AppToast.error(context,
+          l10n.notificationRecurringExpensePausedCurrency(item.description));
       return;
     }
     setState(() => _submittingId = item.id);
