@@ -95,7 +95,9 @@ class ChoreRepository {
   /// `local-` id, which the server can never resolve.
   final Map<String, String> _idRemap = {};
 
-  String _resolveId(String id) => _idRemap[id] ?? id;
+  /// The server id [id] ended up with if it was a local id that has synced,
+  /// otherwise [id] itself.
+  String resolveId(String id) => _idRemap[id] ?? id;
 
   // ---------------------------------------------------------------------------
   // Reads
@@ -118,7 +120,7 @@ class ChoreRepository {
   /// both work offline and show an edit made offline instead of the server's
   /// older copy.
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async {
-    final id = _resolveId(choreId);
+    final id = resolveId(choreId);
     for (final c in await getCurrentChoresOnce(groupId)) {
       if (c.chore.id == id) return c;
     }
@@ -353,7 +355,7 @@ class ChoreRepository {
   /// queued behind it under the local id.
   Future<void> deleteOfflineFirst(String choreId,
       {required String groupId, String? name}) async {
-    final id = _resolveId(choreId);
+    final id = resolveId(choreId);
     if (_isLocalId(id)) {
       final queued = await _pendingOps([..._choreOpTypes, ..._subtaskOpTypes]);
       var sent = false;
@@ -425,7 +427,7 @@ class ChoreRepository {
   /// naming the turn it takes back, which the server refuses once the
   /// chore has moved past it.
   Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
-    final id = _resolveId(choreId);
+    final id = resolveId(choreId);
     // The last Done may be a home screen widget's: those go out after the
     // app's own ops, so an undo queued here would reach the server first
     // and take back the Done before it.
@@ -624,7 +626,7 @@ class ChoreRepository {
     String? idempotencyKey,
     bool namesTurn = false,
   }) async {
-    final id = _resolveId(choreId);
+    final id = resolveId(choreId);
     final opId = _uuid.v4();
     // The group lets a discarded op refetch what it changed.
     final full = <String, dynamic>{
@@ -911,14 +913,14 @@ class ChoreRepository {
 
   /// The stored subtasks of [choreId], queued edits included.
   Future<List<ChoreSubtask>> getCachedSubtasks(String choreId) async {
-    final row = await _db.getResponseCache(_subtasksKey(_resolveId(choreId)));
+    final row = await _db.getResponseCache(_subtasksKey(resolveId(choreId)));
     return _decodeSubtasks(row?.bodyJson);
   }
 
   /// Fetches the subtasks of [choreId] and returns them with queued edits
   /// applied; offline, returns the stored copy instead of failing.
   Future<List<ChoreSubtask>> loadSubtasks(String choreId) async {
-    final id = _resolveId(choreId);
+    final id = resolveId(choreId);
     if (!_isLocalId(id)) {
       try {
         // Live only: offline the HTTP response cache would answer with an
@@ -955,7 +957,7 @@ class ChoreRepository {
   /// id are retargeted.
   Future<ChoreSubtask> addSubtaskOfflineFirst(
       String choreId, String title) async {
-    final cid = _resolveId(choreId);
+    final cid = resolveId(choreId);
     final localId = 'local-${_uuid.v4()}';
     final payload = {'choreId': cid, 'localId': localId, 'title': title};
     await _db.transaction(() async {
@@ -983,8 +985,8 @@ class ChoreRepository {
 
   Future<void> toggleSubtaskOfflineFirst(
       String choreId, String subtaskId, bool completed) async {
-    final cid = _resolveId(choreId);
-    final sid = _resolveId(subtaskId);
+    final cid = resolveId(choreId);
+    final sid = resolveId(subtaskId);
     final opId = _uuid.v4();
     final payload = {'choreId': cid, 'subtaskId': sid, 'completed': completed};
     await _db.transaction(() async {
@@ -1007,8 +1009,8 @@ class ChoreRepository {
 
   Future<void> deleteSubtaskOfflineFirst(
       String choreId, String subtaskId) async {
-    final cid = _resolveId(choreId);
-    final sid = _resolveId(subtaskId);
+    final cid = resolveId(choreId);
+    final sid = resolveId(subtaskId);
     final payload = {'choreId': cid, 'subtaskId': sid};
     if (_isLocalId(sid)) {
       // The server cannot have it: dropping its queued ops is the delete. A

@@ -11,7 +11,6 @@ import '../services/sse_service.dart';
 import '../storage/app_database.dart';
 import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
-import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
 class PinwallRepository {
   final AppDatabase _db;
@@ -21,6 +20,10 @@ class PinwallRepository {
   /// Production hook for the sync session: told when a write queued an op,
   /// instead of draining right away. See [noteLocalWrite].
   final void Function()? _onLocalWrite;
+
+  /// The id a note's linked [type] ('list', 'chore', 'expense') has now:
+  /// the server id when [id] is a temp id whose create has synced.
+  final Future<String> Function(String type, String id)? _resolveLinkedId;
 
   /// The drain pass in flight, which [syncPostNow] joins.
   Future<void>? _draining;
@@ -43,10 +46,12 @@ class PinwallRepository {
     required PinwallService remote,
     Uuid? uuid,
     void Function()? onLocalWrite,
+    Future<String> Function(String type, String id)? resolveLinkedId,
   })  : _db = db,
         _remote = remote,
         _uuid = uuid ?? const Uuid(),
-        _onLocalWrite = onLocalWrite;
+        _onLocalWrite = onLocalWrite,
+        _resolveLinkedId = resolveLinkedId;
 
   /// Subscribe to the group's SSE stream so a flatmate pinning or removing a
   /// note repaints every open board. Events carry only an id; we reconcile
@@ -196,6 +201,13 @@ class PinwallRepository {
   ];
   static const _createOp = 'createPinwallPost';
   static const _deleteOp = 'deletePinwallPost';
+
+  /// The op that creates each kind of thing a note can link to.
+  static const _linkedCreateOps = {
+    'list': 'createList',
+    'chore': 'createChore',
+    'expense': 'createExpense',
+  };
   static const _updateOp = 'updatePinwallPost';
   static const _positionOp = 'updatePinwallPostPosition';
 
@@ -601,12 +613,27 @@ class PinwallRepository {
           final groupId = payload['groupId'] as String;
           final tempId = payload['tempId'] as String?;
           final remindRaw = payload['remindAt'] as String?;
+          final linkedType = payload['linkedEntityType'] as String?;
+          var linkedId = payload['linkedEntityId'] as String?;
+          if (linkedType != null && linkedId != null) {
+            // Picked before the thing synced: its create's sync rewrote the
+            // ops queued then, not this one.
+            linkedId =
+                await _resolveLinkedId?.call(linkedType, linkedId) ?? linkedId;
+            // Not on the server yet: a temp id would be dropped or kept dead.
+            final linkedCreate = _linkedCreateOps[linkedType];
+            if (linkedCreate != null &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: linkedCreate, entityId: linkedId)) {
+              return;
+            }
+          }
           final created = await _remote.createPost(
             groupId,
             content: payload['content'] as String,
             remindAt: remindRaw != null ? DateTime.parse(remindRaw) : null,
-            linkedEntityType: payload['linkedEntityType'] as String?,
-            linkedEntityId: payload['linkedEntityId'] as String?,
+            linkedEntityType: linkedType,
+            linkedEntityId: linkedId,
             idempotencyKey: op.idempotencyKey,
           );
           await _onCreateSynced(op, groupId, tempId, created);
@@ -754,17 +781,9 @@ class PinwallRepository {
   ) async {
     final postId = payload['postId'] as String?;
     if (postId == null || !_isLocalId(postId)) return false;
-    final creates = (await _db.getOutboxOpsByType(_createOp))
-        .where((c) => c.entityId == postId)
-        .toList();
-    if (creates.isEmpty) {
+    if (!await waitsForQueuedCreate(_db, op,
+        createType: _createOp, entityId: postId)) {
       await _db.deleteOutboxOp(op.id);
-    } else if (creates.every((c) => c.attemptCount >= kOutboxMaxAttempts)) {
-      await _db.markOutboxPermanentFailure(
-        op.id,
-        error: creates.first.lastError,
-        threshold: kOutboxMaxAttempts,
-      );
     }
     return true;
   }
