@@ -54,7 +54,7 @@ func (m *mockPinwallReminderRepo) CreateNotificationsBatch(ctx context.Context, 
 	return args.Error(0)
 }
 
-func (m *mockPinwallReminderRepo) MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error) {
+func (m *mockPinwallReminderRepo) MarkReminderSent(ctx context.Context, postID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
 	args := m.Called(ctx, postID, sentAt)
 	return args.Bool(0), args.Error(1)
 }
