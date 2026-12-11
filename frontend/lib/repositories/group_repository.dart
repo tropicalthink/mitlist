@@ -226,9 +226,9 @@ class GroupRepository {
         if (op.entityId != groupId) continue;
         final older = _payloadPatch(op);
         if (older == null || _isZonesOnly(older) != zonesOnly) continue;
-        // Never fold into an op the drain may be sending right now; a
-        // second, newer request is harmless (the patch is absolute).
-        if (op.lastAttemptAt != null) continue;
+        // Never fold into an op that may have landed: its key holds its
+        // body. A second, newer request is harmless (the patch is absolute).
+        if (outboxOpMayHaveLanded(op)) continue;
         merged.addAll(older);
         await _db.deleteOutboxOp(op.id);
       }

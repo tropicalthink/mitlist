@@ -66,6 +66,12 @@ class OutboxOps extends Table {
       integer().named('attempt_count').withDefault(const Constant(0))();
   TextColumn get lastError => text().named('last_error').nullable()();
 
+  /// Whether the server may hold what this op wrote: its request went out
+  /// under its idempotency key and no answer refused it. Unlike the attempt
+  /// bookkeeping above, a Retry leaves it as it is; a refusal clears it and
+  /// gives the op a fresh key.
+  BoolColumn get sent => boolean().withDefault(const Constant(false))();
+
   /// The domain entity this op mutates, e.g. 'listItem', 'expense'. Lets the
   /// failed-changes review UI label an op and the per-row flag find it.
   TextColumn get entityType => text().named('entity_type').nullable()();
@@ -468,7 +474,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -865,6 +871,33 @@ FROM recipes_table;
               await m.addColumn(expensesTable, expensesTable.splitsJson);
             }
           }
+          if (from < 21) {
+            // Whether an op's key has gone out, kept apart from the retry
+            // bookkeeping a Retry clears. An op attempted before counts as
+            // sent unless the server refused it; a refused op gets a fresh
+            // key, since its old one only answers with that refusal (or a
+            // 409 once its body has changed).
+            // Guarded like v19: migration tests build partial databases.
+            final hasOutbox = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'outbox_ops';",
+            ).get();
+            if (hasOutbox.isNotEmpty) {
+              await m.addColumn(outboxOps, outboxOps.sent);
+              await customStatement('''
+              UPDATE outbox_ops SET idempotency_key =
+                idempotency_key || ':' || lower(hex(randomblob(8)))
+              WHERE idempotency_key IS NOT NULL
+                AND last_error LIKE 'http:4%' AND last_error <> 'http:409'
+            ''');
+              await customStatement('''
+              UPDATE outbox_ops SET sent = 1
+              WHERE last_attempt_at IS NOT NULL
+                AND (last_error IS NULL OR last_error NOT LIKE 'http:4%'
+                  OR last_error = 'http:409')
+            ''');
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('pragma foreign_keys = ON;');
@@ -1107,6 +1140,7 @@ FROM recipes_table;
         lastAttemptAt: Value(clock.now()),
         attemptCount: const Value.absent(),
         lastError: Value(error),
+        sent: const Value(true),
       ),
     );
     if (!countsTowardFailure) return;
@@ -1117,15 +1151,45 @@ FROM recipes_table;
     );
   }
 
+  /// Fails [id] for good. [sent]: its request went out and may have
+  /// landed; otherwise whether it was sent is left as it was (an op parked
+  /// behind a failed create was never sent).
   Future<void> markOutboxPermanentFailure(String id,
-      {String? error, int threshold = 10}) async {
+      {String? error, int threshold = 10, bool sent = false}) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
         lastAttemptAt: Value(clock.now()),
         attemptCount: Value(threshold),
         lastError: Value(error),
+        sent: sent ? const Value(true) : const Value.absent(),
       ),
     );
+  }
+
+  /// Fails [id] for good because the server refused it: nothing it wrote
+  /// landed, and the server keeps that refusal under its key. It is retried
+  /// under [idempotencyKey] instead, so a Retry asks again rather than
+  /// replaying the refusal (or meeting a 409 once its body has changed).
+  Future<void> markOutboxRefused(String id,
+      {required String error,
+      required String? idempotencyKey,
+      int threshold = 10}) async {
+    await (update(outboxOps)..where((t) => t.id.equals(id))).write(
+      OutboxOpsCompanion(
+        lastAttemptAt: Value(clock.now()),
+        attemptCount: Value(threshold),
+        lastError: Value(error),
+        sent: const Value(false),
+        idempotencyKey: Value(idempotencyKey),
+      ),
+    );
+  }
+
+  /// Notes that the ops [ids] went out in a request whose answer never
+  /// came: the server may hold what they wrote.
+  Future<void> markOutboxSent(List<String> ids) async {
+    await (update(outboxOps)..where((t) => t.id.isIn(ids)))
+        .write(const OutboxOpsCompanion(sent: Value(true)));
   }
 
   Future<void> deleteOutboxOp(String id) async {

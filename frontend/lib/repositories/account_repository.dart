@@ -137,9 +137,9 @@ class AccountRepository {
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
       for (final op in await _db.getOutboxOpsByType(updateProfileOp)) {
-        // Never fold into an op the drain may be sending right now; a second
-        // request with the newer values is harmless.
-        if (op.lastAttemptAt != null) continue;
+        // Never fold into an op that may have landed: its key holds its
+        // body. A second request with the newer values is harmless.
+        if (outboxOpMayHaveLanded(op)) continue;
         merged.addAll(_patchOf(op) ?? const {});
         await _db.deleteOutboxOp(op.id);
       }
@@ -219,7 +219,7 @@ class AccountRepository {
     await _db.transaction(() async {
       // Single reads are covered by the read-all.
       for (final op in await _db.getOutboxOpsByType(markNotificationReadOp)) {
-        if (op.lastAttemptAt == null) await _db.deleteOutboxOp(op.id);
+        if (!outboxOpMayHaveLanded(op)) await _db.deleteOutboxOp(op.id);
       }
       await _db.deleteOutboxOpsByTypeAndEntity(
           markAllNotificationsReadOp, _inboxEntityId);
@@ -355,7 +355,7 @@ class AccountRepository {
     await _db.transaction(() async {
       for (final op
           in await _db.getOutboxOpsByType(updateNotificationPreferenceOp)) {
-        if (op.entityId == pref.groupId && op.lastAttemptAt == null) {
+        if (op.entityId == pref.groupId && !outboxOpMayHaveLanded(op)) {
           await _db.deleteOutboxOp(op.id);
         }
       }

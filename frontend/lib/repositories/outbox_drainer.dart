@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import '../services/api_error_mapper.dart';
 import '../storage/app_database.dart';
@@ -52,11 +53,13 @@ abstract final class OutboxErrorCode {
 /// Whether the server may hold what [op] wrote: it went out and no answer
 /// said it was refused (no answer, a timeout, a 5xx, a 409 for its key, or a
 /// failure on the device after it left). A refusal (any other 4xx) and an
-/// op never sent leave nothing on the server.
-bool outboxOpMayHaveLanded(OutboxOp op) {
-  if (op.lastAttemptAt == null) return false;
-  final status = OutboxErrorCode.statusOf(op.lastError ?? '');
-  return status == null || status == 409 || status >= 500;
+/// op never sent leave nothing on the server. A Retry does not change it.
+bool outboxOpMayHaveLanded(OutboxOp op) => op.sent;
+
+/// Whether [code] is the server refusing an op: nothing it wrote landed.
+bool _isRefusal(String code) {
+  final status = OutboxErrorCode.statusOf(code);
+  return status != null && status < 500 && status != 409;
 }
 
 /// Clears [create] out of the way of a delete of what it makes. Returns true
@@ -159,7 +162,11 @@ class OutboxDrainer {
       try {
         errors = await batch!.send(requests);
       } catch (e) {
-        // Nothing ran; the first op stands for the request.
+        // The first op stands for the request. Unless the server refused
+        // it, every op in it may have landed.
+        if (!_isRefusal(OutboxErrorCode.of(e))) {
+          await _db.markOutboxSent([for (final op in ops) op.id]);
+        }
         await _settle(ops.first, e);
         return false;
       }
@@ -245,8 +252,17 @@ class OutboxDrainer {
         );
         return false;
       case OutboxErrorDisposition.permanent:
-        await _db.markOutboxPermanentFailure(op.id,
-            error: code, threshold: kOutboxMaxAttempts);
+        if (_isRefusal(code)) {
+          await _db.markOutboxRefused(op.id,
+              error: code,
+              idempotencyKey: op.idempotencyKey == null
+                  ? null
+                  : '${op.type}:${const Uuid().v4()}',
+              threshold: kOutboxMaxAttempts);
+        } else {
+          await _db.markOutboxPermanentFailure(op.id,
+              error: code, threshold: kOutboxMaxAttempts, sent: true);
+        }
         return true;
       case OutboxErrorDisposition.conflict:
         // The server rejected the write because the row changed under us

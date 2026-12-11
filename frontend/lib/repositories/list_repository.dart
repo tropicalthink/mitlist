@@ -1182,10 +1182,12 @@ class ListRepository {
     _afterLocalWrite();
   }
 
-  /// Deletes [itemId] locally and queues a `deleteItem`. An item whose
-  /// create has not been sent yet (added this visit, still queued) needs no
-  /// request at all: its queued ops are withdrawn instead, and kept for
-  /// [restoreItemsOfflineFirst] to queue again on undo.
+  /// Deletes [itemId] locally and queues a `deleteItem`. An item the server
+  /// cannot have (its create is still queued and never went out, or was
+  /// refused) needs no request at all: its queued ops are withdrawn instead,
+  /// and kept for [restoreItemsOfflineFirst] to queue again on undo. One
+  /// whose create went out unanswered may be on the server: the create
+  /// stays and the delete follows it.
   Future<void> deleteItemOfflineFirst(String listId, String itemId) async {
     listId = resolveListId(listId);
     itemId = resolveItemId(itemId);
@@ -1212,8 +1214,8 @@ class ListRepository {
     if (queued) _afterLocalWrite();
   }
 
-  /// When [itemId]'s create is still queued and was never attempted (so the
-  /// server cannot have the row), removes every queued op of the item and
+  /// When [itemId]'s create is still queued and the server cannot have the
+  /// row ([dropCreateIfUnsent]), removes every queued op of the item and
   /// remembers them in [_withdrawnItemOps]. Runs inside the caller's
   /// transaction, with no drain running. Returns whether it did.
   Future<bool> _withdrawNeverSentItem(String itemId) async {
@@ -1226,9 +1228,7 @@ class ListRepository {
         op.type == 'createItem' ||
         (op.type == 'addItemAmount' &&
             _decodePayload(op.payloadJson)?['tempId'] == itemId));
-    if (create == null ||
-        create.lastAttemptAt != null ||
-        create.attemptCount > 0) {
+    if (create == null || !await dropCreateIfUnsent(_db, create)) {
       return false;
     }
     await (_db.delete(_db.outboxOps)
@@ -1346,8 +1346,7 @@ class ListRepository {
         .getSingleOrNull();
     if (newest == null ||
         newest.type != 'updateItem' ||
-        newest.lastAttemptAt != null ||
-        newest.attemptCount > 0) {
+        outboxOpMayHaveLanded(newest)) {
       return false;
     }
     final patch = _decodePayload(newest.payloadJson)?['patch'];
@@ -1654,7 +1653,7 @@ class ListRepository {
       ));
 
       final create = await _queuedCreateList(listId);
-      if (create != null && create.lastAttemptAt == null) {
+      if (create != null && !outboxOpMayHaveLanded(create)) {
         final payload = _decodePayload(create.payloadJson) ?? {};
         payload.addAll(patch);
         await _writeOutboxPayload(create.id, payload);

@@ -557,7 +557,7 @@ class ChoreRepository {
       withdrawn = false;
       final last = ops.last;
       if (last.type != 'completeChore' && last.type != 'skipChore') return;
-      if (last.attemptCount > 0 || last.lastAttemptAt != null) return;
+      if (outboxOpMayHaveLanded(last)) return;
       final payload = _decodePayload(last.payloadJson) ?? const {};
       final afterSkip = last.type == 'completeChore' &&
           ops.length > 1 &&
