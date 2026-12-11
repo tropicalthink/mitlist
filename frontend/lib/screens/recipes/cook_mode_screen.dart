@@ -1260,8 +1260,8 @@ class _TimerChip extends StatelessWidget {
             // A chip, like AppChip: rounded, with a hairline-weight edge (the
             // 2px edge belongs to solid buttons).
             border: Border.all(color: edge),
-            borderRadius:
-                const BorderRadius.all(Radius.circular(MitlistTheme.radiusFull)),
+            borderRadius: const BorderRadius.all(
+                Radius.circular(MitlistTheme.radiusFull)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
