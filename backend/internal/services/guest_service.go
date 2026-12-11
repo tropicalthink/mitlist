@@ -172,7 +172,7 @@ type GuestConversion struct {
 	Claim        uuid.UUID
 }
 
-func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, email, password, firstName, lastName string) (*GuestConversion, error) {
+func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, email, password, firstName, lastName, requestLanguage string) (*GuestConversion, error) {
 	email = validation.NormalizeEmail(email)
 	if err := validation.Email(email); err != nil {
 		return nil, &api.ValidationError{Field: "email", Message: err.Error()}
@@ -222,7 +222,7 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
 		return nil, fmt.Errorf("create guest verification: %w", err)
 	}
-	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL); err != nil {
+	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL, emailLanguage(user.Language, requestLanguage)); err != nil {
 		return nil, fmt.Errorf("send guest verification email: %w", err)
 	}
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {

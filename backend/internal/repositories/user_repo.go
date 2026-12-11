@@ -157,7 +157,7 @@ func (r *UserRepository) GetByAccessToken(
 // GetByEmail retrieves a user by email, excluding soft-deleted records.
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
-		SELECT id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
+		SELECT id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, language, created_at, updated_at
 		FROM users
 		WHERE email = $1 AND deleted_at IS NULL
 	`
@@ -173,6 +173,7 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.
 		&user.IsVerified,
 		&user.IsGuest,
 		&user.TipsEmailsEnabled,
+		&user.Language,
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)
