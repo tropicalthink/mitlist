@@ -189,8 +189,7 @@ class _Score {
       'lists created $listsCreated';
 }
 
-String _key(ListItem item) =>
-    item.canonicalItemId ?? groceryNameKey(item.name);
+String _key(ListItem item) => item.canonicalItemId ?? groceryNameKey(item.name);
 
 String _unitCode(String unit) => ingredientUnit(unit)?.code ?? unit;
 
@@ -331,21 +330,34 @@ void main() {
       () async {
     final listsBefore = (await lists.getListsByGroupOnce(_groupId)).length;
 
-    await meals.generateShoppingListOfflineFirst(
+    final draft = await meals.planShoppingList(
       groupId: _groupId,
       from: day.format(at(-1)),
       to: day.format(at(5)),
+      now: today,
+      lists: lists,
       recipeOf: (id) async => recipe(id),
       ingredientsOf: (id) async => ingredients(id),
       linkName: (name) async => _links[name],
-      createList: lists.createListOfflineFirst,
-      createItem: (listId, req) => lists.createItemOfflineFirst(listId, req),
     );
+    await meals.addShoppingList(draft, lists: lists, newListName: 'Groceries');
 
     final listsCreated =
         (await lists.getListsByGroupOnce(_groupId)).length - listsBefore;
     final score = _score(await openShopping(), listsCreated);
+    final probablyHave = [
+      for (final p in draft.plan.probablyHave) p.line.name,
+    ];
     // ignore: avoid_print
-    print('064 week list eval\n$score');
+    print('064 week list eval\n$score\nprobably have $probablyHave');
+
+    expect(score.wrong, isEmpty);
+    expect(score.missing, isEmpty);
+    expect(score.duplicates, isEmpty);
+    expect(score.listsCreated, 0);
+    expect(
+        probablyHave,
+        unorderedEquals(
+            ['olive oil', 'salt and pepper', 'salt', 'black pepper']));
   });
 }

@@ -14,10 +14,12 @@ import '../../providers/list_provider.dart'
     show grocerySeedProvider, listRepositoryProvider, sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
+import '../../repositories/list_repository.dart';
 import '../../repositories/meal_plan_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
+import '../../sheets/list_plan_review_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -38,7 +40,6 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
-import '../../widgets/spinner.dart';
 import '../../exceptions.dart';
 import '../../utils/connection_trouble.dart';
 
@@ -707,29 +708,55 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  Future<void> _generateShoppingList() async {
+  /// Whether the week on screen has a meal from today on: what "Shop for
+  /// this week" shops for.
+  bool get _hasMealsAhead {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return _plans.any((p) =>
+        !DateTime(p.date.year, p.date.month, p.date.day).isBefore(today));
+  }
+
+  /// Works out what the week from today adds to the household's shopping
+  /// list, shows it for a quick review, then adds it: one toast says how
+  /// many went on and opens the list.
+  Future<void> _shopForWeek() async {
     const operation = 'generate';
     if (!_beginOperation(operation)) return;
-    unawaited(Haptics.light());
     try {
-      final from = _formatDate(_weekStart);
-      final to = _formatDate(addDays(_weekStart, 6));
-      final (:listId, :itemCount) =
-          await _generate(_resolvedGroupId!, from: from, to: to);
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final router = GoRouter.of(context);
-        AppToast.success(
-          context,
-          l10n.mealPlanShoppingListCreated(itemCount),
-          actionLabel: l10n.mealPlanTrackCosts,
-          onAction: () => router.goNamed('money'),
-        );
-        if (listId != null) {
-          unawaited(context
-              .pushNamed('listDetail', pathParameters: {'listId': listId}));
-        }
+      final now = DateTime.now();
+      final mealRepo = await ref.read(mealPlanRepositoryProvider.future);
+      final listRepo = await ref.read(listRepositoryProvider.future);
+      final draft = await _planWeekList(mealRepo, listRepo, now);
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final listName = draft.list?.name ?? l10n.mealPlanNewListName;
+      final plan = draft.plan;
+      if (plan.toAdd.isEmpty &&
+          plan.probablyHave.isEmpty &&
+          plan.skippedRecipes.isEmpty) {
+        AppToast.info(context, l10n.listPlanAllThere(listName));
+        return;
       }
+      final addAnyway = await ListPlanReviewSheet.show(context,
+          plan: plan, listName: listName, now: now);
+      if (addAnyway == null || !mounted) return;
+      final result = await mealRepo.addShoppingList(draft,
+          lists: listRepo,
+          newListName: l10n.mealPlanNewListName,
+          addAnyway: addAnyway);
+      if (!mounted) return;
+      final router = GoRouter.of(context);
+      AppToast.success(
+        context,
+        result.alreadyThere > 0
+            ? l10n.listPlanAddedAlready(
+                result.added, result.listName, result.alreadyThere)
+            : l10n.listPlanAdded(result.added, result.listName),
+        actionLabel: l10n.commonOpen,
+        onAction: () => router
+            .pushNamed('listDetail', pathParameters: {'listId': result.listId}),
+      );
     } on MealPlanShoppingListException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -752,20 +779,18 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  /// Builds the list on this device from the week on screen and the
-  /// recipes it already has, and queues it through the list outbox like any
-  /// new list, so it opens at once, online or not. Only a recipe or its
-  /// ingredients this device has never seen is fetched. Ingredients are
-  /// linked to the household's grocery items first, so "Zwiebeln" in one
-  /// recipe and "Zwiebel" in another make one line.
-  Future<({String? listId, int itemCount})> _generate(
-    String groupId, {
-    required String from,
-    required String to,
-  }) async {
-    final mealRepo = await ref.read(mealPlanRepositoryProvider.future);
+  /// Plans the week on screen on this device, from the recipes it already
+  /// has, so it works offline. Only a recipe or its ingredients this device
+  /// has never seen is fetched. Ingredients are linked to the household's
+  /// grocery items first, so "Zwiebeln" in one recipe and "Zwiebel" in
+  /// another make one line.
+  Future<MealPlanShoppingDraft> _planWeekList(
+    MealPlanRepository mealRepo,
+    ListRepository listRepo,
+    DateTime now,
+  ) async {
+    final groupId = _resolvedGroupId!;
     final recipeRepo = await ref.read(recipeRepositoryProvider.future);
-    final listRepo = await ref.read(listRepositoryProvider.future);
     Future<T> savedFirst<T>(Future<T> Function() load) =>
         ResponseCacheInterceptor.savedOnly(load)
             .catchError((Object _) => load());
@@ -780,20 +805,19 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           ? link(name)
           : Future<String?>.value();
     }
-    final result = await mealRepo.generateShoppingListOfflineFirst(
+    return mealRepo.planShoppingList(
       groupId: groupId,
+      from: _formatDate(_weekStart),
+      to: _formatDate(addDays(_weekStart, 6)),
+      now: now,
+      lists: listRepo,
       linkName: linkName,
-      from: from,
-      to: to,
       recipeOf: (id) async =>
           _recipeCache[id] ??
           await recipeRepo.loadRecipeLocal(id) ??
           await savedFirst(() => recipeRepo.loadRecipe(id)),
       ingredientsOf: (id) => savedFirst(() => recipeRepo.loadIngredients(id)),
-      createList: listRepo.createListOfflineFirst,
-      createItem: (listId, req) => listRepo.createItemOfflineFirst(listId, req),
     );
-    return (listId: result.listId, itemCount: result.itemCount);
   }
 
   List<MealPlan> _plansFor(DateTime date) {
@@ -827,19 +851,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         ),
         title: Text(l10n.mealPlanAppBarTitle),
         showStandardActions: false,
-        actions: [
-          // The server builds the list (its grocery matching decides what
-          // goes on it), so the tap shows it is working until it answers.
-          IconButton(
-            icon: _activeOperations.contains('generate')
-                ? const AppSpinner(size: AppSpinnerSize.sm)
-                : const AppIcon(name: 'shoppingCart'),
-            tooltip: l10n.mealPlanGenerateShoppingList,
-            onPressed: _activeOperations.contains('generate')
-                ? null
-                : _generateShoppingList,
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -910,8 +921,25 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                 child: ListView.builder(
                   padding:
                       const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-                  itemCount: 7,
+                  // The days, then "Shop for this week" under them once
+                  // something is planned from today on.
+                  itemCount: _hasMealsAhead ? 8 : 7,
                   itemBuilder: (context, index) {
+                    if (index == 7) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: MitlistSpacing.lg),
+                        child: AppButton(
+                          variant: AppButtonVariant.outline,
+                          icon: const AppIcon(name: 'shoppingCart'),
+                          text: l10n.mealPlanShopForWeek,
+                          isLoading: _activeOperations.contains('generate'),
+                          onPressed: _activeOperations.contains('generate')
+                              ? null
+                              : _shopForWeek,
+                        ),
+                      );
+                    }
                     final date = addDays(_weekStart, index);
                     final card = _DayCard(
                       date: date,
