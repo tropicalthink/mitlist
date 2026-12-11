@@ -463,12 +463,7 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 	if err != nil {
 		return err
 	}
-	done := now
-	if doneAt != nil {
-		if at := doneAt.In(now.Location()); at.Before(now) && at.After(now.AddDate(0, 0, -7)) {
-			done = at
-		}
-	}
+	done := finishedAt(now, doneAt)
 
 	assignment, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID)
 	if err != nil {
@@ -495,14 +490,7 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 		return fmt.Errorf("failed to get rotation state: %w", err)
 	}
 
-	// The next turn counts from when this one was done, or from its own day
-	// when done early: bins put out the night before a Monday turn must not
-	// come back that Monday.
-	dueFrom := done
-	if assignment.DueDate != nil && assignment.DueDate.After(dueFrom) {
-		dueFrom = assignment.DueDate.In(now.Location())
-	}
-	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, done, dueFrom, &assignment.UserID)
+	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, done, nextTurnFrom(done, assignment, now.Location()), &assignment.UserID)
 	if err != nil {
 		return err
 	}
@@ -528,13 +516,15 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 
 // SkipChore marks the current pending assignment as skipped and rotates.
 func (s *ChoreService) SkipChore(ctx context.Context, user *models.User, choreID uuid.UUID, skipReason *string) error {
-	return s.SkipChoreTurn(ctx, user, choreID, nil, skipReason)
+	return s.SkipChoreTurn(ctx, user, choreID, nil, nil, skipReason)
 }
 
 // SkipChoreTurn skips the chore's pending turn. With [turn], only that turn:
 // one already done or skipped (the chore moved on to the next person)
-// answers a conflict instead of skipping the next person's turn.
-func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, skipReason *string) error {
+// answers a conflict instead of skipping the next person's turn. [doneAt]
+// is when it was skipped, as for CompleteChoreTurn; the skipped occasion is
+// gone, so the next turn counts from the later of then and its own day.
+func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, doneAt *time.Time, skipReason *string) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
@@ -570,6 +560,7 @@ func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, cho
 	if err != nil {
 		return err
 	}
+	done := finishedAt(now, doneAt)
 
 	state, err := s.choreRepo.GetRotationState(ctx, choreID)
 	if err != nil {
@@ -579,12 +570,12 @@ func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, cho
 		return fmt.Errorf("failed to get rotation state: %w", err)
 	}
 
-	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, now, now, nil)
+	nextState, nextAssignment, err := s.planRotation(ctx, chore, state, done, nextTurnFrom(done, assignment, now.Location()), nil)
 	if err != nil {
 		return err
 	}
 
-	processed, err := s.choreRepo.CompleteAssignmentAndAdvance(ctx, assignment.ID, "skipped", now, skipReason, nil, nextState, nextAssignment)
+	processed, err := s.choreRepo.CompleteAssignmentAndAdvance(ctx, assignment.ID, "skipped", done, skipReason, nil, nextState, nextAssignment)
 	if err != nil {
 		return fmt.Errorf("failed to skip chore: %w", err)
 	}
@@ -639,8 +630,36 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 	return nil
 }
 
+// finishedAt is when a turn was done or skipped: [doneAt] (a tap queued and
+// sent later) within the past week, else [now].
+func finishedAt(now time.Time, doneAt *time.Time) time.Time {
+	if doneAt != nil {
+		if at := doneAt.In(now.Location()); at.Before(now) && at.After(now.AddDate(0, 0, -7)) {
+			return at
+		}
+	}
+	return now
+}
+
+// nextTurnFrom is what the next turn's due date counts from: when this one
+// was finished, or its own day when finished early (bins put out the night
+// before a Monday turn must not come back that Monday).
+func nextTurnFrom(done time.Time, finished *models.ChoreAssignment, loc *time.Location) time.Time {
+	if finished.DueDate != nil && finished.DueDate.After(done) {
+		return finished.DueDate.In(loc)
+	}
+	return done
+}
+
 // UndoLastChoreExecution restores the latest completed/skipped assignment as pending.
 func (s *ChoreService) UndoLastChoreExecution(ctx context.Context, user *models.User, choreID uuid.UUID) error {
+	return s.UndoChoreTurn(ctx, user, choreID, nil)
+}
+
+// UndoChoreTurn restores the latest completed/skipped assignment as pending.
+// With [turn], only when that is the latest: an undo sent after a housemate
+// finished the next turn answers a conflict instead of taking theirs back.
+func (s *ChoreService) UndoChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
@@ -669,6 +688,9 @@ func (s *ChoreService) UndoLastChoreExecution(ctx context.Context, user *models.
 	}
 	if latestFinished == nil {
 		return &api.NotFoundError{Resource: "finished assignment", ID: choreID.String()}
+	}
+	if turn != nil && *turn != latestFinished.ID {
+		return &api.ConflictError{Message: "that turn of the chore has moved on"}
 	}
 	// An unassigned chore's executions are records, not turns: undoing one
 	// removes it, completion and all, rather than handing the chore to
