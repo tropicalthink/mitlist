@@ -319,8 +319,9 @@ showAppDialog<bool>(
 | 000103 | `device_tokens.relay_key`: an install's own 32-byte key; the server seals notifications sent through the push relay with it |
 | 000104 | Fills `splits.group_id` (000097 adds only the column and its trigger) 5,000 rows a transaction, so no long lock on splits |
 | 000105 | `idx_splits_group_user`, built concurrently |
+| 000106 | `recipe_ingredients.note`, `recipe_ingredients.section` and `recipes.total_time`: what a recipe link import reads survives saving (plans/062) |
 
-Latest migration: `000105_splits_group_user_index`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000106_recipe_import_structure`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
@@ -343,4 +344,5 @@ Latest migration: `000105_splits_group_user_index`. A file runs as one transacti
 | `POST` | `/auth/guest/convert` | Answers with `claim`: the emailed code proves that conversion only, so the app passes it to verify |
 | `POST` | `/auth/register`, `/auth/verify-email`, `/oauth/google/callback`, `/oauth/apple/callback` (JSON), `/oauth/handoff/exchange` | Accept `remember_me` (sent by the web app only, as login already did). An older server refuses the unknown field, so deploy the server before the app |
 | `POST` | `/auth/device-tokens` | Takes an optional `relay_key` (32 bytes, base64) for the push relay; registering without it clears it. An older server refuses the field, so the app must retry without it |
+| `POST` | `/recipes/clip` | Recipe import (plans/062): `{"url"}` or `{"text"}` (a pasted caption, read in five languages). Answers each ingredient's amount, range (`quantity_max`), unit and `unit_code` (`contracts/recipes/units.json`, shared with the app), name, `note`, `section`; `servings_count`, `total_time_minutes`. TikTok/YouTube links go through their public endpoints (`YOUTUBE_API_KEY` optional); a video without recipe text answers 422 `video_without_recipe` with title, picture and link. Repeat imports of a link are answered from a 6 h in-memory cache. Scored against a 183-page, five-language corpus (`TestRecipeCorpus`, floors only go up) |
 | `POST` | `/events` | First-party product events (plans/048 stage 8): public, optional session; app client `lib/services/product_events.dart` sends only when built with `--dart-define=MITLIST_PRODUCT_EVENTS=true` and after the signed-in person turns "Share how you use mitlist" on under You > Data (D-25: per person, pref `product_events_consent:<userId>`, default off; signed out or off, events are dropped, so steps before sign-up are never reported) |
