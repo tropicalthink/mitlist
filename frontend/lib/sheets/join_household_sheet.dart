@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'dart:math' show min;
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +12,8 @@ import '../models/group_models.dart';
 import '../screens/scanner/invite_qr_scan_screen.dart';
 import '../providers/group_provider.dart';
 import '../providers/onboarding_provider.dart';
+import '../router.dart' show currentGroupIdProvider;
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
@@ -52,7 +53,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   String? _error;
   Group? _joinedGroup;
 
-  late final ConfettiController _confetti;
   late final AnimationController _lottie;
   late final AnimationController _reveal;
   late final Animation<double> _nameFade;
@@ -67,13 +67,12 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   void initState() {
     super.initState();
-    _confetti = ConfettiController(duration: const Duration(seconds: 3));
     _lottie = AnimationController(
         vsync: this,
         duration: Duration.zero); // duration overridden by Lottie.onLoaded
     _reveal = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: MitlistAnimations.entrance,
     );
     _nameFade = CurvedAnimation(
       parent: _reveal,
@@ -103,7 +102,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   void dispose() {
     _codeController.dispose();
-    _confetti.dispose();
     _lottie.dispose();
     _reveal.dispose();
     super.dispose();
@@ -139,6 +137,9 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       // household has things in it (plans/048 stage 7).
       await markHubQuickStartJoined(group.id);
       if (!mounted) return;
+      // Joined is joined, however the sheet then closes: a swipe down hands
+      // the caller no household, so the switch happens here.
+      unawaited(ref.read(currentGroupIdProvider.notifier).set(group.id));
 
       setState(() {
         _phase = _Phase.success;
@@ -146,7 +147,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       });
 
       unawaited(Haptics.success());
-      _confetti.play();
 
       final disableAnimations = MediaQuery.of(context).disableAnimations;
       if (disableAnimations) {
@@ -173,9 +173,11 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 350),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeIn,
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : MitlistAnimations.medium,
+      switchInCurve: MitlistAnimations.easeEnter,
+      switchOutCurve: MitlistAnimations.easeExit,
       transitionBuilder: (child, anim) =>
           FadeTransition(opacity: anim, child: child),
       child: _phase == _Phase.success ? _buildSuccess() : _buildEntry(),
@@ -331,21 +333,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
-          ConfettiWidget(
-            confettiController: _confetti,
-            blastDirectionality: BlastDirectionality.explosive,
-            numberOfParticles: 48,
-            maxBlastForce: 34,
-            minBlastForce: 14,
-            gravity: 0.22,
-            colors: [
-              colorScheme.primary,
-              colorScheme.tertiary,
-              colorScheme.secondary,
-              colorScheme.primaryContainer,
-            ],
-            shouldLoop: false,
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               MitlistSpacing.md,

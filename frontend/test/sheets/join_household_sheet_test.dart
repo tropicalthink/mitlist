@@ -46,7 +46,8 @@ class _Groups implements GroupService {
 void main() {
   // Someone who joins and then swipes the sheet away instead of pressing
   // Enter has still joined: the app must be in the household they joined.
-  testWidgets('a household joined from the sheet is the current one, however the sheet closes',
+  testWidgets(
+      'a household joined from the sheet is the current one, however the sheet closes',
       (tester) async {
     SharedPreferences.setMockInitialValues({'current_group_id': _home});
     final db = memoryDb();
