@@ -56,4 +56,16 @@ void main() {
 
     expect(controller.text, apple * 200);
   });
+
+  // Typing in the middle of a full name cut its last letter off.
+  testWidgets('typing into a full name changes nothing', (tester) async {
+    final controller = await _pumpAddLine(tester);
+    final full = '${'a' * 199}z';
+    await tester.enterText(find.byKey(const ValueKey('list-add-line')), full);
+
+    await tester.enterText(find.byKey(const ValueKey('list-add-line')),
+        'aaaaab${full.substring(5)}');
+
+    expect(controller.text, full);
+  });
 }
