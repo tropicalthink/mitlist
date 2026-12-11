@@ -339,6 +339,37 @@ void main() {
     expect(await db.outboxCount(), 0);
   });
 
+  // An untick in the app of an item ticked on a home screen widget stays
+  // unticked: the widget queue drains after the app's, so the widget's
+  // replayed tick went out last and the item came back ticked.
+  for (final tried in [false, true]) {
+    test(
+        "an untick here of a widget's queued tick stays unticked"
+        "${tried ? ' (tick tried before)' : ''}", () async {
+      final adapter = _RecordingAdapter(
+          (_, __) => _json(200, _serverItem(_milk, 'Oat milk', checked: true)));
+      final widgets = repo(FakeWidgetBridge(queue: [fixture[0]]), adapter);
+      await widgets.importPending();
+      if (tried) {
+        await db.markOutboxAttempt(_checkOp, error: 'offline');
+        await db
+            .customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+      }
+
+      await lists.updateItemOfflineFirst(
+          _list, _milk, const UpdateListItemRequest(checked: false));
+      // The coordinator's order: the app's list ops, then widget requests.
+      await lists.drainOutboxOnce();
+      await widgets.drainOutboxOnce();
+
+      expect(listRemote.updateItemCalls.map((c) => (c.itemId, c.req.checked)),
+          [(_milk, false)]);
+      expect(adapter.requests.map((r) => r.body), isEmpty,
+          reason: "the widget's tick went out after the untick");
+      expect((await item(_milk))!.checked, isFalse);
+    });
+  }
+
   test('a refused replay is dropped and its optimistic row removed', () async {
     final bridge = FakeWidgetBridge(queue: [fixture[1]]);
     final widgets = repo(bridge,
