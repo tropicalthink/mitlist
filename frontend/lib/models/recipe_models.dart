@@ -472,7 +472,7 @@ class RecipeClipResponse {
   factory RecipeClipResponse.fromJson(Map<String, dynamic> json) {
     final ing = json['ingredients'];
     return RecipeClipResponse(
-      title: json['title'] as String? ?? 'Untitled Recipe',
+      title: json['title'] as String? ?? 'Untitled recipe',
       sourceUrl: json['source_url'] as String? ?? '',
       description: json['description'] as String? ?? '',
       author: json['author'] as String? ?? '',
