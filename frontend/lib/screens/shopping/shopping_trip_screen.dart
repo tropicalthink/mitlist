@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,12 +18,12 @@ import '../../storage/app_database.dart'
     show StoreAislesTableData, kGlobalGroupId;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/animations.dart';
-import '../../theme/shadows.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -36,6 +35,7 @@ import '../../widgets/odometer.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/store_picker_sheet.dart';
 import '../../widgets/list/list_item_line.dart';
+import '../../widgets/list/list_settle_collapse.dart';
 import '../../utils/connection_trouble.dart';
 
 /// An item's aisle for the selected store: a display name plus its shopping-path
@@ -78,6 +78,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// (the list, housemates and a killed app all see it); this set only keeps
   /// those lines on screen, struck through, so a mis-tap can be undone.
   final Set<String> _checkedItemIds = {};
+
+  /// Ticked lines folding away after "Finish trip".
+  final Set<String> _leaving = {};
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
   final LatestRequestGuard _aisleGuard = LatestRequestGuard();
 
@@ -494,9 +497,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (entry.value.any((i) => i.id == itemId)) listId = entry.key;
     }
     if (listId == null) return;
+    if (_leaving.contains(itemId)) return;
     final checked = !_checkedItemIds.contains(itemId);
-    // A light tap of feedback every time something lands in the basket.
-    unawaited(HapticFeedback.selectionClick());
+    // The same light tick as ticking a line on the list itself.
+    unawaited(Haptics.light());
     setState(() {
       checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
     });
@@ -520,10 +524,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   }
 
   /// Wraps the trip up. Every tick is already saved, so this only closes it:
-  /// the stamp, the Live Activity, an offer to log what it cost, and the
-  /// ticked lines leave the trip.
+  /// the ticked lines fold away where they are, the Live Activity ends, and
+  /// one toast says what was bought and offers to log what it cost.
   Future<void> _finishTrip() async {
-    if (_checkedItemIds.isEmpty) return;
+    if (_checkedItemIds.isEmpty || _leaving.isNotEmpty) return;
     var count = 0;
     var totalCents = 0;
     final listIds = <String>{};
@@ -538,12 +542,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
-    unawaited(HapticFeedback.heavyImpact());
-    _showDoneStamp(count, totalCents);
     _endLiveActivity(totalCents);
-    setState(() => _checkedItemIds.clear());
-    await _load();
-    if (!mounted) return;
+    // The toast plays the haptic; the lines stay ticked while they fold.
+    setState(() => _leaving.addAll(_checkedItemIds));
     final l10n = AppLocalizations.of(context)!;
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
@@ -566,24 +567,36 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// The trip's empty state: make a shopping list, put something on it, and
   /// come back to a trip that has items to shop for.
   Future<void> _createList() async {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.light());
     await createListAndOpen(context, initialType: 'shopping');
     if (mounted) await _load();
   }
 
-  void _showDoneStamp(int count, int totalCents) {
-    final overlay = Overlay.of(context);
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => _DoneStamp(
-        count: count,
-        totalCents: totalCents,
-        currency: _currency,
-        onComplete: () => entry.remove(),
-      ),
-    );
-    overlay.insert(entry);
+  /// A finished line has folded away: it leaves the trip. Once the last
+  /// one has, the trip is read back from the cache (the ticks are saved).
+  void _lineLeft(String itemId) {
+    if (!_leaving.contains(itemId)) return;
+    // Called from the fold's end, which can land inside a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_leaving.remove(itemId)) return;
+      setState(() {
+        _checkedItemIds.remove(itemId);
+        for (final items in _itemsByList.values) {
+          items.removeWhere((i) => i.id == itemId);
+        }
+        _itemsByList.removeWhere((_, items) => items.isEmpty);
+      });
+      if (_leaving.isEmpty) unawaited(_load());
+    });
   }
+
+  _TripLines get _lines => _TripLines(
+        checkedIds: _checkedItemIds,
+        leaving: _leaving,
+        onToggle: _toggleItem,
+        onLeft: _lineLeft,
+        currencySymbol: currencySymbol(_currency),
+      );
 
   String _listName(String listId) {
     final l10n = AppLocalizations.of(context)!;
@@ -651,7 +664,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
               totalCount: _totalItems,
               totalCents: _checkedTotalCents,
               currency: _currency,
-              onDone: _checkedCount > 0 ? _finishTrip : null,
+              onDone:
+                  _checkedCount > 0 && _leaving.isEmpty ? _finishTrip : null,
             )
           : null,
     );
@@ -726,9 +740,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           return _ListSection(
             listName: listName,
             items: items,
-            checkedIds: _checkedItemIds,
-            currencySymbol: currencySymbol(_currency),
-            onToggle: _toggleItem,
+            lines: _lines,
             onTapList: () => context
                 .pushNamed('listDetail', pathParameters: {'listId': listId}),
           );
@@ -811,9 +823,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         return _AisleSection(
           aisle: group.aisle,
           items: group.items,
-          checkedIds: _checkedItemIds,
-          currencySymbol: currencySymbol(_currency),
-          onToggle: _toggleItem,
+          lines: _lines,
         );
       },
     );
@@ -1003,40 +1013,51 @@ class _TripHeading extends StatelessWidget {
 
 /// Trip lines read like the list itself; on a trip the whole line is the
 /// target, since a hand holding a basket aims badly.
-List<Widget> _tripLines(
-  List<ListItem> items,
-  Set<String> checkedIds,
-  ValueChanged<String> onToggle,
-  String currencySymbol,
-) =>
-    [
+List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
       for (final item in items)
-        ListItemLine(
+        SettleCollapse(
           key: ValueKey(item.id),
-          item: item,
-          checked: checkedIds.contains(item.id),
-          currencySymbol: currencySymbol,
-          onToggle: (_) => onToggle(item.id),
-          onEdit: () => onToggle(item.id),
+          collapsed: lines.leaving.contains(item.id),
+          onCollapsed: () => lines.onLeft(item.id),
+          child: ListItemLine(
+            item: item,
+            checked: lines.checkedIds.contains(item.id),
+            currencySymbol: lines.currencySymbol,
+            onToggle: (_) => lines.onToggle(item.id),
+            onEdit: () => lines.onToggle(item.id),
+          ),
         ),
     ];
 
-class _ListSection extends StatelessWidget {
-  final String listName;
-  final List<ListItem> items;
-  final Set<String> checkedIds;
-  final ValueChanged<String> onToggle;
-  final VoidCallback onTapList;
-  final String currencySymbol;
+/// What every trip line needs from the screen.
+class _TripLines {
+  const _TripLines({
+    required this.checkedIds,
+    required this.leaving,
+    required this.onToggle,
+    required this.onLeft,
+    required this.currencySymbol,
+  });
 
+  final Set<String> checkedIds;
+  final Set<String> leaving;
+  final ValueChanged<String> onToggle;
+  final ValueChanged<String> onLeft;
+  final String currencySymbol;
+}
+
+class _ListSection extends StatelessWidget {
   const _ListSection({
     required this.listName,
     required this.items,
-    required this.checkedIds,
-    required this.onToggle,
+    required this.lines,
     required this.onTapList,
-    required this.currencySymbol,
   });
+
+  final String listName;
+  final List<ListItem> items;
+  final _TripLines lines;
+  final VoidCallback onTapList;
 
   @override
   Widget build(BuildContext context) {
@@ -1046,7 +1067,7 @@ class _ListSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TripHeading(title: listName, onTap: onTapList),
-          ..._tripLines(items, checkedIds, onToggle, currencySymbol),
+          ..._tripLines(lines, items),
         ],
       ),
     );
@@ -1056,19 +1077,15 @@ class _ListSection extends StatelessWidget {
 /// A store-aisle section, in shopping-path order. Items may span several
 /// source lists.
 class _AisleSection extends StatelessWidget {
-  final String aisle;
-  final List<ListItem> items;
-  final Set<String> checkedIds;
-  final ValueChanged<String> onToggle;
-  final String currencySymbol;
-
   const _AisleSection({
     required this.aisle,
     required this.items,
-    required this.checkedIds,
-    required this.onToggle,
-    required this.currencySymbol,
+    required this.lines,
   });
+
+  final String aisle;
+  final List<ListItem> items;
+  final _TripLines lines;
 
   @override
   Widget build(BuildContext context) {
@@ -1078,160 +1095,8 @@ class _AisleSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TripHeading(title: aisle, icon: 'tagOutline'),
-          ..._tripLines(items, checkedIds, onToggle, currencySymbol),
+          ..._tripLines(lines, items),
         ],
-      ),
-    );
-  }
-}
-
-/// The completion "stamp" — a rotated, hard-bordered DONE mark that thwacks
-/// onto the screen, holds, then lifts away. With reduced motion it simply
-/// appears and fades, no scale or rotation.
-class _DoneStamp extends StatefulWidget {
-  const _DoneStamp({
-    required this.count,
-    required this.totalCents,
-    required this.currency,
-    required this.onComplete,
-  });
-
-  final int count;
-  final int totalCents;
-  final String currency;
-  final VoidCallback onComplete;
-
-  @override
-  State<_DoneStamp> createState() => _DoneStampState();
-}
-
-class _DoneStampState extends State<_DoneStamp>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  bool _reduceMotion = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this);
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        widget.onComplete();
-      }
-    });
-    // Read reduced-motion next frame, once we have a MediaQuery.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _reduceMotion = MediaQuery.of(context).disableAnimations;
-      _controller.duration = _reduceMotion
-          ? const Duration(milliseconds: 900)
-          : const Duration(milliseconds: 1250);
-      _controller.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final priceStr = widget.totalCents > 0
-        ? formatCurrency(widget.totalCents, widget.currency)
-        : null;
-
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          double opacity;
-          double scale;
-          double rotation;
-
-          if (_reduceMotion) {
-            // Appear, hold, fade. No movement.
-            opacity = t < 0.75 ? 1.0 : (1.0 - (t - 0.75) / 0.25);
-            scale = 1.0;
-            rotation = -0.08;
-          } else {
-            const enter = 0.22;
-            const exitStart = 0.72;
-            if (t < enter) {
-              final p = Curves.easeOutBack.transform(t / enter);
-              opacity = (t / enter).clamp(0.0, 1.0);
-              scale = 1.5 - 0.5 * p;
-              rotation = -0.20 + 0.12 * p;
-            } else if (t < exitStart) {
-              opacity = 1.0;
-              scale = 1.0;
-              rotation = -0.08;
-            } else {
-              final p = (t - exitStart) / (1.0 - exitStart);
-              opacity = (1.0 - p).clamp(0.0, 1.0);
-              scale = 1.0 + 0.08 * p;
-              rotation = -0.08;
-            }
-          }
-
-          return Opacity(
-            opacity: opacity.clamp(0.0, 1.0),
-            child: Container(
-              color: colorScheme.scrim
-                  .withValues(alpha: 0.18 * opacity.clamp(0.0, 1.0)),
-              alignment: Alignment.center,
-              child: Transform.rotate(
-                angle: rotation,
-                child: Transform.scale(scale: scale, child: child),
-              ),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.xl,
-            vertical: MitlistSpacing.lg,
-          ),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            border: Border.all(color: colorScheme.primary, width: 4),
-            boxShadow: MitlistShadows.shadowStrong,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.shoppingTripStampDone,
-                style: textTheme.displaySmall?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
-                ),
-              ),
-              const SizedBox(height: MitlistSpacing.xs),
-              Text(
-                l10n.shoppingTripStampItems(widget.count),
-                style: textTheme.titleSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (priceStr != null) ...[
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  priceStr,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }

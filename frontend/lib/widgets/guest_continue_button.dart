@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -9,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../providers/oauth_provider.dart';
 import '../theme/spacing.dart';
 import '../utils/friendly_error.dart';
+import '../utils/haptics.dart';
 import 'app_button.dart';
 import 'app_toast.dart';
 
@@ -43,7 +43,7 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
   bool _loading = false;
 
   Future<void> _continue() async {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.light());
     if (_loading) return;
     setState(() => _loading = true);
     try {
