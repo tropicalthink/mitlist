@@ -63,6 +63,11 @@ class _Repo implements ListRepository {
   }
 
   @override
+  Future<int> withdrawQueuedPurchases(Iterable<String> itemIds,
+          {required DateTime since}) async =>
+      0;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => Future<dynamic>.value(0);
 }
 

@@ -78,6 +78,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// (the list, housemates and a killed app all see it); this set only keeps
   /// those lines on screen, struck through, so a mis-tap can be undone.
   final Set<String> _checkedItemIds = {};
+
+  /// When each line was ticked on this trip, so taking a tick back can take
+  /// back the purchase it recorded.
+  final Map<String, DateTime> _tickedAt = {};
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
   final LatestRequestGuard _aisleGuard = LatestRequestGuard();
 
@@ -495,6 +499,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
     if (listId == null) return;
     final checked = !_checkedItemIds.contains(itemId);
+    final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
+    if (checked) _tickedAt[itemId] = tickedAt!;
     // A light tap of feedback every time something lands in the basket.
     unawaited(HapticFeedback.selectionClick());
     setState(() {
@@ -508,7 +514,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         itemId,
         UpdateListItemRequest(checked: checked),
       );
+      if (!checked && tickedAt != null) {
+        // A tick taken back was not a purchase. One already sent stays.
+        await repo.withdrawQueuedPurchases([itemId], since: tickedAt);
+      }
     } catch (e) {
+      if (checked) _tickedAt.remove(itemId);
       if (!mounted) return;
       setState(() {
         checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
@@ -542,6 +553,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     _showDoneStamp(count, totalCents);
     _endLiveActivity(totalCents);
     setState(() => _checkedItemIds.clear());
+    _tickedAt.clear();
     await _load();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
