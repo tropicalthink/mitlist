@@ -20,6 +20,10 @@ void main() {
       '1 thing got handled this week, more than last week. Keep the streak going.':
           (l) => l.weeklySummaryNudgeRollBody(1),
       '1 of 1 housemate pitched in.': (l) => l.weeklySummaryActiveMembers(1, 1),
+      '1 share · €5 per share': (l) =>
+          l.expenseCreationSplitSharesPerShare(1, '€5'),
+      '3 shares · €5 per share': (l) =>
+          l.expenseCreationSplitSharesPerShare(3, '€5'),
     },
     'de': {
       '1 Rezept': (l) => l.recipeCountLabelAll(1),
@@ -30,6 +34,8 @@ void main() {
           l.weeklySummaryActiveMembers(1, 3),
       'Einkaufsliste mit 1 Eintrag erstellt': (l) =>
           l.mealPlanShoppingListCreated(1),
+      '1 Anteil · 5 € pro Anteil': (l) =>
+          l.expenseCreationSplitSharesPerShare(1, '5 €'),
     },
     'fr': {
       '1 recette': (l) => l.recipeCountLabelAll(1),
@@ -42,6 +48,10 @@ void main() {
           l.weeklySummaryActiveMembers(1, 3),
       'Liste de courses créée avec 1 élément': (l) =>
           l.mealPlanShoppingListCreated(1),
+      '1 part · 5 € par part': (l) =>
+          l.expenseCreationSplitSharesPerShare(1, '5 €'),
+      '1 place gratuite sur 5 utilisée': (l) => l.billingMemberUsage(1, 5),
+      '3 places gratuites sur 5 utilisées': (l) => l.billingMemberUsage(3, 5),
     },
     'nl': {
       '1 recept': (l) => l.recipeCountLabelAll(1),
@@ -49,6 +59,8 @@ void main() {
       '1 van de 3 open klusjes is van jou': (l) => l.choreCarryingShare(1, 3),
       '1 van de 3 huisgenoten deed mee.': (l) =>
           l.weeklySummaryActiveMembers(1, 3),
+      '1 aandeel · € 5 per aandeel': (l) =>
+          l.expenseCreationSplitSharesPerShare(1, '€ 5'),
     },
     'es': {
       '1 receta': (l) => l.recipeCountLabelAll(1),
@@ -58,6 +70,10 @@ void main() {
       '1 de 3 tareas abiertas es tuya': (l) => l.choreCarryingShare(1, 3),
       'Lista de compras creada con 1 artículo': (l) =>
           l.mealPlanShoppingListCreated(1),
+      '1 atrasada': (l) => l.hubStatsOverdueCount(1),
+      '2 atrasadas': (l) => l.hubStatsOverdueCount(2),
+      '1 parte · 5 € por parte': (l) =>
+          l.expenseCreationSplitSharesPerShare(1, '5 €'),
     },
   };
 
