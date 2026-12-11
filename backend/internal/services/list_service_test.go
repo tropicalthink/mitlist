@@ -455,7 +455,7 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	listRepo.On("GetItemByListNameUnit", ctx, listID, "Milk", "L").Return(&models.ListItem{
-		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2, Unit: "L", Checked: true,
+		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2, Unit: "L",
 	}, nil)
 	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.ID == itemID && item.Quantity == 5 && !item.Checked && item.Note == "whole"
