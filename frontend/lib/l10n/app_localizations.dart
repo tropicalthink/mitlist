@@ -2099,7 +2099,7 @@ abstract class AppLocalizations {
   /// Card title: import from URL
   ///
   /// In en, this message translates to:
-  /// **'Import from URL'**
+  /// **'Paste a link or recipe'**
   String get recipeCreationImportURL;
 
   /// Card subtitle: import from URL

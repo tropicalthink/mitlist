@@ -1137,7 +1137,7 @@
   "@recipeCreationStartSubtitle": {
     "description": "Subtitle for recipe creation start"
   },
-  "recipeCreationImportURL": "Importeren van URL",
+  "recipeCreationImportURL": "Link of recept plakken",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },

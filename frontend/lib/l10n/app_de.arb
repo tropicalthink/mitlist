@@ -307,7 +307,7 @@
   "recipeCreationStepContent": "Inhalt",
   "recipeCreationStartHeadline": "Starte dein Rezept",
   "recipeCreationStartSubtitle": "Importiere von einem Link, tippe es selbst ein oder scanne ein Foto.",
-  "recipeCreationImportURL": "Von URL importieren",
+  "recipeCreationImportURL": "Link oder Rezept einfügen",
   "recipeCreationImportURLDesc": "Füge einen Link, eine Videobeschreibung oder ein geschicktes Rezept ein",
   "recipeCreationTypeItIn": "Selbst eintippen",
   "recipeCreationTypeItInDesc": "Beginne mit einem Titel und füge später Zutaten hinzu",

@@ -1581,7 +1581,7 @@
   "@recipeCreationStartSubtitle": {
     "description": "Subtitle for recipe creation start"
   },
-  "recipeCreationImportURL": "Import from URL",
+  "recipeCreationImportURL": "Paste a link or recipe",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },

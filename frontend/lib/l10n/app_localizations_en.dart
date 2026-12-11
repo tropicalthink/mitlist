@@ -1174,7 +1174,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Import from a link, type it yourself, or scan a photo.';
 
   @override
-  String get recipeCreationImportURL => 'Import from URL';
+  String get recipeCreationImportURL => 'Paste a link or recipe';
 
   @override
   String get recipeCreationImportURLDesc =>

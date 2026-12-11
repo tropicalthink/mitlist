@@ -1193,7 +1193,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Importiere von einem Link, tippe es selbst ein oder scanne ein Foto.';
 
   @override
-  String get recipeCreationImportURL => 'Von URL importieren';
+  String get recipeCreationImportURL => 'Link oder Rezept einfügen';
 
   @override
   String get recipeCreationImportURLDesc =>

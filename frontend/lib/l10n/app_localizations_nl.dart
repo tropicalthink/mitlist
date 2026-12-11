@@ -1190,7 +1190,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Importeer van een link, typ het zelf of scan een foto.';
 
   @override
-  String get recipeCreationImportURL => 'Importeren van URL';
+  String get recipeCreationImportURL => 'Link of recept plakken';
 
   @override
   String get recipeCreationImportURLDesc =>
