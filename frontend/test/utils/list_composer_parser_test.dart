@@ -230,4 +230,36 @@ void main() {
       });
     }
   });
+
+  // "12/5 dentist" was the dentist 2.4 times. A fraction is an amount only
+  // as a cook writes one: under 1, in halves, thirds, quarters or eighths.
+  group('a date or another ratio is not an amount', () {
+    for (final text in [
+      '12/5 dentist',
+      '3/12 birthday party',
+      '24/12 Weihnachten',
+      '3/2 pick up parcel',
+      '1/5 rent',
+      '2 12/5 dentist',
+      '1 3/2 cake',
+    ]) {
+      test('"$text" is a name', () {
+        final r = parseComposerItem(text);
+        expect(r.name, text);
+        expect(r.quantity, 1);
+        expect(r.unit, '');
+      });
+    }
+
+    for (final (text, quantity) in [
+      ('3/4 cup milk', 0.75),
+      ('5/8 tsp salt', 0.625),
+      ('2/3 onion', 2 / 3),
+      ('2 3/4 cups flour', 2.75),
+    ]) {
+      test('"$text" is still $quantity', () {
+        expect(parseComposerItem(text).quantity, closeTo(quantity, 1e-9));
+      });
+    }
+  });
 }

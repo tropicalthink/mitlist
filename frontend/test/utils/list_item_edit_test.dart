@@ -72,6 +72,12 @@ void main() {
     expect(edit.unit, 'kg');
   });
 
+  test('a date typed at the start of a renamed line stays in the name', () {
+    final edit = _diff(_item(name: 'Dentist'), name: '12/5 dentist');
+    expect(edit.name, '12/5 dentist');
+    expect(edit.quantity, isNull);
+  });
+
   test('an unchanged name that looks like an amount is kept', () {
     expect(_diff(_item(name: '7 Up')).hasChanges, isFalse);
   });
