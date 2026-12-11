@@ -586,8 +586,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreFrequencyOneOff => 'One-off';
 
   @override
-  String choreEveryInterval(num interval, String unit) {
-    return 'Every $interval $unit';
+  String choreEveryHours(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $countString hours',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryDays(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $countString days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryWeeks(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $countString weeks',
+      one: 'Every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonths(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $countString months',
+      one: 'Every month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYears(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $countString years',
+      one: 'Every year',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -766,46 +836,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreCreationJoinFirst => 'Create or join a household first.';
-
-  @override
-  String choreCreationEverySingular(String unit) {
-    return 'Every $unit';
-  }
-
-  @override
-  String choreCreationEveryPlural(num n, String unit) {
-    return 'Every $n $unit';
-  }
-
-  @override
-  String get choreCreationUnitHourSingular => 'hour';
-
-  @override
-  String get choreCreationUnitHourPlural => 'hours';
-
-  @override
-  String get choreCreationUnitDaySingular => 'day';
-
-  @override
-  String get choreCreationUnitDayPlural => 'days';
-
-  @override
-  String get choreCreationUnitWeekSingular => 'week';
-
-  @override
-  String get choreCreationUnitWeekPlural => 'weeks';
-
-  @override
-  String get choreCreationUnitMonthSingular => 'month';
-
-  @override
-  String get choreCreationUnitMonthPlural => 'months';
-
-  @override
-  String get choreCreationUnitYearSingular => 'year';
-
-  @override
-  String get choreCreationUnitYearPlural => 'years';
 
   @override
   String get choreDayMon => 'Mon';
@@ -1608,7 +1638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeKeepCooking => 'Keep cooking';
 
   @override
-  String get cookModeTimerDone => 'Timer done!';
+  String get cookModeTimerDone => 'Timer done';
 
   @override
   String get cookModeDoneArrow => 'Next step';
@@ -1802,7 +1832,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The fewest payments that settle every balance. Record one once it is paid.';
 
   @override
-  String get expenseAllSettled => 'All settled up!';
+  String get expenseAllSettled => 'All settled up';
 
   @override
   String get expenseNoOneOwesRight => 'No one owes anyone right now.';
@@ -2357,7 +2387,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanShoppingListCreated(num count) {
-    return 'Shopping list created with $count items';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shopping list created with $count items',
+      one: 'Shopping list created with 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanShoppingListName(String date) {
+    return 'Shopping from $date';
   }
 
   @override
@@ -2640,7 +2681,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCreateAccount => 'Create account';
 
   @override
-  String get accountCreatedWelcome => 'Account created. Welcome!';
+  String get accountCreatedWelcome => 'Account created. Welcome.';
 
   @override
   String get notificationsAppBarTitle => 'Notifications';
@@ -2872,6 +2913,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveSmartCaptureFrameList => 'Frame the list';
 
   @override
+  String get captureHintFindEdges => 'Find the list edges';
+
+  @override
+  String get captureHintMoveCloser => 'Move closer';
+
+  @override
+  String get captureHintEdgesFound => 'Edges found';
+
+  @override
+  String get captureHintLeaveRoom => 'Leave room around the edges';
+
+  @override
+  String get captureHintHoldSteady => 'Hold steady';
+
+  @override
+  String get captureHintClearerPhoto => 'Try a clearer photo';
+
+  @override
+  String get captureHintMoreLight => 'Find more light';
+
+  @override
+  String get captureHintReduceGlare => 'Avoid the glare';
+
+  @override
+  String get captureHintReadyToScan => 'Ready to scan';
+
+  @override
+  String get captureHintLooksUsable => 'Looks usable';
+
+  @override
   String get liveSmartCaptureCameraUnavailable => 'Camera unavailable';
 
   @override
@@ -2953,6 +3024,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareTargetSharedText => 'Shared text';
+
+  @override
+  String get shareTargetSharedLinkTitle => 'Shared link';
+
+  @override
+  String get shareTargetSharedItemsTitle => 'Shared items';
+
+  @override
+  String shareTargetRecipeSource(String url) {
+    return 'Source: $url';
+  }
 
   @override
   String get shareTargetPasteHint => 'Paste or type the shared text here…';
@@ -3852,7 +3934,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authVerifyLinkVerifying => 'Verifying your email…';
 
   @override
-  String get authVerifyLinkSuccess => 'Email verified. You\'re in!';
+  String get authVerifyLinkSuccess => 'Email verified. You\'re in.';
 
   @override
   String get authResetTitle => 'Choose a new password';
@@ -4331,6 +4413,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetConflictTitle => 'Sync conflict';
 
   @override
+  String get sheetConflictNone => 'Nothing to sort out.';
+
+  @override
+  String get sheetConflictItemChanged => 'An item changed';
+
+  @override
+  String get sheetConflictExpenseChanged => 'An expense changed';
+
+  @override
   String get sheetConflictDescription =>
       'This item was changed on another device while you were editing. Choose which version to keep.';
 
@@ -4567,7 +4658,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String inviteLinkShareText(String link, String code) {
-    return 'Join my household on mitlist!\nTap: $link\nOr open mitlist and enter the code: $code';
+    return 'Join my household on mitlist.\nTap: $link\nOr open mitlist and enter the code: $code';
   }
 
   @override
@@ -4588,7 +4679,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costSummaryNoPrices =>
-      'No items have prices yet. Open the item options (⋯) and choose Set price to see the cost summary.';
+      'No prices yet. Tap an item and add its price to see what the shop costs.';
 
   @override
   String get costSummaryNotAvailable => 'N/A';
@@ -4950,6 +5041,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorGenericRetry => 'Something went wrong. Please try again.';
 
   @override
+  String commonNamesAnd(String names, String last) {
+    return '$names and $last';
+  }
+
+  @override
+  String get errorCheckInput =>
+      'Something in there isn\'t right. Check it and try again.';
+
+  @override
+  String get errorTooManyTries =>
+      'Too many tries. Wait a moment, then try again.';
+
+  @override
+  String get errorWrongEmailOrPassword =>
+      'That email and password don\'t match.';
+
+  @override
+  String get errorEmailInvalid => 'That email address doesn\'t look right.';
+
+  @override
+  String get errorCurrentPasswordWrong => 'Your current password isn\'t right.';
+
+  @override
+  String get errorInviteInvalid =>
+      'That invite code doesn\'t work. Check it or ask for a new one.';
+
+  @override
+  String get errorAlreadyMember => 'You\'re already in this household.';
+
+  @override
+  String get errorLeaveLastMember =>
+      'No one else is in this household. Delete it instead of leaving.';
+
+  @override
+  String get errorLastAdmin => 'A household needs at least one admin.';
+
+  @override
+  String get errorCurrencyLocked =>
+      'The currency can only change before anything is spent or settled.';
+
+  @override
+  String get errorAccountInactive => 'This account is no longer active.';
+
+  @override
+  String get errorGuestsDisabled =>
+      'This server doesn\'t allow guest accounts.';
+
+  @override
+  String get errorPasswordSignInDisabled =>
+      'This server doesn\'t allow signing in with email and password.';
+
+  @override
   String get createListTodoDesc =>
       'A simple checklist for tasks that need doing.';
 
@@ -5063,6 +5206,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipeAddToListNoIngredientsDesc =>
       'This recipe has no parsed ingredients';
+
+  @override
+  String recipeAddToListNoteFrom(String title) {
+    return 'From recipe: $title';
+  }
 
   @override
   String recipeAddToListRemoveFromSelection(String name) {
@@ -5193,7 +5341,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackSending => 'Sending…';
 
   @override
-  String get feedbackSent => 'Thanks — your request was sent!';
+  String get feedbackSent => 'Thanks, your request was sent.';
 
   @override
   String get feedbackEmpty => 'Please write a short message first.';
@@ -5322,7 +5470,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Payment is charged to your store account. The subscription renews automatically unless canceled at least 24 hours before the current period ends. Manage or cancel it in your App Store or Google Play account.';
 
   @override
-  String get billingPurchased => 'Premium is active. Thanks!';
+  String get billingPurchased => 'Premium is active. Thank you.';
 
   @override
   String get billingAccountCardTitle => 'Premium';
@@ -5810,7 +5958,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recipeShareText(String title, String url) {
-    return '$title — cook it with me on Mitlist: $url';
+    return '$title — cook it with me on mitlist: $url';
   }
 
   @override
@@ -5843,7 +5991,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The person who shared it may have turned the link off. Ask them for a new one.';
 
   @override
-  String get sharedRecipeGetAppTitle => 'Cook this in Mitlist';
+  String get sharedRecipeGetAppTitle => 'Cook this in mitlist';
 
   @override
   String get sharedRecipeGetAppBody =>
@@ -5955,14 +6103,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeAddToCookbookFailed => 'Couldn’t add to cookbook';
 
   @override
-  String get sharedRecipeOpenInApp => 'Open in Mitlist';
+  String get sharedRecipeOpenInApp => 'Open in mitlist';
 
   @override
-  String get openInAppButton => 'Open in Mitlist';
+  String get openInAppButton => 'Open in mitlist';
 
   @override
   String recipeShareSubject(String title) {
-    return '$title on Mitlist';
+    return '$title on mitlist';
   }
 
   @override
@@ -6144,6 +6292,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tourSampleChorePlants => 'Water plants';
 
   @override
+  String get premiumSampleItemBinBags => 'Bin bags';
+
+  @override
+  String get premiumSampleItemWashingPowder => 'Washing powder';
+
+  @override
+  String get premiumSampleChoreShop => 'Do the big shop';
+
+  @override
   String get supporterTitle => 'Supporter pack';
 
   @override
@@ -6184,7 +6341,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supporterBadgeLabel => 'Supporter';
 
   @override
-  String get supporterPurchased => 'You\'re a supporter now. Thank you!';
+  String get supporterPurchased => 'You\'re a supporter now. Thank you.';
 
   @override
   String get supporterSheetHeadline => 'Keep mitlist running';

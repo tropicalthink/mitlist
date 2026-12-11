@@ -432,10 +432,10 @@ void main() {
     expect(find.text('Add first expense'), findsOneWidget);
     expect(find.text('Add expense'), findsNothing);
     // Nothing to settle and nothing to balance yet: neither is offered, so
-    // "All settled up!" can't greet a household that never spent anything.
+    // "All settled up" can't greet a household that never spent anything.
     expect(find.text('Settlements'), findsNothing);
     expect(find.text('All square'), findsNothing);
-    expect(find.text('All settled up!'), findsNothing);
+    expect(find.text('All settled up'), findsNothing);
   });
 
   testWidgets(

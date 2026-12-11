@@ -2325,15 +2325,15 @@ String _formatRelativeTime(AppLocalizations l10n, DateTime at) {
 
 String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {
   if (interval > 1) {
-    final unit = switch (frequency) {
-      'hourly' => l10n.choreCreationUnitHourPlural,
-      'daily' => l10n.choreCreationUnitDayPlural,
-      'weekly' => l10n.choreCreationUnitWeekPlural,
-      'monthly' => l10n.choreCreationUnitMonthPlural,
-      'yearly' => l10n.choreCreationUnitYearPlural,
-      _ => '',
+    final every = switch (frequency) {
+      'hourly' => l10n.choreEveryHours(interval),
+      'daily' => l10n.choreEveryDays(interval),
+      'weekly' => l10n.choreEveryWeeks(interval),
+      'monthly' => l10n.choreEveryMonths(interval),
+      'yearly' => l10n.choreEveryYears(interval),
+      _ => null,
     };
-    if (unit.isNotEmpty) return l10n.choreEveryInterval(interval, unit);
+    if (every != null) return every;
   }
   return switch (frequency) {
     'hourly' => l10n.choreFrequencyHourly,

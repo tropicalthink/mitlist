@@ -796,15 +796,53 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Every {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
+  "choreEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@choreEveryHours": {
+    "description": "How often a chore comes back, in hours (may have one decimal when it is an average)",
     "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@choreEveryDays": {
+    "description": "How often a chore comes back, in days",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryWeeks": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@choreEveryWeeks": {
+    "description": "How often a chore comes back, in weeks",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryMonths": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@choreEveryMonths": {
+    "description": "How often a chore comes back, in months",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryYears": "{count, plural, =1{Every year} other{Every {count} years}}",
+  "@choreEveryYears": {
+    "description": "How often a chore comes back, in years",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1043,67 +1081,6 @@
   "choreCreationJoinFirst": "Create or join a household first.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Every {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Every {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "hour",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "hours",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "day",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "days",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "week",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "weeks",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "month",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "months",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "year",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "years",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Mon",
   "@choreDayMon": {
@@ -2097,7 +2074,7 @@
   "@cookModeKeepCooking": {
     "description": "Button: stay in cook mode"
   },
-  "cookModeTimerDone": "Timer done!",
+  "cookModeTimerDone": "Timer done",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
@@ -2361,7 +2338,7 @@
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
-  "expenseAllSettled": "All settled up!",
+  "expenseAllSettled": "All settled up",
   "@expenseAllSettled": {
     "description": "Empty state when no settlements needed"
   },
@@ -3077,12 +3054,21 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Shopping list created with {count} items",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with 1 item} other{Shopping list created with {count} items}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {
       "count": {
         "type": "num"
+      }
+    }
+  },
+  "mealPlanShoppingListName": "Shopping from {date}",
+  "@mealPlanShoppingListName": {
+    "description": "Name of the shopping list made from a week of meal plans; date is the week's first day, like \"Dec 8\"",
+    "placeholders": {
+      "date": {
+        "type": "String"
       }
     }
   },
@@ -3433,7 +3419,7 @@
   "@accountCreateAccount": {
     "description": "Button to submit account creation"
   },
-  "accountCreatedWelcome": "Account created. Welcome!",
+  "accountCreatedWelcome": "Account created. Welcome.",
   "@accountCreatedWelcome": {
     "description": "Snackbar after account creation"
   },
@@ -3741,6 +3727,46 @@
   "@liveSmartCaptureFrameList": {
     "description": "Hint text for camera framing"
   },
+  "captureHintFindEdges": "Find the list edges",
+  "@captureHintFindEdges": {
+    "description": "Camera hint: the list's edges are not visible yet"
+  },
+  "captureHintMoveCloser": "Move closer",
+  "@captureHintMoveCloser": {
+    "description": "Camera hint: the list is too small in the picture"
+  },
+  "captureHintEdgesFound": "Edges found",
+  "@captureHintEdgesFound": {
+    "description": "Camera hint: the list's edges are found"
+  },
+  "captureHintLeaveRoom": "Leave room around the edges",
+  "@captureHintLeaveRoom": {
+    "description": "Camera hint: the list touches the edge of the picture"
+  },
+  "captureHintHoldSteady": "Hold steady",
+  "@captureHintHoldSteady": {
+    "description": "Camera hint: the picture is blurred"
+  },
+  "captureHintClearerPhoto": "Try a clearer photo",
+  "@captureHintClearerPhoto": {
+    "description": "Camera hint: the photo could not be read"
+  },
+  "captureHintMoreLight": "Find more light",
+  "@captureHintMoreLight": {
+    "description": "Camera hint: the picture is too dark"
+  },
+  "captureHintReduceGlare": "Avoid the glare",
+  "@captureHintReduceGlare": {
+    "description": "Camera hint: too bright or reflections"
+  },
+  "captureHintReadyToScan": "Ready to scan",
+  "@captureHintReadyToScan": {
+    "description": "Camera hint: the picture is good"
+  },
+  "captureHintLooksUsable": "Looks usable",
+  "@captureHintLooksUsable": {
+    "description": "Camera hint: the picture is acceptable"
+  },
   "liveSmartCaptureCameraUnavailable": "Camera unavailable",
   "@liveSmartCaptureCameraUnavailable": {
     "description": "Fallback error when camera is missing"
@@ -3860,6 +3886,23 @@
   "shareTargetSharedText": "Shared text",
   "@shareTargetSharedText": {
     "description": "TextField label for shared content"
+  },
+  "shareTargetSharedLinkTitle": "Shared link",
+  "@shareTargetSharedLinkTitle": {
+    "description": "Name of a list or recipe made from a shared link that has no title of its own"
+  },
+  "shareTargetSharedItemsTitle": "Shared items",
+  "@shareTargetSharedItemsTitle": {
+    "description": "Name of a list made from shared text that has no title line"
+  },
+  "shareTargetRecipeSource": "Source: {url}",
+  "@shareTargetRecipeSource": {
+    "description": "Line under a recipe saved from shared text, naming the link it came from",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   },
   "shareTargetPasteHint": "Paste or type the shared text here…",
   "@shareTargetPasteHint": {
@@ -5016,7 +5059,7 @@
   "@authVerifyLinkVerifying": {
     "description": "Verify-email landing page while the code is being checked"
   },
-  "authVerifyLinkSuccess": "Email verified. You're in!",
+  "authVerifyLinkSuccess": "Email verified. You're in.",
   "@authVerifyLinkSuccess": {
     "description": "Verify-email landing page after the code was accepted, just before the app moves on"
   },
@@ -5617,6 +5660,18 @@
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictNone": "Nothing to sort out.",
+  "@sheetConflictNone": {
+    "description": "Conflict sheet when there are no conflicts left"
+  },
+  "sheetConflictItemChanged": "An item changed",
+  "@sheetConflictItemChanged": {
+    "description": "Conflict card title when the item has no name"
+  },
+  "sheetConflictExpenseChanged": "An expense changed",
+  "@sheetConflictExpenseChanged": {
+    "description": "Conflict card title when the expense has no description"
+  },
   "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
@@ -5995,7 +6050,7 @@
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "inviteLinkShareText": "Join my household on mitlist!\nTap: {link}\nOr open mitlist and enter the code: {code}",
+  "inviteLinkShareText": "Join my household on mitlist.\nTap: {link}\nOr open mitlist and enter the code: {code}",
   "@inviteLinkShareText": {
     "description": "Shared invite link message",
     "placeholders": {
@@ -6027,7 +6082,7 @@
   "@recipeAddToListCreateListFirst": {
     "description": "Prompt to create a list before adding ingredients"
   },
-  "costSummaryNoPrices": "No items have prices yet. Open the item options (⋯) and choose Set price to see the cost summary.",
+  "costSummaryNoPrices": "No prices yet. Tap an item and add its price to see what the shop costs.",
   "@costSummaryNoPrices": {
     "description": "Empty state when no items in cost summary have prices"
   },
@@ -6577,6 +6632,70 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "commonNamesAnd": "{names} and {last}",
+  "@commonNamesAnd": {
+    "description": "Joins people: \"Anna, Ben and Chris\". names is everyone but the last, already joined with commas.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCheckInput": "Something in there isn't right. Check it and try again.",
+  "@errorCheckInput": {
+    "description": "The server refused what was sent (400/422) and its reason has no translation"
+  },
+  "errorTooManyTries": "Too many tries. Wait a moment, then try again.",
+  "@errorTooManyTries": {
+    "description": "The server asks to slow down (429)"
+  },
+  "errorWrongEmailOrPassword": "That email and password don't match.",
+  "@errorWrongEmailOrPassword": {
+    "description": "Sign-in refused: wrong email or password"
+  },
+  "errorEmailInvalid": "That email address doesn't look right.",
+  "@errorEmailInvalid": {
+    "description": "The server says the email address is not valid"
+  },
+  "errorCurrentPasswordWrong": "Your current password isn't right.",
+  "@errorCurrentPasswordWrong": {
+    "description": "Changing the password: the current password is wrong"
+  },
+  "errorInviteInvalid": "That invite code doesn't work. Check it or ask for a new one.",
+  "@errorInviteInvalid": {
+    "description": "Joining: the invite code is unknown"
+  },
+  "errorAlreadyMember": "You're already in this household.",
+  "@errorAlreadyMember": {
+    "description": "Joining a household the person is already in"
+  },
+  "errorLeaveLastMember": "No one else is in this household. Delete it instead of leaving.",
+  "@errorLeaveLastMember": {
+    "description": "Leaving refused: the person is the only member"
+  },
+  "errorLastAdmin": "A household needs at least one admin.",
+  "@errorLastAdmin": {
+    "description": "Role change refused: it would leave the household without an admin"
+  },
+  "errorCurrencyLocked": "The currency can only change before anything is spent or settled.",
+  "@errorCurrencyLocked": {
+    "description": "Household currency change refused because money was already recorded"
+  },
+  "errorAccountInactive": "This account is no longer active.",
+  "@errorAccountInactive": {
+    "description": "The account was deleted or retired"
+  },
+  "errorGuestsDisabled": "This server doesn't allow guest accounts.",
+  "@errorGuestsDisabled": {
+    "description": "A self-hosted server turned guest accounts off"
+  },
+  "errorPasswordSignInDisabled": "This server doesn't allow signing in with email and password.",
+  "@errorPasswordSignInDisabled": {
+    "description": "A self-hosted server turned email sign-in off"
+  },
   "createListTodoDesc": "A simple checklist for tasks that need doing.",
   "@createListTodoDesc": {
     "description": "Description for to-do list type"
@@ -6751,6 +6870,15 @@
   "recipeAddToListNoIngredientsDesc": "This recipe has no parsed ingredients",
   "@recipeAddToListNoIngredientsDesc": {
     "description": "Description when recipe has no ingredients"
+  },
+  "recipeAddToListNoteFrom": "From recipe: {title}",
+  "@recipeAddToListNoteFrom": {
+    "description": "Note on a list item added from a recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   },
   "recipeAddToListRemoveFromSelection": "Remove {name} from selection",
   "@recipeAddToListRemoveFromSelection": {
@@ -6935,7 +7063,7 @@
   "@feedbackSending": {
     "description": "Feedback sheet submit button while sending"
   },
-  "feedbackSent": "Thanks — your request was sent!",
+  "feedbackSent": "Thanks, your request was sent.",
   "@feedbackSent": {
     "description": "Snackbar after a feedback submission succeeded"
   },
@@ -7081,7 +7209,7 @@
   "@billingAutoRenewDisclosure": {
     "description": "Auto-renewal and cancellation disclosure on the native-store paywall"
   },
-  "billingPurchased": "Premium is active. Thanks!",
+  "billingPurchased": "Premium is active. Thank you.",
   "@billingPurchased": {
     "description": "Confirmation toast after a successful in-app purchase"
   },
@@ -7721,7 +7849,7 @@
   "@recipeDetailShareTooltip": {
     "description": "Tooltip for the share button on a recipe"
   },
-  "recipeShareText": "{title} — cook it with me on Mitlist: {url}",
+  "recipeShareText": "{title} — cook it with me on mitlist: {url}",
   "@recipeShareText": {
     "description": "Text handed to the OS share sheet for a recipe",
     "placeholders": {
@@ -7775,7 +7903,7 @@
   "@sharedRecipeNotFoundBody": {
     "description": "Empty state body for a dead share link"
   },
-  "sharedRecipeGetAppTitle": "Cook this in Mitlist",
+  "sharedRecipeGetAppTitle": "Cook this in mitlist",
   "@sharedRecipeGetAppTitle": {
     "description": "Card title prompting a web visitor to install the app"
   },
@@ -7910,15 +8038,15 @@
   "@recipeAddToCookbookFailed": {
     "description": "Error toast"
   },
-  "sharedRecipeOpenInApp": "Open in Mitlist",
+  "sharedRecipeOpenInApp": "Open in mitlist",
   "@sharedRecipeOpenInApp": {
     "description": "Button on the web share page that deep-links into the installed app"
   },
-  "openInAppButton": "Open in Mitlist",
+  "openInAppButton": "Open in mitlist",
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
   },
-  "recipeShareSubject": "{title} on Mitlist",
+  "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
     "description": "Share sheet subject line",
     "placeholders": {
@@ -8177,6 +8305,18 @@
   "@tourSampleChorePlants": {
     "description": "Tour sample chore"
   },
+  "premiumSampleItemBinBags": "Bin bags",
+  "@premiumSampleItemBinBags": {
+    "description": "Sample list item on the premium preview"
+  },
+  "premiumSampleItemWashingPowder": "Washing powder",
+  "@premiumSampleItemWashingPowder": {
+    "description": "Sample list item on the premium preview"
+  },
+  "premiumSampleChoreShop": "Do the big shop",
+  "@premiumSampleChoreShop": {
+    "description": "Sample chore on the premium preview"
+  },
   "supporterTitle": "Supporter pack",
   "@supporterTitle": {
     "description": "Sheet title for the one-time supporter purchase"
@@ -8226,7 +8366,7 @@
   "@supporterBadgeLabel": {
     "description": "Tooltip and accessibility label of the supporter badge"
   },
-  "supporterPurchased": "You're a supporter now. Thank you!",
+  "supporterPurchased": "You're a supporter now. Thank you.",
   "@supporterPurchased": {
     "description": "Toast after a successful supporter purchase"
   },
