@@ -397,14 +397,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         onPressed: _addToList,
                       ),
                     ),
+                    // Cook takes the room its short label needs and
+                    // Add to list the rest: halves made "Zur Liste
+                    // hinzufügen" wrap at 360 wide.
                     if (_steps.isNotEmpty) ...[
                       const SizedBox(width: MitlistSpacing.sm),
-                      Expanded(
-                        child: AppButton(
-                          text: l10n.recipeDetailCook,
-                          size: AppButtonSize.lg,
-                          onPressed: _startCook,
-                        ),
+                      AppButton(
+                        text: l10n.recipeDetailCook,
+                        size: AppButtonSize.lg,
+                        onPressed: _startCook,
                       ),
                     ],
                   ],
