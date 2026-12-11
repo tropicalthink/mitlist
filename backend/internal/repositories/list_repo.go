@@ -389,13 +389,21 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 	return refs, rows.Err()
 }
 
+// listItemColumns are the list_items columns listItemFields scans, in order.
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id`
+
+// listItemFields are the scan destinations of listItemColumns in i.
+func listItemFields(i *models.ListItem) []any {
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID}
+}
+
 // GetItemByID retrieves a list item by its ID.
 func (r *ListRepository) GetItemByID(ctx context.Context, id uuid.UUID) (*models.ListItem, error) {
-	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE id = $1 AND deleted_at IS NULL`
+	query := `SELECT ` + listItemColumns + ` FROM list_items WHERE id = $1 AND deleted_at IS NULL`
 	row := r.pool.QueryRow(ctx, query, id)
 
 	var i models.ListItem
-	err := row.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt)
+	err := row.Scan(listItemFields(&i)...)
 	if err != nil {
 		return nil, err
 	}
@@ -406,11 +414,11 @@ func (r *ListRepository) GetItemByID(ctx context.Context, id uuid.UUID) (*models
 // unit, an open one before one ticked off (two rows of a name can exist when
 // housemates added it offline).
 func (r *ListRepository) GetItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
-	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND name = $2 AND (unit = $3 OR ($3 = '' AND unit IS NULL)) AND deleted_at IS NULL ORDER BY checked ASC, position ASC LIMIT 1`
+	query := `SELECT ` + listItemColumns + ` FROM list_items WHERE list_id = $1 AND name = $2 AND (unit = $3 OR ($3 = '' AND unit IS NULL)) AND deleted_at IS NULL ORDER BY checked ASC, position ASC LIMIT 1`
 	row := r.pool.QueryRow(ctx, query, listID, name, unit)
 
 	var i models.ListItem
-	err := row.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt)
+	err := row.Scan(listItemFields(&i)...)
 	if err != nil {
 		return nil, err
 	}
@@ -425,7 +433,7 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	if limit > 0 {
 		pageSize = &limit
 	}
-	query := `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE list_id = $1 AND deleted_at IS NULL ORDER BY position ASC, id ASC LIMIT $2 OFFSET $3`
+	query := `SELECT ` + listItemColumns + ` FROM list_items WHERE list_id = $1 AND deleted_at IS NULL ORDER BY position ASC, id ASC LIMIT $2 OFFSET $3`
 	rows, err := r.pool.Query(ctx, query, listID, pageSize, offset)
 	if err != nil {
 		return nil, err
@@ -435,7 +443,7 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	var items []models.ListItem
 	for rows.Next() {
 		var i models.ListItem
-		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt); err != nil {
+		if err := rows.Scan(listItemFields(&i)...); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -456,14 +464,14 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, open_count
+		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, open_count
 		FROM (
 			SELECT live.*,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
 			       COUNT(*) OVER (PARTITION BY list_id) AS open_count
 			FROM (
 				SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
-				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at,
+				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at, li.canonical_item_id,
 				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
 				FROM list_items li
 				JOIN lists l ON l.id = li.list_id
@@ -481,7 +489,7 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 	for rows.Next() {
 		var i models.ListItem
 		var openCount int
-		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &openCount); err != nil {
+		if err := rows.Scan(append(listItemFields(&i), &openCount)...); err != nil {
 			return nil, err
 		}
 		open := out[i.ListID]
@@ -502,7 +510,7 @@ func (r *ListRepository) ListItemsByListIDs(ctx context.Context, listIDs []uuid.
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at
+		SELECT `+listItemColumns+`
 		FROM list_items
 		WHERE list_id = ANY($1) AND deleted_at IS NULL
 		ORDER BY list_id ASC, position ASC, id ASC
@@ -513,7 +521,7 @@ func (r *ListRepository) ListItemsByListIDs(ctx context.Context, listIDs []uuid.
 	defer rows.Close()
 	for rows.Next() {
 		var i models.ListItem
-		if err := rows.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt); err != nil {
+		if err := rows.Scan(listItemFields(&i)...); err != nil {
 			return nil, err
 		}
 		out[i.ListID] = append(out[i.ListID], i)
@@ -573,16 +581,16 @@ func (r *ListRepository) SoftDeleteItemsByID(ctx context.Context, ids []uuid.UUI
 func (r *ListRepository) RestoreItem(ctx context.Context, listID, id uuid.UUID) (*models.ListItem, bool, error) {
 	var i models.ListItem
 	scan := func(row pgx.Row) error {
-		return row.Scan(&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt)
+		return row.Scan(listItemFields(&i)...)
 	}
-	err := scan(r.pool.QueryRow(ctx, `UPDATE list_items SET deleted_at = NULL, updated_at = NOW() WHERE id = $1 AND list_id = $2 AND deleted_at IS NOT NULL RETURNING id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at`, id, listID))
+	err := scan(r.pool.QueryRow(ctx, `UPDATE list_items SET deleted_at = NULL, updated_at = NOW() WHERE id = $1 AND list_id = $2 AND deleted_at IS NOT NULL RETURNING `+listItemColumns, id, listID))
 	if err == nil {
 		return &i, true, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, err
 	}
-	if err := scan(r.pool.QueryRow(ctx, `SELECT id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at FROM list_items WHERE id = $1 AND list_id = $2 AND deleted_at IS NULL`, id, listID)); err != nil {
+	if err := scan(r.pool.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE id = $1 AND list_id = $2 AND deleted_at IS NULL`, id, listID)); err != nil {
 		return nil, false, err
 	}
 	return &i, false, nil
