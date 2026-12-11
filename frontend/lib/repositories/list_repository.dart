@@ -570,17 +570,19 @@ class ListRepository {
   }) async {
     // Canonical slugs are an on-device enrichment and are intentionally not
     // sent to the list API unless they happen to be API UUIDs. Preserve that
-    // enrichment when an ordinary server refresh returns the same row without
-    // a canonical id.
+    // enrichment when a server refresh returns the same words without a
+    // canonical id. Other words without one were renamed, and a rename drops
+    // the old words' link on the server: the local link is the old one.
     final beforeRefresh = await _db.getItemsByListOnce(listId);
-    final localCanonicalById = {
-      for (final row in beforeRefresh)
-        if (row.canonicalItemId != null) row.id: row.canonicalItemId!,
-    };
+    final localById = {for (final row in beforeRefresh) row.id: row};
     final enrichedServerItems = serverItems
-        .map((item) => item.canonicalItemId != null
-            ? item
-            : _withCanonicalItemId(item, localCanonicalById[item.id]))
+        .map((item) => switch (localById[item.id]) {
+              final local?
+                  when item.canonicalItemId == null &&
+                      _sameItemWords(local.name, item.name) =>
+                _withCanonicalItemId(item, local.canonicalItemId),
+              _ => item,
+            })
         .toList(growable: false);
     final now = await _pendingListWrites(listId);
     final pendingIds = {
@@ -605,7 +607,6 @@ class ListRepository {
     // the other fields now; the fields this device changed keep its values
     // until its edits sync (a 409 then merges them, [_mergeDisjointEdits]).
     final editedFields = await _queuedEditFields(pendingIds);
-    final localById = {for (final row in beforeRefresh) row.id: row};
     await _db.upsertListItemsRows([
       for (final item in enrichedServerItems)
         if ((editedFields[item.id], localById[item.id])
@@ -2873,15 +2874,28 @@ class ListRepository {
           fields.contains('price_cents') ? mine.priceCents : theirs.priceCents,
       checked: fields.contains('checked') ? mine.checked : theirs.checked,
       position: fields.contains('position') ? mine.position : theirs.position,
+      // A link this device found stays only on the same words: a rename
+      // drops the old words' link on the server.
       canonicalItemId: ownName
           ? mine.canonicalItemId
-          : theirs.canonicalItemId ?? mine.canonicalItemId,
+          : theirs.canonicalItemId ??
+              (_sameItemWords(theirs.name, mine.name)
+                  ? mine.canonicalItemId
+                  : null),
       claimedBy: theirs.claimedBy,
       addedBy: mine.addedBy ?? theirs.addedBy,
       createdAt: mine.createdAt,
       updatedAt: mine.updatedAt,
     );
   }
+
+  /// Whether two item names are the same words, ignoring case and spacing,
+  /// as the server's sameItemWords: a rename to other words drops the link.
+  static bool _sameItemWords(String a, String b) =>
+      _itemWords(a) == _itemWords(b);
+
+  static String _itemWords(String name) =>
+      name.trim().split(RegExp(r'\s+')).join(' ').toLowerCase();
 
   /// A housemate deleted what these ops were for: the server answers each
   /// with a 404, and retrying cannot help. When the list itself is gone, its
