@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
+import '../../providers/shopping_presence_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
@@ -32,6 +33,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/hub/hub_create_actions.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/masonry_flow.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -778,6 +780,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
         final showsGroupLine = groups.length > 1;
+        final shopped = {
+          for (final l in lists)
+            if (ref
+                .watch(listShoppersProvider((groupId: l.groupId, listId: l.id)))
+                .isNotEmpty)
+              l.id,
+        };
 
         return SingleChildScrollView(
           controller: _scrollController,
@@ -795,6 +804,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                   columnWidth: columnWidth,
                   textScale: textScale,
                   showsGroupLine: showsGroupLine,
+                  showsShopperLine: shopped.contains(lists[i].id),
                 ),
                 itemBuilder: (context, index) => ListEntrance(
                   index: index,
@@ -1014,6 +1024,7 @@ double _estimateCardExtent(
   required double columnWidth,
   required double textScale,
   required bool showsGroupLine,
+  bool showsShopperLine = false,
 }) {
   const cardPadding = MitlistSpacing.md * 2;
   const titleLineHeight = 19.2; // titleMedium 16 × 1.2
@@ -1041,6 +1052,8 @@ double _estimateCardExtent(
   }
   height += MitlistSpacing.sm;
   if (showsGroupLine) height += 14 + MitlistSpacing.xs;
+  // "Sam is shopping now": a 16px badge beside one label line.
+  if (showsShopperLine) height += MitlistSpacing.space4 + MitlistSpacing.sm;
   height += actionRowHeight;
 
   return math.max(
@@ -1305,6 +1318,12 @@ class _ListCard extends ConsumerWidget {
               ],
             ),
           ],
+          ShoppingNowLine(
+            groupId: list.groupId,
+            listId: list.id,
+            compact: true,
+            color: snippetColor,
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           Row(
             children: [

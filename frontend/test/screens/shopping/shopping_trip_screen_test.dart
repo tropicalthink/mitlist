@@ -12,6 +12,7 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
@@ -20,6 +21,19 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
+const _l1 = '44444444-4444-4444-4444-444444444444';
+
+/// Records what the trip tells the household ("shopping now").
+class _Presence implements ListService {
+  final said = <String>[];
+  @override
+  Future<void> shopNow(String groupId, List<String> listIds) async =>
+      said.add('shop $groupId ${listIds.join(',')}');
+  @override
+  Future<void> doneShopping(String groupId) async => said.add('done $groupId');
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<dynamic>.value(null);
+}
 
 /// The trip's lists and items as the local cache holds them; ticks write
 /// through to it, the way the offline-first repository does.
@@ -33,7 +47,7 @@ class _Repo implements ListRepository {
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [
         ItemList(
-          id: 'l1',
+          id: _l1,
           groupId: _gid,
           name: 'Groceries',
           type: 'shopping',
@@ -72,7 +86,7 @@ ListItem _item(String id, String name,
         {bool checked = false, int? priceCents, int position = 0}) =>
     ListItem(
       id: id,
-      listId: 'l1',
+      listId: _l1,
       name: name,
       quantity: 1,
       unit: '',
@@ -87,6 +101,7 @@ Future<_Repo> _open(WidgetTester tester,
     {SyncScheduler? scheduler,
     int? milkPriceCents,
     List<ListItem>? items,
+    _Presence? presence,
     Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -98,7 +113,7 @@ Future<_Repo> _open(WidgetTester tester,
   );
   addTearDown(db.close);
   final repo = _Repo({
-    'l1': items ??
+    _l1: items ??
         [
           _item('a', 'Milk', priceCents: milkPriceCents),
           _item('b', 'Eggs'),
@@ -109,6 +124,8 @@ Future<_Repo> _open(WidgetTester tester,
       appDatabaseProvider.overrideWithValue(db),
       grocerySeedProvider.overrideWith((ref) async {}),
       listRepositoryProvider.overrideWith((ref) async => repo),
+      listServiceProviderAsync
+          .overrideWith((ref) async => presence ?? _Presence()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
       cachedGroupsProvider.overrideWith((ref) async => [
             Group(
@@ -153,6 +170,30 @@ double _top(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dy;
 
 void main() {
+  group('shopping now', () {
+    testWidgets('opening the trip tells the household, finishing ends it',
+        (tester) async {
+      final presence = _Presence();
+      await _open(tester, presence: presence);
+      expect(presence.said, ['shop $_gid $_l1']);
+
+      await tester.tap(find.text('Milk'));
+      await _settle(tester);
+      await tester.tap(find.text('Finish trip'));
+      await _settle(tester);
+      expect(presence.said.last, 'done $_gid');
+      expect(presence.said.where((s) => s.startsWith('done')), hasLength(1));
+    });
+
+    testWidgets('leaving the trip ends it', (tester) async {
+      final presence = _Presence();
+      await _open(tester, presence: presence);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(presence.said, ['shop $_gid $_l1', 'done $_gid']);
+    });
+  });
+
   group('the walk', () {
     testWidgets('a trip ticked in walking order teaches it', (tester) async {
       await _open(tester, items: _weekShop());

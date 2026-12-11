@@ -28,6 +28,7 @@ import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_detail_skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
 import '../../widgets/list/list_detail_states.dart';
@@ -1458,6 +1459,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         children: [
           if (_controller.groupId != null)
             ListGroupBanner(groupId: _controller.groupId!),
+          if (_controller.groupId case final groupId?)
+            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
           Expanded(child: _buildBody()),
           if (_offerTrip)
             SafeArea(

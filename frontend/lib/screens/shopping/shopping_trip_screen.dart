@@ -23,6 +23,8 @@ import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
+import '../../services/list_service.dart';
+import '../../services/shopping_trip_announcer.dart';
 import '../../services/store_walk.dart';
 import '../../utils/haptics.dart';
 import '../../utils/item_glyph.dart';
@@ -107,14 +109,44 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// This trip's ticks in the order they were made, to learn the walk from.
   final List<String> _tickOrder = [];
 
+  /// Tells housemates "you are shopping now" on the trip's lists.
+  late final ShoppingTripAnnouncer _announcer = ShoppingTripAnnouncer(
+    send: (listIds) async {
+      final group = _groupId;
+      if (group == null) return;
+      final ListService api = _presenceApi ??
+          await ref.read<Future<ListService>>(listServiceProviderAsync.future);
+      _presenceApi = api;
+      _presenceGroup = group;
+      await api.shopNow(group, listIds);
+    },
+    // Also runs from dispose, so it reads nothing from ref.
+    end: () async {
+      final api = _presenceApi;
+      final group = _presenceGroup;
+      if (api == null || group == null) return;
+      await api.doneShopping(group);
+    },
+  );
+  ListService? _presenceApi;
+  String? _presenceGroup;
+
+  /// "Finish trip" ended it; a new tick starts it again.
+  bool _tripFinished = false;
+  late final AppLifecycleListener _lifecycle =
+      AppLifecycleListener(onResume: _announcer.resumed);
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     _load();
   }
 
   @override
   void dispose() {
+    _announcer.stop();
+    _lifecycle.dispose();
     _loadGuard.dispose();
     _aisleGuard.dispose();
     // Leaving without finishing takes the Live Activity down with the trip.
@@ -321,6 +353,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         !_canonicalByWords.containsKey(_wordsKey(i.name))));
     if (!groceryReady || wordsToResolve) unawaited(_recomputeAisles());
     _syncLiveActivity();
+    _announcer.lists(itemsByList.keys);
+    if (itemsByList.isNotEmpty && !_tripFinished) _announcer.start();
     return lists.isNotEmpty;
   }
 
@@ -522,6 +556,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     });
     checked ? _tickOrder.add(itemId) : _tickOrder.remove(itemId);
     _syncLiveActivity();
+    _tripFinished = false;
+    _announcer.ticked();
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       await repo.updateItemOfflineFirst(
@@ -558,6 +594,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       }
     }
     _learnWalk();
+    _tripFinished = true;
+    _announcer.stop();
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
     _endLiveActivity(totalCents);
