@@ -269,6 +269,7 @@ class GroupRepository {
               description: patch['description'] as String?,
               currency: patch['currency'] as String?,
               choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
+              timeZone: patch['time_zone'] as String?,
             ),
           );
           await _db.deleteOutboxOp(op.id);
@@ -351,6 +352,7 @@ class GroupRepository {
         if (request.description != null) 'description': request.description,
         if (request.currency != null) 'currency': request.currency,
         if (request.choreZones != null) 'chore_zones': request.choreZones,
+        if (request.timeZone != null) 'time_zone': request.timeZone,
       };
 
   static bool _isZonesOnly(Map<String, dynamic> patch) =>
@@ -377,6 +379,7 @@ class GroupRepository {
         currency: patch['currency'] as String? ?? g.currency,
         choreZones:
             (patch['chore_zones'] as List?)?.cast<String>() ?? g.choreZones,
+        timeZone: patch['time_zone'] as String? ?? g.timeZone,
         createdAt: g.createdAt,
         updatedAt: g.updatedAt,
       );
