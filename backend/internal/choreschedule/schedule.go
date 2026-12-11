@@ -61,7 +61,9 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	}
 	base := from
 	if rule.StartDate != nil && from.Before(*rule.StartDate) {
-		base = *rule.StartDate
+		// The start is stored as an instant; its day and weekday are the
+		// household's, whose zone from carries.
+		base = rule.StartDate.In(from.Location())
 	}
 
 	var due time.Time
@@ -73,9 +75,9 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	case FrequencyWeekly:
 		due = nextWeeklyDue(base, interval, rule.PeriodConfig)
 	case FrequencyMonthly:
-		due = base.AddDate(0, interval, 0)
+		due = addMonths(base, interval)
 	case FrequencyYearly:
-		due = base.AddDate(interval, 0, 0)
+		due = addMonths(base, 12*interval)
 	case FrequencyAdaptive:
 		if rule.AverageSpacing == nil || *rule.AverageSpacing <= 0 {
 			return nil
@@ -89,6 +91,19 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	}
 	if rule.Rollover {
 		now := time.Now().UTC()
+		if months := monthsPerPeriod(rule.Frequency); months > 0 {
+			// Counted from where the schedule started, so a chore due on the
+			// 31st stays on each month's last day instead of sliding to the
+			// 28th after February.
+			anchor := base
+			if rule.TrackDateOnly {
+				anchor = time.Date(base.Year(), base.Month(), base.Day(), 0, 0, 0, 0, base.Location())
+			}
+			for k := 2; due.Before(now); k++ {
+				due = addMonths(anchor, k*months*interval)
+			}
+			return &due
+		}
 		for due.Before(now) {
 			next := NextDueForRule(due, Rule{
 				Frequency:      rule.Frequency,
@@ -104,6 +119,27 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 		}
 	}
 	return &due
+}
+
+func monthsPerPeriod(frequency string) int {
+	switch NormalizeFrequency(frequency) {
+	case FrequencyMonthly:
+		return 1
+	case FrequencyYearly:
+		return 12
+	}
+	return 0
+}
+
+// addMonths moves t by n calendar months and keeps its day, or the month's
+// last day when the month is shorter: Jan 31 + 1 month is Feb 28, where
+// time.AddDate gives Mar 3 and a monthly chore skipped February.
+func addMonths(t time.Time, n int) time.Time {
+	y, m, d := t.Date()
+	if last := time.Date(y, m+time.Month(n)+1, 0, 0, 0, 0, 0, t.Location()).Day(); d > last {
+		d = last
+	}
+	return time.Date(y, m+time.Month(n), d, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
 }
 
 // nextWeeklyDue returns the next chosen weekday after from: a later one in
