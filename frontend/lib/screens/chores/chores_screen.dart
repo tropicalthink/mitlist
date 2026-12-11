@@ -319,15 +319,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           last.status.toLowerCase() == 'completed' &&
           lastDoneAt != null &&
           lastDoneAt.isAfter(ledgerCutoff)) {
+        // Credit whoever did it; a housemate's turn done for them says so.
+        final doer = last.completedBy ?? last.userId;
+        final coveredFor = last.completedBy != null &&
+                last.userId.isNotEmpty &&
+                last.completedBy != last.userId
+            ? last.userId
+            : null;
         done.add(_DoneEntry(
           choreId: entry.chore.id,
           title: entry.chore.name,
           completedAt: lastDoneAt,
-          byUserId: last.userId,
-          byLabel: _memberNames[last.userId],
+          byUserId: doer,
+          byLabel: _memberNames[doer],
           // An empty doer is the repository's placeholder for a chore this
-          // device completed before the server assigned it: that was us.
-          byIsMe: last.userId == _myUserId || last.userId.isEmpty,
+          // device completed: that was us.
+          byIsMe: doer == _myUserId || doer.isEmpty,
+          coveredForName:
+              coveredFor == null ? null : _firstName(_memberNames[coveredFor]),
+          coveredForIsMe: coveredFor != null &&
+              (coveredFor == _myUserId || entry.assignedToMe && pendingDone),
           nextDueDate: pendingDone ? null : entry.pendingAssignment?.dueDate,
           nextTurnName: pendingDone
               ? null
@@ -741,6 +752,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           byUserId: _myUserId ?? '',
           byLabel: null, // null + byIsMe renders as "You"
           byIsMe: true,
+          // Ticking a housemate's turn is covering for them.
+          coveredForName: !chore.isMine && chore.hasAssignee
+              ? _firstName(chore.assigneeName)
+              : null,
           // The server rotates the real turn; until it answers, the ledger
           // shows the turn the queue row already named as next.
           nextDueDate: chore.recurs
@@ -1704,6 +1719,12 @@ class _DoneEntry {
   final String? nextTurnName;
   final bool nextTurnIsMine;
 
+  /// First name of whose turn it was, when someone else did it for them.
+  final String? coveredForName;
+
+  /// The turn was the reader's and a housemate did it.
+  final bool coveredForIsMe;
+
   /// Kept only on optimistic entries so Undo can put the exact queue row back.
   final _Chore? restoreChore;
 
@@ -1717,6 +1738,8 @@ class _DoneEntry {
     required this.nextDueDate,
     required this.nextTurnName,
     required this.nextTurnIsMine,
+    this.coveredForName,
+    this.coveredForIsMe = false,
     this.restoreChore,
   });
 }
@@ -2026,6 +2049,11 @@ class _DoneEntryRow extends StatelessWidget {
         ? l10n.choreLedgerYou
         : (entry.byLabel ?? l10n.choreLedgerSomeone);
     final when = _formatRelativeTime(l10n, entry.completedAt);
+    final doneBy = entry.coveredForIsMe && !entry.byIsMe
+        ? l10n.choreLedgerDoneForYou(who, when)
+        : entry.coveredForName != null
+            ? l10n.choreLedgerDoneFor(who, entry.coveredForName!, when)
+            : l10n.choreLedgerDoneBy(who, when);
 
     final String? nextTurn;
     if (entry.nextTurnIsMine) {
@@ -2040,7 +2068,7 @@ class _DoneEntryRow extends StatelessWidget {
       button: true,
       label: [
         entry.title,
-        l10n.choreLedgerDoneBy(who, when),
+        doneBy,
         if (entry.nextDueDate != null)
           l10n.choreBackOnDate(_formatDate(entry.nextDueDate!)),
         if (nextTurn != null) nextTurn,
@@ -2069,7 +2097,7 @@ class _DoneEntryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: MitlistSpacing.space0_5),
                     Text(
-                      l10n.choreLedgerDoneBy(who, when),
+                      doneBy,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: MitlistTypography.labelXSmall(

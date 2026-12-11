@@ -586,6 +586,8 @@ class ChoreRepository {
       pending['status'] = status;
       pending['completed_at'] =
           status == 'completed' ? now.toUtc().toIso8601String() : null;
+      // Done on this device: the reader did it, whoever's turn it was.
+      pending['completed_by'] = status == 'completed' ? '' : null;
       return true;
     }
     if (status == 'pending') return false;

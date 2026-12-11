@@ -256,6 +256,11 @@ class ChoreAssignment {
   final DateTime? completedAt;
   final String? skipReason;
 
+  /// Who did a completed turn: the assignee or a housemate who covered.
+  /// Null from an older server; empty on a turn this device just completed
+  /// (that was the reader).
+  final String? completedBy;
+
   const ChoreAssignment({
     required this.id,
     required this.choreId,
@@ -265,6 +270,7 @@ class ChoreAssignment {
     required this.assignedAt,
     required this.completedAt,
     this.skipReason,
+    this.completedBy,
   });
 
   factory ChoreAssignment.fromJson(Map<String, dynamic> json) =>
@@ -281,6 +287,7 @@ class ChoreAssignment {
             ? DateTime.parse(json['completed_at'] as String)
             : null,
         skipReason: json['skip_reason'] as String?,
+        completedBy: json['completed_by'] as String?,
       );
 }
 
