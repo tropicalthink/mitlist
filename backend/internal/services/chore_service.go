@@ -434,13 +434,17 @@ func (s *ChoreService) RotateChore(ctx context.Context, user *models.User, chore
 
 // CompleteChore marks the current pending assignment as completed, records completion, and rotates.
 func (s *ChoreService) CompleteChore(ctx context.Context, user *models.User, choreID uuid.UUID, notes *string) error {
-	return s.CompleteChoreTurn(ctx, user, choreID, nil, notes)
+	return s.CompleteChoreTurn(ctx, user, choreID, nil, nil, notes)
 }
 
 // CompleteChoreTurn completes the chore's pending turn. With [turn], only
 // that turn: one already done (and the chore moved on to the next person)
 // answers a conflict instead of completing the next person's turn.
-func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, notes *string) error {
+//
+// [doneAt] is when the turn was done, for a tap queued offline and sent
+// later: the completion is dated then and the next turn counts from then.
+// It is used only within the past week; a clock far off counts as now.
+func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, doneAt *time.Time, notes *string) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
@@ -475,6 +479,11 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 	now, err := s.householdNow(ctx, chore.GroupID)
 	if err != nil {
 		return err
+	}
+	if doneAt != nil {
+		if at := doneAt.In(now.Location()); at.Before(now) && at.After(now.AddDate(0, 0, -7)) {
+			now = at
+		}
 	}
 
 	state, err := s.choreRepo.GetRotationState(ctx, choreID)

@@ -229,12 +229,16 @@ class UpdateChoreRequest {
 class CompleteChoreRequest {
   final String? notes;
 
-  /// The turn being completed (see `ChoreService.completeChore`).
+  /// The turn being completed and when (see `ChoreService.completeChore`).
   final String? assignmentId;
-  const CompleteChoreRequest({this.notes, this.assignmentId});
+  final DateTime? completedAt;
+  const CompleteChoreRequest(
+      {this.notes, this.assignmentId, this.completedAt});
   Map<String, dynamic> toJson() => {
         if (notes != null) 'notes': notes,
         if (assignmentId != null) 'assignment_id': assignmentId,
+        if (completedAt != null)
+          'completed_at': completedAt!.toUtc().toIso8601String(),
       };
 }
 

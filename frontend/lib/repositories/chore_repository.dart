@@ -1066,6 +1066,9 @@ class ChoreRepository {
               staleTurnIsDone: true,
               () => _remote.completeChore(id,
                   assignmentId: payload['assignmentId'] as String?,
+                  // When it was done: the server counts the next turn
+                  // from then, however late this goes out.
+                  completedAt: op.createdAt,
                   idempotencyKey: op.idempotencyKey));
         },
         'skipChore': (op, payload) async {

@@ -372,13 +372,15 @@ func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
 		// The turn the caller saw; a home screen widget sends it, so a tap
 		// replayed late does not complete whoever holds the turn now.
 		AssignmentID *uuid.UUID `json:"assignment_id"`
+		// When the turn was done, for a tap sent after it was queued.
+		CompletedAt *time.Time `json:"completed_at"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, req.Notes); err != nil {
+	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, req.CompletedAt, req.Notes); err != nil {
 		api.RespondError(w, err)
 		return
 	}

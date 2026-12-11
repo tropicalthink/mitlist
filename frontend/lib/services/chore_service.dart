@@ -147,13 +147,30 @@ class ChoreService {
 
   /// [assignmentId] names the turn the person saw: a turn finished
   /// meanwhile answers 409 rather than the next person's being completed.
+  /// [completedAt] is when it was done, for a tap sent later: the server
+  /// counts the next turn from then. A server that does not know these
+  /// fields refuses them (400), so the completion is sent again without.
   Future<void> completeChore(String id,
-      {String? notes, String? assignmentId, String? idempotencyKey}) async {
+      {String? notes,
+      String? assignmentId,
+      DateTime? completedAt,
+      String? idempotencyKey}) async {
+    Future<void> send({required bool turnFields}) => _dio.post(
+        '/chores/$id/complete',
+        data: CompleteChoreRequest(
+          notes: notes,
+          assignmentId: turnFields ? assignmentId : null,
+          completedAt: turnFields ? completedAt : null,
+        ).toJson(),
+        options: outboxOptions(idempotencyKey));
     try {
-      await _dio.post('/chores/$id/complete',
-          data: CompleteChoreRequest(notes: notes, assignmentId: assignmentId)
-              .toJson(),
-          options: outboxOptions(idempotencyKey));
+      try {
+        await send(turnFields: true);
+      } on DioException catch (e) {
+        final hadFields = assignmentId != null || completedAt != null;
+        if (!hadFields || e.response?.statusCode != 400) rethrow;
+        await send(turnFields: false);
+      }
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
       throw apiException(e);
