@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -41,6 +43,10 @@ class _RecurringExpensesScreenState
   bool _hasHousehold = true;
   final List<RecurringExpense> _items = [];
   Map<String, String> _userLabels = {};
+
+  /// Ids of the household's current members; null until the roster answers
+  /// (offline it may never), and then nothing is held back.
+  Set<String>? _memberIds;
   String? _submittingId;
   String? _groupId;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
@@ -88,6 +94,7 @@ class _RecurringExpensesScreenState
       final labels = await _payerLabels(groupId!);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() => _userLabels = labels);
+      unawaited(_loadMembers(groupId, request));
 
       final cached = await repo.getRecurringExpensesOnce(groupId);
       if (cached != null && mounted && _loadGuard.isCurrent(request)) {
@@ -141,6 +148,18 @@ class _RecurringExpensesScreenState
     };
   }
 
+  Future<void> _loadMembers(String groupId, int request) async {
+    try {
+      final service = await ref.read(groupServiceProviderAsync.future);
+      final members = await service.listMembers(groupId);
+      if (!mounted || !_loadGuard.isCurrent(request)) return;
+      _memberIds = {
+        for (final m in members)
+          if (m.isActive) m.userId,
+      };
+    } catch (_) {}
+  }
+
   /// Repaints from the local cache after a queued write, without waiting on
   /// the network.
   Future<void> _reloadFromCache() async {
@@ -156,6 +175,17 @@ class _RecurringExpensesScreenState
     final l10n = AppLocalizations.of(context)!;
     final groupId = _groupId;
     if (groupId == null) return;
+    // The job paused a rule naming someone who left, and the server refuses
+    // to resume it until the rule names only members.
+    final members = _memberIds;
+    if (!item.isActive &&
+        members != null &&
+        [item.payerId, ...item.splitInputs.map((s) => s.userId)]
+            .any((id) => !members.contains(id))) {
+      AppToast.error(context,
+          l10n.notificationRecurringExpensePausedMemberLeft(item.description));
+      return;
+    }
     setState(() => _submittingId = item.id);
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
