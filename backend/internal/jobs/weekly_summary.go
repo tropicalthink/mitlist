@@ -30,6 +30,13 @@ type weeklySummaryClaimer interface {
 	TryClaim(context.Context) (release func() error, acquired bool, err error)
 }
 
+// weeklySummaryLedger tells whether a digest already went out. The claim only
+// covers a run in progress: another node can claim right after the first one
+// finished (clock drift, a slow tick, a restart at 09:00).
+type weeklySummaryLedger interface {
+	SentSince(context.Context, time.Time) (bool, error)
+}
+
 // NewWeeklySummary creates a new WeeklySummary job.
 func NewWeeklySummary(db repositories.DBTX, push Pusher, log *logger.Logger) *WeeklySummary {
 	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log}
@@ -63,6 +70,18 @@ func (s *WeeklySummary) Run() {
 				s.log.Error().Err(err).Msg("failed to release weekly summary claim")
 			}
 		}()
+	}
+
+	if ledger, ok := s.repo.(weeklySummaryLedger); ok {
+		sent, err := ledger.SentSince(ctx, time.Now().UTC().Add(-24*time.Hour))
+		if err != nil {
+			s.log.Error().Err(err).Msg("failed to check for an earlier weekly summary")
+			return
+		}
+		if sent {
+			s.log.Info().Msg("weekly summary already sent by another replica")
+			return
+		}
 	}
 
 	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
@@ -159,6 +178,14 @@ func (r *weeklySummaryRepoImpl) TryClaim(ctx context.Context) (func() error, boo
 		return func() error { return nil }, false, nil
 	}
 	return func() error { return tx.Rollback(ctx) }, true, nil
+}
+
+// SentSince reports whether a weekly digest landed in anyone's inbox since t.
+func (r *weeklySummaryRepoImpl) SentSince(ctx context.Context, t time.Time) (bool, error) {
+	var sent bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM notifications WHERE type = $1 AND created_at >= $2)`,
+		models.NotificationTypeWeeklyDigest, t).Scan(&sent)
+	return sent, err
 }
 
 func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
