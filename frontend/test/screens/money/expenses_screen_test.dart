@@ -880,6 +880,68 @@ void main() {
         reason: 'shown again, the tab loads the household now chosen');
   });
 
+  Future<void> pumpMoney(WidgetTester tester, ExpensesScreen screen) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: [expense]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: screen,
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  // A "Settlement to confirm" notification opens Money on Settlements, not on
+  // whichever tab the person last left it on.
+  testWidgets('a settlement notification opens the Settlements tab',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'current_group_id': groupId, 'expenses_selected_tab': 0});
+    await pumpMoney(
+        tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
+
+    expect(find.text('Suggested payments'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a settlement notification switches Money already open on Timeline',
+      (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'current_group_id': groupId, 'expenses_selected_tab': 0});
+    await pumpMoney(tester, const ExpensesScreen());
+    expect(find.text('Suggested payments'), findsNothing);
+
+    await pumpMoney(
+        tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
+
+    expect(find.text('Suggested payments'), findsOneWidget);
+  });
+
   // A pending settlement whose counterparty has left can still be answered:
   // the server lets the receiver or an admin confirm it in their place
   // (FinanceService.confirmsForFormerMember), so the app offers it to them.

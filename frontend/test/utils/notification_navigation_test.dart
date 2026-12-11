@@ -89,6 +89,24 @@ void main() {
     await tester.pump();
     expect(router.routeInformationProvider.value.uri.queryParameters['note'],
         'p-9');
+    // Money opens on the tab the notification is about, whichever tab it was
+    // last left on.
+    await navigateNotificationPayload(
+      router,
+      {'screen': 'settlements', 'id': 's-1'},
+      preserveInbox: false,
+    );
+    await tester.pump();
+    expect(router.routeInformationProvider.value.uri.queryParameters,
+        {'tab': 'settlements', 'item': 's-1'});
+    await navigateNotificationPayload(
+      router,
+      {'screen': 'expenseDetail', 'id': 'e-1'},
+      preserveInbox: false,
+    );
+    await tester.pump();
+    expect(router.routeInformationProvider.value.uri.queryParameters,
+        {'tab': 'timeline', 'item': 'e-1'});
   });
 
   testWidgets(
