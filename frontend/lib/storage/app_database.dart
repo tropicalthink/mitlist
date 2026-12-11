@@ -979,14 +979,14 @@ FROM recipes_table;
     return outboxOps.count().watchSingle();
   }
 
-  /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
-  /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
-  /// value survives.
   /// Drops every queued op on [entityId], whatever its type.
   Future<void> deleteOutboxOpsForEntity(String entityId) async {
     await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
   }
 
+  /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
+  /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
+  /// value survives.
   Future<void> deleteOutboxOpsByTypeAndEntity(
       String type, String entityId) async {
     await (delete(outboxOps)
