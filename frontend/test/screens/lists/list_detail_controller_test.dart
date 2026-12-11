@@ -1289,9 +1289,11 @@ void main() {
     testWidgets('a merged add takes the quantity back', (tester) async {
       final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
 
+      // Milk was bought (ticked off): "2 Milk" is a fresh need of 2, not 2
+      // more on top of what was bought.
       await c.addItem('2 Milk');
       var milk = (await rows())['a']!;
-      expect(milk.quantity, 3);
+      expect(milk.quantity, 2);
       expect(milk.checked, isFalse);
 
       await c.undo();
@@ -1300,7 +1302,7 @@ void main() {
       expect(milk.checked, isTrue);
       await c.redo();
       milk = (await rows())['a']!;
-      expect(milk.quantity, 3);
+      expect(milk.quantity, 2);
       expect(milk.checked, isFalse);
     });
 
