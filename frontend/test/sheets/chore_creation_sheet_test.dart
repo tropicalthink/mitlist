@@ -344,8 +344,7 @@ void main() {
 
   testWidgets('a fortnightly chore repeats "Toutes les 2 semaines" in French',
       (tester) async {
-    await pumpRepeating(tester,
-        locale: 'fr', frequency: 'weekly', interval: 2);
+    await pumpRepeating(tester, locale: 'fr', frequency: 'weekly', interval: 2);
     expect(find.text('Toutes les 2 semaines'), findsOneWidget);
     expect(find.text('Tous les 2 semaines'), findsNothing);
   });

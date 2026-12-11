@@ -527,18 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Elke {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "choreDoneToday": "Vandaag gedaan",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -757,67 +745,6 @@
   "choreCreationJoinFirst": "Maak of word eerst lid van een huishouden.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Elke {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Elke {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "uur",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "uur",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "dag",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "dagen",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "week",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "weken",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "maand",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "maanden",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "jaar",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "jaar",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Ma",
   "@choreDayMon": {
@@ -6070,5 +5997,10 @@
   "captureHintUsable": "Lijkt bruikbaar",
   "captureHintFindEdges": "Zoek de randen van de lijst",
   "captureHintEdgesFound": "Randen gevonden",
-  "captureHintLeaveRoom": "Laat ruimte rond de randen"
+  "captureHintLeaveRoom": "Laat ruimte rond de randen",
+  "choreEveryHour": "{count, plural, =1{Elk uur} other{Elke {count} uur}}",
+  "choreEveryDay": "{count, plural, =1{Elke dag} other{Elke {count} dagen}}",
+  "choreEveryWeek": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
+  "choreEveryMonth": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
+  "choreEveryYear": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}"
 }

@@ -527,18 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Tous les {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "choreDoneToday": "Faite aujourd'hui",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -757,67 +745,6 @@
   "choreCreationJoinFirst": "Crée ou rejoins d'abord un foyer.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Tous les {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Tous les {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "heure",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "heures",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "jour",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "jours",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "semaine",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "semaines",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "mois",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "mois",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "an",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "ans",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Lun",
   "@choreDayMon": {
@@ -6070,5 +5997,10 @@
   "captureHintUsable": "Ça semble lisible",
   "captureHintFindEdges": "Trouve les bords de la liste",
   "captureHintEdgesFound": "Bords trouvés",
-  "captureHintLeaveRoom": "Laisse de la marge autour"
+  "captureHintLeaveRoom": "Laisse de la marge autour",
+  "choreEveryHour": "{count, plural, =1{Toutes les heures} other{Toutes les {count} heures}}",
+  "choreEveryDay": "{count, plural, =1{Tous les jours} other{Tous les {count} jours}}",
+  "choreEveryWeek": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
+  "choreEveryMonth": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
+  "choreEveryYear": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}"
 }

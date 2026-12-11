@@ -1088,12 +1088,6 @@ abstract class AppLocalizations {
   /// **'One-off'**
   String get choreFrequencyOneOff;
 
-  /// Recurrence interval summary
-  ///
-  /// In en, this message translates to:
-  /// **'Every {interval} {unit}'**
-  String choreEveryInterval(num interval, String unit);
-
   /// Last action label: done today
   ///
   /// In en, this message translates to:
@@ -1405,78 +1399,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create or join a household first.'**
   String get choreCreationJoinFirst;
-
-  /// Singular recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Every {unit}'**
-  String choreCreationEverySingular(String unit);
-
-  /// Plural recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Every {n} {unit}'**
-  String choreCreationEveryPlural(num n, String unit);
-
-  /// Singular hour unit
-  ///
-  /// In en, this message translates to:
-  /// **'hour'**
-  String get choreCreationUnitHourSingular;
-
-  /// Plural hours unit
-  ///
-  /// In en, this message translates to:
-  /// **'hours'**
-  String get choreCreationUnitHourPlural;
-
-  /// Singular day unit
-  ///
-  /// In en, this message translates to:
-  /// **'day'**
-  String get choreCreationUnitDaySingular;
-
-  /// Plural days unit
-  ///
-  /// In en, this message translates to:
-  /// **'days'**
-  String get choreCreationUnitDayPlural;
-
-  /// Singular week unit
-  ///
-  /// In en, this message translates to:
-  /// **'week'**
-  String get choreCreationUnitWeekSingular;
-
-  /// Plural weeks unit
-  ///
-  /// In en, this message translates to:
-  /// **'weeks'**
-  String get choreCreationUnitWeekPlural;
-
-  /// Singular month unit
-  ///
-  /// In en, this message translates to:
-  /// **'month'**
-  String get choreCreationUnitMonthSingular;
-
-  /// Plural months unit
-  ///
-  /// In en, this message translates to:
-  /// **'months'**
-  String get choreCreationUnitMonthPlural;
-
-  /// Singular year unit
-  ///
-  /// In en, this message translates to:
-  /// **'year'**
-  String get choreCreationUnitYearSingular;
-
-  /// Plural years unit
-  ///
-  /// In en, this message translates to:
-  /// **'years'**
-  String get choreCreationUnitYearPlural;
 
   /// Monday abbreviation
   ///
@@ -13264,6 +13186,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave room around the edges'**
   String get captureHintLeaveRoom;
+
+  /// How often a chore repeats, counted in hours
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String choreEveryHour(int count);
+
+  /// How often a chore repeats, counted in days
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String choreEveryDay(int count);
+
+  /// How often a chore repeats, counted in weeks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every week} other{Every {count} weeks}}'**
+  String choreEveryWeek(int count);
+
+  /// How often a chore repeats, counted in months
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every month} other{Every {count} months}}'**
+  String choreEveryMonth(int count);
+
+  /// How often a chore repeats, counted in years
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
+  String choreEveryYear(int count);
 }
 
 class _AppLocalizationsDelegate

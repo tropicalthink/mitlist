@@ -527,18 +527,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Cada {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "choreDoneToday": "Hecha hoy",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -757,67 +745,6 @@
   "choreCreationJoinFirst": "Crea o únete a un hogar primero.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Cada {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Cada {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "hora",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "horas",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "día",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "días",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "semana",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "semanas",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "mes",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "meses",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "año",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "años",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Lun",
   "@choreDayMon": {
@@ -6070,5 +5997,10 @@
   "captureHintUsable": "Parece legible",
   "captureHintFindEdges": "Busca los bordes de la lista",
   "captureHintEdgesFound": "Bordes encontrados",
-  "captureHintLeaveRoom": "Deja margen alrededor"
+  "captureHintLeaveRoom": "Deja margen alrededor",
+  "choreEveryHour": "{count, plural, =1{Cada hora} other{Cada {count} horas}}",
+  "choreEveryDay": "{count, plural, =1{Cada día} other{Cada {count} días}}",
+  "choreEveryWeek": "{count, plural, =1{Cada semana} other{Cada {count} semanas}}",
+  "choreEveryMonth": "{count, plural, =1{Cada mes} other{Cada {count} meses}}",
+  "choreEveryYear": "{count, plural, =1{Cada año} other{Cada {count} años}}"
 }

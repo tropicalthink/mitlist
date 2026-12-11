@@ -13,6 +13,7 @@ import '../services/scan/grocery_suggestion_service.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
+import '../utils/chore_repeat_label.dart';
 import '../utils/haptics.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -572,29 +573,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   }
 
   /// Live, singular-aware summary of the repeat interval, e.g. "Every 2 weeks".
-  String get _intervalSummary {
-    final n = _periodInterval;
-    final unit = switch (_recurrence) {
-      _Recurrence.hourly => n == 1
-          ? _l10n.choreCreationUnitHourSingular
-          : _l10n.choreCreationUnitHourPlural,
-      _Recurrence.weekly => n == 1
-          ? _l10n.choreCreationUnitWeekSingular
-          : _l10n.choreCreationUnitWeekPlural,
-      _Recurrence.monthly => n == 1
-          ? _l10n.choreCreationUnitMonthSingular
-          : _l10n.choreCreationUnitMonthPlural,
-      _Recurrence.yearly => n == 1
-          ? _l10n.choreCreationUnitYearSingular
-          : _l10n.choreCreationUnitYearPlural,
-      _ => n == 1
-          ? _l10n.choreCreationUnitDaySingular
-          : _l10n.choreCreationUnitDayPlural,
-    };
-    return n == 1
-        ? _l10n.choreCreationEverySingular(unit)
-        : _l10n.choreCreationEveryPlural(n, unit);
-  }
+  String get _intervalSummary =>
+      choreRepeatLabel(_l10n, _frequencyValue(), _periodInterval) ??
+      _l10n.choreEveryDay(_periodInterval);
 
   @override
   Widget build(BuildContext context) {

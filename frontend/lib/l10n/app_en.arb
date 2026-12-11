@@ -809,18 +809,6 @@
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
   },
-  "choreEveryInterval": "Every {interval} {unit}",
-  "@choreEveryInterval": {
-    "description": "Recurrence interval summary",
-    "placeholders": {
-      "interval": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "choreDoneToday": "Done today",
   "@choreDoneToday": {
     "description": "Last action label: done today"
@@ -1056,67 +1044,6 @@
   "choreCreationJoinFirst": "Create or join a household first.",
   "@choreCreationJoinFirst": {
     "description": "Snackbar when creating chore without household"
-  },
-  "choreCreationEverySingular": "Every {unit}",
-  "@choreCreationEverySingular": {
-    "description": "Singular recurrence label",
-    "placeholders": {
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationEveryPlural": "Every {n} {unit}",
-  "@choreCreationEveryPlural": {
-    "description": "Plural recurrence label",
-    "placeholders": {
-      "n": {
-        "type": "num"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
-  "choreCreationUnitHourSingular": "hour",
-  "@choreCreationUnitHourSingular": {
-    "description": "Singular hour unit"
-  },
-  "choreCreationUnitHourPlural": "hours",
-  "@choreCreationUnitHourPlural": {
-    "description": "Plural hours unit"
-  },
-  "choreCreationUnitDaySingular": "day",
-  "@choreCreationUnitDaySingular": {
-    "description": "Singular day unit"
-  },
-  "choreCreationUnitDayPlural": "days",
-  "@choreCreationUnitDayPlural": {
-    "description": "Plural days unit"
-  },
-  "choreCreationUnitWeekSingular": "week",
-  "@choreCreationUnitWeekSingular": {
-    "description": "Singular week unit"
-  },
-  "choreCreationUnitWeekPlural": "weeks",
-  "@choreCreationUnitWeekPlural": {
-    "description": "Plural weeks unit"
-  },
-  "choreCreationUnitMonthSingular": "month",
-  "@choreCreationUnitMonthSingular": {
-    "description": "Singular month unit"
-  },
-  "choreCreationUnitMonthPlural": "months",
-  "@choreCreationUnitMonthPlural": {
-    "description": "Plural months unit"
-  },
-  "choreCreationUnitYearSingular": "year",
-  "@choreCreationUnitYearSingular": {
-    "description": "Singular year unit"
-  },
-  "choreCreationUnitYearPlural": "years",
-  "@choreCreationUnitYearPlural": {
-    "description": "Plural years unit"
   },
   "choreDayMon": "Mon",
   "@choreDayMon": {
@@ -10033,5 +9960,15 @@
   "captureHintEdgesFound": "Edges found",
   "@captureHintEdgesFound": {"description": "Camera advice while photographing a list or document"},
   "captureHintLeaveRoom": "Leave room around the edges",
-  "@captureHintLeaveRoom": {"description": "Camera advice while photographing a list or document"}
+  "@captureHintLeaveRoom": {"description": "Camera advice while photographing a list or document"},
+  "choreEveryHour": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@choreEveryHour": {"description": "How often a chore repeats, counted in hours", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryDay": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@choreEveryDay": {"description": "How often a chore repeats, counted in days", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryWeek": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@choreEveryWeek": {"description": "How often a chore repeats, counted in weeks", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryMonth": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@choreEveryMonth": {"description": "How often a chore repeats, counted in months", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryYear": "{count, plural, =1{Every year} other{Every {count} years}}",
+  "@choreEveryYear": {"description": "How often a chore repeats, counted in years", "placeholders": {"count": {"type": "int"}}}
 }

@@ -29,6 +29,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/chore_next_due.dart';
+import '../../utils/chore_repeat_label.dart';
 import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show choreLedgerWhen;
@@ -2453,15 +2454,8 @@ String _formatDate(DateTime date) {
 
 String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {
   if (interval > 1) {
-    final unit = switch (frequency) {
-      'hourly' => l10n.choreCreationUnitHourPlural,
-      'daily' => l10n.choreCreationUnitDayPlural,
-      'weekly' => l10n.choreCreationUnitWeekPlural,
-      'monthly' => l10n.choreCreationUnitMonthPlural,
-      'yearly' => l10n.choreCreationUnitYearPlural,
-      _ => '',
-    };
-    if (unit.isNotEmpty) return l10n.choreEveryInterval(interval, unit);
+    final every = choreRepeatLabel(l10n, frequency, interval);
+    if (every != null) return every;
   }
   return switch (frequency) {
     'hourly' => l10n.choreFrequencyHourly,

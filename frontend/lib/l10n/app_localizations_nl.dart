@@ -602,11 +602,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreFrequencyOneOff => 'Eenmalig';
 
   @override
-  String choreEveryInterval(num interval, String unit) {
-    return 'Elke $interval $unit';
-  }
-
-  @override
   String get choreDoneToday => 'Vandaag gedaan';
 
   @override
@@ -788,46 +783,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get choreCreationJoinFirst =>
       'Maak of word eerst lid van een huishouden.';
-
-  @override
-  String choreCreationEverySingular(String unit) {
-    return 'Elke $unit';
-  }
-
-  @override
-  String choreCreationEveryPlural(num n, String unit) {
-    return 'Elke $n $unit';
-  }
-
-  @override
-  String get choreCreationUnitHourSingular => 'uur';
-
-  @override
-  String get choreCreationUnitHourPlural => 'uur';
-
-  @override
-  String get choreCreationUnitDaySingular => 'dag';
-
-  @override
-  String get choreCreationUnitDayPlural => 'dagen';
-
-  @override
-  String get choreCreationUnitWeekSingular => 'week';
-
-  @override
-  String get choreCreationUnitWeekPlural => 'weken';
-
-  @override
-  String get choreCreationUnitMonthSingular => 'maand';
-
-  @override
-  String get choreCreationUnitMonthPlural => 'maanden';
-
-  @override
-  String get choreCreationUnitYearSingular => 'jaar';
-
-  @override
-  String get choreCreationUnitYearPlural => 'jaar';
 
   @override
   String get choreDayMon => 'Ma';
@@ -7967,4 +7922,59 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get captureHintLeaveRoom => 'Laat ruimte rond de randen';
+
+  @override
+  String choreEveryHour(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count uur',
+      one: 'Elk uur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count dagen',
+      one: 'Elke dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count weken',
+      one: 'Elke week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count maanden',
+      one: 'Elke maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count jaar',
+      one: 'Elk jaar',
+    );
+    return '$_temp0';
+  }
 }
