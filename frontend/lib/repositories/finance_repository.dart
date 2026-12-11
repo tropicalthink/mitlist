@@ -742,8 +742,9 @@ class FinanceRepository {
 
   /// Drops a queued settlement that has not synced yet (the offline "cancel").
   ///
-  /// Cancelling an unsynced settlement must never POST — there is nothing on
-  /// the server to cancel — so this removes the op and the optimistic row.
+  /// Cancelling a settlement the server cannot have must never send anything,
+  /// so this removes the op and the optimistic row. One whose create went
+  /// out unanswered may be on the server: the cancel is queued behind it.
   Future<void> cancelLocalSettlement(
       String groupId, String settlementId) async {
     final synced = _syncedIds[settlementId];
@@ -752,7 +753,9 @@ class FinanceRepository {
       return cancelSettlementOfflineFirst(groupId, synced);
     }
     for (final op in await _db.getOutboxOpsByType('createSettlement')) {
-      if (op.entityId == settlementId) await _db.deleteOutboxOp(op.id);
+      if (op.entityId == settlementId && !await dropCreateIfUnsent(_db, op)) {
+        return _queueCancelSettlement(groupId, settlementId);
+      }
     }
     final remaining = (await getSettlementsOnce(groupId))
         .where((s) => s.id != settlementId)
@@ -770,7 +773,10 @@ class FinanceRepository {
       String groupId, String settlementId) async {
     final id = resolveId(settlementId);
     if (id.startsWith('local-')) return cancelLocalSettlement(groupId, id);
+    return _queueCancelSettlement(groupId, id);
+  }
 
+  Future<void> _queueCancelSettlement(String groupId, String id) async {
     await _db.enqueueOutbox(
       id: _uuid.v4(),
       type: 'cancelSettlement',
@@ -935,20 +941,23 @@ class FinanceRepository {
           ..where((t) => t.id.equals(expenseId)))
         .getSingleOrNull();
 
+    var queued = false;
     await _db.transaction(() async {
       await (_db.delete(_db.expensesTable)
             ..where((t) => t.id.equals(expenseId)))
           .go();
       // Edits queued for it are moot either way.
       await _db.deleteOutboxOpsByTypeAndEntity('updateExpense', expenseId);
-      if (unsyncedCreate != null) {
-        // Never reached the server, so there is nothing to DELETE: dropping
+      if (unsyncedCreate != null &&
+          await dropCreateIfUnsent(_db, unsyncedCreate)) {
+        // The server cannot have it, so there is nothing to DELETE: dropping
         // the queued create is the whole delete. (If its POST is in flight
         // right now, `_syncCreateExpense` sees the op gone and finishes the
-        // delete against the real id.)
-        await _db.deleteOutboxOp(unsyncedCreate.id);
+        // delete against the real id.) A create that went out unanswered
+        // stays, and the delete below follows it under the temp id.
         return;
       }
+      queued = true;
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteExpense',
@@ -962,7 +971,7 @@ class FinanceRepository {
       );
     });
 
-    if (unsyncedCreate == null) _afterLocalWrite();
+    if (queued) _afterLocalWrite();
   }
 
   /// The still-queued create op of [type] for [entityId], if any.
@@ -1087,12 +1096,14 @@ class FinanceRepository {
       String groupId, String requestedId) async {
     final id = resolveId(requestedId);
     final unsyncedCreate = await _pendingCreateOp('createRecurringExpense', id);
+    var queued = false;
     await _db.transaction(() async {
       await _db.deleteOutboxOpsByTypeAndEntity('updateRecurringExpense', id);
-      if (unsyncedCreate != null) {
-        await _db.deleteOutboxOp(unsyncedCreate.id);
+      if (unsyncedCreate != null &&
+          await dropCreateIfUnsent(_db, unsyncedCreate)) {
         return;
       }
+      queued = true;
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteRecurringExpense',
@@ -1102,7 +1113,7 @@ class FinanceRepository {
         entityId: id,
       );
     });
-    if (unsyncedCreate == null) _afterLocalWrite();
+    if (queued) _afterLocalWrite();
   }
 
   Future<bool> _hasPendingRecurring(String groupId) async {
@@ -1333,15 +1344,23 @@ class FinanceRepository {
       return;
     }
 
+    // Cancelled since its create went out unanswered: the queued cancel
+    // follows, under the server id from here on.
+    final cancelled = localId != null &&
+        await _db.pendingOpCountForEntity('cancelSettlement', localId) > 0;
     final updated = [
       for (final s in await getSettlementsOnce(groupId))
         if (s.id != localId) s,
-      created,
+      if (!cancelled) created,
     ];
     await _db.upsertSettlements(
       groupId: groupId,
       settlementsJson: jsonEncode(updated.map((s) => s.toJson()).toList()),
     );
+    if (localId != null) {
+      await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
+      await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
+    }
     await _db.deleteOutboxOp(opId);
   }
 
@@ -1509,6 +1528,11 @@ class FinanceRepository {
       await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
       await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
+      // Deleted since its create went out unanswered: the queued delete
+      // follows, so the row stays gone.
+      if (await _db.pendingOpCountForEntity('deleteExpense', created.id) > 0) {
+        return;
+      }
       // Edits still queued keep showing until they drain too.
       await _db.upsertExpensesRows(
           [_toExpensesRow(await _withQueuedEdits(created))]);

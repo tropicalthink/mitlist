@@ -345,25 +345,31 @@ class ChoreRepository {
 
   /// Removes a chore locally and queues its delete.
   ///
-  /// A chore that never reached the server has nothing to delete there: its
-  /// queued create and everything queued against it are simply dropped. If
-  /// that create is already in flight, the create handler notices its op is
-  /// gone and deletes the server copy (see the `createChore` handler).
+  /// A chore the server cannot have has nothing to delete there: its queued
+  /// create and everything queued against it are simply dropped. If that
+  /// create is already in flight, the create handler notices its op is gone
+  /// and deletes the server copy (see the `createChore` handler). A create
+  /// that went out unanswered may have landed: it stays, and the delete is
+  /// queued behind it under the local id.
   Future<void> deleteOfflineFirst(String choreId,
       {required String groupId, String? name}) async {
     final id = _resolveId(choreId);
     if (_isLocalId(id)) {
       final queued = await _pendingOps([..._choreOpTypes, ..._subtaskOpTypes]);
+      var sent = false;
       await _db.transaction(() async {
         for (final op in queued) {
           final payload = _decodePayload(op.payloadJson);
-          if (op.entityId == id || payload?['choreId'] == id) {
-            await _db.deleteOutboxOp(op.id);
+          if (op.entityId != id && payload?['choreId'] != id) continue;
+          if (op.type == 'createChore') {
+            if (!await dropCreateIfUnsent(_db, op)) sent = true;
+            continue;
           }
+          await _db.deleteOutboxOp(op.id);
         }
-        await _patchCache(groupId, (e) => _removeChore(e, id));
+        if (!sent) await _patchCache(groupId, (e) => _removeChore(e, id));
       });
-      return;
+      if (!sent) return;
     }
     await _queueChoreOp(
       type: 'deleteChore',
@@ -1005,14 +1011,24 @@ class ChoreRepository {
     final sid = _resolveId(subtaskId);
     final payload = {'choreId': cid, 'subtaskId': sid};
     if (_isLocalId(sid)) {
-      // Never reached the server: dropping its queued ops is the delete.
+      // The server cannot have it: dropping its queued ops is the delete. A
+      // create that went out unanswered stays, and the delete follows it.
+      var sent = false;
       await _db.transaction(() async {
-        await _db.deleteOutboxOpsByTypeAndEntity('createChoreSubtask', sid);
+        for (final create
+            in await _db.getOutboxOpsByType('createChoreSubtask')) {
+          if (create.entityId == sid &&
+              !await dropCreateIfUnsent(_db, create)) {
+            sent = true;
+          }
+        }
         await _db.deleteOutboxOpsByTypeAndEntity('updateChoreSubtask', sid);
-        await _patchSubtasks(
-            cid, (e) => _applySubtaskOp(e, 'deleteChoreSubtask', payload));
+        if (!sent) {
+          await _patchSubtasks(
+              cid, (e) => _applySubtaskOp(e, 'deleteChoreSubtask', payload));
+        }
       });
-      return;
+      if (!sent) return;
     }
     await _db.transaction(() async {
       await _patchSubtasks(

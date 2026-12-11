@@ -438,11 +438,14 @@ class RecipeRepository {
     await _db.transaction(() async {
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
-      if (await _pendingCreateRequest(recipeId) != null) {
-        // The server never had it (its create is queued or was refused), so
-        // the delete is dropping its create and everything queued under its
-        // temp id. A delete sent under that id 404s while the failed create
-        // stays, brings the recipe back and would create it on Retry all.
+      final create = await _queuedCreate(recipeId);
+      if (create != null && await dropCreateIfUnsent(_db, create)) {
+        // The server cannot have it (its create never went out, or was
+        // refused), so the delete is dropping its create and everything
+        // queued under its temp id. A delete sent under that id 404s while
+        // the failed create stays, brings the recipe back and would create
+        // it on Retry all. A create that went out unanswered stays instead,
+        // and the delete below follows it under the temp id.
         await _db.deleteOutboxOpsForEntity(recipeId);
         for (final op in await _opsOfTypes(const [
           'addRecipeToCollection',
@@ -1013,11 +1016,16 @@ class RecipeRepository {
   }
 
   Future<Map<String, dynamic>?> _pendingCreateRequest(String recipeId) async {
+    final create = await _queuedCreate(recipeId);
+    final request = create == null ? null : _decode(create.payloadJson);
+    final body = request?['request'];
+    return body is Map ? body.cast<String, dynamic>() : null;
+  }
+
+  /// The queued create of [recipeId], made offline and not synced yet.
+  Future<OutboxOp?> _queuedCreate(String recipeId) async {
     for (final op in await _db.getOutboxOpsByType('createRecipe')) {
-      final payload = _decode(op.payloadJson);
-      if (payload?['tempId'] != recipeId) continue;
-      final request = payload!['request'];
-      if (request is Map) return request.cast<String, dynamic>();
+      if (_decode(op.payloadJson)?['tempId'] == recipeId) return op;
     }
     return null;
   }

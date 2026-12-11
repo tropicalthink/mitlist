@@ -361,19 +361,20 @@ class PinwallRepository {
 
   /// Removes a note now and queues the server delete.
   ///
-  /// A note that never reached the server has nothing to delete there: its
-  /// queued create, edits and moves are simply dropped, so a note pinned and
-  /// unpinned on a plane never touches the network. Edits and moves still
-  /// queued for a synced note are dropped too; they would only be sent to a
-  /// note that is about to be gone.
+  /// A note the server cannot have has nothing to delete there: its queued
+  /// create, edits and moves are simply dropped, so a note pinned and
+  /// unpinned on a plane never touches the network. A create that went out
+  /// unanswered may have landed, so it stays and the delete follows it under
+  /// the temp id. Edits and moves still queued are dropped either way; they
+  /// would only be sent to a note that is about to be gone.
   Future<void> deletePostOfflineFirst(String groupId, String postId) async {
     postId = resolveId(postId);
     await _db.transaction(() async {
       await _db.deleteOutboxOpsByTypeAndEntity(_updateOp, postId);
       await _db.deleteOutboxOpsByTypeAndEntity(_positionOp, postId);
-      if (_isLocalId(postId)) {
-        await _db.deleteOutboxOpsByTypeAndEntity(_createOp, postId);
-      } else {
+      final create = _isLocalId(postId) ? await _queuedCreate(postId) : null;
+      if (!_isLocalId(postId) ||
+          (create != null && !await dropCreateIfUnsent(_db, create))) {
         await _db.enqueueOutbox(
           id: _uuid.v4(),
           type: _deleteOp,
@@ -389,6 +390,13 @@ class PinwallRepository {
   }
 
   static bool _isLocalId(String id) => id.startsWith('local-');
+
+  Future<OutboxOp?> _queuedCreate(String postId) async {
+    for (final create in await _db.getOutboxOpsByType(_createOp)) {
+      if (create.entityId == postId) return create;
+    }
+    return null;
+  }
 
   /// The server id [id] ended up with if it was a temp id that has synced,
   /// otherwise [id] itself.
@@ -606,6 +614,7 @@ class PinwallRepository {
           await refreshPosts(groupId).catchError((_) {});
         },
         _deleteOp: (op, payload) async {
+          if (await _waitsForCreate(op, payload)) return;
           final groupId = payload['groupId'] as String;
           try {
             await _remote.deletePost(
@@ -734,11 +743,11 @@ class PinwallRepository {
     });
   }
 
-  /// Whether an edit or move targets a note whose create has not synced yet.
-  /// It stays queued (without spending an attempt) until the create lands
-  /// and retargets it. When the create failed for good, the op is parked
-  /// with it, so "Retry" re-sends both in order; with no create left at all
-  /// (it was discarded), the op can never be sent and is dropped.
+  /// Whether an edit, move or delete targets a note whose create has not
+  /// synced yet. It stays queued (without spending an attempt) until the
+  /// create lands and retargets it. When the create failed for good, the op
+  /// is parked with it, so "Retry" re-sends both in order; with no create
+  /// left at all (it was discarded), the op can never be sent and is dropped.
   Future<bool> _waitsForCreate(
     OutboxOp op,
     Map<String, dynamic> payload,

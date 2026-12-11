@@ -1709,19 +1709,25 @@ class ListRepository {
 
   /// Deletes a list and its items locally and queues a `deleteList` op. Every
   /// op still queued for the list is dropped with it: the server would only
-  /// answer them with a 404. A list that never reached the server needs no
-  /// request at all — dropping its queued create is the whole delete.
+  /// answer them with a 404. A list the server cannot have needs no request
+  /// at all — dropping its queued create is the whole delete. A create that
+  /// went out unanswered may have made the list: it stays, and the delete
+  /// follows it under the temporary id.
   Future<void> deleteListOfflineFirst(String listId) async {
     listId = resolveListId(listId);
-    final local = isLocalListId(listId);
+    var queue = !isLocalListId(listId);
     await _db.transaction(() async {
       await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
           .go();
       await _db.deleteItemsForList(listId);
       for (final op in await _queuedOpsForList(listId)) {
+        if (op.type == 'createList') {
+          if (!await dropCreateIfUnsent(_db, op)) queue = true;
+          continue;
+        }
         await _db.deleteOutboxOp(op.id);
       }
-      if (local) return;
+      if (!queue) return;
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteList',
@@ -1732,7 +1738,7 @@ class ListRepository {
       );
     });
     _itemsFetched.remove(listId);
-    if (!local) _afterLocalWrite();
+    if (queue) _afterLocalWrite();
   }
 
   /// Schedules (or clears, with null) the list's household reminder through

@@ -49,6 +49,32 @@ abstract final class OutboxErrorCode {
   }
 }
 
+/// Whether the server may hold what [op] wrote: it went out and no answer
+/// said it was refused (no answer, a timeout, a 5xx, a 409 for its key, or a
+/// failure on the device after it left). A refusal (any other 4xx) and an
+/// op never sent leave nothing on the server.
+bool outboxOpMayHaveLanded(OutboxOp op) {
+  if (op.lastAttemptAt == null) return false;
+  final status = OutboxErrorCode.statusOf(op.lastError ?? '');
+  return status == null || status == 409 || status >= 500;
+}
+
+/// Clears [create] out of the way of a delete of what it makes. Returns true
+/// when the create was dropped: the server cannot have it, so dropping it is
+/// the whole delete. Otherwise the create stays queued (re-armed if it had
+/// failed for good, so it goes out first) and the caller queues the delete
+/// under the temp id, which the create's sync points at the server id.
+Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
+  if (!outboxOpMayHaveLanded(create)) {
+    await db.deleteOutboxOp(create.id);
+    return true;
+  }
+  if (create.attemptCount >= kOutboxMaxAttempts) {
+    await db.resetFailedOutboxOps(id: create.id);
+  }
+  return false;
+}
+
 /// Ops a drain sends together in one request instead of one call each (see
 /// [OutboxDrainer.drain]). [T] is the request [take] makes of an op.
 class OutboxBatch<T> {
