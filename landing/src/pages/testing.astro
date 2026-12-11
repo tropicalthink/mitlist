@@ -28,7 +28,7 @@ const privacyPath = language === "de" ? "/datenschutz#testing" : "/privacy#testi
         <span class="stamp">{copy.beta}</span>
         <h1 class="display">{copy.headline}</h1>
         <p class="lead">{copy.intro}</p>
-        <p class="android-now"><strong>{copy.android}</strong> <a class="btn btn--primary" href={site.playStoreUrl} rel="noopener">{copy.androidButton}</a></p>
+        <p class="android-now"><strong>{copy.android}</strong> <a class="btn" href={site.playStoreUrl} rel="noopener">{copy.androidButton}</a></p>
         <ol>{copy.steps.map((step) => <li>{step}</li>)}</ol>
         <a href={site.appUrl}>{copy.web}</a>
         <a href={site.feedbackUrl}>{copy.feedback}</a>
@@ -127,29 +127,29 @@ const privacyPath = language === "de" ? "/datenschutz#testing" : "/privacy#testi
 </script>
 </Layout>
 <style>
-  main { color: var(--ink); background: var(--paper-2); }
-  .testing { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 4rem); padding-block: 4rem; align-items: start; }
-  .testing__intro { display: grid; gap: 1.5rem; }
+  .testing { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 4rem); padding-block: clamp(3rem, 2rem + 4vw, 5rem); align-items: start; }
+  .testing__intro { display: grid; gap: 1.25rem; }
   .testing__intro .stamp { justify-self: start; }
-  .testing__intro .display { font-size: clamp(2.6rem, 5vw, 4rem); }
-  ol { padding-left: 1.3rem; margin: 0; }
-  .android-now { display: grid; gap: 0.75rem; justify-items: start; margin: 0; padding: 1rem 1.1rem; border: 2px solid var(--ink); background: var(--paper-2, var(--paper)); }
+  .testing__intro a:not(.btn) { color: var(--accent-text); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; justify-self: start; }
+  ol { padding-left: 1.3rem; margin: 0; color: var(--text-2); }
+  .android-now { display: grid; gap: 0.75rem; justify-items: start; margin: 0; padding: 1.25rem; border: 1px solid var(--hairline); background: var(--surface-2); }
   li + li { margin-top: .75rem; }
-  .signup { position: relative; display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem); border: var(--border); background: var(--paper); box-shadow: var(--shadow-lg); }
-  .signup > label, legend { font-weight: 700; }
-  input[type="email"] { width: 100%; min-height: 48px; padding: .75rem; border: var(--border); border-radius: 0; background: var(--paper-2); color: var(--ink); font: inherit; }
-  .hint, .consent, small { font-size: .9rem; color: var(--ink-3); }
+  .signup { position: relative; display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--hairline); background: var(--raised); }
+  .signup > label, legend { font-weight: 600; }
+  input[type="email"] { width: 100%; min-height: 48px; padding: .75rem; border: 1px solid var(--control); border-radius: 0; background: var(--surface); color: var(--text); font: inherit; }
+  input[type="email"]:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0; }
+  .hint, .consent, small { font-size: .9375rem; color: var(--text-2); }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { margin-bottom: .75rem; }
   .platforms { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-  .platforms label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .25rem .5rem; border: var(--border); padding: .75rem; cursor: pointer; }
-  .platforms label:has(:checked) { background: var(--orange-100); box-shadow: var(--shadow-sm); }
+  .platforms label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .25rem .5rem; border: 1px solid var(--control); padding: .75rem; cursor: pointer; }
+  .platforms label:has(:checked) { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
   small { grid-column: 2; }
-  input[type="radio"], input[type="checkbox"] { accent-color: var(--orange-700); width: 20px; height: 20px; flex-shrink: 0; }
+  input[type="radio"], input[type="checkbox"] { accent-color: var(--accent-text); width: 20px; height: 20px; flex-shrink: 0; }
   .consent { display: flex; align-items: start; gap: .5rem; min-height: 44px; font-weight: 400 !important; }
   .turnstile { min-height: 0; }
   button { min-height: 48px; }
   button:disabled { opacity: .65; cursor: wait; }
   #signup-status:empty { display: none; }
-  @media (max-width: 760px) { .testing { grid-template-columns: 1fr; padding-block: 2.5rem; } }
+  @media (max-width: 760px) { .testing { grid-template-columns: 1fr; } }
 </style>
