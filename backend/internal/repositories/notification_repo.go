@@ -55,6 +55,13 @@ func (r *NotificationRepository) GetNotificationByID(ctx context.Context, id uui
 	return &n, nil
 }
 
+// inCurrentHousehold keeps a notification of the reader ($1) when it belongs
+// to no household or to one they still live in: a household they left is no
+// longer theirs to open.
+const inCurrentHousehold = `(group_id IS NULL OR EXISTS (
+			SELECT 1 FROM group_memberships gm
+			WHERE gm.group_id = notifications.group_id AND gm.user_id = $1 AND gm.left_at IS NULL))`
+
 // ListNotificationsByUser lists notifications for a user, newest first.
 func (r *NotificationRepository) ListNotificationsByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Notification, error) {
 	if limit <= 0 {
@@ -66,7 +73,7 @@ func (r *NotificationRepository) ListNotificationsByUser(ctx context.Context, us
 	query := `
 		SELECT id, user_id, COALESCE(group_id, '00000000-0000-0000-0000-000000000000'::uuid), type, title, body, data, is_read, read_at, created_at
 		FROM notifications
-		WHERE user_id = $1
+		WHERE user_id = $1 AND ` + inCurrentHousehold + `
 		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`
@@ -138,7 +145,7 @@ func (r *NotificationRepository) ListNotificationsByUserBefore(ctx context.Conte
 	rows, err := r.db.Query(ctx, `
 		SELECT id, user_id, COALESCE(group_id, '00000000-0000-0000-0000-000000000000'::uuid), type, title, body, data, is_read, read_at, created_at
 		FROM notifications
-		WHERE user_id = $1 AND (created_at, id) < ($2, $3)
+		WHERE user_id = $1 AND (created_at, id) < ($2, $3) AND `+inCurrentHousehold+`
 		ORDER BY created_at DESC, id DESC
 		LIMIT $4
 	`, userID, before, beforeID, limit)
@@ -198,7 +205,7 @@ func (r *NotificationRepository) CountUnreadNotifications(ctx context.Context, u
 	err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*)
 		FROM notifications
-		WHERE user_id = $1 AND is_read = false
+		WHERE user_id = $1 AND is_read = false AND `+inCurrentHousehold+`
 	`, userID).Scan(&count)
 	return count, err
 }

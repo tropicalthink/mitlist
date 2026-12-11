@@ -60,6 +60,9 @@ class _FeedEntry {
 bool _needsAction(NotificationModel n) =>
     !n.isRead && n.type == 'settlement_requested';
 
+/// The id the server gives a notification that belongs to no household.
+const _noHousehold = '00000000-0000-0000-0000-000000000000';
+
 /// The list a list-update notification is about, or null for other kinds.
 String? _listKey(NotificationModel n) {
   if (n.type != 'list_item_added' && n.type != 'list_items_added_digest') {
@@ -360,9 +363,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       GoRouter.of(context),
       payload,
       preserveInbox: true,
-      switchGroup: (groupId) =>
-          ref.read(currentGroupIdProvider.notifier).set(groupId),
+      // Only into a household the person lives in: not one they left, nor
+      // the no-household id of their own notifications.
+      switchGroup: (groupId) async {
+        if (groupId == _noHousehold || !_isYourHousehold(groupId)) return;
+        await ref.read(currentGroupIdProvider.notifier).set(groupId);
+      },
     );
+  }
+
+  /// Whether [groupId] is one of the person's households; true while they
+  /// are not known yet.
+  bool _isYourHousehold(String groupId) {
+    final known = ref.read(cachedGroupsProvider).valueOrNull;
+    return known == null || known.any((g) => g.id == groupId);
   }
 
   Map<String, dynamic>? _parsePayload(dynamic data) {
@@ -405,7 +419,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// a single row.
   List<_FeedEntry> _buildEntries(AppLocalizations l10n) {
     final entries = <_FeedEntry>[];
-    final actionable = _items.where(_needsAction).toList();
+    // A household the person has left is no longer theirs to open: its
+    // notifications leave the inbox (the server stops sending them too).
+    final shown = _items.where((n) {
+      final groupId = n.groupId;
+      return groupId == null ||
+          groupId.isEmpty ||
+          groupId == _noHousehold ||
+          _isYourHousehold(groupId);
+    }).toList();
+    final actionable = shown.where(_needsAction).toList();
     if (actionable.isNotEmpty) {
       entries.add(_FeedEntry.header(l10n.needsYouTitle));
       for (final n in actionable) {
@@ -413,7 +436,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
     }
     String? section;
-    for (final n in _items) {
+    for (final n in shown) {
       if (_needsAction(n)) continue;
       final s = _sectionFor(n.createdAt, l10n);
       if (s != section) {
