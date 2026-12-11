@@ -10,6 +10,7 @@ import 'package:mitlist/screens/auth/signup_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/screens/tour/tour_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Auth implements AuthService {
@@ -121,6 +122,30 @@ void main() {
       (tester) async {
     await _pump(tester, '/signup');
     expect(find.text('Continue as guest'), findsOneWidget);
+  });
+
+  testWidgets(
+      'email is one of the account doors; the guest start is a quiet line',
+      (tester) async {
+    await _pump(tester, '/signup');
+    final email = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Sign up with email'));
+    final google = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Continue with Google'));
+    expect(email.variant, google.variant);
+    expect(email.size, google.size);
+
+    final guest = tester
+        .widget<AppButton>(find.widgetWithText(AppButton, 'Continue as guest'));
+    expect(guest.variant, AppButtonVariant.ghost);
+    expect(guest.size, AppButtonSize.sm);
+    expect(find.text('Just looking?'), findsOneWidget);
+    // Nothing on the account step shouts: no solid button before the form.
+    expect(
+        tester
+            .widgetList<AppButton>(find.byType(AppButton))
+            .where((b) => b.variant == AppButtonVariant.solid),
+        isEmpty);
   });
 
   testWidgets('Continue with email on the sample pages opens the form itself',

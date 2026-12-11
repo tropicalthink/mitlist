@@ -438,17 +438,21 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             ),
             const SizedBox(height: MitlistSpacing.space3),
           ],
-          if (hasOAuth) ...[
-            Divider(color: scheme.outlineVariant, thickness: 2, height: 2),
-            const SizedBox(height: MitlistSpacing.space3),
-          ],
-          if (hasOAuth && !showForm)
+          // Email is the third way in, as plain as the other two.
+          if (hasOAuth && !showForm) ...[
             AppButton(
               text: l10n.authSignupWithEmailButton,
-              variant: AppButtonVariant.ghost,
+              icon: const Icon(Icons.mail_outline_rounded, size: 20),
+              variant: AppButtonVariant.outline,
               color: AppButtonColor.neutral,
               onPressed: busy ? null : _unfoldEmailForm,
             ),
+            const SizedBox(height: MitlistSpacing.space3),
+          ],
+          if (hasOAuth && showForm) ...[
+            Divider(color: scheme.outlineVariant, thickness: 1, height: 1),
+            const SizedBox(height: MitlistSpacing.space3),
+          ],
         ],
         if (!_awaitingVerification) ...[
           if (showForm) ...[
@@ -535,13 +539,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
               onPressed: (_isLoading || _isSuccess) ? null : _submit,
             ),
           ),
-        // Trying it first, without an account, from the account step itself
-        // (an invite has its own name door on the invite page).
+        // Trying it first, without an account: a quiet line, like "Have an
+        // account? Sign in", not a fourth door (an invite has its own name
+        // door on the invite page).
         if (providers.guest &&
             !_awaitingVerification &&
             (invite == null || invite.trim().isEmpty)) ...[
           const SizedBox(height: MitlistSpacing.space3),
-          const GuestContinueButton(),
+          const GuestContinueButton(quiet: true),
         ],
         const SizedBox(height: MitlistSpacing.space4),
         Wrap(
