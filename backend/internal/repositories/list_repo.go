@@ -534,8 +534,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	// The new updated_at comes back into item: the app bases its next edit of
 	// the item on the answer, and an old stamp there reads as someone else's
 	// change.
-	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, updated_at = NOW() WHERE id = $10 AND deleted_at IS NULL RETURNING updated_at`
-	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.ID).Scan(&item.UpdatedAt)
+	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW() WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
+	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID).Scan(&item.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
