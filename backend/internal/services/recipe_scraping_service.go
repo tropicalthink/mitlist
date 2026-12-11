@@ -102,6 +102,12 @@ func NewRecipeScrapingService() *RecipeScrapingService {
 }
 
 func (s *RecipeScrapingService) ScrapeRecipe(ctx context.Context, rawURL string) (*RecipeClipResponse, error) {
+	// TikTok and YouTube posts are read through their public endpoints, not
+	// fetched as pages.
+	if clip, ok, err := s.importVideoPost(ctx, rawURL); ok {
+		return clip, err
+	}
+
 	validated, err := security.ValidateAndResolveURL(ctx, rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("url not allowed: %w", err)

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -212,4 +213,12 @@ func TestScrapeHTMLStepsLeaveOutNotesAndSignOffs(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, strings.Join(tc.want, "\n\n"), got.InstructionsMD, tc.lang)
 	}
+}
+
+func TestScrapeRecipeSendsAVideoSiteLinkToTheVideoReader(t *testing.T) {
+	// A channel page is refused by the video reader before any request; the
+	// page fetcher would have tried to download it.
+	_, err := NewRecipeScrapingService().ScrapeRecipe(context.Background(), "https://www.youtube.com/@somecook")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "is not a video")
 }
