@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/billing_models.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/animated_strikethrough.dart';
@@ -125,7 +126,10 @@ class _SeatStrip extends StatelessWidget {
           label: l10n.premiumSeatsOpenPlace,
           child: DottedOutlineBox(
             size: MitlistSpacing.space11,
-            child: AppIcon(name: 'userPlus', size: 20, color: scheme.primary),
+            child: AppIcon(
+                name: 'userPlus',
+                size: 20,
+                color: MitlistTones.of(context).primaryText),
           ),
         ),
       ],

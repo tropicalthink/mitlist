@@ -28,6 +28,7 @@ import '../utils/expense_categories.dart';
 import '../utils/format_currency.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
+import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -2129,20 +2130,19 @@ class _AutoFilledRateHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         AppIcon(
           name: 'arrowPath',
           size: 14,
-          color: colorScheme.primary.withValues(alpha: 0.7),
+          color: MitlistTones.of(context).primaryText,
         ),
         const SizedBox(width: MitlistSpacing.xs),
         Expanded(
           child: Text(
             text,
             style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.primary.withValues(alpha: 0.7),
+              color: MitlistTones.of(context).primaryText,
             ),
           ),
         ),

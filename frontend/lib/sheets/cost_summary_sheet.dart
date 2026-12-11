@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/theme.dart';
 import '../utils/format_currency.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -144,7 +145,7 @@ class _CostRow extends StatelessWidget {
           value,
           style: isTotal
               ? Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                     fontWeight: FontWeight.bold,
                   )
               : Theme.of(context).textTheme.bodyMedium,
