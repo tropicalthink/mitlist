@@ -30,7 +30,7 @@ import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
-import '../../widgets/alert.dart';
+import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -816,31 +816,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: ScreenErrorShown(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppAlert(
-                          type: AppAlertType.error,
-                          message: l10n.hubLoadError,
-                        ),
-                        const SizedBox(height: MitlistSpacing.md),
-                        AppButton(
-                          text: l10n.commonRetry,
-                          onPressed: () {
-                            setState(() {
-                              _isLoading = true;
-                              _error = null;
-                            });
-                            _resolveAndLoad();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+            ? ScreenErrorShown(
+                child: LoadErrorState(
+                  title: l10n.hubLoadErrorTitle,
+                  onRetry: () {
+                    setState(() {
+                      _isLoading = true;
+                      _error = null;
+                    });
+                    _resolveAndLoad();
+                  },
                 ),
               )
             // No household: _resolveAndLoad already sent us to the board
@@ -848,25 +833,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             : _resolvedGroupId == null
                 ? const HubSkeleton()
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(MitlistSpacing.md),
-                          child: ScreenErrorShown(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AppAlert(
-                                  type: AppAlertType.error,
-                                  message: l10n.hubLoadError,
-                                ),
-                                const SizedBox(height: MitlistSpacing.md),
-                                AppButton(
-                                  text: l10n.commonRetry,
-                                  onPressed: _loadData,
-                                ),
-                              ],
-                            ),
-                          ),
+                    ? ScreenErrorShown(
+                        child: LoadErrorState(
+                          title: l10n.hubLoadErrorTitle,
+                          onRetry: _loadData,
                         ),
                       )
                     : RefreshIndicator(

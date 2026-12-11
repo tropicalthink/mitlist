@@ -278,8 +278,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get hubQuickAdd => 'Snel toevoegen';
 
   @override
-  String get hubLoadError =>
-      'Kon je huishoudens niet laden. Controleer je verbinding en probeer het opnieuw.';
+  String get hubLoadErrorTitle => 'Kon je huishouden niet laden';
 
   @override
   String get hubCalendarTooltip => 'Kalender';
@@ -4149,7 +4148,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get hubActivityError =>
-      'Activiteit kon niet worden geladen. Trek naar beneden op de hub om te vernieuwen.';
+      'Activiteit kon niet worden geladen. Trek naar beneden om het opnieuw te proberen.';
 
   @override
   String get storePickerTitle => 'Winkel kiezen';
@@ -6702,9 +6701,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get needsYouNothingYetDesc => 'Hier werkt het huis aan.';
 
   @override
-  String get needsYouNotYourTurn => 'Niet jouw beurt';
-
-  @override
   String joinLandingOpen(String name) {
     return '$name openen';
   }
@@ -6740,6 +6736,11 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String activityMemberJoined(String name, String when) {
     return '$name is lid geworden · $when';
+  }
+
+  @override
+  String activityYouJoined(String when) {
+    return 'Je bent lid geworden · $when';
   }
 
   @override

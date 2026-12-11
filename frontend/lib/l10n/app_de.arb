@@ -54,7 +54,7 @@
   "hubInviteToHousehold": "In den Haushalt einladen",
   "hubHouseholdSettings": "Haushaltseinstellungen",
   "hubQuickAdd": "Schnell hinzufügen",
-  "hubLoadError": "Haushalte konnten nicht geladen werden. Überprüfe deine Verbindung und versuche es erneut.",
+  "hubLoadErrorTitle": "Dein Haushalt konnte nicht geladen werden",
   "hubCalendarTooltip": "Kalender",
   "myHouseholdsTitle": "Meine Haushalte",
   "groupsJoinWithCode": "Mit Code beitreten",
@@ -1579,7 +1579,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Aktivität konnte nicht geladen werden. Zum Aktualisieren auf dem Hub nach unten ziehen.",
+  "hubActivityError": "Aktivität konnte nicht geladen werden. Zum erneuten Versuch nach unten ziehen.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -2228,7 +2228,6 @@
   "hubChecklistBalanceSub": "Sieh unter Geld, wer wem was schuldet",
   "needsYouNothingYet": "Noch nichts für dich",
   "needsYouNothingYetDesc": "Daran arbeitet der Haushalt gerade.",
-  "needsYouNotYourTurn": "Nicht deine Reihe",
   "joinLandingOpen": "{name} öffnen",
   "welcomeInviteFrom": "{name} hat dich eingeladen",
   "welcomeInviteTo": "{count, plural, =1{in {household} · 1 Person} other{in {household} · {count} Personen}}",
@@ -2236,6 +2235,7 @@
   "welcomeInviteExpiredTitle": "Diese Einladung ist abgelaufen",
   "welcomeInviteExpiredBody": "Bitte die Person, die sie geschickt hat, um einen neuen Link.",
   "activityMemberJoined": "{name} ist beigetreten · {when}",
+  "activityYouJoined": "Du bist beigetreten · {when}",
   "authOnboardingAreasTitle": "Wofür nutzt du mitlist?",
   "authOnboardingAreasBody": "Wähle so viele, wie du willst. Nur die siehst du; den Rest kannst du jederzeit unter Du einschalten.",
   "authOnboardingAreasKitchen": "Rezepte und Mahlzeiten",

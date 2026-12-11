@@ -273,8 +273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubQuickAdd => 'Quick add';
 
   @override
-  String get hubLoadError =>
-      'Couldn’t load your households. Check your connection and try again.';
+  String get hubLoadErrorTitle => 'Couldn\'t load your household';
 
   @override
   String get hubCalendarTooltip => 'Calendar';
@@ -4108,7 +4107,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubActivityError =>
-      'Couldn’t load activity. Pull to refresh on the hub.';
+      'Couldn\'t load activity. Pull down to try again.';
 
   @override
   String get storePickerTitle => 'Choose store';
@@ -6637,9 +6636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needsYouNothingYetDesc => 'Here\'s what the house is working on.';
 
   @override
-  String get needsYouNotYourTurn => 'Not your turn';
-
-  @override
   String joinLandingOpen(String name) {
     return 'Open $name';
   }
@@ -6674,6 +6670,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activityMemberJoined(String name, String when) {
     return '$name joined · $when';
+  }
+
+  @override
+  String activityYouJoined(String when) {
+    return 'You joined · $when';
   }
 
   @override
