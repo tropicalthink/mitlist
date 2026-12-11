@@ -8,20 +8,107 @@
   "cook_minutes": 20,
   "total_minutes": 30,
   "ingredients": [
-    {"raw": "2 cups water", "amount": 2, "amount_max": null, "unit": "cup", "name": "water", "note": "", "section": "BLUEBERRY SYRUP"},
-    {"raw": "3/4 cup blueberries, fresh or frozen", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "blueberries", "note": "fresh or frozen", "section": "BLUEBERRY SYRUP"},
-    {"raw": "2 Tbsp roughly chopped fresh rosemary, woody stems removed", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "fresh rosemary", "note": "roughly chopped, woody stems removed", "section": "BLUEBERRY SYRUP"},
-    {"raw": "3 Tbsp finely chopped fresh ginger", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "fresh ginger", "note": "finely chopped", "section": "BLUEBERRY SYRUP"},
-    {"raw": "1/4 cup maple syrup", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "maple syrup", "note": "", "section": "BLUEBERRY SYRUP"},
-    {"raw": "1/4 cup lemon juice", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "lemon juice", "note": "", "section": "BLUEBERRY SYRUP"},
-    {"raw": "Ice cubes", "amount": null, "amount_max": null, "unit": "", "name": "Ice cubes", "note": "", "section": "SPARKLING MOCKTAIL"},
-    {"raw": "1/4 cup blueberry syrup (plus more to taste)", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "blueberry syrup", "note": "plus more to taste", "section": "SPARKLING MOCKTAIL"},
-    {"raw": "1/2 cup sparkling water*", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "sparkling water", "note": "", "section": "SPARKLING MOCKTAIL"},
-    {"raw": "Few dashes of orange bitters (optional // elevates and rounds the flavors!)", "amount": null, "amount_max": null, "unit": "dash", "name": "orange bitters", "note": "Few, optional // elevates and rounds the flavors!", "section": "SPARKLING MOCKTAIL"}
+    {
+      "raw": "2 cups water",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "water",
+      "note": "",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "3/4 cup blueberries, fresh or frozen",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "blueberries",
+      "note": "fresh or frozen",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "2 Tbsp roughly chopped fresh rosemary, woody stems removed",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh rosemary",
+      "note": "roughly chopped, woody stems removed",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "3 Tbsp finely chopped fresh ginger",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh ginger",
+      "note": "finely chopped",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "1/4 cup maple syrup",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "maple syrup",
+      "note": "",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "1/4 cup lemon juice",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "lemon juice",
+      "note": "",
+      "section": "BLUEBERRY SYRUP"
+    },
+    {
+      "raw": "Ice cubes",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ice cubes",
+      "note": "",
+      "section": "SPARKLING MOCKTAIL"
+    },
+    {
+      "raw": "1/4 cup blueberry syrup (plus more to taste)",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "blueberry syrup",
+      "note": "plus more to taste",
+      "section": "SPARKLING MOCKTAIL"
+    },
+    {
+      "raw": "1/2 cup sparkling water*",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "sparkling water",
+      "note": "",
+      "section": "SPARKLING MOCKTAIL"
+    },
+    {
+      "raw": "Few dashes of orange bitters (optional // elevates and rounds the flavors!)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "dash",
+      "name": "orange bitters",
+      "note": "Few, optional // elevates and rounds the flavors!",
+      "section": "SPARKLING MOCKTAIL"
+    }
   ],
   "steps": [
     "BLUEBERRY SYRUP: In a small saucepan, combine the water, blueberries, rosemary, and ginger. Bring to boil, then cover and simmer for 20 minutes, until the blueberries have lost most of their color and the mixture is dark and fragrant.",
     "Strain the blueberry mixture into a measuring cup or jar and add the maple syrup and lemon juice. Stir to combine and set aside to cool slightly.",
     "SPARKLING MOCKTAIL: When you’re ready to serve, add ice to your drinking glasses and top with 1/4 cup blueberry syrup. Top each with ~1/2 cup sparkling water, plus more blueberry syrup for sweetness or sparkling water to taste. A few optional dashes of orange bitters really elevate and round out the flavors. Stir to combine, and enjoy!"
+  ],
+  "images": [
+    "https://minimalistbaker.com/wp-content/uploads/2022/11/Blueberry-Mocktail-6.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/11/Blueberry-Mocktail-SQUARE.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/11/Blueberry-Mocktail-SQUARE-500x500.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/11/Blueberry-Mocktail-SQUARE-500x375.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/11/Blueberry-Mocktail-SQUARE-480x270.jpg"
   ]
 }

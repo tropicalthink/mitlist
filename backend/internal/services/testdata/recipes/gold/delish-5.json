@@ -8,18 +8,89 @@
   "cook_minutes": null,
   "total_minutes": 10,
   "ingredients": [
-    {"raw": "1 (2\") sprig fresh rosemary, plus more for serving", "amount": 1, "amount_max": null, "unit": "sprig", "name": "fresh rosemary", "note": "2\", plus more for serving", "section": ""},
-    {"raw": "1 (2\") orange peel", "amount": 1, "amount_max": null, "unit": "", "name": "orange peel", "note": "2\"", "section": ""},
-    {"raw": "1 1/2 oz. vodka", "amount": 1.5, "amount_max": null, "unit": "oz", "name": "vodka", "note": "", "section": ""},
-    {"raw": "Ice", "amount": null, "amount_max": null, "unit": "", "name": "Ice", "note": "", "section": ""},
-    {"raw": "1 1/2 oz. fresh orange juice", "amount": 1.5, "amount_max": null, "unit": "oz", "name": "fresh orange juice", "note": "", "section": ""},
-    {"raw": "1 oz. unsweetened cranberry juice", "amount": 1, "amount_max": null, "unit": "oz", "name": "unsweetened cranberry juice", "note": "", "section": ""},
-    {"raw": "Ginger beer, for topping off", "amount": null, "amount_max": null, "unit": "", "name": "Ginger beer", "note": "for topping off", "section": ""},
-    {"raw": "Orange wedge and fresh cranberries, for garnish", "amount": null, "amount_max": null, "unit": "", "name": "Orange wedge and fresh cranberries", "note": "for garnish", "section": ""}
+    {
+      "raw": "1 (2\") sprig fresh rosemary, plus more for serving",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "fresh rosemary",
+      "note": "2\", plus more for serving",
+      "section": ""
+    },
+    {
+      "raw": "1 (2\") orange peel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "orange peel",
+      "note": "2\"",
+      "section": ""
+    },
+    {
+      "raw": "1 1/2 oz. vodka",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "vodka",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Ice",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 1/2 oz. fresh orange juice",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "fresh orange juice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 oz. unsweetened cranberry juice",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "unsweetened cranberry juice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Ginger beer, for topping off",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ginger beer",
+      "note": "for topping off",
+      "section": ""
+    },
+    {
+      "raw": "Orange wedge and fresh cranberries, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Orange wedge and fresh cranberries",
+      "note": "for garnish",
+      "section": ""
+    }
   ],
   "steps": [
     "In a cocktail shaker, muddle rosemary sprig and orange peel to release oils. Add vodka and muddle until combined and fragrant, about 30 seconds.",
     "Strain into an ice-filled copper mug. Add orange juice and cranberry juice and stir until cocktail is cold and condensation forms on outside of cup, about 30 seconds.",
     "Top off with ginger beer. Garnish with orange wedge, cranberries, and rosemary sprig."
+  ],
+  "images": [
+    "https://hips.hearstapps.com/hmg-prod/images/del079924-yule-mule-web-421-jg-index-66bb81bc327cb.jpg?crop=1.00xw:1.00xh;0,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del079924-yule-mule-web-421-jg-index-66bb81bc327cb.jpg?crop=1.00xw:1.00xh;0,0&resize=640:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del079924-yule-mule-web-421-jg-index-66bb81bc327cb.jpg?crop=0.502xw:1.00xh;0.426xw,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del079924-yule-mule-web-421-jg-index-66bb81bc327cb.jpg?crop=0.6663199861327787xw:1xh;center,top&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/del079924-yule-mule-web-421-jg-index-66bb81bc327cb.jpg?crop=0.8884266481770381xw:1xh;center,top&resize=1200:*"
   ]
 }

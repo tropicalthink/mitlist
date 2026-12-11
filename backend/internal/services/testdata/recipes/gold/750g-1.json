@@ -8,18 +8,114 @@
   "cook_minutes": 40,
   "total_minutes": 60,
   "ingredients": [
-    {"raw": "500 g de farine de blé (T45)", "amount": 500, "amount_max": null, "unit": "g", "name": "farine de blé T45", "note": "", "section": ""},
-    {"raw": "160 g de beurre mou", "amount": 160, "amount_max": null, "unit": "g", "name": "beurre", "note": "mou", "section": ""},
-    {"raw": "120 g de fruit confit", "amount": 120, "amount_max": null, "unit": "g", "name": "fruit confit", "note": "", "section": ""},
-    {"raw": "12 cl de lait tiède", "amount": 12, "amount_max": null, "unit": "cl", "name": "lait", "note": "tiède", "section": ""},
-    {"raw": "12 cl d'eau tiède", "amount": 12, "amount_max": null, "unit": "cl", "name": "eau", "note": "tiède", "section": ""},
-    {"raw": "1 grosse poignée de raisin sec", "amount": 1, "amount_max": null, "unit": "handful", "name": "raisin sec", "note": "grosse", "section": ""},
-    {"raw": "2 oeufs", "amount": 2, "amount_max": null, "unit": "", "name": "oeufs", "note": "", "section": ""},
-    {"raw": "75 g de sucre de canne roux ou cassonade", "amount": 75, "amount_max": null, "unit": "g", "name": "sucre de canne roux ou cassonade", "note": "", "section": ""},
-    {"raw": "2 jaunes d'oeuf", "amount": 2, "amount_max": null, "unit": "", "name": "jaunes d'oeuf", "note": "", "section": ""},
-    {"raw": "20 g de beurre fondu", "amount": 20, "amount_max": null, "unit": "g", "name": "beurre", "note": "fondu", "section": ""},
-    {"raw": "15 g de levure de boulanger", "amount": 15, "amount_max": null, "unit": "g", "name": "levure de boulanger", "note": "", "section": ""},
-    {"raw": "1 pincée de sel ou sel fin", "amount": 1, "amount_max": null, "unit": "pinch", "name": "sel ou sel fin", "note": "", "section": ""}
+    {
+      "raw": "500 g de farine de blé (T45)",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine de blé T45",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "160 g de beurre mou",
+      "amount": 160,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "mou",
+      "section": ""
+    },
+    {
+      "raw": "120 g de fruit confit",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "g",
+      "name": "fruit confit",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "12 cl de lait tiède",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "lait",
+      "note": "tiède",
+      "section": ""
+    },
+    {
+      "raw": "12 cl d'eau tiède",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "eau",
+      "note": "tiède",
+      "section": ""
+    },
+    {
+      "raw": "1 grosse poignée de raisin sec",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "raisin sec",
+      "note": "grosse",
+      "section": ""
+    },
+    {
+      "raw": "2 oeufs",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeufs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "75 g de sucre de canne roux ou cassonade",
+      "amount": 75,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sucre de canne roux ou cassonade",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 jaunes d'oeuf",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "jaunes d'oeuf",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "20 g de beurre fondu",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "fondu",
+      "section": ""
+    },
+    {
+      "raw": "15 g de levure de boulanger",
+      "amount": 15,
+      "amount_max": null,
+      "unit": "g",
+      "name": "levure de boulanger",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 pincée de sel ou sel fin",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "sel ou sel fin",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Préchauffez le four à 200°C.",
@@ -41,5 +137,10 @@
     "Enfournez dans le bas du four pendant 40 minutes.",
     "Démoulez sur une grille.",
     "Laissez refroidir."
+  ],
+  "images": [
+    "https://static.750g.com/images/1200-630/38f3f61faefddd062a2bc5160f7cfa42/panettone-traditionnel.jpeg",
+    "https://static.750g.com/images/240-240/38f3f61faefddd062a2bc5160f7cfa42/panettone-traditionnel.jpeg",
+    "https://static.750g.com/images/1200-675/38f3f61faefddd062a2bc5160f7cfa42/panettone-traditionnel.jpeg"
   ]
 }

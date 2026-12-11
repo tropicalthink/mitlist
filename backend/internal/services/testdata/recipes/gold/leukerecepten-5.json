@@ -8,18 +8,114 @@
   "cook_minutes": 30,
   "total_minutes": 80,
   "ingredients": [
-    {"raw": "350 gr verse zalm", "amount": 350, "amount_max": null, "unit": "g", "name": "verse zalm", "note": "", "section": ""},
-    {"raw": "12 verse lasagnevellen", "amount": 12, "amount_max": null, "unit": "", "name": "verse lasagnevellen", "note": "", "section": ""},
-    {"raw": "600 gr spinazie", "amount": 600, "amount_max": null, "unit": "g", "name": "spinazie", "note": "", "section": ""},
-    {"raw": "1 eetlepel citroensap", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "citroensap", "note": "", "section": ""},
-    {"raw": "125 gr ricotta", "amount": 125, "amount_max": null, "unit": "g", "name": "ricotta", "note": "", "section": ""},
-    {"raw": "peper en zout", "amount": null, "amount_max": null, "unit": "", "name": "peper en zout", "note": "", "section": ""},
-    {"raw": "300 ml melk", "amount": 300, "amount_max": null, "unit": "ml", "name": "melk", "note": "", "section": ""},
-    {"raw": "25 gr boter", "amount": 25, "amount_max": null, "unit": "g", "name": "boter", "note": "", "section": ""},
-    {"raw": "25 gr bloem", "amount": 25, "amount_max": null, "unit": "g", "name": "bloem", "note": "", "section": ""},
-    {"raw": "Handje geraspte mozzarella", "amount": null, "amount_max": null, "unit": "handful", "name": "geraspte mozzarella", "note": "", "section": ""},
-    {"raw": "3 eetlepels pijnboompitten", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "pijnboompitten", "note": "", "section": ""},
-    {"raw": "verse basilicum", "amount": null, "amount_max": null, "unit": "", "name": "verse basilicum", "note": "", "section": ""}
+    {
+      "raw": "350 gr verse zalm",
+      "amount": 350,
+      "amount_max": null,
+      "unit": "g",
+      "name": "verse zalm",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "12 verse lasagnevellen",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "",
+      "name": "verse lasagnevellen",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "600 gr spinazie",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "spinazie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 eetlepel citroensap",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "citroensap",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "125 gr ricotta",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "ricotta",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "peper en zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "peper en zout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 ml melk",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "melk",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 gr boter",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "boter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 gr bloem",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bloem",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Handje geraspte mozzarella",
+      "amount": null,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "geraspte mozzarella",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 eetlepels pijnboompitten",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "pijnboompitten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "verse basilicum",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "verse basilicum",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Bak de spinazie in een grote pan tot hij geslonken is en laat daarna goed uitlekken.",
@@ -32,5 +128,9 @@
     "Schep wat van de bechamelsaus over de lasagnerolletjes.",
     "Bestrooi met pijnboompitten en kaas.",
     "Bak de cannelloni met zalm gaar in de oven in ca. 30 minuten."
+  ],
+  "images": [
+    "https://www.leukerecepten.nl/app/uploads/2022/09/Cannelloni-met-spinazie-en-zalm-h.jpg",
+    "https://www.leukerecepten.nl/app/uploads/2018/10/cannelloni-met-zalm-en-spinazie_v.jpg"
   ]
 }

@@ -8,24 +8,168 @@
   "cook_minutes": null,
   "total_minutes": null,
   "ingredients": [
-    {"raw": "400 gramos de garbanzos secos", "amount": 400, "amount_max": null, "unit": "g", "name": "garbanzos secos", "note": "", "section": ""},
-    {"raw": "2 litros de caldo de pollo (ver nota)", "amount": 2, "amount_max": null, "unit": "l", "name": "caldo de pollo", "note": "ver nota", "section": ""},
-    {"raw": "Opcional: 1 trozo de jamón curado (unos 75-100 gramos)", "amount": 1, "amount_max": null, "unit": "piece", "name": "jamón curado", "note": "Opcional, unos 75-100 gramos", "section": ""},
-    {"raw": "1 cebolla (unos 250 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "cebolla", "note": "unos 250 gramos", "section": ""},
-    {"raw": "2 pencas de apio (unos 125 gramos)", "amount": 2, "amount_max": null, "unit": "stalk", "name": "apio", "note": "unos 125 gramos", "section": ""},
-    {"raw": "1 pimiento rojo pequeño (unos 175 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "pimiento rojo", "note": "pequeño, unos 175 gramos", "section": ""},
-    {"raw": "1 calabacín pequeño (unos 150 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "calabacín", "note": "pequeño, unos 150 gramos", "section": ""},
-    {"raw": "1 patata mediana (unos 250 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "patata", "note": "mediana, unos 250 gramos", "section": ""},
-    {"raw": "1 trozo de calabaza (unos 100 gramos) (ver nota)", "amount": 1, "amount_max": null, "unit": "piece", "name": "calabaza", "note": "unos 100 gramos, ver nota", "section": ""},
-    {"raw": "4 cucharadas de tomate triturado (unos 125 gramos)", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "tomate triturado", "note": "unos 125 gramos", "section": ""},
-    {"raw": "2 dientes de ajo", "amount": 2, "amount_max": null, "unit": "clove", "name": "ajo", "note": "", "section": ""},
-    {"raw": "1 hoja de laurel", "amount": 1, "amount_max": null, "unit": "leaf", "name": "laurel", "note": "", "section": ""},
-    {"raw": "1 cucharada pequeña de pimentón dulce", "amount": 1, "amount_max": null, "unit": "tsp", "name": "pimentón dulce", "note": "", "section": ""},
-    {"raw": "1/2 cucharada pequeña de comino molido", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "comino molido", "note": "", "section": ""},
-    {"raw": "pimienta negra molida", "amount": null, "amount_max": null, "unit": "", "name": "pimienta negra molida", "note": "", "section": ""},
-    {"raw": "sal", "amount": null, "amount_max": null, "unit": "", "name": "sal", "note": "", "section": ""},
-    {"raw": "aceite de oliva", "amount": null, "amount_max": null, "unit": "", "name": "aceite de oliva", "note": "", "section": ""},
-    {"raw": "agua", "amount": null, "amount_max": null, "unit": "", "name": "agua", "note": "", "section": ""}
+    {
+      "raw": "400 gramos de garbanzos secos",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "garbanzos secos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 litros de caldo de pollo (ver nota)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "l",
+      "name": "caldo de pollo",
+      "note": "ver nota",
+      "section": ""
+    },
+    {
+      "raw": "Opcional: 1 trozo de jamón curado (unos 75-100 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "jamón curado",
+      "note": "Opcional, unos 75-100 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 cebolla (unos 250 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "unos 250 gramos",
+      "section": ""
+    },
+    {
+      "raw": "2 pencas de apio (unos 125 gramos)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "stalk",
+      "name": "apio",
+      "note": "unos 125 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 pimiento rojo pequeño (unos 175 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimiento rojo",
+      "note": "pequeño, unos 175 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 calabacín pequeño (unos 150 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "calabacín",
+      "note": "pequeño, unos 150 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 patata mediana (unos 250 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "patata",
+      "note": "mediana, unos 250 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 trozo de calabaza (unos 100 gramos) (ver nota)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "calabaza",
+      "note": "unos 100 gramos, ver nota",
+      "section": ""
+    },
+    {
+      "raw": "4 cucharadas de tomate triturado (unos 125 gramos)",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tomate triturado",
+      "note": "unos 125 gramos",
+      "section": ""
+    },
+    {
+      "raw": "2 dientes de ajo",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 hoja de laurel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "laurel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada pequeña de pimentón dulce",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "pimentón dulce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cucharada pequeña de comino molido",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "comino molido",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "pimienta negra molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimienta negra molida",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "sal",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "aceite de oliva",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "aceite de oliva",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "agua",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "agua",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Lo primero es poner los garbanzos en remojo la noche antes.",
@@ -45,5 +189,9 @@
     "Es el momento de añadir la patata pelada y cortada en trozos medianos. Añade también la calabaza y deja que se cocinen hasta que estén blandas.",
     "Cuando las patatas y los garbanzos estén tiernos añade el calabacín y el pimiento a trocitos y mezcla.",
     "Probamos de nuevo de sal, ya que la calabaza endulza bastante, y si hace falta añadimos un poco más de sal y pimienta. Y eso es todo … fuera de la cocina y a comer!!!"
+  ],
+  "images": [
+    "https://javirecetas.com/wp-content/uploads/2022/11/garbanzos-con-verduras.jpg",
+    "https://javirecetas.com/wp-content/uploads/2022/11/garbanzos-con-verduras-600x900.jpg"
   ]
 }

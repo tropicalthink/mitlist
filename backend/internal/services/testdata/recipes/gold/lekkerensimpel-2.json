@@ -8,12 +8,47 @@
   "cook_minutes": 35,
   "total_minutes": null,
   "ingredients": [
-    {"raw": "2 kipfilets", "amount": 2, "amount_max": null, "unit": "", "name": "kipfilets", "note": "", "section": ""},
-    {"raw": "1 klein potje pesto (90 gr)", "amount": 1, "amount_max": null, "unit": "jar", "name": "pesto", "note": "klein, 90 gr", "section": ""},
-    {"raw": "mozzarella of geraspte kaas", "amount": null, "amount_max": null, "unit": "", "name": "mozzarella of geraspte kaas", "note": "", "section": ""},
-    {"raw": "snufje zout/peper", "amount": null, "amount_max": null, "unit": "pinch", "name": "zout/peper", "note": "", "section": ""}
+    {
+      "raw": "2 kipfilets",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "kipfilets",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 klein potje pesto (90 gr)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "jar",
+      "name": "pesto",
+      "note": "klein, 90 gr",
+      "section": ""
+    },
+    {
+      "raw": "mozzarella of geraspte kaas",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "mozzarella of geraspte kaas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "snufje zout/peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "zout/peper",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Verwarm je oven voor op 190 graden. Snijd de kipfilets in twee of 3 lange repen en breng je ze op smaak met een snufje zout en peper. Vet een ovenschaal en verdeel de helft van de pesto over de bodem van de ovenschaal. Leg de kipfilets op de pesto en verdeel de rest van de pesto over de kip. Dek de ovenschaal af met aluminiumfolie en zet de kip voor circa 30 minuten in de oven totdat de kip gaar is. Haal dan het aluminiumfolie eraf en verdeel wat geraspte kaas of wat plakjes mozzarella over de kip. Zet de ovenschaal voor circa 5 minuten terug in de oven totdat de kaas gesmolten is. Serveer de kip met bijvoorbeeld knoflookaardappeltjes of rijst."
+  ],
+  "images": [
+    "https://www.lekkerensimpel.com/wp-content/uploads/2015/05/PicMonkeyCollage_zps1c02bf4d.jpg"
   ]
 }

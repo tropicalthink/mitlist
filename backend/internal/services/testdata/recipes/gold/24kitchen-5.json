@@ -8,20 +8,132 @@
   "cook_minutes": 20,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "300 g groene druiven", "amount": 300, "amount_max": null, "unit": "g", "name": "groene druiven", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "100 g verse kersen", "amount": 100, "amount_max": null, "unit": "g", "name": "verse kersen", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "2 el olijfolie", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "olijfolie", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "zout en peper", "amount": null, "amount_max": null, "unit": "", "name": "zout en peper", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1 venkel", "amount": 1, "amount_max": null, "unit": "", "name": "venkel", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "150 g groene asperges", "amount": 150, "amount_max": null, "unit": "g", "name": "groene asperges", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1 komkommer", "amount": 1, "amount_max": null, "unit": "", "name": "komkommer", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1 biologische citroen", "amount": 1, "amount_max": null, "unit": "", "name": "biologische citroen", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1/2 bosje munt", "amount": 0.5, "amount_max": null, "unit": "bunch", "name": "munt", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1/2 bosje koriander", "amount": 0.5, "amount_max": null, "unit": "bunch", "name": "koriander", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "1/2 bosje platte peterselie", "amount": 0.5, "amount_max": null, "unit": "bunch", "name": "platte peterselie", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "2 el honing", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "honing", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "2 el wittewijnazijn", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "wittewijnazijn", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"},
-    {"raw": "50 g gebrande amandelen", "amount": 50, "amount_max": null, "unit": "g", "name": "gebrande amandelen", "note": "", "section": "Romeinse salade met geroosterde druiven en kersen"}
+    {
+      "raw": "300 g groene druiven",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "groene druiven",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "100 g verse kersen",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "verse kersen",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "2 el olijfolie",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olijfolie",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "zout en peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "zout en peper",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1 venkel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "venkel",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "150 g groene asperges",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "groene asperges",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1 komkommer",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "komkommer",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1 biologische citroen",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "biologische citroen",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1/2 bosje munt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "munt",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1/2 bosje koriander",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "koriander",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "1/2 bosje platte peterselie",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "platte peterselie",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "2 el honing",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "honing",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "2 el wittewijnazijn",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "wittewijnazijn",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    },
+    {
+      "raw": "50 g gebrande amandelen",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gebrande amandelen",
+      "note": "",
+      "section": "Romeinse salade met geroosterde druiven en kersen"
+    }
   ],
   "steps": [
     "Verwarm de oven voor op 220 °C met de grillstand.",
@@ -32,5 +144,8 @@
     "Haal de geroosterde druiven en kersen uit de oven. Schenk de wittewijnazijn erover en voeg de honing toe. Schep voorzichtig om.",
     "Voeg de geroosterde druiven en kersen samen met al het vocht van de bakplaat toe aan de salade. Roer de salade door. Breng eventueel verder op smaak met zout, versgemalen zwarte peper en wat extra citroensap.",
     "Hak de gebrande amandelen grof. Verdeel de salade over een grote schaal en strooi de amandelen er vlak voor het serveren overheen."
+  ],
+  "images": [
+    "https://www.24kitchen.nl/files/styles/social_media_share/public/2026-12/ITALIE_FOTOS_VIA--63.jpg.webp?itok=jea5aUrV"
   ]
 }

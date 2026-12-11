@@ -8,18 +8,114 @@
   "cook_minutes": 45,
   "total_minutes": 65,
   "ingredients": [
-    {"raw": "Pintade découpée 1", "amount": 1, "amount_max": null, "unit": "", "name": "Pintade", "note": "découpée", "section": ""},
-    {"raw": "Echalote 4", "amount": 4, "amount_max": null, "unit": "", "name": "Echalote", "note": "", "section": ""},
-    {"raw": "Farine 1 c à s", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Farine", "note": "", "section": ""},
-    {"raw": "Lardon fumé 200 g", "amount": 200, "amount_max": null, "unit": "g", "name": "Lardon fumé", "note": "", "section": ""},
-    {"raw": "Champignon 300 g", "amount": 300, "amount_max": null, "unit": "g", "name": "Champignon", "note": "", "section": ""},
-    {"raw": "Cognac 10 cl", "amount": 10, "amount_max": null, "unit": "cl", "name": "Cognac", "note": "", "section": ""},
-    {"raw": "Vin blanc 10 cl", "amount": 10, "amount_max": null, "unit": "cl", "name": "Vin blanc", "note": "", "section": ""},
-    {"raw": "Bouillon 30 cl", "amount": 30, "amount_max": null, "unit": "cl", "name": "Bouillon", "note": "", "section": ""},
-    {"raw": "Persil 1 c à s", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Persil", "note": "", "section": ""},
-    {"raw": "Huile d'olive", "amount": null, "amount_max": null, "unit": "", "name": "Huile d'olive", "note": "", "section": ""},
-    {"raw": "Sel", "amount": null, "amount_max": null, "unit": "", "name": "Sel", "note": "", "section": ""},
-    {"raw": "Poivre noir", "amount": null, "amount_max": null, "unit": "", "name": "Poivre noir", "note": "", "section": ""}
+    {
+      "raw": "Pintade découpée 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pintade",
+      "note": "découpée",
+      "section": ""
+    },
+    {
+      "raw": "Echalote 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Echalote",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Farine 1 c à s",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lardon fumé 200 g",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Lardon fumé",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Champignon 300 g",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Champignon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Cognac 10 cl",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Cognac",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Vin blanc 10 cl",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Vin blanc",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Bouillon 30 cl",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Bouillon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Persil 1 c à s",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Persil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Huile d'olive",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Huile d'olive",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sel",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poivre noir",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Poivre noir",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Salez et poivrez les morceaux de pintade. Dans une cocotte, versez un fond d'huile d'olive et faites-y dorer les morceaux à feu soutenu pendant 10 minutes environ. Epluchez et hachez les échalotes.",
@@ -28,5 +124,9 @@
     "Lavez les champignons. Ajoutez dans la cocotte les champignons et les lardons, salez et poivrez, puis faites cuire pendant 5 minutes en remuant de temps à autre.",
     "Versez ensuite le Cognac et le vin blanc. Faites bouillir pendant 1 minute puis ajoutez le bouillon et les morceaux de pintade dorés. Mélangez, couvrez et laissez cuire à petit feu pendant 25 minutes.",
     "Ajoutez le persil en toute fin de cuisson et servez bien chaud, avec quelques pommes de terre sautées par exemple..."
+  ],
+  "images": [
+    "https://img-3.journaldesfemmes.fr/q8I0P7mUBzHgER2f0kt5PH2mgGQ=/800x600/6ec04903ff6347cbaf3003a56d14833a/ccmcms-jdf/40007432.jpg",
+    "https://img-3.journaldesfemmes.fr/XLe1itl6XZc7cWHHw-WkDrZtRSo=/750x500/6ec04903ff6347cbaf3003a56d14833a/ccmcms-jdf/40007432.jpg"
   ]
 }

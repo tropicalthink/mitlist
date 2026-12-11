@@ -8,22 +8,114 @@
   "cook_minutes": 45,
   "total_minutes": 50,
   "ingredients": [
-    {"raw": "2 tbsp sunflower oil", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "sunflower oil", "note": "", "section": ""},
-    {"raw": "1 onion thinly sliced", "amount": 1, "amount_max": null, "unit": "", "name": "onion", "note": "thinly sliced", "section": ""},
-    {"raw": "2 garlic cloves crushed", "amount": 2, "amount_max": null, "unit": "clove", "name": "garlic", "note": "crushed", "section": ""},
-    {"raw": "thumb-sized piece of ginger grated", "amount": null, "amount_max": null, "unit": "piece", "name": "ginger", "note": "thumb-sized, grated", "section": ""},
-    {"raw": "6 chicken thighs boneless and skinless", "amount": 6, "amount_max": null, "unit": "", "name": "chicken thighs", "note": "boneless and skinless", "section": ""},
-    {"raw": "3 tbsp medium spice paste (tikka works well)", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "medium spice paste", "note": "tikka works well", "section": ""},
-    {"raw": "400g can chopped tomatoes", "amount": 1, "amount_max": null, "unit": "can", "name": "chopped tomatoes", "note": "400g", "section": ""},
-    {"raw": "100g Greek yogurt", "amount": 100, "amount_max": null, "unit": "g", "name": "Greek yogurt", "note": "", "section": ""},
-    {"raw": "1 small bunch of coriander leaves chopped", "amount": 1, "amount_max": null, "unit": "bunch", "name": "coriander", "note": "small, leaves chopped", "section": ""},
-    {"raw": "50g ground almonds", "amount": 50, "amount_max": null, "unit": "g", "name": "ground almonds", "note": "", "section": ""},
-    {"raw": "naan breads or cooked basmati rice, to serve", "amount": null, "amount_max": null, "unit": "", "name": "naan breads", "note": "or cooked basmati rice, to serve", "section": ""}
+    {
+      "raw": "2 tbsp sunflower oil",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "sunflower oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 onion thinly sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "onion",
+      "note": "thinly sliced",
+      "section": ""
+    },
+    {
+      "raw": "2 garlic cloves crushed",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "crushed",
+      "section": ""
+    },
+    {
+      "raw": "thumb-sized piece of ginger grated",
+      "amount": null,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "ginger",
+      "note": "thumb-sized, grated",
+      "section": ""
+    },
+    {
+      "raw": "6 chicken thighs boneless and skinless",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "",
+      "name": "chicken thighs",
+      "note": "boneless and skinless",
+      "section": ""
+    },
+    {
+      "raw": "3 tbsp medium spice paste (tikka works well)",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "medium spice paste",
+      "note": "tikka works well",
+      "section": ""
+    },
+    {
+      "raw": "400g can chopped tomatoes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "chopped tomatoes",
+      "note": "400g",
+      "section": ""
+    },
+    {
+      "raw": "100g Greek yogurt",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Greek yogurt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 small bunch of coriander leaves chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bunch",
+      "name": "coriander",
+      "note": "small, leaves chopped",
+      "section": ""
+    },
+    {
+      "raw": "50g ground almonds",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "ground almonds",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "naan breads or cooked basmati rice, to serve",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "naan breads",
+      "note": "or cooked basmati rice, to serve",
+      "section": ""
+    }
   ],
   "steps": [
     "Heat the oil in a flameproof casserole dish or large frying pan over a medium heat. Add the onion and a generous pinch of salt and fry for 8-10 mins, or until the onion has turned golden brown and sticky.",
     "Add the garlic and ginger, cooking for a further minute.",
     "Chop the chicken into chunky 3cm pieces, add to the pan and fry for 5 mins before stirring through the spice paste and tomatoes, along with 250ml water. Bring to the boil, lower to a simmer and cook on a gentle heat uncovered for 25-30 mins or until rich and slightly reduced.",
     "Stir though the yogurt, coriander and ground almonds, season and serve with warm naan or fluffy basmati rice."
+  ],
+  "images": [
+    "https://images.production.immediate.co.uk/volatile/sites/30/2020/08/easy-chicken-curry-aa22a0b.jpg?resize=440%2C230",
+    "https://images.production.immediate.co.uk/volatile/sites/30/2020/08/easy-chicken-curry-aa22a0b.jpg?resize=440,400"
   ]
 }

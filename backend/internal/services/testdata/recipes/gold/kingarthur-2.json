@@ -8,23 +8,159 @@
   "cook_minutes": 18,
   "total_minutes": 120,
   "ingredients": [
-    {"raw": "4 tablespoons (57g) butter, cold*", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "butter", "note": "57g, cold", "section": "Dough"},
-    {"raw": "2 1/2 cups plus 1 tablespoon (300g) King Arthur ‘00’ Pizza Flour or 2 1/2 cups (300g) King Arthur Unbleached All-Purpose Flour", "amount": 2.5, "amount_max": null, "unit": "cup", "name": "King Arthur ‘00’ Pizza Flour", "note": "plus 1 tablespoon, 300g, or 2 1/2 cups 300g King Arthur Unbleached All-Purpose Flour", "section": "Dough"},
-    {"raw": "2 1/4 teaspoons instant yeast", "amount": 2.25, "amount_max": null, "unit": "tsp", "name": "instant yeast", "note": "", "section": "Dough"},
-    {"raw": "1 1/4 teaspoons (8g) table salt", "amount": 1.25, "amount_max": null, "unit": "tsp", "name": "table salt", "note": "8g", "section": "Dough"},
-    {"raw": "1/2 teaspoon granulated sugar", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "granulated sugar", "note": "", "section": "Dough"},
-    {"raw": "3/4 cup (170g) water, lukewarm (98°F to 110°F)", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "water", "note": "170g, lukewarm, 98°F to 110°F", "section": "Dough"},
-    {"raw": "1 tablespoon (12g) extra-virgin olive oil", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "extra-virgin olive oil", "note": "12g", "section": "Dough"},
-    {"raw": "2/3 cup (151g) pizza sauce", "amount": 0.6667, "amount_max": null, "unit": "cup", "name": "pizza sauce", "note": "151g", "section": "Toppings"},
-    {"raw": "1/4 cup (25g) Parmesan cheese, grated; plus more for sprinkling", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "Parmesan cheese", "note": "25g, grated, plus more for sprinkling", "section": "Toppings"},
-    {"raw": "8 ounces (227g) mozzarella cheese, shredded; preferably whole milk (about 2 cups)", "amount": 8, "amount_max": null, "unit": "oz", "name": "mozzarella cheese", "note": "227g, shredded, preferably whole milk, about 2 cups", "section": "Toppings"},
-    {"raw": "4 ounces (114g) mozzarella cheese, fresh; cubed into 1/4\" pieces (about 1 cup)", "amount": 4, "amount_max": null, "unit": "oz", "name": "fresh mozzarella cheese", "note": "114g, cubed into 1/4\" pieces, about 1 cup", "section": "Toppings"},
-    {"raw": "1/4 cup (50g) extra-virgin olive oil", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "extra-virgin olive oil", "note": "50g", "section": "Garlic-basil oil"},
-    {"raw": "2 heaping tablespoons (10g) basil, fresh and minced", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "fresh basil", "note": "heaping, 10g, minced", "section": "Garlic-basil oil"},
-    {"raw": "1/2 to 1 teaspoon lemon juice, to taste", "amount": 0.5, "amount_max": 1, "unit": "tsp", "name": "lemon juice", "note": "to taste", "section": "Garlic-basil oil"},
-    {"raw": "1/2 clove garlic, grated", "amount": 0.5, "amount_max": null, "unit": "clove", "name": "garlic", "note": "grated", "section": "Garlic-basil oil"},
-    {"raw": "pinch of table salt", "amount": null, "amount_max": null, "unit": "pinch", "name": "table salt", "note": "", "section": "Garlic-basil oil"},
-    {"raw": "pinch of red pepper flakes, optional", "amount": null, "amount_max": null, "unit": "pinch", "name": "red pepper flakes", "note": "optional", "section": "Garlic-basil oil"}
+    {
+      "raw": "4 tablespoons (57g) butter, cold*",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "butter",
+      "note": "57g, cold",
+      "section": "Dough"
+    },
+    {
+      "raw": "2 1/2 cups plus 1 tablespoon (300g) King Arthur ‘00’ Pizza Flour or 2 1/2 cups (300g) King Arthur Unbleached All-Purpose Flour",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "King Arthur ‘00’ Pizza Flour",
+      "note": "plus 1 tablespoon, 300g, or 2 1/2 cups 300g King Arthur Unbleached All-Purpose Flour",
+      "section": "Dough"
+    },
+    {
+      "raw": "2 1/4 teaspoons instant yeast",
+      "amount": 2.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "instant yeast",
+      "note": "",
+      "section": "Dough"
+    },
+    {
+      "raw": "1 1/4 teaspoons (8g) table salt",
+      "amount": 1.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "table salt",
+      "note": "8g",
+      "section": "Dough"
+    },
+    {
+      "raw": "1/2 teaspoon granulated sugar",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "granulated sugar",
+      "note": "",
+      "section": "Dough"
+    },
+    {
+      "raw": "3/4 cup (170g) water, lukewarm (98°F to 110°F)",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "water",
+      "note": "170g, lukewarm, 98°F to 110°F",
+      "section": "Dough"
+    },
+    {
+      "raw": "1 tablespoon (12g) extra-virgin olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "extra-virgin olive oil",
+      "note": "12g",
+      "section": "Dough"
+    },
+    {
+      "raw": "2/3 cup (151g) pizza sauce",
+      "amount": 0.6667,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "pizza sauce",
+      "note": "151g",
+      "section": "Toppings"
+    },
+    {
+      "raw": "1/4 cup (25g) Parmesan cheese, grated; plus more for sprinkling",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Parmesan cheese",
+      "note": "25g, grated, plus more for sprinkling",
+      "section": "Toppings"
+    },
+    {
+      "raw": "8 ounces (227g) mozzarella cheese, shredded; preferably whole milk (about 2 cups)",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "mozzarella cheese",
+      "note": "227g, shredded, preferably whole milk, about 2 cups",
+      "section": "Toppings"
+    },
+    {
+      "raw": "4 ounces (114g) mozzarella cheese, fresh; cubed into 1/4\" pieces (about 1 cup)",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "fresh mozzarella cheese",
+      "note": "114g, cubed into 1/4\" pieces, about 1 cup",
+      "section": "Toppings"
+    },
+    {
+      "raw": "1/4 cup (50g) extra-virgin olive oil",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "extra-virgin olive oil",
+      "note": "50g",
+      "section": "Garlic-basil oil"
+    },
+    {
+      "raw": "2 heaping tablespoons (10g) basil, fresh and minced",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh basil",
+      "note": "heaping, 10g, minced",
+      "section": "Garlic-basil oil"
+    },
+    {
+      "raw": "1/2 to 1 teaspoon lemon juice, to taste",
+      "amount": 0.5,
+      "amount_max": 1,
+      "unit": "tsp",
+      "name": "lemon juice",
+      "note": "to taste",
+      "section": "Garlic-basil oil"
+    },
+    {
+      "raw": "1/2 clove garlic, grated",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "grated",
+      "section": "Garlic-basil oil"
+    },
+    {
+      "raw": "pinch of table salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "table salt",
+      "note": "",
+      "section": "Garlic-basil oil"
+    },
+    {
+      "raw": "pinch of red pepper flakes, optional",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "red pepper flakes",
+      "note": "optional",
+      "section": "Garlic-basil oil"
+    }
   ],
   "steps": [
     "Using the large holes of a box grater, grate the butter onto a sheet of parchment or wax paper in an even layer. Fold the parchment in half to cover the butter, then transfer the packet to the freezer until you’re ready to laminate (at least 30 minutes, or up to several days in advance).",
@@ -43,5 +179,9 @@
     "In a small bowl, combine all of the ingredients. Set aside until the pizza is done baking.",
     "Remove the pizza from the oven and use a spatula to unstick any cheese around the edges of the pan.",
     "Transfer the pizza to a wire rack (a Giant Spatula is a helpful tool here) and sprinkle with Parmesan. Drizzle about 1 to 2 tablespoons (12g to 25g) of the garlic-basil oil generously over the top. (Reserve the remaining oil for another use.) Let the pizza cool slightly on the rack, 3 to 5 minutes, before slicing and serving. To reheat the leftover pizza, wrap a single layer of slices in an aluminum foil packet. Heat in a 350°F oven until warmed through, about 10 minutes."
+  ],
+  "images": [
+    "https://www.kingarthurbaking.com/sites/default/files/2025-12/Flaky-Puff-Crust-Pizza_ROTY_2025_INT_H_0102.jpg",
+    "https://www.kingarthurbaking.com/sites/default/files/2025-12/Flaky-Puff-Crust-Pizza_ROTY_2025_Lifestyle_H_0058.jpg"
   ]
 }

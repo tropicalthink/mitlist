@@ -8,19 +8,123 @@
   "cook_minutes": null,
   "total_minutes": 30,
   "ingredients": [
-    {"raw": "2/3 cup (170 grams) creamy peanut butter", "amount": 0.6666666666666666, "amount_max": null, "unit": "cup", "name": "creamy peanut butter", "note": "170 grams", "section": "Filling"},
-    {"raw": "2/3 cup (80 grams) powdered sugar", "amount": 0.6666666666666666, "amount_max": null, "unit": "cup", "name": "powdered sugar", "note": "80 grams", "section": "Filling"},
-    {"raw": "Two pinches of flaky seas salt", "amount": 2, "amount_max": null, "unit": "pinch", "name": "flaky seas salt", "note": "", "section": "Filling"},
-    {"raw": "1/2 cup (115 grams or 4 ounces) unsalted butter, at room temperature for a mixer, cold is fine for food processor", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "unsalted butter", "note": "115 grams or 4 ounces, at room temperature for a mixer, cold is fine for food processor", "section": "Cookie"},
-    {"raw": "1/2 cup (100 grams) granulated sugar, plus more to coat cookies", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "granulated sugar", "note": "100 grams, plus more to coat cookies", "section": "Cookie"},
-    {"raw": "1/2 cup (95 grams) dark brown sugar", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "dark brown sugar", "note": "95 grams", "section": "Cookie"},
-    {"raw": "1/4 cup (65 grams) creamy peanut butter", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "creamy peanut butter", "note": "65 grams", "section": "Cookie"},
-    {"raw": "1 large egg", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large", "section": "Cookie"},
-    {"raw": "1 teaspoon (5 ml) vanilla extract", "amount": 1, "amount_max": null, "unit": "tsp", "name": "vanilla extract", "note": "5 ml", "section": "Cookie"},
-    {"raw": "1 1/3 cups (175 grams) all-purpose flour", "amount": 1.3333333333333333, "amount_max": null, "unit": "cup", "name": "all-purpose flour", "note": "175 grams", "section": "Cookie"},
-    {"raw": "2/3 cup (55 grams) dutched cocoa powder (see note)", "amount": 0.6666666666666666, "amount_max": null, "unit": "cup", "name": "dutched cocoa powder", "note": "55 grams, see note", "section": "Cookie"},
-    {"raw": "2 teaspoons baking powder", "amount": 2, "amount_max": null, "unit": "tsp", "name": "baking powder", "note": "", "section": "Cookie"},
-    {"raw": "1/4 teaspoon fine sea or table salt", "amount": 0.25, "amount_max": null, "unit": "tsp", "name": "fine sea or table salt", "note": "", "section": "Cookie"}
+    {
+      "raw": "2/3 cup (170 grams) creamy peanut butter",
+      "amount": 0.6666666666666666,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "creamy peanut butter",
+      "note": "170 grams",
+      "section": "Filling"
+    },
+    {
+      "raw": "2/3 cup (80 grams) powdered sugar",
+      "amount": 0.6666666666666666,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "powdered sugar",
+      "note": "80 grams",
+      "section": "Filling"
+    },
+    {
+      "raw": "Two pinches of flaky seas salt",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "flaky seas salt",
+      "note": "",
+      "section": "Filling"
+    },
+    {
+      "raw": "1/2 cup (115 grams or 4 ounces) unsalted butter, at room temperature for a mixer, cold is fine for food processor",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsalted butter",
+      "note": "115 grams or 4 ounces, at room temperature for a mixer, cold is fine for food processor",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1/2 cup (100 grams) granulated sugar, plus more to coat cookies",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "granulated sugar",
+      "note": "100 grams, plus more to coat cookies",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1/2 cup (95 grams) dark brown sugar",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dark brown sugar",
+      "note": "95 grams",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1/4 cup (65 grams) creamy peanut butter",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "creamy peanut butter",
+      "note": "65 grams",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1 teaspoon (5 ml) vanilla extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "vanilla extract",
+      "note": "5 ml",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1 1/3 cups (175 grams) all-purpose flour",
+      "amount": 1.3333333333333333,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "all-purpose flour",
+      "note": "175 grams",
+      "section": "Cookie"
+    },
+    {
+      "raw": "2/3 cup (55 grams) dutched cocoa powder (see note)",
+      "amount": 0.6666666666666666,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dutched cocoa powder",
+      "note": "55 grams, see note",
+      "section": "Cookie"
+    },
+    {
+      "raw": "2 teaspoons baking powder",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking powder",
+      "note": "",
+      "section": "Cookie"
+    },
+    {
+      "raw": "1/4 teaspoon fine sea or table salt",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "fine sea or table salt",
+      "note": "",
+      "section": "Cookie"
+    }
   ],
   "steps": [
     "Heat oven: To 375 degrees F.",
@@ -29,5 +133,9 @@
     "Make cookie in a food processor: Pulse flour, cocoa, baking powder, salt, and sugars in food processor until mixed. Cut cold butter (if using, softened works fine here too) into chunks and add to bowl. Run machine until fully blended. Add peanut butter, egg, and vanilla and run machine until it is blended, scraping sides down as needed, and then keep running until dough balls together.",
     "Assemble cookies: Place 1 to 2 tablespoons extra granulated sugar in a small bowl. Line a large baking sheet with parchment paper. Take a scoop of cookie dough that’s just shy of 2 tablespoons (a #40 scoop holds 1.75 tablespoons and is perfect for this) and place it in the palm of your hand. Flatten it with your fingers. Take a peanut butter filling from the freezer and place it in the center, and wrap the chocolate dough around, rolling it in your palms until smooth. Roll it in the granulated sugar to coat, place it on your prepared baking sheet and gently flatten the cookie, just slightly, with your fingers. Repeat with remaining dough.",
     "Bake cookies: For 8 to 10 minutes. This is going to seem like really little time, and the cookies are definitely going to look underbaked, but remember that we are just baking a thin outer shell of a cookie (the center doesn’t need to be baked), and this does not take long. Let cookies rest and set up on baking sheet for 5 minutes before transferring to cooling rack to cool."
+  ],
+  "images": [
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads//2018/02/chocolate-peanut-butter-cup-cookies.jpg?fit=1200%2C800&quality=89&ssl=1",
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads//2018/02/chocolate-peanut-butter-cup-cookies.jpg?fit=1200%2C800&quality=89&ssl=1&w=1200"
   ]
 }

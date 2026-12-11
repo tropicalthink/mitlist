@@ -8,14 +8,78 @@
   "cook_minutes": 20,
   "total_minutes": 50,
   "ingredients": [
-    {"raw": "1 kg de pommes de terre (de préférence à chair ferme Charlotte, Mona Lisa)", "amount": 1, "amount_max": null, "unit": "kg", "name": "pommes de terre", "note": "de préférence à chair ferme Charlotte, Mona Lisa", "section": ""},
-    {"raw": "1 Reblochon", "amount": 1, "amount_max": null, "unit": "", "name": "Reblochon", "note": "", "section": ""},
-    {"raw": "200 g de lardons fumés", "amount": 200, "amount_max": null, "unit": "g", "name": "lardons fumés", "note": "", "section": ""},
-    {"raw": "2 oignons émincés fins", "amount": 2, "amount_max": null, "unit": "", "name": "oignons", "note": "émincés fins", "section": ""},
-    {"raw": "1 dl de vin blanc de Savoie type Apremont", "amount": 1, "amount_max": null, "unit": "dl", "name": "vin blanc de Savoie", "note": "type Apremont", "section": ""},
-    {"raw": "2 dl de crème liquide entière (facultatif)", "amount": 2, "amount_max": null, "unit": "dl", "name": "crème liquide entière", "note": "facultatif", "section": ""},
-    {"raw": "poivre du moulin", "amount": null, "amount_max": null, "unit": "", "name": "poivre", "note": "du moulin", "section": ""},
-    {"raw": "muscade", "amount": null, "amount_max": null, "unit": "", "name": "muscade", "note": "", "section": ""}
+    {
+      "raw": "1 kg de pommes de terre (de préférence à chair ferme Charlotte, Mona Lisa)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "pommes de terre",
+      "note": "de préférence à chair ferme Charlotte, Mona Lisa",
+      "section": ""
+    },
+    {
+      "raw": "1 Reblochon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Reblochon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g de lardons fumés",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "lardons fumés",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 oignons émincés fins",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "oignons",
+      "note": "émincés fins",
+      "section": ""
+    },
+    {
+      "raw": "1 dl de vin blanc de Savoie type Apremont",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "dl",
+      "name": "vin blanc de Savoie",
+      "note": "type Apremont",
+      "section": ""
+    },
+    {
+      "raw": "2 dl de crème liquide entière (facultatif)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "dl",
+      "name": "crème liquide entière",
+      "note": "facultatif",
+      "section": ""
+    },
+    {
+      "raw": "poivre du moulin",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "poivre",
+      "note": "du moulin",
+      "section": ""
+    },
+    {
+      "raw": "muscade",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "muscade",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Cuire les pommes de terre avec leur pelure à l’eau à moyenne ébullition.",
@@ -30,5 +94,11 @@
     "Répartir les pommes de terre tranchées en rondelles dans le plat en les chevauchant.",
     "Verser la crème aux lardons et aux oignons sur les pommes de terre.",
     "Poser les lamelles de Reblochon sur toute la surface du plat et passer au four 15 minutes entre 180°C et 200°C jusqu’à obtenir un léger gratin de surface."
+  ],
+  "images": [
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_675,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/1039/tartiflette-recette-AdobeStock_224565159.jpeg",
+    "https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/1039/tartiflette-recette-AdobeStock_224565159.jpeg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_1200,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/1039/tartiflette-recette-AdobeStock_224565159.jpeg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_900,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/1039/tartiflette-recette-AdobeStock_224565159.jpeg"
   ]
 }

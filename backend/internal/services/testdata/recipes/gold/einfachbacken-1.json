@@ -8,17 +8,105 @@
   "cook_minutes": 10,
   "total_minutes": 130,
   "ingredients": [
-    {"raw": "300g Weizenmehl (Type 405)", "amount": 300, "amount_max": null, "unit": "g", "name": "Weizenmehl Type 405", "note": "", "section": "Für den Teig"},
-    {"raw": "100g Puderzucker", "amount": 100, "amount_max": null, "unit": "g", "name": "Puderzucker", "note": "", "section": "Für den Teig"},
-    {"raw": "3EL Backkakao (ca. 20 g)", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "Backkakao", "note": "ca. 20 g", "section": "Für den Teig"},
-    {"raw": "1Prise Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": "Für den Teig"},
-    {"raw": "180g kalte Butter", "amount": 180, "amount_max": null, "unit": "g", "name": "Butter", "note": "kalte", "section": "Für den Teig"},
-    {"raw": "1 Ei (Gr. M)", "amount": 1, "amount_max": null, "unit": "", "name": "Ei", "note": "Gr. M", "section": "Für den Teig"},
-    {"raw": "200g weiße Kuvertüre", "amount": 200, "amount_max": null, "unit": "g", "name": "weiße Kuvertüre", "note": "", "section": "Für die Füllung"},
-    {"raw": "100g Sahne (alternativ: Butter, siehe Tipp)", "amount": 100, "amount_max": null, "unit": "g", "name": "Sahne", "note": "alternativ: Butter, siehe Tipp", "section": "Für die Füllung"},
-    {"raw": "150g Sauerkirsch- Konfitüre", "amount": 150, "amount_max": null, "unit": "g", "name": "Sauerkirsch-Konfitüre", "note": "", "section": "Für die Füllung"},
-    {"raw": "2EL Kirschwasser", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "Kirschwasser", "note": "", "section": "Für die Füllung"},
-    {"raw": "Etwas Mehl zum Arbeiten", "amount": null, "amount_max": null, "unit": "", "name": "Mehl", "note": "Etwas, zum Arbeiten", "section": "Außerdem"}
+    {
+      "raw": "300g Weizenmehl (Type 405)",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl Type 405",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "100g Puderzucker",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Puderzucker",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "3EL Backkakao (ca. 20 g)",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Backkakao",
+      "note": "ca. 20 g",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "1Prise Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "180g kalte Butter",
+      "amount": 180,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "kalte",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "1 Ei (Gr. M)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ei",
+      "note": "Gr. M",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "200g weiße Kuvertüre",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "weiße Kuvertüre",
+      "note": "",
+      "section": "Für die Füllung"
+    },
+    {
+      "raw": "100g Sahne (alternativ: Butter, siehe Tipp)",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sahne",
+      "note": "alternativ: Butter, siehe Tipp",
+      "section": "Für die Füllung"
+    },
+    {
+      "raw": "150g Sauerkirsch- Konfitüre",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sauerkirsch-Konfitüre",
+      "note": "",
+      "section": "Für die Füllung"
+    },
+    {
+      "raw": "2EL Kirschwasser",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Kirschwasser",
+      "note": "",
+      "section": "Für die Füllung"
+    },
+    {
+      "raw": "Etwas Mehl zum Arbeiten",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Mehl",
+      "note": "Etwas, zum Arbeiten",
+      "section": "Außerdem"
+    }
   ],
   "steps": [
     "Für den Teig Mehl, Puderzucker, Kakao und Salz in einer Rührschüssel vermischen. Kalte Butter in Stücken und Ei hinzugeben. Alle Zutaten mit dem Knethaken eines Handrührgeräts rasch zu einem glatten Teig verkneten. Teig flachdrücken, in Folie wickeln und für 30 Minuten kaltstellen.",
@@ -29,5 +117,8 @@
     "Restliche 50 g Kuvertüre hacken und in einer Schüssel über einem heißen Wasserbad schmelzen. Geschmolzene Kuvertüre mit Hilfe eines Teelöffels dünn auf die Hälfte der Taler (mit Loch) sprenkeln. Konfitüre in einem Topf sprudelnd aufkochen. Kirschwasser einrühren, beiseitestellen.",
     "Schokoladencreme mit dem Schneebesen eines Handrührgeräts aufschlagen, bis sie etwas fester wird. In einen Spritzbeutel mit Lochtülle (Ø 7-8 mm) füllen und auf die Unterseite der übrigen Plätzchen einen Kreis aufspritzen. Dabei sollte mittig noch Platz für die Konfitüre sein.",
     "Konfitüre mit einem Teelöffel mittig einfüllen, dann den besprenkelten Deckel auflegen. Vorgang wiederholen, bis alle Plätzchen zusammengesetzt sind. Plätzchen luftdicht verpackt im Kühlschrank aufbewahren. So halten sie sich für mindestens 3 Wochen."
+  ],
+  "images": [
+    "https://www.einfachbacken.de/sites/einfachbacken.de/files/styles/16_9/public/2024-02/schwarzwaelder_kirsch_plaetzchen_0689.jpg?h=81d20338&itok=9JN5KrxD"
   ]
 }

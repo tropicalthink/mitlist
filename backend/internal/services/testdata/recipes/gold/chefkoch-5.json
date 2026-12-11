@@ -8,21 +8,141 @@
   "cook_minutes": 50,
   "total_minutes": 65,
   "ingredients": [
-    {"raw": "200 g Zucker, brauner", "amount": 200, "amount_max": null, "unit": "g", "name": "brauner Zucker", "note": "", "section": ""},
-    {"raw": "150 g Butter zimmerwarm", "amount": 150, "amount_max": null, "unit": "g", "name": "Butter", "note": "zimmerwarm", "section": ""},
-    {"raw": "2 Pck. Vanillezucker", "amount": 2, "amount_max": null, "unit": "pack", "name": "Vanillezucker", "note": "", "section": ""},
-    {"raw": "150 g Schmand", "amount": 150, "amount_max": null, "unit": "g", "name": "Schmand", "note": "", "section": ""},
-    {"raw": "80 g Frischkäse", "amount": 80, "amount_max": null, "unit": "g", "name": "Frischkäse", "note": "", "section": ""},
-    {"raw": "3 Ei(er)", "amount": 3, "amount_max": null, "unit": "", "name": "Eier", "note": "", "section": ""},
-    {"raw": "200 g Mehl", "amount": 200, "amount_max": null, "unit": "g", "name": "Mehl", "note": "", "section": ""},
-    {"raw": "2 TL, gestr. Backpulver", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Backpulver", "note": "gestr.", "section": ""},
-    {"raw": "1 Prise(n) Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": ""},
-    {"raw": "1 Apfel", "amount": 1, "amount_max": null, "unit": "", "name": "Apfel", "note": "", "section": ""},
-    {"raw": "1 TL Zimt", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Zimt", "note": "", "section": ""},
-    {"raw": "10 Gewürzspekulatius", "amount": 10, "amount_max": null, "unit": "", "name": "Gewürzspekulatius", "note": "", "section": ""},
-    {"raw": "n. B. Puderzucker", "amount": null, "amount_max": null, "unit": "", "name": "Puderzucker", "note": "n. B.", "section": ""},
-    {"raw": "n. B. Vanilleeis am besten selbst gemacht", "amount": null, "amount_max": null, "unit": "", "name": "Vanilleeis", "note": "n. B., am besten selbst gemacht", "section": ""},
-    {"raw": "Fett für die Form", "amount": null, "amount_max": null, "unit": "", "name": "Fett", "note": "für die Form", "section": ""}
+    {
+      "raw": "200 g Zucker, brauner",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "brauner Zucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Butter zimmerwarm",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "zimmerwarm",
+      "section": ""
+    },
+    {
+      "raw": "2 Pck. Vanillezucker",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Vanillezucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Schmand",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schmand",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "80 g Frischkäse",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Frischkäse",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 Ei(er)",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g Mehl",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 TL, gestr. Backpulver",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Backpulver",
+      "note": "gestr.",
+      "section": ""
+    },
+    {
+      "raw": "1 Prise(n) Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Apfel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Apfel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 TL Zimt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zimt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "10 Gewürzspekulatius",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "",
+      "name": "Gewürzspekulatius",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Puderzucker",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Puderzucker",
+      "note": "n. B.",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Vanilleeis am besten selbst gemacht",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Vanilleeis",
+      "note": "n. B., am besten selbst gemacht",
+      "section": ""
+    },
+    {
+      "raw": "Fett für die Form",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fett",
+      "note": "für die Form",
+      "section": ""
+    }
   ],
   "steps": [
     "Die Zutaten sollten alle Zimmertemperatur haben, also etwa eine Stunde vor dem Backen ggf. aus dem Kühlschrank nehmen.",
@@ -31,5 +151,8 @@
     "Den Teig in eine gefettete, runde Springform füllen und im auf 175 °C Ober-/Unterhitze vorgeheizten Backofen 50 - 65 Minuten backen. Bitte nicht zu lange backen und immer wieder eine Stäbchenprobe machen, damit er nicht trocken wird. Sollte der Kuchen zwischenzeitlich dunkel werden, einfach mit Alufolie abdecken.",
     "Wenn der Kuchen fertig ist, noch 10 Minuten ruhen lassen und dann großzügig mit Puderzucker bestäuben. Dann in Stücke schneiden und jeweils mit einer großen Kugel Vanilleeis servieren.",
     "Ich nutze immer eine runde 24er oder 26er (Silikon-)Form und der Kuchen hat so die für uns perfekte Höhe."
+  ],
+  "images": [
+    "https://img.chefkoch-cdn.de/rezepte/3234121481118738/bilder/1523338/crop-960x540/supersaftiger-lauwarmer-weihnachts-angeber-kuchen.jpg"
   ]
 }

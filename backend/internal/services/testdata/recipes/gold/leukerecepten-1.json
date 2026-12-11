@@ -8,17 +8,105 @@
   "cook_minutes": null,
   "total_minutes": 25,
   "ingredients": [
-    {"raw": "800 gr kruimige aardappelen", "amount": 800, "amount_max": null, "unit": "g", "name": "kruimige aardappelen", "note": "", "section": ""},
-    {"raw": "500 gr rode kool ( vers, uit pot of zakje )", "amount": 500, "amount_max": null, "unit": "g", "name": "rode kool", "note": "vers, uit pot of zakje", "section": ""},
-    {"raw": "2 appels", "amount": 2, "amount_max": null, "unit": "", "name": "appels", "note": "", "section": ""},
-    {"raw": "2 kruidnagels", "amount": 2, "amount_max": null, "unit": "", "name": "kruidnagels", "note": "", "section": ""},
-    {"raw": "Snufje kaneel", "amount": null, "amount_max": null, "unit": "pinch", "name": "kaneel", "note": "", "section": ""},
-    {"raw": "100 ml melk", "amount": 100, "amount_max": null, "unit": "ml", "name": "melk", "note": "", "section": ""},
-    {"raw": "Snuf peper en zout", "amount": null, "amount_max": null, "unit": "pinch", "name": "peper en zout", "note": "", "section": ""},
-    {"raw": "Snuf tijm", "amount": null, "amount_max": null, "unit": "pinch", "name": "tijm", "note": "", "section": ""},
-    {"raw": "Klontje boter", "amount": null, "amount_max": null, "unit": "knob", "name": "boter", "note": "", "section": ""},
-    {"raw": "1 handje walnoten", "amount": 1, "amount_max": null, "unit": "handful", "name": "walnoten", "note": "", "section": ""},
-    {"raw": "Pureestamper", "amount": null, "amount_max": null, "unit": "", "name": "Pureestamper", "note": "", "section": ""}
+    {
+      "raw": "800 gr kruimige aardappelen",
+      "amount": 800,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kruimige aardappelen",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 gr rode kool ( vers, uit pot of zakje )",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "rode kool",
+      "note": "vers, uit pot of zakje",
+      "section": ""
+    },
+    {
+      "raw": "2 appels",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "appels",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 kruidnagels",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "kruidnagels",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Snufje kaneel",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "kaneel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 ml melk",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "melk",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Snuf peper en zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "peper en zout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Snuf tijm",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "tijm",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Klontje boter",
+      "amount": null,
+      "amount_max": null,
+      "unit": "knob",
+      "name": "boter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 handje walnoten",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "walnoten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pureestamper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pureestamper",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Gebruik je verse rode kool? Snijd deze dan fijn en bak 2 minuutjes in een pan. Voeg dan een scheutje water toe en 1 eetlepel azijn en 2 eetlepels suiker stoof ca. 20 minuten tot de kool zacht is. Je kunt dan ook al halverwege de appels in stukjes toevoegen.",
@@ -26,5 +114,9 @@
     "Breng de melk samen met de kruidnagels in een pannetje net niet aan de kook.",
     "Giet de aardappels af en pureer fijn. Voeg de blokjes appels toe, je kunt ze heel laten of er ook doorheen stampen. Haal de kruidnagels uit de melk en giet de melk bij de aardappels. Roer er samen met de klont boter doorheen zodat de stamppot lekker smeuïg wordt.",
     "Breng de stamppot op smaak met peper, zout, kaneel en tijm. Verwarm de rode kool en schep deze door de aardappelpuree. Hak de walnoten grof en voeg op het laatst toe."
+  ],
+  "images": [
+    "https://www.leukerecepten.nl/app/uploads/2021/12/rode-kool-stamppot.jpg",
+    "https://www.leukerecepten.nl/app/uploads/2021/12/rode-kool-stamppot-v.jpg"
   ]
 }

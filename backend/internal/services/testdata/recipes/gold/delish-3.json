@@ -8,24 +8,168 @@
   "cook_minutes": null,
   "total_minutes": 40,
   "ingredients": [
-    {"raw": "1 large egg white", "amount": 1, "amount_max": null, "unit": "", "name": "egg white", "note": "large", "section": ""},
-    {"raw": "1 lb. flank steak, thinly sliced against the grain", "amount": 1, "amount_max": null, "unit": "lb", "name": "flank steak", "note": "thinly sliced against the grain", "section": ""},
-    {"raw": "4 Tbsp. reduced-sodium soy sauce, divided", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "reduced-sodium soy sauce", "note": "divided", "section": ""},
-    {"raw": "4 tsp. cornstarch, divided", "amount": 4, "amount_max": null, "unit": "tsp", "name": "cornstarch", "note": "divided", "section": ""},
-    {"raw": "4 tsp. Shaoxing wine, dry sherry, or mirin, divided", "amount": 4, "amount_max": null, "unit": "tsp", "name": "Shaoxing wine, dry sherry, or mirin", "note": "divided", "section": ""},
-    {"raw": "1 (10-oz.) pkg. lo mein noodles", "amount": 1, "amount_max": null, "unit": "pack", "name": "lo mein noodles", "note": "10-oz.", "section": ""},
-    {"raw": "3 Tbsp. plus 1 1/2 tsp. Chinese black vinegar or rice wine vinegar", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "Chinese black vinegar or rice wine vinegar", "note": "plus 1 1/2 tsp.", "section": ""},
-    {"raw": "3 Tbsp. granulated sugar", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "granulated sugar", "note": "", "section": ""},
-    {"raw": "1 tsp. kosher salt", "amount": 1, "amount_max": null, "unit": "tsp", "name": "kosher salt", "note": "", "section": ""},
-    {"raw": "1/2 tsp. MSG (optional)", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "MSG", "note": "optional", "section": ""},
-    {"raw": "4 Tbsp. vegetable oil, divided", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "vegetable oil", "note": "divided", "section": ""},
-    {"raw": "6 dried chiles (such as Sichuan er jing tiao or chiles de árbol), seeds removed, cut into 1/4\" pieces", "amount": 6, "amount_max": null, "unit": "", "name": "dried chiles", "note": "such as Sichuan er jing tiao or chiles de árbol, seeds removed, cut into 1/4\" pieces", "section": ""},
-    {"raw": "1 cup roasted, unsalted peanuts", "amount": 1, "amount_max": null, "unit": "cup", "name": "roasted, unsalted peanuts", "note": "", "section": ""},
-    {"raw": "1/2 tsp. Sichuan peppercorns or freshly ground black pepper", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "Sichuan peppercorns or freshly ground black pepper", "note": "", "section": ""},
-    {"raw": "1 red bell pepper, seeds and ribs removed, finely chopped", "amount": 1, "amount_max": null, "unit": "", "name": "red bell pepper", "note": "seeds and ribs removed, finely chopped", "section": ""},
-    {"raw": "1 (1\") piece fresh ginger, peeled, grated (about 1 Tbsp.)", "amount": 1, "amount_max": null, "unit": "piece", "name": "fresh ginger", "note": "1\", peeled, grated, about 1 Tbsp.", "section": ""},
-    {"raw": "5 garlic cloves, grated", "amount": 5, "amount_max": null, "unit": "clove", "name": "garlic", "note": "grated", "section": ""},
-    {"raw": "4 scallions, white and pale green parts cut into 1\" pieces, dark green parts thinly sliced", "amount": 4, "amount_max": null, "unit": "", "name": "scallions", "note": "white and pale green parts cut into 1\" pieces, dark green parts thinly sliced", "section": ""}
+    {
+      "raw": "1 large egg white",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg white",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "1 lb. flank steak, thinly sliced against the grain",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "flank steak",
+      "note": "thinly sliced against the grain",
+      "section": ""
+    },
+    {
+      "raw": "4 Tbsp. reduced-sodium soy sauce, divided",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "reduced-sodium soy sauce",
+      "note": "divided",
+      "section": ""
+    },
+    {
+      "raw": "4 tsp. cornstarch, divided",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cornstarch",
+      "note": "divided",
+      "section": ""
+    },
+    {
+      "raw": "4 tsp. Shaoxing wine, dry sherry, or mirin, divided",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Shaoxing wine, dry sherry, or mirin",
+      "note": "divided",
+      "section": ""
+    },
+    {
+      "raw": "1 (10-oz.) pkg. lo mein noodles",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "lo mein noodles",
+      "note": "10-oz.",
+      "section": ""
+    },
+    {
+      "raw": "3 Tbsp. plus 1 1/2 tsp. Chinese black vinegar or rice wine vinegar",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Chinese black vinegar or rice wine vinegar",
+      "note": "plus 1 1/2 tsp.",
+      "section": ""
+    },
+    {
+      "raw": "3 Tbsp. granulated sugar",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "granulated sugar",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp. kosher salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 tsp. MSG (optional)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "MSG",
+      "note": "optional",
+      "section": ""
+    },
+    {
+      "raw": "4 Tbsp. vegetable oil, divided",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "vegetable oil",
+      "note": "divided",
+      "section": ""
+    },
+    {
+      "raw": "6 dried chiles (such as Sichuan er jing tiao or chiles de árbol), seeds removed, cut into 1/4\" pieces",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "",
+      "name": "dried chiles",
+      "note": "such as Sichuan er jing tiao or chiles de árbol, seeds removed, cut into 1/4\" pieces",
+      "section": ""
+    },
+    {
+      "raw": "1 cup roasted, unsalted peanuts",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "roasted, unsalted peanuts",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 tsp. Sichuan peppercorns or freshly ground black pepper",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Sichuan peppercorns or freshly ground black pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 red bell pepper, seeds and ribs removed, finely chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "red bell pepper",
+      "note": "seeds and ribs removed, finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "1 (1\") piece fresh ginger, peeled, grated (about 1 Tbsp.)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "fresh ginger",
+      "note": "1\", peeled, grated, about 1 Tbsp.",
+      "section": ""
+    },
+    {
+      "raw": "5 garlic cloves, grated",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "grated",
+      "section": ""
+    },
+    {
+      "raw": "4 scallions, white and pale green parts cut into 1\" pieces, dark green parts thinly sliced",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "scallions",
+      "note": "white and pale green parts cut into 1\" pieces, dark green parts thinly sliced",
+      "section": ""
+    }
   ],
   "steps": [
     "In a medium bowl, mix egg white, steak, 1 Tbsp. soy sauce, 2 tsp. cornstarch, and 1 tsp. wine. Cover and let sit at room temperature at least 20 minutes and up to 1 hour.",
@@ -36,5 +180,12 @@
     "Add bell pepper, ginger, garlic, and white and pale green scallion parts. Cook, stirring often, until fragrant and vegetables begin to soften, 3 to 5 minutes.",
     "Add sauce and bring to a simmer. Cook, stirring, until slightly thickened, 1 to 2 minutes. Return beef and any accumulated juices to wok and toss to combine. Add reserved lo mein and cook, tossing constantly, until glossy.",
     "Remove from heat. Top with dark green scallion parts."
+  ],
+  "images": [
+    "https://hips.hearstapps.com/hmg-prod/images/kung-pao-beef-lo-mein-socialindex-web-0739-jg-del109925-6960288a08c2c.jpg?crop=1.00xw:1.00xh;0,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/kung-pao-beef-lo-mein-socialindex-web-0739-jg-del109925-6960288a08c2c.jpg?crop=1.00xw:1.00xh;0,0&resize=640:*",
+    "https://hips.hearstapps.com/hmg-prod/images/kung-pao-beef-lo-mein-socialindex-web-0739-jg-del109925-6960288a08c2c.jpg?crop=0.502xw:1.00xh;0.251xw,0&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/kung-pao-beef-lo-mein-socialindex-web-0739-jg-del109925-6960288a08c2c.jpg?crop=0.6666666666666667xw:1xh;center,top&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/kung-pao-beef-lo-mein-socialindex-web-0739-jg-del109925-6960288a08c2c.jpg?crop=0.8888888888888888xw:1xh;center,top&resize=1200:*"
   ]
 }

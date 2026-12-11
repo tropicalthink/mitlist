@@ -8,22 +8,150 @@
   "cook_minutes": 180,
   "total_minutes": 200,
   "ingredients": [
-    {"raw": "2 uien", "amount": 2, "amount_max": null, "unit": "", "name": "uien", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "1 teen knoflook", "amount": 1, "amount_max": null, "unit": "clove", "name": "knoflook", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "800 g runderpoulet", "amount": 800, "amount_max": null, "unit": "g", "name": "runderpoulet", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "zout", "amount": null, "amount_max": null, "unit": "", "name": "zout", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "versgemalen peper", "amount": null, "amount_max": null, "unit": "", "name": "peper", "note": "versgemalen", "section": "Belgisch stoofvlees"},
-    {"raw": "bloem", "amount": null, "amount_max": null, "unit": "", "name": "bloem", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "30 g boter", "amount": 30, "amount_max": null, "unit": "g", "name": "boter", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "1 laurierblaadje", "amount": 1, "amount_max": null, "unit": "", "name": "laurierblaadje", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "2 takjes tijm", "amount": 2, "amount_max": null, "unit": "sprig", "name": "tijm", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "1 bouillonblokje", "amount": 1, "amount_max": null, "unit": "", "name": "bouillonblokje", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "3 kruidnagels", "amount": 3, "amount_max": null, "unit": "", "name": "kruidnagels", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "nootmuskaat", "amount": null, "amount_max": null, "unit": "", "name": "nootmuskaat", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "1 flesje trappisten dubbel bier", "amount": 1, "amount_max": null, "unit": "bottle", "name": "trappisten dubbel bier", "note": "", "section": "Belgisch stoofvlees"},
-    {"raw": "olie om in te frituren", "amount": null, "amount_max": null, "unit": "", "name": "olie", "note": "om in te frituren", "section": "Vlaamse frieten"},
-    {"raw": "1 kg aardappelen", "amount": 1, "amount_max": null, "unit": "kg", "name": "aardappelen", "note": "", "section": "Vlaamse frieten"},
-    {"raw": "frituurpan", "amount": null, "amount_max": null, "unit": "", "name": "frituurpan", "note": "", "section": "Extra nodig"}
+    {
+      "raw": "2 uien",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "uien",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "1 teen knoflook",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "800 g runderpoulet",
+      "amount": 800,
+      "amount_max": null,
+      "unit": "g",
+      "name": "runderpoulet",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "zout",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "versgemalen peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "peper",
+      "note": "versgemalen",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "bloem",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "bloem",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "30 g boter",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "boter",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "1 laurierblaadje",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "laurierblaadje",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "2 takjes tijm",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "tijm",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "1 bouillonblokje",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "bouillonblokje",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "3 kruidnagels",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "kruidnagels",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "nootmuskaat",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "nootmuskaat",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "1 flesje trappisten dubbel bier",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bottle",
+      "name": "trappisten dubbel bier",
+      "note": "",
+      "section": "Belgisch stoofvlees"
+    },
+    {
+      "raw": "olie om in te frituren",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "olie",
+      "note": "om in te frituren",
+      "section": "Vlaamse frieten"
+    },
+    {
+      "raw": "1 kg aardappelen",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "aardappelen",
+      "note": "",
+      "section": "Vlaamse frieten"
+    },
+    {
+      "raw": "frituurpan",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "frituurpan",
+      "note": "",
+      "section": "Extra nodig"
+    }
   ],
   "steps": [
     "Verwarm de oven voor op 160 ºC.",
@@ -31,5 +159,8 @@
     "Verhit de boter in een pan en bak het vlees. Voeg de uien en knoflook toe en bak circa 2 minuten. Voeg de laurier, tijm, bouillonblokje, kruidnagels en 0,5 theelepel geraspte nootmuskaat toe en blus af met bier. Laat het gerecht circa 2,5 uur zachtjes stoven in de oven.",
     "Verhit de frituurpan tot 150 ºC. Snijd de aardappels tot mooie dikke frieten en droog ze goed af met een schone doek. Bak de frieten 5 minuten voor, maar laat ze niet bruin worden.",
     "Laat de frieten volledig afkoelen. Verhit de olie opnieuw tot 180 ºC en bak de afgekoelde frieten goudbruin en knapperig. Serveer het stoofvlees samen met de frieten."
+  ],
+  "images": [
+    "https://www.24kitchen.nl/files/styles/social_media_share/public/2020-08/stoofvlees.jpg.webp?itok=5eECSlRj"
   ]
 }

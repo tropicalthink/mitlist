@@ -8,38 +8,294 @@
   "cook_minutes": 60,
   "total_minutes": 105,
   "ingredients": [
-    {"raw": "600 g kippendijen zonder bot", "amount": 600, "amount_max": null, "unit": "g", "name": "kippendijen zonder bot", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "2 el bloem", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "bloem", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "4 el mosterd", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "mosterd", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 el mosterdzaad", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "mosterdzaad", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "40 g roomboter", "amount": 40, "amount_max": null, "unit": "g", "name": "roomboter", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "olijfolie", "amount": null, "amount_max": null, "unit": "", "name": "olijfolie", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "2 uien", "amount": 2, "amount_max": null, "unit": "", "name": "uien", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 teen knoflook", "amount": 1, "amount_max": null, "unit": "clove", "name": "knoflook", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 wortel", "amount": 1, "amount_max": null, "unit": "", "name": "wortel", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "250 g kastanjechampignons", "amount": 250, "amount_max": null, "unit": "g", "name": "kastanjechampignons", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "2 el appelazijn", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "appelazijn", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 flesje trappistenbier", "amount": 1, "amount_max": null, "unit": "bottle", "name": "trappistenbier", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 kippenbouillonblokje", "amount": 1, "amount_max": null, "unit": "", "name": "kippenbouillonblokje", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "3 laurierblaadjes", "amount": 3, "amount_max": null, "unit": "", "name": "laurierblaadjes", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "2 takjes rozemarijn", "amount": 2, "amount_max": null, "unit": "sprig", "name": "rozemarijn", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "6 gedroogde pruimen", "amount": 6, "amount_max": null, "unit": "", "name": "gedroogde pruimen", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 el maïzena", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "maïzena", "note": "", "section": "Vlaams kipstoofpotje"},
-    {"raw": "1 pastinaak", "amount": 1, "amount_max": null, "unit": "", "name": "pastinaak", "note": "", "section": "Groentefrieten"},
-    {"raw": "1 wortel", "amount": 1, "amount_max": null, "unit": "", "name": "wortel", "note": "", "section": "Groentefrieten"},
-    {"raw": "1 knolselderij", "amount": 1, "amount_max": null, "unit": "", "name": "knolselderij", "note": "", "section": "Groentefrieten"},
-    {"raw": "150 g paneermeel", "amount": 150, "amount_max": null, "unit": "g", "name": "paneermeel", "note": "", "section": "Groentefrieten"},
-    {"raw": "1 tl paprikapoeder", "amount": 1, "amount_max": null, "unit": "tsp", "name": "paprikapoeder", "note": "", "section": "Groentefrieten"},
-    {"raw": "1/2 tl knoflookpoeder", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "knoflookpoeder", "note": "", "section": "Groentefrieten"},
-    {"raw": "1/2 tl chilipoeder", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "chilipoeder", "note": "", "section": "Groentefrieten"},
-    {"raw": "2 eieren", "amount": 2, "amount_max": null, "unit": "", "name": "eieren", "note": "", "section": "Groentefrieten"},
-    {"raw": "1 el mosterd", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "mosterd", "note": "", "section": "Groentefrieten"},
-    {"raw": "bakpapier", "amount": null, "amount_max": null, "unit": "", "name": "bakpapier", "note": "", "section": "Groentefrieten"},
-    {"raw": "1 eidooier (op kamertemperatuur)", "amount": 1, "amount_max": null, "unit": "", "name": "eidooier", "note": "op kamertemperatuur", "section": "Mayonaise"},
-    {"raw": "1 tl mosterd", "amount": 1, "amount_max": null, "unit": "tsp", "name": "mosterd", "note": "", "section": "Mayonaise"},
-    {"raw": "1 el witte-wijnazijn", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "witte-wijnazijn", "note": "", "section": "Mayonaise"},
-    {"raw": "150 ml zonnebloemolie", "amount": 150, "amount_max": null, "unit": "ml", "name": "zonnebloemolie", "note": "", "section": "Mayonaise"},
-    {"raw": "zout", "amount": null, "amount_max": null, "unit": "", "name": "zout", "note": "", "section": "Mayonaise"}
+    {
+      "raw": "600 g kippendijen zonder bot",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kippendijen zonder bot",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "2 el bloem",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "bloem",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "4 el mosterd",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "mosterd",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 el mosterdzaad",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "mosterdzaad",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "40 g roomboter",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "roomboter",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "olijfolie",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "olijfolie",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "2 uien",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "uien",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 teen knoflook",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 wortel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "wortel",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "250 g kastanjechampignons",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kastanjechampignons",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "2 el appelazijn",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "appelazijn",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 flesje trappistenbier",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bottle",
+      "name": "trappistenbier",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 kippenbouillonblokje",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "kippenbouillonblokje",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "3 laurierblaadjes",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "laurierblaadjes",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "2 takjes rozemarijn",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "rozemarijn",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "6 gedroogde pruimen",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "",
+      "name": "gedroogde pruimen",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 el maïzena",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "maïzena",
+      "note": "",
+      "section": "Vlaams kipstoofpotje"
+    },
+    {
+      "raw": "1 pastinaak",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "pastinaak",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1 wortel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "wortel",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1 knolselderij",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "knolselderij",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "150 g paneermeel",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "paneermeel",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1 tl paprikapoeder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "paprikapoeder",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1/2 tl knoflookpoeder",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "knoflookpoeder",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1/2 tl chilipoeder",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "chilipoeder",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "2 eieren",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "eieren",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1 el mosterd",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "mosterd",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "bakpapier",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "bakpapier",
+      "note": "",
+      "section": "Groentefrieten"
+    },
+    {
+      "raw": "1 eidooier (op kamertemperatuur)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "eidooier",
+      "note": "op kamertemperatuur",
+      "section": "Mayonaise"
+    },
+    {
+      "raw": "1 tl mosterd",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "mosterd",
+      "note": "",
+      "section": "Mayonaise"
+    },
+    {
+      "raw": "1 el witte-wijnazijn",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "witte-wijnazijn",
+      "note": "",
+      "section": "Mayonaise"
+    },
+    {
+      "raw": "150 ml zonnebloemolie",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "zonnebloemolie",
+      "note": "",
+      "section": "Mayonaise"
+    },
+    {
+      "raw": "zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "zout",
+      "note": "",
+      "section": "Mayonaise"
+    }
   ],
   "steps": [
     "Snijd de kip in grove stukken. Meng in een kom de bloem, mosterd en het mosterdzaad. Meng de kip door het bloem-mosterdmengsel.",
@@ -53,5 +309,8 @@
     "Verdeel de groenten over een met bakpapier beklede bakplaat. Bak de groentefrieten in circa 20 minuten goudbruin.",
     "Doe de eidooier in een hoge maatbeker. Voeg de mosterd, azijn en peper en zout toe. Mix dit kort door elkaar met de staafmixer. Voeg terwijl je blijft mixen druppelsgewijs de zonnebloemolie toe.",
     "Verdeel de kippenstoof en de groentefrieten over borden. Serveer de mayonaise bij de frieten."
+  ],
+  "images": [
+    "https://www.24kitchen.nl/files/styles/social_media_share/public/2021-11/Vlaams%20Kippenstoofpotje%20met%20Groentenfrieten_8641.jpg.webp?itok=PVc4Tsbm"
   ]
 }

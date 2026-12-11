@@ -8,14 +8,78 @@
   "cook_minutes": 20,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "1 (22 ounce) package frozen mashed potatoes", "amount": 1, "amount_max": null, "unit": "pack", "name": "frozen mashed potatoes", "note": "22 ounce", "section": ""},
-    {"raw": "4 ounces packages cream cheese, softened", "amount": 4, "amount_max": null, "unit": "oz", "name": "cream cheese", "note": "packages, softened", "section": ""},
-    {"raw": "1⁄2 cup sour cream", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "sour cream", "note": "", "section": ""},
-    {"raw": "1⁄4 cup chopped fresh chives", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "fresh chives", "note": "chopped", "section": ""},
-    {"raw": "4 slices bacon, cooked and crumbled", "amount": 4, "amount_max": null, "unit": "slice", "name": "bacon", "note": "cooked and crumbled", "section": ""},
-    {"raw": "1⁄2 teaspoon seasoned pepper", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "seasoned pepper", "note": "", "section": ""},
-    {"raw": "1⁄4 teaspoon salt", "amount": 0.25, "amount_max": null, "unit": "tsp", "name": "salt", "note": "", "section": ""},
-    {"raw": "1⁄2 cup shredded cheddar cheese", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "shredded cheddar cheese", "note": "", "section": ""}
+    {
+      "raw": "1 (22 ounce) package frozen mashed potatoes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "frozen mashed potatoes",
+      "note": "22 ounce",
+      "section": ""
+    },
+    {
+      "raw": "4 ounces packages cream cheese, softened",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "cream cheese",
+      "note": "packages, softened",
+      "section": ""
+    },
+    {
+      "raw": "1⁄2 cup sour cream",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "sour cream",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1⁄4 cup chopped fresh chives",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "fresh chives",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "4 slices bacon, cooked and crumbled",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "bacon",
+      "note": "cooked and crumbled",
+      "section": ""
+    },
+    {
+      "raw": "1⁄2 teaspoon seasoned pepper",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "seasoned pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1⁄4 teaspoon salt",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1⁄2 cup shredded cheddar cheese",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "shredded cheddar cheese",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Prepare potatoes according to package directions.",
@@ -24,5 +88,9 @@
     "lightly greased ramekins or custard cups- I preferred to make it in one big dish but you all can do as you like.",
     "Sprinkle evenly with cheddar cheese.",
     "Bake at 350° for 20 minutes or till thoroughly heated."
+  ],
+  "images": [
+    "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/91/72/1/fwse6E9R1CAHFHEee88A_twice-baked-mashed-potatpes-2762.jpg",
+    "https://img.sndimg.com/food/image/upload/q_92,fl_progressive,w_1200,c_scale/v1/img/recipes/91/72/1/fwse6E9R1CAHFHEee88A_twice-baked-mashed-potatpes-2762.jpg"
   ]
 }

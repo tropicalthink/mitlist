@@ -8,17 +8,105 @@
   "cook_minutes": null,
   "total_minutes": 20,
   "ingredients": [
-    {"raw": "9 uds. Pan de molde rebanadas sin corteza", "amount": 9, "amount_max": null, "unit": "piece", "name": "Pan de molde sin corteza", "note": "rebanadas", "section": ""},
-    {"raw": "2 uds. Huevos", "amount": 2, "amount_max": null, "unit": "piece", "name": "Huevos", "note": "", "section": ""},
-    {"raw": "14 uds. Tomates cherry", "amount": 14, "amount_max": null, "unit": "piece", "name": "Tomates cherry", "note": "", "section": ""},
-    {"raw": "1 cucharada Aceitunas", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Aceitunas", "note": "", "section": ""},
-    {"raw": "40 g Pepinillos", "amount": 40, "amount_max": null, "unit": "g", "name": "Pepinillos", "note": "", "section": ""},
-    {"raw": "1 cucharadita Alcaparras", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Alcaparras", "note": "", "section": ""},
-    {"raw": "180 g Atún en aceite o bonito", "amount": 180, "amount_max": null, "unit": "g", "name": "Atún en aceite o bonito", "note": "", "section": ""},
-    {"raw": "4 cucharadas Mayonesa", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "Mayonesa", "note": "", "section": ""},
-    {"raw": "150 g Salmón ahumado", "amount": 150, "amount_max": null, "unit": "g", "name": "Salmón ahumado", "note": "", "section": ""},
-    {"raw": "Lechuga para decorar", "amount": null, "amount_max": null, "unit": "", "name": "Lechuga", "note": "para decorar", "section": ""},
-    {"raw": "175 g Pimiento rojo asado", "amount": 175, "amount_max": null, "unit": "g", "name": "Pimiento rojo asado", "note": "", "section": ""}
+    {
+      "raw": "9 uds. Pan de molde rebanadas sin corteza",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Pan de molde sin corteza",
+      "note": "rebanadas",
+      "section": ""
+    },
+    {
+      "raw": "2 uds. Huevos",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Huevos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "14 uds. Tomates cherry",
+      "amount": 14,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Tomates cherry",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada Aceitunas",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Aceitunas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "40 g Pepinillos",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pepinillos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharadita Alcaparras",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Alcaparras",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "180 g Atún en aceite o bonito",
+      "amount": 180,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Atún en aceite o bonito",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 cucharadas Mayonesa",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Mayonesa",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Salmón ahumado",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Salmón ahumado",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lechuga para decorar",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lechuga",
+      "note": "para decorar",
+      "section": ""
+    },
+    {
+      "raw": "175 g Pimiento rojo asado",
+      "amount": 175,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pimiento rojo asado",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "En primer lugar, vamos a cocer los huevos. Como siempre, durante 10 minutos, sacándolos después a un bol con agua fría para cortar la cocción y que queden jugosos.",
@@ -28,5 +116,10 @@
     "Ahora enrollamos el pan sobre sí mismo con firmeza empezando por la parte inferior, ayudándonos del film transparente para que quede bien apretado y homogéneo. Cerramos los extremos del plástico como si fuera un caramelo y llevamos el tronco a reposar en la nevera durante al menos una hora, logrando así que adquiera consistencia y mantenga la forma redonda al manipularlo.",
     "Al servirlo, lo ideal es sacarlo 15 minutos antes, para que se atempere ligeramente. Preparamos entonces una bandeja con una cama de lechuga picada y el resto de los tomates cherry cortados por mitades para decorar y ponemos el tronco encima. Para que quede más cuqui, podemos cortar ambos extremos con un cuchillo afilado para que queden rectos y limpios.",
     "Por último, pincelamos toda la superficie exterior con la cucharada de mayonesa restante, forramos el rulo con las lonchas de salmón ahumado solapándolas con delicadeza hasta cubrirlo por completo y terminamos con la yema de huevo rallada por encima."
+  ],
+  "images": [
+    "https://i.blogs.es/5191a8/tronco_salado/840_560.jpeg",
+    "https://i.blogs.es/5191a8/tronco_salado/1366_521.jpeg",
+    "https://i.blogs.es/0bc0b4/tronco_salado/650_1200.jpeg"
   ]
 }

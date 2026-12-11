@@ -8,14 +8,78 @@
   "cook_minutes": 60,
   "total_minutes": 60,
   "ingredients": [
-    {"raw": "500 g Varkenshaas", "amount": 500, "amount_max": null, "unit": "g", "name": "Varkenshaas", "note": "", "section": ""},
-    {"raw": "3 el bloem", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "bloem", "note": "", "section": ""},
-    {"raw": "2 stuks eieren", "amount": 2, "amount_max": null, "unit": "piece", "name": "eieren", "note": "", "section": ""},
-    {"raw": "100 g panko", "amount": 100, "amount_max": null, "unit": "g", "name": "panko", "note": "", "section": ""},
-    {"raw": "300 g Sugarsnaps", "amount": 300, "amount_max": null, "unit": "g", "name": "Sugarsnaps", "note": "", "section": ""},
-    {"raw": "2 tl Wasabi furikake", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Wasabi furikake", "note": "", "section": ""},
-    {"raw": "100 ml Jumbo's BBQ sauce korean style", "amount": 100, "amount_max": null, "unit": "ml", "name": "Jumbo's BBQ sauce korean style", "note": "", "section": ""},
-    {"raw": "600 g aardappel sterretjes 450 g", "amount": 600, "amount_max": null, "unit": "g", "name": "aardappel sterretjes", "note": "450 g", "section": ""}
+    {
+      "raw": "500 g Varkenshaas",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Varkenshaas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 el bloem",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "bloem",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 stuks eieren",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "eieren",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g panko",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "panko",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 g Sugarsnaps",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sugarsnaps",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 tl Wasabi furikake",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Wasabi furikake",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 ml Jumbo's BBQ sauce korean style",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Jumbo's BBQ sauce korean style",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "600 g aardappel sterretjes 450 g",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "aardappel sterretjes",
+      "note": "450 g",
+      "section": ""
+    }
   ],
   "steps": [
     "Verwarm de oven voor tot 160°C. Leg de varkenshaas op een bakplaat en gaar 20 min. in de oven. Laat 10 min. afkoelen.",
@@ -24,5 +88,8 @@
     "Kook de sugar snaps 2 min. Spoel af met koud water en laat uitlekken.",
     "Verhit de frituurpan met de olie op 180 °C. Frituur de nuggets in delen in ca. 2 min. goudbruin. Laat uitlekken op keukenpapier. Verhit de frituurpan tot 180°C. Frituur de nuggets in ca. 2 min. krokant.",
     "Leg de sugar snaps als een kerstboom op de borden. Garneer met furikake en dotjes BBQ sauce. Leg een paar aardappelsterren in de boom en één als piek. Serveer de nuggets en de rest van de sterren ernaast. Schenk de rest van de saus in een schaaltje."
+  ],
+  "images": [
+    "https://recipe-service.prod.cloud.jumbo.com/recipes/1001288/Krokante-varkenshaasnuggets-met-sugar-snap-kerstboom_1001288-0_560x560"
   ]
 }

@@ -8,19 +8,123 @@
   "cook_minutes": null,
   "total_minutes": null,
   "ingredients": [
-    {"raw": "8 pimientos del piquillo para rellenar y otros 6 para hacer la salsa", "amount": 8, "amount_max": null, "unit": "", "name": "pimientos del piquillo", "note": "para rellenar y otros 6 para hacer la salsa", "section": ""},
-    {"raw": "400 gramos de bacalao limpio sin piel (fresco o desalado)(ver nota)", "amount": 400, "amount_max": null, "unit": "g", "name": "bacalao", "note": "limpio sin piel, fresco o desalado, ver nota", "section": ""},
-    {"raw": "1 cebolla grande (unos 300 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "cebolla", "note": "grande, unos 300 gramos", "section": ""},
-    {"raw": "1 pimiento verde (de los largos o italianos – unos 100 gramos)", "amount": 1, "amount_max": null, "unit": "", "name": "pimiento verde", "note": "de los largos o italianos – unos 100 gramos", "section": ""},
-    {"raw": "2 dientes de ajo", "amount": 2, "amount_max": null, "unit": "clove", "name": "ajo", "note": "", "section": ""},
-    {"raw": "150 ml de nata líquida para montar (35% de materia grasa o GM)", "amount": 150, "amount_max": null, "unit": "ml", "name": "nata líquida para montar", "note": "35% de materia grasa o GM", "section": ""},
-    {"raw": "50 gramos de mantequilla con sal", "amount": 50, "amount_max": null, "unit": "g", "name": "mantequilla con sal", "note": "", "section": ""},
-    {"raw": "25 gramos de harina de trigo", "amount": 25, "amount_max": null, "unit": "g", "name": "harina de trigo", "note": "", "section": ""},
-    {"raw": "250 ml de leche", "amount": 250, "amount_max": null, "unit": "ml", "name": "leche", "note": "", "section": ""},
-    {"raw": "aceite de oliva", "amount": null, "amount_max": null, "unit": "", "name": "aceite de oliva", "note": "", "section": ""},
-    {"raw": "pimienta negra recién molida", "amount": null, "amount_max": null, "unit": "", "name": "pimienta negra", "note": "recién molida", "section": ""},
-    {"raw": "nuez moscada recién molida", "amount": null, "amount_max": null, "unit": "", "name": "nuez moscada", "note": "recién molida", "section": ""},
-    {"raw": "sal", "amount": null, "amount_max": null, "unit": "", "name": "sal", "note": "", "section": ""}
+    {
+      "raw": "8 pimientos del piquillo para rellenar y otros 6 para hacer la salsa",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimientos del piquillo",
+      "note": "para rellenar y otros 6 para hacer la salsa",
+      "section": ""
+    },
+    {
+      "raw": "400 gramos de bacalao limpio sin piel (fresco o desalado)(ver nota)",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bacalao",
+      "note": "limpio sin piel, fresco o desalado, ver nota",
+      "section": ""
+    },
+    {
+      "raw": "1 cebolla grande (unos 300 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "grande, unos 300 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 pimiento verde (de los largos o italianos – unos 100 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimiento verde",
+      "note": "de los largos o italianos – unos 100 gramos",
+      "section": ""
+    },
+    {
+      "raw": "2 dientes de ajo",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 ml de nata líquida para montar (35% de materia grasa o GM)",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "nata líquida para montar",
+      "note": "35% de materia grasa o GM",
+      "section": ""
+    },
+    {
+      "raw": "50 gramos de mantequilla con sal",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mantequilla con sal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 gramos de harina de trigo",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "harina de trigo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 ml de leche",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "leche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "aceite de oliva",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "aceite de oliva",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "pimienta negra recién molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimienta negra",
+      "note": "recién molida",
+      "section": ""
+    },
+    {
+      "raw": "nuez moscada recién molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "nuez moscada",
+      "note": "recién molida",
+      "section": ""
+    },
+    {
+      "raw": "sal",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sal",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Lo primero que haremos es infusionar la leche con el bacalao para que la bechamel tenga mucho más sabor. Pon la leche y el bacalao en un cazo a fuego medio. Cuando la leche esté apunto de hervir apartamos el cazo del fuego y tapamos con un plato.",
@@ -39,5 +143,9 @@
     "Deja a fuego medio 5 minutos y luego dales la vuelta a los pimientos y cocina otros 5 minutos por el otro lado.",
     "Cuando estén saca del fuego y deja enfriar un poco. Luego reparte la bechamel con el bacalao entre los pimientos. Si te es más cómodo usa una manga pastelera.",
     "Solo queda repartir la salsa en cuatro platos o cazuelas y colocar dos pimientos rellenos por ración. Y eso es todo … fuera de la cocina y a comer!!"
+  ],
+  "images": [
+    "https://javirecetas.com/wp-content/uploads/2022/11/pimientos-del-piquillo-rellenos-de-bacalao.jpg",
+    "https://javirecetas.com/wp-content/uploads/2022/11/pimientos-del-piquillo-rellenos-de-bacalao-600x900.jpg"
   ]
 }

@@ -8,19 +8,123 @@
   "cook_minutes": 20,
   "total_minutes": 45,
   "ingredients": [
-    {"raw": "40 ml Milch", "amount": 40, "amount_max": null, "unit": "ml", "name": "Milch", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "85 g Butter", "amount": 85, "amount_max": null, "unit": "g", "name": "Butter", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "270 g Weizenmehl Type 405", "amount": 270, "amount_max": null, "unit": "g", "name": "Weizenmehl Type 405", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "1.5 TL Trockenhefe ca. 4,5 g", "amount": 1.5, "amount_max": null, "unit": "tsp", "name": "Trockenhefe", "note": "ca. 4,5 g", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "33 g Zucker", "amount": 33, "amount_max": null, "unit": "g", "name": "Zucker", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "1 TL Vanillezucker ca. 5 g", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Vanillezucker", "note": "ca. 5 g", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "1 Prise(n) Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "1 Ei(er), Größe M", "amount": 1, "amount_max": null, "unit": "", "name": "Ei", "note": "Größe M", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "85 g Magerquark", "amount": 85, "amount_max": null, "unit": "g", "name": "Magerquark", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "65 g Rosinen", "amount": 65, "amount_max": null, "unit": "g", "name": "Rosinen", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "1 Eigelb, Größe M", "amount": 1, "amount_max": null, "unit": "", "name": "Eigelb", "note": "Größe M", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "2 TL Milch", "amount": 2, "amount_max": null, "unit": "tsp", "name": "Milch", "note": "", "section": "Zutaten für die Rosinenbrötchen"},
-    {"raw": "Mehl für die Arbeitsfläche", "amount": null, "amount_max": null, "unit": "", "name": "Mehl", "note": "für die Arbeitsfläche", "section": "Zutaten für die Rosinenbrötchen"}
+    {
+      "raw": "40 ml Milch",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Milch",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "85 g Butter",
+      "amount": 85,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "270 g Weizenmehl Type 405",
+      "amount": 270,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl Type 405",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "1.5 TL Trockenhefe ca. 4,5 g",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Trockenhefe",
+      "note": "ca. 4,5 g",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "33 g Zucker",
+      "amount": 33,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "1 TL Vanillezucker ca. 5 g",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Vanillezucker",
+      "note": "ca. 5 g",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "1 Prise(n) Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "1 Ei(er), Größe M",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ei",
+      "note": "Größe M",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "85 g Magerquark",
+      "amount": 85,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Magerquark",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "65 g Rosinen",
+      "amount": 65,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Rosinen",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "1 Eigelb, Größe M",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eigelb",
+      "note": "Größe M",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "2 TL Milch",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Milch",
+      "note": "",
+      "section": "Zutaten für die Rosinenbrötchen"
+    },
+    {
+      "raw": "Mehl für die Arbeitsfläche",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Mehl",
+      "note": "für die Arbeitsfläche",
+      "section": "Zutaten für die Rosinenbrötchen"
+    }
   ],
   "steps": [
     "Die 40 ml Milch in einem Topf erhitzen und die Butter darin zerlassen. Die Mischung auf höchstens 40 °C abkühlen lassen, denn zu heiß schadet sie der Hefe.",
@@ -30,5 +134,8 @@
     "Den Teig zu einer Rolle formen und in 8 gleich große Stücke teilen. Jedes Stück zu einem Brötchen formen und mit etwas Abstand auf das Backblech setzen.",
     "Die Brötchen abdecken und an einem warmen Ort etwa 20 bis 30 Minuten gehen lassen, bis sie sichtbar größer geworden sind. Währenddessen den Backofen auf 180 °C Ober-/Unterhitze vorheizen.",
     "Das Eigelb mit 2 TL Milch verquirlen und die Brötchen damit bestreichen. Im vorgeheizten Ofen etwa 20 Minuten goldbraun backen. Anschließend auf einem Kuchengitter abkühlen lassen."
+  ],
+  "images": [
+    "https://img.chefkoch-cdn.de/rezepte/4470851796908589/bilder/1640855/crop-960x540/rosinenbroetchen-selbst-machen.jpg"
   ]
 }

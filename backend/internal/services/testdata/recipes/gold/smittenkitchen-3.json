@@ -8,15 +8,87 @@
   "cook_minutes": null,
   "total_minutes": 75,
   "ingredients": [
-    {"raw": "1 3/4 cups (230 grams) all-purpose flour, divided", "amount": 1.75, "amount_max": null, "unit": "cup", "name": "all-purpose flour", "note": "230 grams, divided", "section": ""},
-    {"raw": "1/2 teaspoon (3 grams) fine sea or table salt", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "fine sea or table salt", "note": "3 grams", "section": ""},
-    {"raw": "1/3 cup (65 grams) granulated sugar", "amount": 0.3333, "amount_max": null, "unit": "cup", "name": "granulated sugar", "note": "65 grams", "section": ""},
-    {"raw": "1/3 cup (40 grams) powdered sugar", "amount": 0.3333, "amount_max": null, "unit": "cup", "name": "powdered sugar", "note": "40 grams", "section": ""},
-    {"raw": "1 cup (8 ounces or 225 grams) unsalted butter, see Note", "amount": 1, "amount_max": null, "unit": "cup", "name": "unsalted butter", "note": "8 ounces or 225 grams, see Note", "section": ""},
-    {"raw": "1 teaspoon (5 grams) vanilla extract", "amount": 1, "amount_max": null, "unit": "tsp", "name": "vanilla extract", "note": "5 grams", "section": ""},
-    {"raw": "1 large egg, separated", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large, separated", "section": ""},
-    {"raw": "1/4 cup (20 grams) unsweetened cocoa powder, any variety", "amount": 0.25, "amount_max": null, "unit": "cup", "name": "unsweetened cocoa powder", "note": "20 grams, any variety", "section": ""},
-    {"raw": "Colored sanding sugar, to finish", "amount": null, "amount_max": null, "unit": "", "name": "colored sanding sugar", "note": "to finish", "section": ""}
+    {
+      "raw": "1 3/4 cups (230 grams) all-purpose flour, divided",
+      "amount": 1.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "all-purpose flour",
+      "note": "230 grams, divided",
+      "section": ""
+    },
+    {
+      "raw": "1/2 teaspoon (3 grams) fine sea or table salt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "fine sea or table salt",
+      "note": "3 grams",
+      "section": ""
+    },
+    {
+      "raw": "1/3 cup (65 grams) granulated sugar",
+      "amount": 0.3333,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "granulated sugar",
+      "note": "65 grams",
+      "section": ""
+    },
+    {
+      "raw": "1/3 cup (40 grams) powdered sugar",
+      "amount": 0.3333,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "powdered sugar",
+      "note": "40 grams",
+      "section": ""
+    },
+    {
+      "raw": "1 cup (8 ounces or 225 grams) unsalted butter, see Note",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsalted butter",
+      "note": "8 ounces or 225 grams, see Note",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon (5 grams) vanilla extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "vanilla extract",
+      "note": "5 grams",
+      "section": ""
+    },
+    {
+      "raw": "1 large egg, separated",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large, separated",
+      "section": ""
+    },
+    {
+      "raw": "1/4 cup (20 grams) unsweetened cocoa powder, any variety",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsweetened cocoa powder",
+      "note": "20 grams, any variety",
+      "section": ""
+    },
+    {
+      "raw": "Colored sanding sugar, to finish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "colored sanding sugar",
+      "note": "to finish",
+      "section": ""
+    }
   ],
   "steps": [
     "Make dough in a food processor: Combine the sugars, salt, and 1 1/2 cups (195 grams) of the flour in the work bowl. Add cold, diced butter and mix or pulse until it disappears, then keep running the machine until it just begins to clump. Add egg yolk (save the egg white for later) and vanilla and pulse until combined, then keep running the machine until one large or a few smaller smooth masses form.",
@@ -29,5 +101,9 @@
     "To finish cookies: Line a large baking sheet with parchment paper, or discarded parchment from your cookie slabs. Beat reserved egg white until just loosened. Gather your sanding sugar(s).",
     "Unwrap first checkerboarded log. Brush log with a thin coat of egg white and roll or sprinkle in sanding sugar. [Normal people choose one color per log. I cut each log into quarters and did each quarter in a different color.] Slice sugar-coated log into 1/4-inch-thick cookies, and arrange on prepared baking sheet with 1-inch space between them (they expand slightly). Repeat with second log, creating more cookies.",
     "Bake cookies: For 10 to 12 minutes, or until golden brown underneath. Let cookies rest on tray for 5 minutes, so they firm up a little, before transfer to a cooling rack to finish cooling and crisping up."
+  ],
+  "images": [
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads/2021/12/checkerboard-cookies-1-scaled.jpg?fit=1200%2C800&quality=89&ssl=1",
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads/2021/12/checkerboard-cookies-1-scaled.jpg?fit=1200%2C800&quality=89&ssl=1&w=1200"
   ]
 }

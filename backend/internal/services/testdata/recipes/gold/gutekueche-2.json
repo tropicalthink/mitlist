@@ -8,20 +8,105 @@
   "cook_minutes": 20,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "1 Stk Zwiebel (mittelgroß, weiß)", "amount": 1, "amount_max": null, "unit": "piece", "name": "weiße Zwiebel", "note": "mittelgroß", "section": ""},
-    {"raw": "40 g Butter", "amount": 40, "amount_max": null, "unit": "g", "name": "Butter", "note": "", "section": ""},
-    {"raw": "40 g Grieß", "amount": 40, "amount_max": null, "unit": "g", "name": "Grieß", "note": "", "section": ""},
-    {"raw": "1 l Rindersuppe (klar)", "amount": 1, "amount_max": null, "unit": "l", "name": "Rindersuppe", "note": "klar", "section": ""},
-    {"raw": "1 Prise Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": ""},
-    {"raw": "1 Prise Pfeffer", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Pfeffer", "note": "", "section": ""},
-    {"raw": "1 Msp Muskatnuss (fein gerieben)", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Muskatnuss", "note": "fein gerieben", "section": ""},
-    {"raw": "0.5 Becher Schlagobers", "amount": 0.5, "amount_max": null, "unit": "container", "name": "Schlagobers", "note": "", "section": ""},
-    {"raw": "2 Stk Eidotter (M)", "amount": 2, "amount_max": null, "unit": "piece", "name": "Eidotter", "note": "M", "section": ""},
-    {"raw": "1 Zweig Petersilie (frisch)", "amount": 1, "amount_max": null, "unit": "sprig", "name": "frische Petersilie", "note": "", "section": "Zutaten zum Garnieren"}
+    {
+      "raw": "1 Stk Zwiebel (mittelgroß, weiß)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "weiße Zwiebel",
+      "note": "mittelgroß",
+      "section": ""
+    },
+    {
+      "raw": "40 g Butter",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "40 g Grieß",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Grieß",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 l Rindersuppe (klar)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "Rindersuppe",
+      "note": "klar",
+      "section": ""
+    },
+    {
+      "raw": "1 Prise Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Prise Pfeffer",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Pfeffer",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Msp Muskatnuss (fein gerieben)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Muskatnuss",
+      "note": "fein gerieben",
+      "section": ""
+    },
+    {
+      "raw": "0.5 Becher Schlagobers",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "container",
+      "name": "Schlagobers",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 Stk Eidotter (M)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Eidotter",
+      "note": "M",
+      "section": ""
+    },
+    {
+      "raw": "1 Zweig Petersilie (frisch)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "frische Petersilie",
+      "note": "",
+      "section": "Zutaten zum Garnieren"
+    }
   ],
   "steps": [
     "Für Omas Grießsuppe zuerst den Zwiebel schälen und fein hacken. In Butter glasig anschwitzen. Dann den Grieß dazugeben und durchrösten. Mit heißer Suppe aufgießen und solange rühren, bis die Suppe bindet.",
     "Mit Salz, Pfeffer und Muskatnuss würzen und ca. 10 Min. köcheln lassen. Inzwischen den Schlagobers mit den Dottern glatt verrühren.",
     "Den Topf vom Herd nehmen, die Obers-Dotter-Mischung einrühren und ziehen lassen. Nicht mehr aufkochen. Vor dem Servieren die Suppe nochmals abschmecken. Mit frischer Petersilie garnieren."
+  ],
+  "images": [
+    "https://www.gutekueche.at/storage/media/recipe/164103/conv/omas-griesssuppe-default.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/164104/omas-griesssuppe.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/164105/omas-griesssuppe.jpg"
   ]
 }

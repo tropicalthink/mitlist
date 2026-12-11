@@ -8,18 +8,93 @@
   "cook_minutes": null,
   "total_minutes": null,
   "ingredients": [
-    {"raw": "1 liter groentebouillon", "amount": 1, "amount_max": null, "unit": "l", "name": "groentebouillon", "note": "", "section": ""},
-    {"raw": "260 gram kruimige aardappels", "amount": 260, "amount_max": null, "unit": "g", "name": "kruimige aardappels", "note": "", "section": ""},
-    {"raw": "120 gram rucola", "amount": 120, "amount_max": null, "unit": "g", "name": "rucola", "note": "", "section": ""},
-    {"raw": "120 gram verse spinazie", "amount": 120, "amount_max": null, "unit": "g", "name": "verse spinazie", "note": "", "section": ""},
-    {"raw": "3 bosuitjes", "amount": 3, "amount_max": null, "unit": "", "name": "bosuitjes", "note": "", "section": ""},
-    {"raw": "140 gram diepvries doperwten", "amount": 140, "amount_max": null, "unit": "g", "name": "diepvries doperwten", "note": "", "section": ""},
-    {"raw": "1 eetlepel dragon", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "dragon", "note": "", "section": ""},
-    {"raw": "Snufje zout", "amount": null, "amount_max": null, "unit": "pinch", "name": "zout", "note": "", "section": ""},
-    {"raw": "80 ml crème fraîche", "amount": 80, "amount_max": null, "unit": "ml", "name": "crème fraîche", "note": "", "section": ""}
+    {
+      "raw": "1 liter groentebouillon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "groentebouillon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "260 gram kruimige aardappels",
+      "amount": 260,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kruimige aardappels",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "120 gram rucola",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "g",
+      "name": "rucola",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "120 gram verse spinazie",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "g",
+      "name": "verse spinazie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 bosuitjes",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "bosuitjes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "140 gram diepvries doperwten",
+      "amount": 140,
+      "amount_max": null,
+      "unit": "g",
+      "name": "diepvries doperwten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 eetlepel dragon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "dragon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Snufje zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "zout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "80 ml crème fraîche",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "crème fraîche",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Snijd de aardappelen en bosuitjes in kleine stukjes en doe het samen met de de doperwten en bouillon in een soeppan. Breng aan de kook en laat het ongeveer 12 minuten zachtjes koken.",
     "Voeg de spinazie, gesneden rucola, een snufje zout en de dragon toe en laat nog 2 minuten koken. Zet het vuur uit en roer drie eetlepels crème fraîche door de soep. Pureer de soep met een staafmixer tot er een egale soep ontstaat. Serveren met de rest van de crème fraîche."
+  ],
+  "images": [
+    "https://img.culy.nl/images/JJ0Ac7mrBKclqYVesK9QnPFsDdQ=/0x0/filters:quality(80):format(jpeg):background_color(fff)/https%3A%2F%2Fwww.culy.nl%2Fwp-content%2Fuploads%2F2016%2F05%2Fspinaziesoep.png"
   ]
 }

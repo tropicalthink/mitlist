@@ -8,9 +8,33 @@
   "cook_minutes": 35,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "1 kg Kartoffeln, vorwiegend festkochend oder festkochend - z. B. Laura, Annabelle, Linda, Sieglinde", "amount": 1, "amount_max": null, "unit": "kg", "name": "Kartoffeln", "note": "vorwiegend festkochend oder festkochend, z. B. Laura, Annabelle, Linda, Sieglinde", "section": ""},
-    {"raw": "1 TL Salz", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Salz", "note": "", "section": ""},
-    {"raw": "1 Lorbeerblatt - nach Belieben", "amount": 1, "amount_max": null, "unit": "", "name": "Lorbeerblatt", "note": "nach Belieben", "section": ""}
+    {
+      "raw": "1 kg Kartoffeln, vorwiegend festkochend oder festkochend - z. B. Laura, Annabelle, Linda, Sieglinde",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "Kartoffeln",
+      "note": "vorwiegend festkochend oder festkochend, z. B. Laura, Annabelle, Linda, Sieglinde",
+      "section": ""
+    },
+    {
+      "raw": "1 TL Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Lorbeerblatt - nach Belieben",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lorbeerblatt",
+      "note": "nach Belieben",
+      "section": ""
+    }
   ],
   "steps": [
     "Solltest du viele Erdanhaftungen an den Kartoffeln haben, wasche die 1 kg Kartoffeln sehr gründlich mit einer Gemüsebürste.",
@@ -20,5 +44,9 @@
     "Wenn sie gar sind, gießt du sie mithilfe von Deckel und Topflappen ab und lässt sie kurz ohne Deckel ausdampfen. Falls du damit nicht so geübt bist, gießt du sie mithilfe eines Siebs ab und gibst sie zurück in den Topf. Gegebenenfalls in beiden Fällen den Topf wieder auf die ausgeschaltete Herdplatte stellen und etwaiges Restwasser verdampfen lassen.",
     "Für das Pellen nimmst du eine kleine Gabel (es gibt auch spezielles Schälbesteck für Pellkartoffeln) und stichst sie in die Mitte der Kartoffel. Schneide mit einem kleinen spitzen Messer quer oberflächlich eine Linie rundum in die Kartoffelschale. Das hilft beim Pellen. Dann ziehst du die Schale in großen Stücken an der geritzten Linie von oben nach unten ab. Sollten noch dunkle Stellen vorhanden sein (die Augen), dann diese wegschneiden.",
     "Serviere die Kartoffeln als Beilage oder verarbeite sie weiter (z. B. Kartoffelsalat). Ich wünsche einen guten Appetit!"
+  ],
+  "images": [
+    "https://emmikochteinfach.de/wp-content/uploads/2025/11/Pellkartoffeln-Rezept-2.jpg",
+    "https://emmikochteinfach.de/wp-content/uploads/2025/11/Pellkartoffeln-Rezept-oes-1.jpg"
   ]
 }

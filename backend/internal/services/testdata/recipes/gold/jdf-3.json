@@ -8,14 +8,78 @@
   "cook_minutes": 15,
   "total_minutes": 30,
   "ingredients": [
-    {"raw": "Farine 125 g", "amount": 125, "amount_max": null, "unit": "g", "name": "Farine", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Beurre 70 g", "amount": 70, "amount_max": null, "unit": "g", "name": "Beurre", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Sucre 50 g", "amount": 50, "amount_max": null, "unit": "g", "name": "Sucre", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Jaune d'œuf 1 unité", "amount": 1, "amount_max": null, "unit": "piece", "name": "Jaune d'œuf", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Cannelle", "amount": null, "amount_max": null, "unit": "", "name": "Cannelle", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Sel 1 pincée", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Sel", "note": "", "section": "Pour la pâte à sablés"},
-    {"raw": "Sucre glace", "amount": null, "amount_max": null, "unit": "", "name": "Sucre glace", "note": "", "section": "Pour le glaçage des sablés (facultatif)"},
-    {"raw": "Eau", "amount": null, "amount_max": null, "unit": "", "name": "Eau", "note": "", "section": "Pour le glaçage des sablés (facultatif)"}
+    {
+      "raw": "Farine 125 g",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Farine",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Beurre 70 g",
+      "amount": 70,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beurre",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Sucre 50 g",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Jaune d'œuf 1 unité",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Jaune d'œuf",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Cannelle",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Cannelle",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Sel 1 pincée",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Sel",
+      "note": "",
+      "section": "Pour la pâte à sablés"
+    },
+    {
+      "raw": "Sucre glace",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sucre glace",
+      "note": "",
+      "section": "Pour le glaçage des sablés (facultatif)"
+    },
+    {
+      "raw": "Eau",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eau",
+      "note": "",
+      "section": "Pour le glaçage des sablés (facultatif)"
+    }
   ],
   "steps": [
     "Dans un saladier (ou dans le bol d'un robot), mélangez le beurre avec le jaune d'œuf à l'aide d'une cuillère en bois. Ajoutez ensuite la farine, le sucre, la cannelle et le sel.",
@@ -23,5 +87,9 @@
     "Préchauffez le four à 180 °C. Étalez la pâte sur environ 3 mm d'épaisseur, puis découpez des formes à l'aide d'emporte-pièces. Percez un petit trou avec un cure-dent ou une aiguille à tricoter pour pouvoir accrocher les sablés dans le sapin. Déposez-les sur une plaque recouverte de papier sulfurisé et enfournez pour une quinzaine de minutes.",
     "Pendant la cuisson, versez du sucre glace dans un bol et ajoutez quelques gouttes d'eau (très peu suffit). Mélangez avec une petite cuillère jusqu'à obtenir un glaçage lisse, avec un sucre glace tout juste mouillé. À la sortie du four, recouvrez une seule face des biscuits de glaçage, puis laissez complètement sécher et refroidir.",
     "Passez une ficelle dans chaque petit trou, faites un nœud et le tour est joué !"
+  ],
+  "images": [
+    "https://img-3.journaldesfemmes.fr/hUb-_SvlpaxaXGiRqygbCqDHNm4=/800x600/ff4e69ea8aeb4ca6969bb877c8d7063c/ccmcms-jdf/40007429.jpg",
+    "https://img-3.journaldesfemmes.fr/QpCyCHjgQ13w_eqbvT2XBxK7qLk=/750x500/ff4e69ea8aeb4ca6969bb877c8d7063c/ccmcms-jdf/40007429.jpg"
   ]
 }

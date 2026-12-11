@@ -150,5 +150,11 @@
     "Pour into a loaf pan",
     "Bake in the oven on 350°F (180°C) for 50 minutes to 1 hour.",
     "Optional : serve it with peanut butter."
+  ],
+  "images": [
+    "https://img.buzzfeed.com/tasty-app-user-assets-prod-us-east-1/recipes/e6090e770eff40d09bb74530f5000b53.jpeg",
+    "https://img.buzzfeed.com/tasty-app-user-assets-prod-us-east-1/recipes/e6090e770eff40d09bb74530f5000b53.jpeg?fill=1600:900;center,center",
+    "https://img.buzzfeed.com/tasty-app-user-assets-prod-us-east-1/recipes/e6090e770eff40d09bb74530f5000b53.jpeg?fill=1600:1200;center,center",
+    "https://img.buzzfeed.com/tasty-app-user-assets-prod-us-east-1/recipes/e6090e770eff40d09bb74530f5000b53.jpeg?fill=1600:1600;center,center"
   ]
 }

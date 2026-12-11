@@ -8,16 +8,96 @@
   "cook_minutes": null,
   "total_minutes": 20,
   "ingredients": [
-    {"raw": "2 sjalotten", "amount": 2, "amount_max": null, "unit": "", "name": "sjalotten", "note": "", "section": ""},
-    {"raw": "400 gr paddenstoelen (maak een lekkere mix)", "amount": 400, "amount_max": null, "unit": "g", "name": "paddenstoelen", "note": "maak een lekkere mix", "section": ""},
-    {"raw": "50 gr boter (plantaardig)", "amount": 50, "amount_max": null, "unit": "g", "name": "plantaardige boter", "note": "", "section": ""},
-    {"raw": "60 gr bloem", "amount": 60, "amount_max": null, "unit": "g", "name": "bloem", "note": "", "section": ""},
-    {"raw": "400 ml bouillon", "amount": 400, "amount_max": null, "unit": "ml", "name": "bouillon", "note": "", "section": ""},
-    {"raw": "1 snufje peper en zout", "amount": 1, "amount_max": null, "unit": "pinch", "name": "peper en zout", "note": "", "section": ""},
-    {"raw": "een paar takjes peterselie (vers)", "amount": null, "amount_max": null, "unit": "sprig", "name": "verse peterselie", "note": "een paar", "section": ""},
-    {"raw": "Snufje tijm (gedroogd)", "amount": null, "amount_max": null, "unit": "pinch", "name": "gedroogde tijm", "note": "", "section": ""},
-    {"raw": "50 ml kookroom (plantaardig)", "amount": 50, "amount_max": null, "unit": "ml", "name": "plantaardige kookroom", "note": "", "section": ""},
-    {"raw": "8 pasteibakjes", "amount": 8, "amount_max": null, "unit": "", "name": "pasteibakjes", "note": "", "section": ""}
+    {
+      "raw": "2 sjalotten",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "sjalotten",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "400 gr paddenstoelen (maak een lekkere mix)",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "paddenstoelen",
+      "note": "maak een lekkere mix",
+      "section": ""
+    },
+    {
+      "raw": "50 gr boter (plantaardig)",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "plantaardige boter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 gr bloem",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bloem",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "400 ml bouillon",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "bouillon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 snufje peper en zout",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "peper en zout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "een paar takjes peterselie (vers)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "verse peterselie",
+      "note": "een paar",
+      "section": ""
+    },
+    {
+      "raw": "Snufje tijm (gedroogd)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "gedroogde tijm",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 ml kookroom (plantaardig)",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "plantaardige kookroom",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "8 pasteibakjes",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "",
+      "name": "pasteibakjes",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Snijd de sjalotten fijn en de paddenstoelen in plakjes.",
@@ -26,5 +106,9 @@
     "Als de saus glad is roer je de room er door.",
     "Schep dan de sjalotjes en de paddenstoelen er door.",
     "Breng de ragout op smaak met wat tijm, verse peterselie en eventueel nog een snufje peper en zout."
+  ],
+  "images": [
+    "https://www.leukerecepten.nl/app/uploads/2016/12/Paddenstoelen-ragout-h.jpg",
+    "https://www.leukerecepten.nl/app/uploads/2016/12/Paddenstoelen-ragout-v.jpg"
   ]
 }

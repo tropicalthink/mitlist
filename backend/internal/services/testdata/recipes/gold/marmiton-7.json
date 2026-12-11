@@ -8,17 +8,82 @@
   "cook_minutes": null,
   "total_minutes": 5,
   "ingredients": [
-    {"raw": "½ cuillère à café de cumin en poudre", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "cumin en poudre", "note": "", "section": ""},
-    {"raw": "1 cuillère à soupe d'huile d'olive", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "huile d'olive", "note": "", "section": ""},
-    {"raw": "4 cuillères à soupe bombées de tahini", "amount": 4, "amount_max": null, "unit": "tbsp", "name": "tahini", "note": "bombées", "section": ""},
-    {"raw": "3 cuillères à soupe d'eau tiède", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "eau", "note": "tiède", "section": ""},
-    {"raw": "2 cuillères à soupe de jus de citron vert", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "jus de citron vert", "note": "", "section": ""},
-    {"raw": "1 gousse d'ail", "amount": 1, "amount_max": null, "unit": "clove", "name": "ail", "note": "", "section": ""},
-    {"raw": "1 cuillère à café rase de paprika fumé", "amount": 1, "amount_max": null, "unit": "tsp", "name": "paprika fumé", "note": "rase", "section": ""}
+    {
+      "raw": "½ cuillère à café de cumin en poudre",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cumin en poudre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cuillère à soupe d'huile d'olive",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "huile d'olive",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 cuillères à soupe bombées de tahini",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tahini",
+      "note": "bombées",
+      "section": ""
+    },
+    {
+      "raw": "3 cuillères à soupe d'eau tiède",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "eau",
+      "note": "tiède",
+      "section": ""
+    },
+    {
+      "raw": "2 cuillères à soupe de jus de citron vert",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "jus de citron vert",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 gousse d'ail",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ail",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cuillère à café rase de paprika fumé",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "paprika fumé",
+      "note": "rase",
+      "section": ""
+    }
   ],
   "steps": [
     "Déposez le tahini dans un bol. Arrosez de jus de citron fraîchement pressé. Ajoutez aussi l'ail pelé, dégermé et écrasé au presse-ail. Mélangez à la cuillère.",
     "Ajoutez l'eau tiède cuillère après cuillère tout en remuant énergiquement. La sauce va d'abord épaissir puis commencer à se détendre pour devenir onctueuse. Dosez l'eau pour obtenir la texture recherchée.",
     "Ajoutez les épices (cumin et paprika), ainsi que l'huile d'olive et la sauce soja. Mélangez bien. Goûtez et ajustez l'assaisonnement avec un peu de jus de citron et/ou de sauce soja selon vos préférences."
+  ],
+  "images": [
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024cx600cy337cxt0cyt0cxb1200cyb675.webp",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h1024c1cx600cy337cxt0cyt0cxb1200cyb675.jpg",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h1024c1cx600cy337cxt0cyt0cxb1200cyb675.webp",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h768c1cx600cy337cxt0cyt0cxb1200cyb675.jpg",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h768c1cx600cy337cxt0cyt0cxb1200cyb675.webp",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h576c1cx600cy337cxt0cyt0cxb1200cyb675.jpg",
+    "https://assets.afcdn.com/recipe/20260629/168433_w1024h576c1cx600cy337cxt0cyt0cxb1200cyb675.webp"
   ]
 }

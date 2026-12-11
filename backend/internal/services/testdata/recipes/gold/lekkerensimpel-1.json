@@ -8,14 +8,57 @@
   "cook_minutes": null,
   "total_minutes": 15,
   "ingredients": [
-    {"raw": "2 pitabroodjes", "amount": 2, "amount_max": null, "unit": "", "name": "pitabroodjes", "note": "", "section": ""},
-    {"raw": "halve avocado", "amount": 0.5, "amount_max": null, "unit": "", "name": "avocado", "note": "", "section": ""},
-    {"raw": "halve tomaat", "amount": 0.5, "amount_max": null, "unit": "", "name": "tomaat", "note": "", "section": ""},
-    {"raw": "50 gram (gerookte) kip", "amount": 50, "amount_max": null, "unit": "g", "name": "gerookte kip", "note": "", "section": ""},
-    {"raw": "snufje peper", "amount": null, "amount_max": null, "unit": "pinch", "name": "peper", "note": "", "section": ""}
+    {
+      "raw": "2 pitabroodjes",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "pitabroodjes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "halve avocado",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "avocado",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "halve tomaat",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "tomaat",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 gram (gerookte) kip",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gerookte kip",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "snufje peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "peper",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Snijd de pitabroodjes doormidden zodat je een boven- en onderkant hebt. Snijd de avocado, tomaat en gerookte kip in plakjes. Beleg de onderkant van het pitabroodje met de avocado, tomaat en de gerookte kip. Maak het af met een snufje peper.",
     "Leg de bovenkant er weer op en leg de broodjes voor circa 5 minuten onder/op de grill."
+  ],
+  "images": [
+    "https://www.lekkerensimpel.com/wp-content/uploads/2015/05/IMG_4216_zps6f371d6c.jpg"
   ]
 }

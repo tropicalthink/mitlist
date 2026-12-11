@@ -8,11 +8,51 @@
   "cook_minutes": null,
   "total_minutes": null,
   "ingredients": [
-    {"raw": "200 gramos de harina (importante leer nota)", "amount": 200, "amount_max": null, "unit": "g", "name": "harina", "note": "importante leer nota", "section": ""},
-    {"raw": "100 gramos de azúcar glas", "amount": 100, "amount_max": null, "unit": "g", "name": "azúcar glas", "note": "", "section": ""},
-    {"raw": "100 gramos de manteca de cerdo", "amount": 100, "amount_max": null, "unit": "g", "name": "manteca de cerdo", "note": "", "section": ""},
-    {"raw": "20 gramos de cacao en polvo (importante leer nota)", "amount": 20, "amount_max": null, "unit": "g", "name": "cacao en polvo", "note": "importante leer nota", "section": ""},
-    {"raw": "Opcional: Azúcar glas o 200 gramos de chocolate (negro o con leche) para fundir y 20 gramos de manteca de cerdo para la cobertura de chocolate.", "amount": null, "amount_max": null, "unit": "", "name": "Azúcar glas", "note": "Opcional, o 200 gramos de chocolate negro o con leche para fundir y 20 gramos de manteca de cerdo para la cobertura de chocolate", "section": ""}
+    {
+      "raw": "200 gramos de harina (importante leer nota)",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "harina",
+      "note": "importante leer nota",
+      "section": ""
+    },
+    {
+      "raw": "100 gramos de azúcar glas",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "azúcar glas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 gramos de manteca de cerdo",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "manteca de cerdo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "20 gramos de cacao en polvo (importante leer nota)",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cacao en polvo",
+      "note": "importante leer nota",
+      "section": ""
+    },
+    {
+      "raw": "Opcional: Azúcar glas o 200 gramos de chocolate (negro o con leche) para fundir y 20 gramos de manteca de cerdo para la cobertura de chocolate.",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Azúcar glas",
+      "note": "Opcional, o 200 gramos de chocolate negro o con leche para fundir y 20 gramos de manteca de cerdo para la cobertura de chocolate",
+      "section": ""
+    }
   ],
   "steps": [
     "Lo primero es sacar de la nevera la manteca de cerdo para que se ponga a temperatura ambiente. Déjala en un cuenco, donde vamos a mezclar los demás ingredientes y cúbrela (yo uso papel film) para que no amarillee.",
@@ -31,5 +71,9 @@
     "Para darles el baño de chocolate pon un papel film apto para microondas (que resista la temperatura) debajo de la rejilla donde están los mantecados ya fríos y a continuación vas echando por encima de los dulces el glaseado de chocolate que hemos preparado. Una vez repartido por encima de todos los mantecados puedes pasar con cuidado una espátula por encima si ves que ha quedado mucha cantidad y así ayudas a que caiga hacia algún lado del mantecado que no esté cubierto. Luego cuando los mantecados dejen de gotear en la rejilla puedes retirar el papel film, doblarlo sobre sí mismo y ponerlo en vertical sobre el cuenco donde tenías la cobertura de chocolate. Ahora aprietas el papel film con la mano y empujas hacia el cuenco. Así recuperas el glaseado que sobra y puedes usarlo en otra preparación.",
     "Otra forma de hacer esto mismo es poner el mantecado de cacao (que debe estar frío para que no se rompa) sobre un tenedor y colocarlo sobre el cuenco con la cobertura de chocolate fundida. Luego con una cuchara vas echando por encima del mantecado el glaseado de forma que lo que sobra cae sobre el mismo cuenco. Luego lo puedes dejar sobre la rejilla o un papel film y repetir con los demás.",
     "Después de la cobertura hay que esperar a que se enfríe el chocolate al menos un par de horas (más o menos dependiendo de la temperatura de tu casa) y entonces ya se podrán coger sin que manchen. Y eso es todo … fuera de la cocina y a comer!!!"
+  ],
+  "images": [
+    "https://javirecetas.com/wp-content/uploads/2022/12/mantecados-de-chocolate.jpg",
+    "https://javirecetas.com/wp-content/uploads/2022/12/mantecados-de-chocolate-600x900.jpg"
   ]
 }

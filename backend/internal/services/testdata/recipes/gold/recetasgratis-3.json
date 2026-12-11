@@ -8,12 +8,60 @@
   "cook_minutes": null,
   "total_minutes": 45,
   "ingredients": [
-    {"raw": "2 huevos", "amount": 2, "amount_max": null, "unit": "", "name": "huevos", "note": "", "section": ""},
-    {"raw": "2½ tazas de harina (350 gramos)", "amount": 2.5, "amount_max": null, "unit": "cup", "name": "harina", "note": "350 gramos", "section": ""},
-    {"raw": "1 cucharadita de esencia de vainilla", "amount": 1, "amount_max": null, "unit": "tsp", "name": "esencia de vainilla", "note": "", "section": ""},
-    {"raw": "1 cucharadita de polvo de hornear (levadura química tipo Royal)", "amount": 1, "amount_max": null, "unit": "tsp", "name": "polvo de hornear", "note": "levadura química tipo Royal", "section": ""},
-    {"raw": "100 gramos de mantequilla", "amount": 100, "amount_max": null, "unit": "g", "name": "mantequilla", "note": "", "section": ""},
-    {"raw": "1 taza de azúcar (200 gramos)", "amount": 1, "amount_max": null, "unit": "cup", "name": "azúcar", "note": "200 gramos", "section": ""}
+    {
+      "raw": "2 huevos",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "huevos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2½ tazas de harina (350 gramos)",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "harina",
+      "note": "350 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharadita de esencia de vainilla",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "esencia de vainilla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharadita de polvo de hornear (levadura química tipo Royal)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "polvo de hornear",
+      "note": "levadura química tipo Royal",
+      "section": ""
+    },
+    {
+      "raw": "100 gramos de mantequilla",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mantequilla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 taza de azúcar (200 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "azúcar",
+      "note": "200 gramos",
+      "section": ""
+    }
   ],
   "steps": [
     "Para empezar con la preparación de las galletas caseras de mantequilla coge un recipiente y mezcla la mantequilla a temperatura ambiente con el azúcar. Este proceso lo puedes hacer a mano con una espátula o varillas eléctricas. Verás cómo la mantequilla se va aclarando, formando una masa muy cremosa.",
@@ -24,5 +72,8 @@
     "Coloca las galletas de mantequilla caseras sobre una bandeja de horno forrada con papel vegetal y hornéalas durante 15 minutos, o hasta que estén doradas. Este tipo de galletas se hacen muy rápido, por lo que deberás vigilar el horno por si requieren de menos tiempo.",
     "Cuando estén listas, saca la bandeja del horno. Notarás que las galletas de mantequilla están un poco blandas, no te preocupes porque es normal. Lo mejor es dejarlas enfriar sobre una rejilla, ya verás que en cuanto se enfrían se tornan crujientes. Eso sí, vigila no quemarte, así que usa siempre una espátula para sacar las galletas recién hechas de la bandeja.",
     "Lo mejor de la receta de galletas de mantequilla caseras es que siempre puedes hacerla a tu manera, darle las formas y tamaños que más te gusten para sorprender a tus amigos y familiares. Y si te gusta la repostería, anímate y decorar tus galletitas de manteca y cuéntanos cómo te han quedado."
+  ],
+  "images": [
+    "https://cdn0.recetasgratis.net/es/posts/3/5/5/galletas_de_mantequilla_caseras_31553_1200.jpg"
   ]
 }

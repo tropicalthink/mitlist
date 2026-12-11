@@ -55,5 +55,11 @@
     "Ecumer si nécessaire.",
     "Verser la gelée à chaud dans des pots propres et préalablement ébouillantés jusqu'au plus près du bord. Visser les couvercles.",
     "La gelée a une texture parfaite. Déguster avec les crêpes, pancakes, gaufres, toasts etc."
+  ],
+  "images": [
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_675,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/461/gelee-de-pommes-09.jpg",
+    "https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/461/gelee-de-pommes-09.jpg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_1200,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/461/gelee-de-pommes-09.jpg",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_900,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/461/gelee-de-pommes-09.jpg"
   ]
 }

@@ -8,15 +8,60 @@
   "cook_minutes": 10,
   "total_minutes": 20,
   "ingredients": [
-    {"raw": "Pomme(s) 4", "amount": 4, "amount_max": null, "unit": "", "name": "Pomme(s)", "note": "", "section": ""},
-    {"raw": "Sucre 50 g", "amount": 50, "amount_max": null, "unit": "g", "name": "Sucre", "note": "", "section": ""},
-    {"raw": "Beurre 20 g", "amount": 20, "amount_max": null, "unit": "g", "name": "Beurre", "note": "", "section": ""},
-    {"raw": "Crème fleurette 5 cl", "amount": 5, "amount_max": null, "unit": "cl", "name": "Crème fleurette", "note": "", "section": ""},
-    {"raw": "Fleur de sel grain", "amount": null, "amount_max": null, "unit": "grain", "name": "Fleur de sel", "note": "", "section": ""}
+    {
+      "raw": "Pomme(s) 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pomme(s)",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sucre 50 g",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Beurre 20 g",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beurre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Crème fleurette 5 cl",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Crème fleurette",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Fleur de sel grain",
+      "amount": null,
+      "amount_max": null,
+      "unit": "grain",
+      "name": "Fleur de sel",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Épluchez les pommes et détaillez-les en rondelles ou en quartiers selon l'envie.",
     "Faites fondre le sucre dans une poêle. Quand il commence à roussir, ajoutez le beurre, la crème et les grains de sel. Mélangez.",
     "Ajoutez les pommes dans le caramel et laissez cuire 5 min. Servez chaud ou tiède."
+  ],
+  "images": [
+    "https://img.cuisineaz.com/1200x675/2014/12/16/i110993-pommes-poelees-au-caramel-et-au-beurre-sale.jpg",
+    "https://img.cuisineaz.com/1200x1200/2014/12/16/i110993-pommes-poelees-au-caramel-et-au-beurre-sale.jpg",
+    "https://img.cuisineaz.com/1200x900/2014/12/16/i110993-pommes-poelees-au-caramel-et-au-beurre-sale.jpg"
   ]
 }

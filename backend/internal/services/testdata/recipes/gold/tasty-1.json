@@ -142,5 +142,11 @@
     "Remove from heat. Sauce will thicken as it cools.",
     "Serve with parsley and extra sauce.",
     "Enjoy!"
+  ],
+  "images": [
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/198fa339577d4857adcb59ab94516ac8/fb.jpg",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/198fa339577d4857adcb59ab94516ac8/fb.jpg?fill=1600:900;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/198fa339577d4857adcb59ab94516ac8/fb.jpg?fill=1600:1200;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/198fa339577d4857adcb59ab94516ac8/fb.jpg?fill=1600:1600;center,center"
   ]
 }

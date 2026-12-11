@@ -8,20 +8,98 @@
   "cook_minutes": 45,
   "total_minutes": 45,
   "ingredients": [
-    {"raw": "100 g Butter", "amount": 100, "amount_max": null, "unit": "g", "name": "Butter", "note": "", "section": ""},
-    {"raw": "100 g Frischkäse", "amount": 100, "amount_max": null, "unit": "g", "name": "Frischkäse", "note": "", "section": ""},
-    {"raw": "50 g Zucker", "amount": 50, "amount_max": null, "unit": "g", "name": "Zucker", "note": "", "section": ""},
-    {"raw": "+ 1 EL Zucker", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Zucker", "note": "", "section": ""},
-    {"raw": "170 g Mehl", "amount": 170, "amount_max": null, "unit": "g", "name": "Mehl", "note": "", "section": ""},
-    {"raw": "50 g brauner Zucker", "amount": 50, "amount_max": null, "unit": "g", "name": "brauner Zucker", "note": "", "section": ""},
-    {"raw": "50 g gemahlene Haselnüsse", "amount": 50, "amount_max": null, "unit": "g", "name": "gemahlene Haselnüsse", "note": "", "section": ""},
-    {"raw": "1 TL Zimt", "amount": 1, "amount_max": null, "unit": "tsp", "name": "Zimt", "note": "", "section": ""},
-    {"raw": "½ TL Zitronenabrieb", "amount": 0.5, "amount_max": null, "unit": "tsp", "name": "Zitronenabrieb", "note": "", "section": ""}
+    {
+      "raw": "100 g Butter",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "100 g Frischkäse",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Frischkäse",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g Zucker",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "+ 1 EL Zucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Zucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "170 g Mehl",
+      "amount": 170,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g brauner Zucker",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "brauner Zucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g gemahlene Haselnüsse",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gemahlene Haselnüsse",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 TL Zimt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zimt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ TL Zitronenabrieb",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zitronenabrieb",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Für den Teig Butter, Frischkäse, 1 EL Zucker und Mehl mit den Knethaken des Handmixers zu einem glatten Teig verarbeiten. In Folie wickeln und ca. 2 Stunden kaltstellen.",
     "Für die Panade 50 g Zucker, braunen Zucker, Haselnüsse, Zimt und Zitronenabrieb miteinander vermischen.",
     "Teig halbieren und zu zwei gleichgroßen Kugeln formen. Ca. 1/4 der Panade auf die Arbeitsfläche streuen. Den ersten Teig darauf rund (ca. 26 cm Ø) ausrollen. Zwischendurch mehrmals wenden und erneut ¼ der Panade verteilen, sodass der Teig von beiden Seiten mit dem Nuss-Mix bedeckt ist. In 16 längliche Tortenstücke schneiden. Tortenstücke zu Hörnchen aufrollen, dabei an der breiten Seite beginnen und bis zur Spitze aufrollen. Restlichen Teig ebenso verarbeiten.",
     "Auf ein mit Backpapier ausgelegtes Backblech legen und im vorgeheizten Backofen (E-Herd: 180 °C/Umluft: 160 °C) ca. 14 Minuten backen. Hörnchen aus dem Ofen nehmen und auskühlen lassen."
+  ],
+  "images": [
+    "https://images.lecker.de/nusshornchen,id=8a0fbfe2,b=lecker,w=1600,rm=sk.jpeg",
+    "https://images.lecker.de/nusshornchen/1x1,id=8a0fbfe2,b=lecker,w=1600,h=,ca=12.52,0,87.48,100,rm=sk.jpeg",
+    "https://images.lecker.de/nusshornchen/9x16,id=8a0fbfe2,b=lecker,w=1600,h=,ca=28.92,0,71.08,100,rm=sk.jpeg",
+    "https://images.lecker.de/nusshornchen/16x9,id=8a0fbfe2,b=lecker,w=1600,h=,ca=0,12.48,100,87.52,rm=sk.jpeg"
   ]
 }

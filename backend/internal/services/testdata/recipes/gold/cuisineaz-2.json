@@ -8,27 +8,195 @@
   "cook_minutes": 20,
   "total_minutes": 200,
   "ingredients": [
-    {"raw": "Farine de blé 500 g", "amount": 500, "amount_max": null, "unit": "g", "name": "Farine de blé", "note": "", "section": ""},
-    {"raw": "Beurre doux 250 g", "amount": 250, "amount_max": null, "unit": "g", "name": "Beurre doux", "note": "", "section": ""},
-    {"raw": "Sucre glace 180 g", "amount": 180, "amount_max": null, "unit": "g", "name": "Sucre glace", "note": "", "section": ""},
-    {"raw": "Poudre d'amande 100 g", "amount": 100, "amount_max": null, "unit": "g", "name": "Poudre d'amande", "note": "", "section": ""},
-    {"raw": "Œuf(s) 2", "amount": 2, "amount_max": null, "unit": "", "name": "Œufs", "note": "", "section": ""},
-    {"raw": "Sel fin", "amount": null, "amount_max": null, "unit": "", "name": "Sel fin", "note": "", "section": ""},
-    {"raw": "Fraise(s) 250 g", "amount": 250, "amount_max": null, "unit": "g", "name": "Fraises", "note": "", "section": ""},
-    {"raw": "Framboise(s) 250 g", "amount": 250, "amount_max": null, "unit": "g", "name": "Framboises", "note": "", "section": ""},
-    {"raw": "Sucre en poudre 100 g", "amount": 100, "amount_max": null, "unit": "g", "name": "Sucre en poudre", "note": "", "section": ""},
-    {"raw": "Pectine NH 8 g", "amount": 8, "amount_max": null, "unit": "g", "name": "Pectine NH", "note": "", "section": ""},
-    {"raw": "Chocolat blanc 300 g", "amount": 300, "amount_max": null, "unit": "g", "name": "Chocolat blanc", "note": "", "section": ""},
-    {"raw": "Crème liquide entière 60 cl", "amount": 60, "amount_max": null, "unit": "cl", "name": "Crème liquide entière", "note": "", "section": ""},
-    {"raw": "Gélatine 6 g", "amount": 6, "amount_max": null, "unit": "g", "name": "Gélatine", "note": "", "section": ""},
-    {"raw": "Lait entier 50 cl", "amount": 50, "amount_max": null, "unit": "cl", "name": "Lait entier", "note": "", "section": ""},
-    {"raw": "Jaune(s) 6", "amount": 6, "amount_max": null, "unit": "", "name": "Jaunes", "note": "", "section": ""},
-    {"raw": "Fécule de maïs 50 g", "amount": 50, "amount_max": null, "unit": "g", "name": "Fécule de maïs", "note": "", "section": ""},
-    {"raw": "Gousse(s) de vanille 1", "amount": 1, "amount_max": null, "unit": "pod", "name": "vanille", "note": "", "section": ""},
-    {"raw": "Crème liquide entière bien froide 60 cl", "amount": 60, "amount_max": null, "unit": "cl", "name": "Crème liquide entière", "note": "bien froide", "section": ""},
-    {"raw": "Myrtille(s) 125 g", "amount": 125, "amount_max": null, "unit": "g", "name": "Myrtilles", "note": "", "section": ""},
-    {"raw": "Groseille(s) 100 g", "amount": 100, "amount_max": null, "unit": "g", "name": "Groseilles", "note": "", "section": ""},
-    {"raw": "Fleur comestible 10", "amount": 10, "amount_max": null, "unit": "", "name": "Fleur comestible", "note": "", "section": ""}
+    {
+      "raw": "Farine de blé 500 g",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Farine de blé",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Beurre doux 250 g",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beurre doux",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sucre glace 180 g",
+      "amount": 180,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre glace",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poudre d'amande 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Poudre d'amande",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Œuf(s) 2",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Œufs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sel fin",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sel fin",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Fraise(s) 250 g",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Fraises",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Framboise(s) 250 g",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Framboises",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sucre en poudre 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre en poudre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pectine NH 8 g",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pectine NH",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Chocolat blanc 300 g",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Chocolat blanc",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Crème liquide entière 60 cl",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Crème liquide entière",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Gélatine 6 g",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Gélatine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lait entier 50 cl",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Lait entier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Jaune(s) 6",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "",
+      "name": "Jaunes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Fécule de maïs 50 g",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Fécule de maïs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Gousse(s) de vanille 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pod",
+      "name": "vanille",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Crème liquide entière bien froide 60 cl",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Crème liquide entière",
+      "note": "bien froide",
+      "section": ""
+    },
+    {
+      "raw": "Myrtille(s) 125 g",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Myrtilles",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Groseille(s) 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Groseilles",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Fleur comestible 10",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fleur comestible",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Préchauffez le four à 170 °C, en chaleur tournante. Dans un grand saladier, travaillez les 250 g de beurre doux ramolli avec les 180 g de sucre glace jusqu’à obtenir une texture crémeuse. Incorporez les 100 g de poudre d’amande, le sel fin et les 2 œufs. Ajoutez les 500 g de farine, puis mélangez juste assez pour former une pâte homogène, sans la pétrir longuement.",
@@ -44,5 +212,10 @@
     "Posez deux arches en pâte sucrée sur le plat de service, en les espaçant légèrement. Pochez régulièrement des pointes de ganache à la fraise, de ganache à la framboise et de crème diplomate sur toute leur surface, en alternant les parfums. Déposez délicatement une seconde arche sur chacune, sans appuyer. Garnissez ces étages supérieurs de la même manière avec le reste des trois préparations, en conservant un relief régulier.",
     "Rincez délicatement les 200 g de fraises, les 200 g de framboises, les 125 g de myrtilles et les 100 g de groseilles destinés au décor. Séchez-les soigneusement, puis équeutez et coupez les fraises selon leur taille. Répartissez les fruits sur les arches, entre les pointes de crème, sans trop les enfoncer. Ajoutez les 10 fleurs comestibles, préparées selon les indications de leur fournisseur.",
     "Placez les arches montées au réfrigérateur pendant environ 2 heures : ce repos stabilise les garnitures et assouplit légèrement les biscuits pour faciliter la découpe. Gardez le dessert à l’abri des odeurs et de l’humidité excessive. Au dernier moment, répartissez les 20 g de sucre glace en un voile léger sur le décor. Servez bien frais et découpez les parts délicatement avec un couteau bien aiguisé."
+  ],
+  "images": [
+    "https://img.cuisineaz.com/1200x675/2026/12/11/i213059-arcades-d-evasion-le-number-cake-fruite-vu-dans-le-meilleur-patissier.jpg",
+    "https://img.cuisineaz.com/1200x1200/2026/12/11/i213059-arcades-d-evasion-le-number-cake-fruite-vu-dans-le-meilleur-patissier.jpg",
+    "https://img.cuisineaz.com/1200x900/2026/12/11/i213059-arcades-d-evasion-le-number-cake-fruite-vu-dans-le-meilleur-patissier.jpg"
   ]
 }

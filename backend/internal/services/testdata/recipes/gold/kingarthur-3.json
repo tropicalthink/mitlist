@@ -8,16 +8,96 @@
   "cook_minutes": 35,
   "total_minutes": 80,
   "ingredients": [
-    {"raw": "8 tablespoons (113g) unsalted butter, at room temperature", "amount": 8, "amount_max": null, "unit": "tbsp", "name": "unsalted butter", "note": "113g, at room temperature", "section": "Crust"},
-    {"raw": "3 ounces (85g) cream cheese, at room temperature", "amount": 3, "amount_max": null, "unit": "oz", "name": "cream cheese", "note": "85g, at room temperature", "section": "Crust"},
-    {"raw": "1 cup (120g) King Arthur Unbleached All-Purpose Flour", "amount": 1, "amount_max": null, "unit": "cup", "name": "King Arthur Unbleached All-Purpose Flour", "note": "120g", "section": "Crust"},
-    {"raw": "1/8 teaspoon table salt", "amount": 0.125, "amount_max": null, "unit": "tsp", "name": "table salt", "note": "", "section": "Crust"},
-    {"raw": "3/4 cup (160g) light brown sugar or dark brown sugar, packed", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "light brown sugar or dark brown sugar", "note": "160g, packed", "section": "Filling"},
-    {"raw": "2 tablespoons (28g) unsalted butter, melted", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "unsalted butter", "note": "28g, melted", "section": "Filling"},
-    {"raw": "1/8 teaspoon table salt", "amount": 0.125, "amount_max": null, "unit": "tsp", "name": "table salt", "note": "", "section": "Filling"},
-    {"raw": "1 large egg", "amount": 1, "amount_max": null, "unit": "", "name": "egg", "note": "large", "section": "Filling"},
-    {"raw": "1 teaspoon King Arthur Pure Vanilla Extract", "amount": 1, "amount_max": null, "unit": "tsp", "name": "King Arthur Pure Vanilla Extract", "note": "", "section": "Filling"},
-    {"raw": "1 cup (113g) diced pecans, toasted; divided", "amount": 1, "amount_max": null, "unit": "cup", "name": "diced pecans", "note": "113g, toasted; divided", "section": "Filling"}
+    {
+      "raw": "8 tablespoons (113g) unsalted butter, at room temperature",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "113g, at room temperature",
+      "section": "Crust"
+    },
+    {
+      "raw": "3 ounces (85g) cream cheese, at room temperature",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "cream cheese",
+      "note": "85g, at room temperature",
+      "section": "Crust"
+    },
+    {
+      "raw": "1 cup (120g) King Arthur Unbleached All-Purpose Flour",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "King Arthur Unbleached All-Purpose Flour",
+      "note": "120g",
+      "section": "Crust"
+    },
+    {
+      "raw": "1/8 teaspoon table salt",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "table salt",
+      "note": "",
+      "section": "Crust"
+    },
+    {
+      "raw": "3/4 cup (160g) light brown sugar or dark brown sugar, packed",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "light brown sugar or dark brown sugar",
+      "note": "160g, packed",
+      "section": "Filling"
+    },
+    {
+      "raw": "2 tablespoons (28g) unsalted butter, melted",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "28g, melted",
+      "section": "Filling"
+    },
+    {
+      "raw": "1/8 teaspoon table salt",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "table salt",
+      "note": "",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 teaspoon King Arthur Pure Vanilla Extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "King Arthur Pure Vanilla Extract",
+      "note": "",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 cup (113g) diced pecans, toasted; divided",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "diced pecans",
+      "note": "113g, toasted; divided",
+      "section": "Filling"
+    }
   ],
   "steps": [
     "To make the crust: Working in a large bowl with an electric hand mixer or in the bowl of a stand mixer fitted with the flat beater attachment, beat together the butter and cream cheese until well combined, about 1 minute on medium speed. Scrape the bowl.",
@@ -34,5 +114,8 @@
     "Sprinkle the remaining 1/3 cup (37g) pecans evenly over the tassies.",
     "Bake the Pecan Tassies for 30 to 35 minutes, until the exposed edges are golden brown and the centers have puffed.",
     "Remove the Pecan Tassies from the oven and place the pan on a wire rack to cool for 10 minutes (the puffed centers will settle somewhat). Use a small offset spatula to loosen the edges and pop each tassie out of the pan and onto the wire rack to cool completely, about 45 minutes at room temperature."
+  ],
+  "images": [
+    "https://www.kingarthurbaking.com/sites/default/files/2026-09/Pecan-Tassies_2026_Lifestyle_H_3186.jpg"
   ]
 }

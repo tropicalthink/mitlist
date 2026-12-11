@@ -8,15 +8,87 @@
   "cook_minutes": 10,
   "total_minutes": 20,
   "ingredients": [
-    {"raw": "Pavés de saumon U Saveurs 4", "amount": 4, "amount_max": null, "unit": "", "name": "Pavés de saumon U Saveurs", "note": "", "section": ""},
-    {"raw": "Poêlée paysanne surgelée U 600 g", "amount": 600, "amount_max": null, "unit": "g", "name": "Poêlée paysanne surgelée U", "note": "", "section": ""},
-    {"raw": "Oignon Filière U 1", "amount": 1, "amount_max": null, "unit": "", "name": "Oignon Filière U", "note": "", "section": ""},
-    {"raw": "Carotte(s) Filière U 2", "amount": 2, "amount_max": null, "unit": "", "name": "Carotte(s) Filière U", "note": "", "section": ""},
-    {"raw": "Citron 1", "amount": 1, "amount_max": null, "unit": "", "name": "Citron", "note": "", "section": ""},
-    {"raw": "Persil", "amount": null, "amount_max": null, "unit": "", "name": "Persil", "note": "", "section": ""},
-    {"raw": "Huile d'olive 1 cuil. à soupe", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Huile d'olive", "note": "", "section": ""},
-    {"raw": "Sel", "amount": null, "amount_max": null, "unit": "", "name": "Sel", "note": "", "section": ""},
-    {"raw": "Poivre", "amount": null, "amount_max": null, "unit": "", "name": "Poivre", "note": "", "section": ""}
+    {
+      "raw": "Pavés de saumon U Saveurs 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pavés de saumon U Saveurs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poêlée paysanne surgelée U 600 g",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Poêlée paysanne surgelée U",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Oignon Filière U 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Oignon Filière U",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Carotte(s) Filière U 2",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Carotte(s) Filière U",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Citron 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Citron",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Persil",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Persil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Huile d'olive 1 cuil. à soupe",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Huile d'olive",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sel",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poivre",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Poivre",
+      "note": "",
+      "section": ""
+    }
   ],
   "steps": [
     "Préchauffez l'Air Fryer à 200°C.",
@@ -24,5 +96,10 @@
     "Pendant ce temps, badigeonnez les pavés de saumon au pinceau avec l'huile d'olive, salez et poivrez.",
     "Déposez les pavés dans le panier de l'Air Fryer, peau contre le panier, et faites-les cuire 8 à 10 minutes selon l'épaisseur, sans les retourner.",
     "Servez les pavés sur la poêlée, avec un filet de citron et des herbes fraîches."
+  ],
+  "images": [
+    "https://img.cuisineactuelle.fr/1200x675/2026/11/27/i132659-pave-de-saumon-u-saveurs.jpg",
+    "https://img.cuisineactuelle.fr/1200x1200/2026/11/27/i132659-pave-de-saumon-u-saveurs.jpg",
+    "https://img.cuisineactuelle.fr/1200x900/2026/11/27/i132659-pave-de-saumon-u-saveurs.jpg"
   ]
 }

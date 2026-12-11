@@ -8,13 +8,69 @@
   "cook_minutes": 15,
   "total_minutes": 40,
   "ingredients": [
-    {"raw": "200 g de farine", "amount": 200, "amount_max": null, "unit": "g", "name": "farine", "note": "", "section": "Pour les sablés"},
-    {"raw": "125 g de beurre", "amount": 125, "amount_max": null, "unit": "g", "name": "beurre", "note": "", "section": "Pour les sablés"},
-    {"raw": "1 oeuf", "amount": 1, "amount_max": null, "unit": "", "name": "oeuf", "note": "", "section": "Pour les sablés"},
-    {"raw": "100 g de sucre de canne blond", "amount": 100, "amount_max": null, "unit": "g", "name": "sucre de canne blond", "note": "", "section": "Pour les sablés"},
-    {"raw": "1 c. à c. de cannelle", "amount": 1, "amount_max": null, "unit": "tsp", "name": "cannelle", "note": "", "section": "Pour les sablés"},
-    {"raw": "Vermicelles de couleur", "amount": null, "amount_max": null, "unit": "", "name": "Vermicelles de couleur", "note": "", "section": "Pour la décoration"},
-    {"raw": "Billes argentées", "amount": null, "amount_max": null, "unit": "", "name": "Billes argentées", "note": "", "section": "Pour la décoration"}
+    {
+      "raw": "200 g de farine",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine",
+      "note": "",
+      "section": "Pour les sablés"
+    },
+    {
+      "raw": "125 g de beurre",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "",
+      "section": "Pour les sablés"
+    },
+    {
+      "raw": "1 oeuf",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "oeuf",
+      "note": "",
+      "section": "Pour les sablés"
+    },
+    {
+      "raw": "100 g de sucre de canne blond",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "sucre de canne blond",
+      "note": "",
+      "section": "Pour les sablés"
+    },
+    {
+      "raw": "1 c. à c. de cannelle",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cannelle",
+      "note": "",
+      "section": "Pour les sablés"
+    },
+    {
+      "raw": "Vermicelles de couleur",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Vermicelles de couleur",
+      "note": "",
+      "section": "Pour la décoration"
+    },
+    {
+      "raw": "Billes argentées",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Billes argentées",
+      "note": "",
+      "section": "Pour la décoration"
+    }
   ],
   "steps": [
     "Sortez le beurre du réfrigérateur 1 heure avant de commencer la recette.",
@@ -34,5 +90,10 @@
     "Placez la feuille avec les biscuits sur la plaque à pâtisserie.",
     "Faites cuire à four chaud (180°C ou Th.6) pendant 15 minutes.",
     "Avant de procéder à la décoration ou au glaçage, laissez les biscuits refroidir."
+  ],
+  "images": [
+    "https://static.750g.com/images/1200-630/d82d020f9c95de9807108d501cda04c3/recettes-sables-biscuits-faciles.jpg",
+    "https://static.750g.com/images/240-240/d82d020f9c95de9807108d501cda04c3/recettes-sables-biscuits-faciles.jpg",
+    "https://static.750g.com/images/1200-675/d82d020f9c95de9807108d501cda04c3/recettes-sables-biscuits-faciles.jpg"
   ]
 }

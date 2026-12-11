@@ -8,9 +8,33 @@
   "cook_minutes": 30,
   "total_minutes": 45,
   "ingredients": [
-    {"raw": "1/2 cup natural peanut butter (make sure it contains just one ingredient: peanuts)", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "natural peanut butter", "note": "make sure it contains just one ingredient: peanuts", "section": ""},
-    {"raw": "1/2 cup canned pumpkin purée (or sub homemade)", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "canned pumpkin purée", "note": "or sub homemade", "section": ""},
-    {"raw": "3/4 cup oat flour (plus more for rolling)", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "oat flour", "note": "plus more for rolling", "section": ""}
+    {
+      "raw": "1/2 cup natural peanut butter (make sure it contains just one ingredient: peanuts)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "natural peanut butter",
+      "note": "make sure it contains just one ingredient: peanuts",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cup canned pumpkin purée (or sub homemade)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "canned pumpkin purée",
+      "note": "or sub homemade",
+      "section": ""
+    },
+    {
+      "raw": "3/4 cup oat flour (plus more for rolling)",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "oat flour",
+      "note": "plus more for rolling",
+      "section": ""
+    }
   ],
   "steps": [
     "Preheat your oven to 350 degrees F (176 C) and line a baking sheet with parchment paper.",
@@ -19,5 +43,12 @@
     "Use a 1-inch (or similar size) cookie cutter (we like these!) to cut out as many dog treats as you can. Place them on the baking sheet about 1 inch apart. They won’t spread, so you don't have to worry about placing them too close together. Re-roll the leftover dough and cut out any extra treats from the scraps that are left behind. As the recipe is written, you should have about 30 dog treats.",
     "Bake on the center rack for 30-35 minutes until they are dry to the touch. Let cool on pan for 5 minutes before transferring onto a cooling rack and cooling completely before sharing with your furry friends!",
     "Store in an airtight container at room temperature for up to 1 week, or in the freezer for up to 1 month."
+  ],
+  "images": [
+    "https://minimalistbaker.com/wp-content/uploads/2022/09/Homemade-Dog-Treats-3-ingredients-easy-to-make-dog-and-puppy-approved-minimalistbaker-recipe-easy-homemade-dog-treats-13.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/09/Pumpkin-Butter-Dog-Treat-SQUARE.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/09/Pumpkin-Butter-Dog-Treat-SQUARE-500x500.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/09/Pumpkin-Butter-Dog-Treat-SQUARE-500x375.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2022/09/Pumpkin-Butter-Dog-Treat-SQUARE-480x270.jpg"
   ]
 }

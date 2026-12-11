@@ -8,15 +8,75 @@
   "cook_minutes": 15,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "100 gr de noisettes en.poudre", "amount": 100, "amount_max": null, "unit": "g", "name": "noisettes en poudre", "note": "", "section": ""},
-    {"raw": "150 gr de crème de marron", "amount": 150, "amount_max": null, "unit": "g", "name": "crème de marron", "note": "", "section": ""},
-    {"raw": "60 gr de farine de", "amount": 60, "amount_max": null, "unit": "g", "name": "farine", "note": "", "section": ""},
-    {"raw": "20 gr d’huile neutre", "amount": 20, "amount_max": null, "unit": "g", "name": "huile neutre", "note": "", "section": ""},
-    {"raw": "1 pincée de sel", "amount": 1, "amount_max": null, "unit": "pinch", "name": "sel", "note": "", "section": ""},
-    {"raw": "Quelques noisettes entière pour la déco", "amount": null, "amount_max": null, "unit": "", "name": "noisettes entière", "note": "Quelques, pour la déco", "section": ""},
-    {"raw": "16 carrés de chocolat noir dessert", "amount": 16, "amount_max": null, "unit": "square", "name": "chocolat noir dessert", "note": "", "section": ""}
+    {
+      "raw": "100 gr de noisettes en.poudre",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "noisettes en poudre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 gr de crème de marron",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "crème de marron",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "60 gr de farine de",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "20 gr d’huile neutre",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "huile neutre",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 pincée de sel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "sel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Quelques noisettes entière pour la déco",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "noisettes entière",
+      "note": "Quelques, pour la déco",
+      "section": ""
+    },
+    {
+      "raw": "16 carrés de chocolat noir dessert",
+      "amount": 16,
+      "amount_max": null,
+      "unit": "square",
+      "name": "chocolat noir dessert",
+      "note": "",
+      "section": ""
+    }
   ],
-  "steps": [
-
+  "steps": [],
+  "images": [
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_675,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/252004/20240315_113610-edited.webp",
+    "https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/252004/20240315_113610-edited.webp",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_1200,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/252004/20240315_113610-edited.webp",
+    "https://res.cloudinary.com/hv9ssmzrz/image/fetch/c_fill,f_auto,h_900,q_auto:eco,w_1200/https://s3-eu-west-1.amazonaws.com/images-ca-1-0-1-eu/recipe_photos/original/252004/20240315_113610-edited.webp"
   ]
 }

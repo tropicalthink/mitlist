@@ -8,23 +8,159 @@
   "cook_minutes": 180,
   "total_minutes": 200,
   "ingredients": [
-    {"raw": "1 1/2 tbsp chipotle powder , adjust spiciness to taste (Note 5)", "amount": 1.5, "amount_max": null, "unit": "tbsp", "name": "chipotle powder", "note": "adjust spiciness to taste, Note 5", "section": "Spice Mix"},
-    {"raw": "1 tbsp paprika", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "paprika", "note": "", "section": "Spice Mix"},
-    {"raw": "1 tbsp dried oregano", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "dried oregano", "note": "", "section": "Spice Mix"},
-    {"raw": "1 tsp All Spice powder (ground All Spice)", "amount": 1, "amount_max": null, "unit": "tsp", "name": "All Spice powder", "note": "ground All Spice", "section": "Spice Mix"},
-    {"raw": "1 tsp coriander powder", "amount": 1, "amount_max": null, "unit": "tsp", "name": "coriander powder", "note": "", "section": "Spice Mix"},
-    {"raw": "2 tsp onion powder or garlic powder OR 1 tsp of each", "amount": 2, "amount_max": null, "unit": "tsp", "name": "onion powder or garlic powder", "note": "OR 1 tsp of each", "section": "Spice Mix"},
-    {"raw": "1 tsp salt and pepper , each", "amount": 1, "amount_max": null, "unit": "tsp", "name": "salt and pepper", "note": "each", "section": "Spice Mix"},
-    {"raw": "1 – 2 tbsp olive oil", "amount": 1, "amount_max": 2, "unit": "tbsp", "name": "olive oil", "note": "", "section": "Beef"},
-    {"raw": "3 lb / 1.5kg beef chuck or brisket (or gravy or any other slow cooking beef) cut into 4 pieces", "amount": 3, "amount_max": null, "unit": "lb", "name": "beef chuck or brisket", "note": "1.5kg, or gravy or any other slow cooking beef, cut into 4 pieces", "section": "Beef"},
-    {"raw": "5 garlic cloves, minced", "amount": 5, "amount_max": null, "unit": "clove", "name": "garlic", "note": "minced", "section": "Beef"},
-    {"raw": "1 onion , diced (yellow, brown or white)", "amount": 1, "amount_max": null, "unit": "", "name": "onion", "note": "diced, yellow, brown or white", "section": "Beef"},
-    {"raw": "3/4 cup (185 ml) orange juice", "amount": 0.75, "amount_max": null, "unit": "cup", "name": "orange juice", "note": "185 ml", "section": "Beef"},
-    {"raw": "2 tbsp lime juice", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "lime juice", "note": "", "section": "Beef"},
-    {"raw": "14 oz / 400g can crushed tomatoes", "amount": 1, "amount_max": null, "unit": "can", "name": "crushed tomatoes", "note": "14 oz / 400g", "section": "Beef"},
-    {"raw": "2 cups (500 ml) beef or chicken broth/stock", "amount": 2, "amount_max": null, "unit": "cup", "name": "beef or chicken broth/stock", "note": "500 ml", "section": "Beef"},
-    {"raw": "1/2 cup (125ml) water", "amount": 0.5, "amount_max": null, "unit": "cup", "name": "water", "note": "125ml", "section": "Beef"},
-    {"raw": "Salt and pepper", "amount": null, "amount_max": null, "unit": "", "name": "Salt and pepper", "note": "", "section": "Beef"}
+    {
+      "raw": "1 1/2 tbsp chipotle powder , adjust spiciness to taste (Note 5)",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "chipotle powder",
+      "note": "adjust spiciness to taste, Note 5",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 tbsp paprika",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "paprika",
+      "note": "",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 tbsp dried oregano",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "dried oregano",
+      "note": "",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 tsp All Spice powder (ground All Spice)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "All Spice powder",
+      "note": "ground All Spice",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 tsp coriander powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "coriander powder",
+      "note": "",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "2 tsp onion powder or garlic powder OR 1 tsp of each",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "onion powder or garlic powder",
+      "note": "OR 1 tsp of each",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 tsp salt and pepper , each",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "salt and pepper",
+      "note": "each",
+      "section": "Spice Mix"
+    },
+    {
+      "raw": "1 – 2 tbsp olive oil",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "",
+      "section": "Beef"
+    },
+    {
+      "raw": "3 lb / 1.5kg beef chuck or brisket (or gravy or any other slow cooking beef) cut into 4 pieces",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "beef chuck or brisket",
+      "note": "1.5kg, or gravy or any other slow cooking beef, cut into 4 pieces",
+      "section": "Beef"
+    },
+    {
+      "raw": "5 garlic cloves, minced",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "minced",
+      "section": "Beef"
+    },
+    {
+      "raw": "1 onion , diced (yellow, brown or white)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "onion",
+      "note": "diced, yellow, brown or white",
+      "section": "Beef"
+    },
+    {
+      "raw": "3/4 cup (185 ml) orange juice",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "orange juice",
+      "note": "185 ml",
+      "section": "Beef"
+    },
+    {
+      "raw": "2 tbsp lime juice",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "lime juice",
+      "note": "",
+      "section": "Beef"
+    },
+    {
+      "raw": "14 oz / 400g can crushed tomatoes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "crushed tomatoes",
+      "note": "14 oz / 400g",
+      "section": "Beef"
+    },
+    {
+      "raw": "2 cups (500 ml) beef or chicken broth/stock",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "beef or chicken broth/stock",
+      "note": "500 ml",
+      "section": "Beef"
+    },
+    {
+      "raw": "1/2 cup (125ml) water",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "water",
+      "note": "125ml",
+      "section": "Beef"
+    },
+    {
+      "raw": "Salt and pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Salt and pepper",
+      "note": "",
+      "section": "Beef"
+    }
   ],
   "steps": [
     "Combine the Spice Mix ingredients in a bowl. Sprinkle 4 teaspoons over the beef and pat so it sticks.",
@@ -40,5 +176,12 @@
     "Toss beef back into the sauce (can reserve some Sauce for drizzling on tacos if you want, there’s plenty).",
     "Transfer beef into large dish and serve. See notes for suggestions.",
     "To make tacos, serve the beef with warmed small tortillas, avocado slices, Pico de Gallo, shredded cheese, sour cream, lime wedges and extra cilantro/coriander leaves."
+  ],
+  "images": [
+    "https://www.recipetineats.com/tachyon/2015/09/Mexican-Shredded-Beef_1.jpg",
+    "https://www.recipetineats.com/tachyon/2015/09/Mexican-Shredded-Beef_2.jpg",
+    "https://www.recipetineats.com/tachyon/2015/09/Mexican-Shredded-Beef_2.jpg?resize=500%2C500",
+    "https://www.recipetineats.com/tachyon/2015/09/Mexican-Shredded-Beef_2.jpg?resize=500%2C375",
+    "https://www.recipetineats.com/tachyon/2015/09/Mexican-Shredded-Beef_2.jpg?resize=480%2C270"
   ]
 }

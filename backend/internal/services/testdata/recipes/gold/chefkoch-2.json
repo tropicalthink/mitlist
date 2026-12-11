@@ -8,18 +8,114 @@
   "cook_minutes": 20,
   "total_minutes": 35,
   "ingredients": [
-    {"raw": "2 kleine Baguette(s) zum Aufbacken", "amount": 2, "amount_max": null, "unit": "", "name": "Baguette zum Aufbacken", "note": "kleine", "section": ""},
-    {"raw": "3 EL Öl", "amount": 3, "amount_max": null, "unit": "tbsp", "name": "Öl", "note": "", "section": ""},
-    {"raw": "500 g Hackfleisch, gemischtes", "amount": 500, "amount_max": null, "unit": "g", "name": "gemischtes Hackfleisch", "note": "", "section": ""},
-    {"raw": "n. B. Salz und Pfeffer aus der Mühle", "amount": null, "amount_max": null, "unit": "", "name": "Salz und Pfeffer", "note": "n. B., aus der Mühle", "section": ""},
-    {"raw": "800 g Lauch etwa 3 große Stangen", "amount": 800, "amount_max": null, "unit": "g", "name": "Lauch", "note": "etwa 3 große Stangen", "section": ""},
-    {"raw": "700 ml Wasser", "amount": 700, "amount_max": null, "unit": "ml", "name": "Wasser", "note": "", "section": ""},
-    {"raw": "3 Gemüsebrühwürfel", "amount": 3, "amount_max": null, "unit": "", "name": "Gemüsebrühwürfel", "note": "", "section": ""},
-    {"raw": "250 g Schmelzkäse", "amount": 250, "amount_max": null, "unit": "g", "name": "Schmelzkäse", "note": "", "section": ""},
-    {"raw": "150 g Crème fraîche", "amount": 150, "amount_max": null, "unit": "g", "name": "Crème fraîche", "note": "", "section": ""},
-    {"raw": "n. B. Muskat", "amount": null, "amount_max": null, "unit": "", "name": "Muskat", "note": "n. B.", "section": ""},
-    {"raw": "n. B. Knoblauchpulver", "amount": null, "amount_max": null, "unit": "", "name": "Knoblauchpulver", "note": "n. B.", "section": ""},
-    {"raw": "n. B. Zwiebelpulver", "amount": null, "amount_max": null, "unit": "", "name": "Zwiebelpulver", "note": "n. B.", "section": ""}
+    {
+      "raw": "2 kleine Baguette(s) zum Aufbacken",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Baguette zum Aufbacken",
+      "note": "kleine",
+      "section": ""
+    },
+    {
+      "raw": "3 EL Öl",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Öl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 g Hackfleisch, gemischtes",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gemischtes Hackfleisch",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Salz und Pfeffer aus der Mühle",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Salz und Pfeffer",
+      "note": "n. B., aus der Mühle",
+      "section": ""
+    },
+    {
+      "raw": "800 g Lauch etwa 3 große Stangen",
+      "amount": 800,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Lauch",
+      "note": "etwa 3 große Stangen",
+      "section": ""
+    },
+    {
+      "raw": "700 ml Wasser",
+      "amount": 700,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Wasser",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "3 Gemüsebrühwürfel",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "Gemüsebrühwürfel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 g Schmelzkäse",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schmelzkäse",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Crème fraîche",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Crème fraîche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Muskat",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Muskat",
+      "note": "n. B.",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Knoblauchpulver",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Knoblauchpulver",
+      "note": "n. B.",
+      "section": ""
+    },
+    {
+      "raw": "n. B. Zwiebelpulver",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Zwiebelpulver",
+      "note": "n. B.",
+      "section": ""
+    }
   ],
   "steps": [
     "Den Ofen auf 175 °C Ober-/Unterhitze vorheizen.",
@@ -28,5 +124,8 @@
     "Hitze deutlich reduzieren oder den Topf kurz vom Herd ziehen, bevor Schmelzkäse und Crème fraîche eingerührt werden. Auf keinen Fall sprudelnd kochen lassen, damit die Suppe cremig bleibt. Bei zu starker Hitze flockt das Eiweiß aus und das Fett löst sich in der Emulsion.",
     "Suppe mit Salz, Pfeffer, Muskat, Knoblauch- und Zwiebelpulver kräftig abschmecken.",
     "Baguettes in Scheiben schneiden und zur Suppe reichen."
+  ],
+  "images": [
+    "https://img.chefkoch-cdn.de/rezepte/982031203667502/bilder/668426/crop-960x540/kaese-lauch-suppe-mit-hackfleisch.jpg"
   ]
 }

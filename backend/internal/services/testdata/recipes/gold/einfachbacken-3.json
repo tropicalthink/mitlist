@@ -8,22 +8,113 @@
   "cook_minutes": 20,
   "total_minutes": 105,
   "ingredients": [
-    {"raw": "125 ml Sojadrink", "amount": 125, "amount_max": null, "unit": "ml", "name": "Sojadrink", "note": "", "section": "Für den Teig"},
-    {"raw": "50 g vegane Butter", "amount": 50, "amount_max": null, "unit": "g", "name": "vegane Butter", "note": "", "section": "Für den Teig"},
-    {"raw": "250 g Weizenmehl (Type 405)", "amount": 250, "amount_max": null, "unit": "g", "name": "Weizenmehl Type 405", "note": "", "section": "Für den Teig"},
-    {"raw": "4 g Trockenhefe", "amount": 4, "amount_max": null, "unit": "g", "name": "Trockenhefe", "note": "", "section": "Für den Teig"},
-    {"raw": "1 Prise Salz", "amount": 1, "amount_max": null, "unit": "pinch", "name": "Salz", "note": "", "section": "Für den Teig"},
-    {"raw": "30 g Zucker", "amount": 30, "amount_max": null, "unit": "g", "name": "Zucker", "note": "", "section": "Für den Teig"},
-    {"raw": "6 TL Zwetschgen - Mus", "amount": 6, "amount_max": null, "unit": "tsp", "name": "Zwetschgenmus", "note": "", "section": "Für den Teig"},
-    {"raw": "1 l Wasser", "amount": 1, "amount_max": null, "unit": "l", "name": "Wasser", "note": "", "section": "Außerdem"},
-    {"raw": "2 EL Dampf - Mohn", "amount": 2, "amount_max": null, "unit": "tbsp", "name": "Dampfmohn", "note": "", "section": "Außerdem"},
-    {"raw": "1 EL Puderzucker", "amount": 1, "amount_max": null, "unit": "tbsp", "name": "Puderzucker", "note": "", "section": "Außerdem"},
-    {"raw": "Nach Belieben fertige, vegane Vanillesauce", "amount": null, "amount_max": null, "unit": "", "name": "vegane Vanillesauce", "note": "Nach Belieben, fertige", "section": "Außerdem"}
+    {
+      "raw": "125 ml Sojadrink",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Sojadrink",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "50 g vegane Butter",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "vegane Butter",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "250 g Weizenmehl (Type 405)",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl Type 405",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "4 g Trockenhefe",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Trockenhefe",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "1 Prise Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "30 g Zucker",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "6 TL Zwetschgen - Mus",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zwetschgenmus",
+      "note": "",
+      "section": "Für den Teig"
+    },
+    {
+      "raw": "1 l Wasser",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "Wasser",
+      "note": "",
+      "section": "Außerdem"
+    },
+    {
+      "raw": "2 EL Dampf - Mohn",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Dampfmohn",
+      "note": "",
+      "section": "Außerdem"
+    },
+    {
+      "raw": "1 EL Puderzucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Puderzucker",
+      "note": "",
+      "section": "Außerdem"
+    },
+    {
+      "raw": "Nach Belieben fertige, vegane Vanillesauce",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "vegane Vanillesauce",
+      "note": "Nach Belieben, fertige",
+      "section": "Außerdem"
+    }
   ],
   "steps": [
     "Für den Teig Sojadrink mit veganer Butter in einem Topf leicht erwärmen, bis die Butter geschmolzen ist. Inzwischen in einer großen Schüssel Mehl mit Hefe, Salz und Zucker mischen. Schließlich Sojadrink-Butter-Mix zugeben und alles mit den Knethaken einer Küchenmaschine 5 Minuten zu einem glatten Teig verkneten. Teig zu einer Kugel formen und abgedeckt an einem warmen Ort 45 Minuten gehen lassen.",
     "Aufgegangenen Teig auf einer bemehlten Arbeitsfläche kurz durchkneten und in 4 gleich große Stücke teilen, dann jeweils zu einer Kugel formen. Kugel flachdrücken, dann je 1,5 TL Pflaumenmus in die Mitte geben. Teig über der Füllung zusammendrücken und zu einem glatten Knödel formen. Knödel mit der Teignaht nach unten auf ein bemehltes Backpapier legen, abdecken und weitere 15 Minuten gehen lassen.",
     "Einen großen Topf (Durchmesser 26 cm) mit 1000 ml Wasser füllen und einmal aufkochen. Dämpfeinsatz einfetten oder mit einem Backpapier belegen und in den Topf setzen. Knödel mit etwas Abstand darauf platzieren, Topfdeckel aufsetzen und Hitze auf mittlere Hitze reduzieren. Knödel etwa 20 Minuten dämpfen, ohne den Deckel zu öffnen. Das ist wichtig, da die Knödel sonst zusammenfallen würden.",
     "Zum Servieren Mohn und gesiebten Puderzucker gründlich vermischen. Dann nach Belieben etwas Vanillesauce in einen tiefen Teller geben. Fertige Germknödel darauf platzieren und mit Mohn-Zucker-Mischung bestreut servieren. Die Knödel sollten noch warm gegessen werden."
+  ],
+  "images": [
+    "https://www.einfachbacken.de/sites/einfachbacken.de/files/styles/16_9/public/2025-07/2025_vegane-germknoedel_aufmacher.jpg?h=cfd2d34f&itok=ZpL49frP"
   ]
 }
