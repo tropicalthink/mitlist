@@ -3361,6 +3361,14 @@
   "@accountVersion": {
     "description": "Menu row: app version"
   },
+  "accountDisplayRow": "Display and language",
+  "@accountDisplayRow": {
+    "description": "You row (and sheet title) holding appearance, text size, bold text, accent colour and language"
+  },
+  "accountAboutRow": "About mitlist",
+  "@accountAboutRow": {
+    "description": "You row (and sheet title) holding version, server, terms and open data"
+  },
   "accountTermsRow": "Terms of Service",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"
@@ -5370,10 +5378,6 @@
   "authOnboardingCreateDesc": "Start fresh: name it, invite flatmates, share everything in one place.",
   "@authOnboardingCreateDesc": {
     "description": "Description for create household card"
-  },
-  "authOnboardingJoinDesc": "Already got an invite? Enter the code to jump right in.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
   },
   "authOnboardingNameTitle": "Name your household",
   "@authOnboardingNameTitle": {

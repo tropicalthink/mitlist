@@ -4419,6 +4419,18 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get accountVersion;
 
+  /// You row (and sheet title) holding appearance, text size, bold text, accent colour and language
+  ///
+  /// In en, this message translates to:
+  /// **'Display and language'**
+  String get accountDisplayRow;
+
+  /// You row (and sheet title) holding version, server, terms and open data
+  ///
+  /// In en, this message translates to:
+  /// **'About mitlist'**
+  String get accountAboutRow;
+
   /// Menu row: terms of service
   ///
   /// In en, this message translates to:
@@ -7136,12 +7148,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start fresh: name it, invite flatmates, share everything in one place.'**
   String get authOnboardingCreateDesc;
-
-  /// Description for join household card
-  ///
-  /// In en, this message translates to:
-  /// **'Already got an invite? Enter the code to jump right in.'**
-  String get authOnboardingJoinDesc;
 
   /// Inline create stage title on the sticky note
   ///

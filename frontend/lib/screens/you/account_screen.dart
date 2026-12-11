@@ -49,7 +49,6 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
@@ -660,10 +659,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (active != null) ...[
+            // The household first: its name, and the way into its
+            // settings, members and invites.
             _MenuRow(
               icon: const AppIcon(name: 'homeOutline'),
-              label: l10n.hubHouseholdSettings,
-              value: active.name,
+              label: active.name,
+              value: active.memberCount == null
+                  ? l10n.hubHouseholdSettings
+                  : '${l10n.hubHouseholdSettings} · '
+                      '${l10n.commonMember(active.memberCount!)}',
               onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
             ),
             divider,
@@ -761,8 +765,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   Widget _buildPreferencesCard() {
     final l10n = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
-    final textSize = ref.watch(textSizeProvider);
-    final boldText = ref.watch(boldTextProvider);
     final locale = ref.watch(localeProvider);
 
     return AppCard(
@@ -814,118 +816,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ],
           _MenuRow(
             icon: const AppIcon(name: 'sun'),
-            label: l10n.accountAppearance,
-            trailing: DropdownButton<ThemeMode>(
-              style: _dropdownValueStyle(context),
-              value: themeMode,
-              underline: const SizedBox.shrink(),
-              isDense: true,
-              isExpanded: true,
-              selectedItemBuilder: (_) => [
-                _dropdownValue(l10n.accountAppearanceSystem),
-                _dropdownValue(l10n.accountAppearanceLight),
-                _dropdownValue(l10n.accountAppearanceDark),
-              ],
-              items: [
-                DropdownMenuItem(
-                    value: ThemeMode.system,
-                    child: Text(l10n.accountAppearanceSystem)),
-                DropdownMenuItem(
-                    value: ThemeMode.light,
-                    child: Text(l10n.accountAppearanceLight)),
-                DropdownMenuItem(
-                    value: ThemeMode.dark,
-                    child: Text(l10n.accountAppearanceDark)),
-              ],
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(themeModeProvider.notifier).set(mode);
-                }
-              },
-            ),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'textFields'),
-            label: l10n.accountTextSize,
-            trailing: DropdownButton<TextSizeOption>(
-              style: _dropdownValueStyle(context),
-              value: textSize,
-              underline: const SizedBox.shrink(),
-              isDense: true,
-              isExpanded: true,
-              selectedItemBuilder: (_) => [
-                _dropdownValue(l10n.accountTextSizeSmall),
-                _dropdownValue(l10n.accountTextSizeDefault),
-                _dropdownValue(l10n.accountTextSizeLarge),
-                _dropdownValue(l10n.accountTextSizeExtraLarge),
-              ],
-              items: [
-                DropdownMenuItem(
-                    value: TextSizeOption.small,
-                    child: Text(l10n.accountTextSizeSmall)),
-                DropdownMenuItem(
-                    value: TextSizeOption.defaultSize,
-                    child: Text(l10n.accountTextSizeDefault)),
-                DropdownMenuItem(
-                    value: TextSizeOption.large,
-                    child: Text(l10n.accountTextSizeLarge)),
-                DropdownMenuItem(
-                    value: TextSizeOption.extraLarge,
-                    child: Text(l10n.accountTextSizeExtraLarge)),
-              ],
-              onChanged: (option) {
-                if (option != null) {
-                  ref.read(textSizeProvider.notifier).set(option);
-                }
-              },
-            ),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'formatBold'),
-            label: l10n.accountBoldText,
-            value: l10n.accountBoldTextHint,
-            onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
-            trailing: Switch.adaptive(
-              value: boldText,
-              onChanged: (enabled) =>
-                  ref.read(boldTextProvider.notifier).set(enabled),
-            ),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'palette'),
-            label: l10n.accountAccent,
-            value: accentDisplayName(l10n, ref.watch(accentProvider)),
-            onTap: () => showAccentPickerSheet(context),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'language'),
-            label: l10n.accountLanguage,
-            trailing: DropdownButton<Locale?>(
-              style: _dropdownValueStyle(context),
-              value: locale,
-              underline: const SizedBox.shrink(),
-              isDense: true,
-              isExpanded: true,
-              selectedItemBuilder: (_) => [
-                _dropdownValue(l10n.accountLanguageSystem),
-                for (final name in LocaleNotifier.availableLanguages.values)
-                  _dropdownValue(name),
-              ],
-              items: [
-                DropdownMenuItem(
-                    value: null, child: Text(l10n.accountLanguageSystem)),
-                ...LocaleNotifier.availableLanguages.entries.map(
-                  (e) => DropdownMenuItem(
-                      value: Locale(e.key), child: Text(e.value)),
-                ),
-              ],
-              onChanged: (loc) {
-                ref.read(localeProvider.notifier).set(loc);
-              },
+            label: l10n.accountDisplayRow,
+            value: _displaySummary(l10n, themeMode, locale),
+            onTap: () => showAppBottomSheet<void>(
+              context: context,
+              title: l10n.accountDisplayRow,
+              body: const _DisplaySettings(),
             ),
           ),
           if (!_isGuest && _passwordAuthEnabled) ...[
@@ -953,32 +849,61 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         children: [
           _MenuRow(
             icon: const AppIcon(name: 'informationCircle'),
-            label: l10n.accountVersion,
+            label: l10n.accountAboutRow,
             value: ref.watch(appVersionProvider).valueOrNull,
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'identification'),
-            label: l10n.accountTermsRow,
-            onTap: _showTermsSheet,
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'server'),
-            label: l10n.accountOpenDataRow,
-            onTap: _showOpenDataSheet,
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'server'),
-            label: l10n.accountServerRow,
-            value: Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
+            onTap: _showAboutSheet,
           ),
           Divider(color: Theme.of(context).colorScheme.outlineVariant),
           _MenuRow(
             icon: const AppIcon(name: 'heart'),
             label: l10n.accountSupportRow,
             onTap: _openSupportPage,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Version, server, terms and open data: looked up now and then, so they
+  /// sit one tap away instead of filling You.
+  void _showAboutSheet() {
+    final l10n = AppLocalizations.of(context)!;
+    final divider =
+        Divider(color: Theme.of(context).colorScheme.outlineVariant);
+    // Each link replaces this sheet rather than stacking a second one on it.
+    void then(VoidCallback open) {
+      Navigator.of(context).pop();
+      open();
+    }
+
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.accountAboutRow,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _MenuRow(
+            icon: const AppIcon(name: 'identification'),
+            label: l10n.accountTermsRow,
+            onTap: () => then(_showTermsSheet),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'server'),
+            label: l10n.accountOpenDataRow,
+            onTap: () => then(_showOpenDataSheet),
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'informationCircle'),
+            label: l10n.accountVersion,
+            value: ref.read(appVersionProvider).valueOrNull,
+          ),
+          divider,
+          _MenuRow(
+            icon: const AppIcon(name: 'server'),
+            label: l10n.accountServerRow,
+            value: Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
           ),
         ],
       ),
@@ -1465,7 +1390,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           .convert(expenses.map((e) => e.toJson()).toList());
       await Clipboard.setData(ClipboardData(text: json));
       if (!mounted) return;
-      unawaited(Haptics.light());
       AppToast.success(context, l10n.accountJSONCopied);
     } catch (e) {
       if (!mounted) return;
@@ -1994,11 +1918,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildProfileCard(),
               const SizedBox(height: MitlistSpacing.md),
             ],
+            // Only what needs the person's attention sits above their
+            // household: finishing sign-up. Plans, support and feedback live
+            // with About.
             _buildPendingVerificationCard(),
             _buildGuestUpgradeCard(),
-            _buildPremiumCard(),
-            _buildSupporterCard(),
-            _buildFeedbackCard(),
             if (_households.isNotEmpty) ...[
               _SectionLabel(l10n.accountHouseholdSection),
               _buildHouseholdCard(),
@@ -2011,7 +1935,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             _buildDataCard(),
             const SizedBox(height: MitlistSpacing.lg),
             _SectionLabel(l10n.accountAboutSection),
+            _buildPremiumCard(),
             _buildAboutCard(),
+            const SizedBox(height: MitlistSpacing.md),
+            _buildSupporterCard(),
+            _buildFeedbackCard(),
             const SizedBox(height: MitlistSpacing.lg),
             _buildDangerZone(),
           ],
@@ -2036,6 +1964,160 @@ Widget _dropdownValue(String text) => Align(
       alignment: AlignmentDirectional.centerEnd,
       child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
+
+/// "System" / "Dark · Deutsch": what the display row is set to, in one line.
+String _displaySummary(
+  AppLocalizations l10n,
+  ThemeMode themeMode,
+  Locale? locale,
+) {
+  final appearance = switch (themeMode) {
+    ThemeMode.system => l10n.accountAppearanceSystem,
+    ThemeMode.light => l10n.accountAppearanceLight,
+    ThemeMode.dark => l10n.accountAppearanceDark,
+  };
+  final language = locale == null
+      ? null
+      : LocaleNotifier.availableLanguages[locale.languageCode];
+  return language == null ? appearance : '$appearance · $language';
+}
+
+/// How the app looks and which language it speaks, set once and rarely
+/// again, so they sit behind one row on You instead of five.
+class _DisplaySettings extends ConsumerWidget {
+  const _DisplaySettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final themeMode = ref.watch(themeModeProvider);
+    final textSize = ref.watch(textSizeProvider);
+    final boldText = ref.watch(boldTextProvider);
+    final locale = ref.watch(localeProvider);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _MenuRow(
+          icon: const AppIcon(name: 'sun'),
+          label: l10n.accountAppearance,
+          trailing: DropdownButton<ThemeMode>(
+            style: _dropdownValueStyle(context),
+            value: themeMode,
+            underline: const SizedBox.shrink(),
+            isDense: true,
+            isExpanded: true,
+            selectedItemBuilder: (_) => [
+              _dropdownValue(l10n.accountAppearanceSystem),
+              _dropdownValue(l10n.accountAppearanceLight),
+              _dropdownValue(l10n.accountAppearanceDark),
+            ],
+            items: [
+              DropdownMenuItem(
+                  value: ThemeMode.system,
+                  child: Text(l10n.accountAppearanceSystem)),
+              DropdownMenuItem(
+                  value: ThemeMode.light,
+                  child: Text(l10n.accountAppearanceLight)),
+              DropdownMenuItem(
+                  value: ThemeMode.dark,
+                  child: Text(l10n.accountAppearanceDark)),
+            ],
+            onChanged: (mode) {
+              if (mode != null) {
+                ref.read(themeModeProvider.notifier).set(mode);
+              }
+            },
+          ),
+        ),
+        Divider(color: Theme.of(context).colorScheme.outlineVariant),
+        _MenuRow(
+          icon: const AppIcon(name: 'textFields'),
+          label: l10n.accountTextSize,
+          trailing: DropdownButton<TextSizeOption>(
+            style: _dropdownValueStyle(context),
+            value: textSize,
+            underline: const SizedBox.shrink(),
+            isDense: true,
+            isExpanded: true,
+            selectedItemBuilder: (_) => [
+              _dropdownValue(l10n.accountTextSizeSmall),
+              _dropdownValue(l10n.accountTextSizeDefault),
+              _dropdownValue(l10n.accountTextSizeLarge),
+              _dropdownValue(l10n.accountTextSizeExtraLarge),
+            ],
+            items: [
+              DropdownMenuItem(
+                  value: TextSizeOption.small,
+                  child: Text(l10n.accountTextSizeSmall)),
+              DropdownMenuItem(
+                  value: TextSizeOption.defaultSize,
+                  child: Text(l10n.accountTextSizeDefault)),
+              DropdownMenuItem(
+                  value: TextSizeOption.large,
+                  child: Text(l10n.accountTextSizeLarge)),
+              DropdownMenuItem(
+                  value: TextSizeOption.extraLarge,
+                  child: Text(l10n.accountTextSizeExtraLarge)),
+            ],
+            onChanged: (option) {
+              if (option != null) {
+                ref.read(textSizeProvider.notifier).set(option);
+              }
+            },
+          ),
+        ),
+        Divider(color: Theme.of(context).colorScheme.outlineVariant),
+        _MenuRow(
+          icon: const AppIcon(name: 'formatBold'),
+          label: l10n.accountBoldText,
+          value: l10n.accountBoldTextHint,
+          onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
+          trailing: Switch.adaptive(
+            value: boldText,
+            onChanged: (enabled) =>
+                ref.read(boldTextProvider.notifier).set(enabled),
+          ),
+        ),
+        Divider(color: Theme.of(context).colorScheme.outlineVariant),
+        _MenuRow(
+          icon: const AppIcon(name: 'palette'),
+          label: l10n.accountAccent,
+          value: accentDisplayName(l10n, ref.watch(accentProvider)),
+          onTap: () => showAccentPickerSheet(context),
+        ),
+        Divider(color: Theme.of(context).colorScheme.outlineVariant),
+        _MenuRow(
+          icon: const AppIcon(name: 'language'),
+          label: l10n.accountLanguage,
+          trailing: DropdownButton<Locale?>(
+            style: _dropdownValueStyle(context),
+            value: locale,
+            underline: const SizedBox.shrink(),
+            isDense: true,
+            isExpanded: true,
+            selectedItemBuilder: (_) => [
+              _dropdownValue(l10n.accountLanguageSystem),
+              for (final name in LocaleNotifier.availableLanguages.values)
+                _dropdownValue(name),
+            ],
+            items: [
+              DropdownMenuItem(
+                  value: null, child: Text(l10n.accountLanguageSystem)),
+              ...LocaleNotifier.availableLanguages.entries.map(
+                (e) => DropdownMenuItem(
+                    value: Locale(e.key), child: Text(e.value)),
+              ),
+            ],
+            onChanged: (loc) {
+              ref.read(localeProvider.notifier).set(loc);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// The small heading over one of You's groups of rows.
 class _SectionLabel extends StatelessWidget {

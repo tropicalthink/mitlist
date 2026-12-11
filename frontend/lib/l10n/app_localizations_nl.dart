@@ -2557,6 +2557,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountVersion => 'Versie';
 
   @override
+  String get accountDisplayRow => 'Weergave en taal';
+
+  @override
+  String get accountAboutRow => 'Over mitlist';
+
+  @override
   String get accountTermsRow => 'Servicevoorwaarden';
 
   @override
@@ -4122,10 +4128,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get authOnboardingCreateDesc =>
       'Begin opnieuw: geef het een naam, nodig huisgenoten uit en deel alles op één plek.';
-
-  @override
-  String get authOnboardingJoinDesc =>
-      'Al een uitnodiging? Voer de code in en ga meteen aan de slag.';
 
   @override
   String get authOnboardingNameTitle => 'Geef je huishouden een naam';

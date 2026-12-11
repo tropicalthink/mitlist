@@ -2544,6 +2544,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountVersion => 'Versión';
 
   @override
+  String get accountDisplayRow => 'Pantalla e idioma';
+
+  @override
+  String get accountAboutRow => 'Acerca de mitlist';
+
+  @override
   String get accountTermsRow => 'Términos del servicio';
 
   @override
@@ -4105,10 +4111,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authOnboardingCreateDesc =>
       'Empieza de cero: ponle nombre, invita a tus compañeros y comparte todo en un solo lugar.';
-
-  @override
-  String get authOnboardingJoinDesc =>
-      '¿Ya tienes una invitación? Introduce el código y entra directamente.';
 
   @override
   String get authOnboardingNameTitle => 'Ponle nombre a tu hogar';

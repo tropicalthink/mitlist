@@ -834,7 +834,14 @@ void main() {
       ],
     );
 
+    // Display settings sit behind one row (plans/059).
+    expect(find.text('Language'), findsNothing);
+    await tester.tap(find.text('Display and language'));
+    await _pumpAfter(tester);
     expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Text size'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Language'))).pop();
+    await _pumpAfter(tester);
 
     await tester.tap(find.text('Change password'));
     await _pumpAfter(tester);
@@ -851,6 +858,8 @@ void main() {
       'Newpassword123!',
     );
 
+    await tester.tap(find.text('About mitlist'));
+    await _pumpAfter(tester);
     await tester.tap(find.text('Terms of Service'));
     await _pumpAfter(tester);
 

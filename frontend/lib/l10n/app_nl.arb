@@ -2762,6 +2762,8 @@
     "description": "Menu row: change password"
   },
   "accountVersion": "Versie",
+  "accountDisplayRow": "Weergave en taal",
+  "accountAboutRow": "Over mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -4021,10 +4023,6 @@
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
   "hubChecklistTitle": "Breng het huis op gang",
   "hubChecklistProgress": "{done} van {total} klaar",
-  "authOnboardingJoinDesc": "Al een uitnodiging? Voer de code in en ga meteen aan de slag.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
-  },
   "authOnboardingSetupHome": "Richt je thuis in",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"

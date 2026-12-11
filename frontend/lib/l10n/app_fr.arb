@@ -2762,6 +2762,8 @@
     "description": "Menu row: change password"
   },
   "accountVersion": "Version",
+  "accountDisplayRow": "Affichage et langue",
+  "accountAboutRow": "À propos de mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -4021,10 +4023,6 @@
   "hubQuickStartNextSemantic": "Étape suivante : {label}",
   "hubChecklistTitle": "Mets la maison en route",
   "hubChecklistProgress": "{done} sur {total} faits",
-  "authOnboardingJoinDesc": "Déjà une invitation ? Saisis le code et entre directement.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
-  },
   "authOnboardingSetupHome": "Configure ton foyer",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
