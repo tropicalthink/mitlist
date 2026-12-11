@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -101,10 +102,25 @@ class _Server implements RecipeService {
       {String? idempotencyKey}) async {
     _check();
     creates.add(body);
+    // A retry of the same key gets the first answer, as from the API.
+    final replay = _createdByKey[idempotencyKey];
+    if (replay != null) return Recipe.fromJson(recipes[replay]!);
     final id = 'server-${_next++}';
     seed(id, body['title'] as String);
+    if (idempotencyKey != null) _createdByKey[idempotencyKey] = id;
+    if (replyLost) {
+      replyLost = false;
+      throw DioException(
+        requestOptions: RequestOptions(path: '/recipes'),
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
     return Recipe.fromJson(recipes[id]!);
   }
+
+  /// When set, the next create reaches the server and its answer is lost.
+  bool replyLost = false;
+  final Map<String, String> _createdByKey = {};
 
   @override
   Future<Recipe> updateRecipeRaw(String id, Map<String, dynamic> body,
@@ -252,5 +268,33 @@ void main() {
     expect(sent['title'], 'Red lentil soup');
     expect((sent['ingredients'] as List), hasLength(2));
     expect((sent['steps'] as List), hasLength(3));
+  });
+
+  test('an edit after the create went out unanswered follows it as an update',
+      () async {
+    final created = await repo.createRecipeOfflineFirst(
+      const CreateRecipeRequest(
+        title: 'Lentil soup',
+        ingredients: [CreateIngredientRequest(name: 'lentils')],
+      ),
+    );
+    server.replyLost = true;
+    await repo.drainOutboxOnce();
+
+    await repo.updateRecipeOfflineFirst(
+        created, const UpdateRecipeRequest(title: 'Red lentil soup'));
+    expect((await repo.loadRecipe(created.id)).title, 'Red lentil soup');
+
+    await withClock(
+        Clock.fixed(DateTime.now().add(const Duration(minutes: 10))),
+        () => repo.drainOutboxOnce());
+
+    // The retry sends what the first try sent, so the server answers it
+    // instead of refusing the key; the edit goes after it.
+    expect(
+        server.creates.map((c) => c['title']), ['Lentil soup', 'Lentil soup']);
+    expect(server.updates.single.id, 'server-0');
+    expect(server.updates.single.body['title'], 'Red lentil soup');
+    expect(server.recipes['server-0']!['title'], 'Red lentil soup');
   });
 }

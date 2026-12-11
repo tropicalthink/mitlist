@@ -455,7 +455,10 @@ class RecipeRepository {
     final createOp = await _pendingCreateOp(recipeId);
     await _db.transaction(() async {
       await _db.upsertRecipesRows([_toRow(updated)]);
-      if (createOp != null) {
+      // A create that went out may have reached the server, so its retry
+      // must send the same body (the server answers a key once); the edit
+      // then follows it as an update.
+      if (createOp != null && createOp.lastAttemptAt == null) {
         final payload = _decode(createOp.payloadJson)!;
         final request = (payload['request'] as Map).cast<String, dynamic>();
         await (_db.update(_db.outboxOps)
@@ -1016,10 +1019,22 @@ class RecipeRepository {
     return _PendingRecipes(creates, deleted, touched);
   }
 
+  /// The queued create request of [recipeId] as the recipe now reads: with
+  /// the edits queued behind it applied, in order. A create that already
+  /// went out keeps its body (see [updateRecipeOfflineFirst]).
   Future<Map<String, dynamic>?> _pendingCreateRequest(String recipeId) async {
     final op = await _pendingCreateOp(recipeId);
     final request = op == null ? null : _decode(op.payloadJson)?['request'];
-    return request is Map ? request.cast<String, dynamic>() : null;
+    if (request is! Map) return null;
+    final shown = {...request.cast<String, dynamic>()};
+    for (final edit in await _db.getOutboxOpsByType('updateRecipe')) {
+      final payload = _decode(edit.payloadJson);
+      final patch = payload?['patch'];
+      if (payload?['recipeId'] == recipeId && patch is Map) {
+        shown.addAll(patch.cast<String, dynamic>());
+      }
+    }
+    return shown;
   }
 
   Future<OutboxOp?> _pendingCreateOp(String recipeId) async {

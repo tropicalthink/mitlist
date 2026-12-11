@@ -1445,7 +1445,10 @@ FROM recipes_table;
     final rows = await (select(outboxOps)
           ..where((t) =>
               t.entityId.equals(entityId) &
-              t.type.isIn(const ['createItem', 'addItemAmount'])))
+              t.type.isIn(const ['createItem', 'addItemAmount']) &
+              // One that went out may have reached the server: its retry
+              // must send the same body, or the server refuses the key.
+              t.lastAttemptAt.isNull()))
         .get();
     for (final row in rows) {
       final decoded = jsonDecode(row.payloadJson);

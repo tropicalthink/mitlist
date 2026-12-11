@@ -1579,6 +1579,10 @@ class ListRepository {
 
       final create = await _queuedCreateList(listId);
       if (create != null) {
+        // One that went out may have reached the server, so its retry must
+        // send the same body (the server answers a key once). Its sync sends
+        // the new name after it, as for a rename made while it was in flight.
+        if (create.lastAttemptAt != null) return;
         final payload = _decodePayload(create.payloadJson) ?? {};
         payload.addAll(patch);
         await _writeOutboxPayload(create.id, payload);
