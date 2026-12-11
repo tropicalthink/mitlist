@@ -391,13 +391,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
-      // The household is no longer this person's: move the app to another
-      // one, or to none.
-      await refreshCachedGroups(ref);
-      final groups = await ref.read(cachedGroupsProvider.future);
-      await ref
-          .read(currentGroupIdProvider.notifier)
-          .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
+      await _moveOffHousehold();
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
@@ -408,6 +402,16 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
+  }
+
+  /// The household is no longer this person's: move the app to another one,
+  /// or to none.
+  Future<void> _moveOffHousehold() async {
+    await refreshCachedGroups(ref);
+    final groups = await ref.read(cachedGroupsProvider.future);
+    await ref
+        .read(currentGroupIdProvider.notifier)
+        .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
   }
 
   Future<void> _confirmDeleteGroup() async {
@@ -436,10 +440,9 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
+      await _moveOffHousehold();
       if (!mounted) return;
-      Navigator.of(context)
-        ..pop()
-        ..pop();
+      Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
     } catch (e) {
       if (!mounted) return;
