@@ -475,6 +475,42 @@ void main() {
           DateUtils.dateOnly(due.add(const Duration(days: 7))));
     });
 
+    // A chore with no schedule gets no day for its next turn: skipped
+    // here, the next person's turn shows without one, as the server makes
+    // it.
+    test('a skip of a chore with no schedule leaves the next turn undated',
+        () async {
+      await seedServer([
+        CurrentChore(
+          chore: Chore(
+            id: 'c1',
+            groupId: _groupId,
+            name: 'Descale',
+            rotationType: 'manual',
+            frequency: 'none',
+            isActive: true,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
+          ),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now().add(const Duration(days: 1)),
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_soon',
+          assignedToMe: true,
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+
+      expect((await cached()).single.pendingAssignment?.dueDate, isNull);
+    });
+
     // Moving a turn skipped here moves the next person's turn (the one the
     // row shows, and the one the server moves): the row is due that day.
     test('moving a turn skipped here moves the next one', () async {

@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
@@ -194,6 +195,69 @@ void main() {
     expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
     expect(
         await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
+  });
+
+  const widgetChore = '44444444-4444-4444-8444-444444444441';
+
+  // With a change of the chore queued here first (a move), the undo still
+  // withdraws the widget's Done rather than going out ahead of it and
+  // taking back the Done before it.
+  test("undo of a widget's Done after a move queued here sends no undo",
+      () async {
+    await chores.rescheduleOfflineFirst(
+        widgetChore, DateTime.now().add(const Duration(days: 1)));
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(204, {})));
+    await widgets.importPending();
+
+    await chores.undoOfflineFirst(widgetChore);
+
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+    expect(
+        await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
+  });
+
+  // A widget's Done waiting to go out stays done when the chores refresh,
+  // as a Done made in the app does.
+  test("a widget's queued Done survives a refresh", () async {
+    final remote = FakeChoreService()
+      ..currentChores = [
+        CurrentChore(
+          chore: Chore(
+            id: widgetChore,
+            groupId: _household,
+            name: 'Bins',
+            rotationType: 'sequential',
+            frequency: 'weekly',
+            isActive: true,
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: DateTime.utc(2026, 1, 1),
+          ),
+          pendingAssignment: ChoreAssignment(
+            id: 't1',
+            choreId: widgetChore,
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime.utc(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: true,
+        ),
+      ];
+    chores = ChoreRepository(db: db, remote: remote);
+    await chores.refreshCurrentChores(_household);
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(500, {})));
+    await widgets.importPending();
+
+    await chores.refreshCurrentChores(_household);
+
+    final turn = (await chores.getCurrentChoresOnce(_household))
+        .single
+        .pendingAssignment;
+    expect(turn?.status, 'completed');
   });
 
   test('importing the same lines twice queues each op once', () async {
