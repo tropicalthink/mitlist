@@ -22,6 +22,7 @@ import '../../l10n/app_localizations.dart';
 import '../../repositories/hub_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/home_first_visit.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../theme/spacing.dart';
@@ -371,6 +372,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       // show, the shared calendars tour may (each waits for a later visit
       // otherwise).
       unawaited(() async {
+        // Not on the first day: a new person gets the one next step, not a
+        // sales pitch for widgets or calendars as well.
+        final now = DateTime.now();
+        final firstVisit = await HomeFirstVisit.recordAndRead(now);
+        if (!mounted || !HomeFirstVisit.promptsAllowed(firstVisit, now)) {
+          return;
+        }
         var shown = false;
         try {
           shown =

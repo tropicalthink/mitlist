@@ -3441,34 +3441,10 @@ abstract class AppLocalizations {
   /// **'Edit list name, {name}'**
   String listDetailEditName(String name);
 
-  /// Tooltip to close search
-  ///
-  /// In en, this message translates to:
-  /// **'Close search'**
-  String get listDetailCloseSearch;
-
-  /// Tooltip to open search
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get listDetailSearchTooltip;
-
-  /// TextField label for filtering items
-  ///
-  /// In en, this message translates to:
-  /// **'Filter items'**
-  String get listDetailFilterLabel;
-
-  /// TextField hint for filtering items
-  ///
-  /// In en, this message translates to:
-  /// **'Name, e.g. milk'**
-  String get listDetailFilterHint;
-
   /// Panel shown when all items are checked
   ///
   /// In en, this message translates to:
-  /// **'All checked off'**
+  /// **'All done'**
   String get listDetailAllCheckedOff;
 
   /// Button to clear checked items
@@ -3482,12 +3458,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checked off'**
   String get listDetailCheckedOff;
-
-  /// Search empty result for items
-  ///
-  /// In en, this message translates to:
-  /// **'No items match your filter'**
-  String get listDetailNoMatch;
 
   /// Error when list fails to load
   ///
@@ -3638,12 +3608,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check all'**
   String get listDetailCheckAll;
-
-  /// Menu item to uncheck all items
-  ///
-  /// In en, this message translates to:
-  /// **'Uncheck all'**
-  String get listDetailUncheckAll;
 
   /// Menu item for cost summary
   ///
@@ -4880,18 +4844,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add expense'**
   String get shoppingTripAddExpense;
-
-  /// Stamp text when shopping complete
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get shoppingTripStampDone;
-
-  /// Stamp item count
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item} other{{count} items}}'**
-  String shoppingTripStampItems(num count);
 
   /// Fallback list name
   ///
@@ -7173,12 +7125,6 @@ abstract class AppLocalizations {
   /// **'Get the house going'**
   String get hubChecklistTitle;
 
-  /// Checklist progress summary
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} done'**
-  String hubChecklistProgress(int done, int total);
-
   /// Stats grid: chores label
   ///
   /// In en, this message translates to:
@@ -8523,12 +8469,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the reminder. Try again.'**
   String get listReminderCouldNotSave;
-
-  /// Tooltip/semantics for the reminder chip on a list
-  ///
-  /// In en, this message translates to:
-  /// **'Household reminder. Tap to change.'**
-  String get listReminderChipTooltip;
 
   /// Generic photo label
   ///
@@ -11470,11 +11410,11 @@ abstract class AppLocalizations {
   /// **'Everything'**
   String get appAreasAll;
 
-  /// Home quick start: label before the other open steps, shown as small buttons under the next step
+  /// Home quick start: a fold under the next step; opening it shows the other open steps
   ///
   /// In en, this message translates to:
-  /// **'Later'**
-  String get hubChecklistLater;
+  /// **'Other ways to start'**
+  String get hubChecklistOtherWays;
 
   /// Home pinwall in a household with nothing in it yet (no note box shown)
   ///
@@ -12855,6 +12795,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the calendar'**
   String get loadErrorCalendar;
+
+  /// Toast after ticking an item into a folded Checked off section, with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{name} checked off'**
+  String listItemCheckedToast(String name);
+
+  /// Toast after removing a list item (swipe or the edit controls), with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String listItemRemovedToast(String name);
+
+  /// Folded row at the end of a shopping list; opening it shows what the household will probably need soon
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing running low} other{{count} things running low}}'**
+  String runningLowCount(int count);
+
+  /// How many items of the list are checked off, beside the list name in the title
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String listDetailProgressShort(int done, int total);
 }
 
 class _AppLocalizationsDelegate

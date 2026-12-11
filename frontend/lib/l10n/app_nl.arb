@@ -2087,23 +2087,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Zoeken sluiten",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Zoeken",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Items filteren",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Naam, bv. melk",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "Alles afgevinkt",
+  "listDetailAllCheckedOff": "Alles gedaan",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2114,10 +2098,6 @@
   "listDetailCheckedOff": "Afgevinkt",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "Geen items komen overeen met je filter",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "Deze lijst is niet geladen",
   "@listDetailCouldNotLoad": {
@@ -2228,10 +2208,6 @@
   "listDetailCheckAll": "Alles aanvinken",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Alles uitvinken",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Kostenoverzicht",
   "@listDetailCostSummary": {
@@ -3025,19 +3001,6 @@
   "shoppingTripAddExpense": "Uitgave toevoegen",
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
-  },
-  "shoppingTripStampDone": "Klaar",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "shoppingTripFallbackList": "Lijst",
   "@shoppingTripFallbackList": {
@@ -3996,7 +3959,6 @@
   "authOnboardingResolving": "Je huishouden wordt geopend…",
   "hubQuickStartNextSemantic": "Volgende stap: {label}",
   "hubChecklistTitle": "Breng het huis op gang",
-  "hubChecklistProgress": "{done} van {total} klaar",
   "authOnboardingSetupHome": "Richt je thuis in",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -4149,7 +4111,6 @@
   "listReminderSaved": "Herinnering ingesteld voor {label}.",
   "listReminderCleared": "Herinnering verwijderd.",
   "listReminderCouldNotSave": "Herinnering kon niet worden opgeslagen. Probeer het opnieuw.",
-  "listReminderChipTooltip": "Huishoudherinnering. Tik om te wijzigen.",
   "@commonView": {
     "description": "Generic view button"
   },
@@ -5609,7 +5570,6 @@
   "appAreasTitle": "Wat je gebruikt",
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klus, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
-  "hubChecklistLater": "Later",
   "pinwallHubEmptyIntro": "Hier komen notities voor het hele huis. Tik op ‘Alle notities’ om er een op te prikken.",
   "widgetsPageTitle": "Widgets voor je beginscherm",
   "@widgetsPageTitle": {
@@ -5977,5 +5937,10 @@
   "loadErrorExpenses": "Uitgaven konden niet worden geladen",
   "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
   "loadErrorChores": "Klusjes konden niet worden geladen",
-  "loadErrorCalendar": "De agenda kon niet worden geladen"
+  "loadErrorCalendar": "De agenda kon niet worden geladen",
+  "hubChecklistOtherWays": "Op een andere manier beginnen",
+  "listItemCheckedToast": "{name} afgevinkt",
+  "listItemRemovedToast": "{name} verwijderd",
+  "runningLowCount": "{count, plural, =1{1 ding raakt op} other{{count} dingen raken op}}",
+  "listDetailProgressShort": "{done} van {total}"
 }

@@ -454,121 +454,124 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 tooltip: l10n.commonSearch,
                 onPressed: () => setState(() => _showSearch = true),
               ),
-            PopupMenuButton<_ListMenuAction>(
-              icon: const AppIcon(name: 'ellipsisVertical'),
-              tooltip: l10n.commonOptions,
-              onSelected: (action) {
-                setState(() {
-                  switch (action) {
-                    case _ListMenuAction.shoppingTrip:
-                    case _ListMenuAction.scanReceipt:
-                      break;
-                    case _ListMenuAction.toggleView:
-                      unawaited(Haptics.light());
-                      _isGrid = !_isGrid;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setBool('lists_is_grid', _isGrid));
-                      break;
-                    case _ListMenuAction.sortNewest:
-                      _sort = _SortOption.newest;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortOldest:
-                      _sort = _SortOption.oldest;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortAz:
-                      _sort = _SortOption.az;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortMostItems:
-                      _sort = _SortOption.mostItems;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
+            // Trip, scan, view and sort all act on lists: none before the
+            // first one, where the empty state is the one thing to do.
+            if (_hasAnyList)
+              PopupMenuButton<_ListMenuAction>(
+                icon: const AppIcon(name: 'ellipsisVertical'),
+                tooltip: l10n.commonOptions,
+                onSelected: (action) {
+                  setState(() {
+                    switch (action) {
+                      case _ListMenuAction.shoppingTrip:
+                      case _ListMenuAction.scanReceipt:
+                        break;
+                      case _ListMenuAction.toggleView:
+                        unawaited(Haptics.light());
+                        _isGrid = !_isGrid;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setBool('lists_is_grid', _isGrid));
+                        break;
+                      case _ListMenuAction.sortNewest:
+                        _sort = _SortOption.newest;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortOldest:
+                        _sort = _SortOption.oldest;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortAz:
+                        _sort = _SortOption.az;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortMostItems:
+                        _sort = _SortOption.mostItems;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                    }
+                  });
+                  if (action == _ListMenuAction.scanReceipt) {
+                    context.pushNamed('scanner');
+                  } else if (action == _ListMenuAction.shoppingTrip) {
+                    context.pushNamed('shoppingTrip');
                   }
-                });
-                if (action == _ListMenuAction.scanReceipt) {
-                  context.pushNamed('scanner');
-                } else if (action == _ListMenuAction.shoppingTrip) {
-                  context.pushNamed('shoppingTrip');
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _ListMenuAction.shoppingTrip,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: 'shoppingCart',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(l10n.listShoppingTripTooltip),
-                    ],
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _ListMenuAction.shoppingTrip,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'shoppingCart',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.listShoppingTripTooltip),
+                      ],
+                    ),
                   ),
-                ),
-                PopupMenuItem(
-                  value: _ListMenuAction.toggleView,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: _isGrid ? 'listBullet' : 'squares2x2',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(_isGrid
-                          ? l10n.listSortListView
-                          : l10n.listSortGridView),
-                    ],
+                  PopupMenuItem(
+                    value: _ListMenuAction.toggleView,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: _isGrid ? 'listBullet' : 'squares2x2',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(_isGrid
+                            ? l10n.listSortListView
+                            : l10n.listSortGridView),
+                      ],
+                    ),
                   ),
-                ),
-                PopupMenuItem(
-                  value: _ListMenuAction.scanReceipt,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: 'camera',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(l10n.listScanTooltip),
-                    ],
+                  PopupMenuItem(
+                    value: _ListMenuAction.scanReceipt,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'camera',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.listScanTooltip),
+                      ],
+                    ),
                   ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  enabled: false,
-                  child: Text(
-                    l10n.listSortLabel,
-                    style: Theme.of(context).textTheme.labelMedium,
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    enabled: false,
+                    child: Text(
+                      l10n.listSortLabel,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                   ),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortNewest,
-                  checked: _sort == _SortOption.newest,
-                  child: Text(l10n.listSortNewest),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortOldest,
-                  checked: _sort == _SortOption.oldest,
-                  child: Text(l10n.listSortOldest),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortAz,
-                  checked: _sort == _SortOption.az,
-                  child: Text(l10n.listSortAZ),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortMostItems,
-                  checked: _sort == _SortOption.mostItems,
-                  child: Text(l10n.listSortMostItems),
-                ),
-              ],
-            ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortNewest,
+                    checked: _sort == _SortOption.newest,
+                    child: Text(l10n.listSortNewest),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortOldest,
+                    checked: _sort == _SortOption.oldest,
+                    child: Text(l10n.listSortOldest),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortAz,
+                    checked: _sort == _SortOption.az,
+                    child: Text(l10n.listSortAZ),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortMostItems,
+                    checked: _sort == _SortOption.mostItems,
+                    child: Text(l10n.listSortMostItems),
+                  ),
+                ],
+              ),
           ],
         ],
       ),

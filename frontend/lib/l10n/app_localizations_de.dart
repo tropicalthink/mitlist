@@ -1992,28 +1992,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get listDetailCloseSearch => 'Suche schließen';
-
-  @override
-  String get listDetailSearchTooltip => 'Suchen';
-
-  @override
-  String get listDetailFilterLabel => 'Einträge filtern';
-
-  @override
-  String get listDetailFilterHint => 'Name, z. B. Milch';
-
-  @override
-  String get listDetailAllCheckedOff => 'Alles abgehakt';
+  String get listDetailAllCheckedOff => 'Alles erledigt';
 
   @override
   String get listDetailClearChecked => 'Erledigte leeren';
 
   @override
   String get listDetailCheckedOff => 'Erledigt';
-
-  @override
-  String get listDetailNoMatch => 'Keine Einträge zu deinem Filter';
 
   @override
   String get listDetailCouldNotLoad => 'Diese Liste wurde nicht geladen';
@@ -2116,9 +2101,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get listDetailCheckAll => 'Alle abhaken';
-
-  @override
-  String get listDetailUncheckAll => 'Alle demarkieren';
 
   @override
   String get listDetailCostSummary => 'Kostenübersicht';
@@ -2828,20 +2810,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shoppingTripAddExpense => 'Ausgabe hinzufügen';
-
-  @override
-  String get shoppingTripStampDone => 'Fertig';
-
-  @override
-  String shoppingTripStampItems(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Artikel',
-      one: '1 Artikel',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get shoppingTripFallbackList => 'Liste';
@@ -4165,11 +4133,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get hubChecklistTitle => 'So kommt der Haushalt in Gang';
 
   @override
-  String hubChecklistProgress(int done, int total) {
-    return '$done von $total erledigt';
-  }
-
-  @override
   String get hubStatsChores => 'Aufgaben';
 
   @override
@@ -4992,10 +4955,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get listReminderCouldNotSave =>
       'Erinnerung konnte nicht gespeichert werden. Bitte erneut versuchen.';
-
-  @override
-  String get listReminderChipTooltip =>
-      'Haushalts-Erinnerung. Zum Ändern antippen.';
 
   @override
   String get commonPhoto => 'Foto';
@@ -6839,7 +6798,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appAreasAll => 'Alles';
 
   @override
-  String get hubChecklistLater => 'Später';
+  String get hubChecklistOtherWays => 'Anders anfangen';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -7752,4 +7711,30 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Kalender konnte nicht geladen werden';
+
+  @override
+  String listItemCheckedToast(String name) {
+    return '$name abgehakt';
+  }
+
+  @override
+  String listItemRemovedToast(String name) {
+    return '$name entfernt';
+  }
+
+  @override
+  String runningLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen gehen zur Neige',
+      one: '1 Sache geht zur Neige',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailProgressShort(int done, int total) {
+    return '$done von $total';
+  }
 }

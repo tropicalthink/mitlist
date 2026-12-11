@@ -4,7 +4,6 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../alert.dart';
 import '../app_button.dart';
-import '../app_icon.dart';
 
 /// Error state for the list detail screen: the failure message, Retry, and
 /// Back to leave the list.
@@ -47,50 +46,6 @@ class ListDetailErrorView extends StatelessWidget {
                   onPressed: onDismiss,
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown when a search filter matches no items.
-class ListDetailSearchEmptyView extends StatelessWidget {
-  const ListDetailSearchEmptyView({super.key, required this.onClearSearch});
-
-  final VoidCallback onClearSearch;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AppIcon(
-              name: 'magnifyingGlass',
-              size: 40,
-              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              l10n.listDetailNoMatch,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.commonClearSearch,
-              variant: AppButtonVariant.outline,
-              onPressed: onClearSearch,
             ),
           ],
         ),

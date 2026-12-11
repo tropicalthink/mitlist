@@ -65,7 +65,7 @@ void main() {
   ];
 
   Future<void> pumpSection(WidgetTester tester,
-      {List<PinwallPost>? posts}) async {
+      {List<PinwallPost>? posts, bool inUse = true}) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -76,7 +76,7 @@ void main() {
           pinwallPostsByGroupProvider(groupId)
               .overrideWith((ref) => Stream.value(posts ?? notes)),
           boardMembersProvider(groupId).overrideWith((ref) async => roster),
-          householdInUseProvider(groupId).overrideWithValue(true),
+          householdInUseProvider(groupId).overrideWithValue(inUse),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -120,6 +120,20 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Tap All notes to pin one'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a household with nothing in it yet shows no board until the first note',
+      (tester) async {
+    await pumpSection(tester, posts: const [], inUse: false);
+    expect(find.text('Pinwall'), findsNothing);
+    expect(find.textContaining('Tap All notes to pin one'), findsNothing);
+  });
+
+  testWidgets('a note pinned in a household not yet in use still shows',
+      (tester) async {
+    await pumpSection(tester, inUse: false);
+    expect(find.text('Bins out on Thursday'), findsOneWidget);
   });
 
   testWidgets("Home names each housemate's note by first name", (tester) async {

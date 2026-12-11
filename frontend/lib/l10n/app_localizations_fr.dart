@@ -1985,28 +1985,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get listDetailCloseSearch => 'Fermer la recherche';
-
-  @override
-  String get listDetailSearchTooltip => 'Rechercher';
-
-  @override
-  String get listDetailFilterLabel => 'Filtrer les éléments';
-
-  @override
-  String get listDetailFilterHint => 'Nom, ex. lait';
-
-  @override
-  String get listDetailAllCheckedOff => 'Tout est coché';
+  String get listDetailAllCheckedOff => 'Tout est fait';
 
   @override
   String get listDetailClearChecked => 'Effacer les éléments cochés';
 
   @override
   String get listDetailCheckedOff => 'Cochés';
-
-  @override
-  String get listDetailNoMatch => 'Aucun élément ne correspond à ton filtre';
 
   @override
   String get listDetailCouldNotLoad => 'Cette liste n\'a pas pu être chargée';
@@ -2105,9 +2090,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listDetailCheckAll => 'Tout cocher';
-
-  @override
-  String get listDetailUncheckAll => 'Tout décocher';
 
   @override
   String get listDetailCostSummary => 'Récapitulatif des coûts';
@@ -2815,20 +2797,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shoppingTripAddExpense => 'Ajouter une dépense';
-
-  @override
-  String get shoppingTripStampDone => 'Fait';
-
-  @override
-  String shoppingTripStampItems(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count articles',
-      one: '1 article',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get shoppingTripFallbackList => 'Liste';
@@ -4145,11 +4113,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hubChecklistTitle => 'Mets la maison en route';
 
   @override
-  String hubChecklistProgress(int done, int total) {
-    return '$done sur $total faits';
-  }
-
-  @override
   String get hubStatsChores => 'Tâches';
 
   @override
@@ -4972,10 +4935,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get listReminderCouldNotSave =>
       'Impossible d\'enregistrer le rappel. Réessaie.';
-
-  @override
-  String get listReminderChipTooltip =>
-      'Rappel du foyer. Touche pour modifier.';
 
   @override
   String get commonPhoto => 'Photo';
@@ -6819,7 +6778,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appAreasAll => 'Tout';
 
   @override
-  String get hubChecklistLater => 'Plus tard';
+  String get hubChecklistOtherWays => 'Autres façons de commencer';
 
   @override
   String get pinwallHubEmptyIntro =>
@@ -7733,4 +7692,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Impossible de charger le calendrier';
+
+  @override
+  String listItemCheckedToast(String name) {
+    return '$name coché';
+  }
+
+  @override
+  String listItemRemovedToast(String name) {
+    return '$name supprimé';
+  }
+
+  @override
+  String runningLowCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses bientôt épuisées',
+      one: '1 chose bientôt épuisée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listDetailProgressShort(int done, int total) {
+    return '$done sur $total';
+  }
 }

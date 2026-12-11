@@ -2087,23 +2087,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Fermer la recherche",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Rechercher",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Filtrer les éléments",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Nom, ex. lait",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "Tout est coché",
+  "listDetailAllCheckedOff": "Tout est fait",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2114,10 +2098,6 @@
   "listDetailCheckedOff": "Cochés",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "Aucun élément ne correspond à ton filtre",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "Cette liste n'a pas pu être chargée",
   "@listDetailCouldNotLoad": {
@@ -2228,10 +2208,6 @@
   "listDetailCheckAll": "Tout cocher",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Tout décocher",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Récapitulatif des coûts",
   "@listDetailCostSummary": {
@@ -3025,19 +3001,6 @@
   "shoppingTripAddExpense": "Ajouter une dépense",
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
-  },
-  "shoppingTripStampDone": "Fait",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 article} other{{count} articles}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "shoppingTripFallbackList": "Liste",
   "@shoppingTripFallbackList": {
@@ -3996,7 +3959,6 @@
   "authOnboardingResolving": "Ouverture de ton foyer…",
   "hubQuickStartNextSemantic": "Étape suivante : {label}",
   "hubChecklistTitle": "Mets la maison en route",
-  "hubChecklistProgress": "{done} sur {total} faits",
   "authOnboardingSetupHome": "Configure ton foyer",
   "@authOnboardingSetupHome": {
     "description": "Onboarding headline for new users"
@@ -4149,7 +4111,6 @@
   "listReminderSaved": "Rappel défini pour {label}.",
   "listReminderCleared": "Rappel supprimé.",
   "listReminderCouldNotSave": "Impossible d'enregistrer le rappel. Réessaie.",
-  "listReminderChipTooltip": "Rappel du foyer. Touche pour modifier.",
   "@commonView": {
     "description": "Generic view button"
   },
@@ -5609,7 +5570,6 @@
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
-  "hubChecklistLater": "Plus tard",
   "pinwallHubEmptyIntro": "Les notes pour toute la maison vont ici. Touche « Toutes les notes » pour en épingler une.",
   "widgetsPageTitle": "Widgets de l'écran d'accueil",
   "@widgetsPageTitle": {
@@ -5977,5 +5937,10 @@
   "loadErrorExpenses": "Impossible de charger les dépenses",
   "loadErrorRecurring": "Impossible de charger les dépenses récurrentes",
   "loadErrorChores": "Impossible de charger les tâches",
-  "loadErrorCalendar": "Impossible de charger le calendrier"
+  "loadErrorCalendar": "Impossible de charger le calendrier",
+  "hubChecklistOtherWays": "Autres façons de commencer",
+  "listItemCheckedToast": "{name} coché",
+  "listItemRemovedToast": "{name} supprimé",
+  "runningLowCount": "{count, plural, =1{1 chose bientôt épuisée} other{{count} choses bientôt épuisées}}",
+  "listDetailProgressShort": "{done} sur {total}"
 }

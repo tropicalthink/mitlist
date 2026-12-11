@@ -34,6 +34,7 @@ Future<void> _pumpStrip(
   required List<RestockSuggestion> suggestions,
   Set<String> currentItemNames = const {},
   void Function(RestockSuggestion)? onAdd,
+  bool open = true,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -56,6 +57,11 @@ Future<void> _pumpStrip(
     ),
   );
   await tester.pumpAndSettle();
+  final toggle = find.byKey(const ValueKey('running-low-toggle'));
+  if (open && toggle.evaluate().isNotEmpty) {
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -75,7 +81,19 @@ void main() {
       // Each line says why: the reason, then when it was last bought.
       expect(find.text('Due again · 9d ago'), findsOneWidget);
       expect(find.text('Goes with this list · 6d ago'), findsOneWidget);
-      expect(find.text('You might also need'), findsOneWidget);
+      expect(find.text('2 things running low'), findsOneWidget);
+    });
+
+    testWidgets('starts folded into one row that says how many',
+        (tester) async {
+      await _pumpStrip(tester, suggestions: [_milk, _eggs], open: false);
+
+      expect(find.text('2 things running low'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+
+      await tester.tap(find.text('2 things running low'));
+      await tester.pumpAndSettle();
+      expect(find.text('Milk'), findsOneWidget);
     });
 
     // 2. Excludes current items

@@ -352,9 +352,9 @@ void main() {
     expect(find.text('Tonight'), findsOneWidget);
     expect(find.text('All caught up'), findsNothing);
     expect(find.text('Not set up yet'), findsNothing);
-    // The count tiles sit under the rows.
-    expect(find.text('You owe'), findsOneWidget);
-    expect(find.text('items left'), findsOneWidget);
+    // With things on the caller the count tiles would only repeat the rows.
+    expect(find.text('You owe'), findsNothing);
+    expect(find.text('items left'), findsNothing);
   });
 
   testWidgets('caps the card at five rows and chores at three', (tester) async {
@@ -532,7 +532,7 @@ void main() {
 
     // Leave room for the bottom navigation bar.
     const fold = 800 - 80;
-    for (final text in ['Take out bins', 'You owe', '14', 'items left']) {
+    for (final text in ['Take out bins', 'You owe €12.50', '14 items left']) {
       expect(tester.getBottomLeft(find.text(text)).dy, lessThan(fold),
           reason: '"$text" should be visible without scrolling');
     }
@@ -575,6 +575,8 @@ void main() {
       expect(find.text('Done'), findsNothing);
       // The house's open list still shows.
       expect(find.text('Groceries'), findsOneWidget);
+      // No count tiles of zeros under them.
+      expect(find.text('items left'), findsNothing);
     });
 
     testWidgets('once something is on them, the usual rows', (tester) async {

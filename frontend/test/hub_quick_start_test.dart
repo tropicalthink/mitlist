@@ -82,6 +82,12 @@ void main() {
   Finder next(String step) => find.bySemanticsLabel('Next step: $step');
   Finder later(String step) => find.text(step);
 
+  // The other open steps wait behind a fold under the next one.
+  Future<void> openOtherWays(WidgetTester tester) async {
+    await tester.tap(find.text('Other ways to start'));
+    await tester.pumpAndSettle();
+  }
+
   // A signed-in person whose saved choice of areas is [areas].
   Map<String, Object> usesOnly(List<String> areas) => {
         'user_data': '{"id":"me-1"}',
@@ -91,15 +97,21 @@ void main() {
   group('HubQuickStart', () {
     testWidgets(
         'a new household shows one next step, invite first, '
-        'and the rest as small buttons', (tester) async {
+        'and the rest behind a fold', (tester) async {
       await pump(tester);
 
       expect(find.text('Get the house going'), findsOneWidget);
-      // "Household created" starts ticked and is not shown as a row.
-      expect(find.text('1 of 5 done'), findsOneWidget);
+      // No score to keep: no "1 of 5 done", and "Household created" is not
+      // shown as a row.
+      expect(find.textContaining(' of 5'), findsNothing);
       expect(find.text('Household created'), findsNothing);
       expect(next('Invite someone'), findsOneWidget);
       expect(find.text('Invite someone'), findsOneWidget);
+      for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
+        expect(later(step), findsNothing);
+      }
+
+      await openOtherWays(tester);
       for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
         expect(later(step), findsOneWidget);
       }
@@ -111,9 +123,11 @@ void main() {
       await pump(tester, household: _household(members: 2), lists: [_list]);
 
       // A second member ticks the invite; the list ticks its step.
-      expect(find.text('3 of 5 done'), findsOneWidget);
       expect(next('Add a chore'), findsOneWidget);
+      await openOtherWays(tester);
+      expect(later('Track an expense'), findsOneWidget);
       expect(later('Create a list'), findsNothing);
+      expect(later('Invite someone'), findsNothing);
     });
 
     testWidgets(
@@ -171,8 +185,9 @@ void main() {
         prefs: {'hub_quick_start_invited:$groupId': true},
       );
 
-      expect(find.text('2 of 5 done'), findsOneWidget);
       expect(next('Create a list'), findsOneWidget);
+      await openOtherWays(tester);
+      expect(later('Invite someone'), findsNothing);
     });
 
     testWidgets('the first-run intent moves its step to the first open place',
@@ -183,6 +198,7 @@ void main() {
       );
 
       expect(next('Track an expense'), findsOneWidget);
+      await openOtherWays(tester);
       expect(later('Invite someone'), findsOneWidget);
     });
 
@@ -191,8 +207,8 @@ void main() {
       await pump(tester, prefs: usesOnly(['lists']));
 
       // Household + invite + list: chores and money are left out.
-      expect(find.text('1 of 3 done'), findsOneWidget);
       expect(next('Invite someone'), findsOneWidget);
+      await openOtherWays(tester);
       expect(later('Create a list'), findsOneWidget);
       expect(later('Add a chore'), findsNothing);
       expect(later('Track an expense'), findsNothing);
@@ -206,14 +222,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Quick start · 1 of 5'), findsOneWidget);
-      expect(later('Create a list'), findsNothing);
+      expect(next('Invite someone'), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('hub_quick_start_collapsed:$groupId'), isTrue);
 
       await tester.tap(find.text('Quick start · 1 of 5'));
       await tester.pumpAndSettle();
 
-      expect(later('Create a list'), findsOneWidget);
+      expect(next('Invite someone'), findsOneWidget);
       expect(prefs.getBool('hub_quick_start_collapsed:$groupId'), isFalse);
     });
 
@@ -224,7 +240,7 @@ void main() {
         prefs: {'hub_quick_start_collapsed:another-household': true},
       );
 
-      expect(later('Create a list'), findsOneWidget);
+      expect(next('Invite someone'), findsOneWidget);
     });
 
     testWidgets('retires once every step is done', (tester) async {
@@ -274,8 +290,9 @@ void main() {
   group('HubQuickStart for someone who joined', () {
     const joined = {'hub_quick_start_joined:$groupId': true};
 
-    testWidgets('a household in use gives the joiner four steps of their own',
-        (tester) async {
+    testWidgets(
+        'a household in use gives the joiner four steps of their own, '
+        'folded until they open them', (tester) async {
       await pump(
         tester,
         household: _household(members: 3),
@@ -283,9 +300,16 @@ void main() {
         prefs: joined,
       );
 
+      // Needs you already points at what is going on: the steps start as
+      // one quiet line, with no second solid button beside Quick add.
+      expect(find.text('Quick start · 1 of 4'), findsOneWidget);
+      expect(next('Tick something off a list'), findsNothing);
+
+      await tester.tap(find.text('Quick start · 1 of 4'));
+      await tester.pumpAndSettle();
       expect(find.text('Get the house going'), findsOneWidget);
-      expect(find.text('1 of 4 done'), findsOneWidget);
       expect(next('Tick something off a list'), findsOneWidget);
+      await openOtherWays(tester);
       expect(later('Take or complete a chore'), findsOneWidget);
       expect(later('Check your balance'), findsOneWidget);
       // None of the creator's setup steps.
@@ -299,9 +323,9 @@ void main() {
         tester,
         household: _household(members: 3),
         chores: [_currentChore()],
-        prefs: joined,
+        prefs: {...joined, 'hub_quick_start_collapsed:$groupId': true},
       );
-      expect(find.text('1 of 4 done'), findsOneWidget);
+      expect(find.text('Quick start · 1 of 4'), findsOneWidget);
 
       final container = ProviderScope.containerOf(
         tester.element(find.byType(HubQuickStart)),
@@ -313,8 +337,7 @@ void main() {
       container.invalidate(hubQuickStartPrefsProvider(groupId));
       await tester.pumpAndSettle();
 
-      expect(find.text('3 of 4 done'), findsOneWidget);
-      expect(next('Check your balance'), findsOneWidget);
+      expect(find.text('Quick start · 3 of 4'), findsOneWidget);
 
       // Opening Money is the last one; the card then retires.
       await markHubQuickStartStep(groupId, HubQuickStartStep.balance);
@@ -336,7 +359,8 @@ void main() {
       expect(next('Tick something off a list'), findsNothing);
       expect(next('Create a list'), findsOneWidget);
       // Two members already, so the invite step is done.
-      expect(find.text('2 of 5 done'), findsOneWidget);
+      await openOtherWays(tester);
+      expect(later('Invite someone'), findsNothing);
     });
 
     testWidgets('another household\'s join does not change this one',

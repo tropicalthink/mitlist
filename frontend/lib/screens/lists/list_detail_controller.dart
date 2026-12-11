@@ -152,9 +152,12 @@ class ListDetailController extends ChangeNotifier {
   String _listName;
   final List<ListItem> _items = [];
   final Map<String, ListItem> _pendingCreates = {};
+
+  /// The id a row was first shown under, for rows whose id has since moved
+  /// (a pending add saved locally, a local create synced to the server id).
+  final Map<String, String> _rowKeys = {};
   StreamSubscription<List<ListItem>>? _itemsSub;
   GroceryRepository? _groceryRepo;
-  String _searchQuery = '';
   ListService? _service;
   bool _dirty = false;
 
@@ -238,7 +241,6 @@ class ListDetailController extends ChangeNotifier {
   bool get hasError => _hasError;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
-  String get searchQuery => _searchQuery;
   bool get dirty => _dirty;
   bool get doneSectionExpanded => _doneSectionExpanded;
   String? get groupId => _groupId;
@@ -286,6 +288,11 @@ class ListDetailController extends ChangeNotifier {
   }
 
   bool isCollapsing(String itemId) => _collapsing.contains(itemId);
+
+  /// A key that stays the same for one row on screen while its id moves from
+  /// pending to local to the server's, so the row keeps its place and its
+  /// motion instead of being rebuilt.
+  String rowKeyFor(String itemId) => _rowKeys[itemId] ?? itemId;
 
   /// True once the initial load has resolved the list service — guards actions
   /// (cost summary) that should no-op silently before the list is ready.
@@ -475,6 +482,7 @@ class ListDetailController extends ChangeNotifier {
         if (_disposed) return;
         undoStack.remapItemId(change.from, change.to);
         _adoptedItemIds[change.from] = change.to;
+        _rowKeys[change.to] = rowKeyFor(change.from);
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
         // Created just now: the server has no photos for it that this
@@ -784,27 +792,7 @@ class ListDetailController extends ChangeNotifier {
     ]);
   }
 
-  // ---- Sections / search ----------------------------------------------------
-
-  List<ListItem> get _filteredItems {
-    if (_searchQuery.isEmpty) return List.unmodifiable(_items);
-    final lower = _searchQuery.toLowerCase();
-    return _items.where((i) => i.name.toLowerCase().contains(lower)).toList();
-  }
-
-  /// Unchecked first, then checked while searching.
-  List<ListItem> get searchOrderedItems {
-    final list = List<ListItem>.from(_filteredItems);
-    list.sort((a, b) {
-      final aOpen = _displaysAsOpen(a);
-      final bOpen = _displaysAsOpen(b);
-      if (aOpen != bOpen) {
-        return aOpen ? -1 : 1;
-      }
-      return a.position.compareTo(b.position);
-    });
-    return list;
-  }
+  // ---- Sections -------------------------------------------------------------
 
   /// Settling rows count as open so they stay in place during the hold.
   bool _displaysAsOpen(ListItem item) =>
@@ -827,11 +815,6 @@ class ListDetailController extends ChangeNotifier {
   List<ListItem> get doneItemsSorted {
     _ensureSectionsUpToDate();
     return _doneItems;
-  }
-
-  void setSearchQuery(String value) {
-    _searchQuery = value;
-    _notify();
   }
 
   void toggleDoneSection() {
@@ -874,11 +857,10 @@ class ListDetailController extends ChangeNotifier {
     bool value, {
     required bool disableAnimations,
   }) async {
-    unawaited(Haptics.light());
     final service = _service;
     if (service == null) return;
 
-    if (value && !disableAnimations && _searchQuery.isEmpty) {
+    if (value && !disableAnimations) {
       // Hold the row in place while the strike draws, then collapse it away
       // into the done section instead of jump-cutting on the next rebuild.
       _settleTimers.remove(item.id)?.cancel();
@@ -950,8 +932,6 @@ class ListDetailController extends ChangeNotifier {
   }
 
   Future<void> completeAll() => _setAllChecked(true);
-
-  Future<void> uncheckAll() => _setAllChecked(false);
 
   Future<void> _setAllChecked(bool checked) async {
     if (_service == null) return;
@@ -1081,6 +1061,9 @@ class ListDetailController extends ChangeNotifier {
       }
       if (_disposed) return outcome;
       _pendingCreates.remove(pending.id);
+      if (created.id != pending.id && match == null) {
+        _rowKeys[created.id] = pending.id;
+      }
       _items.removeWhere((item) => item.id == pending.id);
       final idx = _items.indexWhere((item) => item.id == created.id);
       if (idx >= 0) {

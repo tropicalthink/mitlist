@@ -2641,23 +2641,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Close search",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Search",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Filter items",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Name, e.g. milk",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "All checked off",
+  "listDetailAllCheckedOff": "All done",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2668,10 +2652,6 @@
   "listDetailCheckedOff": "Checked off",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "No items match your filter",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "This list didn't load",
   "@listDetailCouldNotLoad": {
@@ -2782,10 +2762,6 @@
   "listDetailCheckAll": "Check all",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Uncheck all",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Cost summary",
   "@listDetailCostSummary": {
@@ -3686,19 +3662,6 @@
   "shoppingTripAddExpense": "Add expense",
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
-  },
-  "shoppingTripStampDone": "Done",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "shoppingTripFallbackList": "List",
   "@shoppingTripFallbackList": {
@@ -5377,18 +5340,6 @@
   "@hubChecklistTitle": {
     "description": "Hub first-run checklist heading"
   },
-  "hubChecklistProgress": "{done} of {total} done",
-  "@hubChecklistProgress": {
-    "description": "Checklist progress summary",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "hubStatsChores": "Chores",
   "@hubStatsChores": {
     "description": "Stats grid: chores label"
@@ -6349,10 +6300,6 @@
   "listReminderCouldNotSave": "Couldn't save the reminder. Try again.",
   "@listReminderCouldNotSave": {
     "description": "Error toast when saving a list reminder fails"
-  },
-  "listReminderChipTooltip": "Household reminder. Tap to change.",
-  "@listReminderChipTooltip": {
-    "description": "Tooltip/semantics for the reminder chip on a list"
   },
   "@notificationChoreDueSoonBody": {
     "placeholders": {
@@ -9013,9 +8960,9 @@
   "@appAreasAll": {
     "description": "You screen row value when every part of the app is shown"
   },
-  "hubChecklistLater": "Later",
-  "@hubChecklistLater": {
-    "description": "Home quick start: label before the other open steps, shown as small buttons under the next step"
+  "hubChecklistOtherWays": "Other ways to start",
+  "@hubChecklistOtherWays": {
+    "description": "Home quick start: a fold under the next step; opening it shows the other open steps"
   },
   "pinwallHubEmptyIntro": "Notes for the whole house go here. Tap All notes to pin one.",
   "@pinwallHubEmptyIntro": {
@@ -9761,5 +9708,44 @@
   "loadErrorCalendar": "Couldn't load the calendar",
   "@loadErrorCalendar": {
     "description": "Polish round 2 (loadErrorCalendar)"
+  },
+  "listItemCheckedToast": "{name} checked off",
+  "@listItemCheckedToast": {
+    "description": "Toast after ticking an item into a folded Checked off section, with Undo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listItemRemovedToast": "{name} removed",
+  "@listItemRemovedToast": {
+    "description": "Toast after removing a list item (swipe or the edit controls), with Undo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "runningLowCount": "{count, plural, =1{1 thing running low} other{{count} things running low}}",
+  "@runningLowCount": {
+    "description": "Folded row at the end of a shopping list; opening it shows what the household will probably need soon",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listDetailProgressShort": "{done} of {total}",
+  "@listDetailProgressShort": {
+    "description": "How many items of the list are checked off, beside the list name in the title",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }
